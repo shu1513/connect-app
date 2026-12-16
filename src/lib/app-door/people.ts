@@ -4,7 +4,8 @@
  * website's own functions and with the website's own sentences (src/lib/people/people-words.ts).
  *
  * Both answers are built field by field. Never sent: an account id of anyone, an email address
- * (also not one that a person saved as their name), a membership's id, the choice about emails
+ * (also not one that a person saved as their name), a membership's id (but for the one in a member's row under
+ * "Manage membership", which that host's own membership screen is sent too), the choice about emails
  * for diary posts, and a host's note to anyone but that host. Nothing of a project, a
  * contribution, a diary or a tip is read here at all.
  *
@@ -23,11 +24,11 @@ import { contactsOf, NOTE_MAX, type Contact } from "@/lib/people/contacts";
 import { comingDatedNotes } from "@/lib/people/dated-notes";
 import { appEmailNote, CONTACTS_WORDS, FOLLOWING_WORDS, HOUR_NAMES, membershipStanding, NAMELESS } from "@/lib/people/people-words";
 import { mayActWith } from "@/lib/safety/may-act";
-import { shownName } from "./host-membership";
+import { memberRowsByPerson, shownName } from "./host-membership";
 import { datedNotesPart } from "./dated-notes";
 import { markFor } from "./mark";
 import { mayInApp } from "./rules";
-import type { AppContact, AppContacts, AppFollowing, AppMemberships, AppSwitches } from "./types";
+import type { AppContact, AppContacts, AppFollowing, AppHostMember, AppMemberships, AppSwitches } from "./types";
 
 type Asker = { id: string; timeZone: string | null; paused: boolean };
 
@@ -74,6 +75,9 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
   // For a host: who she can invite, and where each invitation or membership stands. Only her own.
   const inviting = contacts.some((contact) => contact.wasMyCustomer) ? await invitingFor(person.id) : null;
   const sells = mayInApp(position, "host_sell");
+  // Her members' rows, as her own membership screen is sent them, for "Manage membership" (plans/138, part 2). Read only when she has someone beyond an invitation.
+  const customers = new Map(contacts.filter((contact) => contact.wasMyCustomer).map((contact) => [contact.userId, contact.name]));
+  const rows = inviting && [...inviting.byCustomer.values()].some((link) => link.status !== "invited") ? await memberRowsByPerson(person, position, now, (customerId) => customers.get(customerId) ?? null) : new Map<string, AppHostMember>();
   // Her notes with a date that are not yet past, about the people who were her customers: where the website's page has its small form.
   const datedNotes = await comingDatedNotes(person.id, contacts.filter((contact) => contact.wasMyCustomer).map((contact) => contact.userId), now);
   return {
@@ -96,12 +100,15 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
       } else if (standing && standing.kind !== "invite") {
         membership = { words: [standing.kind === "joining" ? CONTACTS_WORDS.joining : standing.kind === "member" ? CONTACTS_WORDS.member : CONTACTS_WORDS.pausedMember], takeBack: null };
       }
+      // Under that sentence: the member's row, folded shut until "Manage membership" is touched. Not for someone who is only invited.
+      const row = standing && standing.kind !== "invite" && standing.kind !== "invited" ? (rows.get(contact.userId) ?? null) : null;
       return {
         key: contactKey(person.id, contact.userId),
         name: shown.name,
         calls: [`${CONTACTS_WORDS.calls(contact.calls)} `, { time: contact.lastCallAt.toISOString() }],
         page: contact.hostHandle ? { handle: contact.hostHandle, label: CONTACTS_WORDS.theirPage } : null,
         membership,
+        manage: row ? { button: CONTACTS_WORDS.manage, close: CONTACTS_WORDS.manageClose, row } : null,
         invite: standing?.kind === "invite" && sells && !person.paused ? CONTACTS_WORDS.invite(shown.inWords) : null,
         // "Write to …", for a host beside someone who was her customer, as on the website's page (plans/45-phone-apps/17b).
         // The app hands this person's mark to POST /api/app/conversations.

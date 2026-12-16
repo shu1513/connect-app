@@ -36,7 +36,7 @@ import http from "node:http";
 import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
-import type { AppContact, AppContacts, AppFollowedHost, AppFollower, AppFollowers, AppFollowing, AppNoteSaved, AppPart, AppStart, Refusal } from "../src/lib/app-door/types";
+import type { AppContact, AppContacts, AppHostMembership, AppFollowedHost, AppFollower, AppFollowers, AppFollowing, AppNoteSaved, AppPart, AppStart, Refusal } from "../src/lib/app-door/types";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -158,6 +158,7 @@ async function main() {
   const { dayInZone } = await import("../src/lib/booking/calendar");
   const { followEmailsOn } = await import("../src/lib/follows/rules");
   const { WAITING_WORDS } = await import("../src/lib/booking/waiting-words");
+  const { HOST_WORDS } = await import("../src/lib/membership/host-words");
   const { hasAskedHost } = await import("../src/lib/people/contacts");
   const { followedHosts } = await import("../src/lib/follows/follows");
   const { endInvitation, takeBackInvitation } = await import("../src/lib/membership/join");
@@ -321,7 +322,7 @@ async function main() {
     const benForMaya = personOn(mayas, ben.name);
     const mayaForBen = personOn(bens, maya.displayName);
     check("the list has its title, no line under it and nothing else around the people", keys(mayas) === "intro,none,people,said,title" && mayas?.title === CONTACTS_WORDS.title && mayas.intro === null && mayas.none === null && mayas.said === null);
-    check("each person is sent with exactly these parts", mayas !== null && mayas.people.length > 0 && mayas.people.every((one) => keys(one) === "calls,datedNotes,invite,key,membership,name,note,page,write"), mayas?.people.map(keys).join(" | "));
+    check("each person is sent with exactly these parts", mayas !== null && mayas.people.length > 0 && mayas.people.every((one) => keys(one) === "calls,datedNotes,invite,key,manage,membership,name,note,page,write"), mayas?.people.map(keys).join(" | "));
     check("Maya sees Ben by his own name (that he is a host too is his to tell), most recent first", benForMaya !== null && mayas?.people[0]?.name === ben.name && !mayas.people.some((one) => one.name === ben.displayName), mayas?.people.map((one) => one.name).join(" | "));
     check("with \"2 calls\" and the exact moment of the last one: the test call and the call only he joined are not counted", words(benForMaya?.calls) === `2 calls, the last on [${lastWithBen.startsAt.toISOString()}]`, words(benForMaya?.calls));
     check("Ben sees Maya by her host name, with the same two calls", words(mayaForBen?.calls) === `2 calls, the last on [${lastWithBen.startsAt.toISOString()}]`, words(mayaForBen?.calls));
@@ -331,6 +332,11 @@ async function main() {
     const emmaForMaya = personOn(mayas, "A customer");
     check("a customer whose name holds an email address is \"A customer\" in the heading, the button and the note's title", emmaForMaya !== null && emmaForMaya.invite === "Invite this customer to your membership" && emmaForMaya.note?.title === "My notes with this customer" && !JSON.stringify(mayas).includes("emma-"), JSON.stringify(emmaForMaya).slice(0, 200));
     check("she is offered to invite Ben, and reads that Mona is a member of hers", benForMaya?.invite === CONTACTS_WORDS.invite(ben.name) && benForMaya.membership === null && words(personOn(mayas, mona.name)?.membership?.words) === CONTACTS_WORDS.member && personOn(mayas, mona.name)?.invite === null);
+    // "Manage membership" (plans/138, part 2): the member's row as her membership screen is sent it, in that person's box only.
+    const monasPart = personOn(mayas, mona.name)?.manage ?? null;
+    const hostScreen = ((await asApp("/api/app/host/membership", { who: maya })).json as AppHostMembership | null)?.members?.rows ?? [];
+    check("Mona has \"Manage membership\" with the very row of Maya's membership screen, and \"End membership\" asks about Mona by name", monasPart?.button === CONTACTS_WORDS.manage && monasPart.close === CONTACTS_WORDS.manageClose && hostScreen.length === 1 && JSON.stringify(monasPart.row) === JSON.stringify(hostScreen[0]) && monasPart.row.end?.sure.title === HOST_WORDS.endAskTitle(mona.name), JSON.stringify(monasPart));
+    check("nobody else has one: not Ben, whom she can only invite, and not Maya on Ben's own list", mayas !== null && mayas.people.every((one) => one.name === mona.name || one.manage === null) && mayaForBen?.manage === null);
     const sams = (await contacts(sam)).body;
     check("someone who has talked to nobody reads the website's sentence, and an empty list", sams?.none === CONTACTS_WORDS.none && sams.people.length === 0);
     // Maya runs a project with a diary. Ben gave to it and tipped her after their last call. Sam, who has never had a call
@@ -372,6 +378,7 @@ async function main() {
     const pausedList = (await contacts(maya)).body;
     check("a paused Maya can read her list and save a note, as on the website", pausedNote.status === 200 && (await noteOf(maya.id, ben.id)) === NOTE && personOn(pausedList, ben.name)?.note?.text === NOTE);
     check("and is offered no \"Invite\" while paused", pausedList !== null && pausedList.people.every((one) => one.invite === null));
+    check("a paused Maya reads Mona's row and is sent no button in it", personOn(pausedList, mona.name)?.manage?.row.end === null && personOn(pausedList, mona.name)?.manage?.row.pause === null);
     check("inviting and taking back are refused as \"paused\"", refusal(await press(maya, C, benKey, "invite")) === "paused" && refusal(await press(maya, C, benKey, "take-back", { invitation: "x" })) === "paused" && (await linksOf(maya.id, ben.id)).length === 0);
     await setPaused(maya, false);
 
@@ -392,6 +399,7 @@ async function main() {
       await setSwitches({ appMemberships: position });
       const page = (await contacts(maya)).body;
       check(`apps' switch "${position}": no "Invite" is sent, and Mona is still "A member of yours."`, page !== null && page.people.every((one) => one.invite === null) && words(personOn(page, mona.name)?.membership?.words) === CONTACTS_WORDS.member);
+      check(`apps' switch "${position}": "Manage membership" is still there for Mona, with "End membership" and nothing that sells`, personOn(page, mona.name)?.manage?.row.end?.button === HOST_WORDS.end && personOn(page, mona.name)?.manage?.row.offerMore === null);
       check(`apps' switch "${position}": inviting and taking back are refused as "switched off", for a mark that is nobody's too, and nothing is written`, (await Promise.all([press(maya, C, benKey, "invite"), press(maya, C, benKey, "take-back", { invitation: "x" }), press(maya, C, "nobody", "invite")])).every((reply) => refusal(reply) === "switched_off") && (await linksOf(maya.id, ben.id)).length === 0);
     }
     await setSwitches({ appMemberships: "on" });
@@ -699,7 +707,10 @@ async function main() {
     check("none holds an account id or an email address of anyone", people.length === made.length && !authored.includes("example.test") && people.every((person) => !all.includes(person.id) && !all.includes(person.email)));
     const rows = await db.select({ id: schema.memberships.id }).from(schema.memberships).where(eq(schema.memberships.hostId, maya.id));
     const invitations = await db.select({ inviteId: schema.membershipInvitations.inviteId }).from(schema.membershipInvitations).where(eq(schema.membershipInvitations.hostId, maya.id));
-    check("none holds a membership's id or an invitation's id (Mona's membership, and every invitation of this run)", rows.length >= (invitesTried ? 4 : 1) && invitations.length === (invitesTried ? 4 : 0) && rows.every((row) => !all.includes(row.id)) && invitations.every((row) => !all.includes(row.inviteId)), `${rows.length} ${invitations.length}`);
+    // But for the one place a host is sent a membership's id on her own membership screen too: her member's row under "Manage membership" (plans/138, part 2).
+    const butManage = answered.map((one) => (one.json === null ? one.text : JSON.stringify(one.json, (name, inner: unknown) => (name === "manage" ? null : inner)))).join("\n");
+    check("none holds a membership's id or an invitation's id (Mona's membership, and every invitation of this run), but for a member's row under \"Manage membership\"", rows.length >= (invitesTried ? 4 : 1) && invitations.length === (invitesTried ? 4 : 0) && rows.every((row) => !butManage.includes(row.id)) && invitations.every((row) => !all.includes(row.inviteId)), `${rows.length} ${invitations.length}`);
+    check("and such a row is only ever in Maya's own answers", answered.some((one) => one.who === maya.id && rows.some((row) => one.text.includes(row.id))) && !answered.some((one) => one.who !== maya.id && rows.some((row) => one.text.includes(row.id))));
     check("none holds what a person at Connect typed when pausing an account", !all.includes(PAUSE_REASON) && !all.includes(`reason ${RUN}`) && !/paused by the check script/i.test(all));
     check("Maya's note, with the word and the address she typed, is in her own answers and in nobody else's", answered.some((one) => one.who === maya.id && one.text.includes(NOTE)) && !answered.some((one) => one.who !== maya.id && (one.text.includes(NOTE) || one.text.includes(`ben-${RUN}@example.test`))));
   } finally {

@@ -17,7 +17,7 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { gatherHostMembership, gatherOfferChange, MEMBERSHIP_TIMES, type HostMember, type HostMembershipPage, type OfferChangePage } from "@/lib/membership/host-page";
+import { gatherHostMembership, gatherOfferChange, hostMembersByPerson, MEMBERSHIP_TIMES, type HostMember, type HostMembershipPage, type OfferChangePage } from "@/lib/membership/host-page";
 import { HOST_APP_WORDS, HOST_WORDS } from "@/lib/membership/host-words";
 import { MEMBER_WORDS } from "@/lib/membership/member-words";
 import { timeWords } from "@/lib/membership/rules";
@@ -115,6 +115,20 @@ function rowFor(member: HostMember, may: { stop: boolean; sell: boolean }): AppH
   };
 }
 
+/** What a host may do with her members in the app, as the apps' switch and her own account stand: a paused host reads, and is sent no button. */
+const mayFor = (position: AppMemberships, hostPaused: boolean) => ({ stop: mayInApp(position, "host_stop") && !hostPaused, sell: mayInApp(position, "host_sell") && !hostPaused });
+
+/**
+ * Her members' rows by person, for "Manage membership" on the app's list of people
+ * (plans/138-manage-membership-on-the-people-list.md, part 2): the very rows her own membership screen is sent, with
+ * the buttons the switch gives her there. `nameOf`: how the list names that person in their box, so that the row
+ * and its questions name them the same way (someone who was her host too is listed by their host name).
+ */
+export async function memberRowsByPerson(person: { id: string; paused: boolean }, position: AppMemberships, now: Date, nameOf: (customerId: string) => string | null): Promise<Map<string, AppHostMember>> {
+  const may = mayFor(position, person.paused);
+  return new Map([...(await hostMembersByPerson(person.id, now))].map(([customerId, member]) => [customerId, rowFor({ ...member, name: nameOf(customerId) ?? member.name }, may)]));
+}
+
 /**
  * The app's answer, from the website's reading of a host's membership. `hostPaused`: her own
  * account is paused; she reads, and is sent no button at all (every step refuses her, as on the
@@ -124,7 +138,7 @@ export function hostMembershipAnswer(page: HostMembershipPage, input: { position
   const base = { title: HOST_WORDS.title, notKnown: MEMBER_WORDS.notKnown, lookAgain: MEMBER_WORDS.lookAgain, notice: input.notice };
   // Whether the apps show and do what belongs to offering a membership, as the switch stands.
   const sells = mayInApp(input.position, "host_sell");
-  const may = { stop: mayInApp(input.position, "host_stop") && !input.hostPaused, sell: sells && !input.hostPaused };
+  const may = mayFor(input.position, input.hostPaused);
   if (page.closed) {
     // Never opened for her, and nothing of hers to look after. Where the apps offer nothing, said without a word about what is to come.
     return sells ? { ...base, closed: HOST_WORDS.notOpenYet, lines: [], idNeeded: null, change: null, memberHours: null, members: null } : { ...base, closed: null, lines: [{ words: [HOST_APP_WORDS.noOffer] }], idNeeded: null, change: null, memberHours: null, members: null };

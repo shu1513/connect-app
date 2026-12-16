@@ -20481,3 +20481,33 @@ the plan says "on her list of people". Not taken, because both are how "End memb
 Hosting has always behaved and this change does not touch them: pressed for someone whose first
 card step ran out while the question was open, it takes the invitation back; and for someone at
 the first card step the answer says "They were told by email." though no email goes out.
+
+## "Manage membership" on "People you have talked to": the phone apps (plan 138, part 2; 16 December 2026)
+
+**What changed for a person.** In the apps, a host's list of people has "Manage membership" in the
+box of someone who is her member. A touch opens that member's row inside the box, the same row as
+on her membership screen; "Close" folds it shut. What became of a press is said in that person's
+box. A phone needs a new app build to show it; an app from before it shows the list as today.
+
+**Where it is.** The server sends the row with the person (`manage`, `src/lib/app-door/people.ts`,
+`memberRowsByPerson` in `src/lib/app-door/host-membership.ts`). The app draws it with
+`mobile/src/memberships/member-row.tsx`, and the steps are written once for both screens in
+`mobile/src/memberships/member-steps.ts`; the membership screen now uses the same two pieces.
+The steps go to the membership screen's addresses, so nothing new can be done.
+
+**Checks.** Types, style check and tests of the website (2,399) and of the app (464);
+`scripts/app-people-check.ts` with six new lines and `scripts/app-host-membership-check.ts`, on a
+private database: "All checks passed." both. On the iPhone simulator, with a host who has two
+members: the part opens in place, "Offer more time" offers and the sentence stands in the
+person's box, "End membership" asks by name and then ends; on the membership screen "Pause
+after this month" still works. Not looked at on the Android phone: the change adds no piece of
+the phone's own, only what the membership screen already draws.
+
+**Astra's read of the app part (one round, three points).** It found nothing wrong in the move of
+the steps. Taken: after a step with a member the buttons of the list stay off until the list has
+been read again, so an old row cannot be pressed when that reading fails. Not taken: a question
+the server itself asks afresh before "Pause" names the member by the account name, which can
+differ from a host name in the box (only when things changed since the list was read; the step
+still goes to the right member); and the sentence and the row come from two readings a moment
+apart, so for an instant one can say "is joining" over a member's buttons (the next reading mends it).
+Looked at again on the iPhone after the change: "Undo" in a person's part.
