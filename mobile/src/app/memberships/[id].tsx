@@ -404,7 +404,7 @@ function OneMembership({ id }: { id: string }) {
       {offer ? (
         <Card>
           <Heading>{offer.title}</Heading>
-          <Sentence parts={offer.words} />
+          <Sentence day parts={offer.words} />
           <Words soft>{offer.small}</Words>
           {offer.accept ? <Button label={offer.accept.button} busy={busy === "accept-offer"} disabled={!idle} onPress={() => confirm(offer.accept!.sure, () => void act("accept-offer", { offer: offer.offerId }, true))} /> : null}
           {offer.decline ? <Button label={offer.decline.button} kind="plain" busy={busy === "decline-offer"} disabled={!idle} onPress={() => confirm(offer.decline!.sure, () => void act("decline-offer", { offer: offer.offerId }, true))} /> : null}
@@ -415,7 +415,7 @@ function OneMembership({ id }: { id: string }) {
       {more ? (
         <Card>
           <Heading>{more.title}</Heading>
-          <Sentence parts={more.words} />
+          <Sentence day parts={more.words} />
           {more.accept ? <Button label={more.accept.button} busy={busy === "accept-more"} disabled={!idle} onPress={() => confirm(more.accept!.sure, () => void act("accept-more", { offer: more.offerId, amount: more.amount }, true))} /> : null}
           {more.decline ? <Button label={more.decline.button} kind="plain" busy={busy === "decline-more"} disabled={!idle} onPress={() => void act("decline-more", { offer: more.offerId }, false)} /> : null}
         </Card>

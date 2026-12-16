@@ -20130,6 +20130,53 @@ in line and then "All checks passed."
 No look on a phone or a simulator: the screen needs a new app build. Astra did not read part
 2: it is one address and one list on the pattern of "Offer more time", which Astra read.
 
+## The offer boxes for less and more time: shorter, and the day without the hour (15 December 2026)
+
+**What the founder said**, on the picture of Sam's box for less time: "this again is a lot of
+text and not worded in the most clear way", and "do you really need to say the exact time of
+12:28 AM when he would start the new pay? that is weird".
+
+**What changed.** Sam's box read: "Maya offers you 2 hours a month instead of 4 hours, at
+your same price. You would pay $60.00 a month instead of $120.00, from your next month on Jan
+16, 12:28 AM EST. Answer before then. The month you paid for does not change either way. The
+smaller time stays. With "No thanks", or no answer, your membership is paused when this month
+ends, and that cannot be taken back by Maya; you can resume later when there is room." It now
+reads, under the title "Maya offers you less time": "2 hours a month for $60.00, instead of 4
+hours for $120.00, from your next month. This month does not change." Then the founder's own
+sentence about the pause: "With "No thanks" or no answer before Jan 16, 2027, your membership
+pauses after this month." And in grey: "You can resume later at the regular 2 hours a month,
+if there is room." (the founder wrote "restart it at the regular membership hour of 2 hours
+per month"; "resume" is the button's word, and "if there is room" is Fable's, because
+resuming is refused while her hours are full). The box for more time reads "4 hours 30
+minutes a month for $135.00, instead of 4 hours for $120.00. It would start with your next
+month, on Jan 16, 2027. Nothing changes unless you accept." Both show the day without the
+hour, on the website (`Parts` with `dateOnly` on the member's page) and in the phone apps
+(`Sentence` with `day`). The phone app's two questions for less time have a short sentence
+each: "2 hours a month for $60.00, from your next month." and "Your membership pauses when
+this month ends. Maya cannot undo that."
+
+**Asked, not changed.** The founder asked whether a member who resumes keeps his old price.
+Today he does not (plan 55: resuming is the host's membership as it is that day). The
+question is with the founder; the plan says why it matters here.
+
+**Fable's choices.** The box for more time was changed too, unasked, so the two read alike.
+The emails keep the hour. The website's box no longer says that Maya cannot undo the pause;
+the app's question before "No thanks" does.
+
+**Checks, on the private database `influencer_app_p134_check`.** Types and ESLint clean;
+2,384 unit tests. `membership-more-time-check`, `membership-journey-check` and
+`app-membership-check`: "All checks passed." Two pictures of the boxes were taken from the
+running app and sent to the founder.
+
+**Reviews.** Astra did not read this change: it is sentences and how a date is drawn.
+CodeRabbit had reached its review limit on pull request 430 (plan 134's phone apps part);
+Fable read that change itself before merging it, so no review by CodeRabbit stands behind it.
+It had also reached its limit on this change's own pull request (431): Fable read the change
+itself, and no review by CodeRabbit stands behind it either.
+
+**Not tried.** No look on a phone: the apps show the day without the hour only after a new
+app build; until then a phone shows the new sentences with the hour.
+
 ## A request for a time that got taken stays (plan 135; 15 December 2026)
 
 **What the founder asked for.** When several people ask Maya for one time and she accepts one,

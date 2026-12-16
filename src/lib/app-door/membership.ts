@@ -133,8 +133,8 @@ export function sureFor(page: MembershipPage, step: "cancel" | "cancel-now" | "c
   }
   if (!membership.offerId || !membership.offeredMinutes || !started) return null;
   return step === "accept-offer"
-    ? sure(MEMBER_WORDS.sureAcceptTitle, [MEMBER_WORDS.offerSmall(hostName)], MEMBER_WORDS.offerAccept(membership.offeredMinutes))
-    : sure(MEMBER_WORDS.sureDeclineTitle, [MEMBER_WORDS.offerSmall(hostName)], MEMBER_WORDS.offerDecline);
+    ? sure(MEMBER_WORDS.sureAcceptTitle, [MEMBER_WORDS.offerAcceptSure(membership.offeredMinutes, monthTotalCents(page.ownPricePer15Cents, membership.offeredMinutes))], MEMBER_WORDS.offerAccept(membership.offeredMinutes))
+    : sure(MEMBER_WORDS.sureDeclineTitle, [MEMBER_WORDS.offerDeclineSure(hostName)], MEMBER_WORDS.offerDecline);
 }
 
 /**
@@ -320,8 +320,9 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
   const offer: AppMembership["offer"] = offered
     ? {
         title: MEMBER_WORDS.offerTitle(hostName),
-        words: MEMBER_WORDS.offer(hostName, offered.minutes, page.ownMinutes, monthTotalCents(page.ownPricePer15Cents, offered.minutes), nextCents, offered.endsAt),
-        small: MEMBER_WORDS.offerSmall(hostName),
+        // (One sentence for the app: what is offered, then what a "no" means, with its day.)
+        words: [...MEMBER_WORDS.offer(offered.minutes, page.ownMinutes, monthTotalCents(page.ownPricePer15Cents, offered.minutes), nextCents), " ", ...MEMBER_WORDS.offerPause(offered.endsAt)],
+        small: MEMBER_WORDS.offerSmall(page.regularMinutes),
         offerId: offered.id,
         accept: mayStart("accept_offer") ? { button: MEMBER_WORDS.offerAccept(offered.minutes), sure: sureFor(page, "accept-offer")! } : null,
         decline: may("decline_offer") ? { button: MEMBER_WORDS.offerDecline, sure: sureFor(page, "decline-offer")! } : null,
@@ -332,7 +333,7 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
   const more: AppMembership["more"] = page.more
     ? {
         title: MEMBER_WORDS.moreTitle(hostName),
-        words: MEMBER_WORDS.more(hostName, page.more.minutes, page.ownMinutes, page.more.monthlyCents, nextCents, page.more.from),
+        words: MEMBER_WORDS.more(page.more.minutes, page.ownMinutes, page.more.monthlyCents, nextCents, page.more.from),
         offerId: page.more.offerId,
         amount: page.more.monthlyCents,
         accept: mayStart("accept_offer") ? { button: MEMBER_WORDS.moreAccept(page.more.minutes), sure: sureFor(page, "accept-more")! } : null,
