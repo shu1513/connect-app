@@ -19972,6 +19972,10 @@ passed on part 1 after main was merged in.
 
 **Not run, not tried.** The apps' own lint, types and tests run on GitHub, not on this Mac
 (the app's packages are not installed in this folder). No look on a phone or a simulator: the
-screens need a new app build. Astra did not read part 2; it follows the plan Astra read, and
-CodeRabbit is asked on the pull request.
+screens need a new app build. Astra did not read part 2; it follows the plan Astra read.
+CodeRabbit was asked on pull request 427 and answered that its review limit was reached
+("next included review will be available in 21 minutes"); as agreed for that case Fable read
+the change itself (each new address: which rule lets it through, what it refuses, and that
+the amount shown is what reaches the money function). No review by CodeRabbit stands behind
+this change.
 
