@@ -4,7 +4,7 @@
  * cancellation. Kept apart from the rest of the booking code so the payment
  * code can use it without the two depending on each other in a circle.
  */
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { queueBookingEmails, type BookingEvent, type MemberMoney } from "./emails";
 import { takenUntil } from "./rules";
@@ -21,6 +21,8 @@ export async function releaseBookingOfCall(tx: Tx, callId: string, by: "host" | 
     .returning();
   if (!booking) return; // a call made before bookings existed, or by a test tool
   await tx.delete(schema.busyEntries).where(eq(schema.busyEntries.bookingId, booking.id));
+  // Times proposed for this call can no longer be chosen, or answered with "none of these" (plans/131, part 2).
+  await tx.update(schema.timeProposals).set({ endedAt: new Date(), endedHow: "replaced" }).where(and(eq(schema.timeProposals.callId, callId), isNull(schema.timeProposals.endedAt)));
   const event: BookingEvent =
     reason === "unpaid" ? "cancelled_unpaid" : by === "host" ? "cancelled_by_host" : by === "customer" ? "cancelled_by_customer" : "cancelled_by_connect";
   await queueBookingEmails(tx, booking, event, memberMoney);

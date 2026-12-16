@@ -109,6 +109,15 @@ export function payOpensAt(startsAt: Date): Date {
   return new Date(startsAt.getTime() - MAX_HOLD_BEFORE_START_MS);
 }
 
+/**
+ * A booked call moves to another time (plans/131-propose-all-free-times.md, part 2): whether the hold it has can
+ * stay. It can when it lasts at least 2 days past the new start, which is what a hold placed in the usual 2 days
+ * before a call has. Otherwise it is let go, and placed again 2 days before the new start. A hold is never stretched.
+ */
+export function holdServesMove(input: { holdExpiresAt: Date | null; newStartsAt: Date }): boolean {
+  return input.holdExpiresAt !== null && input.holdExpiresAt.getTime() >= input.newStartsAt.getTime() + MAX_HOLD_BEFORE_START_MS;
+}
+
 /** When a hold runs out: Stripe's own answer if it gave one, otherwise a cautious assumption. */
 export function holdExpiry(input: { heldAt: Date; captureBefore: Date | null }): Date {
   return input.captureBefore ?? new Date(input.heldAt.getTime() + ASSUMED_HOLD_LIFETIME_MS);

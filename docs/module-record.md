@@ -19795,6 +19795,82 @@ test payout account that the private database does not have). The iPhone (Xcode 
 once on this Mac). The "next call" card with a real call about to start. Real sign-ins at Meta,
 TikTok and Google.
 
+## "Propose another time" for a call that is already booked (plan 131, part 2; 15 December 2026)
+
+**What the founder asked for.** The second of plan 131's three parts
+(`plans/131-propose-all-free-times.md`): a booked call can be moved, by Maya the host or by Sam
+the customer, in the same way a request is answered with other times. His rules: a late move
+with the host's yes gives up the old time at no cost ("if Maya accepts to change the time, then
+that original call was automatically canceled"), a host may offer an extra time nearer than her
+shortest notice, the last moment to propose is 2 hours before the call for both, and the other
+person has 24 hours to answer, never later than 1 hour before the call.
+
+**What changed.** Both have "Propose another time" on the call's page, right above "Cancel this
+call" (and inside the warning box a host gets before cancelling a member's call). Maya's form is
+part 1's: her open hours in green, extra times added for Sam. Sam's form is the same calendar on
+his clock, with Maya's open hours as a green hint; he marks when he is free. The other person
+gets a message with the times inside it, presses one, reads "The call moves to … Everything
+else stays the same." and presses "Choose this time". The call moves at once and both are told
+once, with the old time. "None of these work", "Take back", nobody answering, and a cancelled
+call all leave the call where it was. A call page left open notices the move within a minute.
+
+**How it is built.** It is the same call, moved in place (`chooseMovedTime` in
+`src/lib/booking/move-call.ts`): one step under the app's usual locks (both calendars, the
+member's month, the call, its payment, its booking) changes the call, the booking, the payment's
+own copy of the time and both people's lines in the table of taken times, and ends requests the
+new time makes impossible. `bookings.moves` counts the moves (migration `0127`, which also adds
+`moved_from` and `moved_to` to `time_proposals`). The money: nothing held yet, nothing happens;
+a hold that lasts until 2 days after the new start is kept (`holdServesMove`); any other hold is
+let go by a money step of its own, written down inside the move and sent to Stripe after it
+(`letGoForMovePlan`, `applyLetGoForMove` in `src/lib/payments/actions.ts`), which puts the
+payment back to "nothing held yet" so the usual helper holds the saved card again 2 days before
+the new time, under a label of that move's own (`holdCardLabel`). The helper finishes a letting
+go that got no answer (`reconcileOperations`). A move is refused while a money step has no
+answer, and while a failed card is not confirmed. A member's call keeps its month's set-aside
+time and stays inside the month. Reminders and card emails are written again for the new time:
+their once-only keys end in the number of moves (`movedKeyPart`). The sentences are `MOVE_WORDS`
+in `src/lib/booking/proposal-words.ts`.
+
+**Where it differs from the plan, and what is not built.** Written in the plan under "Part 2 as
+built": the hold is kept by one rule (not two), keys carry the number of moves (not the time),
+the cancel box got a link where a box already exists and a button beside "Cancel this call"
+(no new box for every call), and Maya chooses from Sam's times on the same list Sam uses. The
+phone apps are part 3.
+
+**Astra's read.** Twelve points, ten taken; each is written in the plan under "The reviewer's
+read of part 2's code". All ten are about two things happening in the same moment: an old
+answer from Stripe, a helper whose look is from before the move, the unpaid cut-off, a let-go
+that must name its hold and must never be given up, a break made shorter since the booking, a
+reminder or card email written for the old time, proposals of a cancelled call, and a member's
+usual times. Not taken: a typed card that can stay saved after two failed cards with a far move
+between them (point 9), and reading the clock again after waiting for locks (point 12).
+
+**CodeRabbit's read (pull request 424).** Thirteen points; nine taken, four not, each written
+in the plan. Taken: a card form started in the very moment of a move (`holdIntentFor` cancels
+the hold it made), a helper that would write "the card failed" for the new time
+(`noteHoldFailed` names the move it tried for), a card reminder, a phone alert and an "is
+booked for" email about the old time, a member's green hours for a host with a hidden page, a
+taken time shown without a button, and a time zone changed in another tab.
+
+**When this goes onto the live site.** The helper (`creatorblvd-helper`) is a program of its
+own at Render. Press "Manual Deploy" for the website first (that step changes the database),
+then for the helper right after it. An old helper beside the new website does not know a moved
+call: it could send a reminder with the old time, or close a payment whose hold was being let
+go for a move.
+
+**Checks, all on the private database `influencer_app_move_check`.** Types and ESLint clean;
+2,374 unit tests. `scripts/move-call-check.ts` (new: twelve stories with Stripe's test side) and
+`scripts/propose-times-check.ts` pass, also after Astra's and CodeRabbit's fixes, and the story
+was played once more with the real buttons after them. `scripts/booking-check.ts`
+fails one check, "once the call is cancelled, the saved card is removed from Stripe"; main
+fails the same check on the same database, so it is not from this change (probably since saved
+cards stay in an account, plan 121; the check was not updated). In a hidden Chrome the whole
+story was played with the real buttons at a phone's width and a computer's width.
+
+**Not run, not tried.** The phone apps (part 3; until then an app shows the message and opens
+the website for the calendar). Two people pressing in the very same moment were not played;
+those cases are covered by the locks and by the checks of an old look described above.
+
 ## Offer more time to one member, part 1: the rules, the money and the website (plan 133; 15 December 2026)
 
 **What the founder asked.** "should we have an option for the host to increase the time of this
