@@ -19538,3 +19538,14 @@ it by hand" the page says "Closed, with your note. The membership now shows this
 the member gets an email. The app moved no money for it.", and the books show the pay-back as
 done, paid by hand. Not looked at: the member's page in a browser and on a phone (its sentences
 were checked as text, and through the apps' own reader, in the real test).
+
+**Merged with main before going in (15 December 2026, evening).** The founder said to merge this
+and "A refund that can never be paid" together. That one clashed with newer work in main, so
+main was merged into this branch, which holds both. Main's migration 0123 (a photo from
+YouTube) comes first; the two migrations here became 0124 (`stopped_at`) and 0125 (`by_hand`),
+with the same content, and the two lawyer sections became 80 and 81. The pay-back emails use
+main's `payBackReasonFor`, so a reason names the host. After the merge: type check and eslint
+clean, vitest 2,348 of 2,348, and both real tests again on two fresh private databases built
+from nothing with all 126 migrations: `pay-back-by-hand-check.ts` 32 of 32,
+`host-way-member-check.ts` 81 of 81. CodeRabbit was at its limit the whole evening and did not
+read this change; Astra and the builder did.
