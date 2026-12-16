@@ -43,7 +43,13 @@ export default async function MessagesPage(props: PageProps<"/messages">) {
   const found = await Promise.all(
     messages.map(async (message) => {
       const id = proposalOfMessage(message.key);
-      const page = id ? await proposalPage(user.id, id, now) : null;
+      // A proposal that cannot be read takes only its own times away: the message stays, with its words and its link.
+      const page = id
+        ? await proposalPage(user.id, id, now).catch((error: unknown) => {
+            console.error("[messages] a proposal could not be read", error);
+            return null;
+          })
+        : null;
       return page?.kind === "found" && page.role === "chooser" ? ([message.id, page] as const) : null;
     }),
   );

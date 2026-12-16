@@ -19707,3 +19707,7 @@ too is question 6 (b) of section 79 in the lawyer's file. Astra's read of the co
 all taken (in the plan). After them: types and ESLint clean, the unit tests, the real check, and
 the walk in the browser again (two proposals, "Messages" in the menu with a time chosen, the
 same time pressed again, booked through the button, "None of these work").
+
+CodeRabbit's read of it: seven points, five taken and two not, with the reasons, in the plan.
+After them the checks and the walk in the browser were run again (also: the chosen time pressed
+again, three quick presses in one calendar, and a press in each of two calendars at once).

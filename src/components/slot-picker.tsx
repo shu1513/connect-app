@@ -72,11 +72,12 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box }:
     setLastBoxStart(boxStart);
     if (boxStart === null) setPicked(null);
   }
+  const showBox = () => boxPlace.current?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   useEffect(() => {
     if (boxStart === null) going.current = null;
     if (boxStart === null || pressed.current !== boxStart) return;
     pressed.current = null;
-    boxPlace.current?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    showBox();
   }, [boxStart]);
   // Before the browser has said its time zone no calendar can be drawn. The box for the time in the address is in
   // the page all the same, as the server sent it: a page opened with a time shows its request at once.
@@ -110,14 +111,16 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box }:
   const leftOver = box && box.start !== null && !starts.includes(box.start) && chosenTime === null && (picked ?? box.start) === box.start;
   const pick = (iso: string) => {
     setPicked(iso);
+    if (!box) return;
+    // The box of this time is already there, and nothing else is on its way: only brought into view again.
+    if (iso === box.start && going.current === iso) return void showBox();
+    // The page stays where it is: only the box under the times is drawn anew, for this time. Asked for at every other
+    // press: pressing A, B and A again quickly must end with A's box, not wait for ever under A for the box of B; and
+    // with two calendars on one page, a press in the other one may have taken this one's place in the address, so
+    // the same time pressed again asks again.
     pressed.current = iso;
-    // The page stays where it is: only the box under the times is drawn anew, for this time.
-    // (Asked for whenever the time changes from the one asked for last, not from the one drawn: pressing A, B and A
-    // again quickly must end with A's box, not wait for ever under A for the box of B.)
-    if (box && iso !== going.current) {
-      going.current = iso;
-      router.replace(`${hrefBase}&start=${encodeURIComponent(iso)}`, { scroll: false });
-    }
+    going.current = iso;
+    router.replace(`${hrefBase}&start=${encodeURIComponent(iso)}`, { scroll: false });
   };
 
   const earlier = opensEarlier(open, shown.month);
@@ -219,7 +222,7 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box }:
               <p className="sr-only" role="status">
                 {chosenTime ? `${timeName(chosenTime)} chosen. ${box ? "The request is under the times." : `${goOn} is under the times.`}` : ""}
               </p>
-              {box && leftOver && box.node}
+              {box && leftOver && <div ref={boxPlace}>{box.node}</div>}
               {box && chosenTime && (chosenTime === box.start ? <div ref={boxPlace}>{box.node}</div> : <p className="mt-4 text-sm opacity-70">One moment…</p>)}
               {!box && chosenTime && (
                 <p className="mt-4">

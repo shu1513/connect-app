@@ -444,6 +444,17 @@ needs no rebuilding); a host who cannot be booked at all reads "Maya is not taki
 now." with no link to a page that is gone; and someone who must log in first comes back to the
 proposal and the time.
 
+CodeRabbit then read it: seven points. Taken: only a real proposal id is signed into a notice or
+put into an address; a proposal that cannot be read takes only its own calendar away, and the
+rest of the Messages page still opens; someone whose session ended presses "None of these work",
+logs in and comes back to the proposal; a press on the time that is already chosen brings its
+box back into view; the sentence "That time is no longer open" is brought into view like a box;
+and a time pressed a second time asks again when its box has not come. Not taken, and why:
+showing a proposal whose message is no longer among the latest 50 (that needs 50 newer messages
+from the app within the 24 hours; the email's link still opens it); and one shared memory of the
+last press for all calendars on the page (two open proposals and two presses within a second:
+the first calendar then says "One moment…" until its time is pressed again, which now works).
+
 ## How it is tried
 
 - Unit tests for the rules: time limits, what may be offered, when a hold still reaches.
