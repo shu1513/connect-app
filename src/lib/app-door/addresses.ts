@@ -110,6 +110,7 @@ export const APP_OPERATIONS: AppOperation[] = [
   change("hosting/accounts/[id]/[step]", "app-hosting-check"),
   change("hosting/photo", "app-hosting-check"),
   change("hosting/photo/[step]", "app-hosting-check"),
+  change("hosting/intro/[step]", "app-intro-video-check"),
   read("hosting/payouts", "hosting-rules:isPayouts"),
   change("hosting/payouts/start", "app-hosting-check"),
   read("hosting/calendar", "calendar-rules:isCalendar"),

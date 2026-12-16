@@ -538,8 +538,8 @@ itself, without sound; the player's own button turns the sound on. When it ends,
 is taken away and the video's picture with a play button stands there; a press plays it
 again, with sound. Under the box is the one line "This video is played by YouTube. YouTube
 sets its own cookies." If YouTube says the video cannot be played, the box goes; only Anna
-herself reads "Your intro video cannot be played. Choose another one under Hosting, on the
-screen with your social media accounts."
+herself reads 'Your intro video cannot be played. Choose another one under "Hosting", "Your
+accounts".'
 
 Anna finds the part "Your intro video" at the end of the screen "Your social media
 accounts" (under Hosting): a box for the link, "Save", and, when a video is set, "Your intro
@@ -565,9 +565,13 @@ played". An app installed before this part shows no video until it is updated.
   screen,** where every answer on that screen stands. A link that was not saved stays in
   its box.
 - **A video that was to start by itself and has not within six seconds** gives way to the
-  picture with its play button, as on the website. The six seconds run from the moment the
-  window is made: on a very slow connection Sam may get the picture although the video was
-  about to start, and presses play.
+  picture with its play button, as on the website. The six seconds run from the moment
+  YouTube's player is ready (a player that is not ready eight seconds after her page opened
+  gives way too). At first they ran from the moment her page opened; on the iPhone simulator
+  the video once needed six seconds to start and was cut off, so that was changed.
+
+- **The video's picture fills the box until YouTube's player is there.** Without it the
+  first place on her page was a dark empty box for a few seconds.
 
 **What is not built, and why.**
 
@@ -589,4 +593,29 @@ on the Android test phone: it started by itself, the picture came back at the en
 press played it again. **Not tried:** the accounts screen on the Android phone (the same
 code, and nothing on it is the phone's own piece but a text box); whether sound is really
 heard (only the player's sign was read); a real "Save" answered by Google; real phones.
+
+**Astra's read of part 3 (GPT-6.3 Astra, 16 December 2026): four points, "not ready".**
+Fable decided which to take.
+
+Taken:
+
+- **A press on play could bring the picture back again and again,** on a phone that refuses
+  a start with sound: the player now stays after a press, so that its own play button can be
+  pressed.
+- **A window the phone closed (it does that when memory runs short) left an empty box.** The
+  picture with its play button now comes back.
+- **Anna, with a channel from the days of a code in the bio, was sent to a button that is
+  not there** while Google's sign-in is off. She now reads the website's two sentences
+  ("Press "Connect your YouTube" once more…" and "Connecting YouTube is not open yet.").
+
+Not taken, and why:
+
+- **On Android the window can go to another address when the app is too busy to answer
+  within a quarter of a second.** That is how the window's own maker built it, and the window
+  for her posts (plan 103) has the same. The window holds nothing of Connect's: no sign-in
+  and no cookie of ours.
+
+After these changes the app's tests, the server check and the bundle were run again, and
+both phones were looked at again: the picture while the player loads, the start by itself,
+the picture with its button at the end, and a press that plays with sound.
 

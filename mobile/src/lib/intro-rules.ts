@@ -15,8 +15,10 @@ const VIDEO = /^[A-Za-z0-9_-]{11}$/;
 
 /** The numbers of this feature in the app, the same as on the website (src/lib/intro/rules.ts). */
 export const INTRO = {
-  /** A video that was to start by itself and has not within this time: the picture comes back, with its play button. */
+  /** A video that was to start by itself and has not within this time after its player was ready: the picture comes back, with its play button. */
   startWithinMs: 6_000,
+  /** And a player that is not ready within this time after her page opened: the same. */
+  readyWithinMs: 8_000,
 } as const;
 
 /** The intro video on a host's page. Its picture is always the path of her own handle and this video: no other address is ever asked for it. */
@@ -48,7 +50,7 @@ export function introPage(videoKey: string, muted: boolean): string | null {
     videoKey +
     "',width:'100%',height:'100%',playerVars:" +
     vars +
-    ",events:{onReady:function(e){" +
+    ",events:{onReady:function(e){say('ready');" +
     (muted ? "e.target.mute();" : "") +
     "e.target.playVideo()},onStateChange:function(e){say('state:'+e.data)},onError:function(e){say('error:'+e.data)},onAutoplayBlocked:function(){say('blocked')}}})}";
   return `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin"><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#p,iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0}</style></head><body><div id="p"></div><script>${script}</script><script src="https://www.youtube.com/iframe_api" onerror="say('noscript')"></script></body></html>`;
@@ -58,14 +60,19 @@ export function introPage(videoKey: string, muted: boolean): string | null {
 const CANNOT_PLAY = ["2", "100", "101", "150"];
 
 /**
- * What a message from the player's page means. "started": the video plays. "ended": it is over, and the player is
- * taken away. "cannot": YouTube says it cannot be played; the box goes. "failed": it did not start (the start was
- * refused, the script did not come, some other error); the picture comes back. Anything else means nothing.
+ * What a message from the player's page means. "ready": the player is there, and is about to start the video.
+ * "started": the video plays, or is loading its first pictures. "ended": it is over, and the player is
+ * taken away. "cannot": YouTube says it cannot be played; the box goes. "blocked": the phone refused the start by
+ * itself, and the player waits for a press on its own button. "failed": it did not start (the script did not
+ * come, some other error); the picture comes back. Anything else means nothing.
  */
-export function introMessage(message: string): "started" | "ended" | "cannot" | "failed" | null {
-  if (message === "state:1") return "started";
+export function introMessage(message: string): "ready" | "started" | "ended" | "cannot" | "blocked" | "failed" | null {
+  if (message === "ready") return "ready";
+  // (3 is "loading the video": the player has begun, and shows its own sign of waiting.)
+  if (message === "state:1" || message === "state:3") return "started";
   if (message === "state:0") return "ended";
-  if (message === "blocked" || message === "noscript") return "failed";
+  if (message === "blocked") return "blocked";
+  if (message === "noscript") return "failed";
   if (message.startsWith("error:")) return CANNOT_PLAY.includes(message.slice(6)) ? "cannot" : "failed";
   return null;
 }

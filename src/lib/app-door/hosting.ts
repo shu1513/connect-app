@@ -269,7 +269,10 @@ async function introPart(userId: string): Promise<AppHostingIntro> {
     : !introVideoOpen()
       ? INTRO_WORDS.notOpen
       : !intro.channel.hasNumber
-        ? INTRO_WORDS.needsSignInApp
+        ? // A channel from the days of a code in the bio. While Google's sign-in is off there is no button to send her to.
+          youtubeOn
+          ? INTRO_WORDS.needsSignInApp
+          : `${INTRO_WORDS.outcome("needs_sign_in", intro.channel.nameKey)} ${INTRO_WORDS.connectNotOpen}`
         : null;
   return {
     title: INTRO_WORDS.title,

@@ -32,7 +32,7 @@ describe("the player's page", () => {
     expect(page).toContain("rel:0");
     expect(page).toContain("playsinline:1");
     expect(page).toContain("mute:1");
-    expect(page).toContain("e.target.mute();e.target.playVideo()");
+    expect(page).toContain("say('ready');e.target.mute();e.target.playVideo()");
     expect(page).toContain('src="https://www.youtube.com/iframe_api"');
   });
 
@@ -44,17 +44,19 @@ describe("the player's page", () => {
 });
 
 describe("what the player says", () => {
-  it("knows playing, the end, a video that cannot be played, and a start that failed", () => {
+  it("knows playing, the end, a video that cannot be played, a start the phone refused, and a start that failed", () => {
+    expect(introMessage("ready")).toBe("ready");
     expect(introMessage("state:1")).toBe("started");
+    expect(introMessage("state:3")).toBe("started");
     expect(introMessage("state:0")).toBe("ended");
     for (const code of ["2", "100", "101", "150"]) expect(introMessage(`error:${code}`)).toBe("cannot");
     expect(introMessage("error:5")).toBe("failed");
-    expect(introMessage("blocked")).toBe("failed");
+    expect(introMessage("blocked")).toBe("blocked");
     expect(introMessage("noscript")).toBe("failed");
   });
 
-  it("takes waiting, pausing and anything unknown as nothing", () => {
-    for (const message of ["state:-1", "state:2", "state:3", "state:5", "", "hello", "state:10"]) expect(introMessage(message)).toBeNull();
+  it("takes not started yet, pausing and anything unknown as nothing", () => {
+    for (const message of ["state:-1", "state:2", "state:5", "", "hello", "state:10"]) expect(introMessage(message)).toBeNull();
   });
 });
 

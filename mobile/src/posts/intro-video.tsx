@@ -17,8 +17,8 @@ import { Notice, Words } from "@/ui/pieces";
  * - When it ends, the player is taken away and the picture is back, so that YouTube's suggested videos never show.
  * - When YouTube says the video cannot be played, the whole box goes; only she herself is told.
  *
- * The picture comes from Connect's own server. Nothing is ever laid over YouTube's player: the picture and its
- * button stand in its place only while there is no player.
+ * The picture comes from Connect's own server. Nothing is ever laid over YouTube's player: the picture stands in
+ * its place only while there is no player to see (before it is ready, and after the end).
  */
 export function IntroVideo({ intro }: { intro: AppIntroVideo }) {
   // "auto": the player, started by the app without sound. "pressed": the player, started by a press, with sound.
@@ -26,16 +26,22 @@ export function IntroVideo({ intro }: { intro: AppIntroVideo }) {
   const [mode, setMode] = useState<"auto" | "pressed" | "picture" | "gone">("auto");
   const [noPicture, setNoPicture] = useState(false);
   const started = useRef(false);
+  /** YouTube's player is there (it has not started the video yet). */
+  const [ready, setReady] = useState(false);
 
-  // A video that was to start by itself and has not: the picture comes back, with its play button.
+  // A video that was to start by itself and has not: the picture comes back, with its play button. The wait for the
+  // start begins when the player is ready, so that a slow connection is not taken for a video that will not start;
+  // a player that never gets ready has its own, longer wait.
   useEffect(() => {
     if (mode !== "auto") return;
-    started.current = false;
-    const wait = setTimeout(() => {
-      if (!started.current) setMode((now) => (now === "auto" ? "picture" : now));
-    }, INTRO.startWithinMs);
+    const wait = setTimeout(
+      () => {
+        if (!started.current) setMode((now) => (now === "auto" ? "picture" : now));
+      },
+      ready ? INTRO.startWithinMs : INTRO.readyWithinMs,
+    );
     return () => clearTimeout(wait);
-  }, [mode]);
+  }, [mode, ready]);
 
   // The player stops when another screen comes over this one: a covered player would go on playing, and sounding.
   useFocusEffect(useCallback(() => () => setMode((now) => (now === "gone" ? now : "picture")), []));
@@ -46,6 +52,8 @@ export function IntroVideo({ intro }: { intro: AppIntroVideo }) {
   return (
     <View style={styles.gap}>
       <View style={styles.frame}>
+        {/* The video's picture fills the box while there is no player to see: before the player is ready, and after the end. */}
+        {noPicture ? null : <Image source={{ uri: `${SERVER}${intro.picture}` }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setNoPicture(true)} accessibilityIgnoresInvertColors />}
         {page ? (
           <WebView
             // A new window for each start: the one started by a press is not the one that was started silently.
@@ -60,19 +68,35 @@ export function IntroVideo({ intro }: { intro: AppIntroVideo }) {
             }}
             onMessage={(event) => {
               const said = introMessage(event.nativeEvent.data);
-              if (said === "started") started.current = true;
+              if (said === "ready") setReady(true);
+              else if (said === "started") started.current = true;
               else if (said === "ended" || said === "failed") setMode("picture");
               else if (said === "cannot") setMode("gone");
+              // A start the phone refused: one made by the app gives way to the picture. After a press the player stays,
+              // so that its own play button can be pressed (the picture again would only bring the same refusal).
+              else if (said === "blocked") setMode((now) => (now === "auto" ? "picture" : now));
             }}
+            // The phone closed the window's own process (it does that when it runs short of memory): the picture comes
+            // back, in place of a box that would stay empty.
+            onContentProcessDidTerminate={() => setMode("picture")}
+            onRenderProcessGone={() => setMode("picture")}
             setSupportMultipleWindows={false}
             allowsInlineMediaPlayback
             allowsFullscreenVideo
             mediaPlaybackRequiresUserAction={false}
-            style={styles.fill}
+            // Not seen until YouTube's player is there: an empty dark box would stand in her page's first place meanwhile.
+            style={[styles.fill, ready ? null : styles.unseen]}
           />
         ) : (
-          <Pressable accessibilityRole="button" accessibilityLabel={intro.play} onPress={() => setMode("pressed")} style={styles.fill}>
-            {noPicture ? null : <Image source={{ uri: `${SERVER}${intro.picture}` }} style={styles.fill} resizeMode="cover" onError={() => setNoPicture(true)} accessibilityIgnoresInvertColors />}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={intro.play}
+            onPress={() => {
+              setReady(false);
+              setMode("pressed");
+            }}
+            style={styles.fill}
+          >
             <View style={styles.middle} pointerEvents="none">
               <View style={styles.round}>
                 <View style={styles.triangle} />
@@ -90,7 +114,8 @@ const styles = StyleSheet.create({
   gap: { gap: 4 },
   // (At least 200 points tall, which YouTube asks of a player; a phone's screen is always wider than that.)
   frame: { aspectRatio: 16 / 9, minHeight: 200, borderRadius: 8, overflow: "hidden", backgroundColor: "#292524" },
-  fill: { flex: 1, backgroundColor: "#292524" },
+  fill: { flex: 1, backgroundColor: "transparent" },
+  unseen: { opacity: 0 },
   middle: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
   round: { width: 56, height: 56, borderRadius: 28, backgroundColor: "rgba(0,0,0,0.7)", alignItems: "center", justifyContent: "center" },
   triangle: { marginLeft: 5, width: 0, height: 0, borderTopWidth: 10, borderBottomWidth: 10, borderLeftWidth: 16, borderTopColor: "transparent", borderBottomColor: "transparent", borderLeftColor: "#ffffff" },
