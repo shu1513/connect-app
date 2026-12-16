@@ -4702,3 +4702,28 @@ Questions:
    hand: the bank decides who gets the money. If the founder has paid the member by hand and the
    member then also wins the dispute, the member has the money twice. How does Connect get the
    second payment back?
+
+## 82. A host offers one member more time, so the monthly amount rises (new, plan 133, 15 December 2026; asked for by the founder; a plan only, not built)
+
+Maya is a host, Sam her member: 2 hours a month for $60.00. Plan 133
+(`plans/133-offer-more-time-to-one-member.md`) lets Maya offer Sam 4 hours a month at his same
+price per 15 minutes. If Sam presses "Accept", his next month and every month after it has 4
+hours and costs $120.00, charged to the card saved for the membership. Nothing is charged on
+the day he accepts, and the month he already paid for does not change. If he says "No thanks"
+or does not answer, nothing changes.
+
+Questions:
+1. Sam agreed, when he joined, to be charged $60.00 a month on his saved card. Before he
+   accepts he reads: "From 14 January you pay $120.00 a month for 4 hours with Maya, on the
+   card ending 4242", and presses "Accept". Is that press enough for the higher monthly
+   charge, or must he tick the membership sentences again as at joining, or give the card
+   again?
+2. A new member can cancel within 14 days and get back what he has not used (section 21 and
+   the Payment Terms). Does accepting more time start a new 14-day right, for the whole
+   membership or for the extra time, and from which day (the day he accepts, or the day the
+   first bigger month starts)? As planned there is none; the first 72 hours of every month,
+   in which the amount is only held and he can cancel at no charge, stay.
+3. Must Sam be reminded of the higher amount shortly before the first bigger charge, beside
+   the reminder every member already gets a few days before a month ends?
+4. Do the Payment Terms and the Host Agreement need a sentence that a host can offer a member
+   more time, that it takes effect only if the member accepts, and only from the next month?
