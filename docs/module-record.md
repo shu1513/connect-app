@@ -19275,3 +19275,11 @@ it by hand" and do not pay again."
 After that edit everything was run once more: `pay-back-by-hand-check.ts` 32 of 32,
 `host-way-member-check.ts` (Australia and Japan, with piece 11b) 81 of 81 and its clean-up
 complete, vitest 2,318 of 2,318, type check and eslint clean.
+
+**A look in a real browser** (a hidden Chrome, a made-up founder with the second sign-in step, on
+the private database): the open line shows its membership and month, the note it was closed with
+before, and the two choices; the browser refuses to send the form without a choice; after "I paid
+it by hand" the page says "Closed, with your note. The membership now shows this as paid back, and
+the member gets an email. The app moved no money for it.", and the books show the pay-back as
+done, paid by hand. Not looked at: the member's page in a browser and on a phone (its sentences
+were checked as text, and through the apps' own reader, in the real test).
