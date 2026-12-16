@@ -20163,6 +20163,8 @@ running app and sent to the founder.
 **Reviews.** Astra did not read this change: it is sentences and how a date is drawn.
 CodeRabbit had reached its review limit on pull request 430 (plan 134's phone apps part);
 Fable read that change itself before merging it, so no review by CodeRabbit stands behind it.
+It had also reached its limit on this change's own pull request (431): Fable read the change
+itself, and no review by CodeRabbit stands behind it either.
 
 **Not tried.** No look on a phone: the apps show the day without the hour only after a new
 app build; until then a phone shows the new sentences with the hour.
