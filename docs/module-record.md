@@ -20684,3 +20684,7 @@ stored now" pressed in the half second before the screen has read itself again (
 older note, and the next save is refused again); and taking a newer note in by itself when the
 list is read again while a clean page is open (a reading can be older than a save that crossed it;
 the worst case today is one refused save and the button that shows the stored note).
+
+**CodeRabbit** was at its review limit when part 3 went up, so the change was read once more by
+hand instead (the people screen line by line, the checks of the server's answer, the two smaller
+screens); nothing to change was found.
