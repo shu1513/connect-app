@@ -90,6 +90,6 @@ export async function accountFor(person: { id: string; name: string; email: stri
  */
 async function photoOn(person: { id: string; paused: boolean }, host: boolean): Promise<AppAccount["photo"]> {
   const part = await photoPartFor(person.id, host);
-  const own: AppHostingPhoto = person.paused ? { ...part, upload: null, instagram: null, youtube: null, tiktok: null, remove: null, after: null, elsewhere: [] } : part;
+  const own: AppHostingPhoto = person.paused ? { ...part, upload: null, instagram: null, youtube: null, tiktok: null, remove: null, after: null, elsewhere: [], accounts: [] } : part;
   return { title: PHOTO_WORDS.title, onHosting: null, own, open: !part.locked && !person.paused ? PHOTO_WORDS.openOwn : null };
 }

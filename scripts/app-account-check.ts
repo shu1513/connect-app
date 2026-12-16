@@ -5,6 +5,7 @@
  *   GET  /api/app/account
  *   POST /api/app/account/details | reminders | unblock
  *   POST /api/app/account/photo    and    /api/app/account/photo/remove
+ *   POST /api/app/account/accounts/[id]/disconnect   (plans/137-disconnect-an-account.md)
  *
  * and a new password, asked of the login tool the way the app's kit asks it.
  *
@@ -354,10 +355,32 @@ async function main() {
     await profilesLib.confirmSocialByLogin({ userId: hana.id, network: "tiktok", accountId: `tt-number-${RUN}`, username: `accttt${RUN}`.toLowerCase().replace(/[^0-9a-z]/g, ""), now });
     const connected = (await read(hana)).photo.own;
     check("with accounts connected: a button for each one that can give a picture now, and only the line about TikTok that an app from before its button needs", connected?.youtube === (youtubePhotoOn() ? "Use my YouTube photo" : null) && connected?.tiktok === (tiktokSignInOn() ? "Use my TikTok photo" : null) && connected?.instagram === null && JSON.stringify(connected?.elsewhere) === JSON.stringify(tiktokSignInOn() ? [PHOTO_WORDS.tiktokOnWebsiteAccount] : []) && connected?.intro === PHOTO_WORDS.whoSeesWithAccounts && connected.intro === "Hosts you ask for a call see your photo and your connected accounts beside your name, and so do hosts you follow.", JSON.stringify(connected));
+    // "Disconnect" beside each connected account (plans/137-disconnect-an-account.md).
+    const accountsOf = (who: Person) => db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, who.id));
+    const disconnect = (who: Person | null, id: string) => asApp(`${ACCOUNT}/accounts/${id}/disconnect`, { jar: who?.jar, body: {} });
+    const [hanaYouTube] = (await accountsOf(hana)).filter((one) => one.network === "youtube");
+    const [hanaTikTok] = (await accountsOf(hana)).filter((one) => one.network === "tiktok");
+    const listed = [...(connected?.accounts ?? [])].sort((a, b) => a.name.localeCompare(b.name));
+    check(
+      "each connected account is listed as the website writes it, with \"Disconnect\" and the question that names its network",
+      JSON.stringify(listed) ===
+        JSON.stringify([
+          { id: hanaTikTok.id, name: `TikTok @${hanaTikTok.nameKey}`, disconnect: "Disconnect", ask: "Disconnect TikTok?" },
+          { id: hanaYouTube.id, name: `YouTube @${hanaYouTube.nameKey}`, disconnect: "Disconnect", ask: "Disconnect YouTube?" },
+        ]),
+      JSON.stringify(listed),
+    );
+    check("signed out, \"Disconnect\" is refused; what is no id is not found; and nothing was taken away", refusal(await disconnect(null, hanaYouTube.id)) === "not_signed_in" && refusal(await disconnect(hana, "nothing")) === "not_found" && (await accountsOf(hana)).length === 2);
+    check("another person sending her account's id, or an id that is nobody's, takes nothing away and is answered the same", said(await disconnect(maya, hanaYouTube.id)) === "" && said(await disconnect(hana, randomUUID())) === "" && (await accountsOf(hana)).length === 2);
     // With an account connected whose picture cannot be taken just now, "connect the account first" would be untrue.
-    await db.delete(schema.socialAccounts).where(and(eq(schema.socialAccounts.userId, hana.id), eq(schema.socialAccounts.network, "youtube")));
+    check("\"Disconnect\" takes her YouTube channel away and says nothing: its line is gone", said(await disconnect(hana, hanaYouTube.id)) === "" && (await accountsOf(hana)).map((one) => one.network).join() === "tiktok");
     const onlyTikTok = (await read(hana)).photo.own;
-    check("with an account connected, the line that connecting is done on the website is never said, whatever is switched on", onlyTikTok?.youtube === null && !onlyTikTok.elsewhere.includes(PHOTO_WORDS.connectOnWebsite), JSON.stringify(onlyTikTok?.elsewhere));
+    check("with an account connected, the line that connecting is done on the website is never said, whatever is switched on", onlyTikTok?.youtube === null && !onlyTikTok.elsewhere.includes(PHOTO_WORDS.connectOnWebsite) && onlyTikTok.accounts?.length === 1 && onlyTikTok.accounts[0].id === hanaTikTok.id, JSON.stringify(onlyTikTok?.elsewhere));
+    // Her photo came from the TikTok account (a row as a passed check leaves it): it goes with the account, and that is said.
+    await db.insert(schema.hostPhotos).values({ userId: hana.id, network: "tiktok", sourceNameKey: hanaTikTok.nameKey, sourceAccountId: hanaTikTok.providerAccountId, sha256: `tiktok-${RUN}`, bytes: Buffer.from([255, 216, 255]), takenAt: new Date(now.getTime() - DAY), checkedBy: "a check", rulesVersion: "a check", width: 1, height: 1, byteLength: 3 });
+    const withTikTokPhoto = said(await disconnect(hana, hanaTikTok.id));
+    const nothingLeft = (await read(hana)).photo.own;
+    check("\"Disconnect\" on the account her photo came from: the photo goes with it, which is the one thing said", withTikTokPhoto === "Your photo came from that account, so it was removed too." && (await accountsOf(hana)).length === 0 && (await photosOf(hana)).length === 0 && nothingLeft?.id === null && nothingLeft.accounts?.length === 0, withTikTokPhoto);
     await db.delete(schema.socialAccounts).where(eq(schema.socialAccounts.userId, hana.id));
     await db.delete(schema.bioChecks).where(eq(schema.bioChecks.userId, hana.id));
     check("what is no file form is refused before anything is read, and no try is counted", said(await upload(hana, { body: { picture: "x" } })) === `refused: ${PHOTO_WORDS.choosePicture}` && (await triesOf(hana)).length === 0);
@@ -375,6 +398,7 @@ async function main() {
     // Who sees her connected accounts is still said with the photo locked (plans/132): hosts are shown them all the same.
     await profilesLib.confirmSocialByLogin({ userId: hana.id, network: "youtube", accountId: channel, username: `acctyt${RUN}`.toLowerCase().replace(/[^0-9a-z]/g, ""), now });
     const lockedWithAccount = (await read(hana)).photo.own;
+    check("beside a locked photo her connected account is still listed, with \"Disconnect\"", lockedWithAccount?.accounts?.length === 1 && lockedWithAccount.accounts[0].disconnect === "Disconnect" && lockedWithAccount.accounts[0].ask === "Disconnect YouTube?", JSON.stringify(lockedWithAccount?.accounts));
     check("a locked photo: nothing about who sees a photo; with an account connected, who sees the connected accounts", locked.own?.intro === "" && lockedWithAccount?.intro === PHOTO_WORDS.whoSeesAccounts && lockedWithAccount.intro === "Hosts you ask for a call see your connected accounts beside your name, and so do hosts you follow.", JSON.stringify({ before: locked.own?.intro, after: lockedWithAccount?.intro }));
     await db.delete(schema.socialAccounts).where(eq(schema.socialAccounts.userId, hana.id));
     await db.delete(schema.bioChecks).where(eq(schema.bioChecks.userId, hana.id));
@@ -384,7 +408,7 @@ async function main() {
     await db.delete(schema.hostPhotoTries).where(eq(schema.hostPhotoTries.userId, hana.id));
     // A host has here what her Hosting screens have (the founder, 15 December 2026).
     const hosts = (await read(maya)).photo;
-    check("a host gets the photo part of her Hosting screens, with no words of explanation, and the way to its screen", keys(hosts) === "onHosting,open,own,title" && hosts.onHosting === null && hosts.open === PHOTO_WORDS.openOwn && hosts.own !== null && hosts.own.intro === "" && hosts.own.from.length === 1 && hosts.own.from[0] === PHOTO_WORDS.none && hosts.own.upload?.fromPictures === PHOTO_WORDS.fromPictures && hosts.own.remove === null, JSON.stringify(hosts));
+    check("a host gets the photo part of her Hosting screens, with no words of explanation, and the way to its screen", keys(hosts) === "onHosting,open,own,title" && hosts.onHosting === null && hosts.open === PHOTO_WORDS.openOwn && hosts.own !== null && hosts.own.intro === "" && hosts.own.from.length === 1 && hosts.own.from[0] === PHOTO_WORDS.none && hosts.own.upload?.fromPictures === PHOTO_WORDS.fromPictures && hosts.own.remove === null && hosts.own.accounts?.length === 0, JSON.stringify(hosts));
     check("and both of the Account screen's photo addresses take her steps as anyone's", said(await upload(maya, { body: { picture: "x" } })) === `refused: ${PHOTO_WORDS.choosePicture}` && said(await post(maya, "photo/remove")) === PHOTO_WORDS.noneToRemove && (await triesOf(maya)).length === 0);
 
     // ----------------------------------------------------------------------
@@ -411,6 +435,9 @@ async function main() {
     await db.insert(schema.blocks).values({ blockerId: hana.id, blockedId: maya.id });
     blockStands = true;
     await db.insert(schema.hostPhotos).values({ userId: hana.id, network: "upload", sha256: `paused-${RUN}`, bytes: Buffer.from([255, 216, 255]), takenAt: new Date(now.getTime() - DAY), checkedBy: "a check", rulesVersion: "a check", width: 1, height: 1, byteLength: 3 });
+    // (And an account connected, to see that a paused person is offered no "Disconnect" and cannot send one.)
+    await profilesLib.confirmSocialByLogin({ userId: hana.id, network: "tiktok", accountId: `tt-number-${RUN}`, username: `accttt${RUN}`.toLowerCase().replace(/[^0-9a-z]/g, ""), now });
+    const [pausedAccount] = await db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, hana.id));
     await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: REASON }).where(eq(schema.user.id, hana.id));
     const pausedReply = await get(hana);
     const paused = pausedReply.json as AppAccount;
@@ -418,6 +445,8 @@ async function main() {
     check("its photo is shown, with no button and no way to the photo's screen", paused.photo.own !== null && paused.photo.own.id !== null && paused.photo.own.upload === null && paused.photo.own.remove === null && paused.photo.own.after === null && paused.photo.open === null);
     const pausedUpload = await upload(hana, { raw: form("picture") });
     const pausedRemove = await post(hana, "photo/remove");
+    const pausedDisconnect = await asApp(`${ACCOUNT}/accounts/${pausedAccount.id}/disconnect`, { jar: hana.jar, body: {} });
+    check("it is offered no \"Disconnect\", and one sent anyway is refused with \"Your account is paused.\": the account stays", paused.photo.own?.accounts?.length === 0 && refusal(pausedDisconnect) === "paused" && refusedWith(pausedDisconnect) === "Your account is paused." && (await db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, hana.id))).length === 1);
     check("its upload and its \"Remove\" are refused with \"Your account is paused.\", and the photo stays", refusal(pausedUpload) === "paused" && refusedWith(pausedUpload) === "Your account is paused." && refusal(pausedRemove) === "paused" && refusedWith(pausedRemove) === "Your account is paused." && (await photosOf(hana)).length === 1);
     const PAUSED_NAME = `Hana Paused ${RUN}`;
     check("the steps the website leaves a paused person go through: details, reminders, unblock", said(await details(hana, { name: PAUSED_NAME, timeZone: "America/New_York" })) === ACCOUNT_WORDS.saved && (await rowOf(hana)).name === PAUSED_NAME && said(await reminders(hana, { on: false })) === ACCOUNT_WORDS.remindersSaved && (await rowOf(hana)).reminderEmails === false && said(await post(hana, "unblock", { id: maya.id })) === ACCOUNT_WORDS.unblocked && (await blocksOf(hana)).length === 0);
@@ -425,6 +454,8 @@ async function main() {
     check("the reason typed at the pause is in no answer", !answered.some((one) => one.text.includes(REASON) || /reason/i.test(one.text)));
     await db.update(schema.user).set({ pausedAt: null, pausedReason: null, reminderEmails: true }).where(eq(schema.user.id, hana.id));
     await db.delete(schema.hostPhotos).where(eq(schema.hostPhotos.userId, hana.id));
+    await db.delete(schema.socialAccounts).where(eq(schema.socialAccounts.userId, hana.id));
+    await db.delete(schema.bioChecks).where(eq(schema.bioChecks.userId, hana.id));
 
     // ----------------------------------------------------------------------
     console.log("\n9. A new password, asked of the login tool as the app asks it");

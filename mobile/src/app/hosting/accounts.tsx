@@ -15,7 +15,7 @@ const NOT_KNOWN = "We could not tell whether that was done. Look at what the scr
 
 /**
  * A host's social media accounts (plans/45-phone-apps/14-becoming-a-host.md, second piece; plans/106-sign-in-only.md):
- * the accounts she has connected, each with its buttons: remove it, switch its videos on or off, and, with two or
+ * the accounts she has connected, each with its buttons: disconnect it, switch its videos on or off, and, with two or
  * more, pick which one is her heading. Every sentence and which buttons there are come from the server; a step is
  * sent, its sentence is shown, and everything is read again.
  *
@@ -87,8 +87,9 @@ export default function HostAccountsScreen() {
   // One step at a time, and none for a paused account: the other buttons say so by not being there to press.
   const off = busy !== null || Boolean(page.paused);
   const intro = accounts.introVideo ?? null;
+  // "Disconnect Instagram?", with the account under it. (A server from before plans/137 sends no question: the button's word is asked then.)
   const remove = (one: AppHostingAccount) =>
-    Alert.alert(one.name, "Remove this account from your profile?", [
+    Alert.alert(one.ask ?? `${one.remove}?`, one.name, [
       { text: "Not now", style: "cancel" },
       { text: one.remove, style: "destructive", onPress: () => void step(`remove:${one.id}`, `/api/app/hosting/accounts/${one.id}/remove`, {}) },
     ]);

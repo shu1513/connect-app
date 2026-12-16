@@ -252,6 +252,13 @@ async function photoOf(userId: string, socials: SocialAccount[], host = true): P
     // (The line about TikTok is sent whenever a TikTok account is connected, as it always was: an app from before
     // the TikTok button knows no other way. An app that draws the button leaves the line out.)
     elsewhere: locked ? [] : [...(tiktok ? [host ? PHOTO_WORDS.tiktokOnWebsite : PHOTO_WORDS.tiktokOnWebsiteAccount] : []), ...(connectFirst ? [PHOTO_WORDS.connectOnWebsite] : [])],
+    // The accounts someone with no host profile has connected, each with "Disconnect", as on the website's Account
+    // page (plans/137-disconnect-an-account.md). Also beside a locked photo: an account can still be taken away then.
+    accounts: host
+      ? []
+      : socials
+          .filter((social) => social.confirmedAt && isNetwork(social.network))
+          .map((social) => ({ id: social.id, name: `${label(social.network)} @${social.nameKey}`, disconnect: ACCOUNT_WORDS.remove, ask: ACCOUNT_WORDS.disconnectAsk(label(social.network)) })),
   };
 }
 
@@ -310,6 +317,7 @@ function accountsOf(socials: SocialAccount[], videoSlides: Map<string, AppVideos
         code: null,
         ready: null,
         remove: ACCOUNT_WORDS.remove,
+        ask: ACCOUNT_WORDS.disconnectAsk(isNetwork(social.network) ? NETWORKS[social.network].label : social.network),
         heading: heading?.current === social.id ? ACCOUNT_WORDS.isHeading : null,
         asHeading: heading?.others.includes(social.id) ? ACCOUNT_WORDS.asHeading : null,
         // The slide for her new videos (plans/103, part 3): under an account of a network the founder switched on.
