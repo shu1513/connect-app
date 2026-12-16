@@ -398,7 +398,7 @@ async function main() {
     for (const position of ["use_only", "off"] as const) {
       await setSwitches({ appMemberships: position });
       const page = (await contacts(maya)).body;
-      check(`apps' switch "${position}": no "Invite" is sent, and Mona is still "A member of yours."`, page !== null && page.people.every((one) => one.invite === null) && words(personOn(page, mona.name)?.membership?.words) === CONTACTS_WORDS.member);
+      check(`apps' switch "${position}": no "Invite" is sent, and Mona is still "Member"`, page !== null && page.people.every((one) => one.invite === null) && words(personOn(page, mona.name)?.membership?.words) === CONTACTS_WORDS.member);
       check(`apps' switch "${position}": "Manage membership" is still there for Mona, with "End membership" and nothing that sells`, personOn(page, mona.name)?.manage?.row.end?.button === HOST_WORDS.end && personOn(page, mona.name)?.manage?.row.offerMore === null);
       check(`apps' switch "${position}": inviting and taking back are refused as "switched off", for a mark that is nobody's too, and nothing is written`, (await Promise.all([press(maya, C, benKey, "invite"), press(maya, C, benKey, "take-back", { invitation: "x" }), press(maya, C, "nobody", "invite")])).every((reply) => refusal(reply) === "switched_off") && (await linksOf(maya.id, ben.id)).length === 0);
     }

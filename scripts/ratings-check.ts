@@ -337,6 +337,12 @@ async function main() {
       const theirs = await P.contactsOf(hostA.id, now);
       check("a host sees only customers from calls that happened: not a cancelled call, one nobody joined, or a test call", theirs.length === 1 && theirs[0].userId === cust.id && theirs[0].wasMyCustomer, theirs.map((c) => c.name).join(" "));
       check("nothing about a contact gives away their email", !JSON.stringify(theirs).includes("@example.test"));
+      // Their past calls (plans/139, rule 4): the calls that were counted, and no others.
+      check(
+        "each person comes with their past calls: as many as were counted, the newest first, each with its length",
+        mine[0].pastCalls.length === 2 && mine[1].pastCalls.length === 1 && theirs[0].pastCalls.length === theirs[0].calls && mine[0].pastCalls[0].startsAt.getTime() === mine[0].lastCallAt.getTime() && mine[0].pastCalls[0].startsAt > mine[0].pastCalls[1].startsAt && [...mine, ...theirs].every((c) => c.pastCalls.every((one) => one.minutes > 0)),
+        JSON.stringify(mine.map((c) => c.pastCalls)),
+      );
 
       const noteRefused = async (work: Promise<unknown>) => (await work.then(() => null).catch((e) => e)) instanceof NoteError;
       // Every save says what the page was showing (`shown`; null: no note). It goes through only if that is still what is stored.

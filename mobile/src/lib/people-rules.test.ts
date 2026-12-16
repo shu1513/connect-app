@@ -55,9 +55,9 @@ describe("people you have talked to, in the app", () => {
     expect(isContacts(contacts({ people: [person({ name: "Maya Hours", page: { handle: "maya", label: "Their page: book another call" }, invite: null, note: null, datedNotes: null })] }))).toBe(true);
     expect(isContacts(contacts({ people: [], none: "Nobody yet. People appear here after a call you were both in." }))).toBe(true);
     expect(isContacts(contacts({ said: "Invited. They have 24 hours to join.", people: [person({ invite: null, membership: { words: ["Invited to your membership. The invitation is open until ", { time: "2026-12-01T18:00:00.000Z" }, "."], takeBack: { label: "Take the invitation back", invitation: "mark-of-that-invitation" } } })] }))).toBe(true);
-    expect(isContacts(contacts({ people: [person({ invite: null, membership: { words: ["A member of yours."], takeBack: null }, note: { ...note, text: null } })] }))).toBe(true);
+    expect(isContacts(contacts({ people: [person({ invite: null, membership: { words: ["Member"], takeBack: null }, note: { ...note, text: null } })] }))).toBe(true);
     // A member with "Manage membership", and an answer of an older server, which sends no such part.
-    expect(isContacts(contacts({ people: [person({ invite: null, membership: { words: ["A member of yours."], takeBack: null }, manage })] }))).toBe(true);
+    expect(isContacts(contacts({ people: [person({ invite: null, membership: { words: ["Member"], takeBack: null }, manage })] }))).toBe(true);
     expect(isContacts(contacts({ people: [{ ...person(), manage: undefined } as unknown as AppContact] }))).toBe(true);
   });
 

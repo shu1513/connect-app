@@ -37,6 +37,8 @@ export type Contact = {
   /** True when they were this person's customer at least once: a note can be kept about them. */
   wasMyCustomer: boolean;
   note: string | null;
+  /** The calls the two have had, in either role, the newest first: when each started and its length (the booked one; for a call now paid for afterwards, the time it ran to: plans/139, rule 4). As many as `calls` says. */
+  pastCalls: Array<{ startsAt: Date; minutes: number }>;
 };
 
 const joined = (who: typeof schema.calls.hostId | typeof schema.calls.customerId) =>
@@ -84,16 +86,17 @@ export async function talkedBefore(userId: string, otherIds: string[], now: Date
 /** The people this person has had calls with, most recent first. Never an email, a blocked person or a closed account. */
 export async function contactsOf(userId: string, now: Date): Promise<Contact[]> {
   const calls = await db
-    .select({ hostId: schema.calls.hostId, customerId: schema.calls.customerId, startsAt: schema.calls.startsAt })
+    .select({ hostId: schema.calls.hostId, customerId: schema.calls.customerId, startsAt: schema.calls.startsAt, endsAt: schema.calls.endsAt })
     .from(schema.calls)
     .innerJoin(schema.bookings, eq(schema.bookings.callId, schema.calls.id))
     .where(and(or(eq(schema.calls.hostId, userId), eq(schema.calls.customerId, userId)), talked(now)));
-  const byPerson = new Map<string, { calls: number; lastCallAt: Date; wasMyCustomer: boolean; wasMyHost: boolean }>();
+  const byPerson = new Map<string, { calls: number; lastCallAt: Date; wasMyCustomer: boolean; wasMyHost: boolean; pastCalls: Contact["pastCalls"] }>();
   for (const call of calls) {
     const iWasHost = call.hostId === userId;
     const other = iWasHost ? call.customerId : call.hostId;
-    const entry = byPerson.get(other) ?? { calls: 0, lastCallAt: call.startsAt, wasMyCustomer: false, wasMyHost: false };
+    const entry = byPerson.get(other) ?? { calls: 0, lastCallAt: call.startsAt, wasMyCustomer: false, wasMyHost: false, pastCalls: [] };
     entry.calls++;
+    entry.pastCalls.push({ startsAt: call.startsAt, minutes: Math.round((call.endsAt.getTime() - call.startsAt.getTime()) / 60_000) });
     if (call.startsAt > entry.lastCallAt) entry.lastCallAt = call.startsAt;
     if (iWasHost) entry.wasMyCustomer = true;
     else entry.wasMyHost = true;
@@ -145,6 +148,7 @@ export async function contactsOf(userId: string, now: Date): Promise<Contact[]> 
         hostHandle: entry.wasMyHost && publicHost ? person.handle : null,
         wasMyCustomer: entry.wasMyCustomer,
         note: noteOf.get(person.id) ?? null,
+        pastCalls: entry.pastCalls.sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime()),
       };
     })
     .sort((a, b) => b.lastCallAt.getTime() - a.lastCallAt.getTime());

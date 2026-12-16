@@ -58,6 +58,9 @@ export const CONVERSATION_WORDS = {
   /** The line beside the box (decision 25). */
   staysOnConnect: `Calls and payments for them stay on ${APP_NAME}.`,
   write: (name: string) => `Write to ${name}`,
+  /** The same button where the person's name stands right above it ("People you have talked to"; the founder, 16 December 2026), and what a screen reader hears for it. */
+  message: "Message",
+  messageTo: (name: string) => `Message ${name}`,
   mute: (name: string) => `Stop messages from ${name} between calls`,
   unmute: (name: string) => `Allow messages from ${name} again`,
   muteExplained: (name: string) => `With this on, ${name} can write to you only around a call you booked with them.`,
