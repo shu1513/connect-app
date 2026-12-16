@@ -22,7 +22,8 @@ import { bookingMayRemoveCard } from "@/lib/membership/cards";
 import { cancelCall } from "@/lib/payments/cancel";
 import { ownPaymentOn } from "@/lib/payments/own";
 import { placeHoldWithSavedCard, syncHold } from "@/lib/payments/hold";
-import { MayNotActError, OutcomeUnknownError } from "@/lib/payments/operations";
+import { CallMovedError, MayNotActError, OutcomeUnknownError } from "@/lib/payments/operations";
+import { closeUnansweredMoves } from "./move-call";
 import { payOpensAt } from "@/lib/payments/rules";
 import { stripe, stripeConfigured } from "@/lib/payments/stripe";
 import { hostIdStand, identityState } from "@/lib/safety/identity";
@@ -32,7 +33,7 @@ import { mayStillAct } from "@/lib/safety/may-act";
 import { endUnanswered, endUnfinishedCardSteps, lockCalendars, endInstantRequestsOfAbsentHosts } from "./bookings";
 import { queueBookingEmails, whenFor } from "./emails";
 import { endLeftCalls, payAfterChecks } from "./pay-after";
-import { CARD_KEPT_FOR_THE_CALL, CARD_REMINDER, CARD_REMOVED_AFTER_END_MS, cardReminderDue } from "./rules";
+import { CARD_KEPT_FOR_THE_CALL, CARD_REMINDER, CARD_REMOVED_AFTER_END_MS, cardReminderDue, movedKeyPart } from "./rules";
 
 const HOUR = 3_600_000;
 
@@ -176,12 +177,13 @@ async function actionInFlight(paymentId: string): Promise<boolean> {
  * card can come when that time is over, or the call no longer stands: then nothing is sent. "Please confirm your
  * card" would be wrong beside "your call was cancelled".
  */
-async function noteHoldFailed(bookingId: string, now: Date): Promise<void> {
+async function noteHoldFailed(bookingId: string, moves: number, now: Date): Promise<void> {
   await db.transaction(async (tx) => {
     const [booking] = await tx
       .update(schema.bookings)
       .set({ holdFailedAt: now })
-      .where(and(eq(schema.bookings.id, bookingId), isNull(schema.bookings.holdFailedAt)))
+      // (`moves`: only for the time the try was made for. A call that moved since has its own try ahead: plans/131, part 2.)
+      .where(and(eq(schema.bookings.id, bookingId), isNull(schema.bookings.holdFailedAt), eq(schema.bookings.moves, moves)))
       .returning();
     if (booking && booking.stage === "accepted" && booking.payBy && booking.payBy > now) await queueBookingEmails(tx, booking, "card_problem");
   });
@@ -240,7 +242,9 @@ export async function tryHoldOnce(found: { booking: Booking; call: Call; payment
   const claimed = await db
     .update(schema.bookings)
     .set({ holdTriedAt: now })
-    .where(and(eq(schema.bookings.id, booking.id), isNull(schema.bookings.holdTriedAt), eq(schema.bookings.stage, "accepted"), gt(schema.bookings.payBy, now)))
+    // (And still at the time it was read at: a call that moved meanwhile is looked at afresh at the next pass, never
+    // held now by its old time. Once claimed it cannot move until this try has its answer: plans/131, part 2.)
+    .where(and(eq(schema.bookings.id, booking.id), isNull(schema.bookings.holdTriedAt), eq(schema.bookings.stage, "accepted"), gt(schema.bookings.payBy, now), eq(schema.bookings.moves, booking.moves)))
     .returning({ id: schema.bookings.id });
   if (claimed.length === 0) return "already_tried";
   try {
@@ -250,7 +254,7 @@ export async function tryHoldOnce(found: { booking: Booking; call: Call; payment
       log(`hold placed for booking ${booking.id}`);
       return "held";
     }
-    await noteHoldFailed(booking.id, now);
+    await noteHoldFailed(booking.id, booking.moves, now);
     log(`the saved card did not work for booking ${booking.id}; the customer was told`);
     return "not_held";
   } catch (error) {
@@ -260,6 +264,13 @@ export async function tryHoldOnce(found: { booking: Booking; call: Call; payment
     if (error instanceof MayNotActError) {
       await db.update(schema.bookings).set({ holdTriedAt: null }).where(and(eq(schema.bookings.id, booking.id), isNull(schema.bookings.holdFailedAt)));
       log(`no hold for booking ${booking.id}: its two people may not act just now; the try is not used up`);
+      return "unknown";
+    }
+    // The call was moved to another time while this try was on its way (plans/131, part 2): what this pass had read
+    // of it was its old time. No card was tried; the claim is taken back, and the try comes when the new time is near.
+    if (error instanceof CallMovedError) {
+      await db.update(schema.bookings).set({ holdTriedAt: null }).where(and(eq(schema.bookings.id, booking.id), isNull(schema.bookings.holdFailedAt)));
+      log(`no hold for booking ${booking.id}: its call moved to another time; the try is not used up`);
       return "unknown";
     }
     // Not known yet whether it worked. The payments helper finds out; noteUnsettledTries() follows up.
@@ -287,7 +298,7 @@ async function noteUnsettledTries(now: Date): Promise<void> {
     // cancelled. (A try that was itself refused for that reason is not among these: its claim was taken back.)
     if (!(await mayStillAct(call.hostId, call.customerId))) continue;
     const synced = await syncHold(payment.id, now).catch(() => null);
-    if (synced && synced.status === "awaiting_payment") await noteHoldFailed(booking.id, now);
+    if (synced && synced.status === "awaiting_payment") await noteHoldFailed(booking.id, booking.moves, now);
   }
 }
 
@@ -296,7 +307,8 @@ async function noteUnsettledTries(now: Date): Promise<void> {
  * hours after the first email if that is later (see cardReminderDue).
  */
 async function remindAboutCards(now: Date): Promise<void> {
-  const reminderKey = sql<string>`'card_reminder:' || ${schema.bookings.id} || ':customer'`;
+  // (The key as `queueBookingEmails` writes it: with the part a moved call's keys carry, `movedKeyPart`.)
+  const reminderKey = sql<string>`'card_reminder:' || ${schema.bookings.id} || ':customer' || case when ${schema.bookings.moves} > 0 then ':m' || ${schema.bookings.moves} else '' end`;
   const waiting = await unpaidBookings().where(
     and(
       eq(schema.bookings.stage, "accepted"),
@@ -321,12 +333,13 @@ async function remindAboutCards(now: Date): Promise<void> {
       const written = await db.transaction(async (tx) => {
         // Under the booking's lock, and only if it still stands: never a reminder beside a cancellation.
         const [current] = await tx.select().from(schema.bookings).where(eq(schema.bookings.id, booking.id)).for("update");
-        if (!current || current.stage !== "accepted") return false;
+        // Nor for a call that moved since it was read: its card is tried again for the new time first.
+        if (!current || current.stage !== "accepted" || current.moves !== booking.moves) return false;
         // The customer may have paid in the moment since Stripe was asked.
         const [paying] = await tx.select({ status: schema.payments.status }).from(schema.payments).where(eq(schema.payments.id, payment.id));
         if (paying?.status !== "awaiting_payment") return false;
         // Another helper may have written it while this one was asking Stripe.
-        const [there] = await tx.select({ id: schema.emailOutbox.id }).from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, `card_reminder:${booking.id}:customer`)).limit(1);
+        const [there] = await tx.select({ id: schema.emailOutbox.id }).from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, `card_reminder:${booking.id}:customer${movedKeyPart(current.moves)}`)).limit(1);
         if (there) return false;
         await queueBookingEmails(tx, current, "card_reminder");
         return true;
@@ -460,6 +473,7 @@ export async function runBookingJobs(now: Date): Promise<void> {
     ["instant requests for hosts who have gone", () => endInstantRequestsOfAbsentHosts(now)],
     ["telling hosts", () => tellHostsAboutNewRequests(now)],
     ["calls that are paid for afterwards and that both have left", () => endLeftCalls(now)],
+    ["proposals to move a call that nobody answered", () => closeUnansweredMoves(now)],
   ];
   if (stripeConfigured()) {
     // First of all: it has about two minutes, shortly before a stretch of such a call is over (plans/85-call-now-pay-after.md, decision 6).

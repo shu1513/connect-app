@@ -14,6 +14,8 @@ export type CallLive = {
   paymentStatus: string | null;
   cancelled: boolean;
   safetyEnded: boolean;
+  /** The booked start: it changes when the call is moved to another time (plans/131, part 2), and a page left open then loads again. */
+  startsAt: string;
   endsAt: string;
   serverNow: string;
   extension: Awaited<ReturnType<typeof extensionView>>["open"];
@@ -56,6 +58,7 @@ export async function liveAndCallFor(userId: string, callId: string): Promise<{ 
     paymentStatus: payment?.status ?? null,
     cancelled: call.cancelledAt !== null,
     safetyEnded: call.safetyEndedAt !== null,
+    startsAt: call.startsAt.toISOString(),
     endsAt: call.endsAt.toISOString(),
     serverNow: new Date().toISOString(),
     extension: requests.open,

@@ -8,6 +8,7 @@ import { queueNotice } from "./phone-notices";
 import { and, eq, gt, inArray, isNull, lte } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { whenFor } from "@/lib/booking/emails";
+import { movedKeyPart } from "@/lib/booking/rules";
 import { queueEmail } from "@/lib/email";
 import { formatMoney } from "@/lib/payments/access";
 import { dueReminders, reminderExpiresAt } from "./reminder-rules";
@@ -30,7 +31,7 @@ async function existingKeys(keys: string[]): Promise<Set<string>> {
 
 export async function writeCallReminders(now: Date): Promise<number> {
   const soon = await db
-    .select({ call: schema.calls, payment: schema.payments, source: schema.bookings.source, payBy: schema.bookings.payBy })
+    .select({ call: schema.calls, payment: schema.payments, source: schema.bookings.source, payBy: schema.bookings.payBy, moves: schema.bookings.moves })
     .from(schema.calls)
     .leftJoin(schema.payments, ownPaymentOn(schema.calls.id))
     .leftJoin(schema.bookings, eq(schema.bookings.callId, schema.calls.id))
@@ -42,7 +43,10 @@ export async function writeCallReminders(now: Date): Promise<number> {
   // enter it, and the time to pay by can now be as late as the start. It is written once the money is held.
   const unpaidPastCutoff = (row: (typeof soon)[number]) => row.payment?.status === "awaiting_payment" && row.payBy !== null && row.payBy <= now;
   const due = soon.filter((row) => row.source !== "admin" && row.source !== "now" && !unpaidPastCutoff(row)).map((row) => ({ ...row, kinds: dueReminders(row.call.startsAt, now).filter((kind) => kind !== "open" || row.payment?.status !== "awaiting_payment") })).filter(({ kinds }) => kinds.length > 0);
-  const keyFor = (callId: string, userId: string, kind: string) => `reminder:${callId}:${userId}:${kind}`;
+  // Once per call, person and moment, and once more for a call that was moved to another time (plans/131, part 2):
+  // "Tomorrow: your call" was sent for the old time, and is due again a day before the new one.
+  const movesOf = new Map(soon.map((row) => [row.call.id, row.moves ?? 0]));
+  const keyFor = (callId: string, userId: string, kind: string) => `reminder:${callId}:${userId}:${kind}${movedKeyPart(movesOf.get(callId) ?? 0)}`;
   // Most passes find every due reminder already written. One read says which, instead of a
   // conflicting insert (and the reads before it) for each one, on every pass of the helper.
   const alreadyWritten = await existingKeys(due.flatMap(({ call, kinds }) => [call.hostId, call.customerId].flatMap((userId) => kinds.map((kind) => keyFor(call.id, userId, kind)))));

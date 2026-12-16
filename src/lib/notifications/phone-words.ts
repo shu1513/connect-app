@@ -74,7 +74,8 @@ export const MESSAGE_ALERT_WAIT_MS = 10_000;
  * person a host proposed other times to (plans/131-propose-all-free-times.md), and one for the host when that person
  * answers "None of these work": they say where to read, until the apps have that screen.
  */
-export const WROTE_CAUSES = ["dispute_choice", "debt", "collection", "kept", "kept_removed", "proposed", "proposal_none"] as const;
+// (And two for a booked call: it moved to another time, and nobody chose from the times in time; plans/131, part 2.)
+export const WROTE_CAUSES = ["dispute_choice", "debt", "collection", "kept", "kept_removed", "proposed", "proposal_none", "call_moved", "proposal_ran_out"] as const;
 export type WroteCause = (typeof WROTE_CAUSES)[number];
 
 /** What the app says once such a notification was touched: the apps have no screen for these messages. */

@@ -1,0 +1,101 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { LocalTime } from "@/components/local-time";
+import { ProposeTimes } from "@/components/propose-times";
+import { SitePage } from "@/components/site-page";
+import { keepWeekFor } from "@/lib/booking/kept-times";
+import { moveFormFor } from "@/lib/booking/move-call";
+import { earliestProposedStart } from "@/lib/booking/proposal-rules";
+import { openHoursAhead } from "@/lib/booking/proposals";
+import { MOVE_WORDS } from "@/lib/booking/proposal-words";
+import { dayOf } from "@/lib/home/rules";
+import { readNotice } from "@/lib/notice";
+import { requireUser } from "@/lib/session";
+
+export const metadata: Metadata = { title: "Propose another time" };
+
+export const dynamic = "force-dynamic";
+
+/**
+ * "Propose another time" for a call that is already booked (plans/131-propose-all-free-times.md, part 2), for either
+ * of its two people. The host sees her own week: her open hours are part of what she offers, and she can add times.
+ * The customer sees the host's open hours in green, on his own clock, and marks when he is free. Nothing changes
+ * about the call here: it moves only when the other person chooses a time.
+ */
+export default async function MoveCallPage(props: PageProps<"/calls/[id]/move">) {
+  const { id } = await props.params;
+  const user = await requireUser(`/calls/${id}/move`);
+  const now = new Date();
+  const form = await moveFormFor(id, user.id, now);
+  if (!form) notFound();
+  const notice = readNotice(`/calls/${id}/move`, await props.searchParams);
+  const { call, role, otherName, zone } = form;
+  const open = form.offer ? await openHoursAhead(call.hostId, now, form.offer) : { open: [], latest: now.toISOString() };
+  // What the person is taken for: her own week for the host; his calls and requests for the customer.
+  const week =
+    role === "host"
+      ? await keepWeekFor(call.hostId, now, form.offer)
+      : { taken: form.customerTaken.map((one) => ({ startsAt: one.start.toISOString(), endsAt: one.end.toISOString() })), earliest: earliestProposedStart(now).toISOString(), latest: form.latest.toISOString(), breakMinutes: 0, lead: null };
+
+  return (
+    <SitePage className="mx-auto w-full max-w-3xl px-4 py-12">
+      <h1 className="text-2xl font-semibold">{MOVE_WORDS.title(otherName)}</h1>
+      {notice && (
+        <p role="alert" className="mt-4 rounded border border-red-600 p-3">
+          {notice}
+        </p>
+      )}
+      <p className="mt-3">
+        {MOVE_WORDS.nowAt}
+        <LocalTime iso={call.startsAt.toISOString()} minutes={form.minutes} />.
+      </p>
+      {form.refused ? (
+        <p className="mt-4" data-move-refused>
+          {form.refused}
+        </p>
+      ) : (
+        <>
+          <p className="mt-1 text-[#57534e]">
+            {MOVE_WORDS.staysUntil(otherName)}
+            <LocalTime iso={form.answerBy.toISOString()} />.
+          </p>
+          {/* The clock the calendar runs on is the form's key: a time marked under one zone is never sent under another. */}
+          <ProposeTimes
+            key={zone}
+            callId={call.id}
+            bookingId=""
+            from=""
+            timeZone={zone}
+            today={dayOf(now, zone)}
+            minutes={form.minutes}
+            personName={otherName}
+            askedFor={call.startsAt.toISOString()}
+            week={week}
+            open={open.open}
+            latest={form.latest.toISOString()}
+            words={
+              role === "host"
+                ? { hint: MOVE_WORDS.hintHost(otherName), typedWrong: MOVE_WORDS.typedWrong(form.minutes) }
+                : {
+                    included: MOVE_WORDS.included(otherName, zone.replace(/_/g, " ")),
+                    how: MOVE_WORDS.how,
+                    howTouch: MOVE_WORDS.howTouch,
+                    keyOpen: MOVE_WORDS.keyOpen(otherName),
+                    keyExtra: MOVE_WORDS.keyExtra,
+                    noExtra: MOVE_WORDS.noExtra,
+                    hint: MOVE_WORDS.hintCustomer(otherName),
+                    typedWrong: MOVE_WORDS.typedWrong(form.minutes),
+                  }
+            }
+          />
+        </>
+      )}
+      <p className="mt-6 text-sm">
+        <Link href={`/calls/${call.id}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
+          {MOVE_WORDS.back}
+        </Link>
+      </p>
+    </SitePage>
+  );
+}
