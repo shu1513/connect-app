@@ -20,8 +20,9 @@ export const dynamic = "force-dynamic";
 const button = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
 
 /** A sentence given in parts, as the browser draws it: a moment is written in the viewer's own time zone. (The words are the ones the phone app is sent: src/lib/membership/member-words.ts.) */
-function Parts({ parts }: { parts: Part[] }) {
-  return <>{parts.map((part, at) => (typeof part === "string" ? part : "time" in part ? <LocalTime key={at} iso={part.time} /> : <strong key={at}>{part.bold}</strong>))}</>;
+/** `dateOnly`: a moment is written as its day alone ("Jan 16, 2027"), where the hour would only be in the way (an offer's start). */
+function Parts({ parts, dateOnly = false }: { parts: Part[]; dateOnly?: boolean }) {
+  return <>{parts.map((part, at) => (typeof part === "string" ? part : "time" in part ? <LocalTime key={at} iso={part.time} dateOnly={dateOnly} /> : <strong key={at}>{part.bold}</strong>))}</>;
 }
 
 /**
@@ -163,9 +164,12 @@ export default async function MembershipPage(props: PageProps<"/memberships/[id]
         <section className="mt-6 rounded border border-neutral-400 p-3 text-sm">
           <h2 className="font-semibold">{MEMBER_WORDS.offerTitle(hostName)}</h2>
           <p className="mt-1">
-            <Parts parts={MEMBER_WORDS.offer(hostName, membership.offeredMinutes, ownMinutes, monthTotalCents(ownPricePer15Cents, membership.offeredMinutes), nextCents, started.endsAt!)} />
+            <Parts parts={MEMBER_WORDS.offer(membership.offeredMinutes, ownMinutes, monthTotalCents(ownPricePer15Cents, membership.offeredMinutes), nextCents)} />
           </p>
-          <p className="mt-1 opacity-80">{MEMBER_WORDS.offerSmall(hostName)}</p>
+          <p className="mt-1">
+            <Parts dateOnly parts={MEMBER_WORDS.offerPause(started.endsAt!)} />
+          </p>
+          <p className="mt-1 opacity-80">{MEMBER_WORDS.offerSmall(page.regularMinutes)}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <form action={acceptOfferAction}>
               <input type="hidden" name="membership" value={membership.id} />
@@ -190,7 +194,7 @@ export default async function MembershipPage(props: PageProps<"/memberships/[id]
         <section className="mt-6 rounded border border-neutral-400 p-3 text-sm" data-more-time>
           <h2 className="font-semibold">{MEMBER_WORDS.moreTitle(hostName)}</h2>
           <p className="mt-1">
-            <Parts parts={MEMBER_WORDS.more(hostName, page.more.minutes, ownMinutes, page.more.monthlyCents, nextCents, page.more.from)} />
+            <Parts dateOnly parts={MEMBER_WORDS.more(page.more.minutes, ownMinutes, page.more.monthlyCents, nextCents, page.more.from)} />
           </p>
           <div className="mt-3 flex flex-wrap items-start gap-2">
             <details>
@@ -201,7 +205,7 @@ export default async function MembershipPage(props: PageProps<"/memberships/[id]
                 {/* The monthly amount this box shows: the server agrees to no more than that. */}
                 <input type="hidden" name="amount" value={page.more.monthlyCents} />
                 <p>
-                  <Parts parts={MEMBER_WORDS.moreSure(hostName, page.more.minutes, page.more.monthlyCents, page.more.from)} />
+                  <Parts dateOnly parts={MEMBER_WORDS.moreSure(hostName, page.more.minutes, page.more.monthlyCents, page.more.from)} />
                 </p>
                 <button type="submit" className="mt-2 rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white">
                   {MEMBER_WORDS.moreYes}

@@ -456,7 +456,7 @@ async function main() {
       };
       const firstOffer = await offered();
       const shown = (await screen(id, alice.jar)).body;
-      check("the offer is shown with both answers, each with its question", shown?.offer?.offerId === firstOffer && said(shown.offer.words).includes("offers you 1 hour a month instead of 2 hours") && !said(shown.offer.words).includes("is cutting") && shown.offer.accept?.button === "Accept 1 hour a month" && shown.offer.decline?.button === "No thanks" && shown.offer.accept.sure.title === MEMBER_WORDS.sureAcceptTitle);
+      check("the offer is shown with both answers, each with its question", shown?.offer?.offerId === firstOffer && /^1 hour a month for \$[0-9.]+, instead of 2 hours for \$[0-9.]+, from your next month\. This month does not change\. With "No thanks" or no answer before /.test(said(shown.offer.words)) && /^You can resume later/.test(shown.offer.small) && shown.offer.accept?.button === "Accept 1 hour a month" && shown.offer.decline?.button === "No thanks" && shown.offer.accept.sure.title === MEMBER_WORDS.sureAcceptTitle);
       const asked = await to(id, "accept-offer", alice.jar, { offer: firstOffer });
       const stillOpen = (await membershipOf(id)).offerId === firstOffer;
       const accepted = pageOf(await to(id, "accept-offer", alice.jar, { offer: firstOffer, sure: true }));
@@ -488,7 +488,7 @@ async function main() {
       const shown = (await screen(id, alice.jar)).body;
       check(
         "the offer is shown with its amount; \"Accept\" has its question with the amount and the day, \"No thanks\" has none; the app's own check of the answer takes it",
-        shown?.more?.offerId === first && shown.more.amount === 12000 && said(shown.more.words).includes("offers you 4 hours a month instead of 2 hours") && shown.more.accept?.button === "Accept 4 hours a month" && said(shown.more.accept.sure.words).includes("you pay $120.00 a month for 4 hours") && shown.more.accept.sure.yes === "Yes, accept" && shown.more.decline?.button === "No thanks" && isMembership(shown),
+        shown?.more?.offerId === first && shown.more.amount === 12000 && said(shown.more.words).startsWith("4 hours a month for $120.00, instead of 2 hours for $60.00. It would start with your next month, on ") && shown.more.accept?.button === "Accept 4 hours a month" && said(shown.more.accept.sure.words).includes("you pay $120.00 a month for 4 hours") && shown.more.accept.sure.yes === "Yes, accept" && shown.more.decline?.button === "No thanks" && isMembership(shown),
         `the app takes it: ${isMembership(shown)}; accept: ${JSON.stringify(shown?.more?.accept ?? null)}; decline: ${JSON.stringify(shown?.more?.decline ?? null)}; amount: ${shown?.more?.amount}`,
       );
       const declined = pageOf(await to(id, "decline-more", alice.jar, { offer: first }));

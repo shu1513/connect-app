@@ -21,7 +21,7 @@ const STEPS: Record<string, MembershipStep> = {
   // The offer of more time (plans/133): offering sets what a member would pay; cancelling it changes nothing for anyone.
   "offer-more": "host_sell",
   "cancel-more": "host_stop",
-  // "Offer less time" (plans/134): a "no" to it pauses the member for good, so only where the apps offer memberships.
+  // "Offer less time" (plans/134): a "no" to it pauses the member and she cannot undo that, so only where the apps offer memberships.
   "offer-less": "host_sell",
 };
 
