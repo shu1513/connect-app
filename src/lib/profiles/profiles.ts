@@ -25,6 +25,7 @@ import { chosenLanguages } from "./languages";
 import { dropPhotoIfSourceGone } from "./photo-steps";
 import { dropSourcesIfAccountGone, openSourceInStep, setSourceOn, sourceIsAnothers, sourceOfSignedInStep } from "@/lib/posts/sources";
 import { isAccountKey, isPostNetwork } from "@/lib/posts/rules";
+import { YOUTUBE_INTRO } from "@/lib/intro/rules";
 import { isNetwork, NETWORKS, readSocialName, type Network } from "./social";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
@@ -787,7 +788,7 @@ export async function refusedBioChecks(now: Date): Promise<Array<{ network: stri
     .select({ network: schema.bioChecks.network, count: sql<number>`count(*)::int` })
     .from(schema.bioChecks)
     // (A line named "instagram" or "youtube" is from the days when Connect read a bio for a code: it is no sign-in, and is left out.)
-    .where(and(eq(schema.bioChecks.result, "refused"), inArray(schema.bioChecks.network, [INSTAGRAM_SIGN_IN, YOUTUBE_SIGN_IN, INSTAGRAM_PHOTO, YOUTUBE_PHOTO, "tiktok"]), gt(schema.bioChecks.startedAt, new Date(now.getTime() - 24 * 3_600_000))))
+    .where(and(eq(schema.bioChecks.result, "refused"), inArray(schema.bioChecks.network, [INSTAGRAM_SIGN_IN, YOUTUBE_SIGN_IN, INSTAGRAM_PHOTO, YOUTUBE_PHOTO, YOUTUBE_INTRO, "tiktok"]), gt(schema.bioChecks.startedAt, new Date(now.getTime() - 24 * 3_600_000))))
     .groupBy(schema.bioChecks.network)
     .orderBy(schema.bioChecks.network);
 }

@@ -306,3 +306,86 @@ Not taken: *looking up "made for kids" again each time the video is shown.* The 
 up once, when she saves the video. A host turning her own intro into a children's video later
 is not a real case, and her posts have no such look at all. It is written under "not built",
 and the lawyer is asked whether one look is enough.
+
+## Part 1 as built: the website (16 December 2026)
+
+**What a host sees.** Her Hosting page has a new part, "Your intro video", right after "Social
+accounts". Anna, who has a YouTube channel connected, pastes the link of a video and presses
+"Save". Her page then shows the video right under her photo, name and accounts. Under the box
+on Hosting she reads "Your intro video is on your page.", with "See your page" and "Remove".
+Bea, who has only Instagram, reads there that the intro video comes from YouTube and gets the
+"Connect your YouTube" button (while connecting YouTube is not open: "Connecting YouTube is
+not open yet.").
+
+**What a visitor sees.** The video starts by itself, without sound, once more than half of
+its box is on the screen. Sound is turned on with the player's own button. Where a browser
+does not let it start, the video's still picture stands there with a play button; a press
+plays it with sound. When the video ends, the player is taken away and the picture with its
+play button is back. When YouTube says the video cannot be played, the whole box goes; only
+Anna herself, on her own page, reads "Your intro video cannot be played. Choose another one
+on your Hosting page." Under the box stands one line: "This video is played by YouTube.
+YouTube sets its own cookies."
+
+**The sentences a host can be told when she saves** (all in `src/lib/intro/words.ts`): saved;
+not a YouTube link; not found or private; not from her channel; "Allow embedding" is off at
+YouTube; marked "made for kids"; taken down by Connect before; tried too often; YouTube could
+not be asked.
+
+**Choices made while building (Fable's, each easy to change).**
+
+- **Ten saves an hour per host.** Each one asks Google once with Connect's key, which has a
+  daily allowance.
+- **The video goes with its channel, by a check at reading time.** The video's number is kept
+  together with the channel's lasting number it was saved for, and is shown only while her
+  connected YouTube account is still that channel. So it is off her page in the same step in
+  which she replaces or removes the channel, or staff take the channel off. One thing follows:
+  if she later connects that same channel again, the same video is back without saving it
+  again. Closing her account deletes the video's number.
+- **A video staff removed is never taken again.** Staff's "Remove" (on the founder's Reports
+  page, under "Hosts' intro videos") writes the video's number on the list that posts already
+  keep for videos taken down, and in the admins' record. She is not told. She can save
+  another video.
+- **She can save a video before her page is live.** It is shown from the moment her page is
+  open to everyone.
+- **A channel connected long ago by a code in the bio** has no lasting number at Connect. She
+  is asked to sign in at Google once ("Connect your YouTube").
+- **The words of the slide for her new videos** now read "Off. None of your new YouTube
+  videos are shown as posts on Creator Blvd.", so that they stay true beside an intro video
+  (rule 9).
+- **The founder's People page** gets a red line when Google refuses Connect's own key for
+  this question, as for the other keys.
+- **Without `YOUTUBE_API_KEY`** the part on Hosting says "Not open yet." and nothing can be
+  saved. That is the state of the live site today.
+
+**What is not built in part 1, and why.**
+
+- **Nothing for the phone apps** (part 3) and **nothing of rule 12** (part 2).
+- **No picture kept by Connect.** The still picture is YouTube's own, fetched by Connect's
+  server and handed on, held in memory for an hour at most, as for her posts.
+- **No second try and no fallback by the channel's @name** when Google does not answer: she
+  is told to try again later (CodeRabbit's point on the plan).
+
+**How it was tried.**
+
+- Unit tests (`src/lib/intro/rules.test.ts`): thirteen forms of link read, eighteen things
+  that are no such link refused; every reading of Google's answer, with a missing fact never
+  taken as fine; the player's address.
+- `scripts/intro-video-check.ts` on the private database `influencer_app_p136_check`, with
+  YouTube pretended: "All checks passed." It plays saving, each refusal, who is shown it (a
+  hidden page, a page not approved, a paused account, a block either way), a replaced and a
+  removed channel, a channel swapped while YouTube answers, "Remove", the ten an hour,
+  staff's "Remove", a refused key, a channel without a lasting number, and closing the
+  account.
+- A real browser on that database, with a real YouTube video: the part on Hosting for a host
+  with only Instagram and for one with a channel; the video starting by itself without
+  sound; the player gone at the end and the picture back; a press on play; a phone-sized
+  screen (the box is 343 by 200 there); "Remove"; a video number that does not exist (the box
+  goes, and only she reads the note).
+- A real "Save" with a made-up key: the request reached Google, Google refused the key, she
+  read "We could not ask YouTube right now. Nothing was changed. Please try again later.",
+  and the refusal was written down for the founder's red line.
+- **Not tried: a real "Save" that Google answers.** This Mac has no `YOUTUBE_API_KEY`. The
+  reading of Google's answer is tested against the shape Google documents, not against a
+  real answer. The first save on the live site, after the founder has made the key, is the
+  real test. Also not tried: Instagram's and TikTok's own browsers on a real phone.
+

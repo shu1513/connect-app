@@ -81,7 +81,8 @@ export async function closeAccount(input: {
     await tx.delete(schema.session).where(eq(schema.session.userId, input.userId));
     const hostProfile = await tx
       .update(schema.hostProfiles)
-      .set({ status: "suspended", decidedBy: input.by, decidedAt: now, decidedReason: reason ? `Your account was closed. ${reason}` : null, updatedAt: now })
+      // (Her intro video's number goes with the closing: plans/136-host-intro-video.md, rule 7.)
+      .set({ status: "suspended", decidedBy: input.by, decidedAt: now, decidedReason: reason ? `Your account was closed. ${reason}` : null, introVideoKey: null, introVideoChannel: null, introVideoSetAt: null, updatedAt: now })
       .where(eq(schema.hostProfiles.userId, input.userId))
       .returning({ userId: schema.hostProfiles.userId });
     // Their memberships, as a host and as a member, end at once and for good, in this same step

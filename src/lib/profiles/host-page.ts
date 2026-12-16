@@ -11,6 +11,7 @@
  * page asks: a kept time is booked on the website, and nothing of one is read for the apps.
  */
 import "server-only";
+import { introVideoOf } from "@/lib/intro/intro";
 import { instantOffer, offerOf, openTimes } from "@/lib/booking/bookings";
 import { keptTimesFor } from "@/lib/booking/kept-times";
 import { firstLength } from "@/lib/booking/rules";
@@ -97,5 +98,8 @@ export async function gatherHostPage(viewer: { id: string } | null, profile: Hos
   // Her new videos as posts (plans/103-new-videos-as-posts.md): only on a page that is open to everyone, and not with a
   // block either way. She herself also gets the ones she hid, to show them again.
   const videos = profile.openToAll && !blocked ? await postsOfHost(profile.userId, { own: viewer?.id === profile.userId }) : [];
-  return { keptForViewer, blocked, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, languages, project, latestPost, mine, offerIdCheck, videos };
+  // Her introduction video (plans/136-host-intro-video.md, rule 7): the rule her posts have. Only on a page that is open to
+  // everyone, and not with a block either way.
+  const introVideo = profile.openToAll && !blocked ? await introVideoOf(profile.userId) : null;
+  return { keptForViewer, blocked, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, languages, project, latestPost, mine, offerIdCheck, videos, introVideo };
 }

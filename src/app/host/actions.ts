@@ -43,6 +43,8 @@ import { startTikTokLogin, TIKTOK_OFF } from "@/lib/profiles/tiktok-login";
 import { YOUTUBE_COOKIE, YOUTUBE_COOKIE_PATH, youtubeSettings } from "@/lib/profiles/youtube";
 import { startYouTubeLogin, YOUTUBE_OFF } from "@/lib/profiles/youtube-login";
 import { requireActiveUser, requireUser } from "@/lib/session";
+import { removeIntroVideo, saveIntroVideo } from "@/lib/intro/intro";
+import { INTRO_WORDS } from "@/lib/intro/words";
 import { MissedCallsError, takeCallsAgain } from "@/lib/missed-calls/missed-calls";
 import { MISSED_CALLS_WORDS } from "@/lib/missed-calls/words";
 
@@ -299,6 +301,32 @@ export async function setVideos(formData: FormData) {
       .from(schema.socialAccounts)
       .where(and(eq(schema.socialAccounts.userId, user.id), eq(schema.socialAccounts.network, network)));
     notice = slideWords(outcome, isPostNetwork(network) ? NETWORK_NAMES[network] : network, account?.nameKey ?? "", signInOnFor(network));
+  } catch (error) {
+    notice = problem(error);
+  }
+  back(notice);
+}
+
+/** "Save" in the part "Your intro video" (plans/136-host-intro-video.md). Everything is decided in saveIntroVideo. */
+export async function saveIntro(formData: FormData) {
+  const user = await requireActiveUser();
+  let notice: string;
+  try {
+    const { outcome, name } = await saveIntroVideo({ userId: user.id, link: String(formData.get("link") ?? "") });
+    notice = INTRO_WORDS.outcome(outcome, name);
+  } catch (error) {
+    notice = problem(error);
+  }
+  back(notice);
+}
+
+/** "Remove" there. */
+export async function removeIntro() {
+  const user = await requireActiveUser();
+  let notice: string;
+  try {
+    await removeIntroVideo(user.id);
+    notice = INTRO_WORDS.removed;
   } catch (error) {
     notice = problem(error);
   }

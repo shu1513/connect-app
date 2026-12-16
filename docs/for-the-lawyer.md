@@ -4866,7 +4866,7 @@ Questions:
    not.
 
 
-## 85. An introduction video at the top of a host's page, which starts by itself (new, plan 136, 15 December 2026; asked for by the founder; a plan only, nothing is built)
+## 85. An introduction video at the top of a host's page, which starts by itself (new, plan 136, 15 December 2026; asked for by the founder; the website's part was built on 16 December 2026, the phone apps' part not yet)
 
 **What is planned.** A host can paste the link of one YouTube video from her own connected
 channel (`plans/136-host-intro-video.md`). It is shown right under her photo, name and accounts
@@ -4887,6 +4887,14 @@ sharing will therefore occur upon page load". Connect uses YouTube's "privacy-en
 player (`youtube-nocookie.com`), of which YouTube says only that the view is not used to
 personalise what that person is shown.
 
+**As built (16 December 2026): one more address is asked.** To learn that the video has
+ended (so that the player can be taken away) and that a video cannot be played, the page
+loads YouTube's own small player script. YouTube offers it only at its ordinary address
+(`www.youtube.com/iframe_api`), not at the one without cookies. It is loaded once the video's
+box is more than half on the visitor's screen, without a press. And when a host saves a
+video, Connect's own server asks Google once about that video, with Connect's key: Google
+learns the video's number and that Connect asked, and nothing about her or any visitor.
+
 **The founder's decision (15 December 2026): "do the auto play everywhere for now."** The
 choice put to the founder was: everywhere; everywhere except for visitors whose device is set
 to a European time zone (they would press play, as for posts); or nowhere until question 1 is
@@ -4902,7 +4910,9 @@ answered.
    countries? Do other places (for example California, Quebec, Brazil) need the same care?
 2. What must the Privacy Policy say about a host's page that loads YouTube's player when it
    opens (YouTube then learns the visitor's internet address and that Connect showed the
-   video)?
+   video)? Does it change the answer to question 1 that the page also loads YouTube's player
+   script from YouTube's ordinary address (`www.youtube.com`), where a visitor's browser may
+   send the YouTube cookies it already holds?
 3. YouTube's rules for sites that show its player say the player must not be changed in ways
    its pages do not describe, and nothing may be laid over it. Connect lays nothing over it,
    but removes the player the moment the video has ended and shows the video's picture with

@@ -20311,3 +20311,26 @@ real check. CodeRabbit had reached its review limit on the pull request (#435), 
 read the change again itself, line by line, and checked each reason against the place that
 writes it (`earlierStop`, `whyNoRenewal`, `stopRenewal`). Nothing found.
 
+## A host's intro video, part 1: the website (plan 136; 16 December 2026)
+
+**What changed for a person.** A host can paste the link of one YouTube video from her own
+connected channel on her Hosting page ("Your intro video"). It is shown at the top of her
+page, right under her photo, name and accounts, and starts by itself without sound. When it
+ends, the player goes and the video's picture with a play button stands there. A host with no
+YouTube channel is invited to connect one. Staff can remove a host's intro video on the
+founder's Reports page. The full description is in `plans/136-host-intro-video.md`, "Part 1
+as built".
+
+**Where it is.** `src/lib/intro/` (rules, sentences, saving and reading),
+`src/components/intro-video.tsx` (the box and YouTube's player script),
+`src/app/h/[handle]/intro-picture/route.ts` (the still picture, handed on), three new columns
+on `host_profiles` (migration 0129). The handing-on of a video's picture moved from the
+posts' picture address into `src/lib/posts/picture.ts`, which both addresses now use.
+
+**Checks.** Types and ESLint clean. Unit tests for the links, Google's answer and the
+player's address. `scripts/intro-video-check.ts` on the private database
+`influencer_app_p136_check`: "All checks passed." A look in a real browser with a real video.
+
+**Not tried.** A real "Save" answered by Google: there is no `YOUTUBE_API_KEY` on this Mac or
+on the live site yet. Until the founder makes the key, the part says "Not open yet."
+

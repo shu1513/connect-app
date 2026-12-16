@@ -25,11 +25,13 @@ import { requireAdmin } from "@/lib/session";
 import { decideProfileAction, closeAccountAction } from "../people/actions";
 import { faceCheckConfigured } from "@/lib/safety/face-services";
 import { FACE_TRIES } from "@/lib/safety/face-words";
-import { accountDeletionAction, appSwitchesAction, closeReportAction, faceCheckSwitchAction, hideVideoPostAction, postsSwitchAction, liftPauseAction, membershipsSwitchAction, pageVisitsAction, pauseAction, sixCountriesSwitchAction, standInDecisionAction, switchesAction, warnAction } from "./actions";
+import { accountDeletionAction, appSwitchesAction, closeReportAction, faceCheckSwitchAction, hideVideoPostAction, removeIntroVideoAction, postsSwitchAction, liftPauseAction, membershipsSwitchAction, pageVisitsAction, pauseAction, sixCountriesSwitchAction, standInDecisionAction, switchesAction, warnAction } from "./actions";
 import { SIX_HOST_COUNTRIES } from "@/lib/profiles/countries";
 import { failingSources } from "@/lib/posts/jobs";
 import { isPostNetwork, POST_NETWORKS, postAddress, POSTS } from "@/lib/posts/rules";
 import { allPosts, NETWORK_NAMES, postsStillKept } from "@/lib/posts/views";
+import { allIntroVideos } from "@/lib/intro/intro";
+import { INTRO_WORDS } from "@/lib/intro/words";
 import { SitePage } from "@/components/site-page";
 import { KeptMessages } from "./kept-messages";
 import { APP_NAME } from "@/lib/home/app-name";
@@ -53,7 +55,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
       .limit(50),
   ]);
   // Hosts' videos as posts (plans/103-new-videos-as-posts.md): the newest kept, and the sources that cannot be read.
-  const [videoPosts, videosFailing] = await Promise.all([allPosts(50), failingSources(new Date())]);
+  const [videoPosts, videosFailing, introVideos] = await Promise.all([allPosts(50), failingSources(new Date()), allIntroVideos(50)]);
   // The hosts the founder has named for memberships, shown by their handle.
   const namedHosts = current.membershipsHosts.length
     ? await db.select({ handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, current.membershipsHosts))
@@ -828,6 +830,38 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
             ))}
           </ul>
         </>
+      )}
+
+      {/* Hosts' intro videos (plans/136-host-intro-video.md, rule 10): nobody at Connect looks at one before it shows, so staff can take one off. */}
+      <h2 id="intro-videos" className="mt-10 scroll-mt-4 text-lg font-semibold">{INTRO_WORDS.staffTitle}</h2>
+      <p className="mt-1 text-sm opacity-70">{INTRO_WORDS.staffAbout}</p>
+      {introVideos.length === 0 ? (
+        <p className="mt-2 text-sm">None.</p>
+      ) : (
+        <ul className="mt-2 space-y-2 text-sm" data-admin-intro-videos>
+          {introVideos.map((video) => (
+            <li key={video.hostUserId} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="min-w-0 break-words">
+                @{video.handle} ({video.displayName}):{" "}
+                <a href={postAddress("youtube", video.videoKey) ?? undefined} target="_blank" rel="noopener noreferrer nofollow" className="underline underline-offset-2">
+                  the video at YouTube
+                </a>
+                {video.setAt && (
+                  <>
+                    , saved <LocalTime iso={video.setAt.toISOString()} dateOnly />
+                  </>
+                )}
+              </span>
+              <form action={removeIntroVideoAction}>
+                <input type="hidden" name="hostUserId" value={video.hostUserId} />
+                <input type="hidden" name="videoKey" value={video.videoKey} />
+                <button type="submit" className={button}>
+                  {INTRO_WORDS.remove}
+                </button>
+              </form>
+            </li>
+          ))}
+        </ul>
       )}
 
       <h2 className="mt-10 text-lg font-semibold">Recent admin actions</h2>
