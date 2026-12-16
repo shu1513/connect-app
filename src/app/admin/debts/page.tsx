@@ -117,6 +117,13 @@ export default async function DebtsPage(props: PageProps<"/admin/debts">) {
           {byHand.open.map((item) => (
             <li key={item.id} data-owed-by-hand={item.reason}>
               <p>{owedLine(item)}</p>
+              {/* Opened again after the bank decided a lost dispute the other way: what it was closed with before, so that nobody is paid twice. */}
+              {item.closedNote && (
+                <p className="mt-1 font-medium" data-owed-closed-before>
+                  This line was closed once before, while the bank had taken the month back, with this note: &ldquo;{item.closedNote}&rdquo; The bank has since decided the other way, so it is open again. If the member was already paid then,
+                  choose &ldquo;I paid it by hand&rdquo; and do not pay again.
+                </p>
+              )}
               <form action={closeOwedAction} className="mt-1 flex flex-wrap items-end gap-2">
                 <input type="hidden" name="item" value={item.id} />
                 {/* A member's pay-back that could not go to the card: closing it also closes it in the membership's own books (plans/127-paid-by-hand.md). */}

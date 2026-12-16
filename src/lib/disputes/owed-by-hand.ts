@@ -106,7 +106,8 @@ export async function closeOwedByHand(input: { itemId: string; adminId: string; 
 /**
  * A bank dispute that was lost had ended a month for good, and the founder closed the line of a stopped pay-back of
  * that month, which changed nothing in the month (closeStoppedByHand). Now the bank has decided the other way: the
- * month counts again, the pay-back is owed again, and its line is opened again so that somebody sees it. In the step
+ * month counts again, the pay-back is owed again, and its line is opened again so that somebody sees it, with the
+ * note it was closed with still on it. In the step
  * that records the bank's new decision (membership/ending.ts, recordMonthDispute), with the month locked.
  */
 export async function reopenForStoppedPayBacks(tx: Tx, monthId: string): Promise<void> {
@@ -117,7 +118,9 @@ export async function reopenForStoppedPayBacks(tx: Tx, monthId: string): Promise
   for (const line of still) {
     await tx
       .update(owed)
-      .set({ closedAt: null, closedBy: null, closedNote: null })
+      // The note stays on the line and is shown on it (the founder's page): it may say that the member was already
+      // paid by hand, and nobody must pay a second time for want of it.
+      .set({ closedAt: null, closedBy: null })
       .where(and(eq(owed.reason, "refund_failed"), like(owed.key, `refund_failed:pay-back:${line.id}:%`), isNotNull(owed.closedAt)));
   }
 }

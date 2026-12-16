@@ -19265,3 +19265,13 @@ could collect what was paid back by hand. Six points:
 
 After these edits the real tests were run again: `pay-back-by-hand-check.ts`, 32 of 32 (with
 the waiting dispute message, the lost month, and the bank deciding the other way).
+
+**The automatic security check on the commit** found one more point, taken: when the bank
+decides the other way and a closed line opens again, the earlier note was wiped. A founder who
+had already paid by hand would then see a fresh line and could pay twice. The note is kept now,
+and the open line shows it with the words "If the member was already paid then, choose "I paid
+it by hand" and do not pay again."
+
+After that edit everything was run once more: `pay-back-by-hand-check.ts` 32 of 32,
+`host-way-member-check.ts` (Australia and Japan, with piece 11b) 81 of 81 and its clean-up
+complete, vitest 2,318 of 2,318, type check and eslint clean.

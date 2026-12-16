@@ -59,7 +59,8 @@ the host should not pay, settle that take-back by hand on its own page.
 - **The dispute was lost.** That month is over for good and nothing moves its money any more
   (the rule every other step keeps for such a month). Either choice then closes your to-do
   with your note and changes nothing in the month. Should the bank decide the other way
-  later, the pay-back is owed again and the app opens your line again by itself.
+  later, the pay-back is owed again and the app opens your line again by itself, with your
+  earlier note shown on it, so that nobody pays a second time.
 - **Ana is paid in her own name, and Stripe refused this refund outright** (it can only happen
   to a second pay-back of the same month, after the first one failed). Then nothing was taken
   out of Ana's own Stripe account for it: the money is still with Ana. Booking it would finish

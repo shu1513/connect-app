@@ -278,7 +278,7 @@ async function main() {
     // The bank decides the other way after all (the app's own step for that; the month's state before it is PRETENDED).
     await recordMonthDispute(noa.monthId, "won", new Date());
     const reopened = await owedFor(three.id);
-    check("when the bank then decides the other way, the pay-back is owed again and its line on the list is open again", reopened.closedAt === null && reopened.closedBy === null && reopened.closedNote === null && (await lineOf(three.id)).status === "owed" && (await Owed.openOwedByHandOf(noa.member.id)).some((item) => item.id === itemThree.id), { closedAt: reopened.closedAt });
+    check("when the bank then decides the other way, the pay-back is owed again and its line on the list is open again, with the earlier note still on it (so nobody pays twice)", reopened.closedAt === null && reopened.closedBy === null && reopened.closedNote === "Paid by hand: Sent by bank transfer before the bank decided." && (await Owed.owedByHandForFounder()).open.find((item) => item.id === itemThree.id)?.closedNote === reopened.closedNote && (await lineOf(three.id)).status === "owed" && (await Owed.openOwedByHandOf(noa.member.id)).some((item) => item.id === itemThree.id), { closedAt: reopened.closedAt });
     const afterWon = await close(itemThree.id, "paid", "Sent by bank transfer.");
     const threeDone = await lineOf(three.id);
     check("and now \"I paid it by hand\" books it", afterWon === "booked" && threeDone.status === "done" && threeDone.byHand === "paid" && (await emailsFor(three.id)).length === 1 && (await M(noa.monthId)).paidBackCents === noaAfter.paidBackCents + 300, { afterWon, status: threeDone.status });
