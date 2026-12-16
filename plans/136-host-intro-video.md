@@ -530,3 +530,63 @@ line: every place that reads people's accounts was looked at (her page, the sear
 cards, the heading; the founder's own pages and her own Hosting page list every account on
 purpose), and one import was moved into its place. Nothing else was found.
 
+## Part 3 as built: the phone apps (16 December 2026)
+
+**What a person sees.** Take Sam, who opens Anna's page in the app on his iPhone or his
+Android phone. Right under her photo, name and accounts stands her video. It starts by
+itself, without sound; the player's own button turns the sound on. When it ends, the player
+is taken away and the video's picture with a play button stands there; a press plays it
+again, with sound. Under the box is the one line "This video is played by YouTube. YouTube
+sets its own cookies." If YouTube says the video cannot be played, the box goes; only Anna
+herself reads "Your intro video cannot be played. Choose another one under Hosting, on the
+screen with your social media accounts."
+
+Anna finds the part "Your intro video" at the end of the screen "Your social media
+accounts" (under Hosting): a box for the link, "Save", and, when a video is set, "Your intro
+video is on your page." with "Remove". Every sentence is the server's, the same as on the
+website. Connecting a YouTube channel stays on the website, as for every account; the part
+says so when she has none.
+
+**How it works.** The server tells the app the video's number, the path of its picture and
+the sentences. The app shows a small page of its own in a window that holds YouTube's player
+(the form without cookies) and nothing else, with YouTube's own player script, as on the
+website: the script starts the video and tells the app "playing", "ended" or "cannot be
+played". An app installed before this part shows no video until it is updated.
+
+**Choices made while building (Fable's).**
+
+- **The video starts when her page opens,** not when its box is more than half on the screen
+  (the website's rule): in the app the box is at the top of her page, so it is on the screen
+  when the page opens.
+- **The player stops when another screen comes over her page** (a booking, the report
+  screen); the picture stands there when Sam comes back. A covered player would go on
+  playing.
+- **What the server says after "Save" or "Remove" stands at the top of the accounts
+  screen,** where every answer on that screen stands. A link that was not saved stays in
+  its box.
+- **A video that was to start by itself and has not within six seconds** gives way to the
+  picture with its play button, as on the website. The six seconds run from the moment the
+  window is made: on a very slow connection Sam may get the picture although the video was
+  about to start, and presses play.
+
+**What is not built, and why.**
+
+- **No "Connect your YouTube" in the apps.** Every account is connected on the website
+  (plan 106).
+- **No removing by staff in the apps.** The founder's pages are on the website only.
+
+**How it was tried.** The app's own tests (464, with new ones for the answer's shape, the
+player's page and the player's messages), its type and style checks, and the bundle for
+both phones. `scripts/app-intro-video-check.ts` asks the running server the way the app does,
+on the private database `influencer_app_p136_check`: "All checks passed." (who is given the
+video: a guest, someone signed in, Anna herself, someone she blocked, nobody while her page
+is hidden; that only her own video can be saved or removed; that "Remove" takes it off
+everywhere). A look on the iPhone simulator with a real video: it started by itself with the
+player's sound sign crossed out, the picture came back at the end, and a press played it
+with the sound sign on; on the accounts screen a wrong link gave the website's sentence and
+stayed in its box, and "Remove" answered "Removed. Your page shows no intro video." A look
+on the Android test phone: it started by itself, the picture came back at the end, and a
+press played it again. **Not tried:** the accounts screen on the Android phone (the same
+code, and nothing on it is the phone's own piece but a text box); whether sound is really
+heard (only the player's sign was read); a real "Save" answered by Google; real phones.
+

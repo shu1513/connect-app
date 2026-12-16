@@ -20353,3 +20353,23 @@ other people: `publicProfile`, the search (`search.ts`) and the suggested hosts'
 **Checks.** Types and ESLint clean; the unit tests pass; `scripts/youtube-name-check.ts` on the
 private database `influencer_app_p136_check`: "All checks passed."
 
+## A host's intro video in the phone apps (plan 136, part 3; 16 December 2026)
+
+**What changed for a person.** In both apps a host's intro video stands at the top of her
+page, right under her photo, name and accounts, and starts by itself without sound; at its
+end the player goes and the picture with a play button stands there. On her screen "Your
+social media accounts" a host has the part "Your intro video": the link, "Save", "Remove".
+The full description is in `plans/136-host-intro-video.md`, "Part 3 as built".
+
+**Where it is.** The server's answers: `intro` on a host's page (`src/lib/app-door/host-page.ts`)
+and `introVideo` on her accounts (`src/lib/app-door/hosting.ts`), and two addresses the app
+sends to (`src/app/api/app/hosting/intro/[step]/route.ts`: `save`, `remove`), on the
+website's own functions. In the app: `mobile/src/lib/intro-rules.ts` (the answer's shape,
+the player's small page, the player's messages), `mobile/src/posts/intro-video.tsx` (the
+box), `mobile/src/app/h/[handle].tsx` and `mobile/src/app/hosting/accounts.tsx`.
+
+**Checks.** The app's types, style check and tests (464); the bundle for both phones;
+`scripts/app-intro-video-check.ts` on the private database `influencer_app_p136_check`: "All
+checks passed."; a look on the iPhone simulator and on the Android test phone with a real
+video.
+

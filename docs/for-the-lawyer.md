@@ -4866,7 +4866,7 @@ Questions:
    not.
 
 
-## 85. An introduction video at the top of a host's page, which starts by itself (new, plan 136, 15 December 2026; asked for by the founder; the website's part was built on 16 December 2026, the phone apps' part not yet)
+## 85. An introduction video at the top of a host's page, which starts by itself (new, plan 136, 15 December 2026; asked for by the founder; the website's part and the phone apps' part were built on 16 December 2026)
 
 **What is planned.** A host can paste the link of one YouTube video from her own connected
 channel (`plans/136-host-intro-video.md`). It is shown right under her photo, name and accounts
@@ -4894,6 +4894,13 @@ loads YouTube's own small player script. YouTube offers it only at its ordinary 
 box is more than half on the visitor's screen, without a press. And when a host saves a
 video, Connect's own server asks Google once about that video, with Connect's key: Google
 learns the video's number and that Connect asked, and nothing about her or any visitor.
+
+**As built in the phone apps (16 December 2026).** When a host's page opens in the app, the
+app makes a small window that holds YouTube's player and nothing else, without a press. The
+window loads YouTube's player script from `www.youtube.com/iframe_api` and the player from
+`www.youtube-nocookie.com`, as the website does. What YouTube stores in that window stays in
+the app's own storage on the phone. The video's still picture comes from Connect's server.
+Question 8 below is about this.
 
 **The founder's decision (15 December 2026): "do the auto play everywhere for now."** The
 choice put to the founder was: everywhere; everywhere except for visitors whose device is set

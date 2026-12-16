@@ -505,6 +505,39 @@ export type AppSearch = {
 export type AppLength = { minutes: number; words: string };
 
 /**
+ * A host's introduction video on her page in the app (plans/136-host-intro-video.md, part 3): one YouTube video of
+ * her own channel, right under her photo, name and accounts. It starts by itself, without sound; when it ends, the
+ * player is taken away and the picture stands there again. Every sentence is the server's.
+ */
+export type AppIntroVideo = {
+  /** YouTube's own number of the video: eleven letters. The app builds YouTube's player from it and from nothing else. */
+  videoKey: string;
+  /** The path of the video's still picture at Connect's own server: always `/h/<handle>/intro-picture?v=<videoKey>`. */
+  picture: string;
+  /** What the play button says to a screen reader. */
+  play: string;
+  /** The one line under the box: the video is played by YouTube. */
+  note: string;
+  /** Only on her own page: what she reads when YouTube says the video cannot be played. Null for everyone else, for whom the box simply goes. */
+  cannotPlay: string | null;
+};
+
+/**
+ * The part "Your intro video" on a host's accounts screen (plans/136-host-intro-video.md, part 3). The link is
+ * pasted in the app; connecting a YouTube channel is done on the website, as for every account.
+ */
+export type AppHostingIntro = {
+  title: string;
+  about: string;
+  /** The box to paste a link into, with its button. Null while a video cannot be saved: `note` says why. */
+  form: { label: string; hint: string; button: string; most: number } | null;
+  /** In place of the form: connect a YouTube channel first, or not open yet. Null where there is a form. */
+  note: string | null;
+  /** While a video is set: the sentence that says so, and the button that removes it. */
+  set: { words: string; remove: string } | null;
+};
+
+/**
  * The answer of GET /api/app/hosts/[handle]: a host's page for the person looking at it. No
  * project, no diary, no contribution. The host's account id is never in it.
  */
@@ -523,6 +556,8 @@ export type AppHostPage = {
   own: boolean;
   /** Her new videos as posts (plans/103, part 3). Null while there are none; a server from before it sends none. */
   videos?: AppVideos | null;
+  /** Her introduction video (plans/136-host-intro-video.md, part 3). Null while she has none or it may not be shown; a server from before it sends none. */
+  intro?: AppIntroVideo | null;
   /** The link to the report form ("Report this page"), for someone signed in looking at another person's page; null otherwise. */
   report: string | null;
   /**
@@ -2181,6 +2216,8 @@ export type AppHostingAccounts = {
    */
   elsewhere: string[];
   list: AppHostingAccount[];
+  /** The part "Your intro video" (plans/136-host-intro-video.md, part 3). A server from before it sends none. */
+  introVideo?: AppHostingIntro | null;
   /** Said under the list: one account per network. Always sent; the app also takes an answer without it, from a server before plans/106. */
   hint?: string;
   /**

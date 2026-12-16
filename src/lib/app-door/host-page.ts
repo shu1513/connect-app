@@ -22,6 +22,7 @@ import { formatMoney } from "@/lib/payments/access";
 import { gatherHostPage, hostPageAddress, hostProfileFor } from "@/lib/profiles/host-page";
 import { accountFirstHeading, ASK_WORDS, askTitle, callWords, hostHeading, lengthChoice, membershipLinkWords, membershipStateWords, notTakingWords, priceWords, typedHeading } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
+import { INTRO_WORDS } from "@/lib/intro/words";
 import { hostsToExplore, searchHosts } from "@/lib/profiles/search";
 import { EXPLORE_TITLE, SEARCH, searchTerms } from "@/lib/profiles/search-rules";
 import { videosFor } from "./posts";
@@ -139,6 +140,16 @@ export async function hostPageFor(viewer: { id: string } | null, handle: string,
     own: viewer?.id === profile.userId,
     // Her new videos as posts (plans/103, part 3): read by the page's own gathering, only for a page that is open to everyone.
     videos: videosFor(profile.displayName, page.videos, { own: viewer?.id === profile.userId, signedIn: Boolean(viewer) }),
+    // Her introduction video (plans/136-host-intro-video.md, part 3): read by the page's own gathering, under the rule her posts have.
+    intro: page.introVideo
+      ? {
+          videoKey: page.introVideo,
+          picture: `/h/${profile.handle}/intro-picture?v=${page.introVideo}`,
+          play: INTRO_WORDS.play(profile.displayName),
+          note: INTRO_WORDS.cookies,
+          cannotPlay: viewer?.id === profile.userId ? INTRO_WORDS.ownCannotPlayApp : null,
+        }
+      : null,
     // As on the website's page: anyone signed in can report a page that is not their own. Only a page anyone may
     // open: a report about a page is looked up as such a page, so for a hidden page the link would lead to a
     // form that cannot be sent.
