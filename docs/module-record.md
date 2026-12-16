@@ -19743,6 +19743,15 @@ said "five parts" for six. Its point about the lawyer file and this record was t
 not yet written then. Its point about the day of going live is a matter of when the founder
 switches customers' sign-ins on, and is in the lawyer file.
 
+**CodeRabbit** was asked for a full review of pull request 422 and answered that its review
+limit was reached ("next included review available in 52 minutes"). As agreed for that case,
+Fable read the whole change itself instead: the rule and each place that carries the accounts
+(each asks `accountsForHost` with the same host and the same people as the photo beside it, and
+keeps the same "may anything be shown" test), the name shown (the one a host's page shows), the
+links (addresses the server built when the account was connected; the app opens only `https`),
+and that no email, report or public page carries an account. Nothing further was found. No
+review by CodeRabbit stands behind this change.
+
 **Checks, all on the private database `influencer_app_hostsee_check`.** Types and ESLint clean;
 2,368 unit tests; the app's types, lint and 445 tests; the app's bundles for iPhone and Android
 build. `photo-check` (a new journey 17 and additions to the journey through the running

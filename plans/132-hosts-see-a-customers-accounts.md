@@ -170,6 +170,12 @@ does not allow, beyond point 1.
    checked in `app-calendar-check.ts`, where a real card exists.
 8. A check's sentence said "five parts" and tested six. Taken.
 
+## CodeRabbit
+
+Asked for a full review of pull request 422; it answered that its review limit was reached
+("next included review available in 52 minutes"). Fable read the whole change itself instead
+and found nothing further. No review by CodeRabbit stands behind this change.
+
 ## How it is checked
 
 - `scripts/photo-check.ts`, a new journey (17): Ben connects an account. Anna, whom he asked for
