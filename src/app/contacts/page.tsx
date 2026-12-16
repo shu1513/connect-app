@@ -4,12 +4,14 @@ import { LocalTime } from "@/components/local-time";
 import { DatedNotes } from "@/components/dated-notes";
 import { NoteForm } from "@/components/note-form";
 import type { Membership as MembershipRow } from "@/db/schema";
+import { MemberDetails } from "@/app/host/membership";
 import { invitingFor } from "@/lib/membership/access";
+import { hostMembersByPerson, type HostMember } from "@/lib/membership/host-page";
 import { readNotice } from "@/lib/notice";
 import { contactsOf, NOTE_MAX } from "@/lib/people/contacts";
 import { comingDatedNotes } from "@/lib/people/dated-notes";
 import { DATED_NOTE } from "@/lib/people/note-rules";
-import { CONTACTS_WORDS, membershipStanding } from "@/lib/people/people-words";
+import { CONTACTS_WORDS, membershipStanding, personPlace } from "@/lib/people/people-words";
 import { requireUser } from "@/lib/session";
 import { conversationsOn } from "@/lib/safety/switches";
 import { SitePage } from "@/components/site-page";
@@ -23,11 +25,21 @@ export const dynamic = "force-dynamic";
 /** The people this person has had calls with. A host can keep a private note about each customer. */
 export default async function ContactsPage(props: PageProps<"/contacts">) {
   const user = await requireUser("/contacts");
-  const notice = readNotice("/contacts", await props.searchParams);
+  const params = await props.searchParams;
+  const topNotice = readNotice("/contacts", params);
   const now = new Date();
   const contacts = await contactsOf(user.id, now);
   // For a host: who she can invite to her membership, and where each invitation or membership stands. Only her own.
   const inviting = contacts.some((contact) => contact.wasMyCustomer) ? await invitingFor(user.id) : { canInvite: false, byCustomer: new Map<string, MembershipRow>() };
+  // Her members' rows, as "Your members" on Hosting has them, for "Manage membership" (plans/138). Read only when she has someone beyond an invitation.
+  const memberRows = [...inviting.byCustomer.values()].some((link) => link.status !== "invited") ? await hostMembersByPerson(user.id, now) : new Map<string, HostMember>();
+  // After a press in "Manage membership": whose box the sentence belongs in, and whose part is open (plans/138, rule 4).
+  // The address only names the person; anyone who was not her customer is ignored. The sentence is shown there only if
+  // it was signed for that very box: one made for the top, or for another person, is not shown in it.
+  const at = typeof params.at === "string" && contacts.some((contact) => contact.userId === params.at && contact.wasMyCustomer) ? params.at : null;
+  const boxNotice = at === null ? null : readNotice(`/contacts${personPlace(at)}`, params);
+  const here = boxNotice === null ? null : at;
+  const notice = boxNotice ?? topNotice;
   // A host's notes with a date about each customer (plans/69, decision 3): the ones that are not yet past.
   const datedNotes = await comingDatedNotes(
     user.id,
@@ -41,7 +53,7 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
       <h1 className="text-2xl font-semibold">{CONTACTS_WORDS.title}</h1>
 
-      {notice && (
+      {notice && here === null && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
           {notice}
         </p>
@@ -52,7 +64,7 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
       ) : (
         <ul className="mt-6 space-y-4">
           {contacts.map((contact) => (
-            <li key={contact.userId} className="rounded border border-neutral-400 p-4 text-sm">
+            <li key={contact.userId} id={`person-${contact.userId}`} className="scroll-mt-4 rounded border border-neutral-400 p-4 text-sm">
               <p className="text-base font-medium">{contact.name}</p>
               <p className="mt-1 opacity-70">
                 {CONTACTS_WORDS.calls(contact.calls)} <LocalTime iso={contact.lastCallAt.toISOString()} />
@@ -69,7 +81,14 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
                   <WriteTo customerId={contact.userId} name={contact.name} back="/contacts" />
                 </div>
               )}
-              {contact.wasMyCustomer && <Membership link={inviting.byCustomer.get(contact.userId) ?? null} canInvite={inviting.canInvite} customerId={contact.userId} name={contact.name} now={now} />}
+              {notice && here === contact.userId && (
+                <p role="status" className="mt-3 rounded border border-neutral-400 p-3">
+                  {notice}
+                </p>
+              )}
+              {contact.wasMyCustomer && (
+                <Membership link={inviting.byCustomer.get(contact.userId) ?? null} canInvite={inviting.canInvite} customerId={contact.userId} name={contact.name} now={now} member={memberRows.get(contact.userId) ?? null} open={here === contact.userId} />
+              )}
               {contact.wasMyCustomer && <NoteForm customerId={contact.userId} name={contact.name} text={contact.note} max={NOTE_MAX} />}
               {contact.wasMyCustomer && <DatedNotes customerId={contact.userId} name={contact.name} notes={datedNotes.get(contact.userId) ?? []} back="/contacts" max={DATED_NOTE.max} />}
             </li>
@@ -82,11 +101,12 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
 
 /**
  * For a host, about one person she was the host for: an open invitation with the moment it runs
- * out and "Take back"; that the person is a member already; or the button to invite them. Nothing
+ * out and "Take back"; that the person is a member already, with "Manage membership", which opens their row as on
+ * Hosting inside this box (plans/138-manage-membership-on-the-people-list.md); or the button to invite them. Nothing
  * is shown when she cannot invite (her membership is off, or memberships are not open for her)
  * and there is nothing between the two.
  */
-function Membership(props: { link: MembershipRow | null; canInvite: boolean; customerId: string; name: string; now: Date }) {
+function Membership(props: { link: MembershipRow | null; canInvite: boolean; customerId: string; name: string; now: Date; member: HostMember | null; open: boolean }) {
   const button = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
   // Which of these it is, is chosen in one place, which the phone app asks too.
   const standing = membershipStanding(props.link, props.canInvite, props.now);
@@ -107,9 +127,21 @@ function Membership(props: { link: MembershipRow | null; canInvite: boolean; cus
       </div>
     );
   }
-  if (standing.kind === "joining") return <p className="mt-3">{CONTACTS_WORDS.joining}</p>;
-  if (standing.kind === "member") return <p className="mt-3">{CONTACTS_WORDS.member}</p>;
-  if (standing.kind === "paused") return <p className="mt-3">{CONTACTS_WORDS.pausedMember}</p>;
+  if (standing.kind !== "invite") {
+    return (
+      <div className="mt-3">
+        <p>{standing.kind === "joining" ? CONTACTS_WORDS.joining : standing.kind === "member" ? CONTACTS_WORDS.member : CONTACTS_WORDS.pausedMember}</p>
+        {props.member && (
+          <details className="mt-2" open={props.open} data-manage-membership>
+            <summary className="cursor-pointer underline underline-offset-2">{CONTACTS_WORDS.manage}</summary>
+            <div className="mt-2 rounded border border-neutral-400 p-3">
+              <MemberDetails member={props.member} person={{ id: props.customerId, name: props.name }} />
+            </div>
+          </details>
+        )}
+      </div>
+    );
+  }
   return (
     <form action={inviteAction} className="mt-3">
       <input type="hidden" name="customerId" value={props.customerId} />

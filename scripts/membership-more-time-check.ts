@@ -333,6 +333,16 @@ async function main() {
     check("\"Cancel offer\" closes it; Sam's membership is as it was", takenBack.found && /The offer was cancelled/.test(noticeOf(takenBack)) && (await MS(sam.membershipId)).moreOfferId === null && (await MS(sam.membershipId)).ownMinutes === 120, noticeOf(takenBack));
     check("Sam is told, and his page has no offer any more", Boolean((await emailTo(sam.person.email, "the offer of more time"))?.body.includes("has cancelled the offer of 4 hours a month")) && !(await page(samPage, sam.person)).words.includes("offers you more time"));
 
+    // The same row inside Sam's box on "People you have talked to" (plans/138-manage-membership-on-the-people-list.md): a press there comes back there.
+    const people = await page("/contacts", maya);
+    const fromPeople = await press(maya, "/contacts", "Offer", { minutes: "240" }, { drawn: people.text, where: ofMember(sam.membershipId) });
+    check("\"Manage membership\" on the people list holds Sam's row, and \"Offer\" there comes back to his box on that list", people.words.includes("Manage membership") && fromPeople.found && fromPeople.location.startsWith(`/contacts?at=${sam.person.id}&notice=`) && fromPeople.location.endsWith(`#person-${sam.person.id}`) && /Offered\./.test(noticeOf(fromPeople)) && (await MS(sam.membershipId)).moreOfferMinutes === 240, fromPeople.location);
+    const onHosting = await press(maya, "/host", "Cancel offer", {}, { where: ofMember(sam.membershipId) });
+    check("the sentence is shown on the people list, and a press on Hosting still comes back to Hosting", (await page(fromPeople.location.replace(/#.*$/, ""), maya)).words.includes("Offered. They were told by email.") && onHosting.location.startsWith("/host?notice=") && (await MS(sam.membershipId)).moreOfferId === null, onHosting.location);
+    // The sentence was signed for Sam's box: the same link with Ben named, or with nobody named, shows it nowhere.
+    const made = fromPeople.location.replace(/#.*$/, "");
+    check("a link cannot move that sentence into Ben's box, or to the top of the list", !(await page(made.replace(`at=${sam.person.id}`, `at=${ben.person.id}`), maya)).words.includes("Offered. They were told by email.") && !(await page(made.replace(`at=${sam.person.id}&`, ""), maya)).words.includes("Offered. They were told by email."));
+
     // ----------------------------------------------------------------------
     console.log("\n5. She cuts her hours while an offer is open");
     await press(maya, "/host", "Offer", { minutes: "240" }, { where: ofMember(sam.membershipId) });

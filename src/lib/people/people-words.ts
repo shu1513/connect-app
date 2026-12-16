@@ -22,6 +22,8 @@ export const CONTACTS_WORDS = {
   joining: "Is joining your membership right now.",
   member: "A member of yours.",
   pausedMember: "A paused member of yours. They can resume by themselves; no invitation is needed.",
+  /** Under the line about a member: opens that member's row, as on Hosting, inside the person's box (plans/138; the founder's words). */
+  manage: "Manage membership",
   invite: (name: string) => `Invite ${name} to your membership`,
   /** What the two buttons answer. */
   invited: "Invited. They have 24 hours to join, and a place is kept for them until then. They got an email, and see the invitation on your page.",
@@ -32,6 +34,12 @@ export const CONTACTS_WORDS = {
   /** On a host's membership part of Hosting, beside the count of her open invitations: the way to this list. */
   seeInvitations: "See them, or take one back",
 } as const;
+
+/**
+ * Where on "People you have talked to" a sentence belongs that was made for one person's box (plans/138, rule 4):
+ * what `withNotice` signs it for and `readNotice` asks for again, so that it can be shown in that box only.
+ */
+export const personPlace = (personId: string): string => `#person-${personId}`;
 
 /** What a membership row must hold for the line about it to be chosen. */
 type Link = { id: string; status: string; inviteId: string | null; inviteExpiresAt: Date | null };

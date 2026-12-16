@@ -198,6 +198,16 @@ export async function gatherHostMembership(input: { hostId: string; regularPrice
 }
 
 /**
+ * Her members' rows by person, for "People you have talked to" (plans/138-manage-membership-on-the-people-list.md,
+ * rule 1): the very rows of "Your members" on Hosting, from the same reading. Her regular price and her payout
+ * account only decide the form on Hosting, which the people list does not show, so they are not asked for here.
+ */
+export async function hostMembersByPerson(hostId: string, now: Date): Promise<Map<string, HostMember>> {
+  const page = await gatherHostMembership({ hostId, regularPricePer15Cents: null, payoutsReady: false, now });
+  return new Map((page.closed ? [] : (page.members ?? [])).map((member) => [member.membership.customerId, member]));
+}
+
+/**
  * What a change to her membership would do, for the page that shows it before she confirms
  * (the rulebook's "Changing the membership" and "Switching the offer off"): either why it cannot
  * be saved, or every figure the page says, and the values and the short mark that "Save this

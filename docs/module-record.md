@@ -20451,3 +20451,33 @@ on a database with no admin; nothing of this change is in them.
 **Not checked.** The Android test phone (the same code as the iPhone's screen). The host's new
 question in the app ("Disconnect TikTok?" on her accounts screen) was not looked at on a
 phone; the server's answer for it is checked by `app-hosting-check`.
+
+## "Manage membership" on "People you have talked to": the website (plan 138, part 1; 16 December 2026)
+
+**What changed for a person.** In the box of someone who is her member, under "A member of
+yours.", a host has "Manage membership". A tap folds that member's row open inside the box:
+the same row as in "Your members" on Hosting, with "Offer more time", "Offer less time",
+"Pause after this month" and "End membership". After a press she is back on the same list, at
+that person's box, with the sentence about what happened in the box and the part open. The
+founder asked for a fold-out in place of the link to Hosting I had proposed.
+
+**Where it is.** `src/app/host/membership.tsx` (`MemberDetails`, the row without its name,
+drawn in both places), `src/app/host/membership-actions.ts` (`backTo`: a form that names the
+person goes back to `/contacts?at=…#person-…`), `src/app/contacts/page.tsx`,
+`src/lib/membership/host-page.ts` (`hostMembersByPerson`), `src/lib/people/people-words.ts`.
+The rules and what is not built: `plans/138-manage-membership-on-the-people-list.md`.
+
+**Checks.** Types, style check and tests (2,399); `scripts/membership-more-time-check.ts` with
+two new lines, on a private database: "All checks passed."; in a hidden Chrome at a phone's
+width: the part is closed at first, a person who is no member has none, "Offer" in the part
+comes back to the person's box with the sentence in it, "End membership" asks and then ends,
+and a press on Hosting still comes back to Hosting. Part 2 (the phone apps) is not built yet.
+
+**Astra's read (one round, five points).** Taken: the sentence after a press is now signed for the
+one person's box, so a link cannot move "The membership has ended…" into another person's box
+(`personPlace`, with a line in the check script); the question before "End membership" names the
+person as the box does (someone who was her host too is listed by their host name); rule 3 of
+the plan says "on her list of people". Not taken, because both are how "End membership" on
+Hosting has always behaved and this change does not touch them: pressed for someone whose first
+card step ran out while the question was open, it takes the invitation back; and for someone at
+the first card step the answer says "They were told by email." though no email goes out.
