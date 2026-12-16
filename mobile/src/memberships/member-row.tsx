@@ -6,7 +6,7 @@ import type { MemberSteps } from "./member-steps";
 /**
  * One member's row without the name: where they stand, and the buttons the server sends for them, and no others.
  * Drawn on a host's membership screen, and inside a person's box on her list of people under "Manage membership"
- * (plans/137-manage-membership-on-the-people-list.md, part 2): the same piece, so the two can never show
+ * (plans/138-manage-membership-on-the-people-list.md, part 2): the same piece, so the two can never show
  * different buttons. Every sentence, figure and button is the server's. `off`: nothing can be pressed right now
  * (another button of the screen is at work).
  */

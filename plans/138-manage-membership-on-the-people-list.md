@@ -52,11 +52,19 @@ what happened ("Offered. They were told by email. …") stands in Sam's box, and
    `src/lib/membership/host-page.ts` (her members by person), `src/lib/people/people-words.ts`.
    Checked by a few lines in `scripts/membership-more-time-check.ts` (a press on the people list
    comes back to the people list) and by a look in a hidden Chrome.
-2. **The phone apps.** The Contacts screen gets the same part: the server sends the member's row
-   with each person (the row the host screen is sent already), and the app draws it with the piece
-   the host screen uses, folded shut until "Manage membership" is pressed. The steps go to the
-   addresses the host screen uses. Only where the apps' switch lets a host look after her members
-   at all. A phone needs a new app build to show it.
+2. **The phone apps.** The Contacts screen gets the same part. The server sends, with each person who has a row
+   in "Your members", that very row (`manage` on a person of `GET /api/app/contacts`), named as the box names
+   them. The app shows "Manage membership" under the sentence about the membership; a touch opens the row inside
+   the person's box, drawn by the piece the membership screen uses (`mobile/src/memberships/member-row.tsx`), and
+   "Close" folds it shut. The steps go to the addresses of the membership screen, and are written once for both
+   screens (`member-steps.ts`). What became of a step is said in the person's box, and the list is read again.
+   The buttons are the ones the apps' switch gives her on her membership screen: "Pause" and "End membership"
+   always, the offers only while memberships are fully on for the apps. A paused host reads the row without
+   buttons. A phone needs a new app build to show it; an app from before it shows the list as today.
+
+   Mine: the word "Close"; the row stands in a box of its own inside the person's box; the list of people is the
+   one place where the apps are sent a membership's id beyond the membership screen, and only the host's own
+   member's (the step addresses take it).
 
 ## Not built
 

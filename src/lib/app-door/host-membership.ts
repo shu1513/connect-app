@@ -120,7 +120,7 @@ const mayFor = (position: AppMemberships, hostPaused: boolean) => ({ stop: mayIn
 
 /**
  * Her members' rows by person, for "Manage membership" on the app's list of people
- * (plans/137-manage-membership-on-the-people-list.md, part 2): the very rows her own membership screen is sent, with
+ * (plans/138-manage-membership-on-the-people-list.md, part 2): the very rows her own membership screen is sent, with
  * the buttons the switch gives her there. `nameOf`: how the list names that person in their box, so that the row
  * and its questions name them the same way (someone who was her host too is listed by their host name).
  */

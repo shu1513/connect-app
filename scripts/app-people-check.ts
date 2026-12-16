@@ -332,7 +332,7 @@ async function main() {
     const emmaForMaya = personOn(mayas, "A customer");
     check("a customer whose name holds an email address is \"A customer\" in the heading, the button and the note's title", emmaForMaya !== null && emmaForMaya.invite === "Invite this customer to your membership" && emmaForMaya.note?.title === "My notes with this customer" && !JSON.stringify(mayas).includes("emma-"), JSON.stringify(emmaForMaya).slice(0, 200));
     check("she is offered to invite Ben, and reads that Mona is a member of hers", benForMaya?.invite === CONTACTS_WORDS.invite(ben.name) && benForMaya.membership === null && words(personOn(mayas, mona.name)?.membership?.words) === CONTACTS_WORDS.member && personOn(mayas, mona.name)?.invite === null);
-    // "Manage membership" (plans/137, part 2): the member's row as her membership screen is sent it, in that person's box only.
+    // "Manage membership" (plans/138, part 2): the member's row as her membership screen is sent it, in that person's box only.
     const monasPart = personOn(mayas, mona.name)?.manage ?? null;
     const hostScreen = ((await asApp("/api/app/host/membership", { who: maya })).json as AppHostMembership | null)?.members?.rows ?? [];
     check("Mona has \"Manage membership\" with the very row of Maya's membership screen, and \"End membership\" asks about Mona by name", monasPart?.button === CONTACTS_WORDS.manage && monasPart.close === CONTACTS_WORDS.manageClose && hostScreen.length === 1 && JSON.stringify(monasPart.row) === JSON.stringify(hostScreen[0]) && monasPart.row.end?.sure.title === HOST_WORDS.endAskTitle(mona.name), JSON.stringify(monasPart));
@@ -707,7 +707,7 @@ async function main() {
     check("none holds an account id or an email address of anyone", people.length === made.length && !authored.includes("example.test") && people.every((person) => !all.includes(person.id) && !all.includes(person.email)));
     const rows = await db.select({ id: schema.memberships.id }).from(schema.memberships).where(eq(schema.memberships.hostId, maya.id));
     const invitations = await db.select({ inviteId: schema.membershipInvitations.inviteId }).from(schema.membershipInvitations).where(eq(schema.membershipInvitations.hostId, maya.id));
-    // But for the one place a host is sent a membership's id on her own membership screen too: her member's row under "Manage membership" (plans/137, part 2).
+    // But for the one place a host is sent a membership's id on her own membership screen too: her member's row under "Manage membership" (plans/138, part 2).
     const butManage = answered.map((one) => (one.json === null ? one.text : JSON.stringify(one.json, (name, inner: unknown) => (name === "manage" ? null : inner)))).join("\n");
     check("none holds a membership's id or an invitation's id (Mona's membership, and every invitation of this run), but for a member's row under \"Manage membership\"", rows.length >= (invitesTried ? 4 : 1) && invitations.length === (invitesTried ? 4 : 0) && rows.every((row) => !butManage.includes(row.id)) && invitations.every((row) => !all.includes(row.inviteId)), `${rows.length} ${invitations.length}`);
     check("and such a row is only ever in Maya's own answers", answered.some((one) => one.who === maya.id && rows.some((row) => one.text.includes(row.id))) && !answered.some((one) => one.who !== maya.id && rows.some((row) => one.text.includes(row.id))));

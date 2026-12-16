@@ -2375,7 +2375,7 @@ export type AppContact = {
   page: { handle: string; label: string } | null;
   membership: { words: AppPart[]; takeBack: { label: string; invitation: string } | null } | null;
   /**
-   * "Manage membership", for a host about someone who is her member, a paused member or joining (plans/137, part 2):
+   * "Manage membership", for a host about someone who is her member, a paused member or joining (plans/138, part 2):
    * the member's row as her own membership screen is sent it, which the app draws inside this person's box when the
    * words are touched. Its steps go to the addresses of that screen. Null for everyone else; an older server sends none.
    */

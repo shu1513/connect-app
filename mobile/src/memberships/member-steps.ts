@@ -29,7 +29,7 @@ export type MemberSteps = {
 /**
  * A host's steps with one of her members, written once for the two screens that draw a member's row: her
  * membership screen, and "Manage membership" on her list of people
- * (plans/137-manage-membership-on-the-people-list.md, part 2).
+ * (plans/138-manage-membership-on-the-people-list.md, part 2).
  *
  * A step that cannot be undone is asked about once more, in the server's sentence, which names the member. The
  * "yes" goes to the member of the row that was pressed, and for "Pause" it carries the month and the effect the

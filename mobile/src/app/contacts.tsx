@@ -22,7 +22,7 @@ const NOT_KNOWN = "We could not tell whether that was done. Look at what the scr
  * person has had a call with, as on the website's page. Under someone who was their host: the way
  * to that host's page, to book again. A host has more under someone who was her customer: how the
  * person stands with her membership, with "Invite" or "Take the invitation back" where the server
- * offers one, "Manage membership" for a member, which opens their row in place (plans/137, part 2), "Write to …"
+ * offers one, "Manage membership" for a member, which opens their row in place (plans/138, part 2), "Write to …"
  * while messages are in the app, and her private note, which opens in place.
  *
  * Who is on the list, what may be done with each person and every sentence are the server's. A

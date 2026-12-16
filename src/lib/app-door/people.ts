@@ -75,7 +75,7 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
   // For a host: who she can invite, and where each invitation or membership stands. Only her own.
   const inviting = contacts.some((contact) => contact.wasMyCustomer) ? await invitingFor(person.id) : null;
   const sells = mayInApp(position, "host_sell");
-  // Her members' rows, as her own membership screen is sent them, for "Manage membership" (plans/137, part 2). Read only when she has someone beyond an invitation.
+  // Her members' rows, as her own membership screen is sent them, for "Manage membership" (plans/138, part 2). Read only when she has someone beyond an invitation.
   const customers = new Map(contacts.filter((contact) => contact.wasMyCustomer).map((contact) => [contact.userId, contact.name]));
   const rows = inviting && [...inviting.byCustomer.values()].some((link) => link.status !== "invited") ? await memberRowsByPerson(person, position, now, (customerId) => customers.get(customerId) ?? null) : new Map<string, AppHostMember>();
   // Her notes with a date that are not yet past, about the people who were her customers: where the website's page has its small form.
