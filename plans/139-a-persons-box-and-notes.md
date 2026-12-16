@@ -60,12 +60,15 @@ it. If she types nothing, the date line is not kept.
    - **Leaving with a change not yet saved.** The website's browser asks before it leaves the page
      while a change is waiting or under way. In the apps, closing the notes or leaving the screen
      sends the waiting change at once.
-7. **The date line after a call.** Only on the page after a call, only on the first tap into the
-   notes there, only when no line of the note is that date already, and only when it still fits
-   (5,000 characters). The date is the call's day in her browser's time zone, written the American
-   way ("Dec 10, 2026"). A date line the page wrote in is never saved bare: whenever nothing but
-   empty space follows it, the note is saved without it (also after she typed something there and
-   deleted it again). Everything else she changes, on any line, is saved as rule 6 says.
+7. **The date line after a call.** Only on the page after a call, on a tap into the notes there,
+   only when no line of the note is that date already, and only when it still fits (5,000
+   characters). The date is the call's day in her browser's time zone, written the American way
+   ("Dec 10, 2026"). A date line the page wrote in is never saved bare: whenever nothing but empty
+   space follows it, the note is saved without it (also after she typed something there and
+   deleted it again), and when she leaves the notes like that the line goes again; the next tap
+   writes it anew. Once she took the line out or changed it herself, the page writes no other, and
+   a date she types herself is saved like any line. Everything else she changes, on any line, is
+   saved as rule 6 says.
 8. **"Notes with a date" is no longer offered.** The form and the list go from "People you have
    talked to" and from the page after a call, on the website and in the apps. Notes with a date
    that exist stay on her calendar on their day, with "Remove" there, as today. The addresses that

@@ -14,7 +14,7 @@ import { acceptAction, continueMemberAction, declineAction, takeBackAction } fro
 import { CardStep } from "./card-step";
 import { NowWaiting } from "./now-waiting";
 import { BlockButton } from "@/components/block-button";
-import { NoteForm } from "@/components/note-form";
+import { NotePage } from "@/components/note-page";
 import { Rating } from "@/components/rating";
 import { NOTE_MAX } from "@/lib/people/contacts";
 import { SitePage } from "@/components/site-page";
@@ -226,7 +226,7 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
         </div>
       )}
 
-      {note?.allowed && <NoteForm customerId={booking.customerId} name={otherName ?? "this customer"} text={note.text} max={NOTE_MAX} />}
+      {note?.allowed && <NotePage key={user.id} hostId={user.id} customerId={booking.customerId} name={otherName ?? "this customer"} text={note.text} max={NOTE_MAX} />}
 
       {canWrite && booking.callId && (
         <div className="mt-6">

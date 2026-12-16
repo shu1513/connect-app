@@ -20550,6 +20550,55 @@ notepad; after a block the person is off the list.
 minute would have read "0 minutes"; a call's length is now at least "1 minute". Nothing found about
 photos, accounts, the count or order of calls, the other callers, or the markup.
 
+## A host's notes as one page that saves by itself: the website (plan 139, part 2; 16 December 2026)
+
+**What changed for a person.** On "People you have talked to" a round button with a pencil stands
+beside "Message"; an orange dot on it says a note is there. A tap opens the notes inside the box:
+one page with no boxes and no "Save". An empty page says "Write a note…" in grey; a page with text
+has a grey "Add a note…" under it, and a tap there puts the cursor on a new line at the end. A
+change is saved a moment after the last key and when she leaves the field; the page says "Saving…"
+and then "Saved". On the page after a call the notes are open, and a tap writes that call's day
+("Dec 10, 2026") on a new line for her to type under; with nothing typed under it, the line goes
+again and is never saved. A request's page has the same open page. "Notes with a date" is no
+longer offered on the website; the ones already written stay on the calendar, with "Remove".
+
+**Where it is.** `src/components/note-page.tsx` (`NotePage`, `NoteBehindPencil`) replaces
+`note-form.tsx`, `note-form-state.ts` and `dated-notes.tsx`. `saveNoteNow` in
+`src/app/contacts/actions.ts` answers in place and saves only for the host the page was drawn for.
+The words and the date-line rules are in `src/lib/people/note-rules.ts` (`NOTE_PAGE_WORDS`,
+`noteDayLine`, `withDayLine`, `noteToSave`). The phone apps are untouched: they still have "Save"
+and the form for a note with a date until part 3.
+
+**Checks.** Types, style check, tests of the website. A real try in a hidden Chrome with a host
+and three customers, all passed: the pencil and its dot; typing, "Saving…", "Saved" and the stored
+note; saving on leaving the field; "Add a note…"; folding shut and open; a save over a newer note
+refused in the page with the typed text kept, and nothing sent after it; with someone else signed
+in, nothing stored; the browser asks before leaving with unsaved text and not otherwise; the date
+line written, not saved bare, taken out again, saved with text under it, and not written twice.
+`scripts/dated-notes-check.ts`, cut down to the calendar: passes, except its founder-pages check,
+which needs the test admin's second login step that the private database does not have.
+
+**Astra's read of part 2's code (one round, six points, five taken).** Taken: a page drawn for
+another host is a new page, so nothing of the host before stays in it (`key={user.id}`); a link
+inside Connect asks before it is followed while a change is not saved, as the hours grid does; the
+browser also asks while a save is under way; a refusal opens a notes page that was folded shut;
+once she took the date line out or changed it, a date she types herself is saved like any line.
+Not taken: the date line is written again on a later tap when she left without typing under it.
+That is meant (rule 7 now says so): it is only held back once she removed it herself. Nothing found
+in who may save a note, the compare-and-write, or what is logged.
+
+**CodeRabbit's read of part 2 (five small points, four taken).** Taken: the notes page measures
+itself again when it gets narrower or wider (a turned phone, a resized window), so no line is cut
+off; "Message" asks before it leaves the page while a change is not saved, like a link does; a date
+she types by hand as the last line, the same as the page's own date line above it, is hers and is
+saved (only the page's own line is ever left out); and the sentence after a failed save reads
+"Your last change was not saved. What you typed is still here." in place of "Nothing was saved",
+since an earlier change of the same sitting may already be stored. Not taken: asking before the
+browser's Back button leaves a page whose save was refused. Next.js gives no supported way to stop
+Back inside the site, a change that only waits is still sent when the page goes, and after a
+refusal the page already tells her to copy what she typed. After the fixes: types, lint, 2,407
+website tests and the browser try (now with "Message" pressed over an unsaved change) all pass.
+
 ## "Unlink", small text in place of buttons, less text on two app screens (plan 137, later the same day; 16 December 2026)
 
 **What changed for a person.** The word beside a connected account is "Unlink" (it read
