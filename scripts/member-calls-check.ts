@@ -748,7 +748,7 @@ async function main() {
 
     // The month ends with the $15.00 that came back because of the host still free. All of that kind in this month
     // came from the call she cancelled herself, so the member reads exactly that
-    // (plans/127-host-warned-before-cancelling-a-members-call.md).
+    // (plans/130-host-warned-before-cancelling-a-members-call.md).
     const end = (await M(m.monthId)).endsAt!;
     await closeMonth(m.monthId, end);
     const [shown] = await db.select({ name: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, host.id));
@@ -787,7 +787,7 @@ async function main() {
     const closed = await M(m.monthId);
     // Free at the end: 4 + 166 (host-caused) + 4 × 166 = 834; the host-caused 166 is paid back, 668 expires.
     check("at the month's end the small leftovers expire with the rest, and the host-caused part is paid back", closed.expiredCents === 668 && closed.paidBackCents === 166 && closed.usedCents === 166 && closed.status === "finished", `${placesOf(closed).join("/")} ${closed.status}`);
-    // Here the host-caused part came from a call she was not there for, not from one she cancelled: the older sentence stays (plans/127).
+    // Here the host-caused part came from a call she was not there for, not from one she cancelled: the older sentence stays (plans/130).
     const [line] = await db.select().from(schema.membershipRefunds).where(eq(schema.membershipRefunds.sourceKey, `monthend:${m.monthId}`));
     check("and its line does not say she cancelled a booking", line?.reason === "Time the host cancelled or was not there for, and that was not used again by the end of the month.", line?.reason);
     await audit("after the month", m);

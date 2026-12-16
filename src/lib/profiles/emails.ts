@@ -19,11 +19,30 @@ function appUrl(): string {
 /**
  * The email a host gets when staff take a confirmed account off her profile (plans/62-stand-in-hosts.md, part 2,
  * decision 21), in the same database step. `hidden`: it was her last confirmed account, so her page is not shown.
- * A closed account is not written to.
+ * A closed account is not written to: the answer says whether an email was queued. `hosting` false: the person has no host profile and had connected the account
+ * for their photo (plans/129-customers-connect-accounts.md); their email speaks of the account and the Account page.
  */
-export async function queueAccountTakenOffEmail(tx: Writer, input: { userId: string; accountId: string; account: string; hidden: boolean }): Promise<void> {
+export async function queueAccountTakenOffEmail(tx: Writer, input: { userId: string; accountId: string; account: string; hidden: boolean; hosting?: boolean }): Promise<boolean> {
   const [host] = await tx.select({ name: schema.user.name, email: schema.user.email, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, input.userId));
-  if (!host || host.closedAt) return;
+  if (!host || host.closedAt) return false;
+  if (input.hosting === false) {
+    await queueEmail(tx, {
+      to: host.email,
+      subject: `An account was taken off your ${APP_NAME} account`,
+      text: [
+        `Hi ${host.name},`,
+        "",
+        `We removed ${input.account} from your ${APP_NAME} account, because we could not be sure that it is yours. If your photo came from it, the photo was removed too.`,
+        "",
+        "If the account is yours, you can connect it again on your Account page:",
+        `${appUrl()}/account`,
+        "",
+        "If you think this is a mistake, answer this email.",
+      ].join("\n"),
+      key: `account-taken-off:${input.accountId}`,
+    });
+    return true;
+  }
   await queueEmail(tx, {
     to: host.email,
     subject: `An account was taken off your ${APP_NAME} profile`,
@@ -40,6 +59,7 @@ export async function queueAccountTakenOffEmail(tx: Writer, input: { userId: str
     ].join("\n"),
     key: `account-taken-off:${input.accountId}`,
   });
+  return true;
 }
 
 /**

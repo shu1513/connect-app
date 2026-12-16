@@ -5,7 +5,7 @@
  * The steps ending in "InStep" run inside another file's database step, with the profile's lock
  * held (profiles.ts, closing.ts). This file imports neither of them, so both can use it.
  */
-import { and, eq, gt, isNotNull, notExists, sql } from "drizzle-orm";
+import { and, eq, gt, isNotNull, ne, notExists, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { switches } from "@/lib/safety/switches";
 import { hintsWith, type HubQuestion } from "./push";
@@ -80,6 +80,20 @@ export async function sourceOfSignedInStep(tx: Tx, input: { userId: string; netw
     .where(and(eq(sources.userId, userId), eq(sources.network, network), eq(sources.accountKey, accountKey)))
     .returning({ id: sources.id });
   return kept.length > 0 || (await openSourceInStep(tx, input, now));
+}
+
+/**
+ * Whether this channel's videos are shown for someone else already. Asked when a person with no host profile
+ * connects a channel (plans/129-customers-connect-accounts.md): no source is opened for them, but a channel that
+ * is another person's source is still not theirs to connect, exactly as for a host.
+ */
+export async function sourceIsAnothers(tx: Tx, input: { userId: string; network: string; accountKey: string }): Promise<boolean> {
+  const [held] = await tx
+    .select({ id: sources.id })
+    .from(sources)
+    .where(and(eq(sources.network, input.network), eq(sources.accountKey, input.accountKey), ne(sources.userId, input.userId)))
+    .limit(1);
+  return Boolean(held);
 }
 
 /** Her account is closed or deleted: every source goes, with its posts, at once. */

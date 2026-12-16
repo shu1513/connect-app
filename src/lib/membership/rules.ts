@@ -235,7 +235,7 @@ export function splitAtEnd(month: { freeCents: number; hostCausedCents: number; 
 
 /**
  * Whether everything that came back because of the host in a month came from calls she cancelled herself
- * (plans/127-host-warned-before-cancelling-a-members-call.md), read from the month's member payments with their
+ * (plans/130-host-warned-before-cancelling-a-members-call.md), read from the month's member payments with their
  * calls. Yes only when that is sure: at least one call she cancelled, and nothing else that could be part of it (a
  * call that used less than was booked, time given back afterwards, a call that Connect cancelled or that was closed
  * unused in some other way). So the plain sentence is never said wrongly.

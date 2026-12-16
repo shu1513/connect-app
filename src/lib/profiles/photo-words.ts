@@ -1,6 +1,6 @@
 /**
- * The one sentence a host is told after "Use my Instagram photo", "Use my TikTok photo",
- * "Update" or "Upload a photo" (plans/29, plans/33, plans/35). Plain words in one place, for the
+ * The one sentence a person is told after "Use my Instagram photo", "Use my TikTok photo",
+ * "Use my YouTube photo", "Update" or "Upload a photo" (plans/29, plans/33, plans/35, plans/129). Plain words in one place, for the
  * button's action, the return from TikTok and the upload's address.
  */
 import type { PhotoOutcome, PhotoResult } from "./photo";
@@ -8,7 +8,7 @@ import { PHOTO, type PhotoSource } from "./photo-rules";
 import { APP_NAME } from "@/lib/home/app-name";
 
 /** An upload has no network to name: the sentences that name one are never said after an upload. */
-const LABEL: Record<PhotoSource, string> = { instagram: "Instagram", tiktok: "TikTok", upload: "social media" };
+const LABEL: Record<PhotoSource, string> = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", upload: "social media" };
 
 /**
  * Nothing is said about a photo that passed its check (the founder, 15 December 2026): the answer is then empty,
@@ -29,15 +29,17 @@ export function photoNotice(result: PhotoResult, network: PhotoSource): string {
     no_picture: upload
       ? `We could not read your picture. Nothing was changed. ${later}`
       : network === "instagram"
-        ? "We could not read a profile picture for your Instagram account. It must be a Creator or Business account. If you have changed its name, confirm the account again first."
-        : "TikTok did not give us a profile picture for your account. Nothing was changed.",
+        ? "We could not read a profile picture for your Instagram account. It must be a Creator or Business account. If you have changed its name, connect the account again first."
+        : network === "youtube"
+          ? "We could not read a profile picture for your YouTube channel. Nothing was changed."
+          : "TikTok did not give us a profile picture for your account. Nothing was changed.",
     not_fetched: upload ? `We could not read your picture right now. Nothing was changed. ${later}` : `We could not fetch your photo right now. Nothing was changed. ${later}`,
     unusable: `${upload ? "That picture" : "Your profile picture"} cannot be used. ${result.detail ?? ""}`.trim(),
     not_checked: `Your photo could not be checked right now, so nothing was changed. ${later}`,
     stopped: `Something changed while we were ${upload ? "checking your picture" : "fetching your photo"}, so nothing was taken. Look below to see where things stand.`,
     cannot: "Your account cannot do this at the moment. Nothing was changed.",
     locked: `Your photo was removed by ${APP_NAME}, and you cannot choose another one.`,
-    no_account: `Confirm your ${label} account first.`,
+    no_account: `Connect your ${label} account first.`,
     // (A try under way can be of either network, whichever button was pressed now.)
     running: "Your last try for a photo is still under way. If you were sent to TikTok, finish there. Otherwise wait two minutes and try again.",
     limit: `You have tried ${PHOTO.triesPerDay} times in the last 24 hours, which is the limit. Please try again tomorrow.`,
@@ -45,8 +47,9 @@ export function photoNotice(result: PhotoResult, network: PhotoSource): string {
     no_checker: `Photos cannot be checked right now, so none can be taken. ${later}`,
     place_taken: "Another picture is being worked on right now. Please try again in a moment.",
     failed: "Something went wrong on our side, and we could not finish. Look below to see whether your photo changed before you try again.",
-    other_account: `You signed in at ${label} with a different account from the one on your page. Nothing was changed. To change your account, press "Connect your ${label}".`,
-    taken_account: `That ${label} account is confirmed for another host. Nothing was changed. If it is yours, write to us.`,
+    // (Said to a host and to a customer alike, so it names no page.)
+    other_account: `You signed in at ${label} with a different account from the one you connected here. Nothing was changed.`,
+    taken_account: `That ${label} account is confirmed for another person. Nothing was changed. If it is yours, write to us.`,
     already_returned: "This sign-in was already used, or something changed in the meantime. Nothing more was done. Look below to see where things stand.",
   };
   return said[result.outcome];
@@ -70,6 +73,8 @@ export const PHOTO_WORDS = {
   fromPictures: "Choose from your pictures",
   fromCamera: "Take a picture",
   useInstagram: "Use my Instagram photo",
+  useTikTok: "Use my TikTok photo",
+  useYouTube: "Use my YouTube photo",
   update: "Update",
   remove: "Remove",
   removed: "Your photo was removed.",

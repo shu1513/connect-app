@@ -157,7 +157,7 @@ export async function gatherMembership(viewerId: string, membershipId: string, n
     handle: host?.handle ?? profile?.handle ?? null,
     open,
     offerOn,
-    // A pay-back because she cancelled a booking names her, as the member knows her today (plans/127).
+    // A pay-back because she cancelled a booking names her, as the member knows her today (plans/130).
     payBacks: payBacks.map((line) => ({ ...line, reason: payBackReasonFor(line.reason, hostName) })),
     current,
     started,

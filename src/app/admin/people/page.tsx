@@ -9,7 +9,7 @@ import { hostCountryName } from "@/lib/profiles/countries";
 import { languageNames } from "@/lib/profiles/languages";
 import { photosForAdmin } from "@/lib/profiles/photo";
 import { removalState, type RemovalState } from "@/lib/profiles/wiping";
-import { countsForLive, INSTAGRAM_PHOTO, INSTAGRAM_SIGN_IN, refusedBioChecks, YOUTUBE_SIGN_IN } from "@/lib/profiles/profiles";
+import { countsForLive, INSTAGRAM_PHOTO, INSTAGRAM_SIGN_IN, refusedBioChecks, YOUTUBE_PHOTO, YOUTUBE_SIGN_IN } from "@/lib/profiles/profiles";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { KEPT_WORDS, refusedForStaff } from "@/lib/safety/id-claims";
 import { MISSED_CALLS_WORDS } from "@/lib/missed-calls/words";
@@ -80,6 +80,15 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
     : [];
   // The hosts with something to take away: a confirmed account, or a passed identity check.
   const proven = profiles.filter(({ profile }) => identity.get(profile.userId)?.passed || confirmed.some((account) => account.userId === profile.userId));
+  // The accounts connected by people with no host profile, for their photo (plans/129-customers-connect-accounts.md).
+  // An account belongs to one person, so staff must be able to take one off here too, for its real owner.
+  const connectedByOthers = await db
+    .select({ id: schema.socialAccounts.id, network: schema.socialAccounts.network, nameKey: schema.socialAccounts.nameKey, url: schema.socialAccounts.url, name: schema.user.name, email: schema.user.email })
+    .from(schema.socialAccounts)
+    .innerJoin(schema.user, eq(schema.user.id, schema.socialAccounts.userId))
+    .leftJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, schema.socialAccounts.userId))
+    .where(and(isNotNull(schema.socialAccounts.confirmedAt), isNull(schema.hostProfiles.userId)))
+    .orderBy(schema.socialAccounts.network, schema.socialAccounts.nameKey);
   // Everyone's photo, a customer's as a host's, the removed-and-reported ones too (plans/29, plans/35). The facts only; a
   // photo itself comes from its own address.
   const photos = await photosForAdmin();
@@ -120,30 +129,37 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
 
       {refused.map(({ network, count }) =>
         network === INSTAGRAM_PHOTO ? (
-          // A request for a host's photo.
+          // A request for a photo from Instagram.
           <p key={network} role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm">
-            Hosts&apos; photos from Instagram have been failing: Meta did not accept our key or our permission, {count} {count === 1 ? "time" : "times"} in the last 24
-            hours. Hosts are told to try again later; no photo is taken wrongly.
+            Photos from Instagram have been failing: Meta did not accept our key or our permission, {count} {count === 1 ? "time" : "times"} in the last 24
+            hours. People are told to try again later; no photo is taken wrongly.
+          </p>
+        ) : network === YOUTUBE_PHOTO ? (
+          // A request for a photo from a YouTube channel (plans/129-customers-connect-accounts.md).
+          <p key={network} role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm" data-youtube-photo-failing>
+            Photos from YouTube have been failing: Google did not accept our own key (`YOUTUBE_API_KEY`), {count} {count === 1 ? "time" : "times"} in the last 24
+            hours. At Google, look at the key and that &quot;YouTube Data API v3&quot; is switched on for its project. People are told to try again later; no photo
+            is taken wrongly.
           </p>
         ) : network === INSTAGRAM_SIGN_IN ? (
           // A sign-in at Meta: its own words from start to end.
           <p key={network} role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm">
-            &quot;Connect your Instagram&quot; has been failing: Meta did not accept our app&apos;s number or return address when a host signed in, {count}{" "}
-            {count === 1 ? "time" : "times"} in the last 24 hours. Hosts are told to try again later; nobody is confirmed wrongly.
+            &quot;Connect your Instagram&quot; has been failing: Meta did not accept our app&apos;s number or return address when someone signed in, {count}{" "}
+            {count === 1 ? "time" : "times"} in the last 24 hours. People are told to try again later; nobody is confirmed wrongly.
           </p>
         ) : network === YOUTUBE_SIGN_IN ? (
           // A sign-in at Google for a YouTube channel (plans/104-connect-your-youtube.md).
           <p key={network} role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm" data-youtube-sign-in-failing>
-            &quot;Connect your YouTube&quot; has been failing: Google did not accept our set-up when a host signed in, {count} {count === 1 ? "time" : "times"} in the
+            &quot;Connect your YouTube&quot; has been failing: Google did not accept our set-up when someone signed in, {count} {count === 1 ? "time" : "times"} in the
             last 24 hours. At Google, look at four things: our two keys, the permission to view a YouTube account, that &quot;YouTube Data API v3&quot; is switched on
-            for our project, and that its daily allowance is not used up. Hosts are told to try again later; nobody is confirmed wrongly. (A return address
-            that is missing at Google never shows here: Google stops the host on its own page. Press the button once yourself to see.)
+            for our project, and that its daily allowance is not used up. People are told to try again later; nobody is confirmed wrongly. (A return address
+            that is missing at Google never shows here: Google stops the person on its own page. Press the button once yourself to see.)
           </p>
         ) : (
           // A sign-in at TikTok: the line carries the network's own name.
           <p key={network} role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm">
             &quot;Connect your {isNetwork(network) ? NETWORKS[network].label : network}&quot; has been failing: the network did not accept our key or our permission
-            when a host signed in, {count} {count === 1 ? "time" : "times"} in the last 24 hours. Hosts are told to try again later; nobody is confirmed wrongly.
+            when someone signed in, {count} {count === 1 ? "time" : "times"} in the last 24 hours. People are told to try again later; nobody is confirmed wrongly.
           </p>
         ),
       )}
@@ -421,9 +437,41 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
         </ul>
       )}
 
+      {connectedByOthers.length > 0 && (
+        <>
+          <h3 className="mt-6 font-semibold">Accounts connected by people who do not host ({connectedByOthers.length})</h3>
+          <p className="mt-1 text-sm opacity-70">
+            Connected for the person&apos;s photo, and shown to no other user. An account belongs to one person: take one off here when its real owner writes that they cannot connect
+            it. A photo taken from it goes with it, and the person is emailed (unless their account is closed).
+          </p>
+          <ul className="mt-3 space-y-2" data-connected-by-others>
+            {connectedByOthers.map((account) => (
+              <li key={account.id} className="rounded border border-neutral-400 p-3 text-sm">
+                <form action={takeAccountOffAction} className="flex flex-wrap items-center gap-2">
+                  <input type="hidden" name="id" value={account.id} />
+                  <input type="hidden" name="nameKey" value={account.nameKey} />
+                  <span>
+                    {account.name}, {account.email}:
+                  </span>
+                  <a href={account.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+                    {isNetwork(account.network) ? NETWORKS[account.network].label : account.network} @{account.nameKey}
+                  </a>
+                  <label className="flex items-center gap-1">
+                    <input type="checkbox" name="sure" /> I am sure
+                  </label>
+                  <button type="submit" className={button}>
+                    Take this account off this person
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
       <h2 id="photos" className="mt-10 text-lg font-semibold">Photos ({shownPhotos.length})</h2>
       <p className="mt-1 text-sm opacity-70">
-        A photo is a picture the person uploaded, or for a host the profile picture of their confirmed Instagram or TikTok account, checked by an outside service before it was shown.
+        A photo is a picture the person uploaded, or the profile picture of their connected Instagram, TikTok or YouTube account, checked by an outside service before it was shown.
         A customer&apos;s photo is seen only by hosts they have asked for a call and hosts they follow. &quot;Remove&quot; deletes it; the person can choose one again. &quot;Remove and report&quot; is for a photo
         you suspect of showing child abuse: nobody sees it again, it is kept exactly as it is, and the person can choose no other.
       </p>

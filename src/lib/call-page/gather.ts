@@ -60,7 +60,7 @@ export type CallPage = {
   memberFrozen: boolean;
   /**
    * For the HOST of a member's call whose time is still set aside, in a month that is not frozen: what her cancelling
-   * would give back (plans/127-host-warned-before-cancelling-a-members-call.md). `monthEnds` is the day the member's
+   * would give back (plans/130-host-warned-before-cancelling-a-members-call.md). `monthEnds` is the day the member's
    * month ends, in her own time zone ("Wednesday, January 14"), while he can still book from it; null when he no
    * longer can, and the money would go to his card at once. Null for everyone else and for every other call.
    */

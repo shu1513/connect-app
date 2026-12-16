@@ -116,7 +116,7 @@ export function dayWords(moment: Date, timeZone: string): string {
 
 /**
  * For the HOST of a member's call, before she cancels it: what that means for her pay
- * (plans/127-host-warned-before-cancelling-a-members-call.md). The time is the member's again, and whatever of it he
+ * (plans/130-host-warned-before-cancelling-a-members-call.md). The time is the member's again, and whatever of it he
  * has left at the month's end can go back to his card instead of to her. "Up to" and "has time left", because his
  * other time is used first (the rulebook's step 1): he can book again and still have this amount left over. "Can",
  * because time he booked with this money and then cancelled himself in time is his again as plain time.

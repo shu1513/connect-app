@@ -135,7 +135,7 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
     cancel:
       !callOver && page.cancel !== "not_allowed"
         ? {
-            // A host cancelling a member's call is told what it means for her pay (plans/127). The app shows these words above the button and in its question.
+            // A host cancelling a member's call is told what it means for her pay (plans/130). The app shows these words above the button and in its question.
             words: page.hostMemberCancel ? hostCancelMemberWords({ name: page.otherName, ...page.hostMemberCancel }) : cancelWords({ member: payment?.kind === "member_call", outcome: page.cancel, bookedPrice: page.bookedPrice, frozen: page.memberFrozen }),
             button: CALL_WORDS.cancelButton,
             shown: page.cancel,

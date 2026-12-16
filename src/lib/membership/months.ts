@@ -207,7 +207,7 @@ export async function payBackUndone(tx: Tx, refundId: string, stripeRefundId: st
 
 /**
  * The reason on the amount that goes back to the card at a month's end
- * (plans/127-host-warned-before-cancelling-a-members-call.md): when all of it came from calls the host cancelled
+ * (plans/130-host-warned-before-cancelling-a-members-call.md): when all of it came from calls the host cancelled
  * herself, that is what it says.
  */
 async function endReason(tx: Tx, month: MembershipMonth): Promise<string> {

@@ -1,4 +1,4 @@
-# Plan 127: The host is told what cancelling a member's call means for her
+# Plan 130: The host is told what cancelling a member's call means for her
 
 ## For the founder: what this is
 

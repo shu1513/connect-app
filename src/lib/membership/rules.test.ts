@@ -198,7 +198,7 @@ describe("the price and the time a member comes back with", () => {
 });
 
 
-describe("the words on what goes back at a month's end (plans/127)", () => {
+describe("the words on what goes back at a month's end (plans/130)", () => {
   const cancelledByHost = { status: "closed_uncharged", bookedCents: 1500, chargedCents: null, refundedCents: 0, cancelledBy: "host" };
   const usedInFull = { status: "charged", bookedCents: 1500, chargedCents: 1500, refundedCents: 0, cancelledBy: null };
 

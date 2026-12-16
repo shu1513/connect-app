@@ -210,7 +210,7 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
           <input type="hidden" name="callId" value={call.id} />
           {/* What this page says cancelling means. If it has turned from free to charged by the time the button is pressed, nothing is cancelled. */}
           <input type="hidden" name="shown" value={cancel} />
-          {/* A host cancelling a member's call is told what it means for her pay in a box that asks first (plans/127); everyone else reads what cancelling means here, and one press cancels. */}
+          {/* A host cancelling a member's call is told what it means for her pay in a box that asks first (plans/130); everyone else reads what cancelling means here, and one press cancels. */}
           {page.hostMemberCancel ? (
             <CancelCallButton label={CALL_WORDS.cancelButton} sure={{ title: CALL_WORDS.cancelButton, words: hostCancelMemberWords({ name: page.otherName, ...page.hostMemberCancel }), yes: CALL_WORDS.cancelYes, no: CALL_WORDS.cancelNo }} />
           ) : (

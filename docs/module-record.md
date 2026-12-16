@@ -18945,9 +18945,94 @@ phone and computer width, shown to the founder. Not tried: the apps on a phone. 
 CodeRabbit: the founder left it to the builder, and this is a change of layout on one page with
 no rule, money or access in it; the builder read the whole change.
 
+## Customers connect their accounts, and a photo from YouTube: the website (plan 129, part 1; 15 December 2026)
+
+The founder (15 December 2026), after the host's photo part went onto the Account page: "if a
+person linked his instagram or youtube or tiktok, in the settings where he changes his picture by
+uploading the picture, should he also be able to use a picture from his instagram or youtube or
+tiktok right there where he uploads his picture?" and then "I think customers should be able to
+connect too." Plan: `plans/129-customers-connect-accounts.md`. This changes one rule of plan 106
+(only hosts connect). Part 2, the phone apps, is the next pull request.
+
+**Asked of the founder, not answered:** is a customer's connected account used only for the
+photo, or do hosts also see the customer's account name? Built as he said to assume: only for the
+photo, shown to nobody.
+
+**What was built (website).**
+
+- Ben, a customer, sees on his Account page under "Your photo", beside "Upload a photo", a button
+  for each network whose sign-in is set up: "Connect your Instagram / TikTok / YouTube". He signs
+  in there and is back on his Account page. Nothing is said when it worked. The button now reads
+  "Use my … photo", and a small line names the account with "Remove".
+- "Use my YouTube photo" for anyone with a connected channel, hosts and customers. It shows only
+  while "Connect your YouTube" is switched on and a new key, `YOUTUBE_API_KEY`, is set.
+- Every such picture goes through the same automatic check, limits and refusals as before. Who
+  sees a customer's photo did not change.
+- One photo part for everyone: `src/components/photo-part.tsx` (it was `host-photo-part.tsx`). The
+  Account page's own copy of the customer's part is gone.
+- A new draft of the Privacy Policy (16 December 2026).
+
+**The founder's points:** customers can connect too; the photo from a connected account is
+offered where the photo is uploaded; by signing in, never a pasted code; every picture is
+checked; as few words as possible; a customer's account is shown to nobody until he says
+otherwise.
+
+**Choices that are Fable's, not asked of the founder.**
+
+1. The connect buttons stand inside "Your photo", not in a part of their own.
+2. Two presses: connecting does not take the photo by itself (it would use one of the five tries
+   and send a picture to the checking services unasked).
+3. An account belongs to one person: one a customer has connected cannot be connected by a host,
+   and the other way round. The sentence now says "another person", not "another host".
+4. A customer who becomes a host: the accounts he connected are shown on his page and his page
+   goes live when he applies. The form tells him so first. His videos are not shown as posts
+   until he moves the slide or signs in again.
+5. A customer's connect opens no video posts, and he cannot choose a heading.
+6. Removing a connected account says nothing, unless the photo came from it: then "Your photo
+   came from that account, so it was removed too."
+7. A host connects on her Hosting page, as before; her Account page has no connect buttons.
+8. The YouTube photo is read with a key of Connect's own by the channel's lasting number. A
+   channel proven long ago with a code has no number and gets the button after one sign-in.
+9. A used-up allowance at Google is not written down as a fault of ours; a refused key is, on the
+   founder's page "People", under its own line.
+10. Staff can take a connected account off a customer (the founder's page "People", "Accounts
+    connected by people who do not host"), so that an account's real owner is never locked out.
+    The customer is emailed.
+
+**Astra** read the plan ("ready with changes") and then the code ("not ready", nine points). Six
+were taken and three left, each with its reason in the plan ("Astra's read of the code").
+
+**CodeRabbit** read pull request 417 and made four minor points. Three were taken: "Remove" beside
+a connected account no longer says "Nothing was changed" after the account was in fact removed;
+someone who becomes a host while a sign-in is under way lands on the Hosting page, where the
+account is listed; and each of the three return addresses now has a check for a signed-in person
+with no host profile. One was left: a clash between the database change and a photo being saved
+in the same instant, which loses nothing (the plan has the reason). The checks and the real press
+ran again afterwards.
+
+**Not built, and why.** In the plan's table. In short: connecting from inside the phone apps
+(needs the apps' identities at Apple and Google, plan 45 part 14b); hosts seeing a customer's
+account name (the open question); taking the photo in the same press as connecting; fetching a
+newer picture by itself or deleting a YouTube picture after 30 days (with the lawyer, section 78).
+
+**What the founder has to do.** For the YouTube photo: make an API key at Google restricted to
+"YouTube Data API v3" and set it at Render as `YOUTUBE_API_KEY` (the plan has the clicks). Nothing
+shows to anyone until a sign-in is set up: Instagram waits for Meta, TikTok for TikTok, YouTube
+for the founder's steps at Google (plan 104).
+
+**Checks.** `npx tsc --noEmit` and ESLint clean; all unit tests. On a private database with the
+app running: `scripts/photo-check.ts` (its new journey 15), `accounts-check.ts`,
+`youtube-sign-in-check.ts`, `posts-check.ts`, all pass. A real try in the browser as a customer:
+the Account page with no account, with a connected channel, after "Remove"; one real press with a
+made-up key, which Google really refused (the right sentence, and the founder's warning written);
+one press with Google's answer stood in for and the rest real: the picture fetched from Google's
+picture server and passed by the real checking service. Not tried: the sign-ins themselves at
+Meta, TikTok and Google as a customer (not set up here, and each needs a person's password), and
+a real answer from YouTube's service with a real key (there is none yet).
+
 ## A host is told before she cancels a member's call (15 December 2026)
 
-Plan: `plans/127-host-warned-before-cancelling-a-members-call.md`.
+Plan: `plans/130-host-warned-before-cancelling-a-members-call.md`.
 
 **What the founder said.** "so does the host know about this? maybe before the host cancel's a
 member's reservation we tell the host with a pop up?", then "Yes, the warning", and while it was
