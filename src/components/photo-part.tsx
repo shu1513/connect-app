@@ -38,7 +38,7 @@ export function PhotoSaid({ said }: { said: string | null }) {
  *
  * Someone with no host profile connects an account right here, by signing in at the network (the founder,
  * 15 December 2026: "customers should be able to connect too"): a button for each network that can give a photo,
- * and under the buttons the accounts they have connected, each with "Remove". A host connects on her Hosting
+ * and under the buttons the accounts they have connected, each with "Disconnect". A host connects on her Hosting
  * page, where her accounts are also shown on her page. A customer's account is used for the photo and shown to
  * nobody.
  *
@@ -73,7 +73,7 @@ export async function PhotoPart({ userId, name, back, said, host }: { userId: st
         { network: "youtube", on: can.youtube, action: connectYouTube, words: ACCOUNT_WORDS.connectYouTube },
       ].filter((one) => one.on && !confirmed(one.network));
   const connected = host ? [] : socials.filter((social) => social.confirmedAt && isNetwork(social.network));
-  // The accounts someone with no host profile has connected, each with its own "Remove". Also shown when their photo
+  // The accounts someone with no host profile has connected, each with its own "Disconnect". Also shown when their photo
   // was removed and reported: an account can still be taken away then.
   const accounts = connected.length > 0 && (
     <ul className="mt-3 space-y-1 text-sm" data-connected-accounts>
@@ -84,8 +84,8 @@ export async function PhotoPart({ userId, name, back, said, host }: { userId: st
           </span>
           <form action={removeConnected}>
             <input type="hidden" name="id" value={social.id} />
-            <button type="submit" className="underline underline-offset-2" aria-label={`Remove ${isNetwork(social.network) ? NETWORKS[social.network].label : social.network} @${social.nameKey}`}>
-              Remove
+            <button type="submit" className="underline underline-offset-2" aria-label={`${ACCOUNT_WORDS.remove} ${isNetwork(social.network) ? NETWORKS[social.network].label : social.network} @${social.nameKey}`}>
+              {ACCOUNT_WORDS.remove}
             </button>
           </form>
         </li>

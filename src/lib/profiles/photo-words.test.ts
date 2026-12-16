@@ -67,7 +67,9 @@ describe("a host's photo, as the website and the app both say it", () => {
     // A connected account can be taken away again, also beside a photo that was removed and reported.
     expect(page.split("{accounts}").length).toBe(3);
     // Removing it says something only when the photo went with it.
-    expect(readFileSync("src/app/account/actions.ts", "utf8")).toContain('"Your photo came from that account, so it was removed too."');
+    // (The step is one for the website and the phone app, plans/137-disconnect-an-account.md; the sentence itself is pinned with the account words.)
+    expect(readFileSync("src/app/account/actions.ts", "utf8")).toContain("notice = await disconnectOwn(user.id,");
+    expect(readFileSync("src/lib/profiles/disconnect.ts", "utf8")).toContain('return gone ? ACCOUNT_WORDS.photoWentToo : "";');
   });
 
   it("says nothing about a project, a contribution, a diary or a tip", () => {

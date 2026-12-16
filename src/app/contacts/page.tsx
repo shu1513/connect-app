@@ -31,9 +31,9 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
   const contacts = await contactsOf(user.id, now);
   // For a host: who she can invite to her membership, and where each invitation or membership stands. Only her own.
   const inviting = contacts.some((contact) => contact.wasMyCustomer) ? await invitingFor(user.id) : { canInvite: false, byCustomer: new Map<string, MembershipRow>() };
-  // Her members' rows, as "Your members" on Hosting has them, for "Manage membership" (plans/137). Read only when she has someone beyond an invitation.
+  // Her members' rows, as "Your members" on Hosting has them, for "Manage membership" (plans/138). Read only when she has someone beyond an invitation.
   const memberRows = [...inviting.byCustomer.values()].some((link) => link.status !== "invited") ? await hostMembersByPerson(user.id, now) : new Map<string, HostMember>();
-  // After a press in "Manage membership": whose box the sentence belongs in, and whose part is open (plans/137, rule 4).
+  // After a press in "Manage membership": whose box the sentence belongs in, and whose part is open (plans/138, rule 4).
   // The address only names the person; anyone who was not her customer is ignored. The sentence is shown there only if
   // it was signed for that very box: one made for the top, or for another person, is not shown in it.
   const at = typeof params.at === "string" && contacts.some((contact) => contact.userId === params.at && contact.wasMyCustomer) ? params.at : null;
@@ -102,7 +102,7 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
 /**
  * For a host, about one person she was the host for: an open invitation with the moment it runs
  * out and "Take back"; that the person is a member already, with "Manage membership", which opens their row as on
- * Hosting inside this box (plans/137-manage-membership-on-the-people-list.md); or the button to invite them. Nothing
+ * Hosting inside this box (plans/138-manage-membership-on-the-people-list.md); or the button to invite them. Nothing
  * is shown when she cannot invite (her membership is off, or memberships are not open for her)
  * and there is nothing between the two.
  */

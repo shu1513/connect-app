@@ -110,5 +110,7 @@ export const PHOTO_WORDS = {
   // Said by the phone app only (the website writes "Hosts see this letter." beside its own preview).
   noneForHosts: "You have no photo yet. Hosts see the first letter of your name.",
   openOwn: "Add, change or remove your photo",
+  /** The same button beside a photo Connect locked, for someone who still has a connected account to take away (plans/137-disconnect-an-account.md). */
+  openAccounts: "Your connected accounts",
 } as const;
 

@@ -333,7 +333,7 @@ async function main() {
     check("\"Cancel offer\" closes it; Sam's membership is as it was", takenBack.found && /The offer was cancelled/.test(noticeOf(takenBack)) && (await MS(sam.membershipId)).moreOfferId === null && (await MS(sam.membershipId)).ownMinutes === 120, noticeOf(takenBack));
     check("Sam is told, and his page has no offer any more", Boolean((await emailTo(sam.person.email, "the offer of more time"))?.body.includes("has cancelled the offer of 4 hours a month")) && !(await page(samPage, sam.person)).words.includes("offers you more time"));
 
-    // The same row inside Sam's box on "People you have talked to" (plans/137-manage-membership-on-the-people-list.md): a press there comes back there.
+    // The same row inside Sam's box on "People you have talked to" (plans/138-manage-membership-on-the-people-list.md): a press there comes back there.
     const people = await page("/contacts", maya);
     const fromPeople = await press(maya, "/contacts", "Offer", { minutes: "240" }, { drawn: people.text, where: ofMember(sam.membershipId) });
     check("\"Manage membership\" on the people list holds Sam's row, and \"Offer\" there comes back to his box on that list", people.words.includes("Manage membership") && fromPeople.found && fromPeople.location.startsWith(`/contacts?at=${sam.person.id}&notice=`) && fromPeople.location.endsWith(`#person-${sam.person.id}`) && /Offered\./.test(noticeOf(fromPeople)) && (await MS(sam.membershipId)).moreOfferMinutes === 240, fromPeople.location);

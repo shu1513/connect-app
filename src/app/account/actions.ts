@@ -7,8 +7,10 @@ import { setFollowEmails } from "@/lib/follows/emails";
 import { photoAddress } from "@/lib/profiles/photo-address";
 import { googleSignInConfigured } from "@/lib/auth";
 import { stopFacebookFor } from "@/lib/facebook-sign-in-store";
-import { ownPhotoState, removePhoto } from "@/lib/profiles/photo";
-import { ProfileError, removeSocialName } from "@/lib/profiles/profiles";
+import { disconnectOwn } from "@/lib/profiles/disconnect";
+import { HOSTING_WORDS } from "@/lib/profiles/hosting-words";
+import { removePhoto } from "@/lib/profiles/photo";
+import { ProfileError } from "@/lib/profiles/profiles";
 import { requireActiveUser, requireUser } from "@/lib/session";
 
 // The two steps below are shared with the phone app (src/lib/account/account-steps.ts): the same checks, the same writing.
@@ -52,31 +54,19 @@ export async function removeOwnPhoto() {
 }
 
 /**
- * Someone with no host profile takes a connected account away again, in "Your photo"
- * (plans/129-customers-connect-accounts.md). A photo taken from that account goes with it (plans/29), which is the
- * one thing said. Otherwise nothing is: the account's line is gone.
+ * Someone with no host profile takes a connected account away again: "Disconnect", in "Your photo"
+ * (plans/129-customers-connect-accounts.md, plans/137-disconnect-an-account.md). A photo taken from that account
+ * goes with it (plans/29), which is the one thing said. Otherwise nothing is: the account's line is gone. The step
+ * itself is the one the phone app sends (`disconnectOwn`).
  */
 export async function removeConnected(formData: FormData) {
   const user = await requireActiveUser("/account");
-  let notice = "";
-  let before: Awaited<ReturnType<typeof ownPhotoState>>["photo"] = null;
-  let removed = false;
+  let notice: string;
   try {
-    before = (await ownPhotoState(user.id)).photo;
-    await removeSocialName(user.id, String(formData.get("id") ?? ""));
-    removed = true;
+    notice = await disconnectOwn(user.id, String(formData.get("id") ?? ""));
   } catch (error) {
     if (!(error instanceof ProfileError)) console.error("[profiles] a connected account could not be removed", error instanceof Error ? error.name : "error");
-    notice = error instanceof ProfileError ? error.message : "Something went wrong. Nothing was changed. Please try again.";
-  }
-  if (removed && before && before.network !== "upload") {
-    // The account is gone by now. Should this second look fail, only the sentence is left out: "Nothing was changed"
-    // would be untrue, and the page shows what is there.
-    const gone = await ownPhotoState(user.id).then(
-      (state) => !state.photo,
-      () => false,
-    );
-    if (gone) notice = "Your photo came from that account, so it was removed too.";
+    notice = error instanceof ProfileError ? error.message : HOSTING_WORDS.wentWrong;
   }
   // With nothing to say, the address is the one the person is on already: the page is told that it changed. (Always:
   // an address with the same sentence as last time is one the person has been on, too.)

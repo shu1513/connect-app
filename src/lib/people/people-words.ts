@@ -22,7 +22,7 @@ export const CONTACTS_WORDS = {
   joining: "Is joining your membership right now.",
   member: "A member of yours.",
   pausedMember: "A paused member of yours. They can resume by themselves; no invitation is needed.",
-  /** Under the line about a member: opens that member's row, as on Hosting, inside the person's box (plans/137; the founder's words). */
+  /** Under the line about a member: opens that member's row, as on Hosting, inside the person's box (plans/138; the founder's words). */
   manage: "Manage membership",
   /** The app's words for folding it shut again. */
   manageClose: "Close",
@@ -38,7 +38,7 @@ export const CONTACTS_WORDS = {
 } as const;
 
 /**
- * Where on "People you have talked to" a sentence belongs that was made for one person's box (plans/137, rule 4):
+ * Where on "People you have talked to" a sentence belongs that was made for one person's box (plans/138, rule 4):
  * what `withNotice` signs it for and `readNotice` asks for again, so that it can be shown in that box only.
  */
 export const personPlace = (personId: string): string => `#person-${personId}`;

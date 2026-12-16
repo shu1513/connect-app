@@ -22,7 +22,7 @@ const toPart = (text: string): string => withNotice("/host", text) + "#membershi
 
 /**
  * Where a press on a member's row sends the browser: back to the "Membership" part of Hosting, or, for a row drawn
- * on "People you have talked to" (plans/137-manage-membership-on-the-people-list.md, rule 4), to that person's box
+ * on "People you have talked to" (plans/138-manage-membership-on-the-people-list.md, rule 4), to that person's box
  * there. The form only says beside whom it stood; the people list decides again whether that is someone on her list.
  * The sentence is signed for that one box (`personPlace`): a link cannot move it to another person's box, or to the top.
  */
