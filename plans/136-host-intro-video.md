@@ -1,0 +1,308 @@
+# Plan 136: An introduction video at the top of a host's page
+
+A plan only. Nothing is built.
+
+## For the founder: what this is
+
+Anna is a host. Sam follows her on Instagram and taps the link to her page.
+
+1. **Anna chooses her video.** On her Hosting page there is a part "Your intro video". She
+   pastes the link of a YouTube video from her own channel and presses "Save". The video may
+   be public or unlisted. "Remove" takes it off again.
+2. **Sam opens her page.** Right under her photo, her name and her accounts, the video starts
+   by itself, without sound. Everything else on the page, with the calendar, comes after it.
+3. **Sam wants to hear her.** He turns the sound on with YouTube's own sound button in the
+   player (on a phone it says "Tap to unmute").
+4. **The video ends.** Connect takes YouTube's player away and shows the video's still picture
+   with a play button. YouTube's suggestions never show. A press on play starts it again, with
+   sound.
+5. **Anna never chose a video.** Her page is exactly as it is today.
+
+## What the founder said (15 December 2026)
+
+- "right below this, I want to include a youtube video that automatically plays. the video
+  would be the introduction video of this host. so Host can choose to make an introduction
+  video and it would auto play there. like when you go to a Youtube Channel page you would see
+  a video automatically play." ("This" was the top of her page: photo, name, accounts.)
+- "that youtube video can be an unlisted video on the person's channel".
+- "Hosts with only Instagram or TikTok can also be introduced to make the introduction video
+  and link their youtube channel and make a video (can be unlisted or not unlisted)".
+- About the end of the video: "I don't want any video suggestions if that is possible", then
+  "Take the player away when the video ends", and about YouTube's setting that limits its
+  suggestions to her own channel: "we will go with that as well".
+- About a channel connected only for the intro video: "ok go with that rule" (rule 12 below).
+- About Europe, after reading this plan: "do the auto play everywhere for now." (rule 8).
+
+## The rules, point by point
+
+Each point has my recommendation and one sentence why. "Founder" marks what the founder has
+decided; everything else is mine (Fable's) and can be changed with one word.
+
+1. **Where she picks her video: she pastes a link.** Why: an unlisted video is in no list, so
+   a list of her channel's videos could never offer it. Every form of a YouTube link is taken
+   (`youtube.com/watch?v=…`, `youtu.be/…`, `youtube.com/shorts/…`); Connect keeps only the
+   video's 11-letter number. "Remove" deletes it; it is a button of its own and has nothing to
+   do with the slide for her posts.
+2. **Only a video of her own connected YouTube channel (the founder leans yes; I agree).**
+   Why: nobody can put someone else's video on a page. When she presses "Save", Connect asks
+   YouTube one question about that video, with Connect's own YouTube key (the one "Use my
+   YouTube photo" already uses): which channel published it, may it play on other sites, and
+   is it marked "made for kids". The channel is compared by its lasting number, which Connect
+   kept when she signed in at Google, never by its @name. Why the number: a name can be
+   changed, and YouTube gives a dropped name to someone else after 14 days. A channel from the
+   days of a code in the bio has no such number; she presses "Connect your YouTube" once
+   first. It is one question per "Save", so Google's daily allowance plays no part.
+   **Tried for real on 15 December 2026, with five unlisted videos of two channels:**
+   YouTube's open address for a video, which needs no key, answers for an unlisted video and
+   names its channel by its @name. So an unlisted video can be checked in any case.
+   **Not tried: the same question with the key.** This Mac has no YouTube key, and Google's
+   own page for trying the question wants a Google sign-in. Google's page says a video asked
+   for by its number is answered with a key. It is the first step of the build and needs the
+   key from the founder (at Google: switch on "YouTube Data API v3", then "Credentials",
+   "Create API key"). If the key's answer left unlisted videos out, I stop and come back to
+   the founder: the open address is known to work, but it names a channel only by its @name,
+   which this rule does not accept on its own.
+3. **It starts by itself only without sound (confirmed from the makers' own pages).**
+   - Chrome, also on Android: "Muted autoplay is always allowed"; with sound only after the
+     person has pressed something on the site (developer.chrome.com/blog/autoplay).
+   - iPhone and Safari: a muted video may start by itself, and only while it is on the screen
+     (webkit.org/blog/6784).
+   - YouTube: a video that starts by itself should start when the page loads, must be more
+     than half on the screen, and a page may hold only one such player
+     (developers.google.com/youtube/terms/required-minimum-functionality). YouTube also says
+     that such a start does not count as a view on her video.
+   - **Inside Instagram's and TikTok's own browsers: not confirmed.** Neither company
+     publishes anything about it. On an iPhone both show a page with Apple's web view, so
+     Apple's rule should hold, but whether the video stays inside the page is the app's own
+     setting. It is tried on real phones in the build.
+   - **When it does not start** (wherever that happens; people report it for an iPhone in Low
+     Power Mode, which I could not confirm on Apple's pages): Sam sees the still picture with
+     a play button, and a press plays it with sound. So nothing is ever broken.
+4. **Size on a phone: one wide box, as wide as the page, about 210 pixels tall.** Why: the
+   calendar stays less than one thumb-stroke lower than today. The box always has this wide
+   shape; a tall video (a Short) plays inside it with dark bars at the sides. It is never less
+   than 200 pixels tall, which YouTube's rules ask for.
+5. **The phone apps show the same video in the same place, with the same rules.** Why: the
+   founder's rule that every feature goes into the apps too, and the apps already hold the
+   window that plays YouTube's player for her posts (plan 103, part 3). An app installed before
+   this is built shows no video until it is updated.
+6. **A video that can no longer be played takes its box away.** YouTube's player tells the page
+   "this video cannot be played" (deleted, made private, or closed to other sites). The page
+   then shows nothing in that place, as if she had no video. Anna, on her own page, reads
+   there: "Your intro video cannot be played. Choose another one on your Hosting page." Why:
+   it needs no daily look by Connect (the founder dropped those for posts, plan 105). A video
+   she makes unlisted keeps playing.
+   **She disconnects her YouTube channel, or connects another one:** the video is removed in
+   the same step. Signing in again with the same channel keeps it.
+7. **Who sees it: the rule her posts have today.** The video is shown only on a page that is
+   open to everyone, and not to a person she has blocked or who has blocked her. A hidden page
+   that her members can still open shows no video, as it shows no photo and no accounts today.
+   Why: one rule for all her videos. When her account is closed, the video's number is deleted
+   with the rest.
+8. **It starts by itself for everyone, in every country (founder: "do the auto play
+   everywhere for now").** Today a YouTube player is loaded on Connect only after a press on
+   play (plan 103, choice C4), because a player that loads without a press lets YouTube see
+   the visitor, and in the UK and the EU that may need the visitor's yes first. YouTube's own
+   page says of a video that starts by itself: "playback data collection and sharing will
+   therefore occur upon page load". The founder takes that risk for now; it is question 1 of
+   the lawyer file's section 85. If the lawyer says no for Europe, the simplest change is: a
+   visitor whose device is set to a European time zone sees the still picture and presses
+   play. One short line stands under the video, as under her posts today: "This video is
+   played by YouTube. YouTube sets its own cookies."
+9. **Hosts with only Instagram or TikTok are invited to connect a YouTube channel (founder).**
+   The part "Your intro video" on the Hosting page says so and holds the button "Connect your
+   YouTube". Connect plays no Instagram or TikTok video and stores no video itself. A host
+   whose channel has public videos is told, as today, that connecting also shows her new
+   videos as posts and that the slide under the account stops that; the slide's words change
+   so they stay true with an intro video ("None of your new YouTube videos are shown as
+   posts").
+10. **No check of what is in the video, with one exception: a video marked "made for kids" is
+    refused.** Why no check: the founder's decision for posts (plan 105). Why the exception:
+    YouTube's rules for sites that show its player say a site must look up this mark for every
+    video it shows and switch tracking off for such a video; an intro for booking a call is
+    never a children's video, and the answer comes with the question of rule 2 for free. The
+    mark is looked up once, when she saves the video. What else exists: a visitor can report
+    her page as today, and staff get one button to remove a host's intro video.
+11. **When the video ends, the player is taken away (founder),** and the still picture with a
+    play button stands in its place. The player is asked with YouTube's setting that limits
+    suggestions to her own channel (founder). Two things no site can switch off: the small row
+    YouTube can show while a video is paused, and what Anna herself added to the last seconds
+    of her video at YouTube (an "end screen", for example a button to subscribe). The video
+    does not play again and again.
+12. **Her YouTube name is shown only when her channel has at least one public video
+    (founder).** Take Anna with 200,000 followers on Instagram, who opens a YouTube channel
+    only for one unlisted intro video: her page shows "Instagram @anna" and no YouTube name,
+    because a tap on it would lead to an empty channel. The day she publishes a public video,
+    the name appears by itself. The intro video works either way.
+    - Connect looks at the public list of every host's connected channel by itself, about
+      once a day and right when she connects. This look does not depend on her slide for
+      posts or on the founder's switch for posts.
+    - The name is shown once a look has found a video. A channel connected before this rule
+      keeps its name until its first look.
+    - A name that is not shown is left out before her page's heading is chosen, in the search,
+      on the cards and in what the apps are told. On her own Hosting page she still sees the
+      account, with the line "Shown on your page once the channel has a public video."
+    - The account still counts as her proven account, so her page can be live with it.
+
+## What "Connect your YouTube" being off means
+
+A YouTube channel can only be proven by signing in at Google (plans 104 and 106), and that
+button is off until the founder's steps at Google are done and Google has said yes (plan 104
+lists them). Until then:
+
+- Only a host whose channel was proven earlier can set an intro video.
+- Everyone else sees the part "Your intro video" with the line "Connecting YouTube is not
+  open yet." in place of the button.
+- The feature can still be built and tried now, with test accounts.
+
+So the intro video becomes useful to new hosts on the day "Connect your YouTube" goes on. It
+also needs Connect's YouTube key (`YOUTUBE_API_KEY`) on the server, for the one question of
+rule 2; while the key is not set, the part says "Not open yet." as well.
+
+## Whose decision each point is
+
+The founder's: the video stands right under the top of her page and starts by itself; it is
+her choice, and a page without one stays as it is; it is a YouTube video and may be unlisted;
+it starts by itself in every country for now (rule 8); hosts with only Instagram or TikTok are
+invited to connect YouTube (rule 9); no suggestions, the player goes when the video ends, and
+YouTube's setting for her own channel (rule 11); her YouTube name only with a public video
+(rule 12). The founder leans yes on rule 2.
+
+Mine (Fable's): pasting a link and "Remove" (1); how the channel is compared, and the use of
+the key for it (2); the still picture when the video does not start (3); the size and the dark
+bars (4); the same in the apps (5); the box going away and Anna's line (6); the same rule as
+her posts for who sees it (7); the line under the video (8); refusing a "made for kids" video,
+and the staff button (10); how rule 12 is looked up, and that the account still counts for a
+live page; every sentence people read.
+
+## What it costs, said plainly
+
+- **Speed.** YouTube's player is heavy. It is loaded after the rest of the page is drawn, and
+  the still picture holds its place meanwhile, so nothing jumps. On a slow phone the video
+  starts a moment after the page.
+- **The visitor's mobile data.** A video that starts by itself uses data nobody asked to
+  spend. It plays once and stops.
+- **A page with no account under the name.** A host whose only proven account is an empty
+  YouTube channel has a live page with no account shown (rule 12). Say so if an empty channel
+  should not count for a live page.
+
+## The parts, in build order
+
+1. **The website.** The part on the Hosting page; the video on her page with its rules; the
+   staff button.
+2. **Her YouTube name only with a public video** (rule 12), everywhere her accounts are
+   listed, on the website and in what the server tells the apps.
+3. **The phone apps.** The video on her page in both apps, and the part on the Hosting screen
+   (pasting the link works in the app; connecting YouTube is done on the website, as today).
+
+## What is not built in the first version, and why
+
+- **Videos from Instagram or TikTok, and videos uploaded to Connect.** The founder's way is
+  simpler: one player for everyone, and Connect stores no video.
+- **Choosing from a list of her videos.** An unlisted video would not be in it (rule 1).
+- **A daily look whether the video still plays.** The player says so itself when a visitor
+  opens the page (rule 6).
+- **An email to Anna when her video stops playing.** She reads it on her own page. It needs
+  the daily look above; easy to add later.
+- **Looking again later whether her video was marked "made for kids" after she saved it.** A
+  host turning her own intro into a children's video is not a real case, and it would need
+  the daily look above. The lawyer is asked whether one look is enough (section 85,
+  question 7).
+- **Stopping the video when it is scrolled out of sight.** It plays once, silently; not worth
+  a mechanism.
+- **The video in the picture a shared link shows, on cards, or in the feed.** The founder
+  asked for her page.
+- **Another rule for Europe, and a founder's switch for the feature.** The founder decided
+  "everywhere for now"; rule 8 says what the change would be.
+- **Rule 12 for customers' accounts** (plans 129 and 132). The founder spoke of a host's
+  page; a customer's account is shown only to hosts they ask or follow.
+
+## How it is built (for the part's own plan on the day)
+
+- One new piece of data on her host profile: the video's number, and when it was set.
+- `src/app/host/page.tsx`, where her accounts and the slide for her videos already are, gets
+  the part. Saving asks YouTube's "videos" question once with the key, as
+  `src/lib/profiles/youtube-photo.ts` asks its "channels" question, and compares the answer
+  with `provider_account_id` of her confirmed YouTube account.
+- `src/app/h/[handle]/page.tsx` gets the box under the heading, read in `gatherHostPage`
+  (`src/lib/profiles/host-page.ts`) under the same condition as her posts (`openToAll` and no
+  block). It reuses what posts have: the player's address without cookies and with "own
+  channel only" (`playerAddress` in `src/lib/posts/rules.ts`), the picture handed on by
+  Connect's server (`pictureAddresses`; at an address of its own, because the picture's
+  address of today needs a post), and the frame in `src/components/video-posts.tsx`.
+- New on the page: YouTube's own player script, which is documented, mutes the player,
+  starts it inside the page once more than half of it is on the screen, and tells the page
+  "ended" and "cannot be played". Where the start is refused, the picture stays.
+- Rule 12: a look of its own at the channel's public list (the free list `src/lib/posts/`
+  already reads), kept on her social account as "has a public video". `publicProfile` in
+  `src/lib/profiles/profiles.ts`, the heading's choice (`FIRST_PROVEN`, `chooseHeading`), the
+  search (`src/lib/profiles/search.ts`) and the apps' answer (`src/lib/app-door/host-page.ts`)
+  leave a YouTube account without it out. Going live does not read it.
+- The apps: `mobile/src/lib/post-rules.ts` already builds the small page around YouTube's
+  player; the host screen gets the box, and the web view is allowed to start a muted video
+  inside the page.
+
+## How it is tried
+
+- Unit tests: reading the video's number out of every form of link; which accounts are shown
+  and which one is the heading.
+- A check script on a private test database with YouTube pretended: saving her own video,
+  another channel's video refused, a "made for kids" video refused, "Remove", disconnecting
+  removes it, a hidden page and a blocked visitor get no video, rule 12 with an empty and a
+  full list.
+- A look in a browser, on the iPhone simulator and the Android test phone: the start without
+  sound, the end, a video that cannot be played.
+- Tried already (15 December 2026): YouTube's open address answered for five unlisted videos
+  (each marked unlisted on its own YouTube page), with the channel's @name.
+- Not possible here: a real question to YouTube with the key (this Mac has none), and
+  Instagram's and TikTok's own browsers on real phones. The founder, or anyone with both apps,
+  opens a host's link from a message in each.
+
+## Points for the lawyer
+
+In `docs/for-the-lawyer.md`, section 85, added with this plan.
+
+## The reviewer's read of the plan (Astra, GPT-6.3 Astra, 15 December 2026)
+
+One round, eight points, "ready with changes". All eight were right in fact. Taken, each in
+its simplest form:
+
+1. *A channel's @name can pass to someone else,* so comparing names could be fooled. Rule 2
+   now compares the channel's lasting number, asked with Connect's own key.
+2. *YouTube's rules ask a site to look up "made for kids" for every video it shows.* Rule 10
+   refuses such a video as an intro. For her posts, where the founder dropped that look (plan
+   105), it is now a question for the lawyer (section 85, question 7).
+3. *No stated way to take the intro off,* and the slide's words would no longer be true.
+   "Remove" (rule 1) and the changed words (rule 9).
+4. *A hidden page that members can open, and a blocked visitor.* Rule 7 is now the rule her
+   posts have. The picture gets an address of its own.
+5. *The posts helper does not read every channel* (her slide, the founder's switch, a channel
+   with no source). Rule 12 has a look of its own, and a name shows only after a look found a
+   video.
+6. *Where exactly a hidden name is left out.* Rule 12 says it: heading, search, cards, apps;
+   not for going live, not on her own Hosting page.
+7. *The player of today cannot start muted by itself as it is.* "How it is built" now names
+   YouTube's player script for it. The app stores' privacy forms went to the lawyer (question
+   8).
+8. *Taking the player away does not remove everything.* Rule 11 names the two things that
+   stay.
+
+Not taken: asking YouTube with the key how many public videos a channel has (in point 5).
+The free public list, which Connect already reads, says the same and needs no key.
+
+## CodeRabbit's read (16 December 2026)
+
+Asked for by the founder, although the change is text only. Three points.
+
+Taken:
+
+- *If the key's answer left unlisted videos out, the plan fell back to comparing the channel's
+  @name alone,* which rule 2 itself calls unsafe. The fallback is gone: in that case I stop
+  and come back to the founder.
+- *The lawyer file said YouTube's suggestions "never show".* It now says: not after the end;
+  while the video is paused YouTube can still show a small row.
+
+Not taken: *looking up "made for kids" again each time the video is shown.* The mark is looked
+up once, when she saves the video. A host turning her own intro into a children's video later
+is not a real case, and her posts have no such look at all. It is written under "not built",
+and the lawyer is asked whether one look is enough.
