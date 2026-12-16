@@ -20307,5 +20307,7 @@ Types and ESLint clean; 2,389 unit tests (each reason has its point).
 `membership-check`: only the same four points fail that were already out of date on main.
 
 **Reviews.** Astra did not read this change: it is a longer list in one rule, with its own
-real check.
+real check. CodeRabbit had reached its review limit on the pull request (#435), so Fable
+read the change again itself, line by line, and checked each reason against the place that
+writes it (`earlierStop`, `whyNoRenewal`, `stopRenewal`). Nothing found.
 
