@@ -24,7 +24,7 @@ const SAY_ROOM_LEFT_FROM = 500;
  * call, that call's start. A tap into the notes then writes the call's day on a new line at the end, for her to
  * type under; that line is never saved bare (rule 7). `max` is handed in by the page.
  */
-export function NotePage({ hostId, customerId, name, text, max, callAt, onStored }: { hostId: string; customerId: string; name: string; text: string | null; max: number; callAt?: string; onStored?: (hasNote: boolean) => void }) {
+export function NotePage({ hostId, customerId, name, text, max, callAt, onStored, onProblem }: { hostId: string; customerId: string; name: string; text: string | null; max: number; callAt?: string; onStored?: (hasNote: boolean) => void; /** A save was refused: a page folded shut opens, so that she sees it. */ onProblem?: () => void }) {
   const [value, setValue] = useState(text ?? "");
   const [status, setStatus] = useState<"" | "saving" | "saved">(text ? "saved" : "");
   const [problem, setProblem] = useState<string | null>(null);
@@ -40,6 +40,8 @@ export function NotePage({ hostId, customerId, name, text, max, callAt, onStored
   const stopped = useRef(false);
   /** The date line this page wrote in, while it stands in the note. */
   const dayLine = useRef<string | null>(null);
+  /** She took the date line out herself: the page writes no other. */
+  const noDayLine = useRef(false);
   /** "Add a note…" was pressed: the focus that follows puts the cursor at the end. */
   const toEnd = useRef(false);
 
@@ -71,6 +73,7 @@ export function NotePage({ hostId, customerId, name, text, max, callAt, onStored
         stopped.current = answer.stop;
         setProblem(answer.error);
         setStatus("");
+        onProblem?.();
         break;
       }
       stored.current = answer.stored ?? "";
@@ -78,10 +81,16 @@ export function NotePage({ hostId, customerId, name, text, max, callAt, onStored
       onStored?.(stored.current !== "");
     }
     saving.current = false;
-  }, [hostId, customerId, onStored]);
+  }, [hostId, customerId, onStored, onProblem]);
 
   /** A change: saved a moment after the last key. */
   function typed(next: string) {
+    // The date line is the page's own only while it stands there as written. Once she took it out or changed it, a
+    // date she writes herself is hers, and saved like any other line.
+    if (dayLine.current !== null && !next.split("\n").some((line) => line.trim() === dayLine.current)) {
+      dayLine.current = null;
+      noDayLine.current = true;
+    }
     show(next);
     if (stopped.current) return;
     if (timer.current) clearTimeout(timer.current);
@@ -100,7 +109,7 @@ export function NotePage({ hostId, customerId, name, text, max, callAt, onStored
     const pressedAdd = toEnd.current;
     toEnd.current = false;
     let next: string | null = null;
-    if (callAt && dayLine.current === null) {
+    if (callAt && dayLine.current === null && !noDayLine.current) {
       // The page after a call: that day's date on a new line at the end, for her to type under.
       const line = noteDayLine(new Date(callAt));
       next = withDayLine(latest.current, line, max);
@@ -134,18 +143,34 @@ export function NotePage({ hostId, customerId, name, text, max, callAt, onStored
   }, [value]);
 
   useEffect(() => {
-    const waiting = () => noteToSave(latest.current, dayLine.current) !== stored.current;
-    // Leaving with a change that is not saved yet: the browser asks first (rule 6).
+    // A change waits (also one a refusal left unsaved), or a save is under way (also one whose change she has undone
+    // since: the server may still take it).
+    const waiting = () => saving.current || noteToSave(latest.current, dayLine.current) !== stored.current;
+    // Leaving then asks first (rule 6): closing or reloading the page is the browser's own question...
     const ask = (event: BeforeUnloadEvent) => {
       if (waiting()) event.preventDefault();
+    };
+    // ...and a link inside Connect, or "Sign out" (marked `data-leaves`), is asked here, as on the hours grid.
+    const leaving = (event: MouseEvent) => {
+      if (!waiting()) return;
+      const link = event.target instanceof Element ? event.target.closest("a[href], [data-leaves]") : null;
+      if (!link || link.getAttribute("target") === "_blank" || event.defaultPrevented) return;
+      // A link opened in a new tab or window leaves this page where it is.
+      if (link.matches("a[href]") && (event.metaKey || event.ctrlKey || event.shiftKey)) return;
+      if (!window.confirm(NOTE_PAGE_WORDS.leave)) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
     };
     const hidden = () => {
       if (document.visibilityState === "hidden") void save();
     };
     window.addEventListener("beforeunload", ask);
+    document.addEventListener("click", leaving, true);
     document.addEventListener("visibilitychange", hidden);
     return () => {
       window.removeEventListener("beforeunload", ask);
+      document.removeEventListener("click", leaving, true);
       document.removeEventListener("visibilitychange", hidden);
       // Taken off the page (she went to another page of the site): what waits is sent at once.
       void save();
@@ -210,6 +235,7 @@ export function NoteBehindPencil({ children, hostId, customerId, name, text, max
   const [open, setOpen] = useState(false);
   const [made, setMade] = useState(false);
   const [hasNote, setHasNote] = useState(Boolean(text));
+  const showIt = useCallback(() => setOpen(true), []);
   return (
     <>
       <div className="mt-3 flex items-center gap-3">
@@ -234,7 +260,7 @@ export function NoteBehindPencil({ children, hostId, customerId, name, text, max
       </div>
       {made && (
         <div hidden={!open}>
-          <NotePage hostId={hostId} customerId={customerId} name={name} text={text} max={max} onStored={setHasNote} />
+          <NotePage hostId={hostId} customerId={customerId} name={name} text={text} max={max} onStored={setHasNote} onProblem={showIt} />
         </div>
       )}
     </>

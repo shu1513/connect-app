@@ -20577,3 +20577,12 @@ in, nothing stored; the browser asks before leaving with unsaved text and not ot
 line written, not saved bare, taken out again, saved with text under it, and not written twice.
 `scripts/dated-notes-check.ts`, cut down to the calendar: passes, except its founder-pages check,
 which needs the test admin's second login step that the private database does not have.
+
+**Astra's read of part 2's code (one round, six points, five taken).** Taken: a page drawn for
+another host is a new page, so nothing of the host before stays in it (`key={user.id}`); a link
+inside Connect asks before it is followed while a change is not saved, as the hours grid does; the
+browser also asks while a save is under way; a refusal opens a notes page that was folded shut;
+once she took the date line out or changed it, a date she types herself is saved like any line.
+Not taken: the date line is written again on a later tap when she left without typing under it.
+That is meant (rule 7 now says so): it is only held back once she removed it herself. Nothing found
+in who may save a note, the compare-and-write, or what is logged.

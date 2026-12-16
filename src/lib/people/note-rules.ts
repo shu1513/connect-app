@@ -43,6 +43,8 @@ export const NOTE_PAGE_WORDS = {
   signedOut: "You are not signed in any more. Copy what you typed, sign in again, and write it in then.",
   someoneElse: "Someone else is signed in on this device now. Copy what you typed, sign in again as yourself, and write it in then.",
   wentWrong: "Something went wrong. Please try again.",
+  /** Asked before a link inside Connect is followed while a change is not saved yet. */
+  leave: "Your note is not saved yet. Leave this page?",
 } as const;
 
 /** A call's day as the date line of a note says it, "Dec 10, 2026": written the American way, in the time zone of whoever writes (rule 7). */

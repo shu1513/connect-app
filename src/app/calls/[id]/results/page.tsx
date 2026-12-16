@@ -152,7 +152,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
       {note?.allowed && (
         // Her notes about this customer, open: a tap writes this call's day on a new line for her to type under (plans/139, rule 7).
         <section className="mt-4" data-host-note>
-          <NotePage hostId={user.id} customerId={call.customerId} name={otherName} text={note.text} max={NOTE_MAX} callAt={call.startsAt.toISOString()} />
+          <NotePage key={user.id} hostId={user.id} customerId={call.customerId} name={otherName} text={note.text} max={NOTE_MAX} callAt={call.startsAt.toISOString()} />
         </section>
       )}
 

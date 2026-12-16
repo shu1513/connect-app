@@ -226,7 +226,7 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
         </div>
       )}
 
-      {note?.allowed && <NotePage hostId={user.id} customerId={booking.customerId} name={otherName ?? "this customer"} text={note.text} max={NOTE_MAX} />}
+      {note?.allowed && <NotePage key={user.id} hostId={user.id} customerId={booking.customerId} name={otherName ?? "this customer"} text={note.text} max={NOTE_MAX} />}
 
       {canWrite && booking.callId && (
         <div className="mt-6">

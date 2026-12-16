@@ -91,7 +91,7 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
               )}
               {/* "Message", and the pencil that opens her notes about this person inside the box (plans/139, part 2). */}
               {contact.wasMyCustomer && (
-                <NoteBehindPencil hostId={user.id} customerId={contact.userId} name={contact.name} text={contact.note} max={NOTE_MAX}>
+                <NoteBehindPencil key={user.id} hostId={user.id} customerId={contact.userId} name={contact.name} text={contact.note} max={NOTE_MAX}>
                   {canWrite && <WriteTo customerId={contact.userId} name={contact.name} back="/contacts" short />}
                 </NoteBehindPencil>
               )}
