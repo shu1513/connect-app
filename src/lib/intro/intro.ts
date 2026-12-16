@@ -8,7 +8,7 @@
  * Showing asks nobody. The video is shown only on a page that is open to everyone, and only while
  * her confirmed YouTube account is still the channel the video was saved for.
  */
-import { and, desc, eq, gt, isNotNull, isNull, notExists, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { YOUTUBE_CHANNEL, YOUTUBE_VIDEO } from "@/lib/posts/rules";
 import { askNetwork } from "@/lib/profiles/bio-check";
@@ -163,12 +163,7 @@ export async function removeIntroVideoByStaff(input: { hostUserId: string; video
 /** The video is hers to show only while her confirmed YouTube account is still the channel it was saved for. */
 const stillHerChannel = and(eq(accounts.network, "youtube"), isNotNull(accounts.confirmedAt), eq(accounts.providerAccountId, profiles.introVideoChannel));
 /** And never a video staff took down: "Hide" on the same video as a post takes it off as an intro too. */
-const notTakenDown = notExists(
-  db
-    .select({ one: sql`1` })
-    .from(schema.postRefusals)
-    .where(and(eq(schema.postRefusals.network, "youtube"), eq(schema.postRefusals.itemKey, profiles.introVideoKey))),
-);
+const notTakenDown = sql`not exists (select 1 from ${schema.postRefusals} where ${schema.postRefusals.network} = 'youtube' and ${schema.postRefusals.itemKey} = ${profiles.introVideoKey})`;
 
 /**
  * The intro video a visitor is shown, or null. The rule her posts have: only while her page is
