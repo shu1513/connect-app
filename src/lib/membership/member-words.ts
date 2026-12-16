@@ -17,7 +17,9 @@
 import type { Membership, MembershipMonth, MembershipRefund } from "@/db/schema";
 import type { Part } from "@/lib/booking/book-words";
 import { MEMBER_END_NOW_RULE } from "@/lib/booking/rules";
+import { APP_NAME } from "@/lib/home/app-name";
 import { formatMoney } from "@/lib/payments/access";
+import { SUPPORT_EMAIL } from "@/lib/terms";
 import type { OwnFourteenDays } from "./fourteen-days";
 import { ACCOUNT_PAUSE, HOST_CALLS_PAUSE, isFrozen, timeWords } from "./rules";
 
@@ -64,10 +66,12 @@ const NOT_CHARGED: Record<string, string> = {
  * Where money that goes back to a member's card stands, line by line (decision 11):
  * - "owed": written down, and not sent to the bank yet;
  * - "on_its_way": the bank has it and has not finished;
- * - "paid": the bank says it is paid. Nothing else is ever called paid;
+ * - "paid": the bank says it is paid. Nothing else is ever called paid, but for a line the founder closed by hand
+ *   because it could not go to the card (`byHand`): its sentence says which of the two ways (MEMBER_WORDS.payBack);
  * - "waiting": it could not be sent: a try failed at the bank, or the month's payment is disputed
  *   with the member's bank, which freezes it. It is tried again by itself, and a person at Connect
- *   is shown it.
+ *   is shown it. Also one whose tries ended for good (`stoppedAt`): that one is paid by hand, and
+ *   its sentence says so (MEMBER_WORDS.payBack).
  */
 export type PayBackState = "owed" | "on_its_way" | "paid" | "waiting";
 export function payBackState(line: Pick<MembershipRefund, "status" | "lastFailedAt">, month: { dispute: string }): PayBackState {
@@ -255,18 +259,28 @@ export const MEMBER_WORDS = {
    * that is still to be paid back, also what is only owed or could not be sent yet: so it is not said to be "on its
    * way". How each amount stands is said line by line under it (`payBack`).
    */
-  receiptPlaces: (month: Pick<MembershipMonth, "usedCents" | "setAsideCents" | "freeCents" | "expiredCents" | "paidBackCents" | "toPayBackCents">) =>
-    `Used on calls: ${formatMoney(month.usedCents)}. Set aside for booked calls: ${formatMoney(month.setAsideCents)}. Not used yet: ${formatMoney(month.freeCents)}. Expired: ${formatMoney(month.expiredCents)}. Paid back: ${formatMoney(month.paidBackCents)}${
-      month.toPayBackCents > 0 ? `, and ${formatMoney(month.toPayBackCents)} is still to be paid back to your card` : ""
-    }.`,
+  receiptPlaces: (month: Pick<MembershipMonth, "usedCents" | "setAsideCents" | "freeCents" | "expiredCents" | "paidBackCents" | "toPayBackCents">, payBacks: Array<Pick<MembershipRefund, "amountCents" | "byHand">> = []) => {
+    // What was closed as not owed was never paid (plans/127-paid-by-hand.md): the month's books count it with "paid
+    // back", and the member is not told that it was.
+    const notOwedCents = Math.min(month.paidBackCents, payBacks.filter((line) => line.byHand === "not_owed").reduce((sum, line) => sum + line.amountCents, 0));
+    return `Used on calls: ${formatMoney(month.usedCents)}. Set aside for booked calls: ${formatMoney(month.setAsideCents)}. Not used yet: ${formatMoney(month.freeCents)}. Expired: ${formatMoney(month.expiredCents)}. Paid back: ${formatMoney(month.paidBackCents - notOwedCents)}${
+      month.toPayBackCents > 0 ? `, and ${formatMoney(month.toPayBackCents)} is still to be paid back` : ""
+    }.${notOwedCents > 0 ? ` Closed with nothing paid: ${formatMoney(notOwedCents)}.` : ""}`;
+  },
   receiptFrozen: "This month's payment is disputed with your bank, so nothing of it moves until that is settled.",
   /**
    * One amount that goes back to the card, with where it stands (decision 11). "Paid back" is said only for a line the
    * bank has called paid. A line that could not be sent says so (the website's page had no sentence for that before
    * plans/45-phone-apps/13-memberships.md: it read "is being paid back" like any other).
    */
-  payBack: (line: Pick<MembershipRefund, "amountCents" | "reason" | "finishedAt">, state: PayBackState): Part[] => {
+  payBack: (line: Pick<MembershipRefund, "amountCents" | "reason" | "finishedAt"> & { stoppedAt?: Date | null; byHand?: string | null }, state: PayBackState): Part[] => {
     const amount = formatMoney(line.amountCents);
+    // Closed by the founder, because it could not go to the card (plans/127-paid-by-hand.md): paid another way, or
+    // not owed after all. Neither is said to have gone to the card. (One that is not owed is said without the line's
+    // reason: those sentences promise a payment, "... is paid back.")
+    if (state === "paid" && line.byHand === "paid") return [`${amount} paid back to you`, ...(line.finishedAt ? [" on ", time(line.finishedAt)] : []), `. It could not go to your card, so ${APP_NAME} paid it another way. ${line.reason}`];
+    if (state === "paid" && line.byHand === "not_owed") return [`${amount} was to be paid back to you. ${APP_NAME} closed this`, ...(line.finishedAt ? [" on ", time(line.finishedAt)] : []), ` with nothing paid: it is not owed any more. If that is wrong, write to ${SUPPORT_EMAIL}.`];
+    if (state === "waiting" && line.stoppedAt) return [`${amount} is to be paid back to you, and it could not be paid to your card. ${APP_NAME} will write to you about another way to pay it. ${line.reason}`];
     if (state === "waiting") return [`${amount} is to be paid back to your card, and could not be sent yet. We keep trying and are looking into it; you do not need to do anything. ${line.reason}`];
     if (state === "paid") return [`${amount} paid back to your card`, ...(line.finishedAt ? [" on ", time(line.finishedAt)] : []), `. ${line.reason}`];
     return [`${amount} is being paid back to your card. ${line.reason}`];

@@ -42,8 +42,9 @@ export async function membershipHealthProblems(now: Date): Promise<string[]> {
     .select({ id: schema.membershipRefunds.id })
     .from(schema.membershipRefunds)
     .innerJoin(months, eq(months.id, schema.membershipRefunds.monthId))
-    // A month whose charge is disputed pays nothing back until the bank has decided: that is not lateness.
-    .where(and(inArray(schema.membershipRefunds.status, ["owed", "at_stripe"]), lt(schema.membershipRefunds.createdAt, new Date(now.getTime() - PAY_BACK_LATE_MS)), notInArray(months.dispute, ["open", "lost"])))
+    // A month whose charge is disputed pays nothing back until the bank has decided: that is not lateness. Nor is a
+    // pay-back whose tries ended for good: the founders were told, and it is on their list "Owed by hand".
+    .where(and(inArray(schema.membershipRefunds.status, ["owed", "at_stripe"]), isNull(schema.membershipRefunds.stoppedAt), lt(schema.membershipRefunds.createdAt, new Date(now.getTime() - PAY_BACK_LATE_MS)), notInArray(months.dispute, ["open", "lost"])))
     .limit(1);
   if (owed) problems.push("a membership pay-back has been owed for more than 2 hours");
 
@@ -76,8 +77,9 @@ export async function membershipsToLookAt(now: Date) {
       .from(schema.membershipRefunds)
       .innerJoin(months, eq(months.id, schema.membershipRefunds.monthId))
       .innerJoin(schema.memberships, eq(schema.memberships.id, months.membershipId))
-      // A pay-back that waits for a bank's decision on a dispute is shown with the dispute, not here.
-      .where(and(inArray(schema.membershipRefunds.status, ["owed", "at_stripe"]), lt(schema.membershipRefunds.createdAt, new Date(now.getTime() - 60 * MINUTE_MS)), or(eq(schema.membershipRefunds.status, "at_stripe"), notInArray(months.dispute, ["open", "lost"]))))
+      // A pay-back that waits for a bank's decision on a dispute is shown with the dispute, not here. One whose tries
+      // ended for good is on the list "Owed by hand".
+      .where(and(inArray(schema.membershipRefunds.status, ["owed", "at_stripe"]), isNull(schema.membershipRefunds.stoppedAt), lt(schema.membershipRefunds.createdAt, new Date(now.getTime() - 60 * MINUTE_MS)), or(eq(schema.membershipRefunds.status, "at_stripe"), notInArray(months.dispute, ["open", "lost"]))))
       .orderBy(schema.membershipRefunds.createdAt)
       .limit(100),
   ]);

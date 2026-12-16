@@ -54,7 +54,7 @@ export async function recoverContributionOperation(operation: typeof schema.mone
   // not happen. A "no" to a mere look-up proves nothing: the action stays unanswered. (Never set for a refund:
   // what a "no" to a refund's repeat means is found out in its own branch, from Stripe's list.)
   let asked = false;
-  const refunded = (stripeRefundId: string | null, status: RefundOutcome["status"]): RefundOutcome => ({ refundId: params.refundId, attempt: params.attempt, stripeRefundId, status });
+  const refunded = (stripeRefundId: string | null, status: RefundOutcome["status"], why: string | null = null): RefundOutcome => ({ refundId: params.refundId, attempt: params.attempt, stripeRefundId, status, why });
   /** Whether new money work may still be done for this payment's host: asked right before a request that could place a hold or take money. */
   const covered = async () => {
     const [owner] = await db.select({ kind: tables.contributions.kind, hostId: tables.contributions.hostId }).from(tables.contributionPayments).innerJoin(tables.contributions, eq(tables.contributions.id, tables.contributionPayments.contributionId)).where(eq(tables.contributionPayments.id, paymentId));
@@ -113,7 +113,7 @@ export async function recoverContributionOperation(operation: typeof schema.mone
       const outcome = await cancelAtStripe(params.intentId);
       await finishOwnedOperation(operation.id, owner, outcome.stripeId, (locked, tx) => applyLetGo(tx, locked, outcome.result, freshNow(now)));
     } else if (operation.kind === "refund") {
-      let refund: { id: string; status: string | null } | undefined;
+      let refund: { id: string; status: string | null; failure_reason?: string | null } | undefined;
       let refusal: string | null = null;
       let settled = false;
       // Looked at once more right before a repeat goes out: another helper may have ended this try since it was
@@ -181,11 +181,11 @@ export async function recoverContributionOperation(operation: typeof schema.mone
       }
       if (!refund) {
         // Not made: owed again, and the next try is a new one, an hour from now. The line and its action in one step.
-        await failOwnedOperation(operation.id, owner, refusal ?? "Stripe shows this refund was never made.", (locked, tx) => applyRefundOutcome(tx, locked, refunded(null, "failed"), now));
+        await failOwnedOperation(operation.id, owner, refusal ?? "Stripe shows this refund was never made.", (locked, tx) => applyRefundOutcome(tx, locked, refunded(null, "failed", refusal), now));
       } else {
         // As it stands at Stripe now: paid, still on its way (then asked about by its own number), or failed since.
         const found = refund;
-        await finishOwnedOperation(operation.id, owner, found.id, (locked, tx) => applyRefundOutcome(tx, locked, refunded(found.id, outcomeStatus(found.status)), now));
+        await finishOwnedOperation(operation.id, owner, found.id, (locked, tx) => applyRefundOutcome(tx, locked, refunded(found.id, outcomeStatus(found.status), found.failure_reason ?? `Stripe says: ${found.status}`), now));
         // (If another helper ended this try meanwhile, the write above changed nothing.)
         await sayIfNotInBooks(found);
       }

@@ -284,7 +284,7 @@ export function proofFrom(facts: ProofFacts): Proof {
   const about = facts.about;
   const parts = about.kind === "call" ? callSentences(facts, about) : about.kind === "month" ? { ...monthSentences(facts, about), refund: undefined } : { ...giftSentences(facts, about), cancel: undefined, refund: undefined };
   const charged = `${money(facts.chargedCents)} was taken${facts.chargedAt ? ` on ${at(facts.chargedAt)}` : ""}.`;
-  const refunded = facts.refundedCents > 0 ? ` ${money(facts.refundedCents)} of it has been refunded to the card.` : " Nothing of it has been refunded.";
+  const refunded = facts.refundedCents > 0 ? ` ${money(facts.refundedCents)} of it has been refunded to the card.` : " Nothing of it has been refunded to the card.";
   const agreements =
     facts.accepted.length > 0
       ? `Before this payment the customer had accepted: ${facts.accepted.map((one) => `the ${one.title}, version ${one.version}, on ${at(one.at)}`).join("; ")}.`

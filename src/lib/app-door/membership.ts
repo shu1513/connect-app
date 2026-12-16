@@ -343,7 +343,7 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
       none: months.length === 0 ? MEMBER_WORDS.noReceipts : null,
       months: months.map((month) => ({
         head: MEMBER_WORDS.receiptHead(month),
-        lines: [MEMBER_WORDS.receipt(month, lastFreeMoment(month)), ...((month.takenCents ?? 0) > 0 ? [[MEMBER_WORDS.receiptPlaces(month)]] : []), ...(isFrozen(month) ? [[MEMBER_WORDS.receiptFrozen]] : [])],
+        lines: [MEMBER_WORDS.receipt(month, lastFreeMoment(month)), ...((month.takenCents ?? 0) > 0 ? [[MEMBER_WORDS.receiptPlaces(month, page.payBacks.filter((line) => line.monthId === month.id))]] : []), ...(isFrozen(month) ? [[MEMBER_WORDS.receiptFrozen]] : [])],
         // Line by line, each with the state the books give it: nothing is added up here, and nothing is "paid" before the bank said so.
         payBacks: page.payBacks.filter((line) => line.monthId === month.id).map((line) => ({ state: payBackState(line, month), words: MEMBER_WORDS.payBack(line, payBackState(line, month)) })),
       })),

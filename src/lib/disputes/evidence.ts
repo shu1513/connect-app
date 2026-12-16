@@ -142,10 +142,13 @@ export async function gatherFacts(reader: Reader, dispute: { stage: string; reas
     const { month } = row;
     // What Stripe really took is not on record here yet: the scheduled amount is never given as money taken.
     if (month.takenCents === null) return null;
+    // "Refunded to the card" is only what Stripe paid there. A pay-back the founder closed by hand because it could
+    // not go to the card (plans/127-paid-by-hand.md) is counted with the month's "paid back", and is not said to the bank.
+    const byHand = await reader.select({ amountCents: schema.membershipRefunds.amountCents }).from(schema.membershipRefunds).where(and(eq(schema.membershipRefunds.monthId, month.id), isNotNull(schema.membershipRefunds.byHand)));
     return {
       ...common,
       chargedCents: month.takenCents,
-      refundedCents: month.paidBackCents,
+      refundedCents: Math.max(0, month.paidBackCents - byHand.reduce((sum, line) => sum + line.amountCents, 0)),
       chargedAt: month.takenAt,
       earlierPayments: await earlierPaymentsOf(reader, dispute.customerId, month.takenAt, null),
       accepted: await acceptedBefore(reader, dispute.customerId, month.takenAt),

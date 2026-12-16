@@ -113,14 +113,14 @@ describe("the proof for a call", () => {
     // The refund that answered the request was of another payment of the call (added time): said as that, beside "nothing of it has been refunded".
     const other = proofFrom({ ...facts, about: { ...call, refundRequest: { askedAt: at("2027-01-10T21:00:00Z"), reason: "other", status: "asked", decidedAt: null, decidedAs: null, answeredByRefund: true } } });
     expect(other.refund_refusal_explanation).toContain("a refund was given for another payment of the same call, not for this one");
-    expect(other.uncategorized_text).toContain("Nothing of it has been refunded.");
+    expect(other.uncategorized_text).toContain("Nothing of it has been refunded to the card.");
     const byConnect = proofFrom({ ...facts, about: { ...call, refundRequest: { askedAt: at("2027-01-10T21:00:00Z"), reason: "other", status: "declined", decidedAt: at("2027-01-10T22:00:00Z"), decidedAs: "admin", answeredByRefund: false } } });
     expect(byConnect.refund_refusal_explanation).toContain(`${APP_NAME} answered on 2027-01-10 22:00 UTC: no refund.`);
     expect(text(proofFrom(facts))).not.toMatch(/24 hours/);
   });
 
   it("says what has been refunded, and claims no order of events it has no dates for", () => {
-    expect(proofFrom(facts).uncategorized_text).toContain("Nothing of it has been refunded.");
+    expect(proofFrom(facts).uncategorized_text).toContain("Nothing of it has been refunded to the card.");
     expect(proofFrom({ ...facts, refundedCents: 500 }).uncategorized_text).toContain("$5.00 of it has been refunded to the card.");
     expect(text(proofFrom({ ...facts, refundedCents: 500 }))).not.toMatch(/before this dispute/);
   });

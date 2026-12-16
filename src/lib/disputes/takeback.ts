@@ -48,6 +48,7 @@ import { inOwnMoney, ownMoneyText } from "@/lib/payments/own-money";
 import { inTime } from "@/lib/payments/disputes";
 import { addLedgerEntry, failOwnedOperation, finishOperation, lockPayment, MoneyError, NotSentError, OutcomeUnknownError, runMoneyOperation, type OperationPlan, type Tx } from "@/lib/payments/operations";
 import { shortInOwnAccountCents, splitAfterRefunds } from "@/lib/payments/pricing";
+import { FAILED_BY_DISPUTE } from "@/lib/payments/refund-tries";
 import { stripe } from "@/lib/payments/stripe";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { lockForPayment, lockShare } from "@/lib/contributions/locks";
@@ -77,6 +78,7 @@ import {
   refundFellAwayWords,
   refundFellAwayWordsForFounder,
   refundNeverArrivedWordsForFounder,
+  refundStoppedWordsForFounder,
   refundOwedWords,
   refundOwedWordsForFounder,
   refundRefusedWords,
@@ -1693,7 +1695,8 @@ export async function refundChangedAtStripe(stripeRefundId: string, now: Date = 
  * nothing, so the app's record of it is undone, with the contribution's locks and the share held, and only once: the
  * contribution's payment counts as refunded by that much less, what went back is written back, the share is made
  * whole again (or Connect's cost is taken off its books), and the line is over ("failed"). It is not sent again by
- * itself: a new refund is a new decision, and the founder is told. While money is moving on the payment or its share
+ * itself, and no new refund of that payment is written (contributions/refund.ts, NO_MORE_REFUNDS): the customer is on
+ * the list "Owed by hand", and the founder is told. While money is moving on the payment or its share
  * it throws, so that Stripe delivers its message again later.
  */
 export async function undoFailedContributionRefund(lineId: string, stripeRefundId: string, reason: string, now: Date = new Date()): Promise<boolean> {
@@ -1739,9 +1742,11 @@ export async function undoFailedContributionRefund(lineId: string, stripeRefundI
       short = shortInOwnAccountCents({ madeInHostsName: share.sellerCountry !== null, shareSent: share.transferStatus === "sent", refundAfterCollection: line.afterCollection, refundCents: share.refundedCents - refundedCents, chargeCents: share.chargedCents, originalHostShareCents: share.originalHostShareCents, refundedCents, hostSideRefundedCents: share.hostSideRefundedCents ?? 0 });
     }
     const about = await aboutOwner(tx, { kind: "contribution", id: seen.parentId });
-    // The two amounts the founder is told to pay by hand below, each once on the list "Owed by hand".
+    // The two amounts the founder is told to pay by hand below, each once on the list "Owed by hand". (Not the
+    // customer's when Stripe says the refund failed because of a bank dispute: the dispute decides who gets that.)
+    const byDispute = reason === FAILED_BY_DISPUTE;
     if (about) {
-      await writeOwedByHand(tx, { personId: about.customerId, reason: "refund_failed", amountCents: line.amountCents, event: `contribution-refund:${line.id}`, paymentId: share?.id });
+      await writeOwedByHand(tx, { personId: about.customerId, reason: "refund_failed", amountCents: byDispute ? 0 : line.amountCents, event: `contribution-refund:${line.id}`, paymentId: share?.id });
       await writeOwedByHand(tx, { personId: about.hostId, reason: "share_not_sent", amountCents: underpaid, event: `contribution-refund:${line.id}`, paymentId: share?.id });
       await writeOwedByHand(tx, { personId: about.hostId, reason: "taken_from_own_account", amountCents: short, event: `contribution-refund:${line.id}`, paymentId: share?.id });
     }
@@ -1749,7 +1754,7 @@ export async function undoFailedContributionRefund(lineId: string, stripeRefundI
     if (about && people) {
       const names = { host: people.hostName, customer: people.customer.name };
       for (const founder of people.founders) {
-        const told = contributionRefundFailedWordsForFounder({ what: about.what("founder", founder, names), customerName: people.customer.name, hostName: people.hostName, refunded: formatMoney(line.amountCents), reason, connectsOwn: line.connectsOwn, underpaid: underpaid > 0 ? formatMoney(underpaid) : null, fromOwnAccount: short > 0 ? formatMoney(short) : null });
+        const told = contributionRefundFailedWordsForFounder({ what: about.what("founder", founder, names), customerName: people.customer.name, hostName: people.hostName, refunded: formatMoney(line.amountCents), reason, connectsOwn: line.connectsOwn, underpaid: underpaid > 0 ? formatMoney(underpaid) : null, fromOwnAccount: short > 0 ? formatMoney(short) : null, byDispute });
         await queueEmail(tx, { to: founder.email, key: `contribution-refund-failed-late:${line.id}:founder:${founder.id}`, subject: told.subject, text: `${told.text}\n\nThe projects page (admin login):\n${appUrl()}/admin/projects\n` });
       }
     }
@@ -1785,8 +1790,44 @@ export async function tellFoundersRefundNeverArrived(tx: Tx, refund: { id: strin
   if (!about || !people) return;
   const names = { host: people.hostName, customer: people.customer.name };
   for (const founder of people.founders) {
-    const told = refundNeverArrivedWordsForFounder({ what: about.what("founder", founder, names), customerName: people.customer.name, refunded: formatMoney(refund.amountCents), reason, hostName: people.hostName, fromOwnAccount: short > 0 ? formatMoney(short) : null });
+    const told = refundNeverArrivedWordsForFounder({ what: about.what("founder", founder, names), customerName: people.customer.name, refunded: formatMoney(refund.amountCents), reason, hostName: people.hostName, fromOwnAccount: short > 0 ? formatMoney(short) : null, byDispute: reason === FAILED_BY_DISPUTE });
     await queueEmail(tx, { to: founder.email, key: `refund-never-arrived:${refund.id}:founder:${founder.id}`, subject: told.subject, text: `${told.text}\n\nThe refund page (admin login):\n${appUrl()}/admin/refund\n` });
+  }
+}
+
+/**
+ * A refund of a tip, a contribution or a member's time that is over and never reached the card: Stripe had taken it
+ * and then said it failed, or refuses it because an earlier refund of the same payment failed
+ * (payments/refund-tries.ts, failedForGood). Called in the step that stops the line, so it happens once: the
+ * customer goes onto the list "Owed by hand", and the founders are told. Nothing else is changed here: the books
+ * never counted this refund.
+ *
+ * `share`, for a tip or a contribution: its share, held by the caller. For a host paid in her own name, a refund
+ * that Stripe had TAKEN took her part out of her own Stripe account, and Stripe did not put it back (pricing.ts,
+ * shortInOwnAccountCents); one that Stripe refused took nothing. A member's pay-back passes none: what it takes
+ * out of the host's account is written down where it happens (membership/months.ts, noteTakenFromHost).
+ */
+export async function tellFoundersRefundStopped(
+  tx: Tx,
+  input: { owner: Owner; lineId: string; amountCents: number; how: "failed" | "refused"; reason: string; share?: typeof schema.payments.$inferSelect | null; afterCollection?: boolean },
+): Promise<void> {
+  const about = await aboutOwner(tx, input.owner);
+  if (!about) return;
+  const of = input.owner.kind === "month" ? ("membership" as const) : ("contribution" as const);
+  const event = `${of === "membership" ? "pay-back" : "contribution-refund"}:${input.lineId}`;
+  const share = input.share ?? null;
+  const short =
+    input.how === "failed" && share && share.chargedCents !== null && share.originalHostShareCents !== null
+      ? shortInOwnAccountCents({ madeInHostsName: share.sellerCountry !== null, shareSent: share.transferStatus === "sent", refundAfterCollection: input.afterCollection === true, refundCents: input.amountCents, chargeCents: share.chargedCents, originalHostShareCents: share.originalHostShareCents, refundedCents: share.refundedCents, hostSideRefundedCents: share.hostSideRefundedCents ?? 0 })
+      : 0;
+  await writeOwedByHand(tx, { personId: about.customerId, reason: "refund_failed", amountCents: input.amountCents, event, paymentId: share?.id });
+  await writeOwedByHand(tx, { personId: about.hostId, reason: "taken_from_own_account", amountCents: short, event, paymentId: share?.id });
+  const people = await peopleFor(tx, about);
+  if (!people) return;
+  const names = { host: people.hostName, customer: people.customer.name };
+  for (const founder of people.founders) {
+    const told = refundStoppedWordsForFounder({ what: about.what("founder", founder, names), customerName: people.customer.name, hostName: people.hostName, refunded: formatMoney(input.amountCents), reason: input.reason, how: input.how, of, fromOwnAccount: short > 0 ? formatMoney(short) : null });
+    await queueEmail(tx, { to: founder.email, key: `refund-stopped:${event}:founder:${founder.id}`, subject: told.subject, text: `${told.text}\n\nThe list "Owed by hand" (admin login):\n${appUrl()}/admin/debts\n` });
   }
 }
 
@@ -1884,7 +1925,7 @@ export async function undoFailedRefund(refundId: string, reason: string, now: Da
     if (parentId && source) {
       // What went back to the card stands once, under the contribution's payment: it is written back there, that
       // payment counts as refunded by that much less, and the contribution's own line is over ("failed"). It is not
-      // tried again by itself: a new refund is a new decision, as for a call. (That it is the very line was judged
+      // tried again by itself, and no new refund of that payment is written (NO_MORE_REFUNDS). (That it is the very line was judged
       // above, before anything was changed.)
       await tx.update(schema.contributionRefunds).set({ status: "failed", failedAt: now }).where(eq(schema.contributionRefunds.id, source.id));
       await tx.update(schema.contributionPayments).set({ refundedCents: sql`greatest(0, ${schema.contributionPayments.refundedCents} - ${source.amountCents})`, updatedAt: now }).where(eq(schema.contributionPayments.id, parentId));
@@ -1920,9 +1961,11 @@ export async function undoFailedRefund(refundId: string, reason: string, now: Da
     const about = await aboutOwner(tx, await ownerOfShare(tx, payment.id));
     // The amounts the founder is told to pay by hand below, each once on the list "Owed by hand": the customer's
     // refund, which did not arrive; her share that was never sent; and what was taken too much for a later refund.
+    // (Not the customer's when Stripe says the refund failed because of a bank dispute: the dispute decides who gets that.)
+    const byDispute = reason === FAILED_BY_DISPUTE;
     if (about) {
       const line = { event: `refund:${refund.id}`, paymentId: payment.id, refundId: refund.id };
-      await writeOwedByHand(tx, { ...line, personId: about.customerId, reason: "refund_failed", amountCents: refund.amountCents });
+      await writeOwedByHand(tx, { ...line, personId: about.customerId, reason: "refund_failed", amountCents: byDispute ? 0 : refund.amountCents });
       await writeOwedByHand(tx, { ...line, personId: about.hostId, reason: "share_not_sent", amountCents: underpaid });
       await writeOwedByHand(tx, { ...line, personId: about.hostId, reason: "taken_too_much", amountCents: excess });
       await writeOwedByHand(tx, { ...line, personId: about.hostId, reason: "taken_from_own_account", amountCents: short });
@@ -1945,6 +1988,7 @@ export async function undoFailedRefund(refundId: string, reason: string, now: Da
           underpaid: underpaid > 0 ? formatMoney(underpaid) : null,
           excess: excess > 0 ? formatMoney(excess) : null,
           fromOwnAccount: short > 0 ? formatMoney(short) : null,
+          byDispute,
         });
         await queueEmail(tx, { to: founder.email, key: `refund-failed-late:${refund.id}:founder:${founder.id}`, subject: told.subject, text: `${told.text}\n\n${debt ? `The take-back's page (admin login):\n${appUrl()}${debtPath(debt.id)}?as=founder` : parentId ? `The projects page (admin login):\n${appUrl()}/admin/projects` : `The refund page (admin login):\n${appUrl()}/admin/refund`}\n` });
       }

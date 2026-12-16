@@ -869,6 +869,20 @@
       "when": 1797377904077,
       "tag": "0123_photo_from_youtube",
       "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1797383823745,
+      "tag": "0124_pay_back_stopped",
+      "breakpoints": true
+    },
+    {
+      "idx": 125,
+      "version": "7",
+      "when": 1797383825056,
+      "tag": "0125_pay_back_by_hand",
+      "breakpoints": true
     }
   ]
 }
