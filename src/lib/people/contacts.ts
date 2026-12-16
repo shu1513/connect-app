@@ -96,7 +96,7 @@ export async function contactsOf(userId: string, now: Date): Promise<Contact[]> 
     const other = iWasHost ? call.customerId : call.hostId;
     const entry = byPerson.get(other) ?? { calls: 0, lastCallAt: call.startsAt, wasMyCustomer: false, wasMyHost: false, pastCalls: [] };
     entry.calls++;
-    entry.pastCalls.push({ startsAt: call.startsAt, minutes: Math.round((call.endsAt.getTime() - call.startsAt.getTime()) / 60_000) });
+    entry.pastCalls.push({ startsAt: call.startsAt, minutes: Math.max(1, Math.round((call.endsAt.getTime() - call.startsAt.getTime()) / 60_000)) });
     if (call.startsAt > entry.lastCallAt) entry.lastCallAt = call.startsAt;
     if (iWasHost) entry.wasMyCustomer = true;
     else entry.wasMyHost = true;

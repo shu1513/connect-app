@@ -20545,3 +20545,7 @@ with its three lines; the customer's own list shows the host with the way to her
 notepad; after a block the person is off the list.
 
 **Astra's read of the plan** is in the plan itself (nine points, seven taken).
+
+**Astra's read of part 1's code (one round, one point, taken).** A call now that ended within half a
+minute would have read "0 minutes"; a call's length is now at least "1 minute". Nothing found about
+photos, accounts, the count or order of calls, the other callers, or the markup.
