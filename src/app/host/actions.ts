@@ -20,6 +20,7 @@ import { cancelMove, changeCountryFor, earlierAccountsOf, moveLink } from "@/lib
 import {
   answerHostBox,
   createHostProfile,
+  isHost,
   ProfileError,
   removeSocialName,
   chooseHeading,
@@ -33,6 +34,7 @@ import { slideWords } from "@/lib/posts/words";
 import { removePhoto, takePhoto } from "@/lib/profiles/photo";
 import { photoAddress } from "@/lib/profiles/photo-address";
 import { photoNotice } from "@/lib/profiles/photo-words";
+import { youtubePhotoOn } from "@/lib/profiles/youtube-photo";
 import { giveUpTikTokPhoto, startTikTokPhoto } from "@/lib/profiles/tiktok-photo";
 import { INSTAGRAM_COOKIE, INSTAGRAM_COOKIE_PATH, instagramSettings } from "@/lib/profiles/instagram";
 import { INSTAGRAM_OFF, startInstagramLogin } from "@/lib/profiles/instagram-login";
@@ -46,6 +48,14 @@ import { MISSED_CALLS_WORDS } from "@/lib/missed-calls/words";
 
 function back(text: string): never {
   redirect(withNotice("/host", text));
+}
+
+/**
+ * A step that connects an account could not start. A host is told on her Hosting page, where she connects. Anyone
+ * else connects in the photo part of the Account page, and is told there (plans/129-customers-connect-accounts.md).
+ */
+async function notConnected(userId: string, text: string): Promise<never> {
+  redirect((await isHost(userId)) ? withNotice("/host", text) : photoAddress("/account", text));
 }
 
 function problem(error: unknown): string {
@@ -122,7 +132,7 @@ export async function createProfile(formData: FormData) {
   const user = await requireActiveUser();
   let notice: string;
   try {
-    await createHostProfile(user.id, {
+    const made = await createHostProfile(user.id, {
       handle: String(formData.get("handle") ?? ""),
       displayName: String(formData.get("displayName") ?? ""),
       about: String(formData.get("about") ?? ""),
@@ -133,7 +143,7 @@ export async function createProfile(formData: FormData) {
       // The Host Agreement as the form showed it; nothing when its box was not ticked.
       agreements: formData.get("hostAgreement") === "on" ? readShown(formData.get("shown")) : null,
     });
-    notice = HOSTING_WORDS.applied;
+    notice = made.live ? HOSTING_WORDS.appliedLive : HOSTING_WORDS.applied;
   } catch (error) {
     notice = problem(error);
   }
@@ -321,28 +331,32 @@ export async function pickHeading(formData: FormData) {
 }
 
 /**
- * A host's photo stands on the Hosting page and on the Account page (src/components/host-photo-part.tsx). The form
+ * A host's photo stands on the Hosting page and on the Account page (src/components/photo-part.tsx). The form
  * says which of the two it was pressed on, and she comes back there. Only ever one of these two pages of our own.
+ * Someone with no host profile has it on the Account page only.
  */
 const photoPage = (formData: FormData) => (formData.get("back") === "account" ? "/account" : "/host");
 
 /**
- * "Use my Instagram photo" and "Update" (plans/29). The host is the logged-in person, never taken
- * from the form; the network's name is checked here. Everything else is decided in takePhoto.
+ * "Use my Instagram photo", "Use my YouTube photo" and "Update" (plans/29, plans/129). The person is the one
+ * logged in, never taken from the form; the network's name is checked here. Everything else is decided in takePhoto.
  */
 export async function usePhoto(formData: FormData) {
   const page = photoPage(formData);
   const user = await requireActiveUser(page);
   let notice: string;
   try {
-    if (formData.get("network") !== "instagram") throw new ProfileError("Choose one of your confirmed accounts.");
-    notice = photoNotice(await takePhoto({ userId: user.id, network: "instagram" }), "instagram");
+    const network = formData.get("network");
+    // (YouTube's button is out of sight while it is switched off; a press that comes anyway starts nothing.)
+    if (network !== "instagram" && !(network === "youtube" && youtubePhotoOn())) throw new ProfileError("Choose one of your confirmed accounts.");
+    notice = photoNotice(await takePhoto({ userId: user.id, network }), network);
   } catch (error) {
     notice = problem(error);
   }
   // A photo that passed has no sentence, so the address she is sent to can be the one she is on already (only
   // "#photo" is new). Next then keeps what it has drawn, old photo and all, unless it is told the page changed.
-  if (!notice) revalidatePath(page);
+  // (Always: an address with the same sentence as last time is one she has been on, too.)
+  revalidatePath(page);
   redirect(photoAddress(page, notice));
 }
 
@@ -359,16 +373,15 @@ export async function removeOwnPhoto() {
 }
 
 /**
- * "Connect your Instagram": sends the host to Meta to log in there and share their Instagram
- * account. A note of who started is kept in a cookie only this server can read and that is sent
+ * "Connect your Instagram": sends the person to Meta to log in there and share their Instagram
+ * account. A host presses it on her Hosting page, anyone else in the photo part of the Account page
+ * (plans/129-customers-connect-accounts.md); the same holds for TikTok and YouTube below. A note of who started is kept in a cookie only this server can read and that is sent
  * only to the return address.
  */
 export async function connectInstagram() {
   const user = await requireActiveUser();
   const settings = instagramSettings();
-  if (!settings) back(INSTAGRAM_OFF);
-  const [profile] = await db.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
-  if (!profile) back("Fill in your host profile first.");
+  if (!settings) return notConnected(user.id, INSTAGRAM_OFF);
   const login = startInstagramLogin({ userId: user.id, now: new Date(), settings });
   (await cookies()).set(INSTAGRAM_COOKIE, login.note, {
     httpOnly: true,
@@ -428,9 +441,7 @@ export async function useTikTokPhoto(formData: FormData) {
 export async function connectYouTube() {
   const user = await requireActiveUser();
   const settings = youtubeSettings();
-  if (!settings) back(YOUTUBE_OFF);
-  const [profile] = await db.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
-  if (!profile) back("Fill in your host profile first.");
+  if (!settings) return notConnected(user.id, YOUTUBE_OFF);
   const login = startYouTubeLogin({ userId: user.id, now: new Date(), settings });
   (await cookies()).set(YOUTUBE_COOKIE, login.note, {
     httpOnly: true,
@@ -450,9 +461,7 @@ export async function connectYouTube() {
 export async function connectTikTok() {
   const user = await requireActiveUser();
   const settings = tiktokSettings();
-  if (!settings) back(TIKTOK_OFF);
-  const [profile] = await db.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
-  if (!profile) back("Fill in your host profile first.");
+  if (!settings) return notConnected(user.id, TIKTOK_OFF);
   const login = startTikTokLogin({ userId: user.id, now: new Date(), settings });
   (await cookies()).set(TIKTOK_COOKIE, login.note, {
     httpOnly: true,

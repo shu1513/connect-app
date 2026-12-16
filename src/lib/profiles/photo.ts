@@ -1,6 +1,8 @@
 /**
- * A host's photo: Connect's own copy of the profile picture of a social media account the host
- * has confirmed (plans/29), or of a picture the host uploaded (plans/35).
+ * A person's photo: Connect's own copy of the profile picture of a social media account the person
+ * has confirmed (plans/29), or of a picture the person uploaded (plans/35). The person is a host or
+ * a customer: since plans/129-customers-connect-accounts.md a customer can connect an account too.
+ * (The comments below say "host" from the days when only a host could.)
  *
  * One press is three steps, so that no database step is held open while a network or a checking
  * service is asked:
@@ -43,10 +45,11 @@ import { givePlace, takePlace } from "@/lib/projects/pictures";
 import { PICTURE, ProjectError } from "@/lib/projects/rules";
 import { recordAdminAction } from "@/lib/safety/audit";
 import { readInstagramPhoto, type PhotoReader } from "./bio-check";
+import { readYouTubePhoto, youtubePhotoOn } from "./youtube-photo";
 import { fetchPicture } from "./photo-fetch";
 import { PHOTO, PICTURE_SERVERS, pictureAddress, serverFamily, type PhotoNetwork, type PhotoSource } from "./photo-rules";
 import { deletePhotoInStep, stopTriesInStep } from "./photo-steps";
-import { INSTAGRAM_CHECKS_PER_HOUR, INSTAGRAM_PHOTO, lockedProfile, ProfileError } from "./profiles";
+import { INSTAGRAM_CHECKS_PER_HOUR, INSTAGRAM_PHOTO, lockedProfile, ProfileError, YOUTUBE_PHOTO } from "./profiles";
 import { readSocialName } from "./social";
 
 const photos = schema.hostPhotos;
@@ -65,7 +68,7 @@ export type PhotoOutcome =
   | "unusable"
   | "not_checked"
   | "stopped"
-  /** The account cannot do this now: closed, paused, or without a host profile. */
+  /** The account cannot do this now: closed or paused. */
   | "cannot"
   /** The host has a photo that was removed and reported. */
   | "locked"
@@ -132,10 +135,18 @@ type Started = { tryId: string; entry: { nameKey: string; accountId: string | nu
 /** How a press ended; for a picture that cannot be used, why; and whether a refusal took down the host's photo because it was the same picture. */
 export type PhotoResult = { outcome: PhotoOutcome; detail?: string; tookDown?: boolean };
 
-/** "Use my Instagram photo" and "Update": the whole press. */
+/**
+ * "Use my Instagram photo" and "Use my YouTube photo": the whole press. Both are asked for with
+ * Connect's own key: Instagram's by the account's name, YouTube's by the channel's lasting number
+ * (plans/129-customers-connect-accounts.md). `options.read` is handed that same name or number.
+ */
 export async function takePhoto(input: { userId: string; network: PhotoNetwork }, options: PhotoOptions = {}): Promise<PhotoResult> {
   // TikTok's picture can only be had at a sign-in there: part two of plans/29.
-  if (input.network !== "instagram") return { outcome: "no_account" };
+  if (input.network !== "instagram" && input.network !== "youtube") return { outcome: "no_account" };
+  const youtube = input.network === "youtube";
+  // While YouTube is switched off or Connect's own key is missing, nothing is started: a press from a page that was
+  // open before does not cost one of the day's tries. (The check script hands in its own reader, and is let through.)
+  if (youtube && !options.read && !youtubePhotoOn()) return { outcome: "not_fetched" };
   const clock = options.clock ?? (() => new Date());
   // A service without a key is not asked.
   const asked = (options.services ?? services()).filter((service) => service.keyMark);
@@ -149,15 +160,15 @@ export async function takePhoto(input: { userId: string; network: PhotoNetwork }
   if (!entry) return { outcome: await end("stopped", "a try on a network without an entry") };
 
   try {
-    // 2. The outside work. Meta first: the account's number and where its picture is, from one answer.
-    const answer = await (options.read ?? readInstagramPhoto)(entry.nameKey).catch(() => ({ kind: "unavailable" as const }));
+    // 2. The outside work. The network first: the account's number and where its picture is, from one answer.
+    const answer = await (youtube ? (options.read ?? readYouTubePhoto)(entry.accountId ?? "") : (options.read ?? readInstagramPhoto)(entry.nameKey)).catch(() => ({ kind: "unavailable" as const }));
     await options.meanwhile?.("asked");
     if (answer.kind === "refused") {
       // Our own key or permission, never the host's account: the founder's page says so.
-      await db.insert(schema.bioChecks).values({ userId: input.userId, network: INSTAGRAM_PHOTO, startedAt: clock(), result: "refused" }).catch(() => undefined);
+      await db.insert(schema.bioChecks).values({ userId: input.userId, network: youtube ? YOUTUBE_PHOTO : INSTAGRAM_PHOTO, startedAt: clock(), result: "refused" }).catch(() => undefined);
     }
     if (answer.kind === "no_account" || answer.kind === "no_picture") return { outcome: await end("no_picture", answer.kind) };
-    if (answer.kind !== "picture") return { outcome: await end("not_fetched", `instagram: ${answer.kind}`) };
+    if (answer.kind !== "picture") return { outcome: await end("not_fetched", `${input.network}: ${answer.kind}`) };
     // The entry was proven by signing in: the name must still lead to that very account.
     if (entry.accountId && answer.accountId !== entry.accountId) return { outcome: await end("no_picture", "the name now leads to another account") };
     const address = pictureAddress(answer.address, PICTURE_SERVERS[input.network]);
@@ -312,15 +323,15 @@ async function startTry(userId: string, network: PhotoSource, hasChecker: boolea
     // Then the person and the profile, in the app's order. Removing a photo, changing an account and closing an
     // account hold these too while they stop the tries that are running: so each of them either sees this try,
     // or has finished before this try is written.
-    const { closed, paused, profile } = await lockedProfile(tx, userId);
+    const { closed, paused } = await lockedProfile(tx, userId);
     // Last, the lock that guards everyone's requests to Instagram, so that it is held
     // only for the few reads below and never while waiting for a host's own locks. Nothing that holds it ever
     // waits for a person or a profile, so the order cannot turn round.
     if (network === "instagram") await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"bio-check:instagram:global"}))`);
     // Read with the locks held, never before waiting for them.
     const now = clock();
-    // A photo from a network is a host's: it needs a host profile. Anyone may upload one (plans/35).
-    if (closed || paused || (network !== "upload" && !profile)) return "cannot";
+    // Anyone may have a photo, a host or a customer: by uploading one (plans/35) or from an account they connected (plans/129).
+    if (closed || paused) return "cannot";
     const [locked] = await tx.select({ id: photos.id }).from(photos).where(and(eq(photos.userId, userId), isNotNull(photos.lockedAt))).limit(1);
     if (locked) return "locked";
     // A photo from a network starts from the host's confirmed account there. An upload starts from none.
@@ -332,6 +343,9 @@ async function startTry(userId: string, network: PhotoSource, hasChecker: boolea
             .from(schema.socialAccounts)
             .where(and(eq(schema.socialAccounts.userId, userId), eq(schema.socialAccounts.network, network), isNotNull(schema.socialAccounts.confirmedAt)));
     if (network !== "upload" && !entry) return "no_account";
+    // A channel's picture is asked for by the channel's lasting number, which every channel connected by signing in
+    // has. One from the days of a code in the bio has none: it is connected again first (plans/129).
+    if (network === "youtube" && !entry?.providerAccountId) return "no_account";
 
     // One at a time. A try that never ended (the server stopped under it) counts as stopped after two minutes.
     const open = await tx.select({ id: tries.id, startedAt: tries.startedAt }).from(tries).where(and(eq(tries.userId, userId), isNull(tries.result)));
@@ -543,7 +557,7 @@ async function refusedBefore(reader: Pick<typeof db, "select">, userId: string, 
 async function finish(candidate: Candidate, copy: Copy, prints: { sha256: string; diarySha256: string | null }, passed: { by: string; detail: string }, clock: () => Date): Promise<PhotoOutcome> {
   const { sha256 } = prints;
   return db.transaction(async (tx) => {
-    const { closed, paused, profile } = await lockedProfile(tx, candidate.userId);
+    const { closed, paused } = await lockedProfile(tx, candidate.userId);
     const [attempt] = await tx.select().from(tries).where(eq(tries.id, candidate.tryId)).for("update");
     // The clock is read only now: waiting for the locks may have taken a while.
     const now = clock();
@@ -552,7 +566,7 @@ async function finish(candidate: Candidate, copy: Copy, prints: { sha256: string
       await tx.update(tries).set({ result: "stopped", detail: why, sha256, endedAt: now }).where(eq(tries.id, attempt.id));
       return "stopped";
     };
-    if (closed || paused || (candidate.network !== "upload" && !profile)) return stop("the account could no longer do this");
+    if (closed || paused) return stop("the account could no longer do this");
     const [locked] = await tx.select({ id: photos.id }).from(photos).where(and(eq(photos.userId, candidate.userId), isNotNull(photos.lockedAt))).limit(1);
     if (locked) return stop("a photo was removed and reported meanwhile");
     // A photo from a network: its account must still be the host's confirmed one. An upload came from no account.

@@ -1,8 +1,10 @@
 /**
- * Where TikTok sends a host back after "Connect your TikTok", and after "Use my TikTok photo"
+ * Where TikTok sends a person back after "Connect your TikTok", and after "Use my TikTok photo"
  * (plans/33). This one address is registered with TikTok. Which of the two it is, is read from the
- * signed note the host's browser kept, never from the address. Whatever happens, the host ends on
+ * signed note the person's browser kept, never from the address. Whatever happens, a host ends on
  * the Hosting page with a message, or on the Account page when she asked for her photo there.
+ * Someone with no host profile always ends in the photo part of the Account page, where they
+ * connect (plans/129-customers-connect-accounts.md).
  */
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -12,6 +14,7 @@ import { TIKTOK_BACK_COOKIE, TIKTOK_COOKIE, TIKTOK_COOKIE_PATH, tiktokSettings }
 import { photoAddress } from "@/lib/profiles/photo-address";
 import { finishTikTokLogin } from "@/lib/profiles/tiktok-login";
 import { finishTikTokPhoto, isPhotoReturn } from "@/lib/profiles/tiktok-photo";
+import { isHost } from "@/lib/profiles/profiles";
 import { requireUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -27,8 +30,8 @@ export async function GET(request: NextRequest) {
   const photoPage = jar.get(TIKTOK_BACK_COOKIE)?.value === "account" ? "/account" : "/host";
   jar.delete({ name: TIKTOK_BACK_COOKIE, path: TIKTOK_COOKIE_PATH });
 
-  // Someone who is not logged in is sent to log in, and has to start again from the Hosting page.
-  const user = await requireUser("/host");
+  // Someone who is not logged in is sent to log in, and has to start again: from the Account page, which everyone has.
+  const user = await requireUser("/account");
   const query = request.nextUrl.searchParams;
   const settings = tiktokSettings();
   const now = new Date();
@@ -36,5 +39,7 @@ export async function GET(request: NextRequest) {
   // A sign-in for the host's photo carries its own kind of note, told here by its shape. Each of the two functions
   // checks its own kind of note by itself, so a note of one kind is never accepted as the other.
   if (isPhotoReturn(note)) redirect(photoAddress(photoPage, await finishTikTokPhoto(back)));
-  redirect(`${withNotice("/host", await finishTikTokLogin(back))}#social`);
+  const host = await isHost(user.id);
+  const said = await finishTikTokLogin({ ...back, quiet: !host });
+  redirect(host ? `${withNotice("/host", said)}#social` : photoAddress("/account", said));
 }

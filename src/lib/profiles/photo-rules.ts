@@ -1,5 +1,5 @@
 /**
- * The plain rules of a host's photo (plans/29, plans/35): its limits, which addresses a picture may be
+ * The plain rules of a person's photo (plans/29, plans/35, plans/129): its limits, which addresses a picture may be
  * fetched from, and which account a photo belongs to. Nothing in here touches the database or
  * the network.
  */
@@ -17,7 +17,7 @@ export const PHOTO = {
   uploadSide: 512,
 } as const;
 
-export type PhotoNetwork = "instagram" | "tiktok";
+export type PhotoNetwork = "instagram" | "tiktok" | "youtube";
 /** Where a photo came from: a confirmed account on a network, or the person's own file (plans/35). */
 export type PhotoSource = PhotoNetwork | "upload";
 
@@ -26,10 +26,12 @@ export type PhotoSource = PhotoNetwork | "upload";
  * after a full stop. Instagram's is what was seen in real answers (plans/29). TikTok's are the
  * family its pictures are commonly served from and the one in TikTok's own example of an answer
  * (plans/33); a server that is not listed ends the try, and its family is written to the log.
+ * YouTube's are the two families Google serves a channel's picture from (plans/129).
  */
 export const PICTURE_SERVERS: Record<PhotoNetwork, readonly string[]> = {
   instagram: ["fbcdn.net"],
   tiktok: ["tiktokcdn.com", "tiktokcdn-us.com"],
+  youtube: ["ggpht.com", "googleusercontent.com"],
 };
 
 /**

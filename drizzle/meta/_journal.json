@@ -862,6 +862,13 @@
       "when": 1797359143122,
       "tag": "0122_owed_taken_from_own_account",
       "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1797377904077,
+      "tag": "0123_photo_from_youtube",
+      "breakpoints": true
     }
   ]
 }

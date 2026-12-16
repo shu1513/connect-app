@@ -23,7 +23,7 @@ import { noteHostActive } from "./last-active";
 import { chooseAccount, type SharedAccount } from "./instagram";
 import { chosenLanguages } from "./languages";
 import { dropPhotoIfSourceGone } from "./photo-steps";
-import { dropSourcesIfAccountGone, openSourceInStep, setSourceOn, sourceOfSignedInStep } from "@/lib/posts/sources";
+import { dropSourcesIfAccountGone, openSourceInStep, setSourceOn, sourceIsAnothers, sourceOfSignedInStep } from "@/lib/posts/sources";
 import { isAccountKey, isPostNetwork } from "@/lib/posts/rules";
 import { isNetwork, NETWORKS, readSocialName, type Network } from "./social";
 import { moneyText } from "@/lib/format";
@@ -40,7 +40,8 @@ export type ProfileStatus = "pending" | "approved" | "declined" | "suspended";
 
 export const NO_CONFIRMED_ACCOUNT = "This host has no Instagram, YouTube or TikTok account that was confirmed automatically, so the profile cannot be approved.";
 export const LAST_CONFIRMED_ACCOUNT = `Your page needs one confirmed Instagram, TikTok or YouTube account. Connect another one first, or write to us.`;
-const TAKEN_BY_ANOTHER_HOST = "That account is already confirmed for another host. If it is yours, write to us.";
+/** An account belongs to one person, host or customer (plans/129-customers-connect-accounts.md, rule 3). */
+const TAKEN_BY_ANOTHER = "That account is already confirmed for another person. If it is yours, write to us.";
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /**
@@ -176,7 +177,7 @@ export async function sellerLine(hostId: string, displayName: string): Promise<s
 export async function createHostProfile(
   userId: string,
   input: { handle: string; displayName: string; about: string; pricePer15Cents: number; country: string; languages: readonly string[]; sellerKind: string; /** The Host Agreement as the form showed it, or null when its box was not ticked. */ agreements: Shown | null },
-): Promise<void> {
+): Promise<{ live: boolean }> {
   // Someone who applies has no top price of her own: the founder can only give one to a host there already is.
   const details = { ...checkedDetails(input, MAX_PRICE_PER_15_CENTS), languages: checkedLanguages(input.languages) };
   if (!input.agreements) throw new ProfileError("Please tick the box to accept the Host Agreement.");
@@ -194,7 +195,7 @@ export async function createHostProfile(
     throw new ProfileError("You started setting up a payout account for the United States, so you cannot apply from another country here. Please write to support.");
   }
   try {
-    await db.transaction(async (tx) => {
+    return await db.transaction(async (tx) => {
       // The person first, locked (the order of locks everywhere): an account closed or paused a moment ago applies for nothing.
       await openPersonIn(tx, userId);
       // The clock is read with the lock held: a request that waited across the midnight a new Host Agreement takes
@@ -206,7 +207,9 @@ export async function createHostProfile(
       await noteHostActive(userId, now, tx);
       // A Host Agreement that is coming: the new host is written to about it in this same step (plans/46, part 2).
       await queueNoticesFor(tx, userId, "hosts", now);
-      await approveIfReadyIn(tx, userId);
+      // Someone who connected an account as a customer has what a page needs already: it goes live in this step
+      // (plans/129-customers-connect-accounts.md, rule 6).
+      return { live: await approveIfReadyIn(tx, userId) };
     });
   } catch (error) {
     if (error instanceof AgreementError) throw new ProfileError(error.message);
@@ -558,23 +561,27 @@ export async function confirmSocialByLogin(input: { userId: string; network: "ti
   if (!confirmed) throw new ProfileError(`${input.network === "youtube" ? "Google" : "TikTok"}'s answer could not be read. Nothing was changed.`);
   try {
     await db.transaction(async (tx) => {
-      await activeHost(tx, input.userId);
+      const { host } = await activePerson(tx, input.userId);
       // Her new videos are shown as posts from this moment (plans/103-new-videos-as-posts.md): the channel's lasting
       // number is the one the network itself just gave. While the founder has not switched posts on for this
       // network, the source is kept switched off: she was told nothing. Before the account is written, so that the
       // source of this same channel under an older name is kept and not swept away with the old name.
-      if (isPostNetwork(input.network)) {
+      if (host && isPostNetwork(input.network)) {
         const on = (await switches(tx)).postsNetworks.some((named) => named === input.network);
         const hers = await sourceOfSignedInStep(tx, { userId: input.userId, network: input.network, accountKey: input.accountId, nameKey: confirmed.nameKey, on }, now);
         // The channel's videos are shown for another host already (a channel that changed hands, proven there with a
         // code under its old name): nothing of this step is kept, also not the removal of her own older source.
-        if (!hers) throw new ProfileError(TAKEN_BY_ANOTHER_HOST);
+        if (!hers) throw new ProfileError(TAKEN_BY_ANOTHER);
+      } else if (isPostNetwork(input.network)) {
+        // Someone with no host profile: the account is used for the photo and nothing else, so no source is opened
+        // (plans/129, rule 7). A channel whose videos are shown for someone else is still not theirs to connect.
+        if (await sourceIsAnothers(tx, { userId: input.userId, network: input.network, accountKey: input.accountId })) throw new ProfileError(TAKEN_BY_ANOTHER);
       }
       await writeConfirmed(tx, input.userId, input.network, confirmed);
       await approveIfReadyIn(tx, input.userId);
     });
   } catch (error) {
-    if (isTaken(error)) throw new ProfileError(TAKEN_BY_ANOTHER_HOST);
+    if (isTaken(error)) throw new ProfileError(TAKEN_BY_ANOTHER);
     throw error;
   }
   return { nameKey: confirmed.nameKey };
@@ -599,11 +606,21 @@ function confirmedEntry(network: "tiktok" | "instagram" | "youtube", account: { 
   };
 }
 
-/** Checked with the locks held: the person may have changed while the network was answering. */
-async function activeHost(tx: Tx, userId: string): Promise<void> {
+/** Whether this person has a host profile, whatever its state. */
+export async function isHost(userId: string): Promise<boolean> {
+  const [profile] = await db.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId));
+  return Boolean(profile);
+}
+
+/**
+ * Checked with the locks held: the person may have changed while the network was answering. Anyone
+ * whose account is open and not paused may connect an account, a host or a customer
+ * (plans/129-customers-connect-accounts.md). Says whether the person is a host.
+ */
+async function activePerson(tx: Tx, userId: string): Promise<{ host: boolean }> {
   const { closed, paused, profile } = await lockedProfile(tx, userId);
   if (closed || paused) throw new ProfileError("Your account cannot do this at the moment. Nothing was changed.");
-  if (!profile) throw new ProfileError("Fill in your host profile first.");
+  return { host: Boolean(profile) };
 }
 
 /**
@@ -636,7 +653,7 @@ async function writeConfirmed(tx: Tx, userId: string, network: "tiktok" | "insta
 /** Said in the phone app when the account that would be saved is no longer the one the host said yes to (her profile changed meanwhile). */
 export const SIGN_IN_NOT_THE_ONE = "Your profile changed in the meantime. Nothing was changed. Please start again.";
 export const NO_INSTAGRAM_SHARED = "Meta did not share an Instagram account with us. Nothing was changed. It must be a Creator or Business account.";
-export const SEVERAL_INSTAGRAM_SHARED = "You shared more than one Instagram account. Nothing was changed. Please try again and share only the one for your page.";
+export const SEVERAL_INSTAGRAM_SHARED = "You shared more than one Instagram account. Nothing was changed. Please try again and share only one.";
 
 /**
  * The host signed in at Meta and shared Instagram accounts with us (plans/28). Which one is
@@ -658,7 +675,7 @@ export async function confirmInstagramBySignIn(input: { userId: string; shared: 
   const now = input.now ?? new Date();
   try {
     return await db.transaction(async (tx) => {
-      await activeHost(tx, input.userId);
+      await activePerson(tx, input.userId);
       const [entry] = await tx
         .select({ nameKey: schema.socialAccounts.nameKey, providerAccountId: schema.socialAccounts.providerAccountId })
         .from(schema.socialAccounts)
@@ -674,7 +691,7 @@ export async function confirmInstagramBySignIn(input: { userId: string; shared: 
       return { nameKey: confirmed.nameKey };
     });
   } catch (error) {
-    if (isTaken(error)) throw new ProfileError(TAKEN_BY_ANOTHER_HOST);
+    if (isTaken(error)) throw new ProfileError(TAKEN_BY_ANOTHER);
     throw error;
   }
 }
@@ -697,6 +714,8 @@ export const YOUTUBE_SIGN_IN = "youtube_sign_in";
 export const INSTAGRAM_SIGN_IN = "instagram_sign_in";
 /** And of a request for a host's photo that Meta refused because of our own key or permission (plans/29). Never counted by that limit either. */
 export const INSTAGRAM_PHOTO = "instagram_photo";
+/** And of a request for a photo that Google refused because of our own key (plans/129-customers-connect-accounts.md). */
+export const YOUTUBE_PHOTO = "youtube_photo";
 
 /** All of Instagram together, in an hour: half of what Meta is assumed to allow the whole app. */
 export const INSTAGRAM_CHECKS_PER_HOUR = 100;
@@ -734,7 +753,7 @@ export async function switchVideos(
   if (slide !== "needs_proof") return { outcome: slide };
 
   const opened = await db.transaction(async (tx) => {
-    const { closed, paused } = await lockedProfile(tx, userId);
+    const { closed, paused, profile } = await lockedProfile(tx, userId);
     // Looked at once more with the lock held: she may have signed in at this very moment, which opened the source.
     // Then nothing is replaced here (replacing would delete the posts made meanwhile): the slide is moved below.
     const [meanwhile] = await tx.select({ id: schema.postSources.id }).from(schema.postSources).where(and(eq(schema.postSources.userId, userId), eq(schema.postSources.network, network)));
@@ -743,8 +762,9 @@ export async function switchVideos(
       .select({ nameKey: schema.socialAccounts.nameKey, providerAccountId: schema.socialAccounts.providerAccountId })
       .from(schema.socialAccounts)
       .where(and(eq(schema.socialAccounts.userId, userId), eq(schema.socialAccounts.network, network), isNotNull(schema.socialAccounts.confirmedAt)));
-    // (Paused meanwhile: nothing is opened for a paused account, as at a sign-in.)
-    if (closed || paused || !entry) return { outcome: "gone" as const };
+    // (Paused meanwhile: nothing is opened for a paused account, as at a sign-in. Nor for someone with no host
+    // profile: a customer's connected account is used for the photo only, plans/129-customers-connect-accounts.md.)
+    if (closed || paused || !profile || !entry) return { outcome: "gone" as const };
     if (!entry.providerAccountId || !isAccountKey(network, entry.providerAccountId)) return { outcome: "sign_in" as const };
     const made = await openSourceInStep(tx, { userId, network, accountKey: entry.providerAccountId, nameKey: entry.nameKey, on: true }, clock());
     return { outcome: made ? ("on" as const) : ("taken" as const) };
@@ -760,7 +780,7 @@ export async function refusedBioChecks(now: Date): Promise<Array<{ network: stri
     .select({ network: schema.bioChecks.network, count: sql<number>`count(*)::int` })
     .from(schema.bioChecks)
     // (A line named "instagram" or "youtube" is from the days when Connect read a bio for a code: it is no sign-in, and is left out.)
-    .where(and(eq(schema.bioChecks.result, "refused"), inArray(schema.bioChecks.network, [INSTAGRAM_SIGN_IN, YOUTUBE_SIGN_IN, INSTAGRAM_PHOTO, "tiktok"]), gt(schema.bioChecks.startedAt, new Date(now.getTime() - 24 * 3_600_000))))
+    .where(and(eq(schema.bioChecks.result, "refused"), inArray(schema.bioChecks.network, [INSTAGRAM_SIGN_IN, YOUTUBE_SIGN_IN, INSTAGRAM_PHOTO, YOUTUBE_PHOTO, "tiktok"]), gt(schema.bioChecks.startedAt, new Date(now.getTime() - 24 * 3_600_000))))
     .groupBy(schema.bioChecks.network)
     .orderBy(schema.bioChecks.network);
 }
@@ -777,12 +797,13 @@ export async function chooseHeading(userId: string, id: string): Promise<void> {
   const gone = "That account is no longer on your profile.";
   if (!/^[0-9a-f-]{36}$/i.test(id)) throw new ProfileError(gone);
   await db.transaction(async (tx) => {
-    await lockedProfile(tx, userId);
+    const { profile } = await lockedProfile(tx, userId);
     const [mine] = await tx
       .select({ confirmedAt: schema.socialAccounts.confirmedAt, confirmedBy: schema.socialAccounts.confirmedBy })
       .from(schema.socialAccounts)
       .where(and(eq(schema.socialAccounts.id, id), eq(schema.socialAccounts.userId, userId)));
-    if (!mine) throw new ProfileError(gone);
+    // (Only a host has a page with a heading.)
+    if (!mine || !profile) throw new ProfileError(gone);
     if (!countsForLive(mine)) throw new ProfileError(HEADING_MUST_COUNT);
     await tx.update(schema.socialAccounts).set({ isHeading: sql`${schema.socialAccounts.id} = ${id}` }).where(eq(schema.socialAccounts.userId, userId));
   });
@@ -819,7 +840,7 @@ export async function removeSocialName(userId: string, id: string): Promise<void
  * `nameKey` is the account's name as staff saw it. A host's line for a network keeps its number when she connects
  * another account there, so the name is part of what is asked for: if it has changed, nothing is taken off.
  */
-export async function takeAccountOff(input: { id: string; nameKey: string; by: string }): Promise<{ account: string; hidden: boolean }> {
+export async function takeAccountOff(input: { id: string; nameKey: string; by: string }): Promise<{ account: string; hidden: boolean; hosting: boolean; emailed: boolean }> {
   const GONE = "That account is no longer confirmed on a profile, or it has changed. Nothing was changed. Reload the page and look again.";
   if (!/^[0-9a-f-]{36}$/i.test(input.id)) throw new ProfileError(GONE);
   return db.transaction(async (tx) => {
@@ -840,7 +861,9 @@ export async function takeAccountOff(input: { id: string; nameKey: string; by: s
     if (hidden) await tx.update(schema.hostProfiles).set({ status: "pending", updatedAt: new Date() }).where(eq(schema.hostProfiles.userId, found.userId));
     const account = `${isNetwork(taken.network) ? NETWORKS[taken.network].label : taken.network} @${taken.nameKey}`;
     await recordAdminAction({ adminId: input.by, action: "social account taken off", targetUserId: found.userId, targetId: input.id, detail: `${account}.${hidden ? " No automatically confirmed account is left: the page is hidden." : ""}` }, tx);
-    await queueAccountTakenOffEmail(tx, { userId: found.userId, accountId: input.id, account, hidden });
-    return { account, hidden };
+    // (Someone with no host profile had connected it for their photo, plans/129: staff can take it off them too, so
+    // that an account's real owner is never locked out by the rule "one account, one person".)
+    const emailed = await queueAccountTakenOffEmail(tx, { userId: found.userId, accountId: input.id, account, hidden, hosting: Boolean(profile) });
+    return { account, hidden, hosting: Boolean(profile), emailed };
   });
 }

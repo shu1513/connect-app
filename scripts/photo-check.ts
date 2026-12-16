@@ -679,7 +679,7 @@ async function main() {
     const pausedHost = await newHost();
     await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, pausedHost.id));
     const starts = [await press(stranger), await press(unconfirmed), await press(pausedHost), (await Photo.takePhoto({ userId: unconfirmed.id, network: "tiktok" })).outcome];
-    check("someone without a host profile, a host with no Instagram account, and a paused host cannot start; TikTok is not part of this yet; nothing is asked and no try is written", starts.join() === "cannot,no_account,cannot,no_account" && metaAsked.length === 0 && (await triesOf(unconfirmed)).length === 0 && (await triesOf(pausedHost)).length === 0, starts);
+    check("someone who has connected no account (with a host profile or without, plans/129) and a paused host cannot start; TikTok is not part of this yet; nothing is asked and no try is written", starts.join() === "no_account,no_account,cannot,no_account" && metaAsked.length === 0 && (await triesOf(unconfirmed)).length === 0 && (await triesOf(pausedHost)).length === 0, starts);
   });
 
   // ========================================================================
@@ -1015,7 +1015,7 @@ async function main() {
     const strictPress = await pressed(strict);
     forget();
     const otherNumber = await tikReturn(strict, strictPress, { account: { kind: "account", openId: "tt-someone-else", username: strict.ttName, pictureAddress: TT_GOOD } });
-    check("an entry proven by signing in: another account, even under the same name, gives no photo, changes nothing, and the host is told why", otherNumber.includes("different account") && otherNumber.includes("Connect your TikTok") && !(await photoOf(strict)) && (await proofOf(strict)) === strictBefore && fetched === 0, otherNumber);
+    check("an entry proven by signing in: another account, even under the same name, gives no photo, changes nothing, and the host is told why", otherNumber === "You signed in at TikTok with a different account from the one you connected here. Nothing was changed." && !(await photoOf(strict)) && (await proofOf(strict)) === strictBefore && fetched === 0, otherNumber);
     check("that try was ended there and then (as \"no picture\"), so the host can press again at once", (await tryOf(strictPress)).result === "no_picture");
     // (No waiting here: the press right after a refusal must go through.)
     const renamed = await tikReturn(strict, await pressed(strict), { account: { kind: "account", openId: strict.ttNumber, username: "Another.Name", pictureAddress: TT_GOOD } });
@@ -1037,7 +1037,7 @@ async function main() {
     const owner = await tikHost();
     const borrower = await tikHost({ numbered: false });
     const taken = await tikReturn(borrower, await pressed(borrower), { account: { kind: "account", openId: owner.ttNumber, username: borrower.ttName, pictureAddress: TT_GOOD } });
-    check("an account whose number is confirmed for another host gives no photo, whatever its name is now", taken.includes("confirmed for another host") && !(await photoOf(borrower)), taken);
+    check("an account whose number is confirmed for another host gives no photo, whatever its name is now", taken.includes("confirmed for another person") && !(await photoOf(borrower)), taken);
     // The other host confirms that account only while the picture is with the checking service.
     const lateOwner = await tikHost({ numbered: false, spare: true });
     const lateBorrower = await tikHost({ numbered: false });
@@ -1046,7 +1046,7 @@ async function main() {
       account: { kind: "account", openId: sharedNumber, username: lateBorrower.ttName, pictureAddress: TT_GOOD },
       meanwhile: async (at) => void (at === "checked" && (await profiles.confirmSocialByLogin({ userId: lateOwner.id, network: "tiktok", accountId: sharedNumber, username: lateOwner.ttName, now: now() }))),
     });
-    check("another host confirms that very account while the picture is being checked: the photo is not written", duringCheck.includes("confirmed for another host") && !(await photoOf(lateBorrower)) && (await entryOf(lateOwner, "tiktok")).providerAccountId === sharedNumber, duringCheck);
+    check("another host confirms that very account while the picture is being checked: the photo is not written", duringCheck.includes("confirmed for another person") && !(await photoOf(lateBorrower)) && (await entryOf(lateOwner, "tiktok")).providerAccountId === sharedNumber, duringCheck);
 
     // What TikTok can send back.
     const plain = await tikHost();
@@ -1741,7 +1741,7 @@ async function main() {
     };
     const account = await page2("/account", visitor.jar);
     const photoPart = account.html.slice(account.html.indexOf("data-account-photo"));
-    check("the Account page of a person who is not a host has \"Your photo\", with the upload form and who will see the photo", account.status === 200 && account.html.includes("data-account-photo") && photoPart.includes("data-photo-upload") && photoPart.includes('action="/photo"') && photoPart.includes("Hosts you ask for a call see your photo beside your name") && !photoPart.includes("We make our own copy"), account.status);
+    check("the Account page of a person who is not a host has \"Your photo\", with the upload form and who will see the photo", account.status === 200 && account.html.includes("data-account-photo") && photoPart.includes("data-photo-upload") && photoPart.includes('action="/photo?from=account"') && photoPart.includes("Hosts you ask for a call see your photo beside your name") && photoPart.includes("Hosts see") && !photoPart.includes("data-connected-accounts") && !photoPart.includes("We make our own copy"), account.status);
     const hostAccount = await page2("/account", who.jar);
     const hostPhotoPart = hostAccount.html.slice(hostAccount.html.indexOf("data-account-photo"));
     check("the Account page of a host has her photo part as the Hosting page has it, with an upload form that brings her back to the Account page", hostAccount.status === 200 && hostPhotoPart.includes("data-photo-upload") && hostPhotoPart.includes('action="/photo?from=account"') && !hostPhotoPart.includes("We make our own copy") && !hostPhotoPart.includes("Your photo stays as it is") && !hostAccount.html.includes("Your photo is on your"), hostAccount.status);
@@ -1823,7 +1823,7 @@ async function main() {
     check("a person without a host profile uploads a photo: checked like any other, kept as a square, belonging to no account", first === "shown" && reads === 1 && asked.join() === "openai" && photo?.network === "upload" && photo.sourceNameKey === null && photo.width === 512 && tried?.result === "shown", { first, asked });
     check("their Account page's facts have it", (await Photo.ownPhotoState(customer.id)).photo?.id === photo.id);
     const noNetwork = await Photo.takePhoto({ userId: customer.id, network: "instagram" }, { services: standIns(), clock: now, diaryHosts: people });
-    check("a photo from a network stays a host's: a person without a host profile cannot take one", noNetwork.outcome === "cannot");
+    check("a person who has connected no account is told to connect one first (plans/129: no longer \"only a host\")", noNetwork.outcome === "no_account");
 
     const host = await newHost();
     await press(host);
@@ -1920,6 +1920,203 @@ async function main() {
     await asks(leaving.id, host.id);
     await closing.closeAccount({ userId: leaving.id, by: admin.id });
     check("a customer's account is closed: the photo is deleted, and the host they asked is handed nothing", (await db.select({ id: photos.id }).from(photos).where(eq(photos.userId, leaving.id))).length === 0 && (await handed(as(host), leavingPhoto.id)) === "no");
+  });
+
+  // --------------------------------------------------------------------------
+  // 15. Customers connect accounts; a photo from YouTube (plans/129-customers-connect-accounts.md)
+  // --------------------------------------------------------------------------
+  journey("A customer connects an account and takes its picture; a photo from YouTube (plans/129)", async () => {
+    await settleDiary();
+    await fresh();
+    const admin = await theAdmin();
+    const as = (who: { id: string }) => ({ id: who.id, admin: false });
+    const { photoNotice } = await import("../src/lib/profiles/photo-words");
+    const { publicProfile } = profiles;
+    const TAKEN = "That account is already confirmed for another person. If it is yours, write to us.";
+    /** One press for anyone, with the stand-ins. `read` is handed what the network is asked by. */
+    const askedBy: string[] = [];
+    const take = async (who: { id: string }, network: "instagram" | "youtube", answer: PhotoAnswer, pic: Buffer | null) => {
+      const before = new Set((await triesOf(who)).map((row) => row.id));
+      const result = await Photo.takePhoto(
+        { userId: who.id, network },
+        {
+          read: async (key) => {
+            askedBy.push(key);
+            return answer;
+          },
+          fetch: async () => {
+            fetched++;
+            return pic;
+          },
+          services: standIns(),
+          clock: now,
+          diaryHosts: people,
+        },
+      );
+      tried = (await triesOf(who)).find((row) => !before.has(row.id));
+      return result;
+    };
+
+    // --- Ben, a customer, connects Instagram by signing in, and takes its picture.
+    const ben = await person("customer");
+    const benName = `ben.${made}.${TAG}`;
+    const benNumber = number(made);
+    const benPicture = await picture();
+    const connected = await profiles.confirmInstagramBySignIn({ userId: ben.id, shared: [{ accountId: benNumber, username: benName }], now: now() });
+    const benEntry = await entryOf(ben);
+    check("a person with no host profile connects Instagram by signing in: the account is theirs, confirmed, with Meta's number", connected.nameKey === benName && Boolean(benEntry?.confirmedAt) && benEntry.providerAccountId === benNumber);
+    check("no host profile is made by that, and the account is found by nobody: search and a host page know nothing of it", (await db.select({ id: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, ben.id))).length === 0 && (await searchHosts(benName, null, new Date())).length === 0);
+    forget();
+    const first = await take(ben, "instagram", { kind: "picture", accountId: benNumber, address: GOOD }, benPicture);
+    const benPhoto = await fullPhoto(ben);
+    check("\"Use my Instagram photo\" for a customer: asked by the account's name, checked like any other picture, and kept with its account", first.outcome === "shown" && askedBy.join() === benName && asked.join() === "openai" && benPhoto?.network === "instagram" && benPhoto.sourceNameKey === benName && benPhoto.sourceAccountId === benNumber && tried?.result === "shown", { first, asked, askedBy });
+    check("nothing is said about a photo that passed", photoNotice(first, "instagram") === "");
+
+    // Who is handed it: the rule of a customer's photo, whatever it came from.
+    const anna = await newHost();
+    const stranger = await person("customer");
+    check("before Ben has asked anyone: only Ben and the founder are handed it", !(await sees(null, benPhoto.id)) && !(await sees(as(stranger), benPhoto.id)) && !(await sees(as(anna), benPhoto.id)) && (await sees(as(ben), benPhoto.id)) && (await sees({ id: admin.id, admin: true }, benPhoto.id)));
+    await asks(ben.id, anna.id);
+    check("Ben asks Anna for a call: Anna is handed his photo, a visitor and another customer are not", (await sees(as(anna), benPhoto.id)) && !(await sees(null, benPhoto.id)) && !(await sees(as(stranger), benPhoto.id)));
+
+    // A picture a service refuses.
+    await fresh();
+    says.openai = "flagged";
+    const refused = await take(ben, "instagram", { kind: "picture", accountId: benNumber, address: GOOD }, await picture());
+    check("a picture from his account that does not pass the check is not shown, he keeps the photo he had, and he is told in the one sentence", refused.outcome === "not_accepted" && (await fullPhoto(ben))?.id === benPhoto.id && photoNotice(refused, "instagram") === "That photo did not pass the check. Please use another photo.", refused);
+
+    // One account, one person: in both directions.
+    await fresh();
+    const annaTriesBens = await refusal(profiles.confirmInstagramBySignIn({ userId: anna.id, shared: [{ accountId: benNumber, username: benName }], now: now() }));
+    const cara = await person("customer");
+    const caraTriesAnnas = await refusal(profiles.confirmInstagramBySignIn({ userId: cara.id, shared: [{ accountId: `77${number(made)}`, username: anna.igName }], now: now() }));
+    check("an account belongs to one person: a host cannot connect a customer's, a customer cannot connect a host's, and nothing changes for either", annaTriesBens === TAKEN && caraTriesAnnas === TAKEN && (await entryOf(anna)).nameKey === anna.igName && (await entryOf(cara)) === undefined && (await entryOf(ben)).providerAccountId === benNumber, { annaTriesBens, caraTriesAnnas });
+
+    // A customer has no page: no heading to choose, no videos to show.
+    const noHeading = await refusal(profiles.chooseHeading(ben.id, benEntry.id));
+    check("a customer's account cannot be made a heading: only a host has a page", noHeading === "That account is no longer on your profile." && (await entryOf(ben)).isHeading === false, noHeading);
+
+    // Paused, and closed.
+    const dan = await person("customer");
+    await db.update(schema.user).set({ pausedAt: now() }).where(eq(schema.user.id, dan.id));
+    const pausedConnect = await refusal(profiles.confirmInstagramBySignIn({ userId: dan.id, shared: [{ accountId: `66${number(made)}`, username: `dan.${made}.${TAG}` }], now: now() }));
+    await db.update(schema.user).set({ pausedAt: now() }).where(eq(schema.user.id, ben.id));
+    const pausedTake = await take(ben, "instagram", { kind: "picture", accountId: benNumber, address: GOOD }, benPicture);
+    await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, ben.id));
+    check("a paused customer can connect nothing and take no photo", (pausedConnect ?? "").includes("cannot do this at the moment") && (await entryOf(dan)) === undefined && pausedTake.outcome === "cannot", { pausedConnect, pausedTake });
+
+    // He removes the account: nothing holds it back (he has no page that needs one), and the photo from it goes too.
+    await profiles.removeSocialName(ben.id, benEntry.id);
+    check("a customer removes a connected account: it is gone, and the photo taken from it goes with it", (await entryOf(ben)) === undefined && !(await fullPhoto(ben)) && !(await sees(as(anna), benPhoto.id)));
+    const afterRemoval = await take(ben, "instagram", { kind: "picture", accountId: benNumber, address: GOOD }, benPicture);
+    check("and with no account connected he is told to connect one first, and no try is written", afterRemoval.outcome === "no_account" && tried === undefined && photoNotice(afterRemoval, "instagram") === "Connect your Instagram account first.");
+
+    // An uploaded photo belongs to no account: connecting and removing one leaves it alone.
+    await fresh();
+    reads = 0;
+    await upload(cara);
+    const carasUpload = await fullPhoto(cara);
+    await profiles.confirmInstagramBySignIn({ userId: cara.id, shared: [{ accountId: `55${number(made)}`, username: `cara.${made}.${TAG}` }], now: now() });
+    await profiles.removeSocialName(cara.id, (await entryOf(cara)).id);
+    check("a customer's uploaded photo stays when an account is connected and removed again", (await fullPhoto(cara))?.id === carasUpload.id);
+
+    // --- A customer who becomes a host: the account she connected is what a page needs, so it goes live in that step.
+    await fresh();
+    const eve = await person("customer");
+    const eveName = `eve.${made}.${TAG}`;
+    await profiles.confirmInstagramBySignIn({ userId: eve.id, shared: [{ accountId: `44${number(made)}`, username: eveName }], now: now() });
+    const eveHandle = `hp${RUN}${made}e`;
+    await db.insert(schema.hostProfiles).values({ userId: eve.id, handle: eveHandle, handleKey: eveHandle, displayName: `Photo host ${RUN} eve`, pricePer15Cents: 1000, status: "pending", usConfirmedAt: new Date() });
+    const live = await db.transaction((tx) => profiles.approveIfReadyIn(tx, eve.id));
+    const evePage = await publicProfile(eveHandle);
+    check("a customer with a connected account becomes a host: her page is live at once, and the account is shown on it", live === true && evePage?.socials.some((social) => social.name === eveName) === true, { live });
+    const last = await refusal(profiles.removeSocialName(eve.id, (await entryOf(eve)).id));
+    check("and from then on the rule of a host holds: her one confirmed account cannot be removed", last === profiles.LAST_CONFIRMED_ACCOUNT && Boolean(await entryOf(eve)), last);
+
+    // --- A photo from YouTube: asked for by the channel's lasting number, with Connect's own key.
+    await fresh();
+    const YT_GOOD = "https://yt3.ggpht.com/ytc/photo=s800-c-k-c0x00ffffff-no-rj";
+    const channelOf = (n: number) => `UC${String(n).padStart(4, "0")}${RUN}${"a".repeat(22 - 4 - RUN.length)}`;
+    const fay = await newHost({ instagram: false });
+    const fayChannel = channelOf(made);
+    const fayName = `fayyt${made}${TAG}`;
+    await confirm(fay.id, "youtube", fayName, fayChannel);
+    askedBy.length = 0;
+    forget();
+    const fromYouTube = await take(fay, "youtube", { kind: "picture", accountId: fayChannel, address: YT_GOOD }, fay.picture);
+    const fayPhoto = await fullPhoto(fay);
+    check("\"Use my YouTube photo\": Google is asked by the channel's number and never by its name, the picture is checked, and the photo is kept with the channel", fromYouTube.outcome === "shown" && askedBy.join() === fayChannel && asked.join() === "openai" && fetched === 1 && fayPhoto?.network === "youtube" && fayPhoto.sourceNameKey === fayName && fayPhoto.sourceAccountId === fayChannel, { fromYouTube, askedBy, asked });
+    check("a host's photo from YouTube is on her public page like any other", await sees(null, fayPhoto.id));
+
+    await fresh();
+    const otherChannel = await take(fay, "youtube", { kind: "picture", accountId: channelOf(9999), address: YT_GOOD }, await picture());
+    check("an answer about another channel is never taken", otherChannel.outcome === "no_picture" && fetched === 0 && (await fullPhoto(fay))?.id === fayPhoto.id, otherChannel);
+    const elsewhere = await take(fay, "youtube", { kind: "picture", accountId: fayChannel, address: "https://yt3.ggpht.com.example.com/a.jpg" }, await picture());
+    check("a picture on a server that is not Google's is never fetched", elsewhere.outcome === "not_fetched" && fetched === 0 && tried?.detail === "a picture server that is not allowed", elsewhere);
+    await fresh();
+    const gone = await take(fay, "youtube", { kind: "no_account" }, null);
+    const noPicture = await take(fay, "youtube", { kind: "no_picture" }, null);
+    check("a channel that is gone, or has no picture: said plainly, in YouTube's own sentence, and her photo stays", gone.outcome === "no_picture" && noPicture.outcome === "no_picture" && photoNotice(gone, "youtube") === "We could not read a profile picture for your YouTube channel. Nothing was changed." && (await fullPhoto(fay))?.id === fayPhoto.id);
+
+    // Our own key, and Google's allowance. (A day on: she has used her five tries.)
+    later(25 * 60);
+    const refusedRows = async () => (await db.select({ id: schema.bioChecks.id }).from(schema.bioChecks).where(and(eq(schema.bioChecks.userId, fay.id), eq(schema.bioChecks.network, profiles.YOUTUBE_PHOTO)))).length;
+    const beforeRefusal = (await profiles.refusedBioChecks(now())).find((row) => row.network === profiles.YOUTUBE_PHOTO)?.count ?? 0;
+    const usedUp = await take(fay, "youtube", { kind: "too_often", code: 403 }, null);
+    const afterUsedUp = await refusedRows();
+    const ourKey = await take(fay, "youtube", { kind: "refused", code: 400 }, null);
+    check("Google's allowance is used up: she is told to try later, and it is not blamed on our key", usedUp.outcome === "not_fetched" && afterUsedUp === 0);
+    check("Google does not accept our own key: she is told to try later, and the founder's page hears of it under its own name", ourKey.outcome === "not_fetched" && (await refusedRows()) === 1 && ((await profiles.refusedBioChecks(now())).find((row) => row.network === profiles.YOUTUBE_PHOTO)?.count ?? 0) === beforeRefusal + 1 && (await fullPhoto(fay))?.id === fayPhoto.id);
+
+    // While YouTube is switched off or the key is missing, a press starts nothing and costs no try.
+    const kept = { key: process.env.YOUTUBE_API_KEY };
+    delete process.env.YOUTUBE_API_KEY;
+    const triesBefore = (await triesOf(fay)).length;
+    const switchedOff = await Photo.takePhoto({ userId: fay.id, network: "youtube" }, { services: standIns(), clock: now, diaryHosts: people });
+    if (kept.key !== undefined) process.env.YOUTUBE_API_KEY = kept.key;
+    check("with Connect's own key for YouTube missing, a press that comes anyway starts nothing and uses up no try", switchedOff.outcome === "not_fetched" && (await triesOf(fay)).length === triesBefore, switchedOff);
+
+    // A channel from the days of a code in the bio has no number: its picture cannot be asked for.
+    await fresh();
+    const gil = await newHost({ instagram: false });
+    await confirm(gil.id, "youtube", `gilyt${made}${TAG}`);
+    askedBy.length = 0;
+    const noNumber = await take(gil, "youtube", { kind: "picture", accountId: channelOf(made), address: YT_GOOD }, gil.picture);
+    check("a channel that was never connected by signing in: nothing is asked, no try is written, and she is told to connect it first", noNumber.outcome === "no_account" && askedBy.length === 0 && tried === undefined && photoNotice(noNumber, "youtube") === "Connect your YouTube account first.");
+
+    // Signing in with another channel replaces the old one, and the photo from the old one goes.
+    await fresh();
+    const newChannel = channelOf(made + 5000);
+    await profiles.confirmSocialByLogin({ userId: fay.id, network: "youtube", accountId: newChannel, username: `faynew${made}${TAG}`, now: now() });
+    check("she connects another channel: the photo from the old one is gone in the same step", !(await fullPhoto(fay)) && (await entryOf(fay, "youtube")).providerAccountId === newChannel);
+    // (A host's sign-in opens the channel's videos, switched on or off by the founder's switch: taken away again here.)
+    await db.delete(schema.postSources).where(eq(schema.postSources.userId, fay.id));
+
+    // And for a customer: the same press, the same check, the same rule about who sees it.
+    await fresh();
+    const hal = await person("customer");
+    const halChannel = channelOf(made);
+    const halName = `halyt${made}${TAG}`;
+    await profiles.confirmSocialByLogin({ userId: hal.id, network: "youtube", accountId: halChannel, username: halName, now: now() });
+    askedBy.length = 0;
+    const halsPicture = await picture();
+    const halTook = await take(hal, "youtube", { kind: "picture", accountId: halChannel, address: YT_GOOD }, halsPicture);
+    const halPhoto = await fullPhoto(hal);
+    check("a customer connects a YouTube channel and uses its picture: shown to him, to the founder, and to nobody else until he asks a host", halTook.outcome === "shown" && askedBy.join() === halChannel && halPhoto?.network === "youtube" && (await sees(as(hal), halPhoto.id)) && !(await sees(null, halPhoto.id)) && !(await sees(as(anna), halPhoto.id)), halTook);
+    check("no videos are opened for a customer's channel", (await db.select({ id: schema.postSources.id }).from(schema.postSources).where(eq(schema.postSources.userId, hal.id))).length === 0);
+    const everyone = await Photo.photosForAdmin([hal.id]);
+    check("the founder's page lists it with the person's own name and where it came from", everyone[0]?.name === hal.name && everyone[0].network === "youtube" && everyone[0].sourceNameKey === halName);
+
+    // Staff take a connected account off a customer, for the account's real owner (who could not connect it meanwhile).
+    const halEntry = await entryOf(hal, "youtube");
+    const tookOff = await profiles.takeAccountOff({ id: halEntry.id, nameKey: halName, by: admin.id });
+    const [told] = await db.select({ subject: schema.emailOutbox.subject, text: schema.emailOutbox.body }).from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, `account-taken-off:${halEntry.id}`));
+    check("staff take a customer's connected account off: the account and the photo from it are gone, and he is emailed about his account, not about a host page", tookOff.hosting === false && tookOff.hidden === false && tookOff.emailed === true && (await entryOf(hal, "youtube")) === undefined && !(await fullPhoto(hal)) && Boolean(told) && told.subject.includes("your") && told.text.includes("/account") && !told.text.includes("/host") && !told.text.includes("Hosting"), told);
+    await db.delete(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, `account-taken-off:${halEntry.id}`));
+    const owner = await newHost({ instagram: false });
+    await profiles.confirmSocialByLogin({ userId: owner.id, network: "youtube", accountId: halChannel, username: halName, now: now() });
+    check("and its real owner can now connect it", (await entryOf(owner, "youtube"))?.providerAccountId === halChannel);
+    await db.delete(schema.postSources).where(eq(schema.postSources.userId, owner.id));
   });
 
   // ------------------------------------------------------------------------

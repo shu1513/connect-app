@@ -4527,3 +4527,73 @@ person's first upload; the website never did.
    correct one's data needs the way to do it on the Account page itself.
 4. A host nobody has rated no longer reads "New on Creator Blvd"; her page simply has no rating
    line. Whether a missing rating could mislead anyone (we think not).
+
+## 78. Customers connect a social account, and a photo from YouTube (new, plan 129, 15 December 2026; asked for by the founder; the website built, the phone apps next)
+
+**What changed.** Until now only a host could connect an Instagram, TikTok or YouTube account
+(by signing in there). The founder: "I think customers should be able to connect too", so that a
+customer can use that account's profile picture as his photo.
+
+Ben is a customer. On his Account page, under "Your photo", he presses "Connect your Instagram"
+(or TikTok, or YouTube) and signs in there. Connect keeps the account's name and the lasting
+number the network gives for it. Then he can press "Use my Instagram photo": Connect fetches the
+account's public profile picture, has it checked automatically like every picture, and keeps its
+own copy as his photo. He can remove the account again; a photo taken from it goes with it.
+
+- **Who sees what.** Ben's photo is seen by hosts he asks for a call and hosts he follows, as
+  before. His connected account (its name, its number, that it exists) is shown to no other
+  user: not to hosts, not in the search, not on any page. Connect's staff can see it. The
+  founder has been asked whether hosts should also see a customer's account name; until he
+  answers, they do not.
+- **One account, one person.** An account Ben has connected cannot be connected by anyone else,
+  a host included. The other person reads "That account is already confirmed for another person.
+  If it is yours, write to us." That sentence tells them that someone on Creator Blvd holds the
+  account, and nothing else. Staff can then take the account off the person who holds it; that
+  person gets an email ("We removed … from your account, because we could not be sure that it
+  is yours."), and a photo taken from it is removed.
+- **If Ben becomes a host.** His connected accounts are then a host's accounts: shown on his
+  host page, and he can be found by them. The form says so before he applies: "The accounts you
+  have connected and your photo will be shown on your page."
+- **A photo the founder has locked** ("Remove and report") is kept with all of the person's
+  connected accounts as evidence, as for a host (section 15, "Remove and report").
+- **YouTube.** New for hosts and customers: "Use my YouTube photo". Connect asks YouTube's
+  service (YouTube API Services, with a key of Connect's own) for the public picture of the one
+  channel the person connected, fetches it from Google's picture server, checks it and keeps its
+  own copy. Nothing is fetched until the person presses the button. The copy stays until the
+  person changes or removes the photo, removes the channel, or the account is closed. Nothing
+  fetches a newer picture by itself.
+- **The Privacy Policy** has a new draft version (16 December 2026) that says all this: sections
+  2.1, 2.3, 3 (purpose: "Connect a social account when you ask us to, and use its profile picture
+  as your photo", to perform our contract), 4.3 (Meta and TikTok named beside Google), 9.1 and 12.
+
+**Questions.**
+
+1. The legal ground for keeping a customer's connected account and for copying its profile
+   picture: we wrote "to perform our contract with you", since he asks for it by pressing the
+   button. Whether that holds, or whether it must be consent, and then whether pressing "Connect
+   your …" and "Use my … photo" is enough of a yes.
+2. YouTube's rules for developers (the YouTube API Services Terms and Developer Policies) speak
+   of data that is not the person's own being kept no longer than 30 days without being fetched
+   again, and of deleting what a person authorised when they ask. The picture we keep is the
+   person's own channel picture, taken at their request. Whether our copy may stay until they
+   change it, or whether it must be fetched again or deleted every 30 days. Nothing of that kind
+   is built.
+3. The same rules ask that our Privacy Policy says that we use YouTube API Services and links to
+   Google's privacy policy, and that people can take back our access in their Google account's
+   security settings. The policy names YouTube API Services (section 2.3 and 4.3). Whether the
+   wording there is enough for a use that now includes a picture.
+4. Meta's and TikTok's rules for a profile picture taken with their sign-in were looked at for
+   hosts (sections 4 and 12). Whether anything in them is different when the person is
+   a customer and the picture is shown only to the hosts he asks.
+5. Instagram's picture is read with a key of Connect's own, by the account's name, as for a host:
+   that is, the public picture of a Creator or Business account. Ben has proven the account is
+   his by signing in. Whether that is in order for a customer as it is for a host.
+6. A customer's connected account is "shown to no other user", yet a second person who tries to
+   connect the same account learns that someone holds it. Whether the policy's sentence is still
+   true enough, or needs a word about this.
+7. When a customer becomes a host, accounts he connected for the photo become public on his host
+   page. One sentence on the form says so. Whether that sentence is enough notice, or whether he
+   must tick or choose which accounts to show.
+8. Evidence: a locked photo keeps the list of the person's connected accounts. For a customer
+   that list was "used for your photo only". Whether keeping it with a report fits that promise
+   (the policy's section on reports says what is kept).

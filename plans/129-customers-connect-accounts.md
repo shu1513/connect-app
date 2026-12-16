@@ -1,6 +1,8 @@
-# Plan 127: customers connect their accounts, a photo from YouTube, and the TikTok photo in the apps
+# Plan 129: customers connect their accounts, a photo from YouTube, and the TikTok photo in the apps
 
-**Status:** a plan. Written 15 December 2026 by Fable, from the code on `main` after pull request 413.
+**Status:** part 1 (the website) is built; part 2 (the phone apps) is not yet. Written 15 December
+2026 by Fable, from the code on `main` after pull request 413. Astra read the plan before
+building; what was taken from it is under "Astra's read of the plan".
 
 ## What the founder asked for
 
@@ -126,8 +128,14 @@ Fable's, not asked of the founder:
   profile is asked for.
 - The three return addresses (`src/app/api/social/*/return/route.ts`): a person with a host
   profile lands on `/host#social` with the sentence, as today. A person with none lands on
-  `/account#photo`, with a sentence only when something went wrong. The three `finish…Login`
-  functions say whether the account was confirmed, beside their sentence.
+  `/account#photo`, with a sentence only when something went wrong: the three `finish…Login`
+  functions take a flag `quiet` and then say nothing when the account was confirmed.
+- `switchVideos` and `chooseHeading` do nothing for a person with no host profile (rule 7; only a
+  host has a page). A customer is also refused a channel whose videos are shown for someone else
+  (`sourceIsAnothers` in `src/lib/posts/sources.ts`), so the rule "one owner" has no gap.
+- The form for becoming a host says, to someone who has connected an account: "The accounts you
+  have connected and your photo will be shown on your page." (rule 6), on the website and in the
+  apps' form.
 - `removeSocialName` already serves anyone. A new action on the Account page calls it.
 
 ### 1b. A photo from a connected account, for anyone
@@ -152,7 +160,12 @@ Fable's, not asked of the founder:
 - A refused key is written down for the founder's page "People" under a name of its own
   (`youtube_photo`), as Instagram's is.
 - `youtubePhotoOn()`: "Connect your YouTube" is switched on **and** `YOUTUBE_API_KEY` is set.
-- `drizzle/0124_photo_from_youtube.sql`: the two tables' list of networks takes `youtube`.
+- `drizzle/0123_photo_from_youtube.sql`: the two tables' list of networks takes `youtube`.
+- A press while YouTube is switched off, or with no key, starts nothing and uses up no try.
+  Google's "allowance used up" is told apart from "our key is refused": only the second is
+  written down for the founder.
+- Google offers three sizes of a channel's picture: 800, 240 and 88 pixels. The largest there is
+  is taken. The smallest is below Connect's 100 pixels and gets the honest "too small" sentence.
 
 ### 1d. The Account page
 
@@ -166,28 +179,39 @@ Fable's, not asked of the founder:
 
 ### 1e. The Privacy Policy
 
-A new version (dated the day of the merge). Section 2.3 says "anyone who connects an account",
-not "a host"; that a connected account of someone who is not a host is shown to nobody; and that
-a YouTube channel's public picture is fetched through YouTube API Services when the person asks
-for it. The points for the lawyer are in `docs/for-the-lawyer.md`, section 78.
+A new version, a draft like the others, dated 16 December 2026
+(`src/legal/documents/privacy-policy/2026-12-16.ts`). Sections 2.1 and 2.3 say that anyone can
+connect an account; that a connected account of someone who is not a host is not shown to other
+users, and that staff can see it; that it is shown on the host page once the person becomes a
+host; and that a YouTube channel's public picture is fetched through YouTube API Services when
+the person asks for it. Section 3 has the purpose, 4.3 names Meta and TikTok beside Google, 9.1
+says an account can be removed. The points for the lawyer are in `docs/for-the-lawyer.md`,
+section 78.
 
 ### How part 1 is checked
 
 - Unit tests: the YouTube answer (a picture, another channel's number, no items, no picture,
   each kind of error); the allowed picture servers and their look-alikes; the sentences.
-- `scripts/photo-check.ts`, new journeys with the networks pretended: a customer connects each
-  network through the real return address and lands on the Account page; the account is on no
-  page a host or a visitor can open; "Use my … photo" for each network as a customer; the photo
-  goes when the account is removed or replaced; a host cannot connect an account a customer
-  holds, and the other way round; a customer who becomes a host goes live at once with the
-  account on his page; a YouTube photo as a host; the YouTube button is out of sight with the
-  sign-in off, with no key, and for a channel without a number; a refused YouTube key is written
-  down.
-- `scripts/accounts-check.ts`, `youtube-sign-in-check.ts`, `posts-check.ts` once more: a host's
-  connect is as it was, and a customer's connect opens no posts.
-- A real try in a hidden browser on a private database, with the real checking service: a
-  made-up customer with a made-up connected YouTube channel presses "Use my YouTube photo", with
-  Google's one answer pretended and the picture really fetched from Google's server.
+- `scripts/photo-check.ts`, journey 15, with the networks pretended: a customer connects
+  Instagram and YouTube and takes each one's picture; who is handed the photo; a refused picture;
+  a host cannot connect an account a customer holds, and the other way round; no heading for a
+  customer; a paused customer; the photo goes when the account is removed or replaced; an
+  uploaded photo stays; a customer who becomes a host goes live at once with the account on her
+  page; a YouTube photo as a host; an answer about another channel; a picture server that is not
+  Google's; a refused key and a used-up allowance; no key; a channel without a number.
+- `scripts/accounts-check.ts`, `youtube-sign-in-check.ts`, `app-sign-in-check.ts`, `posts-check.ts`:
+  a person with no host profile connects through each network's real return address (the network
+  pretended); a customer's connect opens no videos and the slide does nothing for him; a customer
+  cannot connect a channel whose videos are shown for someone else; a host's connect is as it was.
+- A real try in the browser on a private database: the Account page as a customer with no
+  account, with a connected channel, and after "Remove". One real press with a made-up key
+  (Google really refuses it: the right sentence, and the founder's warning written). One press
+  with Google's one answer stood in for and everything after it real: the picture fetched from
+  Google's own picture server and passed by the real checking service.
+
+Not tried, and why: the three sign-ins themselves as a customer, at Meta, TikTok and Google. None
+of them is set up on this computer and each needs a person's own password. The sign-ins are the
+same code a host uses; only what happens after them changed.
 
 ## Part 2: the phone apps (one pull request)
 
@@ -197,9 +221,9 @@ for it. The points for the lawyer are in `docs/for-the-lawyer.md`, section 78.
   `account.ts`) is one function for everyone, and gains two fields: `youtube` and `tiktok`, each
   the button's words or nothing. The app reads each as "text or missing", so today's app works
   with an older server and an installed app ignores what it does not know.
-- New steps under both photo addresses (`/api/app/hosting/photo/…`, `/api/app/account/photo/…`):
-  `youtube` (the whole press, as `instagram`), and `tiktok` (below). The Account addresses take
-  `instagram` too, for a customer.
+- One set of addresses, the one the app already uses for the Instagram photo
+  (`/api/app/hosting/photo/…`): it serves any active person, a customer too, and gains `youtube`
+  (the whole press, as `instagram`) and `tiktok` (below). No second set is made.
 - A customer with no connected account reads one line: connecting is done on the website, on the
   Account page.
 
@@ -222,18 +246,20 @@ The steps:
 1. The app, signed in, sends `POST …/photo/tiktok`. The server starts the try exactly as the
    website does (`startPhotoTry`: every refusal a press can meet), and refuses an account that
    has no number from TikTok. It answers with TikTok's sign-in address. The value TikTok sends
-   back (`state`) is the signed note itself: who, which try, until when (ten minutes), under a
+   back (`state`) is the signed note itself: which try and until when (ten minutes), under a
    label of its own (`tiktok-photo-app`), so a website's note is never taken for it or the other
-   way round.
+   way round. It does not carry the person: who it is, is read from the try.
 2. The app opens that address in the phone's browser sheet (`openOutside`, as for Stripe).
 3. TikTok sends the person to the one registered return address. With no cookie there, the
-   address reads the note from `state`. No sign-in to the website is asked for or looked at. The
+   address reads the note from `state`, before it looks at any cookie of the website. No sign-in
+   to the website is asked for or looked at. The
    try is taken up once (`takeUpTry`: a second request does nothing), TikTok is asked with the
    picture, and `finishTikTokTry` does the rest, unchanged: the same account by number, not
    another person's account, the fetch, the copy, the check, the finish.
-4. The person lands on a fixed page of ours, `/photo/done`: the sentence if there is one (only
-   when the photo did not change), and a button "Return to the Creator Blvd app". Back in the
-   app, the photo screen reads the photo again.
+4. The person lands on a fixed page of ours, `/photo/done`, which says only "Return to the
+   Creator Blvd app". It carries no result: whoever holds the link learns nothing from it. Back
+   in the app (it notices coming to the front again), the photo screen reads the photo again and
+   asks the server, signed in, what the try's sentence is, if there is one.
 
 ### How part 2 is checked
 
@@ -246,6 +272,68 @@ The steps:
 - A look on the Android test phone and the iPhone simulator: the buttons for a host and for a
   customer. TikTok's own screen cannot be walked (see below).
 
+## Astra's read of the plan (15 December 2026)
+
+Astra (gpt-6.3-astra) read the plan before anything was built and said "ready with changes".
+Taken, all of it small:
+
+- The app's page after TikTok shows no result, and the note in `state` carries the try and not the
+  person (part 2b above).
+- A customer can switch on no videos and choose no heading; a customer cannot connect a channel
+  whose videos are shown for someone else (1a).
+- The app's existing photo address serves everyone; no second set (2a).
+- The form for becoming a host says that connected accounts and the photo will be shown (1a), and
+  a customer with a connected account who applies reads "Your host profile is saved.", not "it
+  goes live once you connect an account".
+- The Privacy Policy says "not shown to other users" and that staff can see it, never "nobody".
+- YouTube: no try spent while it is off, a used-up allowance told apart from a refused key, the
+  warning on the founder's page, a sentence of its own for "no picture" (1c).
+- The connected accounts stay in view, with "Remove", beside a photo the founder has locked.
+- Sentences and return addresses that took a host for granted.
+
+Not taken: fetching a kept YouTube picture again every 30 days by itself. YouTube's rule about
+stored data is a point for the lawyer (section 78), and no refresh system is built on a guess.
+
+## Astra's read of the code, part 1 (15 December 2026)
+
+Nine points, verdict "not ready". Fable decided which to take.
+
+Taken:
+
+- **Staff can take a connected account off a customer too.** Ben connects a channel, later gives
+  it to Anna and stops using Creator Blvd. Anna cannot connect it, because an account belongs to
+  one person, and until now staff could only take accounts off hosts. The founder's page "People"
+  now lists "Accounts connected by people who do not host" with the same button; Ben gets an
+  email that speaks of his account, not of a host page.
+- Google has four words for "allowance used up", not two; all four are now read as "try later"
+  and none as a refused key.
+- The Privacy Policy said "we keep only a square" of every photo; that is true of an upload only
+  (a picture from an account is kept whole). It now also says that a photo kept for a report
+  keeps the list of the person's connected accounts.
+- The Hosting page told someone who had connected an account as a customer that he still had to
+  connect one.
+- A form button now always tells the page it changed, also when there is a sentence.
+- The founder's page said "hosts" where it now means "people", and named two networks for three.
+
+A second, short read of the fixes found one more thing, taken: the founder's page said "was
+emailed" also when the person's account was closed and no email went out. It now says which.
+Verdict then: "ready with changes".
+
+Not taken, and why:
+
+- *"A customer's sign-in could switch on videos without a sentence"*: only if he becomes a host
+  in another tab in the few thousandths of a second between two steps of the same return. He
+  would still read "is confirmed" on his next visit of the Hosting page, where the slide stands.
+- *"The warning on the host form can be missed"*: only if he opens the form, connects an account
+  in another tab, and then sends the first form. Showing the sentence to every applicant would
+  put words in front of people it is not true for. Left as it is; question 7 for the lawyer asks
+  whether the one sentence is enough notice at all.
+- *"The refusal tells a second person that someone holds the account"*: kept. The person who
+  reads it has just signed in as that account, so it is theirs to know, and "write to us" is how
+  they get it back. Question 6 for the lawyer.
+- *"The policy still speaks of X and of a code"*: older accounts proven that way are still kept,
+  and the wording was not this change's.
+
 ## What the founder has to do
 
 Nothing changes for anyone until the sign-ins are set up (plan 106 lists the steps for each).
@@ -256,6 +344,10 @@ New with this plan, for the YouTube photo:
    v3". ("YouTube Data API v3" itself is switched on in step 1 of plan 104.)
 2. On the server (Render): set `YOUTUBE_API_KEY` to that key.
 
+For Instagram, a reminder of what plan 106 already lists: the buttons need both the sign-in
+(Meta's approval of the app) and the reading key (`INSTAGRAM_CHECK_TOKEN`,
+`INSTAGRAM_CHECK_ACCOUNT_ID`). With only one of them a customer sees no Instagram button.
+
 ## What is not built, and why (kept up to date)
 
 | What | Why not, and what would be needed |
@@ -265,5 +357,7 @@ New with this plan, for the YouTube photo:
 | A real sign-in at Meta, TikTok or Google as a customer | None of the three is set up on this computer, and a sign-in needs a person's own password. The sign-ins themselves are unchanged; the check scripts pretend the networks. |
 | A real answer from YouTube's service | No `YOUTUBE_API_KEY` exists yet. The request and the reading of the answer are tried against pretended answers shaped like Google's own page shows; the picture itself is fetched from Google's real server. |
 | Taking the photo in the same press as connecting | Fable's choice 2 above. |
-| A customer's accounts on the founder's page "People" | That page lists hosts' accounts. A customer's account is shown to nobody; it can be added when a reason comes up. |
+| A box that makes a new host choose which connected accounts to show | One sentence on the form says they will all be shown. Whether that is enough is with the lawyer (section 78, question 7). |
 | Fetching a newer picture by itself, or deleting a YouTube picture after 30 days | The person presses "Update", as plan 29 decided. YouTube's rules about stored data are with the lawyer (section 78). |
+| Connect buttons on a host's Account page | A host connects on her Hosting page, where her accounts are listed with their slides. Her Account page has her photo part, with the new YouTube button. |
+| The phone apps (part 2) | The next pull request. Until then the apps show a customer the upload only, and a host what she has today. |

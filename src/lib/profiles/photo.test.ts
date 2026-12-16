@@ -105,6 +105,28 @@ describe("pictureAddress", () => {
     expect(pictureAddress("https://p16-sign-va.tiktokcdn.com/a.jpeg", servers)).toBeNull();
   });
 
+  it("YouTube's picture servers, and not their look-alikes (plans/129)", () => {
+    const youtube = PICTURE_SERVERS.youtube;
+    // The two families Google serves a channel's picture from.
+    expect(pictureAddress("https://yt3.ggpht.com/ytc/AIdro_abc=s800-c-k-c0x00ffffff-no-rj", youtube)?.hostname).toBe("yt3.ggpht.com");
+    expect(pictureAddress("https://yt3.googleusercontent.com/abc=s800-c-k-c0x00ffffff-no-rj", youtube)?.hostname).toBe("yt3.googleusercontent.com");
+    for (const address of [
+      "https://ggpht.com/a",
+      "https://evilggpht.com/a",
+      "https://yt3.ggpht.com.example.com/a",
+      "https://yt3.googleusercontent.com.example.com/a",
+      "https://www.youtube.com/a.jpg",
+      "https://www.googleapis.com/a.jpg",
+      "http://yt3.ggpht.com/a",
+      PICTURE,
+    ]) {
+      expect(pictureAddress(address, youtube), address).toBeNull();
+    }
+    // And a YouTube address is not one of Instagram's or TikTok's.
+    expect(pictureAddress("https://yt3.ggpht.com/a", servers)).toBeNull();
+    expect(pictureAddress("https://yt3.ggpht.com/a", PICTURE_SERVERS.tiktok)).toBeNull();
+  });
+
   it("only the last two parts of a server's name are ever written down", () => {
     expect(serverFamily("https://a.b.example.com/secret/path?key=1")).toBe("example.com");
     expect(serverFamily("nonsense")).toBe("not an address");
@@ -289,9 +311,13 @@ describe("photoNotice: the sentence a host is told", () => {
     for (const outcome of outcomes.filter((one) => one !== "shown")) {
       const instagram = photoNotice({ outcome }, "instagram");
       const tiktok = photoNotice({ outcome }, "tiktok");
+      const youtube = photoNotice({ outcome }, "youtube");
       expect(instagram.length, outcome).toBeGreaterThan(20);
       expect(tiktok.length, outcome).toBeGreaterThan(20);
+      expect(youtube.length, outcome).toBeGreaterThan(20);
       expect(tiktok, outcome).not.toContain("Instagram");
+      expect(youtube, outcome).not.toContain("Instagram");
+      if (outcome !== "running") expect(youtube, outcome).not.toContain("TikTok");
       // (The one sentence about a try under way is the same for both, and tells a host what to do if they were sent to TikTok.)
       if (outcome !== "running") expect(instagram, outcome).not.toContain("TikTok");
     }
@@ -302,6 +328,19 @@ describe("photoNotice: the sentence a host is told", () => {
     expect(photoNotice({ outcome: "not_accepted", tookDown: true }, "tiktok")).toContain("so it was taken down");
     expect(photoNotice({ outcome: "unusable", detail: "That picture is too small." }, "instagram")).toBe("Your profile picture cannot be used. That picture is too small.");
     expect(photoNotice({ outcome: "limit" }, "instagram")).toContain(String(PHOTO.triesPerDay));
+  });
+
+  it("is said to a host and to a customer alike: no sentence speaks of a page or of another host (plans/129)", () => {
+    for (const network of ["instagram", "tiktok", "youtube"] as const) {
+      for (const outcome of outcomes) {
+        const said = photoNotice({ outcome }, network);
+        for (const word of ["your page", "another host", "Confirm your", "host profile"]) expect(said, `${network} ${outcome}`).not.toContain(word);
+      }
+      expect(photoNotice({ outcome: "no_account" }, network)).toBe(`Connect your ${{ instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube" }[network]} account first.`);
+    }
+    expect(photoNotice({ outcome: "taken_account" }, "tiktok")).toBe("That TikTok account is confirmed for another person. Nothing was changed. If it is yours, write to us.");
+    expect(photoNotice({ outcome: "other_account" }, "tiktok")).toBe("You signed in at TikTok with a different account from the one you connected here. Nothing was changed.");
+    expect(photoNotice({ outcome: "no_picture" }, "youtube")).toBe("We could not read a profile picture for your YouTube channel. Nothing was changed.");
   });
 
   it("after an upload, names no network and no profile picture in anything an upload can come to (plans/35)", () => {
@@ -316,7 +355,7 @@ describe("photoNotice: the sentence a host is told", () => {
   });
 
   it("says nothing about a photo that passed its check, and asks for another photo when one did not (the founder, 15 December 2026)", () => {
-    for (const network of ["upload", "instagram", "tiktok"] as const) {
+    for (const network of ["upload", "instagram", "tiktok", "youtube"] as const) {
       expect(photoNotice({ outcome: "shown" }, network)).toBe("");
       for (const result of [{ outcome: "not_accepted" }, { outcome: "not_accepted", tookDown: true }, { outcome: "refused_before" }] as const) expect(photoNotice(result, network).endsWith("Please use another photo.")).toBe(true);
     }

@@ -80,9 +80,9 @@ export async function takeAccountOffAction(formData: FormData) {
   let notice: string;
   try {
     // The name staff were looking at goes along: a host who has connected another account on the same line since keeps it.
-    const { account, hidden } = await takeAccountOff({ id: String(formData.get("id") ?? ""), nameKey: String(formData.get("nameKey") ?? ""), by: admin.id });
+    const { account, hidden, hosting, emailed } = await takeAccountOff({ id: String(formData.get("id") ?? ""), nameKey: String(formData.get("nameKey") ?? ""), by: admin.id });
     // (No person approves a page any more, plans/62-stand-in-hosts.md, decision 27: whoever still holds that account could confirm it again.)
-    notice = `${account} was taken off the profile, and the host was emailed.${hidden ? " The page has no automatically confirmed account left, so it is hidden. It goes live again by itself as soon as an Instagram, YouTube or TikTok account is confirmed automatically: if it must stay down, suspend the page now." : ""}`;
+    notice = `${account} was taken off the profile, ${emailed ? `and the ${hosting ? "host" : "person"} was emailed` : "and nobody was emailed: the account is closed"}.${hidden ? " The page has no automatically confirmed account left, so it is hidden. It goes live again by itself as soon as an Instagram, YouTube or TikTok account is confirmed automatically: if it must stay down, suspend the page now." : ""}`;
   } catch (error) {
     notice = problem(error);
   }

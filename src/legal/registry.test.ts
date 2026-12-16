@@ -305,7 +305,6 @@ describe("which version is in effect", () => {
     expect(terms).toContain("The card you type with a request for one is kept for that call only");
     expect(terms).toContain("that card is kept for that call only");
     expect(terms).not.toContain("The card is removed from Stripe once the call is over and settled. A card saved for a call is not used for anything else.");
-    expect(DOCUMENTS["privacy-policy"].versions.at(-1)!.version).toBe("2026-12-14");
     const privacy = flat("privacy-policy", "2026-12-14");
     expect(privacy).toContain("**Cards saved in your account:**");
     expect(privacy).toContain("Never the card number.");
@@ -313,6 +312,24 @@ describe("which version is in effect", () => {
     // The drafts before them keep their words: a shown version is never edited.
     expect(flat("payment-terms", "2026-12-11")).toContain("The card is removed from Stripe once the call is over and settled.");
     expect(flat("privacy-policy", "2026-12-12")).not.toContain("Cards saved in your account");
+  });
+
+  it("the newest Privacy Policy says that anyone can connect a social account, and that a customer's is shown to nobody (plans/129)", () => {
+    expect(DOCUMENTS["privacy-policy"].versions.at(-1)!.version).toBe("2026-12-16");
+    const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
+    const privacy = flat("2026-12-16");
+    expect(privacy).toContain("**Social accounts you connect,** if you connect one by signing in at Instagram, TikTok or YouTube");
+    expect(privacy).toContain("is used for your photo and is not shown to other users.");
+    // What is kept is said as it is: the square is an upload's, and a reported photo keeps the list of accounts.
+    expect(privacy).toContain("Of a picture you upload we");
+    expect(privacy).toContain("a list of the accounts you had connected is kept with it.");
+    expect(privacy).toContain("Anyone else can connect an account to use its profile picture as their photo: such an account is not shown to other users. Our staff can see it.");
+    expect(privacy).toContain("If you later become a host, the accounts you connected are shown on your host page");
+    expect(privacy).toContain("and its public picture when you use that as your photo, we use YouTube API Services");
+    expect(privacy).toContain("| Meta, TikTok | Connecting an Instagram or TikTok account | That you signed in for Connect |");
+    // The draft before keeps its words: a shown version is never edited.
+    expect(flat("2026-12-14")).toContain("when a host confirms an account:**");
+    expect(flat("2026-12-14")).not.toContain("Social accounts you connect");
   });
 
   it("the newest Payment Terms and Host Agreement say that a tip's payment fee comes out of the tip (plans/117)", () => {

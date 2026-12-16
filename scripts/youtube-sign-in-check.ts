@@ -207,7 +207,7 @@ async function main() {
     const byNumber = await signIn(dora, says(found("anna", named("brand.new"))));
     const byName = await signIn(dora, says({ kind: "channel", channelId: channel("nobody"), username: named("anna") }));
     const doraAfter = await entryOf(dora);
-    check("a number or a @name that is confirmed for another host is refused; her own channel, source and posts are untouched", byNumber.includes("already confirmed for another host") && byName.includes("already confirmed for another host") && doraAfter.providerAccountId === channel("dora") && (await sourceOf(dora))?.id === doraSource.id && (await postsOf(dora)).length === 1 && (await entryOf(anna)).providerAccountId === channel("anna"), `${byNumber} / ${byName}`);
+    check("a number or a @name that is confirmed for another host is refused; her own channel, source and posts are untouched", byNumber.includes("already confirmed for another person") && byName.includes("already confirmed for another person") && doraAfter.providerAccountId === channel("dora") && (await sourceOf(dora))?.id === doraSource.id && (await postsOf(dora)).length === 1 && (await entryOf(anna)).providerAccountId === channel("anna"), `${byNumber} / ${byName}`);
     // A channel that changed hands: Mona proved it with a code, under its old @name, and its videos show for her.
     const mona = await host("mona");
     // (From the days of the code: her line carries the old @name and no number, and the channel's source is hers.)
@@ -215,7 +215,16 @@ async function main() {
     await db.transaction((tx) => S.openSourceInStep(tx, { userId: mona, network: "youtube", accountKey: channel("moved"), nameKey: named("moved.old"), on: true }, now()));
     const monaSource = await sourceOf(mona);
     const movedIn = await signIn(dora, says(found("moved", named("moved.new"))));
-    check("a channel whose videos are shown for another host already, under a name of before: refused, and nothing of hers is lost, her own source and posts included", monaSource?.accountKey === channel("moved") && movedIn.includes("already confirmed for another host") && (await entryOf(dora)).providerAccountId === channel("dora") && (await sourceOf(dora))?.id === doraSource.id && (await postsOf(dora)).length === 1 && (await sourceOf(mona))?.id === monaSource.id, movedIn);
+    check("a channel whose videos are shown for another host already, under a name of before: refused, and nothing of hers is lost, her own source and posts included", monaSource?.accountKey === channel("moved") && movedIn.includes("already confirmed for another person") && (await entryOf(dora)).providerAccountId === channel("dora") && (await sourceOf(dora))?.id === doraSource.id && (await postsOf(dora)).length === 1 && (await sourceOf(mona))?.id === monaSource.id, movedIn);
+
+    // The same for someone with no host profile (plans/129-customers-connect-accounts.md): no source is opened for
+    // a customer, but a channel whose videos are shown for someone else is still not theirs to connect.
+    const ned = await person("ned");
+    const nedMovedIn = await signIn(ned, says(found("moved", named("moved.new"))));
+    check("a customer cannot connect a channel whose videos are shown for someone else under a name of before", nedMovedIn.includes("already confirmed for another person") && (await entryOf(ned)) === undefined && (await sourceOf(mona))?.id === monaSource?.id, nedMovedIn);
+    const nedOwn = await signIn(ned, says(found("ned")));
+    const nedSlide = await P.switchVideos(ned, "youtube", true);
+    check("a customer connects a channel of his own; the slide for videos does nothing for him, and no source is opened", nedOwn.includes("is confirmed") && (await entryOf(ned))?.providerAccountId === channel("ned") && nedSlide.outcome === "gone" && (await sourceOf(ned)) === undefined, `${nedOwn} / ${nedSlide.outcome}`);
 
     await setSwitches({ postsNetworks: [] });
     const whileFounderOff = await signIn(cleo, says(found("cleo")));
@@ -225,7 +234,7 @@ async function main() {
     const eve = await host("eve");
     const fay = await host("fay");
     const both = await Promise.all([signIn(eve, says(found("same"))), signIn(fay, says(found("same")))]);
-    check("two hosts connect the same channel at the same moment: one gets it, the other is told it is taken", both.filter((m) => m.includes("is confirmed")).length === 1 && both.filter((m) => m.includes("already confirmed for another host")).length === 1 && [await sourceOf(eve), await sourceOf(fay)].filter(Boolean).length === 1, both.join(" / "));
+    check("two hosts connect the same channel at the same moment: one gets it, the other is told it is taken", both.filter((m) => m.includes("is confirmed")).length === 1 && both.filter((m) => m.includes("already confirmed for another person")).length === 1 && [await sourceOf(eve), await sourceOf(fay)].filter(Boolean).length === 1, both.join(" / "));
 
     // ----------------------------------------------------------------------
     console.log("\n5. Google's other answers, and the founder's warning");
@@ -263,7 +272,9 @@ async function main() {
     await db.update(schema.user).set({ closedAt: null }).where(eq(schema.user.id, hal));
     const noProfile = await person("ivy");
     const withoutProfile = await signIn(noProfile, says(found("ivy")));
-    check("an account paused or closed while Google was answering, or a person with no host profile: nothing is saved, no videos are opened", pausedMeanwhile.includes("cannot do this at the moment") && closedMeanwhile.includes("cannot do this at the moment") && withoutProfile.includes("host profile first") && (await entryOf(hal)) === undefined && (await sourceOf(hal)) === undefined && (await entryOf(noProfile)) === undefined && (await sourceOf(noProfile)) === undefined);
+    check("an account paused or closed while Google was answering: nothing is saved, no videos are opened", pausedMeanwhile.includes("cannot do this at the moment") && closedMeanwhile.includes("cannot do this at the moment") && (await entryOf(hal)) === undefined && (await sourceOf(hal)) === undefined);
+    // Since plans/129-customers-connect-accounts.md a person with no host profile connects a channel too: for the photo only.
+    check("a person with no host profile connects a channel, and no videos are opened for them", withoutProfile.includes("is confirmed") && Boolean((await entryOf(noProfile))?.confirmedAt) && (await sourceOf(noProfile)) === undefined, withoutProfile);
 
     // ----------------------------------------------------------------------
     console.log("\n6. A channel from the days of the code: its videos need one sign-in (plans/106-sign-in-only.md)");
@@ -314,7 +325,7 @@ async function main() {
       const noteRemoved = (reply: { setCookies: string[] }) =>
         reply.setCookies.some((line) => line.startsWith(`${Y.YOUTUBE_COOKIE}=;`) && /;\s*path=\/api\/social\/youtube(;|$)/i.test(line) && (/;\s*max-age=0(;|$)/i.test(line) || /;\s*expires=thu, 01 jan 1970/i.test(line)));
       const visitor = await send(returnAddress, { jar: new Map([[Y.YOUTUBE_COOKIE, "a-note-from-before"]]) });
-      check("the return address without being logged in: the note is removed, and the person is sent to log in and then to the Hosting page", noteRemoved(visitor) && (visitor.location ?? "").includes("/login?next=%2Fhost"), `${visitor.status} ${visitor.location}`);
+      check("the return address without being logged in: the note is removed, and the person is sent to log in and then to the Account page", noteRemoved(visitor) && (visitor.location ?? "").includes("/login?next=%2Faccount"), `${visitor.status} ${visitor.location}`);
 
       await db.delete(schema.rateLimit);
       const login = { name: `YouTube Check ${RUN}`, email: `ytcheck-${RUN}-app@example.test`, password: randomBytes(12).toString("base64url"), jar: new Map() as Jar };
