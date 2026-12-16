@@ -27,7 +27,7 @@ const isLabel = (value: unknown): value is string => isText(value) && value.trim
 const isPauseFor = (value: Record<string, unknown>): boolean => isId(value.month) && (value.effect === "now" || value.effect === "after_month") && (value.offer === null || isId(value.offer));
 
 /** One member's row, with the parts the screen reads. */
-function isMemberRow(row: unknown): row is AppHostMember {
+export function isMemberRow(row: unknown): row is AppHostMember {
   if (!isThing(row) || !isId(row.id) || !isLabel(row.name) || !isTextOrNull(row.paused) || !(row.terms === null || isSentence(row.terms)) || !isSentences(row.lines)) return false;
   const { pause, undo, offer, end } = row;
   if (pause !== null) {

@@ -1,14 +1,31 @@
-import type { AppContact, AppContacts, AppFollowedHost, AppFollower, AppFollowers, AppFollowing } from "../../../src/lib/app-door/types";
+import type { AppContact, AppContacts, AppFollowedHost, AppFollower, AppFollowers, AppFollowing, AppHostMember } from "../../../src/lib/app-door/types";
 import { choicesBody, hourWords, isContacts, isFollowers, isFollowing, seeAllWords } from "./people-rules";
 
 const note = { title: "About Ben", hint: "Your private notes. Only you can see them.", text: "Likes mornings.", max: 5000, save: "Save", notSaved: "Nothing was saved. What you typed is still in the box." };
 const datedNotes = { title: "Notes with a date", hint: "A note shows on your calendar on its day. Only you can see it.", day: "Day", text: "Note about Ben for that day", add: "Add note", remove: "Remove", list: [{ id: "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a71", day: "2026-12-12", dayWords: "Sat, Dec 12, 2026", text: "Exam today." }] };
+// A member's row, as a host's membership screen is sent it: under "Manage membership" in that person's box.
+const memberRow: AppHostMember = {
+  id: "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a72",
+  name: "Ben",
+  paused: null,
+  terms: ["Member since ", { time: "2026-10-01T10:00:00.000Z" }, ". 2 hours a month at $7.50 per 15 minutes."],
+  lines: [],
+  pause: null,
+  undo: null,
+  offer: null,
+  more: null,
+  offerMore: null,
+  offerLess: null,
+  end: { button: "End membership", sure: { title: "Are you sure you want to end Ben's membership?", words: ["This cannot be undone."], yes: "End membership", no: "Not yet" } },
+};
+const manage = { button: "Manage membership", close: "Close", row: memberRow };
 const person = (over: Partial<AppContact> = {}): AppContact => ({
   key: "mark-of-maya-and-ben",
   name: "Ben",
   calls: ["2 calls, the last on ", { time: "2026-11-28T18:00:00.000Z" }],
   page: null,
   membership: null,
+  manage: null,
   invite: "Invite Ben to your membership",
   write: "Write to Ben",
   note,
@@ -39,6 +56,9 @@ describe("people you have talked to, in the app", () => {
     expect(isContacts(contacts({ people: [], none: "Nobody yet. People appear here after a call you were both in." }))).toBe(true);
     expect(isContacts(contacts({ said: "Invited. They have 24 hours to join.", people: [person({ invite: null, membership: { words: ["Invited to your membership. The invitation is open until ", { time: "2026-12-01T18:00:00.000Z" }, "."], takeBack: { label: "Take the invitation back", invitation: "mark-of-that-invitation" } } })] }))).toBe(true);
     expect(isContacts(contacts({ people: [person({ invite: null, membership: { words: ["A member of yours."], takeBack: null }, note: { ...note, text: null } })] }))).toBe(true);
+    // A member with "Manage membership", and an answer of an older server, which sends no such part.
+    expect(isContacts(contacts({ people: [person({ invite: null, membership: { words: ["A member of yours."], takeBack: null }, manage })] }))).toBe(true);
+    expect(isContacts(contacts({ people: [{ ...person(), manage: undefined } as unknown as AppContact] }))).toBe(true);
   });
 
   it("an answer that is not whole is treated as not reached", () => {
@@ -56,6 +76,11 @@ describe("people you have talked to, in the app", () => {
       { ...person(), membership: { words: [], takeBack: null } },
       { ...person(), membership: { words: ["Invited."], takeBack: { label: "Take the invitation back", invitation: "" } } },
       { ...person(), membership: { words: ["Invited."], takeBack: { label: "Take the invitation back" } } },
+      { ...person(), manage: "Manage membership" },
+      { ...person(), manage: { ...manage, close: "" } },
+      { ...person(), manage: { button: "Manage membership", close: "Close" } },
+      // "End membership" never comes without its question, here as on her membership screen.
+      { ...person(), manage: { ...manage, row: { ...memberRow, end: { button: "End membership" } } } },
       { ...person(), note: { ...note, max: 0 } },
       { ...person(), note: { ...note, save: "" } },
       { ...person(), note: { ...note, text: 5 } },

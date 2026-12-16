@@ -1,23 +1,21 @@
 import { router, useFocusEffect } from "expo-router";
 import { Fragment, useCallback, useRef, useState } from "react";
-import { Alert, AppState, StyleSheet, View } from "react-native";
-import type { AppHostMember, AppHostMembership, AppSure } from "../../../../src/lib/app-door/types";
+import { AppState, StyleSheet, View } from "react-native";
+import type { AppHostMembership } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { plainWords } from "@/lib/book-rules";
-import { useWatch } from "@/lib/here";
 import { localTime } from "@/lib/home-rules";
 import { monthTotalWords } from "../../../../src/lib/home/membership-total";
-import { afterStep, formKey, isHostMembership, staysAfter, timeBeside, timeChosen, typedFrom, type Typed } from "@/lib/host-membership-rules";
+import { formKey, isHostMembership, timeBeside, timeChosen, typedFrom, type Typed } from "@/lib/host-membership-rules";
+import { MemberRow } from "@/memberships/member-row";
+import { useMemberSteps } from "@/memberships/member-steps";
 import { useOpening } from "@/lib/opening";
 import { IdNeeded } from "@/requests/id-needed";
 import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 
 const PATH = "/api/app/host/membership";
-
-/** A host's steps with one member. Each is answered with her membership as it stands afterwards. */
-type Step = "pause" | "undo-pause" | "end" | "take-back-offer" | "offer-more" | "cancel-more" | "offer-less";
 
 /**
  * A host's own membership and her members (plans/45-phone-apps/13b-a-hosts-memberships.md): how
@@ -36,7 +34,6 @@ type Step = "pause" | "undo-pause" | "end" | "take-back-offer" | "offer-more" | 
  */
 export default function HostMembershipScreen() {
   const { refresh: askOpening } = useOpening();
-  const watch = useWatch();
   const [page, setPage] = useState<AppHostMembership | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
@@ -44,13 +41,9 @@ export default function HostMembershipScreen() {
   const [said, setSaid] = useState<string | null>(null);
   /** What became of the last step is not known: said as that, with "Look again". */
   const [unsure, setUnsure] = useState(false);
-  /** The button that is at work, by its step and its row. */
-  const [busy, setBusy] = useState<string | null>(null);
   const [pulling, setPulling] = useState(false);
   /** What she has typed into the form, and what the server's form stood at when she began (host-membership-rules.ts, formKey). */
   const [typed, setTyped] = useState<Typed | null>(null);
-  /** "Offer more time" is open for this member, with the time chosen in its list. */
-  const [offering, setOffering] = useState<{ id: string; minutes: number; less?: boolean } | null>(null);
   const typedFor = useRef<string | null>(null);
   /** Only the answer to the newest reading is used; a step takes a number as it begins. */
   const newest = useRef(0);
@@ -119,71 +112,35 @@ export default function HostMembershipScreen() {
     setPulling(false);
   }
 
-  /** Asks once more, in the server's words. A "yes" only counts while this screen is still the one in front. */
-  function confirm(sure: AppSure, yes: () => void) {
-    const still = watch();
-    Alert.alert(sure.title, plainWords(sure.words, (iso) => localTime(iso)), [
-      { text: sure.no, style: "cancel" },
-      { text: sure.yes, style: "destructive", onPress: () => (still() ? yes() : undefined) },
-    ]);
-  }
-
-  /**
-   * One step with one member. `row` is the row that was pressed: its id is the one the step goes to, also after a
-   * question, whatever the list looks like by then. If the server finds that the step needs a question first
-   * (things have changed since the screen was read), nothing is done: the question is asked, and the step sent
-   * again with the answer and with what that question was about.
-   */
-  async function act(step: Step, row: AppHostMember, body: Record<string, unknown>, button: string = step) {
-    if (acting.current) return;
-    acting.current = true;
-    ++newest.current;
-    setBusy(`${button}:${row.id}`);
-    setSaid(null);
-    setUnsure(false);
-    // A question the server sends back is asked only on the screen the press was made on.
-    const still = watch();
-    const outcome = afterStep(await ask<unknown>(`${PATH}/members/${row.id}/${step}`, { body }));
-    acting.current = false;
-    setBusy(null);
-    if (outcome.kind === "ask") {
-      const { ask: question, pause } = outcome.ask;
-      if (!still()) return;
-      confirm(question, () => void act(step, row, { ...(pause ?? {}), sure: true }, button));
-      return;
-    }
-    if (outcome.kind === "done") {
-      // (A list that was open for an offer is closed: the row no longer has it, and a later one starts afresh.)
-      setOffering(null);
-      show(outcome.page);
-      setSaid(outcome.page.notice);
-      return;
-    }
-    if (outcome.kind === "refused") {
-      if (staysAfter(outcome.code)) {
+  // Her steps with one member (memberships/member-steps.ts): what became of each is shown here.
+  const steps = useMemberSteps({
+    acting,
+    begin: () => {
+      ++newest.current;
+      setSaid(null);
+      setUnsure(false);
+    },
+    done: (next) => {
+      show(next);
+      setSaid(next.notice);
+    },
+    refused: (message, stays) => {
+      if (stays) {
         // Refused, in the server's own sentence. Nothing was done; the screen is read again, so it shows how things really stand.
-        setSaid(outcome.message);
+        setSaid(message);
         void read();
       } else {
         setPage(null);
-        setProblem(outcome.message);
+        setProblem(message);
         void askOpening();
       }
-      return;
-    }
-    // No answer, or one that cannot be read: the step may have been carried out. Said as "not known", never as done
-    // and never as refused. The screen reads how things stand, and the step is not sent again.
-    setUnsure(true);
-    void read(true);
-  }
-
-  /** "Pause after this month" or "Pause now": with its question first where the server sent one, and always with the month and the effect the row showed. */
-  function pause(row: AppHostMember) {
-    if (!row.pause) return;
-    const { month, effect, offer, sure } = row.pause;
-    if (sure) confirm(sure, () => void act("pause", row, { month, effect, offer, sure: true }));
-    else void act("pause", row, { month, effect, offer });
-  }
+    },
+    // Said as "not known", never as done and never as refused. The screen reads how things stand, and the step is not sent again.
+    notKnown: () => {
+      setUnsure(true);
+      void read(true);
+    },
+  });
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
   if (gone) {
@@ -196,11 +153,10 @@ export default function HostMembershipScreen() {
   }
   if (!page) return problem ? <Problem words={problem} onRetry={() => void read()} onBack={back} /> : <Loading />;
   const { change, members } = page;
-  const idle = busy === null;
+  const idle = steps.busy === null;
   // What a month costs a member, said while she types (plans/123). Shown only: the next screen is the server's own figures.
   // Not with the tick off: switching off keeps the price and the time she has, whatever the fields hold.
   const total = change && typed?.on ? monthTotalWords({ typedPrice: typed.price, minutes: typed.minutes, timeWords: timeChosen(change.time.choices, typed.minutes) ?? "", regularPricePer15Cents: change.regularPricePer15Cents ?? null }) : null;
-  const at = (button: string, row: AppHostMember) => busy === `${button}:${row.id}`;
 
   return (
     <Page refreshing={pulling} onRefresh={() => void pull()} said={unsure ? page.notKnown : said}>
@@ -264,53 +220,7 @@ export default function HostMembershipScreen() {
           {members.rows.map((row) => (
             <Card key={row.id}>
               <Heading>{row.paused ? `${row.name} (${row.paused})` : row.name}</Heading>
-              {row.terms ? <Sentence parts={row.terms} soft /> : null}
-              {row.lines.map((line, index) => (
-                <Sentence key={index} parts={line} />
-              ))}
-              {row.undo ? (
-                <>
-                  <Button label={row.undo.button} kind="plain" busy={at("undo-pause", row)} disabled={!idle} onPress={() => void act("undo-pause", row, { stopped: row.undo!.stopped })} />
-                  {row.undo.small ? <Words soft>{row.undo.small}</Words> : null}
-                </>
-              ) : null}
-              {row.offer ? (
-                <>
-                  <Button label={row.offer.keep} kind="plain" busy={at("take-back-keep", row)} disabled={!idle} onPress={() => void act("take-back-offer", row, { offer: row.offer!.offerId, keep: true }, "take-back-keep")} />
-                  <Button label={row.offer.pause} kind="plain" busy={at("take-back-pause", row)} disabled={!idle} onPress={() => void act("take-back-offer", row, { offer: row.offer!.offerId, keep: false }, "take-back-pause")} />
-                </>
-              ) : null}
-              {/* The offer of more time (an older server sends neither part): hers to cancel, or to make from the list of times her hours have room for. */}
-              {row.more ? <Button label={row.more.cancel} kind="plain" busy={at("cancel-more", row)} disabled={!idle} onPress={() => void act("cancel-more", row, { offer: row.more!.offerId })} /> : null}
-              {row.offerLess && !(offering?.id === row.id && offering.less) ? <Button label={row.offerLess.button} kind="plain" disabled={!idle} onPress={() => setOffering({ id: row.id, minutes: row.offerLess!.choices[0]?.value ?? 0, less: true })} /> : null}
-              {row.offerLess && offering?.id === row.id && offering.less ? (
-                <>
-                  <Words>{row.offerLess.label}</Words>
-                  {row.offerLess.choices.map((one) => (
-                    <Tick key={one.value} label={one.words} checked={offering.minutes === one.value} onChange={() => setOffering({ id: row.id, minutes: one.value, less: true })} />
-                  ))}
-                  {/* What a "no" means comes before the button that sends it. */}
-                  <Words soft>{row.offerLess.what}</Words>
-                  <Button label={row.offerLess.send} busy={at("offer-less", row)} disabled={!idle} onPress={() => void act("offer-less", row, { minutes: offering.minutes })} />
-                </>
-              ) : null}
-              {row.offerMore && !(offering?.id === row.id && !offering.less) ? <Button label={row.offerMore.button} kind="plain" disabled={!idle} onPress={() => setOffering({ id: row.id, minutes: row.offerMore!.choices[0]?.value ?? 0 })} /> : null}
-              {row.offerMore && offering?.id === row.id && !offering.less ? (
-                row.offerMore.none ? (
-                  <Words soft>{row.offerMore.none}</Words>
-                ) : (
-                  <>
-                    <Words>{row.offerMore.label}</Words>
-                    {row.offerMore.choices.map((one) => (
-                      <Tick key={one.value} label={one.words} checked={offering.minutes === one.value} onChange={() => setOffering({ id: row.id, minutes: one.value })} />
-                    ))}
-                    <Button label={row.offerMore.send} busy={at("offer-more", row)} disabled={!idle} onPress={() => void act("offer-more", row, { minutes: offering.minutes })} />
-                    <Words soft>{row.offerMore.what}</Words>
-                  </>
-                )
-              ) : null}
-              {row.pause ? <Button label={row.pause.button} kind="plain" busy={at("pause", row)} disabled={!idle} onPress={() => pause(row)} /> : null}
-              {row.end ? <Button label={row.end.button} kind="danger" busy={at("end", row)} disabled={!idle} onPress={() => confirm(row.end!.sure, () => void act("end", row, { sure: true }))} /> : null}
+              <MemberRow row={row} steps={steps} />
             </Card>
           ))}
           {members.small ? <Words soft>{members.small}</Words> : null}
