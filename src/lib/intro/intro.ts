@@ -8,7 +8,7 @@
  * Showing asks nobody. The video is shown only on a page that is open to everyone, and only while
  * her confirmed YouTube account is still the channel the video was saved for.
  */
-import { and, desc, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNotNull, isNull, notExists, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { YOUTUBE_CHANNEL, YOUTUBE_VIDEO } from "@/lib/posts/rules";
 import { askNetwork } from "@/lib/profiles/bio-check";
@@ -60,6 +60,15 @@ async function channelOf(reader: Reader, userId: string): Promise<{ nameKey: str
   return { nameKey: row.nameKey, channelId: row.providerAccountId && YOUTUBE_CHANNEL.test(row.providerAccountId) ? row.providerAccountId : null };
 }
 
+/** Whether staff took this very video down, as a post or as an intro: such a video is never taken again (the list posts already keep). */
+async function takenDown(reader: Reader, videoKey: string): Promise<boolean> {
+  const [refused] = await reader
+    .select({ itemKey: schema.postRefusals.itemKey })
+    .from(schema.postRefusals)
+    .where(and(eq(schema.postRefusals.network, "youtube"), eq(schema.postRefusals.itemKey, videoKey)));
+  return refused !== undefined;
+}
+
 const OUTCOME: Record<VideoAnswer["kind"], SaveOutcome> = {
   ok: "saved",
   no_video: "no_video",
@@ -89,12 +98,7 @@ export async function saveIntroVideo(input: { userId: string; link: string; ask?
     const channel = await channelOf(tx, input.userId);
     if (!channel) return { stop: "no_channel" as const, name: "" };
     if (!channel.channelId) return { stop: "needs_sign_in" as const, name: channel.nameKey };
-    // A video staff took down, as a post or as an intro, is never taken again (the list posts already keep).
-    const [refused] = await tx
-      .select({ itemKey: schema.postRefusals.itemKey })
-      .from(schema.postRefusals)
-      .where(and(eq(schema.postRefusals.network, "youtube"), eq(schema.postRefusals.itemKey, videoKey)));
-    if (refused) return { stop: "taken_down" as const, name: channel.nameKey };
+    if (await takenDown(tx, videoKey)) return { stop: "taken_down" as const, name: channel.nameKey };
     const [{ asked }] = await tx
       .select({ asked: sql<number>`count(*)::int` })
       .from(schema.bioChecks)
@@ -114,6 +118,8 @@ export async function saveIntroVideo(input: { userId: string; link: string; ask?
     const { closed, profile } = await lockedProfile(tx, input.userId);
     const channel = await channelOf(tx, input.userId);
     if (closed || !profile || channel?.channelId !== before.channelId) return { outcome: "no_channel" as const, name: "" };
+    // So is the list of videos staff took down: one taken down while YouTube answered is not saved back.
+    if (await takenDown(tx, videoKey)) return { outcome: "taken_down" as const, name: before.name };
     await tx.update(profiles).set({ introVideoKey: videoKey, introVideoChannel: before.channelId, introVideoSetAt: now, updatedAt: now }).where(eq(profiles.userId, input.userId));
     return { outcome: "saved" as const, name: before.name };
   });
@@ -133,7 +139,8 @@ export async function removeIntroVideo(userId: string, now: Date = new Date()): 
 
 /**
  * Staff take a host's intro video off her page. The video's number is written down, so that it is
- * never taken again, as a post or as an intro; and it is written in the admins' record. One step.
+ * never taken again, as a post or as an intro; the same video as a post of hers goes too; and it
+ * is written in the admins' record. One step.
  * `videoKey` is the video staff saw: if she has saved another one since, nothing is removed.
  */
 export async function removeIntroVideoByStaff(input: { hostUserId: string; videoKey: string; by: string; now?: Date }): Promise<{ videoKey: string } | null> {
@@ -147,6 +154,7 @@ export async function removeIntroVideoByStaff(input: { hostUserId: string; video
       .returning({ userId: profiles.userId });
     if (!gone) return null;
     await tx.insert(schema.postRefusals).values({ network: "youtube", itemKey: input.videoKey, by: input.by }).onConflictDoNothing();
+    await tx.delete(schema.networkPosts).where(and(eq(schema.networkPosts.network, "youtube"), eq(schema.networkPosts.itemKey, input.videoKey)));
     await recordAdminAction({ adminId: input.by, action: "intro video removed", targetUserId: input.hostUserId, detail: `youtube ${input.videoKey}` }, tx);
     return { videoKey: input.videoKey };
   });
@@ -154,6 +162,13 @@ export async function removeIntroVideoByStaff(input: { hostUserId: string; video
 
 /** The video is hers to show only while her confirmed YouTube account is still the channel it was saved for. */
 const stillHerChannel = and(eq(accounts.network, "youtube"), isNotNull(accounts.confirmedAt), eq(accounts.providerAccountId, profiles.introVideoChannel));
+/** And never a video staff took down: "Hide" on the same video as a post takes it off as an intro too. */
+const notTakenDown = notExists(
+  db
+    .select({ one: sql`1` })
+    .from(schema.postRefusals)
+    .where(and(eq(schema.postRefusals.network, "youtube"), eq(schema.postRefusals.itemKey, profiles.introVideoKey))),
+);
 
 /**
  * The intro video a visitor is shown, or null. The rule her posts have: only while her page is
@@ -166,7 +181,7 @@ export async function introVideoOf(hostUserId: string): Promise<string | null> {
     .from(profiles)
     .innerJoin(schema.user, eq(schema.user.id, profiles.userId))
     .innerJoin(accounts, and(eq(accounts.userId, profiles.userId), stillHerChannel))
-    .where(and(eq(profiles.userId, hostUserId), eq(profiles.status, "approved"), eq(profiles.hidden, false), isNull(schema.user.closedAt), isNull(schema.user.pausedAt)));
+    .where(and(eq(profiles.userId, hostUserId), eq(profiles.status, "approved"), eq(profiles.hidden, false), isNull(schema.user.closedAt), isNull(schema.user.pausedAt), notTakenDown));
   return row?.videoKey && YOUTUBE_VIDEO.test(row.videoKey) ? row.videoKey : null;
 }
 
@@ -185,7 +200,7 @@ export async function introVideoByHandle(typedHandle: string): Promise<string | 
 export async function introVideoForHosting(userId: string): Promise<{ channel: { nameKey: string; hasNumber: boolean } | null; videoKey: string | null }> {
   const channel = await channelOf(db, userId);
   const [row] = await db.select({ videoKey: profiles.introVideoKey, channelId: profiles.introVideoChannel }).from(profiles).where(eq(profiles.userId, userId));
-  const hers = Boolean(row?.videoKey && channel?.channelId && row.channelId === channel.channelId);
+  const hers = Boolean(row?.videoKey && channel?.channelId && row.channelId === channel.channelId && !(await takenDown(db, row.videoKey)));
   return { channel: channel ? { nameKey: channel.nameKey, hasNumber: channel.channelId !== null } : null, videoKey: hers ? row.videoKey : null };
 }
 
@@ -195,7 +210,7 @@ export async function allIntroVideos(limit = 100): Promise<Array<{ hostUserId: s
     .select({ hostUserId: profiles.userId, handle: profiles.handle, displayName: profiles.displayName, videoKey: profiles.introVideoKey, setAt: profiles.introVideoSetAt })
     .from(profiles)
     .innerJoin(accounts, and(eq(accounts.userId, profiles.userId), stillHerChannel))
-    .where(isNotNull(profiles.introVideoKey))
+    .where(and(isNotNull(profiles.introVideoKey), notTakenDown))
     .orderBy(desc(profiles.introVideoSetAt))
     .limit(limit);
   return rows.flatMap((row) => (row.videoKey ? [{ ...row, videoKey: row.videoKey }] : []));

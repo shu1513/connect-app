@@ -4917,7 +4917,9 @@ answered.
    its pages do not describe, and nothing may be laid over it. Connect lays nothing over it,
    but removes the player the moment the video has ended and shows the video's picture with
    a play button, so that YouTube's suggestions are not seen after the end. (While the video
-   is paused, YouTube can still show a small row of them.) Is that within the rules?
+   is paused, YouTube can still show a small row of them.) Is that within the rules? And
+   one of Connect's own pop-ups (an invitation to a membership, a call request) can lie over
+   the playing video until the person answers it: does that need a change?
 4. An unlisted video is one its owner chose not to list publicly at YouTube. By pasting its
    link she puts it at the top of a public page. Is her pasting the link enough of a yes, or
    does the screen or the Host Agreement need a sentence?

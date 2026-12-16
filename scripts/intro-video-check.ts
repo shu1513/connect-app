@@ -51,6 +51,7 @@ async function main() {
   const P = await import("../src/lib/profiles/profiles");
   const { YOUTUBE_INTRO, INTRO } = await import("../src/lib/intro/rules");
   const { closeAccount } = await import("../src/lib/profiles/closing");
+  const { refusePost } = await import("../src/lib/posts/sources");
   const { isBlockedEitherWay } = await import("../src/lib/safety/block-check");
   const { TERMS_VERSION } = await import("../src/lib/terms");
   type VideoAnswer = Awaited<ReturnType<typeof I.askYouTubeAboutVideo>>;
@@ -173,6 +174,7 @@ async function main() {
     const account = await youtubeAccountOf(anna);
     await P.removeSocialName(anna, account.id);
     check("she removes her YouTube account: the video is off her page in that step", (await youtubeAccountOf(anna)) === undefined && (await I.introVideoOf(anna)) === null);
+    check("the founder's list leaves out a video whose channel is gone", (await savedOf(anna)).key === video(5) && !(await I.allIntroVideos(500)).some((one) => one.hostUserId === anna));
     check("and she cannot save one without a channel", (await save(anna, 5)) === "no_channel");
 
     await connect(anna, "anna", annaChannel);
@@ -215,7 +217,28 @@ async function main() {
     const askedThen = asked.length;
     check("that video is never taken again, and YouTube is not asked", (await save(ben, 10, { kind: "ok" }, new Date(clock.getTime() + 3 * DAY))) === "taken_down" && asked.length === askedThen && (await I.introVideoOf(ben)) === null);
     check("another video of hers is", (await save(ben, 12, { kind: "ok" }, new Date(clock.getTime() + 3 * DAY))) === "saved");
-    check("the founder's list leaves out a video whose channel is gone", !(await I.allIntroVideos(500)).some((one) => one.hostUserId === anna));
+
+    console.log("\nStaff's removal and her posts are one list");
+    const cara = await host("cara");
+    await connect(cara, "cara", channel("cara"));
+    check("Cara's video is saved", (await save(cara, 20)) === "saved" && (await I.introVideoOf(cara)) === video(20));
+    // Staff remove it while she is saving the same video again, and YouTube is still answering.
+    during = () => I.removeIntroVideoByStaff({ hostUserId: cara, videoKey: video(20), by: staff });
+    const savedBack = await save(cara, 20);
+    during = null;
+    check("a video staff removed while YouTube answered is not saved back", savedBack === "taken_down" && (await savedOf(cara)).key === null && (await I.introVideoOf(cara)) === null);
+    // The same video as a post of hers: staff's "Remove" on the intro takes the post down, and "Hide" on a post takes the intro down.
+    // (Connecting her channel opened her source for posts already.)
+    const [source] = await db.select({ id: schema.postSources.id }).from(schema.postSources).where(eq(schema.postSources.userId, cara));
+    const post = async (n: number) => (await db.insert(schema.networkPosts).values({ sourceId: source.id, userId: cara, network: "youtube", itemKey: video(n), words: "A video", publishedAt: start, checkedAt: start, state: "shown" }).returning({ id: schema.networkPosts.id }))[0].id;
+    await post(21);
+    check("another video of hers is both a post and her intro", (await save(cara, 21)) === "saved");
+    await I.removeIntroVideoByStaff({ hostUserId: cara, videoKey: video(21), by: staff });
+    check("staff remove the intro: the same video is no longer a post", (await db.select().from(schema.networkPosts).where(eq(schema.networkPosts.itemKey, video(21)))).length === 0);
+    const hiddenPost = await post(22);
+    check("a third video is both", (await save(cara, 22)) === "saved" && (await I.introVideoOf(cara)) === video(22));
+    await refusePost(hiddenPost, staff);
+    check("staff hide the post: the same video is no longer her intro", (await I.introVideoOf(cara)) === null && (await I.introVideoForHosting(cara)).videoKey === null && !(await I.allIntroVideos(500)).some((one) => one.hostUserId === cara));
 
     console.log("\nOur own key refused");
     const later = new Date(clock.getTime() + 5 * DAY);

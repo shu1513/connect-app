@@ -55,7 +55,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
       .limit(50),
   ]);
   // Hosts' videos as posts (plans/103-new-videos-as-posts.md): the newest kept, and the sources that cannot be read.
-  const [videoPosts, videosFailing, introVideos] = await Promise.all([allPosts(50), failingSources(new Date()), allIntroVideos(50)]);
+  const [videoPosts, videosFailing, introVideos] = await Promise.all([allPosts(50), failingSources(new Date()), allIntroVideos(500)]);
   // The hosts the founder has named for memberships, shown by their handle.
   const namedHosts = current.membershipsHosts.length
     ? await db.select({ handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, current.membershipsHosts))

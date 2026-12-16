@@ -6,7 +6,7 @@ import { INTRO, introPlayerAddress, PLAYER_CANNOT_PLAY } from "@/lib/intro/rules
 import { INTRO_WORDS } from "@/lib/intro/words";
 
 /** The little of YouTube's own player script (its "IFrame Player API") that is used here. */
-type Player = { mute(): void; playVideo(): void };
+type Player = { mute(): void; playVideo(): void; destroy(): void };
 type PlayerEvent = { data: number; target: Player };
 type PlayerScript = {
   Player: new (
@@ -109,13 +109,14 @@ export function IntroVideo({ videoKey, pictureSrc, name, own }: { videoKey: stri
     if (mode !== "auto" && mode !== "pressed") return;
     let alive = true;
     let started = false;
+    let made: Player | null = null;
     const back = () => alive && setMode("picture");
     // A video that was to start by itself and did not: the picture comes back, with its play button.
     const wait = mode === "auto" ? window.setTimeout(() => !started && back(), INTRO.startWithinMs) : undefined;
     playerScript()
       .then((YouTube) => {
         if (!alive || !frame.current) return;
-        new YouTube.Player(frame.current, {
+        made = new YouTube.Player(frame.current, {
           events: {
             onReady: (event) => {
               if (!alive) return;
@@ -147,6 +148,12 @@ export function IntroVideo({ videoKey, pictureSrc, name, own }: { videoKey: stri
     return () => {
       alive = false;
       window.clearTimeout(wait);
+      // The player's own way of being put away (its listeners go with it). Its frame has already left the page.
+      try {
+        made?.destroy();
+      } catch {
+        // Nothing to do: the frame is gone either way.
+      }
     };
   }, [mode]);
 

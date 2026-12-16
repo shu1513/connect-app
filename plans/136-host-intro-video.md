@@ -389,3 +389,41 @@ not be asked.
   real answer. The first save on the live site, after the founder has made the key, is the
   real test. Also not tried: Instagram's and TikTok's own browsers on a real phone.
 
+**Astra's read of part 1 (GPT-6.3 Astra, 16 December 2026): ten points, "not ready".** Fable
+decided which to take.
+
+Taken:
+
+- **A save could bring back a video staff had just removed.** Anna saves her video again;
+  while YouTube answers, staff remove it; the save then wrote it back. Now the list of videos
+  taken down is read again at the moment of writing.
+- **One video, taken down in one place, still showed in the other.** If Anna's intro video
+  was also one of her posts, staff's "Remove" left the post, and "Hide" on the post left the
+  intro. Now staff's "Remove" deletes the same video as a post, and an intro video that is on
+  the taken-down list is never shown.
+- **Staff's list ended after 50 videos.** It now holds 500. A page-by-page list is for the
+  day there are that many.
+- **The player is put away in YouTube's own way** each time its frame leaves the page.
+- Two checks in the check script proved less than they said; both are fixed, and the two
+  cases above have checks of their own.
+
+Not taken, and why:
+
+- **The still picture can be fetched by someone Anna blocked.** A block works for a
+  signed-in person; signed out, the same person sees her whole public page, video included.
+  The picture is YouTube's own picture of the video. Her posts' pictures work the same way.
+- **Two saves at the same moment in two tabs can end with the older one.** Both are her own
+  videos; she saves again.
+- **If YouTube's player script cannot load, a video started by a press plays without Connect
+  learning that it ended,** so YouTube's suggestions could show at its end. The other choice
+  was a play button that does nothing. This needs a browser that blocks one YouTube address
+  and not the other.
+- **A video that only ever loads and never plays keeps its player.** The visitor sees
+  YouTube's own waiting sign and its play button.
+- **A pop-up of Connect (an invitation, a call request) can lie over the playing video for a
+  moment.** YouTube's rule is about a site designing something over the player; stopping the
+  video for every pop-up is more mechanism than the case is worth. One more line for the
+  lawyer's question 3.
+- **A screen narrower than 232 pixels gives a player under 200 pixels wide.** No phone is
+  that narrow.
+
