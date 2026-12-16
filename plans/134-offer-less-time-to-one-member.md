@@ -1,0 +1,206 @@
+# Plan 134: A host offers less time to a member who has more than her membership's time
+
+A plan only. Nothing is built. It builds on plan 133 ("Offer more time").
+
+## For the founder: what this is
+
+Maya is a host. Her membership is 2 hours a month. Sam is her member, and with plan 133 he
+accepted 4 hours a month: $120.00 at his price of $7.50 per 15 minutes. His month runs from 14
+January to 14 February. Now Maya is busier and wants some of that time back.
+
+**Today.** Maya has no button for that. She can offer a member less time only in the box that
+comes up when she cuts her weekly hours and her members no longer fit. Otherwise she can only
+pause Sam.
+
+**With this plan.**
+
+1. **Maya offers.** Maya opens her members, finds Sam and presses "Offer less time". The list
+   holds 3 hours 30 minutes, 3 hours, 2 hours 30 minutes and 2 hours, each with its monthly
+   amount. It never goes under 2 hours, because that is what her membership is. She picks
+   "2 hours, $60.00 a month" and reads: "If they say no, or do not answer before their month
+   ends, they are paused when it ends." She presses "Yes, offer".
+2. **Sam is asked.** Sam gets an email and sees the box he would also see after a cut in hours:
+
+   > Maya offers you 2 hours a month instead of 4 hours, at your same price. You would pay
+   > $60.00 a month instead of $120.00, from your next month on 14 February. Answer before
+   > then. The month you paid for does not change either way.
+
+   with "Accept 2 hours a month" and "No thanks".
+3. **Sam accepts.** Nothing is charged or given back that day. He keeps his 4 hours until 14
+   February. From then on his months have 2 hours and cost $60.00.
+4. **Sam says "No thanks", or does not answer.** He keeps the month he paid for and is paused
+   when it ends on 14 February. He can resume later, with Maya's membership as it is then.
+5. **Maya changes her mind.** While Sam has not answered she can cancel the offer and keep him
+   at 4 hours (if her hours still have room), or cancel it and pause him after this month.
+   These two buttons exist today.
+
+A member who has only her membership's time (2 hours), or less, gets no such button. For them
+nothing changes: less time is offered only when a cut in hours forces it.
+
+## What the founder said (15 December 2026)
+
+"after a customer is offered long hours, in the future maybe the host can reduce this time as
+well for this same customer. how about the minimum time is the normal hours amount of the
+regular membership? what do you think?" Fable said yes and named the three points below. The
+founder: "go ahead with the plan flow".
+
+## Three questions only the founder can answer
+
+The plan assumes yes to each, as Fable recommended.
+
+1. **"No thanks" or no answer pauses Sam when his month ends.** That is what an offer of less
+   time does today. Otherwise Maya could never get her extra time back. The other way would be
+   that nothing changes when Sam says no; then her only way out is to pause him herself.
+2. **The lowest time is her membership's time as it is on that day.** If Maya later changes
+   her membership from 2 hours to 3, the lowest she can offer Sam is 3 hours.
+3. **The box for a cut in hours stays as it is.** There she can still offer less than her
+   membership's time, down to 30 minutes, because her hours really do not hold everyone.
+
+## The rules
+
+**Who can be offered less time with the button.** A member whose month has started and has not
+ended, whose own time is more than her membership's time, and who would get a next month: her
+membership is on, neither of them has stopped his renewal, and there is no payment problem, no
+bank dispute and no "Cancel within 14 days" on record for his month. The same list as for
+"Offer more time", with the one difference that his time must be above her membership's.
+Sam must also be free to agree to a new amount at all (`mustBeFreeToAgree`): if he has a bank
+dispute anywhere on Connect he could not accept, so Maya is not let send an offer whose only
+end would be his pause.
+
+**How much.** Less than the time his next month would have and at least her membership's time,
+in steps of 30 minutes, and never under her shortest call. At his own price per 15 minutes,
+which does not change.
+
+**It is the offer of less time that exists today.** The same record, the same email with its
+link, the same box on Sam's page, the same notice on his phone and the same reminder email
+(the home page has no notice for an offer today, and gets none), the same agreement when he
+accepts, the same pause when he says no or his month ends without an answer,
+and the same two buttons for Maya to cancel it. Only where it starts is new. So everything
+that closes or keeps such an offer today (Sam cancels, Maya pauses or ends him, she switches
+her membership off, a new month is written) works the same.
+
+**The sentences no longer say why.** Today Sam's box begins "Maya is cutting their hours."
+and his email "Maya is cutting the hours.", and both end "The smaller time stays, also if
+Maya adds hours again later." With the button that is not true. The opening sentence is
+removed and the last one becomes "The smaller time stays.", in both cases, so one offer of
+less time reads the same wherever it came from. The phone apps show the same sentences from
+the server. The email's subject stays "Maya
+offers you less time instead of a pause": that is true in both cases.
+
+**One offer at a time.** "Offer less time" is refused while Maya's offer of more time to Sam
+is open ("You offered this member more time. Cancel that offer first."), and the other way
+round, as plan 133 built it.
+
+**Maya is asked once before she sends it.** A "No thanks" pauses Sam and Maya cannot undo it.
+So her button opens the list and the sentence about the pause, and only "Yes, offer" sends it.
+
+**Room.** Offering less needs no room. Nothing in the counts changes. For next months Sam
+counts with the smaller time while the offer is open, as today. For a new invitation his
+bigger time still counts until the month that has it is over, so the freed time cannot be
+promised to someone new at once. If Maya cancels the offer with "keep them at their time",
+the existing check for room decides.
+
+**Accepting asks once more whether the time can be used.** If Maya made her shortest call
+longer than the offered time after offering, Sam's "Accept" is refused, as for more time.
+Today's offer of less time does not ask this again; it will, for both.
+
+**If the bank drops the hold.** In the first days of a month the amount is only held. If the
+bank lets the hold go while an offer of less time is open and unanswered, Sam is paused at
+once and his card is not tried again. That is today's rule for an offer of less time (plan
+19), and it stays the same for the button: there is one kind of offer. It is rare. If he had
+already accepted, the month that replaces the lost one keeps the bigger time it was written
+with.
+
+**If Maya lowers her price while an offer is open.** Sam's price goes down with it, as
+always. The email about the lower price says today "you need do nothing". With an open offer
+that is wrong: he must still answer or he is paused. The email will say so.
+
+**After Sam accepted.** His time is 2 hours like any member's. If he wants more again, Maya
+can offer more time (plan 133).
+
+## Which points are whose
+
+The founder's: a host can reduce the time of a member who got more; the lowest time is her
+regular membership's time.
+
+Fable's, recommended and assumed: the three questions above. Fable's own: it reuses today's
+offer of less time instead of a second kind; the sentence "is cutting their hours" goes for
+both; Maya confirms once; no limit on how often she may offer; the offer does not change the
+member's price.
+
+## Not built, and why
+
+- **Reducing without asking Sam.** A smaller time is a change of what he agreed to, so he is
+  asked, as today.
+- **A limit on how often Maya may offer more and then less.** Not counted today for either
+  offer. If hosts use it to push members around, a limit can be added.
+- **Less than her membership's time with the button.** That stays in the box for a cut in
+  hours.
+- **A word to Sam about why.** Maya can write him a message.
+
+## How it is built
+
+No new field in the database and no migration.
+
+### Part 1: the rules and the website
+
+- `src/lib/membership/ending.ts`: `offerLessTime({ membershipId, hostId, minutes, now })`,
+  beside `offerMoreTime` and with its locks and refusals, and `mustBeFreeToAgree`. It asks
+  `lessTimeProblem` in `rules.ts` (which gets the lowest time as one more input; left out, it
+  is 30 minutes as today, for the cut in hours) and writes the same fields as the "less" choice of
+  a cut does (`offerId`, `offerMonthId`, `offeredMinutes`, `offeredAt`), then
+  `queueLessTimeOfferEmail`.
+- `acceptLessTime` asks the shortest-call rule again.
+- `src/lib/membership/host-steps.ts`: the shared step that the website's action calls, and
+  later the phone apps' address.
+- `src/lib/membership/host-page.ts`: each member row gets `lessTimes` (the times that can be
+  offered with their monthly amounts, or null where the button is not shown). The fixture in
+  `src/lib/app-door/host-membership.test.ts` gets it too.
+- `src/app/host/membership.tsx` and its actions: the button, the list, the sentence and "Yes,
+  offer". Words in `host-words.ts`.
+- `member-words.ts` and `emails.ts`: the two sentences about a cut are changed as said above
+  (and `member-words.test.ts`, which quotes them). The email about a lowered price says that
+  an open offer still needs an answer.
+- Plan 19 is changed where it says less time is offered only with a cut (its rule and its
+  example).
+- The real check: new points in `scripts/membership-more-time-check.ts` (offer less after an
+  accepted more; the lowest time; refusals; accept; "No thanks" pauses; no answer pauses).
+
+### Part 2: the phone apps
+
+Maya's member list in the apps gets the same button under the rule "host_sell" (as cancelling
+such an offer today), with its own address. Sam's side exists. It needs a new app build, and
+can go into the same build as plan 133's part 2.
+
+## For the lawyer
+
+Section 84 of `docs/for-the-lawyer.md`: a host can now ask a member to accept less time or be
+paused at the month's end at any time, not only when she cuts her hours. The Payment Terms
+(the passage about a host who can no longer offer the time) and the Host Agreement (the
+passage about cutting hours) describe only the cut: do they need a sentence for this?
+
+## What the automatic checks cannot test
+
+Nothing beyond what the offer of less time already leaves open: a real month charged the
+smaller amount.
+
+## What Astra found (GPT-6.3 Astra, 15 December 2026)
+
+"Ready with changes", ten points; the tenth says the main choice holds: today's offer of less
+time works for an offer made outside a cut, with no new kind of offer, no new field and no
+migration, and no way for Sam to pay for something he did not agree to or for another member
+to lose a place. All nine others are taken, above:
+
+1. Maya could send an offer to a member who cannot accept anything (a bank dispute
+   elsewhere). Refused when offering.
+2. Accepting did not ask the shortest-call rule again.
+3. A lost hold pauses a member with an unanswered offer of less time at once. Written down.
+4. The email about a lowered price told a member with an open offer to do nothing.
+5. The freed time is free for next months only, not for a new invitation at once.
+6. The home page has no notice for an offer. The promise is removed.
+7. Two more sentences spoke of a cut ("adds hours again later").
+8. The lawyer question names the passages of the Payment Terms and the Host Agreement.
+9. The list of files missed two tests, the shared step and where the lowest time belongs.
+
+One round: the points were small and each has a plain answer.
+
