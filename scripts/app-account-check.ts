@@ -352,6 +352,10 @@ async function main() {
     await profilesLib.confirmSocialByLogin({ userId: hana.id, network: "tiktok", accountId: `tt-number-${RUN}`, username: `accttt${RUN}`.toLowerCase().replace(/[^0-9a-z]/g, ""), now });
     const connected = (await read(hana)).photo.own;
     check("with accounts connected: a button for each one that can give a picture now, and only the line about TikTok that an app from before its button needs", connected?.youtube === (youtubePhotoOn() ? "Use my YouTube photo" : null) && connected?.tiktok === (tiktokSignInOn() ? "Use my TikTok photo" : null) && connected?.instagram === null && JSON.stringify(connected?.elsewhere) === JSON.stringify(tiktokSignInOn() ? [PHOTO_WORDS.tiktokOnWebsiteAccount] : []) && connected?.intro === PHOTO_WORDS.whoSees, JSON.stringify(connected));
+    // With an account connected whose picture cannot be taken just now, "connect the account first" would be untrue.
+    await db.delete(schema.socialAccounts).where(and(eq(schema.socialAccounts.userId, hana.id), eq(schema.socialAccounts.network, "youtube")));
+    const onlyTikTok = (await read(hana)).photo.own;
+    check("with an account connected, the line that connecting is done on the website is never said, whatever is switched on", onlyTikTok?.youtube === null && !onlyTikTok.elsewhere.includes(PHOTO_WORDS.connectOnWebsite), JSON.stringify(onlyTikTok?.elsewhere));
     await db.delete(schema.socialAccounts).where(eq(schema.socialAccounts.userId, hana.id));
     await db.delete(schema.bioChecks).where(eq(schema.bioChecks.userId, hana.id));
     check("what is no file form is refused before anything is read, and no try is counted", said(await upload(hana, { body: { picture: "x" } })) === `refused: ${PHOTO_WORDS.choosePicture}` && (await triesOf(hana)).length === 0);
@@ -560,6 +564,9 @@ async function main() {
     await quietly(db.delete(schema.reports).where(or(inArray(schema.reports.reporterId, ids), inArray(schema.reports.reportedId, ids))));
     await quietly(db.delete(schema.blocks).where(or(inArray(schema.blocks.blockerId, ids), inArray(schema.blocks.blockedId, ids))));
     await quietly(db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids)));
+    // (Hana's connected accounts are removed where they are checked, too. Here for a run that stopped before that.)
+    await quietly(db.delete(schema.socialAccounts).where(inArray(schema.socialAccounts.userId, ids)));
+    await quietly(db.delete(schema.bioChecks).where(inArray(schema.bioChecks.userId, ids)));
     await quietly(db.delete(schema.hostPhotoTries).where(inArray(schema.hostPhotoTries.userId, ids)));
     await quietly(db.delete(schema.hostPhotos).where(inArray(schema.hostPhotos.userId, ids)));
     await quietly(db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids)));

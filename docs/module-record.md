@@ -19066,6 +19066,15 @@ to no other user.
 **Astra** read the apps part ("ready with changes", six points). Five were taken and one left;
 the plan has each ("Astra's read of the code, part 2").
 
+**CodeRabbit** was at its limit when pull request 418 was opened. Fable read the whole change
+once more by itself, waited for the limit to end and asked again. Six minor points; five were
+taken: on Android TikTok's page opens in the app's own window, so that coming back from another
+app cannot end a try too early; a photo that is still being checked is asked about again every
+four seconds; the second photo screen can no longer stay on "Loading"; "connect the account
+first" is only said to someone who has connected none; the check cleans up after itself when it
+stops half-way. One was left: in the app, a refused picture that was also the saved photo reads
+the short sentence, not the website's longer one (it would need a new field in the database).
+
 **Not built, and why.** Connecting an account from inside the apps (needs the apps' identities
 at Apple and Google). A look on the iPhone: the simulator could not be started, because Xcode on
 this Mac asks to be opened once to finish installing its parts. A real sign-in at TikTok from
@@ -19077,5 +19086,6 @@ the app's server running: `scripts/photo-check.ts` (its new journey 16), `app-ac
 `app-hosting-check.ts`, `app-sign-in-check.ts`, all pass. The return address and the page
 `/photo/done` with nobody signed in. A look on the Android test phone as a customer: the photo
 screen, a press of "Update", "Use my TikTok photo" (TikTok's real sign-in page opened), the page
-closed two ways, the app's sentence, and a second press. Not tried: the iPhone, a host's screen
-on a phone, and a sign-in at TikTok itself.
+closed two ways, the app's sentence, and a second press; after CodeRabbit's points once more:
+leaving the app and coming back with TikTok's page still open. Not tried: the iPhone, a host's
+screen on a phone, and a sign-in at TikTok itself.

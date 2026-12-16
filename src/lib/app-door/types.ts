@@ -2000,6 +2000,8 @@ export type AppHostingPhoto = {
  * the try to ask about afterwards; or one sentence when the try could not start.
  */
 export type AppPhotoTikTok = { url: string; tryId: string } | { said: string };
+/** What became of that try. `again`: the picture is still being fetched or checked, so the app asks once more in a moment. */
+export type AppPhotoTikTokDone = { said: string; again: boolean };
 /** One connected account: its name, the server's sentence about it, and the buttons there are. */
 export type AppHostingAccount = {
   id: string;

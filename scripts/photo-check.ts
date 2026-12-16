@@ -2171,7 +2171,8 @@ async function main() {
         },
       });
     const signedInAs = (who: Tikker): TikTokAccount => ({ kind: "account", openId: who.ttNumber, username: who.ttName, pictureAddress: TT_GOOD });
-    const saidOf = (who: { id: string }, started: Started) => Tik.tikTokTrySaid({ userId: who.id, tryId: started.tryId, now: now() });
+    const tryStateOf = (who: { id: string }, started: Started) => Tik.tikTokTryState({ userId: who.id, tryId: started.tryId, now: now() });
+    const saidOf = async (who: { id: string }, started: Started) => (await tryStateOf(who, started)).said;
     const tryRow = async (started: Started) => (await db.select().from(tries).where(eq(tries.id, started.tryId)))[0];
 
     // --- Ben, a customer, presses the button in the app and signs in at TikTok as his own account.
@@ -2251,6 +2252,16 @@ async function main() {
     await db.update(schema.user).set({ pausedAt: now() }).where(eq(schema.user.id, dan.id));
     const pausedPress = await press(dan);
     check("a paused account starts nothing", "refused" in pausedPress && pausedPress.refused === "cannot");
+
+    // --- The app is back in front while the return is still fetching or checking the picture.
+    await fresh();
+    const eve = await withTikTok(await person("customer"));
+    const slow = await pressed(eve);
+    await Photo.takeUpTry({ userId: eve.id, tryId: slow.tryId }, now());
+    const meanwhile = await tryStateOf(eve, slow);
+    const toAnother = await tryStateOf(ben, slow);
+    check("a try that a return has taken up and not finished: the app is told to ask again, the try stays as it is, and nobody else is told anything", meanwhile.again && meanwhile.said.includes("still under way") && (await tryRow(slow))?.result === null && !toAnother.again && toAnother.said === "", JSON.stringify({ meanwhile, toAnother }));
+    check("a try that has ended is not asked about again", !(await tryStateOf(ben, first)).again && !(await tryStateOf(cara, flagged)).again);
   });
 
   // ------------------------------------------------------------------------

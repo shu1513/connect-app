@@ -226,7 +226,9 @@ async function photoOf(userId: string, socials: SocialAccount[], host = true): P
   const label = (network: string) => (isNetwork(network) ? NETWORKS[network].label : network);
   const button = (network: string, words: string) => (photo?.network === network ? PHOTO_WORDS.update : words);
   // Said to someone with no host profile while a sign-in is set up and they have connected none of those accounts.
-  const connectFirst = !host && !locked && (can.instagram || can.tiktok || can.youtube) && !fromInstagram && !tiktok && !fromYouTube;
+  // (Whether they have connected one, not whether its picture can be taken just now: with an account connected the
+  // sentence would be untrue.)
+  const connectFirst = !host && !locked && (can.instagram || can.tiktok || can.youtube) && !["instagram", "tiktok", "youtube"].some((network) => confirmed(network));
   return {
     title: PHOTO_WORDS.title,
     locked: locked ? PHOTO_WORDS.locked : null,

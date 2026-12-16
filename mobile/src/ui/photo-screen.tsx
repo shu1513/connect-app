@@ -4,7 +4,7 @@ import * as SecureStore from "expo-secure-store";
 import * as WebBrowser from "expo-web-browser";
 import { useCallback, useRef, useState } from "react";
 import { Alert, AppState, Platform } from "react-native";
-import type { AppHostingDone, AppHostingPhoto } from "../../../src/lib/app-door/types";
+import type { AppHostingDone, AppHostingPhoto, AppPhotoTikTokDone } from "../../../src/lib/app-door/types";
 import { ask, askWithFile } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { useWatch } from "@/lib/here";
@@ -38,7 +38,18 @@ export type PhotoShown = { photo: AppHostingPhoto | null; paused: string | null;
  * way back from TikTok's page can open the other photo screen (the Account's in place of the Hosting one): whichever
  * screen the person is on when they are back asks what became of it, once.
  */
-let atTikTok: { tryId: string; /** Who pressed the button: nobody else's sign-in ever asks about this try. */ owner: string; asking: boolean } | null = null;
+let atTikTok: {
+  tryId: string;
+  /** Who pressed the button: nobody else's sign-in ever asks about this try. */
+  owner: string;
+  /** The question under way. Both photo screens can be open at once: the second gets the first one's answer. */
+  asking: ReturnType<typeof ask<AppPhotoTikTokDone>> | null;
+  /** How often the server has said that the picture is still being fetched or checked. */
+  waits: number;
+} | null = null;
+/** A picture that is still being fetched or checked is asked about again this often, for two minutes at most (the server gives a try no longer). */
+const ASK_AGAIN_MS = 4000;
+const ASK_AGAIN_TIMES = 30;
 
 /**
  * A person's photo: from the phone's own pictures or its camera, from a connected Instagram,
@@ -64,6 +75,9 @@ export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null
   const [said, setSaid] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const newest = useRef(0);
+  /** Whether this screen is the one in front, and its timer for asking about a TikTok try again. */
+  const focused = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const read = useCallback(async (): Promise<boolean> => {
     const mine = ++newest.current;
@@ -82,43 +96,66 @@ export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null
 
   /**
    * Back from TikTok: the server's sentence about that try (nothing when the photo was taken), and everything read
-   * again. The try is forgotten only once the server has answered: with no connection it is asked about again on
-   * the next visit, so that a try nobody finished does not stay open.
+   * again. The try is forgotten only once the server has answered with how it ended: with no connection it is asked
+   * about again on the next visit, and while the picture is still being fetched or checked, every few seconds.
+   * Says whether it read the page (false: there was nothing to ask, and the page is the caller's to read).
    */
-  const backFromTikTok = useCallback(async () => {
-    const mine = atTikTok;
-    const done = to.tiktok?.done;
-    if (!mine || mine.asking || !done) return;
-    // Somebody else is signed in on this phone by now: the try is not theirs to ask about.
-    if (mine.owner !== me?.id) {
-      atTikTok = null;
-      return;
-    }
-    mine.asking = true;
-    const answer = await ask<AppHostingDone>(done, { body: { tryId: mine.tryId } });
-    mine.asking = false;
-    const unreachable = !answer.ok && answer.code === "unreachable";
-    if (!unreachable && atTikTok === mine) atTikTok = null;
-    forgetPhotos();
-    await read();
-    setSaid(answer.ok ? (typeof answer.data?.said === "string" ? answer.data.said : NOT_KNOWN) : unreachable ? NOT_KNOWN : answer.message);
-  }, [me?.id, read, to]);
+  const backFromTikTok = useCallback(
+    async function back(): Promise<boolean> {
+      const mine = atTikTok;
+      const done = to.tiktok?.done;
+      if (!mine || !done) return false;
+      // Somebody else is signed in on this phone by now: the try is not theirs to ask about.
+      if (mine.owner !== me?.id) {
+        atTikTok = null;
+        return false;
+      }
+      const asking = (mine.asking ??= ask<AppPhotoTikTokDone>(done, { body: { tryId: mine.tryId } }));
+      const answer = await asking;
+      if (mine.asking === asking) mine.asking = null;
+      const unreachable = !answer.ok && answer.code === "unreachable";
+      const again = answer.ok && answer.data?.again === true && mine.waits < ASK_AGAIN_TIMES;
+      if (atTikTok === mine && !unreachable && !again) atTikTok = null;
+      forgetPhotos();
+      await read();
+      if (again) {
+        // Nothing is said meanwhile. Asked again by the screen the person is looking at, and only by one timer.
+        if (atTikTok === mine && focused.current && !timer.current) {
+          mine.waits += 1;
+          timer.current = setTimeout(() => {
+            timer.current = null;
+            void back();
+          }, ASK_AGAIN_MS);
+        }
+        return true;
+      }
+      setSaid(answer.ok ? (typeof answer.data?.said === "string" ? answer.data.said : NOT_KNOWN) : unreachable ? NOT_KNOWN : answer.message);
+      return true;
+    },
+    [me?.id, read, to],
+  );
 
   useFocusEffect(
     useCallback(() => {
-      if (atTikTok) {
-        // This screen was opened (or come back to) while a try is at TikTok: by the link on the page TikTok's sign-in
-        // ends on, most likely. An iPhone's browser sheet is closed if it is still up; the try is asked about here.
-        if (Platform.OS === "ios") void Promise.resolve(WebBrowser.dismissBrowser()).catch(() => {});
-        void backFromTikTok();
-      } else void read();
-      // An Android phone shows TikTok's page in front of the app, and the app is back in front when that page is
-      // closed. (An iPhone's sheet is part of the app: leaving the app for a moment, to read a code from TikTok in
-      // Messages say, and coming back must not close it. There the step itself waits for the sheet to close.)
+      focused.current = true;
+      // This screen may have been opened (or come back to) while a try is at TikTok: by the link on the page TikTok's
+      // sign-in ends on, most likely. An iPhone's browser sheet is closed if it is still up; the try is asked about
+      // here. With nothing to ask, the page is read as always.
+      if (atTikTok && Platform.OS === "ios") void Promise.resolve(WebBrowser.dismissBrowser()).catch(() => {});
+      void backFromTikTok().then((asked) => (asked ? undefined : read()));
+      // An Android phone shows TikTok's page on top of the app, in the app's own window (`createTask: false` below),
+      // so the app is in front again only when that page was closed: leaving for a moment, to read a code from
+      // TikTok in Messages say, and coming back shows TikTok's page again and ends nothing. (An iPhone's sheet is
+      // part of the app. There the step itself waits for the sheet to close.)
       const listener = AppState.addEventListener("change", (now) => {
         if (now === "active" && atTikTok && Platform.OS !== "ios") void backFromTikTok();
       });
-      return () => listener.remove();
+      return () => {
+        focused.current = false;
+        if (timer.current) clearTimeout(timer.current);
+        timer.current = null;
+        listener.remove();
+      };
     }, [read, backFromTikTok]),
   );
 
@@ -208,13 +245,14 @@ export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null
       const started = tikTokStart(answer.data);
       if (!started) return { ok: true, said: null };
       if ("said" in started) return { ok: true, said: started.said };
-      atTikTok = { tryId: started.tryId, owner, asking: false };
+      atTikTok = { tryId: started.tryId, owner, asking: null, waits: 0 };
       // The person left meanwhile: nothing is opened, and the try is ended by asking about it.
       let opened = still();
       if (opened) {
         // Only ever the phone's browser sheet, never its ordinary browser: the app must know when the page is closed.
         // (An iPhone answers when the sheet is closed; an Android phone as soon as the page is open.)
-        opened = await WebBrowser.openBrowserAsync(started.url).then(
+        // On Android in the app's own window, not a second one: see the note where the app's return is listened for.
+        opened = await WebBrowser.openBrowserAsync(started.url, { createTask: false }).then(
           () => true,
           () => false,
         );

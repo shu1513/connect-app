@@ -189,8 +189,18 @@ export async function finishTikTokPhotoFromApp(input: Omit<Parameters<typeof fin
 
 /**
  * What the app says after the person is back from TikTok: the sentence of their own try, or nothing when the photo
- * was taken. A try nobody came back for is ended here: the person closed TikTok's page.
+ * was taken. A try nobody came back for is ended here: the person closed TikTok's page. `again`: the picture is
+ * still being fetched or checked, so the app asks once more in a moment.
  */
+export async function tikTokTryState(input: { userId: string; tryId: string; now: Date }): Promise<{ said: string; again: boolean }> {
+  const attempt = await tikTokTryOf(input.tryId);
+  const mine = attempt && attempt.userId === input.userId;
+  const said = await tikTokTrySaid(input);
+  // (Read before the sentence: a try that was open then and is ended by the question itself is not "still under way".)
+  return { said, again: Boolean(mine) && said === photoNotice({ outcome: "running" }, "tiktok") };
+}
+
+/** The sentence alone (see `tikTokTryState`). */
 export async function tikTokTrySaid(input: { userId: string; tryId: string; now: Date }): Promise<string> {
   let attempt = await tikTokTryOf(input.tryId);
   if (!attempt || attempt.userId !== input.userId) return "";

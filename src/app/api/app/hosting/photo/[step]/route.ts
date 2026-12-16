@@ -1,12 +1,12 @@
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
-import type { AppHostingDone, AppPhotoTikTok } from "@/lib/app-door/types";
+import type { AppHostingDone, AppPhotoTikTok, AppPhotoTikTokDone } from "@/lib/app-door/types";
 import { HOSTING_WORDS } from "@/lib/profiles/hosting-words";
 import { removePhoto, takePhoto } from "@/lib/profiles/photo";
 import { PHOTO_WORDS, photoNotice } from "@/lib/profiles/photo-words";
 import { ProfileError } from "@/lib/profiles/profiles";
 import { tiktokSettings } from "@/lib/profiles/tiktok";
 import { TIKTOK_OFF } from "@/lib/profiles/tiktok-login";
-import { startTikTokPhotoForApp, tikTokTrySaid } from "@/lib/profiles/tiktok-photo";
+import { startTikTokPhotoForApp, tikTokTryState } from "@/lib/profiles/tiktok-photo";
 
 /**
  * The other buttons of a person's photo, from the phone app (plans/45-phone-apps/14-becoming-a-host.md, third
@@ -15,7 +15,7 @@ import { startTikTokPhotoForApp, tikTokTrySaid } from "@/lib/profiles/tiktok-pho
  *   POST /api/app/hosting/photo/instagram     "Use my Instagram photo" and "Update"
  *   POST /api/app/hosting/photo/youtube       "Use my YouTube photo" and "Update"
  *   POST /api/app/hosting/photo/tiktok        "Use my TikTok photo": answers with TikTok's sign-in page for the app to open
- *   POST /api/app/hosting/photo/tiktok-done   back from TikTok: the sentence of that try (body: tryId)
+ *   POST /api/app/hosting/photo/tiktok-done   back from TikTok: the sentence of that try (body: tryId), and whether to ask again
  *   POST /api/app/hosting/photo/remove        "Remove"
  *
  * For an account that is not paused. Since plans/129 for anyone, with a host profile or without (the address keeps
@@ -40,7 +40,7 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
     if (step === "tiktok-done") {
       const body: unknown = await request.json().catch(() => null);
       const tryId = body && typeof body === "object" && "tryId" in body && typeof body.tryId === "string" ? body.tryId : "";
-      return answer({ said: await tikTokTrySaid({ userId: me.id, tryId, now: new Date() }) } satisfies AppHostingDone);
+      return answer((await tikTokTryState({ userId: me.id, tryId, now: new Date() })) satisfies AppPhotoTikTokDone);
     }
     return refuse("not_found");
   } catch (error) {
