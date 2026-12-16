@@ -231,7 +231,8 @@ async function keepInStep(tx: Tx, input: { offer: Offer; customerId: string; sta
   const until = new Date(startsAt.getTime() + (lengthMinutes + offer.breakMinutes) * 60_000);
   if ((await takenAsHost(tx, hostId, now)).some((taken) => touches(taken, startsAt, until))) throw new CalendarError(KEPT_WORDS.taken);
   const [to] = await tx.select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, customerId));
-  const open = await openKeptTimesOf(tx, hostId, now);
+  // (A start someone chose out of times she proposed is held for the half hour of its card step: not one of "her" kept times.)
+  const open = (await openKeptTimesOf(tx, hostId, now)).filter((kept) => kept.proposalId === null);
   if (open.length >= KEPT.perHost) throw new CalendarError(KEPT_WORDS.tooMany);
   if (open.filter((kept) => kept.customerId === customerId).length >= KEPT.perPerson) throw new CalendarError(KEPT_WORDS.tooManyForOne(to.name));
 

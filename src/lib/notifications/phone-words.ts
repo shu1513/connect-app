@@ -70,9 +70,11 @@ export const MESSAGE_ALERT_WAIT_MS = 10_000;
  * each about a call: a bank dispute that waits for her choice, money she owes back (the notice, and
  * our answer to her objection), and a collection Connect started for her. And two for the person a
  * host keeps a time for (part 15b): "a time was kept for you" and "it is no longer kept". Those two
- * lead somewhere in the app (the kept time itself, the host's page); the others say where to read.
+ * lead somewhere in the app (the kept time itself, the host's page); the others say where to read. And one for the
+ * person a host proposed other times to (plans/131-propose-all-free-times.md), and one for the host when that person
+ * answers "None of these work": they say where to read, until the apps have that screen.
  */
-export const WROTE_CAUSES = ["dispute_choice", "debt", "collection", "kept", "kept_removed"] as const;
+export const WROTE_CAUSES = ["dispute_choice", "debt", "collection", "kept", "kept_removed", "proposed", "proposal_none"] as const;
 export type WroteCause = (typeof WROTE_CAUSES)[number];
 
 /** What the app says once such a notification was touched: the apps have no screen for these messages. */
