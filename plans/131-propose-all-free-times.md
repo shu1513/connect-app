@@ -1,7 +1,8 @@
 # Plan 131: "Propose another time" with all the times that work, also for a booked call
 
-Status: **a plan only. Nothing is built.** Written on 15 December 2026 for the founder to read
-and decide. Astra has not read it yet; it reads the plan before the build starts.
+Status: written on 15 December 2026. The founder answered the open questions the same evening
+and said: "2 hours for both is fine, build it carefully with the build flow". Being built in
+three parts; what is built is noted at the end as it happens.
 
 ## For the founder: what this is
 
@@ -160,7 +161,10 @@ Take a call of 30 minutes for $50.00, booked for Friday at 3:00 PM.
 **The founder's:** a booked call can be moved; both sides can propose; the button also in the
 cancel warning; 24 hours, or 1 hour before the call; a calendar on which the person marks all
 the times they are free, like available hours; a host's open hours are in automatically and
-cannot be changed there; she can add extra times; the same for a host's answer to a request.
+cannot be changed there; she can add extra times; the same for a host's answer to a request; a
+proposal can be sent until 2 hours before the call, by either person; a late move with the
+host's yes gives up the old time at no cost; a host may offer an extra time nearer than her own
+shortest notice.
 
 **Mine, not confirmed:**
 
@@ -171,22 +175,29 @@ cannot be changed there; she can add extra times; the same for a host's answer t
   is my answer.
 - A request keeps Sam's price and card when he picks one of Maya's times. (Today a proposed
   time is booked afresh at Maya's price of that day.)
-- 2 hours before the start as the last moment to propose; 3 proposals per person; a proposal
-  with no extra times is allowed.
+- 3 proposals per person; a proposal with no extra times is allowed.
 - "Propose another time" in the cancel box for every booked call of a host.
 - The button names: "Send to Sam", "Choose this time", "None of these work".
 
-## Open questions for the founder
+## The founder's answers (15 December 2026, evening)
 
-1. **Point 8 of the money part.** Is it right that a customer who moves a call late, with the
-   host's yes, can then cancel for free? (My answer: yes, the host agreed.)
-2. **Point 3 of the money part.** When a held call moves far ahead, Sam's bank may show $50.00
-   twice for a few days: the old one "pending" until his bank drops it, and later the new one.
-   Only one can ever be taken. The other way would be to keep the old hold until the new one is
-   placed, which makes the double showing certain instead of possible. I would let the old one
-   go at once.
-3. **Extra times and Maya's own notice rule.** If Maya's shortest notice is 1 day, may she still
-   offer Sam a time in 3 hours? (My answer: yes. It is her own offer.)
+1. **A customer who moves a call late, with the host's yes, can then cancel for free.** "I
+   think that is reasonable. if Maya accepts to change the time, then that original call was
+   automatically canceled." So the old time is given up at no cost, and the cancelling rule
+   starts fresh from the new time.
+2. **A host may offer an extra time nearer than her own shortest notice.** "yes that is
+   reasonable".
+3. **The last moment to propose: 2 hours before the call, for both.** "2 hours for both is
+   fine".
+4. **The old hold.** The founder did not understand the question as I had put it. It is not a
+   decision but something Sam may see: after a hold is let go, some banks still show the amount
+   as "pending" for a few days. The old hold is let go the moment the call moves, and Sam's
+   message says: "Your bank may show the earlier $50.00 as pending for a few days. It will not
+   be charged." (Mine.)
+5. **A hold cannot be kept for two weeks** (the founder asked). A bank keeps a hold for about 4
+   to 7 days. A held call that moves two weeks ahead has its hold let go when the other person
+   picks the time, not when the proposal is sent, and for the days in between nothing is held,
+   as for any call booked that far ahead.
 
 ## What gets built
 
