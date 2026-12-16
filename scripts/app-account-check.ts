@@ -332,7 +332,28 @@ async function main() {
     // so is "a customer's photo is not shown to a host they never asked".)
     const shown = first.photo;
     check("someone with no host profile: her own photo part, in a customer's words, with the yes that is asked first and the way to its screen", keys(shown) === "onHosting,open,own,title" && shown.onHosting === null && shown.open === PHOTO_WORDS.openOwn && shown.own !== null && shown.own.intro === PHOTO_WORDS.whoSees && shown.own.intro === "Hosts you ask for a call see your photo beside your name, and so do hosts you follow." && shown.own.id === null && shown.own.locked === null && shown.own.from.length === 1 && shown.own.from[0] === "You have no photo yet. Hosts see the first letter of your name." && shown.own.upload?.fromPictures === PHOTO_WORDS.fromPictures && shown.own.remove === null && shown.own.after === null && shown.own.consent.words === PHOTO_WORDS.consent);
-    check("never a button for a social media account, and no line about one", shown.own?.instagram === null && shown.own.elsewhere.length === 0);
+    // (plans/129, part 2.) Which sign-ins are set up is read from this run's own settings, as the server reads its own.
+    const { bioSettings } = await import("../src/lib/profiles/bio-check");
+    const { tiktokSignInOn, tiktokSettings } = await import("../src/lib/profiles/tiktok");
+    const { youtubePhotoOn } = await import("../src/lib/profiles/youtube-photo");
+    const profilesLib = await import("../src/lib/profiles/profiles");
+    const anyOn = Boolean(bioSettings().instagram) || tiktokSignInOn() || youtubePhotoOn();
+    const photoStep = (who: Person | null, step: string, body: unknown = {}) => asApp(`/api/app/hosting/photo/${step}`, { jar: who?.jar, body });
+    check("with no account connected: no button for one, and while a sign-in is set up the one line that connecting is done on the website", shown.own?.instagram === null && shown.own.youtube === null && shown.own.tiktok === null && JSON.stringify(shown.own.elsewhere) === JSON.stringify(anyOn ? [PHOTO_WORDS.connectOnWebsite] : []), JSON.stringify(shown.own?.elsewhere));
+    // A press that comes anyway, from someone with no host profile and no connected account: answered, nothing taken.
+    const pressYouTube = said(await photoStep(hana, "youtube"));
+    const pressInstagram = said(await photoStep(hana, "instagram"));
+    const pressTikTok = said(await photoStep(hana, "tiktok"));
+    check("the steps for a picture from an account serve someone with no host profile: each says to connect the account first (or that it is not switched on), and no try is counted", pressYouTube === photoNotice({ outcome: youtubePhotoOn() ? "no_account" : "not_fetched" }, "youtube") && pressInstagram === photoNotice({ outcome: "no_account" }, "instagram") && pressTikTok === (tiktokSettings() ? photoNotice({ outcome: "no_account" }, "tiktok") : "refused: Connecting with TikTok is not switched on yet.") && (await triesOf(hana)).length === 0, [pressYouTube, pressInstagram, pressTikTok].join(" / "));
+    check("asking about a try that is not hers, or is none, says nothing; a step that is none is not found; nobody is refused", said(await photoStep(hana, "tiktok-done", { tryId: "00000000-0000-4000-8000-000000000000" })) === "" && said(await photoStep(hana, "tiktok-done", {})) === "" && refusal(await photoStep(hana, "nothing")) === "not_found" && refusal(await photoStep(null, "youtube")) === "not_signed_in");
+    // She connects a YouTube channel and a TikTok account (as a sign-in on the website leaves them).
+    const channel = `UC${RUN.replace(/[^0-9a-zA-Z]/g, "").padEnd(22, "a").slice(0, 22)}`;
+    await profilesLib.confirmSocialByLogin({ userId: hana.id, network: "youtube", accountId: channel, username: `acctyt${RUN}`.toLowerCase().replace(/[^0-9a-z]/g, ""), now });
+    await profilesLib.confirmSocialByLogin({ userId: hana.id, network: "tiktok", accountId: `tt-number-${RUN}`, username: `accttt${RUN}`.toLowerCase().replace(/[^0-9a-z]/g, ""), now });
+    const connected = (await read(hana)).photo.own;
+    check("with accounts connected: a button for each one that can give a picture now, and only the line about TikTok that an app from before its button needs", connected?.youtube === (youtubePhotoOn() ? "Use my YouTube photo" : null) && connected?.tiktok === (tiktokSignInOn() ? "Use my TikTok photo" : null) && connected?.instagram === null && JSON.stringify(connected?.elsewhere) === JSON.stringify(tiktokSignInOn() ? [PHOTO_WORDS.tiktokOnWebsiteAccount] : []) && connected?.intro === PHOTO_WORDS.whoSees, JSON.stringify(connected));
+    await db.delete(schema.socialAccounts).where(eq(schema.socialAccounts.userId, hana.id));
+    await db.delete(schema.bioChecks).where(eq(schema.bioChecks.userId, hana.id));
     check("what is no file form is refused before anything is read, and no try is counted", said(await upload(hana, { body: { picture: "x" } })) === `refused: ${PHOTO_WORDS.choosePicture}` && (await triesOf(hana)).length === 0);
     check("a form that says it is larger than a picture may be is refused, and no try is counted", said(await upload(hana, { raw: form("picture", Buffer.alloc(10 * 1024 * 1024 + 70 * 1024)) })) === `refused: ${PHOTO_WORDS.tooLarge}` && (await triesOf(hana)).length === 0);
     check("\"Remove\" with no photo says so", said(await post(hana, "photo/remove")) === PHOTO_WORDS.noneToRemove && PHOTO_WORDS.noneToRemove === "You have no photo to remove.");

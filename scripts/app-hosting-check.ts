@@ -429,7 +429,7 @@ async function main() {
       const triesOf = (who: Person) => db.select().from(schema.hostPhotoTries).where(eq(schema.hostPhotoTries.userId, who.id));
       const shown = (await read(hana)).photo;
       check("a host with no photo: said so, with the way to upload one and the yes that is asked first", shown?.id === null && shown.locked === null && shown.from[0] === PHOTO_WORDS.none && shown.upload?.fromPictures === PHOTO_WORDS.fromPictures && shown.remove === null && shown.after === null && shown.consent.words === PHOTO_WORDS.consent && shown.consent.words.includes("Sightengine"));
-      check("someone with no profile has no photo part here, and cannot upload through Hosting", (await read(other)).photo === null && said(await photo(other, "", { raw: form("picture") })) === `refused: ${PHOTO_WORDS.needsProfile}` && said(await photo(other, "/remove")) === `refused: ${PHOTO_WORDS.needsProfile}`);
+      check("someone with no profile has no photo part here, and cannot upload through Hosting (the steps for a picture from an account serve everyone since plans/129: \"Remove\" says there is none)", (await read(other)).photo === null && said(await photo(other, "", { raw: form("picture") })) === `refused: ${PHOTO_WORDS.needsProfile}` && said(await photo(other, "/remove")) === PHOTO_WORDS.noneToRemove);
       check("what is no file form is refused, and no try is counted", said(await photo(hana, "", { body: { picture: "x" } })) === `refused: ${PHOTO_WORDS.choosePicture}` && (await triesOf(hana)).length === 0);
       check("a form that says it is larger than a picture may be is refused, and no try is counted", said(await photo(hana, "", { raw: form("picture", Buffer.alloc(10 * 1024 * 1024 + 70 * 1024)) })) === `refused: ${PHOTO_WORDS.tooLarge}` && (await triesOf(hana)).length === 0);
       const wrongField = said(await photo(hana, "", { raw: form("file") }));
@@ -437,7 +437,7 @@ async function main() {
       if (wrongField === photoNotice({ outcome: "no_checker" }, "upload")) console.log("  SKIPPED: no checking service is set up here, so the form's own reading was not reached");
       else check("a form whose file is not in the field \"picture\": told so in the server's sentence, and nothing is taken", wrongField === photoNotice({ outcome: "unusable", detail: PHOTO_WORDS.chooseOne }, "upload"), wrongField);
       check("there is no photo afterwards", (await read(hana)).photo?.id === null && (await db.select().from(schema.hostPhotos).where(eq(schema.hostPhotos.userId, hana.id))).length === 0);
-      check("removing with no photo says so; a step that is none is not found; nobody is refused", said(await photo(hana, "/remove")) === PHOTO_WORDS.noneToRemove && refusal(await photo(hana, "/tiktok")) === "not_found" && refusal(await photo(null, "/remove")) === "not_signed_in");
+      check("removing with no photo says so; a step that is none is not found; nobody is refused", said(await photo(hana, "/remove")) === PHOTO_WORDS.noneToRemove && refusal(await photo(hana, "/nothing")) === "not_found" && refusal(await photo(null, "/remove")) === "not_signed_in");
       const triesBefore = (await triesOf(hana)).length;
       const noInstagram = said(await photo(hana, "/instagram"));
       check("\"Use my Instagram photo\" without a confirmed Instagram account: the website's sentence, no try counted, nothing taken", noInstagram === photoNotice({ outcome: "no_account" }, "instagram") && (await triesOf(hana)).length === triesBefore && (await read(hana)).photo?.id === null, noInstagram);

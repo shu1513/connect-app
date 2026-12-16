@@ -19029,3 +19029,53 @@ one press with Google's answer stood in for and the rest real: the picture fetch
 picture server and passed by the real checking service. Not tried: the sign-ins themselves at
 Meta, TikTok and Google as a customer (not set up here, and each needs a person's password), and
 a real answer from YouTube's service with a real key (there is none yet).
+
+## Customers connect their accounts: the phone apps (plan 129, part 2; 15 December 2026)
+
+**What the founder asked for** is in the section above: a photo from a connected account, for
+customers as for hosts, on the website and in the apps, with as few words as possible.
+
+**What is built.** In the apps, the photo screen of a host and of a customer is one screen, and
+it has a button for each connected account that can give a picture: "Use my Instagram photo",
+"Use my YouTube photo" (only while the YouTube photo is switched on) and, new in the apps, "Use
+my TikTok photo". With a photo from an account the button reads "Update". Ben, a customer, reads
+above his photo who sees it. If he has connected nothing, and a sign-in is set up, one line says
+that an account is connected on the website, on his Account page.
+
+**The TikTok photo from the app.** TikTok gives its picture only at a sign-in. The app asks the
+server to start, opens TikTok's sign-in page in the phone's browser sheet, and TikTok sends Ben
+back to the website's one return address. That address needs no sign-in to the website: the
+value TikTok hands back is a signed note that names the try, and the picture is fetched only if
+the sign-in was the very account Ben had already connected (by TikTok's own number). Ben then
+sees a page that says only "Return to the Creator Blvd app". Back in the app, signed in, the app
+asks what came of the try. A photo that passed says nothing. If Ben closes TikTok's page, the
+app says "You did not finish at TikTok. Nothing was changed.", and he can press again at once.
+
+**Whose decision.** The founder's: customers connect too; the photo from an account in the same
+place as the upload; few words; every picture checked first; everything in the apps as well.
+Fable's: that the TikTok photo is built in the apps now, without waiting for the apps'
+identities at Apple and Google (it attaches nothing, so the stronger link of plan 45 part 14b is
+not needed for it); the page "Return to the Creator Blvd app" and that it shows no result; the
+sentence "You did not finish at TikTok. Nothing was changed."; the line for a customer with no
+account; that connecting an account stays on the website. None of these was put to the founder.
+
+**Still open with the founder:** whether a connected account of a customer is used only for the
+photo, or whether hosts also see the customer's account name. Built as: only for the photo, shown
+to no other user.
+
+**Astra** read the apps part ("ready with changes", six points). Five were taken and one left;
+the plan has each ("Astra's read of the code, part 2").
+
+**Not built, and why.** Connecting an account from inside the apps (needs the apps' identities
+at Apple and Google). A look on the iPhone: the simulator could not be started, because Xcode on
+this Mac asks to be opened once to finish installing its parts. A real sign-in at TikTok from
+the app (needs a person's password and Connect's TikTok keys).
+
+**Checks.** Website: `npx tsc --noEmit`, ESLint, all unit tests. Apps: `npx tsc --noEmit`,
+`npx expo lint`, all jest tests, `npx expo export --platform ios`. On a private database with
+the app's server running: `scripts/photo-check.ts` (its new journey 16), `app-account-check.ts`,
+`app-hosting-check.ts`, `app-sign-in-check.ts`, all pass. The return address and the page
+`/photo/done` with nobody signed in. A look on the Android test phone as a customer: the photo
+screen, a press of "Update", "Use my TikTok photo" (TikTok's real sign-in page opened), the page
+closed two ways, the app's sentence, and a second press. Not tried: the iPhone, a host's screen
+on a phone, and a sign-in at TikTok itself.

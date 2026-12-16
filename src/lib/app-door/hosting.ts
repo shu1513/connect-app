@@ -36,6 +36,8 @@ import { ABOUT_MAX, countsForLive, NAME_MAX, NAME_MIN, sellerKindOf } from "@/li
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { tiktokSignInOn } from "@/lib/profiles/tiktok";
 import { youtubeSignInOn } from "@/lib/profiles/youtube";
+import { youtubePhotoOn } from "@/lib/profiles/youtube-photo";
+import { YOUTUBE_CHANNEL } from "@/lib/posts/rules";
 import { identityState } from "@/lib/safety/identity";
 import { shownFrom } from "./shown";
 import { callsPauseFor } from "./calls-pause";
@@ -200,34 +202,48 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
   };
 }
 
-/** A host's photo part for the app's Account screen, which shows it too: her accounts are read here. */
-export async function hostPhotoFor(userId: string): Promise<AppHostingPhoto> {
-  return photoOf(userId, await db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, userId)));
+/** A person's photo part for the app's Account screen: their accounts are read here. `host`: whether they have a host profile. */
+export async function photoPartFor(userId: string, host: boolean): Promise<AppHostingPhoto> {
+  return photoOf(userId, await db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, userId)), host);
 }
 
 /**
- * A host's photo as the app shows it: the website's photo section, with its sentences and the
- * buttons there are. Taking the picture from TikTok needs a sign-in at TikTok each time, which the
- * app does not have yet (part 14b): the app says that this is done on the website for now.
+ * A person's photo as the app shows it: the website's photo part, with its sentences and the buttons there are
+ * (plans/129-customers-connect-accounts.md: one part for everyone, as on the website). A button for each connected
+ * account that can give a picture now. TikTok's needs a sign-in at TikTok each time, which the app opens in the
+ * phone's browser sheet; only an account that has TikTok's number can be used that way, and for one from the days
+ * of a code the app says that it is done on the website. Someone with no host profile reads who sees the photo,
+ * and, with no such account connected, that connecting is done on the website.
  */
-async function photoOf(userId: string, socials: SocialAccount[]): Promise<AppHostingPhoto> {
+async function photoOf(userId: string, socials: SocialAccount[], host = true): Promise<AppHostingPhoto> {
   const { photo, locked } = await ownPhotoState(userId);
-  const fromInstagram = Boolean(bioSettings().instagram) && socials.some((social) => social.network === "instagram" && social.confirmedAt);
-  const fromTikTok = tiktokSignInOn() && socials.some((social) => social.network === "tiktok" && social.confirmedAt);
+  const confirmed = (network: string) => socials.find((social) => social.network === network && social.confirmedAt);
+  const can = { instagram: Boolean(bioSettings().instagram), tiktok: tiktokSignInOn(), youtube: youtubePhotoOn() };
+  const fromInstagram = can.instagram && Boolean(confirmed("instagram"));
+  const tiktok = can.tiktok ? confirmed("tiktok") : undefined;
+  const fromTikTok = Boolean(tiktok?.providerAccountId);
+  const fromYouTube = can.youtube && YOUTUBE_CHANNEL.test(confirmed("youtube")?.providerAccountId ?? "");
   const label = (network: string) => (isNetwork(network) ? NETWORKS[network].label : network);
+  const button = (network: string, words: string) => (photo?.network === network ? PHOTO_WORDS.update : words);
+  // Said to someone with no host profile while a sign-in is set up and they have connected none of those accounts.
+  const connectFirst = !host && !locked && (can.instagram || can.tiktok || can.youtube) && !fromInstagram && !tiktok && !fromYouTube;
   return {
     title: PHOTO_WORDS.title,
     locked: locked ? PHOTO_WORDS.locked : null,
-    // No words of explanation (the founder, 15 December 2026); the key stays because the apps look for it.
-    intro: "",
+    // For a host no words of explanation (the founder, 15 December 2026); the key stays because the apps look for it.
+    intro: host ? "" : PHOTO_WORDS.whoSees,
     id: locked ? null : (photo?.id ?? null),
-    from: !photo ? [PHOTO_WORDS.none] : photo.network === "upload" ? [`${PHOTO_WORDS.uploaded} `, { time: photo.takenAt.toISOString() }, "."] : [`From ${label(photo.network)} @${photo.sourceNameKey}, ${PHOTO_WORDS.taken} `, { time: photo.takenAt.toISOString() }, "."],
+    from: !photo ? [host ? PHOTO_WORDS.none : PHOTO_WORDS.noneForHosts] : photo.network === "upload" ? [`${PHOTO_WORDS.uploaded} `, { time: photo.takenAt.toISOString() }, "."] : [`From ${label(photo.network)} @${photo.sourceNameKey}, ${PHOTO_WORDS.taken} `, { time: photo.takenAt.toISOString() }, "."],
     consent: { title: PHOTO_WORDS.consentTitle, words: PHOTO_WORDS.consent, agree: PHOTO_WORDS.agree, no: PHOTO_WORDS.notNow },
     upload: locked ? null : { label: `${photo ? PHOTO_WORDS.uploadAnother : PHOTO_WORDS.uploadFirst} ${PHOTO_WORDS.uploadKinds}`, fromPictures: PHOTO_WORDS.fromPictures, fromCamera: PHOTO_WORDS.fromCamera },
-    instagram: !locked && fromInstagram ? (photo?.network === "instagram" ? PHOTO_WORDS.update : PHOTO_WORDS.useInstagram) : null,
+    instagram: !locked && fromInstagram ? button("instagram", PHOTO_WORDS.useInstagram) : null,
+    youtube: !locked && fromYouTube ? button("youtube", PHOTO_WORDS.useYouTube) : null,
+    tiktok: !locked && fromTikTok ? button("tiktok", PHOTO_WORDS.useTikTok) : null,
     remove: !locked && photo ? PHOTO_WORDS.remove : null,
     after: null,
-    elsewhere: !locked && fromTikTok ? [PHOTO_WORDS.tiktokOnWebsite] : [],
+    // (The line about TikTok is sent whenever a TikTok account is connected, as it always was: an app from before
+    // the TikTok button knows no other way. An app that draws the button leaves the line out.)
+    elsewhere: locked ? [] : [...(tiktok ? [host ? PHOTO_WORDS.tiktokOnWebsite : PHOTO_WORDS.tiktokOnWebsiteAccount] : []), ...(connectFirst ? [PHOTO_WORDS.connectOnWebsite] : [])],
   };
 }
 

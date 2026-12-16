@@ -4528,7 +4528,7 @@ person's first upload; the website never did.
 4. A host nobody has rated no longer reads "New on Creator Blvd"; her page simply has no rating
    line. Whether a missing rating could mislead anyone (we think not).
 
-## 78. Customers connect a social account, and a photo from YouTube (new, plan 129, 15 December 2026; asked for by the founder; the website built, the phone apps next)
+## 78. Customers connect a social account, and a photo from YouTube (new, plan 129, 15 December 2026; asked for by the founder; built for the website and the phone apps)
 
 **What changed.** Until now only a host could connect an Instagram, TikTok or YouTube account
 (by signing in there). The founder: "I think customers should be able to connect too", so that a
@@ -4562,6 +4562,12 @@ own copy as his photo. He can remove the account again; a photo taken from it go
   own copy. Nothing is fetched until the person presses the button. The copy stays until the
   person changes or removes the photo, removes the channel, or the account is closed. Nothing
   fetches a newer picture by itself.
+- **In the phone apps** a host or customer can take the photo from a connected YouTube channel,
+  Instagram account or TikTok account too. For TikTok the app opens TikTok's sign-in page in
+  the phone's browser sheet; TikTok sends the person back to Connect's website, which fetches
+  the picture only if the sign-in was the very account that person had already connected, and
+  then shows a page that says only "Return to the Creator Blvd app". An account is still
+  connected on the website only.
 - **The Privacy Policy** has a new draft version (16 December 2026) that says all this: sections
   2.1, 2.3, 3 (purpose: "Connect a social account when you ask us to, and use its profile picture
   as your photo", to perform our contract), 4.3 (Meta and TikTok named beside Google), 9.1 and 12.
@@ -4597,3 +4603,7 @@ own copy as his photo. He can remove the account again; a photo taken from it go
 8. Evidence: a locked photo keeps the list of the person's connected accounts. For a customer
    that list was "used for your photo only". Whether keeping it with a report fits that promise
    (the policy's section on reports says what is kept).
+9. In the phone apps the TikTok photo uses TikTok's sign-in for websites, opened in the phone's
+   browser sheet, and not TikTok's own kit for phone apps. Whether TikTok's rules for developers
+   allow that for an app in the App Store and on Google Play, or whether TikTok's review of
+   Connect's app must be told about it.

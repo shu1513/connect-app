@@ -9,16 +9,22 @@
  * back, as for "Connect your TikTok".
  */
 import { randomBytes } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { readPhotoNote, sameValue, writePhotoNote } from "./login-note";
-import { abandonTry, endTakenUpTry, finishTikTokTry, startPhotoTry, takeUpTry, type PhotoOptions, type PhotoOutcome } from "./photo";
+import { readAppPhotoNote, readPhotoNote, sameValue, writeAppPhotoNote, writePhotoNote } from "./login-note";
+import { abandonTry, endTakenUpTry, finishTikTokTry, startPhotoTry, takeUpTry, tikTokTryOf, TRY_OTHER_ACCOUNT, TRY_TAKEN_ACCOUNT, type PhotoOptions, type PhotoOutcome } from "./photo";
 import { photoNotice } from "./photo-words";
 import { noteRefusedSignIn } from "./profiles";
 import { hasBothScopes, TIKTOK_LOGIN_MINUTES, tiktokAccountFor, tiktokLoginUrl, type TikTokLookup, type TikTokSettings } from "./tiktok";
 import { TIKTOK_OFF } from "./tiktok-login";
 
 const NOT_FINISHED = "Your photo was not taken from TikTok. Nothing was changed. Please try again.";
+/** The sentence, and what the try is ended with, when the person came back without finishing at TikTok, or without both permissions. */
+const LEFT_TIKTOK = { said: "You did not finish at TikTok. Nothing was changed.", detail: "the host did not finish at TikTok" };
+const NO_PERMISSION = {
+  said: "TikTok did not share your account's name with us. Nothing was changed. Please try again and leave both switches on at TikTok.",
+  detail: "a permission was not given at TikTok",
+};
 
 /**
  * The press. Starts the try (with every refusal a press can meet) and, if it started, says where
@@ -86,17 +92,21 @@ export async function finishTikTokPhoto(input: {
   const started = readPhotoNote(input.note, settings.signingSecret, input.now);
   if (!started || !input.state || !sameValue(started.state, input.state) || started.userId !== input.userId) return NOT_FINISHED;
 
+  return takenUp({ ...input, settings }, started.tryId);
+}
+
+/** Steps 2 to 4 of a photo's return, for the website's return and the phone app's alike: the person is known by now. */
+async function takenUp(input: Parameters<typeof finishTikTokPhoto>[0] & { settings: TikTokSettings }, tryId: string): Promise<string> {
   // If taking the try up fails, nobody knows whether this return owns the try: nothing is ended, and the host is told
   // that something of ours went wrong.
-  const took = await takeUpTry({ userId: input.userId, tryId: started.tryId }, input.now).catch(() => null);
+  const took = await takeUpTry({ userId: input.userId, tryId }, input.now).catch(() => null);
   if (took === null) return photoNotice({ outcome: "failed" }, "tiktok");
   if (!took) return photoNotice({ outcome: "already_returned" }, "tiktok");
-  const tryId = started.tryId;
 
   // From here on this return owns the try. Whatever of our own breaks before the try has its result, the try is ended
   // if it still can be (so it is not left taken up and running), and the host is told plainly.
   try {
-    return await ownedReturn({ ...input, settings }, tryId);
+    return await ownedReturn(input, tryId);
   } catch (error) {
     console.error("[tiktok] a photo's return failed", error instanceof Error ? error.name : "error");
     await endTakenUpTry(tryId, "stopped", "the return failed", input.now).catch(() => undefined);
@@ -108,12 +118,12 @@ export async function finishTikTokPhoto(input: {
 async function ownedReturn(input: Parameters<typeof finishTikTokPhoto>[0] & { settings: TikTokSettings }, tryId: string): Promise<string> {
   const settings = input.settings;
   if (input.refused || !input.code) {
-    await endTakenUpTry(tryId, "stopped", "the host did not finish at TikTok", input.now);
-    return "You did not finish at TikTok. Nothing was changed.";
+    await endTakenUpTry(tryId, "stopped", LEFT_TIKTOK.detail, input.now);
+    return LEFT_TIKTOK.said;
   }
   if (!hasBothScopes(input.scopes)) {
-    await endTakenUpTry(tryId, "stopped", "a permission was not given at TikTok", input.now);
-    return "TikTok did not share your account's name with us. Nothing was changed. Please try again and leave both switches on at TikTok.";
+    await endTakenUpTry(tryId, "stopped", NO_PERMISSION.detail, input.now);
+    return NO_PERMISSION.said;
   }
   const [person] = await db.select({ pausedAt: schema.user.pausedAt, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, input.userId));
   if (!person || person.pausedAt || person.closedAt) {
@@ -136,4 +146,69 @@ async function ownedReturn(input: Parameters<typeof finishTikTokPhoto>[0] & { se
     return photoNotice({ outcome: "not_fetched" }, "tiktok");
   }
   return photoNotice(await finishTikTokTry({ userId: input.userId, tryId, account: found }, input.photo), "tiktok");
+}
+
+// ----------------------------------------------------------------------------
+// From the phone app (plans/129-customers-connect-accounts.md, part 2)
+// ----------------------------------------------------------------------------
+//
+// The app opens TikTok in the phone's browser sheet, which keeps no cookie of ours and may know nobody, or somebody
+// else. So the signed note travels as the value TikTok hands back, and names only the try. That is safe for the
+// photo, and only for the photo, because this sign-in attaches nothing: it fetches the picture of an account that is
+// already connected to the person who pressed the button, and only if TikTok says the sign-in was that very account,
+// by TikTok's own number. A link passed on to someone else gives nothing unless they sign in as that account.
+
+/**
+ * The press in the app. Only for an account connected by signing in (it has TikTok's number): an entry from the
+ * days of a code is compared by name on the website, which is not enough when the browser that returns is unknown.
+ */
+export async function startTikTokPhotoForApp(input: { userId: string; now: Date; settings: TikTokSettings }, options: Pick<PhotoOptions, "services" | "clock" | "diaryHosts"> = {}): Promise<{ url: string; tryId: string } | { refused: Exclude<PhotoOutcome, "shown"> }> {
+  const [entry] = await db
+    .select({ providerAccountId: schema.socialAccounts.providerAccountId })
+    .from(schema.socialAccounts)
+    .where(and(eq(schema.socialAccounts.userId, input.userId), eq(schema.socialAccounts.network, "tiktok"), isNotNull(schema.socialAccounts.confirmedAt)));
+  if (entry && !entry.providerAccountId) return { refused: "no_account" };
+  const started = await startPhotoTry({ userId: input.userId, network: "tiktok" }, options);
+  if (typeof started === "string") return { refused: started };
+  const expiresAt = new Date(input.now.getTime() + TIKTOK_LOGIN_MINUTES * 60_000);
+  const state = writeAppPhotoNote({ tryId: started.tryId, expiresAt }, input.settings.signingSecret);
+  return { url: tiktokLoginUrl({ clientKey: input.settings.clientKey, returnUrl: input.settings.returnUrl, state }), tryId: started.tryId };
+}
+
+/**
+ * Someone's browser is back from TikTok with the app's note. Nothing is said to that browser, whoever it is: the
+ * result is the app's to ask for, signed in (`tikTokTrySaid`). Who the try belongs to is read from the try.
+ */
+export async function finishTikTokPhotoFromApp(input: Omit<Parameters<typeof finishTikTokPhoto>[0], "note" | "userId">): Promise<void> {
+  if (!input.settings) return;
+  const note = readAppPhotoNote(input.state, input.settings.signingSecret, input.now);
+  const attempt = note ? await tikTokTryOf(note.tryId) : null;
+  if (!note || !attempt) return;
+  await takenUp({ ...input, settings: input.settings, note: undefined, userId: attempt.userId }, note.tryId);
+}
+
+/**
+ * What the app says after the person is back from TikTok: the sentence of their own try, or nothing when the photo
+ * was taken. A try nobody came back for is ended here: the person closed TikTok's page.
+ */
+export async function tikTokTrySaid(input: { userId: string; tryId: string; now: Date }): Promise<string> {
+  let attempt = await tikTokTryOf(input.tryId);
+  if (!attempt || attempt.userId !== input.userId) return "";
+  if (attempt.result === null && !attempt.returned) {
+    await abandonTry({ userId: input.userId, tryId: input.tryId }, input.now, LEFT_TIKTOK.detail);
+    attempt = await tikTokTryOf(input.tryId);
+    if (!attempt) return "";
+  }
+  // Taken up by a return that is still fetching or checking the picture.
+  if (attempt.result === null) return photoNotice({ outcome: "running" }, "tiktok");
+  if (attempt.result === "shown") return "";
+  if (attempt.detail === LEFT_TIKTOK.detail) return LEFT_TIKTOK.said;
+  if (attempt.detail === NO_PERMISSION.detail) return NO_PERMISSION.said;
+  if (attempt.detail === TRY_OTHER_ACCOUNT) return photoNotice({ outcome: "other_account" }, "tiktok");
+  if (attempt.detail === TRY_TAKEN_ACCOUNT) return photoNotice({ outcome: "taken_account" }, "tiktok");
+  const known: PhotoOutcome[] = ["not_accepted", "refused_before", "no_picture", "not_fetched", "not_checked", "stopped"];
+  const outcome = known.find((one) => one === attempt.result);
+  // ("unusable" carries the reason, which is the try's own detail.)
+  if (attempt.result === "unusable") return photoNotice({ outcome: "unusable", detail: attempt.detail ?? undefined }, "tiktok");
+  return photoNotice({ outcome: outcome ?? "failed" }, "tiktok");
 }

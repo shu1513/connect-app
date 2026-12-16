@@ -2119,6 +2119,140 @@ async function main() {
     await db.delete(schema.postSources).where(eq(schema.postSources.userId, owner.id));
   });
 
+  // --------------------------------------------------------------------------
+  // 16. "Use my TikTok photo" from the phone app (plans/129-customers-connect-accounts.md, part 2)
+  // --------------------------------------------------------------------------
+  journey("\"Use my TikTok photo\" from the phone app: the note travels through TikTok, and names only the try (plans/129, part 2)", async () => {
+    await settleDiary();
+    await fresh();
+    const { photoNotice } = await import("../src/lib/profiles/photo-words");
+    const { writeNote, writePhotoNote } = await import("../src/lib/profiles/login-note");
+    const ON: TikTokSettings = { clientKey: "pretend-key", clientSecret: "pretend-secret", returnUrl: "https://connect.example/api/social/tiktok/return", signingSecret: "pretend-note-secret" };
+    const BOTH = "user.info.basic,user.info.profile";
+    const TT_GOOD = "https://p16-sign-va.tiktokcdn.com/tos-avt/photo.jpeg?x-expires=1";
+    type Tikker = { id: string; name: string; ttName: string; ttNumber: string };
+    /** A customer (or a host) with a connected TikTok account: with TikTok's number, or from the days of a code without one. */
+    const withTikTok = async (who: { id: string; name: string }, numbered = true): Promise<Tikker> => {
+      const tik = { ...who, ttName: `hpta${made}${TAG}`, ttNumber: `tta-${number(made)}` };
+      await confirm(who.id, "tiktok", tik.ttName, numbered ? tik.ttNumber : null);
+      return tik;
+    };
+    type Started = Extract<Awaited<ReturnType<typeof Tik.startTikTokPhotoForApp>>, { url: string }>;
+    const press = (who: { id: string }) => Tik.startTikTokPhotoForApp({ userId: who.id, now: now(), settings: ON }, { services: standIns(), clock: now, diaryHosts: people });
+    const pressed = async (who: { id: string }): Promise<Started> => {
+      const started = await press(who);
+      if ("refused" in started) throw new Error(`The press was refused: ${started.refused}`);
+      return started;
+    };
+    const stateOf = (started: Started) => new URL(started.url).searchParams.get("state") ?? "";
+    let tikAsked = 0;
+    const goodPicture = await picture();
+    /** Some browser is back from TikTok, as the return address runs it: no cookie, no sign-in, only what TikTok put in the address. */
+    const back = (state: string | null, account: TikTokAccount, over: { refused?: boolean; code?: string | null; scopes?: string; picture?: Buffer | null } = {}) =>
+      Tik.finishTikTokPhotoFromApp({
+        settings: ON,
+        code: over.code === undefined ? "one-time-code" : over.code,
+        state,
+        scopes: over.scopes ?? BOTH,
+        refused: over.refused ?? false,
+        now: now(),
+        accountFor: async () => {
+          tikAsked++;
+          return account;
+        },
+        photo: {
+          fetch: async () => {
+            fetched++;
+            return over.picture === undefined ? goodPicture : over.picture;
+          },
+          services: standIns(),
+          clock: now,
+          diaryHosts: people,
+        },
+      });
+    const signedInAs = (who: Tikker): TikTokAccount => ({ kind: "account", openId: who.ttNumber, username: who.ttName, pictureAddress: TT_GOOD });
+    const saidOf = (who: { id: string }, started: Started) => Tik.tikTokTrySaid({ userId: who.id, tryId: started.tryId, now: now() });
+    const tryRow = async (started: Started) => (await db.select().from(tries).where(eq(tries.id, started.tryId)))[0];
+
+    // --- Ben, a customer, presses the button in the app and signs in at TikTok as his own account.
+    const ben = await withTikTok(await person("customer"));
+    const first = await pressed(ben);
+    const firstState = stateOf(first);
+    check("the press starts a try and names TikTok's own sign-in page; what TikTok hands back is our signed note, with the try in it and nobody", first.url.startsWith("https://www.tiktok.com/v2/auth/authorize/") && firstState.startsWith(`app.${first.tryId}.`) && !firstState.includes(ben.id) && !firstState.includes(Buffer.from(ben.id).toString("base64url")) && (await tryRow(first))?.result === null);
+    forget();
+    await back(firstState, signedInAs(ben));
+    const benPhoto = await fullPhoto(ben);
+    check("the browser that returns is nobody's: with no cookie and no sign-in the picture is fetched, checked and kept for the person whose try it is", benPhoto?.network === "tiktok" && benPhoto.sourceAccountId === ben.ttNumber && benPhoto.sourceNameKey === ben.ttName && asked.join() === "openai" && (await tryRow(first))?.result === "shown", { asked });
+    check("back in the app nothing is said about a photo that was taken", (await saidOf(ben, first)) === "");
+    const askedBefore = tikAsked;
+    await back(firstState, signedInAs(ben));
+    check("the same return a second time does nothing: TikTok is not asked again, and the photo is the same", tikAsked === askedBefore && (await fullPhoto(ben))?.id === benPhoto.id);
+
+    // --- A link that was passed on. Mallory starts a try for her own account and gets Ben to open the link.
+    await fresh();
+    const mallory = await withTikTok(await person("customer"));
+    const trap = await pressed(mallory);
+    forget();
+    await back(stateOf(trap), signedInAs(ben));
+    check("someone else signs in on a link that was passed on: the try's owner gets no photo, the one who signed in loses nothing, and no picture is fetched", !(await fullPhoto(mallory)) && (await fullPhoto(ben))?.id === benPhoto.id && fetched === 0 && (await saidOf(mallory, trap)) === photoNotice({ outcome: "other_account" }, "tiktok"));
+    check("asking about a try that is someone else's says nothing and changes nothing", (await saidOf(ben, trap)) === "" && (await tryRow(trap))?.result === "no_picture");
+
+    // --- Notes that are not the app's own.
+    await fresh();
+    const cara = await withTikTok(await person("customer"));
+    const open = await pressed(cara);
+    const parts = stateOf(open).split(".");
+    const expires = new Date(now().getTime() + 5 * MIN);
+    const notOurs = [
+      null,
+      "",
+      "k3J9-x_aB",
+      // The try of another person put in: the signature no longer fits.
+      ["app", first.tryId, parts[2], parts[3]].join("."),
+      // A later end put in.
+      ["app", parts[1], String(Number(parts[2]) + 60_000), parts[3]].join("."),
+      // A website's notes, for a sign-in and for a photo: signed under other labels.
+      writeNote("tiktok-login", { state: "app", userId: cara.id, expiresAt: expires }, ON.signingSecret),
+      writePhotoNote({ state: "app", userId: cara.id, expiresAt: expires, tryId: open.tryId }, ON.signingSecret),
+    ];
+    const askedNow = tikAsked;
+    for (const state of notOurs) await back(state, signedInAs(cara));
+    check("a value that is not our own note for this very try starts nothing: TikTok is not asked, the try stays open, no photo", tikAsked === askedNow && (await tryRow(open))?.result === null && (await tryRow(open))?.returnedAt === null && !(await fullPhoto(cara)));
+    later(11);
+    await back(stateOf(open), signedInAs(cara));
+    check("a note that is out of date (ten minutes) starts nothing either", tikAsked === askedNow && !(await fullPhoto(cara)) && (await tryRow(open))?.result === null);
+    const closedPage = await saidOf(cara, open);
+    const again = await press(cara);
+    check("she closed TikTok's page without finishing: back in the app she is told so, the try is ended, and she can press again at once", closedPage === "You did not finish at TikTok. Nothing was changed." && (await tryRow(open))?.result === "stopped" && "url" in again, { closedPage, again: "refused" in again ? again.refused : "started" });
+
+    // --- She says no at TikTok, leaves a permission off, or her picture does not pass.
+    if ("url" in again) {
+      await back(stateOf(again), signedInAs(cara), { refused: true, code: null });
+      check("\"Cancel\" at TikTok: told so in the app", (await saidOf(cara, again)) === "You did not finish at TikTok. Nothing was changed." && tikAsked === askedNow);
+    }
+    await fresh();
+    const half = await pressed(cara);
+    await back(stateOf(half), signedInAs(cara), { scopes: "user.info.basic" });
+    check("a permission left off at TikTok: told which, in the app", (await saidOf(cara, half)).startsWith("TikTok did not share your account's name with us.") && !(await fullPhoto(cara)));
+    await fresh();
+    says.openai = "flagged";
+    const flagged = await pressed(cara);
+    await back(stateOf(flagged), signedInAs(cara));
+    check("a picture that does not pass the check: not shown, and the one sentence", !(await fullPhoto(cara)) && (await saidOf(cara, flagged)) === "That photo did not pass the check. Please use another photo.");
+
+    // --- An account from the days of a code has no number from TikTok: the app's sign-in is not offered for it.
+    await fresh();
+    const old = await withTikTok(await newHost({ instagram: false }), false);
+    const refusedPress = await press(old);
+    check("a TikTok account without TikTok's number: the press starts nothing and writes no try (the website compares by name; an unknown browser may not)", "refused" in refusedPress && refusedPress.refused === "no_account" && (await triesOf(old)).length === 0);
+    const none = await press(await person("customer"));
+    check("no TikTok account at all: told to connect one first", "refused" in none && none.refused === "no_account");
+    const dan = await withTikTok(await person("customer"));
+    await db.update(schema.user).set({ pausedAt: now() }).where(eq(schema.user.id, dan.id));
+    const pausedPress = await press(dan);
+    check("a paused account starts nothing", "refused" in pausedPress && pausedPress.refused === "cannot");
+  });
+
   // ------------------------------------------------------------------------
   if (only && (only.length === 0 || only.some((n) => !Number.isInteger(n) || n < 1 || n > journeys.length))) throw new Error(`--only takes journey numbers from 1 to ${journeys.length}.`);
   const checkersBefore = await db.select().from(schema.pictureCheckers).orderBy(schema.pictureCheckers.service);

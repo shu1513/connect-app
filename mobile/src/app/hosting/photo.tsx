@@ -4,11 +4,17 @@ import { PhotoScreen, type PhotoShown } from "@/ui/photo-screen";
 
 /** A host's photo part in the Hosting answer. Someone who has not applied yet has none, and is told so. */
 const pick = (data: unknown): PhotoShown | null => (isHosting(data) ? { photo: data.photo, paused: data.paused, name: data.profile?.displayName ?? "", none: "You can choose a photo here once you have applied to host." } : null);
-const TO = { upload: "/api/app/hosting/photo", remove: "/api/app/hosting/photo/remove", instagram: "/api/app/hosting/photo/instagram" };
+const TO = {
+  upload: "/api/app/hosting/photo",
+  remove: "/api/app/hosting/photo/remove",
+  instagram: "/api/app/hosting/photo/instagram",
+  youtube: "/api/app/hosting/photo/youtube",
+  tiktok: { start: "/api/app/hosting/photo/tiktok", done: "/api/app/hosting/photo/tiktok-done" },
+};
 
 /**
  * A host's photo (plans/45-phone-apps/14-becoming-a-host.md, third piece): from the phone's own
- * pictures or its camera, from her confirmed Instagram account, updated, removed. The screen
+ * pictures or its camera, from her connected Instagram, YouTube or TikTok account, updated, removed. The screen
  * itself is the one the Account screen's photo uses too (`PhotoScreen`); here it reads the Hosting
  * answer and sends to the Hosting addresses.
  */

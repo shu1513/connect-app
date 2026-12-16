@@ -11,9 +11,9 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 /** The label of a kind of sign-in: the text that goes in front of what is signed. */
-export type NoteLabel = "tiktok-login" | "instagram-login" | "youtube-login" | "tiktok-photo";
+export type NoteLabel = "tiktok-login" | "instagram-login" | "youtube-login" | "tiktok-photo" | "tiktok-photo-app";
 /** The labels of an ordinary sign-in, whose note has three parts and the signature. */
-type OrdinaryLabel = Exclude<NoteLabel, "tiktok-photo">;
+type OrdinaryLabel = Exclude<NoteLabel, "tiktok-photo" | "tiktok-photo-app">;
 
 function signatureOf(label: NoteLabel, body: string, secret: string): string {
   return createHmac("sha256", secret).update(`${label}:${body}`).digest("base64url");
@@ -68,6 +68,31 @@ export function writePhotoNote(input: { state: string; userId: string; expiresAt
 export function readPhotoNote(note: string | undefined, secret: string, now: Date): { state: string; userId: string; tryId: string } | null {
   const parts = opened("tiktok-photo", note, 4, secret, now);
   return parts && isTryId(parts[3]) ? { state: parts[0], userId: Buffer.from(parts[1], "base64url").toString(), tryId: parts[3] } : null;
+}
+
+/** What every note from the phone app starts with. A website's value for the network is random letters with no full stop in it. */
+const APP_MARK = "app";
+
+/**
+ * The note of a sign-in at TikTok for a photo, started in the phone app (plans/129-customers-connect-accounts.md,
+ * part 2). The app's browser sheet keeps no cookie of ours, so this note is itself the value TikTok hands back. It
+ * names the try and until when it counts, and nobody: who the try belongs to is read from the try. Signed under a
+ * label of its own, so it is never taken for a website's note, nor a website's for it.
+ */
+export function writeAppPhotoNote(input: { tryId: string; expiresAt: Date }, secret: string): string {
+  if (!isTryId(input.tryId)) throw new Error("A photo's note needs the id of its try.");
+  return written("tiktok-photo-app", [APP_MARK, input.tryId, String(input.expiresAt.getTime())], secret);
+}
+
+/** Reads the app's note for a photo. Null for everything else. */
+export function readAppPhotoNote(note: string | null | undefined, secret: string, now: Date): { tryId: string } | null {
+  const parts = opened("tiktok-photo-app", note ?? undefined, 3, secret, now);
+  return parts && parts[0] === APP_MARK && isTryId(parts[1]) ? { tryId: parts[1] } : null;
+}
+
+/** Whether what TikTok handed back looks like the app's note, told by its shape alone. Whether it is genuine is `readAppPhotoNote`'s to say. */
+export function isAppPhotoNote(state: string | null | undefined): boolean {
+  return typeof state === "string" && state.startsWith(`${APP_MARK}.`);
 }
 
 /** True when two values are the same, compared without giving away where they differ. */
