@@ -21,7 +21,7 @@ import { hostForMember, membershipFor, type HostForMember } from "./access";
 import { memberBookingView, memberCallCents, memberOpenTimes, type MemberBookingView } from "./book";
 import { ownFourteenDays, type OwnFourteenDays } from "./fourteen-days";
 import { offerOfHost } from "./offers";
-import { holdTiming, isFrozen, minutesCovered, monthTotalCents, resumeTerms, timeWords } from "./rules";
+import { holdTiming, isFrozen, minutesCovered, monthTotalCents, payBackReasonFor, resumeTerms, timeWords } from "./rules";
 
 /** The one moment a held month's page and receipt name: until then "Cancel now" is offered, and the money is taken right after it. */
 export const lastFreeMoment = (month: Pick<MembershipMonth, "authorisedAt" | "holdExpiresAt" | "takeAt">): Date | null =>
@@ -148,15 +148,17 @@ export async function gatherMembership(viewerId: string, membershipId: string, n
   const ownMinutes = membership.ownMinutes ?? 0;
   const offerOn = Boolean(hostOffer?.on);
   const running = membership.status === "active" && started ? runningFacts({ membership, month: started, hostCanBook: host?.canBook ?? false, hostHandle: host?.handle ?? null, open, offerOn, now }) : null;
+  const hostName = host?.displayName ?? profile?.displayName ?? "your host";
   return {
     membership,
     months,
     host,
-    hostName: host?.displayName ?? profile?.displayName ?? "your host",
+    hostName,
     handle: host?.handle ?? profile?.handle ?? null,
     open,
     offerOn,
-    payBacks,
+    // A pay-back because she cancelled a booking names her, as the member knows her today (plans/130).
+    payBacks: payBacks.map((line) => ({ ...line, reason: payBackReasonFor(line.reason, hostName) })),
     current,
     started,
     nextCents: monthTotalCents(ownPricePer15Cents, ownMinutes),

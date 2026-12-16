@@ -12,7 +12,7 @@ import type { Membership, MembershipMonth } from "@/db/schema";
 import { whenFor } from "@/lib/booking/emails";
 import { queueEmail } from "@/lib/email";
 import { PAUSED_WHY } from "./member-words";
-import { ACCOUNT_PAUSE, ENDED_BY_DISPUTE, HOST_CALLS_PAUSE, timeWords } from "./rules";
+import { ACCOUNT_PAUSE, ENDED_BY_DISPUTE, HOST_CALLS_PAUSE, payBackReasonFor, timeWords } from "./rules";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
 
@@ -245,7 +245,7 @@ export async function queuePayBackEmail(tx: Writer, membership: Membership, refu
     to: member.email,
     key: `month-payback:${refund.id}`,
     subject: `${money(refund.amountCents)} paid back to your card`,
-    text: `Hi ${member.name},\n\n${money(refund.amountCents)} of your membership with ${hostName} has been paid back to your card. ${refund.reason}\n\nYour bank may take a few days to show it.\n\n${memberPage(membership)}\n`,
+    text: `Hi ${member.name},\n\n${money(refund.amountCents)} of your membership with ${hostName} has been paid back to your card. ${payBackReasonFor(refund.reason, hostName)}\n\nYour bank may take a few days to show it.\n\n${memberPage(membership)}\n`,
   });
 }
 

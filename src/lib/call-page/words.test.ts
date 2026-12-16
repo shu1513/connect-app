@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { approveWords, CALL_WORDS, CARD_KEPT_RULE, cancelledWords, cancelWords, cardName, owedPoints, paidHowWords, payPoints } from "./words";
+import { approveWords, CALL_WORDS, CARD_KEPT_RULE, cancelledWords, cancelWords, cardName, dayWords, hostCancelMemberWords, owedPoints, paidHowWords, payPoints } from "./words";
 import { APP_NAME } from "@/lib/home/app-name";
 
 describe("the confirm-and-pay step, where a card is typed in by hand", () => {
@@ -59,6 +59,31 @@ describe("what cancelling would mean, said before it", () => {
     expect(cancelWords({ member: true, outcome: "late_charge", bookedPrice: "$40.00", frozen: true })).toContain("all the membership time booked for this call ($40.00) is used");
     expect(cancelWords({ member: true, outcome: "free", bookedPrice: "$40.00", frozen: true })).toContain("the time booked for this call is given back");
     expect(cancelWords({ member: true, outcome: "free", bookedPrice: "$40.00", frozen: true })).not.toContain("is used");
+  });
+});
+
+describe("what a host is told before she cancels a member's call (plans/130)", () => {
+  it("while the member can still book from the month: the time is his again, and what is left at the month's end goes to his card", () => {
+    expect(hostCancelMemberWords({ name: "Sam", amount: "$15.00", monthEnds: "Wednesday, January 14" })).toBe(
+      "Sam gets this time back. If Sam has time left when the month ends on Wednesday, January 14, up to $15.00 can go back to Sam's card, and you are not paid for that part.",
+    );
+  });
+
+  it("once he can no longer book from it: straight to his card", () => {
+    expect(hostCancelMemberWords({ name: "Sam", amount: "$15.00", monthEnds: null })).toBe("$15.00 goes back to Sam's card, and you are not paid for it.");
+  });
+
+  it("a member whose name is not known is still a whole sentence", () => {
+    expect(hostCancelMemberWords({ name: null, amount: "$15.00", monthEnds: "Wednesday, January 14" })).toBe(
+      "The member gets this time back. If the member has time left when the month ends on Wednesday, January 14, up to $15.00 can go back to the member's card, and you are not paid for that part.",
+    );
+  });
+
+  it("the day is the host's own day, not the server's", () => {
+    // 03:30 UTC on 15 January is still the evening of 14 January in Los Angeles.
+    const end = new Date("2027-01-15T03:30:00Z");
+    expect(dayWords(end, "America/Los_Angeles")).toBe("Thursday, January 14");
+    expect(dayWords(end, "Europe/London")).toBe("Friday, January 15");
   });
 });
 

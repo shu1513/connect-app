@@ -19,7 +19,7 @@ import { addLedgerEntry, lockPayment, MoneyError, type Tx } from "@/lib/payments
 import { hostWayFeeCents } from "@/lib/payments/pay-way";
 import { readyToCollectAt } from "@/lib/payments/rules";
 import { splitAfterRefunds, splitCharge } from "@/lib/payments/pricing";
-import { COLLECT_EXPIRED_AFTER_MS, feeTermsFor, isFrozen, splitAtEnd } from "./rules";
+import { COLLECT_EXPIRED_AFTER_MS, feeTermsFor, isFrozen, monthEndReason, onlyHostCancels, splitAtEnd } from "./rules";
 
 const months = schema.membershipMonths;
 
@@ -206,6 +206,21 @@ export async function payBackUndone(tx: Tx, refundId: string, stripeRefundId: st
 }
 
 /**
+ * The reason on the amount that goes back to the card at a month's end
+ * (plans/130-host-warned-before-cancelling-a-members-call.md): when all of it came from calls the host cancelled
+ * herself, that is what it says.
+ */
+async function endReason(tx: Tx, month: MembershipMonth): Promise<string> {
+  if (month.hostCallsPausedAt) return monthEndReason({ hostPaused: true, onlyCancelled: false });
+  const calls = await tx
+    .select({ status: schema.payments.status, bookedCents: schema.payments.bookedCents, chargedCents: schema.payments.chargedCents, refundedCents: schema.payments.refundedCents, cancelledBy: schema.calls.cancelledBy })
+    .from(schema.payments)
+    .innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId))
+    .where(and(eq(schema.payments.monthId, month.id), eq(schema.payments.kind, "member_call")));
+  return monthEndReason({ hostPaused: false, onlyCancelled: onlyHostCancels(calls) });
+}
+
+/**
  * The end of a month (the rulebook's step 5): it is closed for bookings, and its free money is
  * split. The host-caused part is owed back to the card; the rest has expired, and becomes the
  * month's one "expired time" payment, which the host collects like any other share.
@@ -218,7 +233,7 @@ export async function closeAtEnd(tx: Tx, month: MembershipMonth, now: Date): Pro
     return closed ?? reread(tx, month.id);
   }
   const { expiredCents, payBackCents } = splitAtEnd(month);
-  if (payBackCents > 0) await owePayBack(tx, month, { amountCents: payBackCents, sourceKey: `monthend:${month.id}`, reason: month.hostCallsPausedAt ? "The host was not taking calls for part of this month, so the time that was not used by its end goes back." : "Time the host cancelled or was not there for, and that was not used again by the end of the month." });
+  if (payBackCents > 0) await owePayBack(tx, month, { amountCents: payBackCents, sourceKey: `monthend:${month.id}`, reason: await endReason(tx, month) });
 
   // What reaches the host of the expired money, by the rulebook's "The fee": the percentages, and the
   // month's fixed part if no amount of this month has carried it yet.
