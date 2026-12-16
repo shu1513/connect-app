@@ -164,9 +164,12 @@ export default async function MembershipPage(props: PageProps<"/memberships/[id]
         <section className="mt-6 rounded border border-neutral-400 p-3 text-sm">
           <h2 className="font-semibold">{MEMBER_WORDS.offerTitle(hostName)}</h2>
           <p className="mt-1">
-            <Parts dateOnly parts={MEMBER_WORDS.offer(membership.offeredMinutes, ownMinutes, monthTotalCents(ownPricePer15Cents, membership.offeredMinutes), nextCents, started.endsAt!)} />
+            <Parts parts={MEMBER_WORDS.offer(membership.offeredMinutes, ownMinutes, monthTotalCents(ownPricePer15Cents, membership.offeredMinutes), nextCents)} />
           </p>
-          <p className="mt-1 opacity-80">{MEMBER_WORDS.offerSmall}</p>
+          <p className="mt-1">
+            <Parts dateOnly parts={MEMBER_WORDS.offerPause(started.endsAt!)} />
+          </p>
+          <p className="mt-1 opacity-80">{MEMBER_WORDS.offerSmall(page.regularMinutes)}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <form action={acceptOfferAction}>
               <input type="hidden" name="membership" value={membership.id} />

@@ -320,8 +320,9 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
   const offer: AppMembership["offer"] = offered
     ? {
         title: MEMBER_WORDS.offerTitle(hostName),
-        words: MEMBER_WORDS.offer(offered.minutes, page.ownMinutes, monthTotalCents(page.ownPricePer15Cents, offered.minutes), nextCents, offered.endsAt),
-        small: MEMBER_WORDS.offerSmall,
+        // (One sentence for the app: what is offered, then what a "no" means, with its day.)
+        words: [...MEMBER_WORDS.offer(offered.minutes, page.ownMinutes, monthTotalCents(page.ownPricePer15Cents, offered.minutes), nextCents), " ", ...MEMBER_WORDS.offerPause(offered.endsAt)],
+        small: MEMBER_WORDS.offerSmall(page.regularMinutes),
         offerId: offered.id,
         accept: mayStart("accept_offer") ? { button: MEMBER_WORDS.offerAccept(offered.minutes), sure: sureFor(page, "accept-offer")! } : null,
         decline: may("decline_offer") ? { button: MEMBER_WORDS.offerDecline, sure: sureFor(page, "decline-offer")! } : null,

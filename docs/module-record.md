@@ -20142,14 +20142,22 @@ your same price. You would pay $60.00 a month instead of $120.00, from your next
 smaller time stays. With "No thanks", or no answer, your membership is paused when this month
 ends, and that cannot be taken back by Maya; you can resume later when there is room." It now
 reads, under the title "Maya offers you less time": "2 hours a month for $60.00, instead of 4
-hours for $120.00. It would start with your next month, on Jan 16, 2027. This month does not
-change." and, in grey, "With "No thanks" or no answer before then, your membership pauses
-when this month ends." The box for more time reads the same way and ends "Nothing changes
-unless you accept." Both show the day without the hour, on the website (`Parts` with
-`dateOnly` on the member's page) and in the phone apps (`Sentence` with `day`). The phone
-app's two questions for less time have a short sentence each: "2 hours a month for $60.00,
-from your next month." and "Your membership pauses when this month ends. Maya cannot undo
-that."
+hours for $120.00, from your next month. This month does not change." Then the founder's own
+sentence about the pause: "With "No thanks" or no answer before Jan 16, 2027, your membership
+pauses after this month." And in grey: "You can resume later at the regular 2 hours a month,
+if there is room." (the founder wrote "restart it at the regular membership hour of 2 hours
+per month"; "resume" is the button's word, and "if there is room" is Fable's, because
+resuming is refused while her hours are full). The box for more time reads "4 hours 30
+minutes a month for $135.00, instead of 4 hours for $120.00. It would start with your next
+month, on Jan 16, 2027. Nothing changes unless you accept." Both show the day without the
+hour, on the website (`Parts` with `dateOnly` on the member's page) and in the phone apps
+(`Sentence` with `day`). The phone app's two questions for less time have a short sentence
+each: "2 hours a month for $60.00, from your next month." and "Your membership pauses when
+this month ends. Maya cannot undo that."
+
+**Asked, not changed.** The founder asked whether a member who resumes keeps his old price.
+Today he does not (plan 55: resuming is the host's membership as it is that day). The
+question is with the founder; the plan says why it matters here.
 
 **Fable's choices.** The box for more time was changed too, unasked, so the two read alike.
 The emails keep the hour. The website's box no longer says that Maya cannot undo the pause;

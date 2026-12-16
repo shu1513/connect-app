@@ -112,6 +112,8 @@ export type MembershipPage = {
   /** Memberships are on for this host (the founder's switch), and her own offer is switched on. */
   open: boolean;
   offerOn: boolean;
+  /** The time of her membership as it is now, while it is switched on: what a member who resumes comes back with. */
+  regularMinutes: number | null;
   payBacks: MembershipRefund[];
   current: MembershipMonth | null;
   /** The current month, when it has started and is not over. */
@@ -141,7 +143,7 @@ export async function gatherMembership(viewerId: string, membershipId: string, n
     hostForMember(viewerId, membership.hostId, now),
     db.select({ displayName: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, membership.hostId)),
     membershipsOnFor(membership.hostId),
-    db.select({ on: schema.membershipOffers.on }).from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, membership.hostId)),
+    db.select({ on: schema.membershipOffers.on, includedMinutes: schema.membershipOffers.includedMinutes }).from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, membership.hostId)),
     months.length > 0 ? db.select().from(schema.membershipRefunds).where(inArray(schema.membershipRefunds.monthId, months.map((month) => month.id))) : Promise.resolve([] as MembershipRefund[]),
   ]);
   const current = months.find((month) => month.id === membership.currentMonthId) ?? null;
@@ -160,6 +162,7 @@ export async function gatherMembership(viewerId: string, membershipId: string, n
     handle: host?.handle ?? profile?.handle ?? null,
     open,
     offerOn,
+    regularMinutes: hostOffer?.on ? hostOffer.includedMinutes : null,
     // A pay-back because she cancelled a booking names her, as the member knows her today (plans/130).
     payBacks: payBacks.map((line) => ({ ...line, reason: payBackReasonFor(line.reason, hostName) })),
     current,

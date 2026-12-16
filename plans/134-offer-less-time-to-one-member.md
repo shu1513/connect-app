@@ -23,9 +23,11 @@ pause Sam.
 2. **Sam is asked.** Sam gets an email and sees the box he would also see after a cut in hours:
 
    > **Maya offers you less time**
-   > 2 hours a month for $60.00, instead of 4 hours for $120.00. It would start with your
-   > next month, on Feb 14, 2027. This month does not change.
-   > With "No thanks" or no answer before then, your membership pauses when this month ends.
+   > 2 hours a month for $60.00, instead of 4 hours for $120.00, from your next month. This
+   > month does not change.
+   > With "No thanks" or no answer before Feb 14, 2027, your membership pauses after this
+   > month.
+   > You can resume later at the regular 2 hours a month, if there is room.
 
    with "Accept 2 hours a month" and "No thanks". (This is the shorter wording the founder
    asked for after seeing the first picture, below.)
@@ -55,6 +57,22 @@ phone apps. Fable gave the box for MORE time (plan 133) the same wording, so the
 alike; the founder did not ask for that one. The emails still give the hour, because the
 answer must arrive before that moment. The founder also asked whether the host knows that a
 "no" pauses the member: yes, the sentence stands with her list and "Yes, offer".
+
+Then the founder gave the sentence about the pause: "With "No thanks" or no answer before Jan
+16th, your membership pauses after this month. You can restart it at the regular membership
+hour of 2 hours per month." It is in the box as said, with two changes of Fable's: "resume"
+for "restart" (the button a paused member has is "Resume membership"), and "if there is
+room" at the end, because resuming is refused while the host's hours are full. The "regular"
+time is her membership's time on the day the box is shown.
+
+**The price on resuming (asked by the founder the same day, not changed).** The founder
+asked: "if the customer restarts it, he gets the same old membership price yes? even if the
+host may increased her price". Today he does not. Since plan 55 a member who resumes gets
+the host's membership as it is on that day, her price included; only a pause caused by a
+paused account keeps the member's own price. So a host could offer less time, wait for the
+"no", raise her price, and the member could only come back at the new price. Whether a pause
+after an offer of less time should keep the member's own price is asked of the founder; it
+is not built.
 
 Dropped from Sam's box: "at your same price", "Answer before then", "The smaller time
 stays", and that the pause "cannot be taken back by Maya; you can resume later when there is

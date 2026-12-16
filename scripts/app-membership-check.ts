@@ -456,7 +456,7 @@ async function main() {
       };
       const firstOffer = await offered();
       const shown = (await screen(id, alice.jar)).body;
-      check("the offer is shown with both answers, each with its question", shown?.offer?.offerId === firstOffer && /^1 hour a month for \$[0-9.]+, instead of 2 hours for \$[0-9.]+\. It would start with your next month, on /.test(said(shown.offer.words)) && shown.offer.small === MEMBER_WORDS.offerSmall && shown.offer.accept?.button === "Accept 1 hour a month" && shown.offer.decline?.button === "No thanks" && shown.offer.accept.sure.title === MEMBER_WORDS.sureAcceptTitle);
+      check("the offer is shown with both answers, each with its question", shown?.offer?.offerId === firstOffer && /^1 hour a month for \$[0-9.]+, instead of 2 hours for \$[0-9.]+, from your next month\. This month does not change\. With "No thanks" or no answer before /.test(said(shown.offer.words)) && /^You can resume later/.test(shown.offer.small) && shown.offer.accept?.button === "Accept 1 hour a month" && shown.offer.decline?.button === "No thanks" && shown.offer.accept.sure.title === MEMBER_WORDS.sureAcceptTitle);
       const asked = await to(id, "accept-offer", alice.jar, { offer: firstOffer });
       const stillOpen = (await membershipOf(id)).offerId === firstOffer;
       const accepted = pageOf(await to(id, "accept-offer", alice.jar, { offer: firstOffer, sure: true }));

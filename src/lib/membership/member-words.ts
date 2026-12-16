@@ -235,12 +235,11 @@ export const MEMBER_WORDS = {
   // Three short sentences under the title, which names the host (the founder, 15 December 2026: "a lot of text and not
   // worded in the most clear way"): what is offered against what they have, from when, and what a "no" means.
   // The pages write the moment as its day alone (the founder: "do you really need to say the exact time of 12:28 AM").
-  offer: (offeredMinutes: number, ownMinutes: number, offeredCents: number, nextCents: number, endsAt: Date): Part[] => [
-    `${timeWords(offeredMinutes)} a month for ${formatMoney(offeredCents)}, instead of ${timeWords(ownMinutes)} for ${formatMoney(nextCents)}. It would start with your next month, on `,
-    time(endsAt),
-    ". This month does not change.",
-  ],
-  offerSmall: 'With "No thanks" or no answer before then, your membership pauses when this month ends.',
+  offer: (offeredMinutes: number, ownMinutes: number, offeredCents: number, nextCents: number): Part[] => [`${timeWords(offeredMinutes)} a month for ${formatMoney(offeredCents)}, instead of ${timeWords(ownMinutes)} for ${formatMoney(nextCents)}, from your next month. This month does not change.`],
+  // The founder's sentence (15 December 2026): the day is named, and what they can come back to.
+  offerPause: (endsAt: Date): Part[] => ['With "No thanks" or no answer before ', time(endsAt), ", your membership pauses after this month."],
+  /** `regularMinutes`: the time of the host's membership as it is now, which is what a resuming gives (rules.ts, resumeTerms); null while her membership is switched off. */
+  offerSmall: (regularMinutes: number | null) => (regularMinutes ? `You can resume later at the regular ${timeWords(regularMinutes)} a month, if there is room.` : "You can resume later, if there is room."),
   // What the phone app asks before each answer is sent.
   offerAcceptSure: (offeredMinutes: number, offeredCents: number) => `${timeWords(offeredMinutes)} a month for ${formatMoney(offeredCents)}, from your next month.`,
   offerDeclineSure: (hostName: string) => `Your membership pauses when this month ends. ${hostName} cannot undo that.`,
