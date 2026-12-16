@@ -337,7 +337,7 @@ export async function undoStop(input: { membershipId: string; by: "member" | "ho
     // than the month that was paid.
     if (by === "member") {
       const next = monthTotalCents(Math.min(membership.ownPricePer15Cents ?? 0, offer.pricePer15Cents), membership.ownMinutes ?? 0);
-      if (input.shownCents === undefined ? next > month.totalCents : next > input.shownCents) throw new MembershipError(input.shownCents === undefined ? MEMBER_WORDS.keepAmountUnseen : MEMBER_WORDS.keepAmountChanged);
+      if (input.shownCents === undefined ? next > month.totalCents : !Number.isInteger(input.shownCents) || next > input.shownCents) throw new MembershipError(input.shownCents === undefined ? MEMBER_WORDS.keepAmountUnseen : MEMBER_WORDS.keepAmountChanged);
     }
     // Renewals back on is a new promise to pay: it is the member who is looked at, also when the host presses.
     await mustBeFreeToAgree(tx, membership.customerId, { forTheHost: by === "host", forApp: input.fromApp });
@@ -498,6 +498,13 @@ export async function takeBackLessTime(input: { membershipId: string; hostId: st
 
 const MORE_NOT_OPEN = "This offer is no longer open.";
 
+/** The shortest call the host offers, or null where she offers none. */
+async function shortestCallOf(tx: Tx, hostId: string): Promise<number | null> {
+  const [row] = await tx.select({ lengths: schema.hostCalendars.lengths }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));
+  const offered = readLengths(row?.lengths ?? "");
+  return offered.length > 0 ? Math.min(...offered) : null;
+}
+
 /**
  * The member's open offer of more time, checked to be the one the button was shown for and still answerable:
  * made in the month that is the current one, and strictly before that month ends.
@@ -531,10 +538,8 @@ export async function offerMoreTime(input: { membershipId: string; hostId: strin
     if (month.problem || isFrozen(month) || requestOnRecord(membership, month.id)) throw new MembershipError("More time cannot be offered to this member at the moment.");
     if (moreTimeOpen(membership, month, afterTheWait(now)) !== null) throw new MembershipError("You already offered this member more time. Take that offer back first.");
     const offer = await mustBeOpen(tx, membership.hostId, membership.customerId, { forTheHost: true });
-    const [lengthsRow] = await tx.select({ lengths: schema.hostCalendars.lengths }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, membership.hostId));
-    const offered = readLengths(lengthsRow?.lengths ?? "");
     const pricePer15Cents = Math.min(membership.ownPricePer15Cents, offer.pricePer15Cents);
-    const problem = moreTimeProblem({ offeredMinutes: minutes, minutesNow: membership.ownMinutes, pricePer15Cents, shortestCallMinutes: offered.length > 0 ? Math.min(...offered) : null });
+    const problem = moreTimeProblem({ offeredMinutes: minutes, minutesNow: membership.ownMinutes, pricePer15Cents, shortestCallMinutes: await shortestCallOf(tx, membership.hostId) });
     if (problem) throw new MembershipError(problem);
     if (!(await fitsMoreTime(tx, membership, minutes, now))) throw new MembershipError("Your weekly hours have no room for this much time. Add hours first, or offer less.");
     const offerId = randomUUID();
@@ -566,6 +571,8 @@ export async function acceptMoreTime(input: { membershipId: string; memberId: st
     await mustBeFreeToAgree(tx, membership.customerId, { forApp: input.fromApp });
     if (!(await fitsMoreTime(tx, membership, minutes, now))) throw new MembershipError("There is no room for this much time any more. Nothing was changed.");
     const pricePer15Cents = Math.min(membership.ownPricePer15Cents ?? 0, offer.pricePer15Cents);
+    // The offer must still be one she could make today: her shortest call may have grown since, or his time changed.
+    if (moreTimeProblem({ offeredMinutes: minutes, minutesNow: membership.ownMinutes ?? 0, pricePer15Cents, shortestCallMinutes: await shortestCallOf(tx, membership.hostId) })) throw new MembershipError("This offer cannot be accepted any more. Nothing was changed.");
     const monthlyCents = monthTotalCents(pricePer15Cents, minutes);
     if (!Number.isInteger(input.shownCents) || monthlyCents > input.shownCents) throw new MembershipError(MEMBER_WORDS.moreAmountChanged);
     const [last] = await tx.select({ number: sql<number>`coalesce(max(${months.number}), 0)::int` }).from(months).where(eq(months.membershipId, membershipId));

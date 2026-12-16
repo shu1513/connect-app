@@ -131,7 +131,7 @@ async function main() {
   const up = await asBrowser("/login").catch(() => null);
   if (!up || up.status !== 200) throw new Error(`The app is not running at ${BASE}. Start it first.`);
   await db.delete(schema.rateLimit);
-  const { CALENDAR_WORDS, CUT_WORDS, cutInvitations, cutMember, cutNeeded, zoneWords } = await import("../src/lib/booking/calendar-words");
+  const { CALENDAR_WORDS, CUT_WORDS, cutInvitations, cutMember, zoneWords } = await import("../src/lib/booking/calendar-words");
   const { momentIn, inZone, dayInZone } = await import("../src/lib/booking/calendar");
   const { KEPT_WORDS } = await import("../src/lib/booking/kept-words");
   const { setSwitches, switches } = await import("../src/lib/safety/switches");
@@ -545,7 +545,7 @@ async function main() {
       const mondayId = (await stretch(1)).id;
       const asked = await post(maya, "hours", { remove: mondayId });
       const ask = askOf(asked);
-      check("a cut that would take an invitation back is not saved: the step is shown first, naming the invitation", ask !== null && ask.title === CUT_WORDS.title && ask.change === "The change: Monday, 9:00 AM to 10:00 AM is removed." && ask.lines.includes(cutInvitations(1, jay.name)) && ask.lines[0] === cutNeeded(120, 120) && ask.intro === CUT_WORDS.allFit && (await untouchedBy(asked, 2)) === "", JSON.stringify(ask?.lines));
+      check("a cut that would take an invitation back is not saved: the step is shown first, naming the invitation", ask !== null && ask.title === CUT_WORDS.title && ask.change === "The change: Monday, 9:00 AM to 10:00 AM is removed." && ask.lines.includes(cutInvitations(1, jay.name)) && ask.plain === true && ask.lines.includes(CUT_WORDS.nothingForMembers) && ask.save === CUT_WORDS.savePlain && (await untouchedBy(asked, 2)) === "", JSON.stringify(ask?.lines));
       check("Ben is listed with his time and what can be chosen for him: keep, less time (30 minutes to 1 hour 30 minutes), pause after this month", ask?.members.length === 1 && ask.members[0].membershipId === bens.membershipId && ask.members[0].words === cutMember(ben.name, 120) && ask.members[0].keep === CUT_WORDS.keep && ask.members[0].less?.choices.map((one) => one.value).join(",") === "30,60,90" && ask.members[0].less.start === 90 && ask.members[0].pause === CUT_WORDS.pauseLater && ask.members[0].suggested === "keep", JSON.stringify(ask?.members));
       const keepBen = { mark: ask?.mark ?? "", members: [{ membershipId: bens.membershipId, choice: "keep" }] };
       const stale = await post(maya, "hours", { remove: mondayId, cut: { ...keepBen, mark: "0000" } });

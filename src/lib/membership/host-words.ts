@@ -115,7 +115,7 @@ export const HOST_WORDS = {
   moreWhat: "They pay the new amount from their next month, if they accept.",
   moreNoRoom: "Your open hours have no room for more time. Add hours first.",
   moreOffered: (offeredMinutes: number, minutesNow: number) => `You offered them ${timeWords(offeredMinutes)} a month instead of ${timeWords(minutesNow)}. They have not answered yet.`,
-  moreTakeBack: "Take the offer back",
+  moreTakeBack: "Cancel offer",
   pauseAfterMonth: "Pause after this month",
   /** The same button for a member whose month is still to be paid: the open payment is cancelled, and they are paused at once. */
   pauseNow: "Pause now",
@@ -194,7 +194,7 @@ export const HOST_WORDS = {
   tookBackKept: "The offer was taken back. They go on with the time they had. They were told by email.",
   tookBackPaused: "The offer was taken back. They are paused when this month ends. They were told by email.",
   moreSent: "Offered. They were told by email. Nothing changes unless they accept.",
-  moreTookBack: "The offer was taken back. They were told by email.",
+  moreTookBack: "The offer was cancelled. They were told by email.",
   wrong: "Something went wrong. Nothing was changed. Please try again.",
 } as const;
 

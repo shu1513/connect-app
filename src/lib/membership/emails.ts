@@ -485,7 +485,7 @@ export async function queueMoreTimeOutcomeEmail(tx: Writer, membership: Membersh
   if (input.outcome === "declined") {
     await queueEmail(tx, { to: host.email, key: `membership-more-outcome:${offerKey(membership, input.offerId)}:host`, subject: `${member.name} and your offer of more time`, text: `Hi ${host.name},\n\n${member.name} said no to ${timeWords(input.offeredMinutes)} a month. Their membership goes on with the time they have.\n\n${appUrl()}/host#membership\n` });
   } else {
-    await queueEmail(tx, { to: member.email, key: `membership-more-outcome:${offerKey(membership, input.offerId)}:member`, subject: `Your membership with ${hostName}: the offer of more time`, text: `Hi ${member.name},\n\n${hostName} has taken back the offer of ${timeWords(input.offeredMinutes)} a month. Your membership goes on with the time you have.\n\n${memberPage(membership)}\n` });
+    await queueEmail(tx, { to: member.email, key: `membership-more-outcome:${offerKey(membership, input.offerId)}:member`, subject: `Your membership with ${hostName}: the offer of more time`, text: `Hi ${member.name},\n\n${hostName} has cancelled the offer of ${timeWords(input.offeredMinutes)} a month. Your membership goes on with the time you have.\n\n${memberPage(membership)}\n` });
   }
 }
 

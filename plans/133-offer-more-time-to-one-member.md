@@ -106,8 +106,8 @@ keeps its own agreement. A press repeated agrees once. It needs what any new agr
 pay needs: Sam has no open bank dispute, neither account is paused, neither has blocked the
 other, Maya's membership is on and she is taking calls. Nothing is charged on that day.
 
-**Sam never pays more than he was shown.** The button carries the offer's own id, the time
-and the monthly amount Sam saw. If the offer is no longer that one, nothing is agreed and Sam
+**Sam never pays more than he was shown.** The button carries the offer's own id and the
+monthly amount Sam saw (the time is read from the offer itself, on the server). If the offer is no longer that one, nothing is agreed and Sam
 is asked to look again. If Maya lowered her member price meanwhile, Sam pays the lower
 amount, and that lower price is what is written down.
 
@@ -133,8 +133,12 @@ reason. His month ends.
 **Maya cuts her hours while an offer is open.** If the extra time still fits, the cut is
 saved and the offer stays. If it no longer fits, the cut is not saved at once: Maya is shown
 the box she already knows from cutting hours ("Fewer hours: what happens to your members"),
-with one more line: "1 offer of more time no longer fits and is taken back: Sam Carter. They
-are told, and keep the time they have." When she saves, the offer is taken back in the same
+with one more line: "1 offer of more time no longer fits and would be cancelled: Sam Carter."
+(The founder's wording: "would be", since nothing is cancelled until she saves, and no second
+sentence. The line about invitations says "would be taken back" for the same reason.) If all her members still fit, the box says only that
+and "All your members still fit. Nothing changes for them.", with no choices to make and the
+button "Save the new hours" (the founder, 15 December 2026: the box's explanations were
+confusing and long; its other sentences were shortened in the same change). When she saves, the offer is taken back in the same
 step and Sam gets the email. There is no extra button, and nothing disappears without her
 having read it. Offers of more time give way first, then open invitations, then members. If
 she pauses Sam in that box, or offers him less time, the offer of more time is closed too.
@@ -210,7 +214,9 @@ is built.
   `pausingAfterMonth` in `member-page.ts`). If one field meant both, a place that was missed
   would pause a member who was only offered more. With fields of its own, a place that is
   missed can at worst leave an offer standing that can no longer be accepted. The two offers
-  are never open together: each is refused while the other is open, on the server.
+  are never open together: "Offer more time" is refused while an offer of less time is open,
+  and an offer of less time made in the cut-hours box closes an open offer of more time in
+  the same step.
 - the kind "more_time" for an agreement (`membership_agreements`).
 
 **The rules** (`src/lib/membership/`):
@@ -270,7 +276,8 @@ is built.
 - Maya: `src/app/host/membership.tsx`, in each member's row: "Offer more time" with the list
   of times and the new monthly amount ("4 hours, $120.00 a month") and "Offer"; while an
   offer is open, "You offered them 4 hours a month instead of 2 hours. They have not answered
-  yet." and "Take the offer back".
+  yet." and "Cancel offer" (the founder's wording, 15 December 2026, instead of my "Take the
+  offer back").
 - Sam: `src/app/memberships/[id]/page.tsx`: the box, "Accept 4 hours a month" and "No
   thanks". "Accept" asks once more with the amount and the date: "From 14 January you pay
   $120.00 a month for 4 hours with Maya, on the card saved for this membership. Nothing is
@@ -319,7 +326,10 @@ membership without it; the email's link opens the website. New screens need a ne
 ## What the automatic checks cannot test
 
 A real card charged the bigger amount a month later, and a bank that asks Sam to approve the
-bigger amount. The real check walks both with Stripe's test cards and a moved clock.
+bigger amount. The real check goes as far as the next month being written with the
+bigger time and amount and held on Stripe's test card, with a moved clock. It does not take
+the bigger amount, and it does not walk a bank that asks for approval: both are the renewal's
+own steps, which this change does not touch.
 
 ## What Astra found (GPT-6.3 Astra, 15 December 2026)
 
@@ -365,3 +375,29 @@ the existing box with one more line and takes the offer back when she saves. The
 opposite offers still can never be open together: making an offer of less time in that box
 closes the offer of more time in the same step, and the database refuses a membership with
 both.
+
+## What Astra found in the code of part 1 (GPT-6.3 Astra, 15 December 2026)
+
+"Ready with changes", eight points. Seven taken, one left as it is.
+
+1. "Keep my membership" while Maya has also paused Sam: the page did not say what a next
+   month would cost, though the button stood for that amount. Now it says "A next month would
+   cost $120.00 for 4 hours." wherever a next month would cost more than this one.
+2. Maya could make her shortest call longer after offering. Accepting now asks the same rule
+   as offering once more ("This offer cannot be accepted any more. Nothing was changed.").
+3. A cut in hours could take back an offer that still fits, for a member whose month is
+   still bigger than their next one. The cut now counts what an offer adds by both counts,
+   as offering does.
+4. A "Cancel within 14 days" on record left an offer on both pages and its room kept, though
+   it could not be accepted. The request now closes the offer. No email says so.
+5. A "Keep my membership" press with an amount that is no number was let through. Refused now.
+6. Left as it is: `removeWeeklyHours`, a helper nothing calls, saves a cut without the box.
+   Every way the website and the apps change hours goes through the guarded step.
+7. The cut-hours box said Maya owes 4 hours "this month" once Sam had accepted 4 while his
+   month still holds 2. It says 2 again; the 4 are counted only as room that is kept.
+8. Four sentences of the plans that no longer matched the code. Corrected above and in
+   plan 19.
+
+One round, as agreed: the changes are small, and each is covered by the checks that were run
+again.
+

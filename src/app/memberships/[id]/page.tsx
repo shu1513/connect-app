@@ -306,7 +306,7 @@ function Running(props: { membershipId: string; facts: RunningFacts; memberStopp
             {MEMBER_WORDS.keepButton}
           </button>
           <p className="mt-2 opacity-80">
-            {MEMBER_WORDS.keepNothingCharged} {props.hostStopped ? MEMBER_WORDS.keepOwnOnly : <Parts parts={MEMBER_WORDS.keepNext(props.nextCents, time, endsAt, hostName)} />}
+            {MEMBER_WORDS.keepNothingCharged} {props.hostStopped ? `${MEMBER_WORDS.keepOwnOnly}${props.nextCents > month.totalCents ? ` ${MEMBER_WORDS.keepWouldCost(props.nextCents, time)}` : ""}` : <Parts parts={MEMBER_WORDS.keepNext(props.nextCents, time, endsAt, hostName)} />}
           </p>
         </form>
       )}

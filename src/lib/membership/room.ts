@@ -256,32 +256,39 @@ export async function workOutCut(reader: Reader, hostId: string, now: Date): Pro
   }
 
   // What is owed now: every month that has started, every payment being tried, every joining at its card step.
-  // (A member who has accepted more time holds that bigger time from that moment: the larger of the two counts.)
-  const owedThisMonth = rows.filter(({ membership }) => membership.status !== "invited").reduce((sum, { membership, monthMinutes }) => sum + minutesHeld({ monthMinutes, ownMinutes: membership.ownMinutes, moreOpen: null }), 0);
+  const owing = rows.filter(({ membership }) => membership.status !== "invited");
+  const owedThisMonth = owing.reduce((sum, { membership, monthMinutes }) => sum + (monthMinutes ?? membership.ownMinutes ?? 0), 0);
+  // What those members hold of her hours now, which is what an invitation and an offer must fit beside: a member
+  // who has accepted more time holds that bigger time from that moment (the larger of the two, as in `standing`).
+  const heldNow = owing.reduce((sum, { membership, monthMinutes }) => sum + minutesHeld({ monthMinutes, ownMinutes: membership.ownMinutes, moreOpen: null }), 0);
   const invitations = rows.filter(({ membership }) => membership.status === "invited" && membership.inviteExpiresAt && membership.inviteExpiresAt > now).sort((a, b) => (a.membership.invitedAt?.getTime() ?? 0) - (b.membership.invitedAt?.getTime() ?? 0));
 
   // Open offers of more time (plans/133) give way before anything else: one stays only if, with it, everything she
-  // has promised still fits (what is owed now with every open invitation, and her members' next months). The
-  // oldest stay first. So no invitation is taken back, and no member is asked to give anything up, to keep an
-  // offer that was not accepted.
+  // has promised still fits by both counts (what is held now with every open invitation, and her members' next
+  // months). The oldest stay first. So no invitation is taken back, and no member is asked to give anything up,
+  // to keep an offer that was not accepted.
   const invited = invitations.reduce((sum, { membership }) => sum + (membership.inviteMinutes ?? 0), 0);
-  let forOffers = hoursAfter - Math.max(owedThisMonth + invited, needed);
+  let roomNow = hoursAfter - heldNow - invited;
+  let roomNext = hoursAfter - needed;
   let offersKept = 0;
   const moreOffersTakenBack: string[] = [];
   const offers = wanting
-    .map(({ membership, monthStatus, monthEndsAt }) => ({ membership, open: moreTimeOpen(membership, membership.currentMonthId && monthStatus ? { id: membership.currentMonthId, status: monthStatus, endsAt: monthEndsAt } : null, now) }))
+    .map(({ membership, monthStatus, monthEndsAt, monthMinutes }) => ({ membership, monthMinutes, open: moreTimeOpen(membership, membership.currentMonthId && monthStatus ? { id: membership.currentMonthId, status: monthStatus, endsAt: monthEndsAt } : null, now) }))
     .filter((offer) => offer.open !== null)
     .sort((a, b) => (a.membership.moreOfferedAt?.getTime() ?? 0) - (b.membership.moreOfferedAt?.getTime() ?? 0) || (a.membership.id < b.membership.id ? -1 : 1));
-  for (const { membership, open } of offers) {
-    const adds = Math.max(0, open! - (membership.ownMinutes ?? 0));
-    if (adds <= forOffers) {
-      forOffers -= adds;
-      offersKept += adds;
+  for (const { membership, monthMinutes, open } of offers) {
+    // What the offer adds to what this member holds now (nothing, while this month is still the bigger), and to their next month.
+    const addsNow = Math.max(0, open! - minutesHeld({ monthMinutes, ownMinutes: membership.ownMinutes, moreOpen: null }));
+    const addsNext = Math.max(0, open! - (membership.ownMinutes ?? 0));
+    if (addsNow <= roomNow && addsNext <= roomNext) {
+      roomNow -= addsNow;
+      roomNext -= addsNext;
+      offersKept += addsNow;
     } else moreOffersTakenBack.push(membership.id);
   }
 
-  // Invitations give way before members: the ones that still fit beside what is owed stay, the oldest first.
-  let room = hoursAfter - owedThisMonth - offersKept;
+  // Invitations give way before members: the ones that still fit beside what is held stay, the oldest first.
+  let room = hoursAfter - heldNow - offersKept;
   const invitationsTakenBack: string[] = [];
   for (const { membership } of invitations) {
     const minutes = membership.inviteMinutes ?? 0;

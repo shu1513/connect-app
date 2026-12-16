@@ -299,7 +299,7 @@ async function main() {
     const offerMail = await emailTo(sam.person.email, "offers you more time");
     check("Sam is told by email, with both amounts", Boolean(offerMail?.body.includes("4 hours a month instead of 2 hours") && offerMail.body.includes("$120.00 a month instead of $60.00") && offerMail.body.includes("Nothing changes unless you accept")), offerMail?.body);
     const hostingOffered = await page("/host", maya);
-    check("her page says what she offered, with \"Take the offer back\", and no second \"Offer more time\" for Sam", hostingOffered.words.includes("You offered them 4 hours a month instead of 2 hours. They have not answered yet.") && formsOf(hostingOffered.text).some((form) => form.buttons.includes("Take the offer back")) && !formsOf(hostingOffered.text).some((form) => form.buttons.includes("Offer") && ofMember(sam.membershipId)(form)));
+    check("her page says what she offered, with \"Cancel offer\", and no second \"Offer more time\" for Sam", hostingOffered.words.includes("You offered them 4 hours a month instead of 2 hours. They have not answered yet.") && formsOf(hostingOffered.text).some((form) => form.buttons.includes("Cancel offer")) && !formsOf(hostingOffered.text).some((form) => form.buttons.includes("Offer") && ofMember(sam.membershipId)(form)));
     check("Ben's row says there is no room for more time now", hostingOffered.words.includes("Your open hours have no room for more time. Add hours first."));
     const benMore = await refusal((await import("../src/lib/membership/ending")).offerMoreTime({ membershipId: ben.membershipId, hostId: maya.id, minutes: 150, now: new Date() }));
     check("and the server refuses more time for Ben: Sam's room is kept", /no room for this much time/.test(benMore), benMore);
@@ -328,9 +328,9 @@ async function main() {
     check("\"Yes, accept\" from the page of the first offer agrees to nothing", oldAccept.found && /no longer open/.test(noticeOf(oldAccept)) && (await MS(sam.membershipId)).ownMinutes === 120 && (await agreementsOf(sam.membershipId, "more_time")).length === 0, noticeOf(oldAccept));
     const cheaper = await press(sam.person, samPage, "Yes, accept", { amount: "6000" });
     check("an \"Accept\" that says a smaller amount than the offer costs agrees to nothing", cheaper.found && /The amount has changed/.test(noticeOf(cheaper)) && (await MS(sam.membershipId)).ownMinutes === 120, noticeOf(cheaper));
-    const takenBack = await press(maya, "/host", "Take the offer back", {}, { where: ofMember(sam.membershipId) });
-    check("\"Take the offer back\" closes it; Sam's membership is as it was", takenBack.found && /taken back/.test(noticeOf(takenBack)) && (await MS(sam.membershipId)).moreOfferId === null && (await MS(sam.membershipId)).ownMinutes === 120, noticeOf(takenBack));
-    check("Sam is told, and his page has no offer any more", Boolean((await emailTo(sam.person.email, "the offer of more time"))?.body.includes("has taken back the offer of 4 hours a month")) && !(await page(samPage, sam.person)).words.includes("offers you more time"));
+    const takenBack = await press(maya, "/host", "Cancel offer", {}, { where: ofMember(sam.membershipId) });
+    check("\"Cancel offer\" closes it; Sam's membership is as it was", takenBack.found && /The offer was cancelled/.test(noticeOf(takenBack)) && (await MS(sam.membershipId)).moreOfferId === null && (await MS(sam.membershipId)).ownMinutes === 120, noticeOf(takenBack));
+    check("Sam is told, and his page has no offer any more", Boolean((await emailTo(sam.person.email, "the offer of more time"))?.body.includes("has cancelled the offer of 4 hours a month")) && !(await page(samPage, sam.person)).words.includes("offers you more time"));
 
     // ----------------------------------------------------------------------
     console.log("\n5. She cuts her hours while an offer is open");
@@ -345,7 +345,7 @@ async function main() {
     const mailsBefore = (await emailTo(sam.person.email, "the offer of more time"))?.count ?? 0;
     check("a cut that leaves no room for it is not saved at once: she is shown the step first", cutLook.ask !== null && (await db.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.id, monday.id))).length === 1 && (await MS(sam.membershipId)).moreOfferMinutes === 240, cutLook.said);
     const step = await cutAnswer(maya.id, "", cutLook.ask!);
-    check("the step says the offer is taken back, by name, and that both members still fit", step.lines.includes(`1 offer of more time no longer fits and is taken back: ${sam.person.name}. They are told, and keep the time they have.`) && step.members.length === 2, step.lines);
+    check("the step says the offer is taken back, by name, and that both members still fit", step.lines.join(" | ") === `1 offer of more time no longer fits and would be cancelled: ${sam.person.name}. | All your members still fit. Nothing changes for them.` && step.plain === true && step.members.length === 2, step.lines);
     const cutSaved = await hoursSave(maya.id, shorter, { mark: cutLook.ask!.mark, members: [sam.membershipId, ben.membershipId].map((membershipId) => ({ membershipId, choice: "keep" as const })) });
     const afterCut = await MS(sam.membershipId);
     check("saving the step cuts the hours and takes the offer back; Sam keeps his 2 hours and is not paused", cutSaved.said === "saved" && afterCut.moreOfferId === null && afterCut.ownMinutes === 120 && afterCut.hostStoppedAt === null && afterCut.status === "active" && (await R.hostMinutes(db, maya.id)) === 240, cutSaved.said);

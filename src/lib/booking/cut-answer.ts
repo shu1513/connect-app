@@ -20,12 +20,17 @@ export async function cutAnswer(hostId: string, change: string, cut: Cut): Promi
   const [lengthsRow] = cut.members.length > 0 ? await db.select({ lengths: schema.hostCalendars.lengths }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId)) : [];
   const offered = readLengths(lengthsRow?.lengths ?? "");
   const shortest = offered.length > 0 ? Math.min(...offered) : 0;
-  const lines = [cutNeeded(cut.needed, cut.hoursAfter), cutOwed(cut.owedThisMonth)];
+  // Every member still fits: the step is there only for an invitation or an offer that is taken back. It says that,
+  // and asks for no choice (everyone is kept).
+  const plain = cut.needed <= cut.hoursAfter;
+  const lines = plain ? [] : [cutNeeded(cut.needed, cut.hoursAfter), cutOwed(cut.owedThisMonth)];
   if (cut.invitationsTakenBack.length > 0) lines.push(cutInvitations(cut.invitationsTakenBack.length, invited.map((row) => names.get(row.customerId) ?? "someone").join(", ")));
   // (An offer of more time is only ever open for a member who would get a next month: each is among `cut.members`.)
   if (cut.moreOffersTakenBack.length > 0) lines.push(cutMoreOffers(cut.moreOffersTakenBack.length, cut.members.filter((member) => cut.moreOffersTakenBack.includes(member.membershipId)).map((member) => names.get(member.customerId) ?? "a member").join(", ")));
-  if (cut.leaving.length > 0) lines.push(cutLeaving(cut.leaving.length));
+  if (plain) lines.push(CUT_WORDS.nothingForMembers);
+  else if (cut.leaving.length > 0) lines.push(cutLeaving(cut.leaving.length));
   return {
+    plain,
     title: CUT_WORDS.title,
     change,
     lines,
@@ -47,7 +52,7 @@ export async function cutAnswer(hostId: string, change: string, cut: Cut): Promi
     }),
     after: [...CUT_WORDS.after],
     mark: cut.mark,
-    save: CUT_WORDS.save,
+    save: plain ? CUT_WORDS.savePlain : CUT_WORDS.save,
     cancel: CUT_WORDS.cancel,
   };
 }

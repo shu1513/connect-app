@@ -2474,6 +2474,8 @@ export type AppCalendarCut = {
   title: string;
   change: string;
   lines: string[];
+  /** Every member still fits: the lines say everything, and no choice is shown. Each member is sent back as kept (`suggested`). */
+  plain: boolean;
   heading: string;
   intro: string;
   /** Said when no member would get a next month. */

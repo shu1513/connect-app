@@ -158,6 +158,8 @@ export const MEMBER_WORDS = {
   keepButton: "Keep my membership",
   keepNothingCharged: "Nothing is charged at that moment.",
   keepOwnOnly: "It takes back your own cancelling only: your membership stays set to pause when this month ends, for the reason above.",
+  /** Beside `keepOwnOnly`, where a next month would cost more than this one (the member accepted more time): the amount the button stands for is said, plans/133. */
+  keepWouldCost: (nextCents: number, timeAMonth: string) => `A next month would cost ${formatMoney(nextCents)} for ${timeAMonth}.`,
   keepNext: (nextCents: number, timeAMonth: string, endsAt: Date, hostName: string): Part[] => [`Your next payment would be ${formatMoney(nextCents)} for ${timeAMonth}, on `, time(endsAt), `. It needs room in ${hostName}'s hours for your next month.`],
 
   // ---- Cancelling.
