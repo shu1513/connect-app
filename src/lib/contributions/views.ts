@@ -127,14 +127,19 @@ export type PaymentRow = {
   share: Payment | null;
   /** What is owed back or on its way back and not finished, in cents. */
   refundUnderWayCents: number;
-  /** What can still be refunded from it: what was taken, less what went back and what is on its way back. */
+  /**
+   * What can still be refunded from it: what was taken, less what went back and what is on its way back. Nothing once
+   * a refund of it has failed for good: Stripe takes no other refund of such a payment (refund.ts, NO_MORE_REFUNDS).
+   */
   refundableCents: number;
 };
 
 function rowsFor(payments: ContributionPayment[], shares: Map<string, Payment>, refunds: Map<string, ContributionRefund[]>): PaymentRow[] {
   return payments.map((payment) => {
-    const underWay = (refunds.get(payment.id) ?? []).filter((line) => line.status !== "done" && line.status !== "failed").reduce((sum, line) => sum + line.amountCents, 0);
-    return { payment, share: shares.get(payment.id) ?? null, refundUnderWayCents: underWay, refundableCents: payment.status === "taken" ? Math.max(0, (payment.takenCents ?? 0) - payment.refundedCents - underWay) : 0 };
+    const lines = refunds.get(payment.id) ?? [];
+    const underWay = lines.filter((line) => line.status !== "done" && line.status !== "failed").reduce((sum, line) => sum + line.amountCents, 0);
+    const noMore = lines.some((line) => line.status === "failed");
+    return { payment, share: shares.get(payment.id) ?? null, refundUnderWayCents: underWay, refundableCents: payment.status === "taken" && !noMore ? Math.max(0, (payment.takenCents ?? 0) - payment.refundedCents - underWay) : 0 };
   });
 }
 

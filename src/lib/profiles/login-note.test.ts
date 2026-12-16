@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readNote, readPhotoNote, writeNote, writePhotoNote } from "./login-note";
+import { isAppPhotoNote, readAppPhotoNote, readNote, readPhotoNote, writeAppPhotoNote, writeNote, writePhotoNote } from "./login-note";
 
 const SECRET = "a-fixed-test-secret";
 const NOW = new Date(1_800_000_000_000);
@@ -55,5 +55,42 @@ describe("the note of a sign-in for a host's photo", () => {
 
   it("cannot be written without a try's id of the right shape", () => {
     for (const tryId of ["", "not-an-id", "-".repeat(36), `${TRY}.extra`]) expect(() => writePhotoNote({ ...started, tryId }, SECRET)).toThrow();
+  });
+});
+
+describe("the note of a sign-in for a photo that the phone app started", () => {
+  const note = writeAppPhotoNote({ tryId: TRY, expiresAt: LATER }, SECRET);
+
+  it("names the try and nobody, and is read back with it", () => {
+    expect(note.split(".")).toHaveLength(4);
+    expect(note.startsWith(`app.${TRY}.`)).toBe(true);
+    expect(note).not.toContain(Buffer.from(started.userId).toString("base64url"));
+    expect(readAppPhotoNote(note, SECRET, NOW)).toEqual({ tryId: TRY });
+    // It travels as the value the network hands back: nothing in it needs escaping in an address.
+    expect(encodeURIComponent(note)).toBe(note);
+  });
+
+  it("is told from a website's value by its shape, and is never read as a website's note or a website's as it", () => {
+    expect(isAppPhotoNote(note)).toBe(true);
+    // (A website's value for the network is random letters with no full stop.)
+    for (const other of [null, undefined, "", "k3J9-x_aB", "apple", "app", writeNote("tiktok-login", started, SECRET)]) expect(isAppPhotoNote(other), String(other)).toBe(false);
+    expect(readNote("tiktok-login", note, SECRET, NOW)).toBeNull();
+    expect(readPhotoNote(note, SECRET, NOW)).toBeNull();
+    // A website's notes, even ones made to start with "app", are not the app's: they are signed under another label.
+    expect(readAppPhotoNote(writeNote("tiktok-login", { ...started, state: "app" }, SECRET), SECRET, NOW)).toBeNull();
+    expect(readAppPhotoNote(writePhotoNote({ ...started, state: "app", tryId: TRY }, SECRET), SECRET, NOW)).toBeNull();
+  });
+
+  it("is refused when any part was changed, when it is out of date, or signed with another secret", () => {
+    const parts = note.split(".");
+    for (const [index, value] of [[0, "web"], [1, "1c7a6d2f-3e4b-4c8d-9fa0-b2c3d4e5f6a7"], [2, String(LATER.getTime() + 60_000)], [3, `${parts[3]}x`]] as const) {
+      const changed = [...parts];
+      changed[index] = value;
+      expect(readAppPhotoNote(changed.join("."), SECRET, NOW), `part ${index}`).toBeNull();
+    }
+    expect(readAppPhotoNote(note, SECRET, LATER)).toBeNull();
+    expect(readAppPhotoNote(note, "another-secret", NOW)).toBeNull();
+    for (const nothing of [null, undefined, "", "app.", "app.a.b", "app.a.b.c.d"]) expect(readAppPhotoNote(nothing, SECRET, NOW)).toBeNull();
+    expect(() => writeAppPhotoNote({ tryId: "not-an-id", expiresAt: LATER }, SECRET)).toThrow();
   });
 });

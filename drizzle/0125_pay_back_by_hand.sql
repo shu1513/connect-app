@@ -1,0 +1,2 @@
+ALTER TABLE "membership_refunds" ADD COLUMN "by_hand" text;--> statement-breakpoint
+ALTER TABLE "membership_refunds" ADD CONSTRAINT "membership_refunds_by_hand" CHECK ("membership_refunds"."by_hand" is null or ("membership_refunds"."by_hand" in ('paid', 'not_owed') and "membership_refunds"."status" = 'done' and "membership_refunds"."stopped_at" is not null and "membership_refunds"."stripe_refund_id" is null));

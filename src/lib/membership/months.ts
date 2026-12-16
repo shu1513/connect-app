@@ -12,7 +12,7 @@
  *
  * Part two adds the three movements of a call here: set aside, used, come back.
  */
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { schema } from "@/db";
 import type { MembershipMonth, MembershipRefund, Payment } from "@/db/schema";
 import { addLedgerEntry, lockPayment, MoneyError, type Tx } from "@/lib/payments/operations";
@@ -179,6 +179,30 @@ export async function payBackDone(tx: Tx, refund: MembershipRefund, stripeRefund
     .set({ toPayBackCents: sql`${months.toPayBackCents} - ${refund.amountCents}`, paidBackCents: sql`${months.paidBackCents} + ${refund.amountCents}`, updatedAt: now })
     .where(eq(months.id, refund.monthId));
   await addLedgerEntry(tx, { monthId: refund.monthId, kind: "customer_refund", amountCents: -refund.amountCents, stripeRef: stripeRefundId, note: refund.reason });
+  return true;
+}
+
+/**
+ * The founder closes by hand a pay-back whose tries ended for good (plans/127-paid-by-hand.md), with the month
+ * locked: Connect paid the member another way ("paid"), or nothing is owed after all ("not_owed"). Either way the
+ * money leaves "to be paid back" for "paid back": the month has no other place for money that is neither the host's
+ * nor time the member can still use. Only a line that is owed and stopped, so it happens once. The line carries no
+ * refund number of Stripe's, so no message of Stripe's can ever undo it (`payBackUndone`). A payment by hand is
+ * written into the books like a pay-back, with the founder's note; a line closed as not owed moved no money, and the
+ * books get no line for it (the record of the founder's actions has the note).
+ */
+export async function payBackClosedByHand(tx: Tx, refund: Pick<MembershipRefund, "id" | "monthId" | "amountCents">, how: "paid" | "not_owed", note: string, now: Date): Promise<boolean> {
+  const marked = await tx
+    .update(schema.membershipRefunds)
+    .set({ status: "done", byHand: how, finishedAt: now })
+    .where(and(eq(schema.membershipRefunds.id, refund.id), eq(schema.membershipRefunds.status, "owed"), isNotNull(schema.membershipRefunds.stoppedAt)))
+    .returning({ id: schema.membershipRefunds.id });
+  if (marked.length === 0) return false;
+  await tx
+    .update(months)
+    .set({ toPayBackCents: sql`${months.toPayBackCents} - ${refund.amountCents}`, paidBackCents: sql`${months.paidBackCents} + ${refund.amountCents}`, updatedAt: now })
+    .where(eq(months.id, refund.monthId));
+  if (how === "paid") await addLedgerEntry(tx, { monthId: refund.monthId, kind: "customer_refund", amountCents: -refund.amountCents, stripeRef: null, note: `Paid by hand, not through Stripe (pay-back ${refund.id}). The founder's note: ${note.slice(0, 500)}` });
   return true;
 }
 

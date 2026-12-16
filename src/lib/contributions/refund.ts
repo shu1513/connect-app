@@ -5,7 +5,9 @@
  *   - the line that says it is OWED (contribution_refunds). Written once, under the name of the
  *     one event that owes it. Writing the line is what makes the money owed;
  *   - the TRIES to send it. Each is a money action of the contribution's payment, named
- *     "contributionrefund:<line>:<attempt>". The helper repeats them until one is done.
+ *     "contributionrefund:<line>:<attempt>". The helper repeats them until one is done, or until
+ *     a try fails for good (Stripe took it and the bank sent it back, or Stripe takes no more
+ *     refunds of the charge): then the line is over, and the founders pay it by hand.
  *
  * A refund lowers the share: her share and our fee shrink in the same proportion. After the share
  * was sent only the founder can refund. The contributor is then paid from Connect's money, the
@@ -20,13 +22,20 @@ import type { ContributionRefund } from "@/db/schema";
 import { currentSplit, REFUND_SEND_TIMEOUT_MS, REFUND_SEND_WITHIN_MS } from "@/lib/payments/actions";
 import { addLedgerEntry, MoneyError, NotSentError, OutcomeUnknownError, RETRY_AFTER_REFUSAL_MS, runOwnedOperation, type OwnedPlan, type Tx } from "@/lib/payments/operations";
 import { splitAfterRefunds } from "@/lib/payments/pricing";
-import { earlierTryAtStripe, isTry, refundOnStripesList } from "@/lib/payments/refund-tries";
+import { earlierTryAtStripe, failedForGood, isTry, refundOnStripesList } from "@/lib/payments/refund-tries";
 import { stripe } from "@/lib/payments/stripe";
 import { queueRefundEmail } from "./emails";
 import { lockForPayment, lockShare, paymentOwner, type LockedPayment } from "./locks";
 import { ContributionError } from "./rules";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
+
+/**
+ * What the host or the founder is told when a refund of this payment has failed before. Stripe takes no other refund
+ * of such a payment, so a new one would only be refused, and would put the same money on the founder's list "Owed
+ * by hand" a second time (docs/module-record.md, "A refund that can never be paid").
+ */
+export const NO_MORE_REFUNDS = `A refund of this payment failed before, and Stripe takes no other refund of such a payment. Nothing was refunded now. ${APP_NAME} pays back what is owed another way.`;
 
 /** What a host is told about a tip or a contribution she has collected. */
 export const COLLECTED_FOR_HOST = `This contribution has already been collected, so only ${APP_NAME} can refund it now. If ${APP_NAME} does, you owe your share of it back.`;
@@ -45,7 +54,8 @@ const frozen = (payment: { dispute: string }) => payment.dispute === "open" || p
  * a collection of the same share never meet:
  *   - while a sending of the share is written down and not finished, nothing is refunded from it;
  *   - once the share was sent, only the founder can refund, and the host then owes her share of it back;
- *   - what is already owed counts against what can still be refunded.
+ *   - what is already owed counts against what can still be refunded;
+ *   - once a refund of the payment has failed for good, no new one is written (NO_MORE_REFUNDS).
  * `shownSent` is what the founder's form said when it was drawn: whether the share had been sent. If that has
  * changed, nothing is refunded (the form explained another outcome than the one the press would have).
  * Returns the line. The helper sends it (sendRefund).
@@ -79,6 +89,8 @@ export async function refundContribution(input: { paymentId: string; amountCents
       .where(and(eq(lines.contributionPaymentId, payment.id), notInArray(lines.status, ["done", "failed"])));
     const left = (payment.takenCents ?? 0) - payment.refundedCents - owed;
     if (input.amountCents > left) throw new ContributionError(left > 0 ? `Only ${moneyText(left)} of this payment can still be refunded.` : "All of this payment has been refunded already.");
+    const [failedBefore] = await tx.select({ id: lines.id }).from(lines).where(and(eq(lines.contributionPaymentId, payment.id), eq(lines.status, "failed"))).limit(1);
+    if (failedBefore) throw new ContributionError(NO_MORE_REFUNDS);
     const [line] = await tx
       .insert(lines)
       .values({ contributionPaymentId: payment.id, sourceKey: `refund:${input.requestKey}`, amountCents: input.amountCents, decidedBy: input.by, deciderId: input.deciderId, reason: input.reason.replace(/\s+/g, " ").trim().slice(0, 500) || "Refunded.", afterCollection: sent })
@@ -110,7 +122,8 @@ export type RefundParams = {
    */
   withFee?: boolean;
 };
-export type RefundOutcome = { refundId: string; attempt: number; stripeRefundId: string | null; status: "done" | "on_its_way" | "failed" };
+/** `why`: what Stripe says about a try that failed, where it said anything (a refund's failure reason, or the words of its "no"). */
+export type RefundOutcome = { refundId: string; attempt: number; stripeRefundId: string | null; status: "done" | "on_its_way" | "failed"; why?: string | null };
 
 /** What Stripe's word for a refund means here. */
 export function outcomeStatus(status: string | null): RefundOutcome["status"] {
@@ -157,7 +170,19 @@ export async function applyRefundOutcome(tx: Tx, locked: LockedPayment, outcome:
     return;
   }
   if (outcome.status !== "done" || !outcome.stripeRefundId) {
-    // Failed or cancelled at Stripe, or refused: owed again, and the next try is a new one. It is never dropped.
+    // Stripe had taken this refund and then says that it failed, or refuses it because an earlier refund of the
+    // charge failed: Stripe takes no other refund of this charge, so the line is over. It was never counted as
+    // given, so nothing in the books changes. The customer goes onto the list "Owed by hand" and the founders are
+    // told, in this same step. (That file is fetched at this moment, as it fetches the pay-back's file itself, so
+    // that the money files never import one another in a circle.)
+    const forGood = outcome.status === "failed" ? failedForGood(outcome) : null;
+    if (forGood) {
+      await tx.update(lines).set({ status: "failed", failedAt: now, stripeRefundId: outcome.stripeRefundId }).where(eq(lines.id, line.id));
+      const { tellFoundersRefundStopped } = await import("@/lib/disputes/takeback");
+      await tellFoundersRefundStopped(tx, { owner: { kind: "contribution", id: locked.payment.id }, lineId: line.id, amountCents: line.amountCents, how: forGood, reason: outcome.why ?? "Stripe gave no reason.", share: line.connectsOwn ? null : share, afterCollection: line.afterCollection });
+      return;
+    }
+    // Refused for another reason, or never sent: owed again, and the next try is a new one. It is never dropped.
     // (The hour before that next try is counted from the moment this is written, not from the start of a helper's
     // round that may have begun long before: `now` only counts where it lies ahead, as a check script's does.)
     await tx.update(lines).set({ status: "owed", stripeRefundId: null, attempt: line.attempt + 1, lastFailedAt: new Date(Math.max(now.getTime(), Date.now())) }).where(eq(lines.id, line.id));
@@ -235,8 +260,8 @@ export async function applyRefundOutcome(tx: Tx, locked: LockedPayment, outcome:
  *
  * A try after the first is only sent when Stripe's list shows no refund of an earlier try (earlierTryAtStripe).
  */
-export function refundTry(line: Pick<ContributionRefund, "id" | "contributionPaymentId" | "attempt">, now: Date): OwnedPlan<LockedPayment, RefundParams, { status: string | null }> {
-  const outcome = (params: RefundParams, stripeRefundId: string | null, status: RefundOutcome["status"]): RefundOutcome => ({ refundId: params.refundId, attempt: params.attempt, stripeRefundId, status });
+export function refundTry(line: Pick<ContributionRefund, "id" | "contributionPaymentId" | "attempt">, now: Date): OwnedPlan<LockedPayment, RefundParams, { status: string | null; why?: string | null }> {
+  const outcome = (params: RefundParams, stripeRefundId: string | null, status: RefundOutcome["status"], why: string | null = null): RefundOutcome => ({ refundId: params.refundId, attempt: params.attempt, stripeRefundId, status, why });
   return {
     owner: paymentOwner(line.contributionPaymentId),
     kind: "refund",
@@ -282,11 +307,11 @@ export function refundTry(line: Pick<ContributionRefund, "id" | "contributionPay
       if (params.sendByMs !== undefined && Date.now() > params.sendByMs) throw new NotSentError("The refund was not sent to Stripe in time, so this one did not send it.");
       // With a limit of time, and no later repeats: it never goes out again after the helper has begun to look.
       const refund = await refundAtStripe(params, label, { maxNetworkRetries: 0, timeout: REFUND_SEND_TIMEOUT_MS });
-      return { stripeId: refund.id, result: { status: refund.status } };
+      return { stripeId: refund.id, result: { status: refund.status, why: refund.failure_reason ?? null } };
     },
-    apply: (locked, params, result, tx) => applyRefundOutcome(tx, locked, outcome(params, result.stripeId, outcomeStatus(result.result.status)), now),
+    apply: (locked, params, result, tx) => applyRefundOutcome(tx, locked, outcome(params, result.stripeId, outcomeStatus(result.result.status), result.result.why ?? (result.result.status === "canceled" ? "Stripe says: canceled" : null)), now),
     // (Stripe's clear "no" to the first request, or "not sent at all" while the helper cannot have sent it either.)
-    onRefused: (locked, params, _message, tx) => applyRefundOutcome(tx, locked, outcome(params, null, "failed"), now),
+    onRefused: (locked, params, message, tx) => applyRefundOutcome(tx, locked, outcome(params, null, "failed", message), now),
   };
 }
 
@@ -311,7 +336,7 @@ async function askAboutRefund(line: ContributionRefund, now: Date): Promise<void
   // about here too, see earlierTryAtStripe.)
   await db.transaction(async (tx) => {
     const locked = await lockForPayment(tx, line.contributionPaymentId);
-    await applyRefundOutcome(tx, locked, { refundId: line.id, attempt: line.attempt, stripeRefundId: refund.id, status: outcomeStatus(refund.status) }, now);
+    await applyRefundOutcome(tx, locked, { refundId: line.id, attempt: line.attempt, stripeRefundId: refund.id, status: outcomeStatus(refund.status), why: refund.failure_reason ?? `Stripe says: ${refund.status}` }, now);
   });
 }
 

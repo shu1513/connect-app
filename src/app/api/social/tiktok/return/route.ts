@@ -5,6 +5,11 @@
  * the Hosting page with a message, or on the Account page when she asked for her photo there.
  * Someone with no host profile always ends in the photo part of the Account page, where they
  * connect (plans/129-customers-connect-accounts.md).
+ *
+ * A third kind comes from the phone app ("Use my TikTok photo", plans/129, part 2). Its browser sheet has no cookie
+ * of ours, so its note is the value TikTok hands back. It is told first, and then no cookie is read or removed and
+ * nobody has to be signed in to the website: whoever the browser knows is not the person in the app. It ends on a
+ * fixed page that says nothing about the result.
  */
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -13,13 +18,21 @@ import { withNotice } from "@/lib/notice";
 import { TIKTOK_BACK_COOKIE, TIKTOK_COOKIE, TIKTOK_COOKIE_PATH, tiktokSettings } from "@/lib/profiles/tiktok";
 import { photoAddress } from "@/lib/profiles/photo-address";
 import { finishTikTokLogin } from "@/lib/profiles/tiktok-login";
-import { finishTikTokPhoto, isPhotoReturn } from "@/lib/profiles/tiktok-photo";
+import { isAppPhotoNote } from "@/lib/profiles/login-note";
+import { finishTikTokPhoto, finishTikTokPhotoFromApp, isPhotoReturn } from "@/lib/profiles/tiktok-photo";
 import { isHost } from "@/lib/profiles/profiles";
 import { requireUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
+  const asked = request.nextUrl.searchParams;
+  if (isAppPhotoNote(asked.get("state"))) {
+    await finishTikTokPhotoFromApp({ settings: tiktokSettings(), code: asked.get("code"), state: asked.get("state"), scopes: asked.get("scopes"), refused: asked.has("error"), now: new Date() }).catch((error: unknown) => {
+      console.error("[tiktok] a photo's return from the app failed", error instanceof Error ? error.name : "error");
+    });
+    redirect("/photo/done");
+  }
   const jar = await cookies();
   const note = jar.get(TIKTOK_COOKIE)?.value;
   // Removed first, before the login check, the settings or any request: a second visit to this

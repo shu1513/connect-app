@@ -1992,10 +1992,23 @@ export type AppHostingPhoto = {
   consent: { title: string; words: string; agree: string; no: string };
   upload: { label: string; fromPictures: string; fromCamera: string } | null;
   instagram: string | null;
+  /**
+   * "Use my YouTube photo" and "Use my TikTok photo" (plans/129, part 2), each the button's words or null. Missing
+   * from a server from before that plan; an app from before it does not look for them.
+   */
+  youtube?: string | null;
+  tiktok?: string | null;
   remove: string | null;
   after: string | null;
   elsewhere: string[];
 };
+/**
+ * The answer to "Use my TikTok photo" from the app: TikTok's own sign-in page for the app to open, with the id of
+ * the try to ask about afterwards; or one sentence when the try could not start.
+ */
+export type AppPhotoTikTok = { url: string; tryId: string } | { said: string };
+/** What became of that try. `again`: the picture is still being fetched or checked, so the app asks once more in a moment. */
+export type AppPhotoTikTokDone = { said: string; again: boolean };
 /** One connected account: its name, the server's sentence about it, and the buttons there are. */
 export type AppHostingAccount = {
   id: string;

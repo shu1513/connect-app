@@ -9,6 +9,7 @@
  * "Cancel now", the host's own "End membership", the offer of less time).
  */
 import { and, eq, gt, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { reopenForStoppedPayBacks } from "@/lib/disputes/owed-by-hand";
 import { whyNoNewPayment } from "@/lib/disputes/paying";
 import { db, schema } from "@/db";
 import type { Membership } from "@/db/schema";
@@ -187,6 +188,9 @@ export async function recordMonthDispute(monthId: string, state: "open" | "won" 
     // than once): it ends the membership the two have by then, like the first one did.
     const again = month.dispute === "won" && state !== "won";
     if ((first || again) && live) await endMembership(tx, locked.get(live.id)!, { by: "connect", reason: ENDED_BY_DISPUTE }, now);
+    // A stopped pay-back of this month whose line on "Owed by hand" the founder closed while the month was lost
+    // (that closing changed nothing here): it is owed again, so its line is open again (plans/127-paid-by-hand.md).
+    if (state === "won" && month.dispute === "lost") await reopenForStoppedPayBacks(tx, monthId);
     if (state === "won") {
       if (marked.freeCents > 0 && (marked.status === "running" || marked.status === "closed")) {
         await owePayBack(tx, marked, { amountCents: marked.freeCents, sourceKey: `won:${marked.id}`, reason: "Your membership ended, so the time you had not used is paid back." });

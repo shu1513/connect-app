@@ -13,7 +13,6 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { ACCOUNT_LIMITS, ACCOUNT_WORDS, emailWords } from "@/lib/account/account-words";
-import { ownPhotoState } from "@/lib/profiles/photo";
 import { PHOTO_WORDS } from "@/lib/profiles/photo-words";
 import { averageFor } from "@/lib/ratings/ratings";
 import { averageText, type ShownAverage } from "@/lib/ratings/rules";
@@ -21,7 +20,7 @@ import { blockedBy } from "@/lib/safety/blocks";
 import { identityState } from "@/lib/safety/identity";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { timeZones, zoneList } from "@/lib/time-zones";
-import { hasProfile, hostPhotoFor } from "./hosting";
+import { hasProfile, photoPartFor } from "./hosting";
 import type { AppAccount, AppHostingPhoto } from "./types";
 
 /** One average as the website writes it out: "★ 4.8 from 21 ratings", or that there are not enough ratings yet. Never one particular rating. */
@@ -46,7 +45,7 @@ export async function accountFor(person: { id: string; name: string; email: stri
       save: ACCOUNT_WORDS.save,
     },
     // A host has here what her Hosting screens have (the founder, 15 December 2026); anyone else has their own photo.
-    photo: host ? await hostPhotoOf(person) : await ownPhotoOf(person),
+    photo: await photoOn(person, host),
     // The host's line only for someone with a host profile (plans/61-walk-findings.md).
     ratings: { title: ACCOUNT_WORDS.ratingsTitle, words: ACCOUNT_WORDS.ratings, lines: [...(host ? [ratingLine(ACCOUNT_WORDS.asHost, asHost)] : []), ratingLine(ACCOUNT_WORDS.asCustomer, asCustomer)] },
     identity: {
@@ -85,37 +84,12 @@ export async function accountFor(person: { id: string; name: string; email: stri
 }
 
 /**
- * A host's photo on the Account screen: the photo part of her Hosting screens, to the letter. As for anyone else
- * here, a paused account has no button (the Hosting screens say why with a sentence of their own).
+ * A person's photo on the Account screen: the one photo part there is (a host's is that of her Hosting screens, to
+ * the letter; plans/129 gave everyone else the same part). As everywhere on this screen, a paused account has no
+ * button (the website sends a paused person away from every step).
  */
-async function hostPhotoOf(person: { id: string; paused: boolean }): Promise<AppAccount["photo"]> {
-  const part = await hostPhotoFor(person.id);
-  const own: AppHostingPhoto = person.paused ? { ...part, upload: null, instagram: null, remove: null, after: null, elsewhere: [] } : part;
+async function photoOn(person: { id: string; paused: boolean }, host: boolean): Promise<AppAccount["photo"]> {
+  const part = await photoPartFor(person.id, host);
+  const own: AppHostingPhoto = person.paused ? { ...part, upload: null, instagram: null, youtube: null, tiktok: null, remove: null, after: null, elsewhere: [] } : part;
   return { title: PHOTO_WORDS.title, onHosting: null, own, open: !part.locked && !person.paused ? PHOTO_WORDS.openOwn : null };
-}
-
-/**
- * The photo of someone with no host profile, in the shape of a host's photo part, so that one
- * screen of the app serves both. Only the buttons that can be pressed are there: none for a photo
- * Connect removed and locked, and none for a paused account (the website sends a paused person
- * away from both steps). Never a button for a social media account: a person with no host profile
- * has none confirmed.
- */
-async function ownPhotoOf(person: { id: string; paused: boolean }): Promise<AppAccount["photo"]> {
-  const { photo, locked } = await ownPhotoState(person.id);
-  const may = !locked && !person.paused;
-  const own: AppHostingPhoto = {
-    title: PHOTO_WORDS.title,
-    locked: locked ? PHOTO_WORDS.locked : null,
-    intro: PHOTO_WORDS.whoSees,
-    id: locked ? null : (photo?.id ?? null),
-    from: photo ? [`${PHOTO_WORDS.uploaded} `, { time: photo.takenAt.toISOString() }, "."] : [PHOTO_WORDS.noneForHosts],
-    consent: { title: PHOTO_WORDS.consentTitle, words: PHOTO_WORDS.consent, agree: PHOTO_WORDS.agree, no: PHOTO_WORDS.notNow },
-    upload: may ? { label: `${photo ? PHOTO_WORDS.uploadAnother : PHOTO_WORDS.uploadFirst} ${PHOTO_WORDS.uploadKinds}`, fromPictures: PHOTO_WORDS.fromPictures, fromCamera: PHOTO_WORDS.fromCamera } : null,
-    instagram: null,
-    remove: may && photo ? PHOTO_WORDS.remove : null,
-    after: null,
-    elsewhere: [],
-  };
-  return { title: PHOTO_WORDS.title, onHosting: null, own, open: may ? PHOTO_WORDS.openOwn : null };
 }

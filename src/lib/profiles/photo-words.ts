@@ -86,8 +86,12 @@ export const PHOTO_WORDS = {
   wentWrong: "Something went wrong. Your photo was not changed. Please try again.",
   chooseAccount: "Choose one of your confirmed accounts.",
   needsProfile: "You do not have a host profile yet.",
-  // Said by the phone app only.
+  // Said by the phone app only: by an app from before the TikTok button, and for a TikTok account from the days of
+  // a code, which has no number from TikTok (the app's own sign-in for the photo needs it, plans/129, part 2).
   tiktokOnWebsite: `Using your TikTok profile picture is done on ${APP_NAME}'s website for now, under "Hosting".`,
+  tiktokOnWebsiteAccount: `Using your TikTok profile picture is done on ${APP_NAME}'s website for now, on your Account page.`,
+  // Said by the phone app only, to someone with no host profile who has connected no account that can give a photo.
+  connectOnWebsite: `To use your Instagram, TikTok or YouTube picture, connect the account on ${APP_NAME}'s website first, on your Account page.`,
   /** Before the first photo is sent or taken from an account: who looks at it, and why. The companies as the privacy page names them. */
   consentTitle: "Before your photo is checked",
   consent:

@@ -1,5 +1,5 @@
 import type { AppHosting } from "../../../src/lib/app-door/types";
-import { applyBody, bytesOf, changeBody, consentKey, countryStartOf, isHosting, isPayouts, isStripePayoutPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, type ProfileForm } from "./hosting-rules";
+import { applyBody, bytesOf, changeBody, consentKey, countryStartOf, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm } from "./hosting-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const hosting = (over: Partial<AppHosting> = {}): AppHosting => ({
@@ -168,6 +168,27 @@ describe("a host's photo", () => {
     after: null,
     elsewhere: [],
   };
+  it("takes the buttons for a YouTube and a TikTok picture, and an answer from before them (plans/129)", () => {
+    // A server from before the plan sends neither: taken as it is.
+    expect(isHosting(hosting({ profile, photo }))).toBe(true);
+    expect(isHosting(hosting({ profile, photo: { ...photo, youtube: "Use my YouTube photo", tiktok: null } }))).toBe(true);
+    expect(isHosting(hosting({ profile, photo: { ...photo, youtube: null, tiktok: "Use my TikTok photo" } }))).toBe(true);
+    for (const wrong of [{ youtube: 1 }, { tiktok: ["x"] }, { youtube: {} }]) expect(isHosting({ ...hosting({ profile }), photo: { ...photo, ...wrong } })).toBe(false);
+  });
+  it("only TikTok's own sign-in page is ever opened for the photo", () => {
+    const page = "https://www.tiktok.com/v2/auth/authorize/?client_key=k&state=app.x.1.s";
+    expect(isTikTokSignInPage(page)).toBe(true);
+    for (const other of ["http://www.tiktok.com/v2/auth/authorize/", "https://www.tiktok.com.evil.example/v2/auth/authorize/", "https://evil.example/www.tiktok.com/v2/auth/authorize/", "https://user:pw@www.tiktok.com/v2/auth/authorize/", "https://www.tiktok.com:8443/v2/auth/authorize/", "https://www.tiktok.com/@someone", "https://tiktok.com/v2/auth/authorize/", "", null, 7]) {
+      expect(isTikTokSignInPage(other)).toBe(false);
+    }
+    const tryId = "0b6f5c1e-2d3a-4b7c-8e9f-a1b2c3d4e5f6";
+    expect(tikTokStart({ url: page, tryId })).toEqual({ url: page, tryId });
+    expect(tikTokStart({ said: "Connect your TikTok account first." })).toEqual({ said: "Connect your TikTok account first." });
+    // An address that is not TikTok's is not opened, whatever else the answer carries.
+    expect(tikTokStart({ url: "https://evil.example/", tryId })).toBeNull();
+    expect(tikTokStart({ url: "https://evil.example/", tryId, said: "x" })).toEqual({ said: "x" });
+    for (const nothing of [null, undefined, "x", {}, { url: page }]) expect(tikTokStart(nothing)).toBeNull();
+  });
   it("is taken as part of the answer, also a locked one with no buttons", () => {
     expect(isHosting(hosting({ profile, photo }))).toBe(true);
     expect(isHosting(hosting({ profile, photo: { ...photo, locked: `Removed by ${APP_NAME}.`, upload: null, from: ["Uploaded ", { time: "2026-11-29T10:00:00.000Z" }, "."] } }))).toBe(true);
