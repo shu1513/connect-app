@@ -15,7 +15,7 @@ import { db, schema } from "@/db";
 import { instantOffer, offerOf, openTimes } from "@/lib/booking/bookings";
 import { isAvailableNow } from "@/lib/booking/now-rules";
 import { photosOf } from "@/lib/profiles/photo";
-import { FIRST_PROVEN } from "@/lib/profiles/profiles";
+import { FIRST_PROVEN, SHOWN_TO_OTHERS } from "@/lib/profiles/profiles";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { averagesFor } from "@/lib/ratings/ratings";
 import type { ShownAverage } from "@/lib/ratings/rules";
@@ -260,7 +260,7 @@ async function firstAccountsOf(hostIds: string[]): Promise<Map<string, { label: 
   const rows = await db
     .select({ userId: schema.socialAccounts.userId, network: schema.socialAccounts.network, nameKey: schema.socialAccounts.nameKey })
     .from(schema.socialAccounts)
-    .where(and(inArray(schema.socialAccounts.userId, hostIds), isNotNull(schema.socialAccounts.confirmedAt)))
+    .where(and(inArray(schema.socialAccounts.userId, hostIds), isNotNull(schema.socialAccounts.confirmedAt), SHOWN_TO_OTHERS))
     .orderBy(...FIRST_PROVEN);
   const first = new Map<string, { label: string; name: string }>();
   for (const row of rows) if (!first.has(row.userId) && isNetwork(row.network)) first.set(row.userId, { label: NETWORKS[row.network].label, name: row.nameKey });

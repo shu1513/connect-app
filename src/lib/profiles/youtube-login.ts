@@ -16,6 +16,7 @@ import { switches } from "@/lib/safety/switches";
 import { confirmSocialByLogin, noteRefusedSignIn, ProfileError } from "./profiles";
 import { hasScope, readLoginNote, sameValue, YOUTUBE_LOGIN_MINUTES, youtubeChannelFor, youtubeLoginUrl, writeLoginNote, type YouTubeLookup, type YouTubeSettings } from "./youtube";
 import { APP_NAME } from "@/lib/home/app-name";
+import { lookAtChannelNow } from "./public-video";
 
 export const YOUTUBE_OFF = "Connecting with YouTube is not switched on yet.";
 const NOT_FINISHED = "YouTube was not connected. Nothing was changed. Please try again.";
@@ -89,6 +90,10 @@ export async function finishYouTubeLogin(input: {
   if (found.kind === "no_name") return YOUTUBE_NO_NAME;
   try {
     const { nameKey } = await confirmSocialByLogin({ userId: input.userId, network: "youtube", accountId: found.channelId, username: found.username, now: input.now });
+    // Her YouTube name is shown to other people once her channel has a public video (plans/136-host-intro-video.md,
+    // rule 12): looked at right now, so that a channel with videos is shown from the first moment. Nothing waits on
+    // the answer being a yes, and a look that fails is made again by the helper. (Not with a pretended Google.)
+    if (!input.channelFor) await lookAtChannelNow(input.userId, { now: input.now }).catch(() => undefined);
     // Her new videos are shown from this moment, when the founder has switched that on: she is told in the same message.
     // (The founder's switch is asked here too: her own slide can still stand on "on" from a time when posts were on.)
     const videos = await switches()

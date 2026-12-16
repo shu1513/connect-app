@@ -284,6 +284,8 @@ export const ACCOUNT_WORDS = {
   introApp:
     `People find you by these names, and each one shows that you run that account. You connect an account on ${APP_NAME}'s website, under "Hosting", by signing in at Instagram, TikTok or YouTube: there is nothing to type and nothing to paste, and we never see your password. Your page needs at least one connected account before it can go live. Connected accounts are shown on your page.`,
   confirmed: "Confirmed. It is shown on your page.",
+  /** A YouTube channel with no public video (plans/136-host-intro-video.md, rule 12). It still counts for her page being live. */
+  confirmedNotShown: "Confirmed. Shown on your page once the channel has a public video.",
   /** What an older phone app shows on its card for adding an account, which no longer adds one. */
   onWebsiteOnly: `An account is connected on ${APP_NAME}'s website, under "Hosting", by signing in at the network. Nothing is typed here any more.`,
   /** An account from the days of the code that a person at Connect confirmed by reading it: shown, and it does not count (plans/62, decision 25). */

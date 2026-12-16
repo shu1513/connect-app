@@ -481,6 +481,17 @@ export async function decideProfile(input: {
  */
 export const FIRST_PROVEN = [asc(sql`${schema.socialAccounts.confirmedBy} is not null`), desc(schema.socialAccounts.isHeading), asc(schema.socialAccounts.confirmedAt), asc(schema.socialAccounts.id)] as const;
 
+/**
+ * The accounts other people are shown (plans/136-host-intro-video.md, rule 12): every confirmed account, except
+ * a YouTube channel whose public list held no video at the last look. Such a name is left out before the heading
+ * is chosen, in the search and on the cards. It still counts for her page being live (`countsForLive`).
+ * For a question written by hand, with the accounts named `s`: `shownToOthersAs`.
+ */
+export const SHOWN_TO_OTHERS = sql`(${schema.socialAccounts.network} <> 'youtube' or ${schema.socialAccounts.hasPublicVideo} is not false)`;
+export const shownToOthersAs = (alias: string) => sql.raw(`(${alias}.network <> 'youtube' or ${alias}.has_public_video is not false)`);
+/** The same rule for an account already read: used on her own Hosting page, where every account is listed. */
+export const isShownToOthers = (account: { network: string; hasPublicVideo: boolean | null }): boolean => account.network !== "youtube" || account.hasPublicVideo !== false;
+
 export type PublicProfile = {
   /** Used by the server to look up open times. Never put in a page. */
   userId: string;
@@ -529,7 +540,7 @@ export async function publicProfile(typedHandle: string): Promise<PublicProfile 
   const socials = await db
     .select({ network: schema.socialAccounts.network, nameKey: schema.socialAccounts.nameKey, url: schema.socialAccounts.url })
     .from(schema.socialAccounts)
-    .where(and(eq(schema.socialAccounts.userId, row.userId), isNotNull(schema.socialAccounts.confirmedAt)))
+    .where(and(eq(schema.socialAccounts.userId, row.userId), isNotNull(schema.socialAccounts.confirmedAt), SHOWN_TO_OTHERS))
     // The first one is the page's heading (plans/62-stand-in-hosts.md, decision 28): the one she picked, else the one proven first.
     .orderBy(...FIRST_PROVEN);
   return {
@@ -647,7 +658,10 @@ async function writeConfirmed(tx: Tx, userId: string, network: "tiktok" | "insta
     .where(and(eq(schema.socialAccounts.userId, userId), eq(schema.socialAccounts.network, network)));
   const same = was && countsForLive(was) && (was.providerAccountId ? was.providerAccountId === confirmed.providerAccountId : was.nameKey === confirmed.nameKey);
   // (A different account does not inherit "Use as my heading" from the one it replaces. The same account keeps it.)
-  const entry = same ? { ...confirmed, confirmedAt: was.confirmedAt } : { ...confirmed, isHeading: false };
+  // A YouTube channel that is new here is not shown by name until a look has found a public video in it
+  // (plans/136-host-intro-video.md, rule 12); that look is due at once. The same channel keeps what is known of it.
+  const fresh = network === "youtube" ? { hasPublicVideo: false, publicVideoLookAt: null } : {};
+  const entry = same ? { ...confirmed, confirmedAt: was.confirmedAt } : { ...confirmed, isHeading: false, ...fresh };
   await tx
     .insert(schema.socialAccounts)
     .values({ userId, network, ...entry })

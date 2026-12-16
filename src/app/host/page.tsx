@@ -24,7 +24,7 @@ import { countryWayOf, earlierAccountsOf, MOVE_PROJECT_NOTE, moveCountries, proj
 import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { connectAddress } from "@/lib/profiles/host-page-words";
-import { ABOUT_MAX, countsForLive, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
+import { ABOUT_MAX, countsForLive, isShownToOthers, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
 import { acceptedHostAgreementBefore, holdsHostAgreement, hostBoxAgreements, shownValue } from "@/legal/accept";
 import { agreementsToAccept } from "@/legal/versions";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
@@ -182,7 +182,8 @@ export default async function HostPage(props: PageProps<"/host">) {
   // (Counted over every account she has, so that someone who connected one as a customer is not told to connect one.)
   const proven = ownAccounts.some(countsForLive);
   // With two or more such accounts she can pick which one is her heading (plans/62-stand-in-hosts.md, "Heading choice").
-  const heading = headingChoice(socials);
+  // (A YouTube channel whose name is not shown cannot be the heading: plans/136-host-intro-video.md, rule 12.)
+  const heading = headingChoice(socials.filter(isShownToOthers));
   // Her new videos as posts (plans/103-new-videos-as-posts.md): the networks the founder switched on, her slides, and a source that could not be read for days.
   const postsOn = (await switches()).postsNetworks;
   const videoSlides = postsOn.length > 0 ? await slidesOf(user.id) : new Map<string, { on: boolean }>();
@@ -582,7 +583,9 @@ export default async function HostPage(props: PageProps<"/host">) {
                   <p className="font-medium">
                     {isNetwork(social.network) ? NETWORKS[social.network].label : social.network}: @{social.nameKey}
                   </p>
-                  <p className="mt-1 text-green-700">{countsForLive(social) ? ACCOUNT_WORDS.confirmed : ACCOUNT_WORDS.confirmedByHand}</p>
+                  <p className="mt-1 text-green-700" data-account-shown={isShownToOthers(social) ? "yes" : "no"}>
+                    {!isShownToOthers(social) ? ACCOUNT_WORDS.confirmedNotShown : countsForLive(social) ? ACCOUNT_WORDS.confirmed : ACCOUNT_WORDS.confirmedByHand}
+                  </p>
                   {/* Her new videos as posts (plans/103-new-videos-as-posts.md): a slide under an account, while the founder has switched this network on. */}
                   {isPostNetwork(social.network) && postsOn.includes(social.network) && (
                     <div className="mt-2 flex items-center gap-3" data-videos-slide={videoSlides.get(social.network)?.on ? "on" : "off"}>
