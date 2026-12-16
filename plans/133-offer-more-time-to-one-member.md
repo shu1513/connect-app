@@ -199,6 +199,10 @@ is built.
     back on, an offer of less time taken back, and now offering and accepting more time)
     needs room beside the others' agreed next months and beside what the others' open offers
     of more time add.
+  - Offering and accepting more time must pass BOTH counts: the one just named, and "what
+    Maya has promised now" with Sam left out and his bigger time put in once. The second is
+    what protects an open invitation and someone at the card step: if Maya has 4 hours, Sam
+    has 2 and Jo holds an open invitation for the other 2, Maya cannot offer Sam 4.
   - An offer counts only while it can still be answered: its month is the current one and
     has not ended. A helper that runs late changes nothing about that.
 - `ending.ts`: `offerMoreTime` (Maya), `acceptMoreTime` and `declineMoreTime` (Sam),
@@ -211,7 +215,10 @@ is built.
   step: the agreement (found again by the offer's id, so a second press agrees once), then
   `ownMinutes`, `agreementId` and the offer cleared together.
 - `undoStop` and "Keep my membership" (`member-steps.ts`, the member's page): the amount
-  shown is sent along and compared under the lock.
+  shown is sent along and compared under the lock. An app that is already on a phone sends
+  no amount. From the day part 1 is live, a "Keep" without an amount is refused whenever the
+  next month would cost more than the month he is in: "The monthly amount of this membership
+  has changed. Please update the app to keep it." In every other case it works as today.
 - The hours (`src/lib/booking/calendar.ts`: `saveHours`, `changeWeeklyHours`, `saveCut`, and
   the phone's paths through them): a change that leaves no room for an open offer of more
   time is refused with the sentence above, before anything else is worked out.
@@ -303,3 +310,9 @@ form that keeps the rule:
 17. Plan 19 is changed in its rules, not only in its "Not built" list.
 18. "The first 72 hours" and "4.9% and 30 cents" were said too broadly. Corrected.
 19. Separate fields for the two offers: Astra agrees.
+
+Second round, on the changed plan: "ready with changes", two points, both taken. Offering
+and accepting must also pass the count of what is promised now, or an open invitation could
+lose its room. And an app already on a phone sends no amount with "Keep my membership", so
+the server refuses such a press when the next month would cost more. Astra found nothing
+else to fix in the refusal of a cut or in the renewal, which is unchanged. No third round.
