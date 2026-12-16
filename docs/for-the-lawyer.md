@@ -4868,7 +4868,8 @@ Questions:
 channel (`plans/136-host-intro-video.md`). It is shown right under her photo, name and accounts
 on her public page, in YouTube's own player, and starts by itself without sound. The video
 may be public or unlisted. Connect keeps only the video's number. Connect does not look at
-the video (as for her posts, section 58). When the video ends, Connect takes the player away
+the video (as for her posts, section 58), except that a video YouTube marks as "made for kids"
+is refused. When the video ends, Connect takes the player away
 and shows the video's picture, so that YouTube's suggested videos never show. The phone apps
 show the same. A host with only Instagram or TikTok is invited to connect a YouTube channel
 for it. Separately, a host's YouTube account name is shown on Connect only when the channel
@@ -4881,9 +4882,10 @@ sharing will therefore occur upon page load". Connect uses YouTube's "privacy-en
 player (`youtube-nocookie.com`), of which YouTube says only that the view is not used to
 personalise what that person is shown.
 
-**Not decided yet by the founder:** whether the video starts by itself everywhere, everywhere
-except for visitors whose device is set to a European time zone (they would press play, as
-for posts), or nowhere until question 1 is answered.
+**The founder's decision (15 December 2026): "do the auto play everywhere for now."** The
+choice put to the founder was: everywhere; everywhere except for visitors whose device is set
+to a European time zone (they would press play, as for posts); or nowhere until question 1 is
+answered.
 
 **The questions.**
 
@@ -4910,3 +4912,12 @@ for posts), or nowhere until question 1 is answered.
    hold here too.
 6. The video starts by itself beside the buttons that sell a call with her. Do YouTube's
    terms allow that (section 56, question 9, asked there for a player started by a press)?
+7. YouTube's rules for sites that show its player (Developer Policies) say a site "must look
+   up the Made For Kids status of each YouTube video that it embeds" and switch tracking off
+   for such a video. For the intro video Connect would refuse such a video. For a host's
+   posts the founder dropped every look at a video (section 58), so a "made for kids" video
+   can be a post, played in YouTube's player after a press. Must that look come back for
+   posts, and is refusing such videos enough?
+8. The phone apps would load YouTube's player when a host's page opens, without a press. Do
+   the privacy forms of Apple's and Google's stores, which the apps have not filled in yet,
+   have to name that?
