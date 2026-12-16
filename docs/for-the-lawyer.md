@@ -4597,3 +4597,22 @@ own copy as his photo. He can remove the account again; a photo taken from it go
 8. Evidence: a locked photo keeps the list of the person's connected accounts. For a customer
    that list was "used for your photo only". Whether keeping it with a report fits that promise
    (the policy's section on reports says what is kept).
+
+## 79. A booked call moved to another time (new, plan 131, 15 December 2026; asked for by the founder; a plan only, nothing built)
+
+Maya is a host, Sam a customer. Plan 131 (`plans/131-propose-all-free-times.md`) lets either of
+them propose other times for a call that is already booked; the other picks one, and the call
+moves. The price and the length stay.
+
+1. Sam gave his card and agreed to "if Maya accepts the call, $50.00 is held" for one named
+   time. Whether that agreement is enough to hold the $50.00 for the new time, also when the
+   old hold is let go and a new one is placed days later, or whether choosing or proposing the
+   new time must say again what is held and when.
+2. Whether the Payment Terms and the Host Agreement need a sentence that a booked call can be
+   moved by agreement, and that the free cancelling period then counts from the new start.
+3. A customer who moves a call late, with the host's agreement, can afterwards cancel for free,
+   where cancelling the old time would have cost the full price. Whether that needs to be said
+   to the host before she picks a time.
+4. When a held call moves far ahead, the customer's bank may for a few days show the old amount
+   as pending and later the new hold. Only one is ever taken. Whether the message to the
+   customer about that is enough.
