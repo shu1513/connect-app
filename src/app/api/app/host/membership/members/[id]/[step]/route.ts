@@ -3,7 +3,7 @@ import { endSureFor, hostMemberFor, hostMembershipFor, pauseFor, pauseSureFor } 
 import { mayInApp, type MembershipStep } from "@/lib/app-door/rules";
 import { switchesForApps } from "@/lib/app-door/start";
 import type { AppHostAsk } from "@/lib/app-door/types";
-import { endMember, pauseMember, takeBackOffer, undoPause, offerMore, takeBackMore } from "@/lib/membership/host-steps";
+import { endMember, pauseMember, takeBackOffer, undoPause, offerLess, offerMore, takeBackMore } from "@/lib/membership/host-steps";
 import { HOST_APP_WORDS } from "@/lib/membership/host-words";
 import { MembershipError, MembershipNotFound } from "@/lib/membership/rules";
 
@@ -21,6 +21,8 @@ const STEPS: Record<string, MembershipStep> = {
   // The offer of more time (plans/133): offering sets what a member would pay; cancelling it changes nothing for anyone.
   "offer-more": "host_sell",
   "cancel-more": "host_stop",
+  // "Offer less time" (plans/134): a "no" to it pauses the member for good, so only where the apps offer memberships.
+  "offer-less": "host_sell",
 };
 
 /**
@@ -44,6 +46,8 @@ function notKnown(): Response {
  *                                time (keep: true) or pausing them after this month (keep: false)
  *   POST …/[id]/offer-more       { minutes }: offer this member more time a month, one of the times her row listed
  *   POST …/[id]/cancel-more      { offer }: "Cancel offer", for her open offer of more time
+ *   POST …/[id]/offer-less       { minutes }: "Offer less time" to a member who has more than her membership's
+ *                                time, one of the times her row listed (plans/134)
  *
  * All are for an account that is not paused. Before anything is read each asks the one rule
  * whether the apps may do this step as the switch stands, and is refused with "switched_off" if
@@ -118,6 +122,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/host/me
     } else if (step === "offer-more") {
       // The time is one of the row's list; anything else is refused by the money function in its own sentence.
       notice = await offerMore({ membershipId, hostId: me.id, minutes: typeof sent.minutes === "number" ? sent.minutes : Number.NaN, now });
+    } else if (step === "offer-less") {
+      // The time is one of the row's list; anything else is refused by the money function in its own sentence.
+      notice = await offerLess({ membershipId, hostId: me.id, minutes: typeof sent.minutes === "number" ? sent.minutes : Number.NaN, now });
     } else if (step === "cancel-more") {
       // "Cancel offer" is for the offer the row showed: a press that names none is held to nothing, and refused.
       if (typeof sent.offer !== "string" || sent.offer.trim() === "") return refuse("not_valid", HOST_APP_WORDS.movedOn);

@@ -109,6 +109,8 @@ function rowFor(member: HostMember, may: { stop: boolean; sell: boolean }): AppH
       may.sell && member.moreTimes
         ? { button: HOST_WORDS.moreButton, label: HOST_WORDS.moreLabel, choices: member.moreTimes.map((one) => ({ value: one.minutes, words: HOST_WORDS.moreChoice(one.minutes, one.monthlyCents) })), send: HOST_WORDS.moreSend, what: HOST_WORDS.moreWhat, none: member.moreTimes.length === 0 ? HOST_WORDS.moreNoRoom : null }
         : null,
+    // "Offer less time" (plans/134): a "no" pauses the member, and "Undo" does not bring him back, so only where the apps offer memberships.
+    offerLess: may.sell && member.lessTimes ? { button: HOST_WORDS.lessButton, label: HOST_WORDS.moreLabel, choices: member.lessTimes.map((one) => ({ value: one.minutes, words: HOST_WORDS.moreChoice(one.minutes, one.monthlyCents) })), send: HOST_WORDS.lessSend, what: HOST_WORDS.lessWhat } : null,
     end: may.stop ? { button: HOST_WORDS.end, sure: endSureFor(member) } : null,
   };
 }

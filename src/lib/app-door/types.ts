@@ -1909,6 +1909,8 @@ export type AppHostMember = {
   more: { offerId: string; cancel: string } | null;
   /** "Offer more time": the times her hours have room for, each with its monthly amount; `none` is said in their place where there is no room. `what` is said beside "Offer". */
   offerMore: { button: string; label: string; choices: AppNumberChoice[]; send: string; what: string; none: string | null } | null;
+  /** "Offer less time", for a member who has more than her membership's time (plans/134): the smaller times, down to her membership's, each with its monthly amount. `what` says what a "no" means and is shown before "Yes, offer". */
+  offerLess: { button: string; label: string; choices: AppNumberChoice[]; send: string; what: string } | null;
   /** "End membership", always with its question, which names the member. */
   end: { button: string; sure: AppSure } | null;
 };

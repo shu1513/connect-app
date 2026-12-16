@@ -19,6 +19,7 @@ const row: AppHostMember = {
   offer: { offerId: OFFER, keep: "Take the offer back and keep them at their time", pause: "Take it back and pause them after this month" },
   more: null,
   offerMore: null,
+  offerLess: null,
   end: { button: "End membership", sure: endSure },
 };
 
@@ -114,6 +115,13 @@ describe("the server's answers about a host's membership", () => {
     expect(isHostMembership(withRow({ ...row, offerMore: { ...offerMore, choices: [], none: "Your open hours have no room for more time. Add hours first." } }))).toBe(true);
     expect(isHostMembership(withRow({ ...row, offerMore: { ...offerMore, choices: [] } }))).toBe(false);
     expect(isHostMembership(withRow({ ...row, offerMore: { ...offerMore, choices: [{ value: "240", words: "4 hours" }] } as unknown as AppHostMember["offerMore"] }))).toBe(false);
+    // "Offer less time": an older server sends no such part; one that sends it sends a time to choose and the sentence about the pause.
+    const offerLess = { button: "Offer less time", label: "Time a month", choices: [{ value: 120, words: "2 hours, $60.00 a month" }], send: "Yes, offer", what: "If they say no, or do not answer before their month ends, they are paused when it ends." };
+    const { offerLess: _offerLess, ...olderStill } = row;
+    expect(isHostMembership(withRow(olderStill as AppHostMember))).toBe(true);
+    expect(isHostMembership(withRow({ ...row, offerLess }))).toBe(true);
+    expect(isHostMembership(withRow({ ...row, offerLess: { ...offerLess, choices: [] } }))).toBe(false);
+    expect(isHostMembership(withRow({ ...row, offerLess: { ...offerLess, what: "" } }))).toBe(false);
     expect(isHostMembership(withRow({ ...row, more: { cancel: "Cancel offer" } as unknown as AppHostMember["more"] }))).toBe(false);
     expect(isHostMembership(withRow({ ...row, end: { button: "End membership" } }))).toBe(false);
     expect(isHostMembership(withRow({ ...row, pause: { month: MONTH, effect: "now", button: "Pause now", sure: null } }))).toBe(false);

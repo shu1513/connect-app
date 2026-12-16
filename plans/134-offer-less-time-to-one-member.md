@@ -1,7 +1,7 @@
 # Plan 134: A host offers less time to a member who has more than her membership's time
 
-Part 1 (the rules and the website) is built, 15 December 2026. Part 2, the phone apps, is not
-built yet. It builds on plan 133 ("Offer more time").
+Part 1 (the rules and the website) and part 2 (the phone apps) are built, 15 December 2026. A
+phone gets the new button with the next app build. It builds on plan 133 ("Offer more time").
 
 ## For the founder: what this is
 
@@ -217,6 +217,16 @@ fraction of a second are not held apart).
 Maya's member list in the apps gets the same button under the rule "host_sell" (as cancelling
 such an offer today), with its own address. Sam's side exists. It needs a new app build, and
 can go into the same build as plan 133's part 2.
+
+Built on 15 December 2026. The address is `offer-less` for a host's member
+(`src/app/api/app/host/membership/members/[id]/[step]/route.ts`), and it calls the step the
+website's button calls. In the app Maya presses "Offer less time", sees the list (the
+smallest step down is ticked), reads "If they say no, or do not answer before their month
+ends, they are paused when it ends." and presses "Yes, offer". The sentence stands above the
+button there, so she reads it first. With the apps' switch on "use only" the button is not
+there, like "Offer more time". An app that is already on a phone does not know the new part
+and shows the member without it. The real check: journey "5c" in
+`scripts/app-host-membership-check.ts`.
 
 ## For the lawyer
 
