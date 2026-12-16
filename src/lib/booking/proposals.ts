@@ -1,0 +1,310 @@
+/**
+ * "Propose another time" with every time that works (plans/131-propose-all-free-times.md), part 1: a host answers a
+ * waiting request with the times that work for her, and the person chooses one.
+ *
+ * Her open hours are always part of what she offers, as her calendar has them when the person looks; the stretches
+ * stored with the proposal are the extra times she added, for this person only. Nothing is kept free: a time is
+ * taken at the moment it is chosen, and whether it is still free is asked then.
+ *
+ * Choosing a time books it by the path a time a host keeps for one person is booked by (plans/56): the chosen start
+ * becomes a kept time in the step that sends the request (`keptForProposal`, called by `askForCall`), and everything
+ * after that is the kept time's own, tried code: the card, the words the person agrees to, the call.
+ */
+import { and, eq, gt, isNull } from "drizzle-orm";
+import { db, schema } from "@/db";
+import type { KeptTime, TimeProposal } from "@/db/schema";
+import { tell } from "@/lib/messages/messages";
+import { queueConnectWrote } from "@/lib/notifications/phone-notices";
+import { identityState } from "@/lib/safety/identity";
+import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
+import { mayStillAct } from "@/lib/safety/may-act";
+import { busyOf, endForProposal, keptOpenAt, lockCalendars, offerOf, slotInput, takenAsHost, type Offer } from "./bookings";
+import { CalendarError, momentIn } from "./calendar";
+import { whenFor } from "./emails";
+import { KEPT_WORDS } from "./kept-words";
+import { earliestProposedStart, insideStretches, PROPOSAL, proposalAnswerBy, startsInside, type Stretch, tidyStretches } from "./proposal-rules";
+import { PROPOSAL_WORDS } from "./proposal-words";
+import { cardStaysInAccount, isUuid, touches } from "./rules";
+import { hoursAsStretches, isOpenStart, openStarts } from "./slots";
+import { WAITING_WORDS } from "./waiting-words";
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+type Reader = Pick<typeof db, "select">;
+
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+
+/** A proposal that can still be answered: not ended, and its time to answer has not passed. */
+export function proposalOpenAt(now: Date) {
+  return and(isNull(schema.timeProposals.endedAt), gt(schema.timeProposals.expiresAt, now));
+}
+
+/** How far ahead a time can be offered: as far as she can be booked. */
+const latestFor = (offer: Pick<Offer, "horizonWeeks">, now: Date) => new Date(now.getTime() + offer.horizonWeeks * 7 * DAY);
+
+/**
+ * A host answers a waiting request with other times (rule 1). The request ends in this same step, as it does for
+ * one proposed time today, and the person gets the one message. `stretches` are the extra times as she marked them,
+ * each a start and an end on the clock of her calendar's time zone ("2027-01-06T14:00"); `zone` is the time zone
+ * her screen showed, and if her calendar has another one by now nothing is proposed.
+ *
+ * Refused, with a sentence for her: the request no longer waits, is for a call right now, she is not active or has
+ * not passed the identity check, the two may no longer act with each other, she no longer offers that length, or
+ * there is nothing at all the person could choose (no open hours ahead and no extra time long enough).
+ */
+export async function proposeTimes(input: { hostId: string; bookingId: string; stretches: Array<{ start: string; end: string }>; zone: string; now: Date }): Promise<TimeProposal> {
+  const { hostId, now } = input;
+  const [seen] = isUuid(input.bookingId)
+    ? await db
+        .select({ id: schema.bookings.id, customerId: schema.bookings.customerId })
+        .from(schema.bookings)
+        .where(and(eq(schema.bookings.id, input.bookingId), eq(schema.bookings.hostId, hostId)))
+    : [];
+  if (!seen) throw new CalendarError(KEPT_WORDS.proposeNotWaiting);
+  const [calendar] = await db.select({ timeZone: schema.hostCalendars.timeZone }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));
+  if (!calendar) throw new CalendarError(KEPT_WORDS.cannotBeBooked);
+  if (calendar.timeZone !== input.zone) throw new CalendarError(WAITING_WORDS.proposeZoneChanged);
+  if (!Array.isArray(input.stretches) || input.stretches.length > PROPOSAL.stretchesAtMost) throw new CalendarError(PROPOSAL_WORDS.tooManyStretches);
+  const marked: Stretch[] = input.stretches.map((one) => ({ startsAt: momentIn(calendar.timeZone, String(one?.start ?? "")) ?? new Date(NaN), endsAt: momentIn(calendar.timeZone, String(one?.end ?? "")) ?? new Date(NaN) }));
+
+  return db.transaction(async (tx) => {
+    await lockCalendars(tx, [hostId, seen.customerId]);
+    const [request] = await tx.select().from(schema.bookings).where(eq(schema.bookings.id, seen.id)).for("update");
+    if (request.stage !== "waiting" || !request.respondBy || request.respondBy <= now) throw new CalendarError(KEPT_WORDS.proposeNotWaiting);
+    if (request.source === "now") throw new CalendarError(KEPT_WORDS.proposeNotNow);
+    const [me] = await tx.select({ pausedAt: schema.user.pausedAt, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, hostId));
+    if (!me || me.pausedAt || me.closedAt) throw new CalendarError(KEPT_WORDS.proposeNotActive);
+    if (!(await mayStillAct(hostId, request.customerId, tx))) throw new CalendarError(KEPT_WORDS.proposeNoLonger);
+    const offer = await offerOf(hostId, tx);
+    if (!offer || !offer.canTakePaid) throw new CalendarError(KEPT_WORDS.cannotBeBooked);
+    if (!offer.lengths.includes(request.lengthMinutes)) throw new CalendarError(KEPT_WORDS.proposeLengthGone(request.lengthMinutes));
+    // The person books a proposed time with no second yes from her, as a kept time: only after the identity check (plans/82).
+    if (!(await identityState(hostId, tx)).passed) throw new CalendarError(HOST_ID_WORDS.refusedKeep);
+
+    const extra = tidyStretches(marked, { lengthMinutes: request.lengthMinutes, earliest: earliestProposedStart(now), latest: latestFor(offer, now) });
+    // Something must be there to choose: one of her open times, or an extra time long enough for the call.
+    const taken = await takenAsHost(tx, hostId, now);
+    const openNow = openStarts(slotInput(offer, taken, request.lengthMinutes, now));
+    // (The request's own time is still on her list of open times until it ends below; it alone is nothing to offer.)
+    const others = openNow.filter((start) => start.getTime() !== request.startsAt.getTime());
+    if (extra.length === 0 && others.length === 0) throw new CalendarError(PROPOSAL_WORDS.nothingToChoose);
+
+    if (!(await endForProposal(tx, { bookingId: request.id, hostId, now }))) throw new CalendarError(KEPT_WORDS.proposeNotWaiting);
+    const expiresAt = proposalAnswerBy({ now });
+    const [proposal] = await tx.insert(schema.timeProposals).values({ hostId, customerId: request.customerId, proposedBy: "host", bookingId: request.id, lengthMinutes: request.lengthMinutes, expiresAt }).returning();
+    if (extra.length > 0) await tx.insert(schema.timeProposalStretches).values(extra.map((one) => ({ proposalId: proposal.id, startsAt: one.startsAt, endsAt: one.endsAt })));
+
+    const [to] = await tx.select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, request.customerId));
+    const key = `proposal:${proposal.id}:sent`;
+    const told = await tell(tx, {
+      to,
+      key,
+      subject: PROPOSAL_WORDS.sentSubject(offer.displayName),
+      text: PROPOSAL_WORDS.sentText(offer.displayName, whenFor(to, request.startsAt), request.lengthMinutes, whenFor(to, expiresAt), cardStaysInAccount(request.cardConsentVersion)),
+      path: proposalPath(proposal.id),
+      emailExpiresAt: expiresAt,
+    });
+    if (told) await queueConnectWrote(tx, { to: request.customerId, key, cause: "proposed", aboutId: proposal.id, expiresAt });
+    return proposal;
+  });
+}
+
+/** The page on which a proposal is answered. It carries the proposal's id and nothing else that counts. */
+export function proposalPath(proposalId: string): string {
+  return `/proposals/${proposalId}`;
+}
+
+/** The extra times of a proposal, in order of time. */
+async function stretchesOf(reader: Reader, proposalId: string): Promise<Stretch[]> {
+  const rows = await reader.select({ startsAt: schema.timeProposalStretches.startsAt, endsAt: schema.timeProposalStretches.endsAt }).from(schema.timeProposalStretches).where(eq(schema.timeProposalStretches.proposalId, proposalId));
+  return rows.sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+}
+
+/**
+ * A host's proposal that this person can answer right now, or null: it is theirs, it is open, it answers a request
+ * (part 1), the two may still act with each other, and she can be booked for that length. Null says nothing about
+ * why: from outside, a proposal that fails looks like one that never was.
+ */
+export async function proposalToChoose(reader: Reader, input: { proposalId: string; customerId: string; offer: Offer; now: Date }): Promise<TimeProposal | null> {
+  if (!isUuid(input.proposalId)) return null;
+  const [proposal] = await reader.select().from(schema.timeProposals).where(and(eq(schema.timeProposals.id, input.proposalId), proposalOpenAt(input.now)));
+  if (!proposal || proposal.proposedBy !== "host" || proposal.bookingId === null) return null;
+  if (proposal.customerId !== input.customerId || proposal.hostId !== input.offer.hostId) return null;
+  if (!input.offer.canTakePaid || !input.offer.lengths.includes(proposal.lengthMinutes)) return null;
+  if (!(await mayStillAct(proposal.hostId, proposal.customerId, reader))) return null;
+  return proposal;
+}
+
+/**
+ * What she is taken for, as this proposal's person sees it: everything on her list but the kept time this same
+ * proposal made when the person chose before (choosing again replaces it).
+ */
+async function takenBut(reader: Reader, proposal: TimeProposal, now: Date) {
+  const [own] = await reader.select({ id: schema.keptTimes.id }).from(schema.keptTimes).where(and(eq(schema.keptTimes.proposalId, proposal.id), keptOpenAt(now)));
+  return takenAsHost(reader, proposal.hostId, now, { exceptKeptTimeId: own?.id ?? null });
+}
+
+/**
+ * The start the proposal stands in place of: the time the person asked for, which she could not do. It is never
+ * offered back, though her open hours may still show it (a request takes none of her time).
+ */
+async function oldStartOf(reader: Reader, proposal: TimeProposal): Promise<number | null> {
+  if (!proposal.bookingId) return null;
+  const [request] = await reader.select({ startsAt: schema.bookings.startsAt }).from(schema.bookings).where(eq(schema.bookings.id, proposal.bookingId));
+  return request?.startsAt.getTime() ?? null;
+}
+
+/**
+ * Every start the person can choose right now, soonest first, each marked when it is one of the extra times (not one
+ * of her usual open times): her open times for that length, and the quarters of an hour inside the extra times at
+ * which she is not taken (her break after the call counted). Starts at which the person is taken themselves are left out.
+ */
+export async function proposedStarts(reader: Reader, proposal: TimeProposal, offer: Offer, now: Date): Promise<Array<{ startsAt: Date; extra: boolean }>> {
+  const taken = await takenBut(reader, proposal, now);
+  const length = proposal.lengthMinutes;
+  const usual = openStarts(slotInput(offer, taken, length, now));
+  const usualAt = new Set(usual.map((start) => start.getTime()));
+  const extra = startsInside(await stretchesOf(reader, proposal.id), length, earliestProposedStart(now)).filter((start) => {
+    if (usualAt.has(start.getTime())) return false;
+    const until = new Date(start.getTime() + (length + offer.breakMinutes) * MINUTE);
+    return !taken.some((entry) => touches(entry, start, until));
+  });
+  const own = await busyOf(reader, proposal.customerId, now);
+  const old = await oldStartOf(reader, proposal);
+  const free = (start: Date) => start.getTime() !== old && !own.some((entry) => touches(entry, start, new Date(start.getTime() + length * MINUTE)));
+  return [...usual.map((startsAt) => ({ startsAt, extra: false })), ...extra.map((startsAt) => ({ startsAt, extra: true }))].filter((one) => free(one.startsAt)).sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+}
+
+/** Whether this start is one the proposal offers right now, as far as her side goes: one of her open times, or inside an extra time while she is not taken. */
+export async function proposedStartOffered(reader: Reader, proposal: TimeProposal, offer: Offer, startsAt: Date, now: Date): Promise<boolean> {
+  if (Number.isNaN(startsAt.getTime()) || startsAt.getTime() === (await oldStartOf(reader, proposal))) return false;
+  const taken = await takenBut(reader, proposal, now);
+  if (isOpenStart(startsAt, slotInput(offer, taken, proposal.lengthMinutes, now))) return true;
+  if (startsAt < earliestProposedStart(now) || !insideStretches(startsAt, proposal.lengthMinutes, await stretchesOf(reader, proposal.id))) return false;
+  const until = new Date(startsAt.getTime() + (proposal.lengthMinutes + offer.breakMinutes) * MINUTE);
+  return !taken.some((entry) => touches(entry, startsAt, until));
+}
+
+/**
+ * The person chose this start: it becomes a kept time, inside the step that sends the request, with both calendars
+ * locked (`askForCall`). A start chosen earlier from the same proposal is given up. Null when the proposal can no
+ * longer be answered by this person or does not offer that start any more. Whether the kept time can be booked is
+ * then asked by the one rule for that, like every kept time (`keptTimeToBook`).
+ */
+export async function keptForProposal(tx: Tx, input: { proposalId: string; customerId: string; offer: Offer; startsAt: Date; now: Date }): Promise<KeptTime | null> {
+  const proposal = await proposalToChoose(tx, input);
+  if (!proposal || !(await proposedStartOffered(tx, proposal, input.offer, input.startsAt, input.now))) return null;
+  await tx.update(schema.keptTimes).set({ endedAt: input.now, endedHow: "removed" }).where(and(eq(schema.keptTimes.proposalId, proposal.id), isNull(schema.keptTimes.endedAt)));
+  const [kept] = await tx.insert(schema.keptTimes).values({ hostId: proposal.hostId, customerId: proposal.customerId, startsAt: input.startsAt, lengthMinutes: proposal.lengthMinutes, expiresAt: proposal.expiresAt, proposalId: proposal.id }).returning();
+  return kept;
+}
+
+/** The kept time a proposal made was booked: the proposal has been answered. Inside the step that makes the call. */
+export async function proposalChosen(tx: Tx, keptTimeId: string, at: Date): Promise<void> {
+  const [kept] = await tx.select({ proposalId: schema.keptTimes.proposalId }).from(schema.keptTimes).where(eq(schema.keptTimes.id, keptTimeId));
+  if (kept?.proposalId) await tx.update(schema.timeProposals).set({ endedAt: at, endedHow: "chosen" }).where(and(eq(schema.timeProposals.id, kept.proposalId), isNull(schema.timeProposals.endedAt)));
+}
+
+/**
+ * A proposal ends without a time chosen: the person answers "None of these work", or the one who sent it takes it
+ * back. A time the person had chosen and not yet booked is given up with it. The other one is told once, while the
+ * two may still act with each other. Refused when it can no longer be answered (it ended, or its time ran out).
+ */
+export async function endProposal(input: { proposalId: string; personId: string; how: "none" | "taken_back"; now: Date }): Promise<void> {
+  const { now } = input;
+  const [seen] = isUuid(input.proposalId) ? await db.select().from(schema.timeProposals).where(eq(schema.timeProposals.id, input.proposalId)) : [];
+  const sender = seen ? (seen.proposedBy === "host" ? seen.hostId : seen.customerId) : null;
+  const chooser = seen ? (seen.proposedBy === "host" ? seen.customerId : seen.hostId) : null;
+  // "None of these work" is the answer of the one who chooses; taking back is for the one who sent it.
+  if (!seen || input.personId !== (input.how === "none" ? chooser : sender)) throw new CalendarError(PROPOSAL_WORDS.notOpen);
+  await db.transaction(async (tx) => {
+    // The locks choosing a time holds: a proposal is either answered with a time or ended, never both.
+    await lockCalendars(tx, [seen.hostId, seen.customerId]);
+    const [ended] = await tx.update(schema.timeProposals).set({ endedAt: now, endedHow: input.how }).where(and(eq(schema.timeProposals.id, seen.id), proposalOpenAt(now))).returning();
+    if (!ended) throw new CalendarError(PROPOSAL_WORDS.notOpen);
+    await tx.update(schema.keptTimes).set({ endedAt: now, endedHow: "removed" }).where(and(eq(schema.keptTimes.proposalId, ended.id), isNull(schema.keptTimes.endedAt)));
+    if (!(await mayStillAct(ended.hostId, ended.customerId, tx))) return;
+    const toId = input.how === "none" ? sender! : chooser!;
+    const [to] = await tx.select({ id: schema.user.id, email: schema.user.email, timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, toId));
+    const [customer] = await tx.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, ended.customerId));
+    const [host] = await tx.select({ displayName: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, ended.hostId));
+    if (!to || !customer || !host) return;
+    // Who the message names: the other one, as the reader knows them.
+    const other = toId === ended.hostId ? customer.name : host.displayName;
+    await tell(tx, {
+      to,
+      key: `proposal:${ended.id}:${input.how}`,
+      subject: input.how === "none" ? PROPOSAL_WORDS.noneSubject(other) : PROPOSAL_WORDS.takenBackSubject(other),
+      text: input.how === "none" ? PROPOSAL_WORDS.noneText(other) : PROPOSAL_WORDS.takenBackText(other),
+      path: toId === ended.hostId ? "/host/requests" : `/h/${host.handle}`,
+      emailExpiresAt: ended.expiresAt,
+    });
+  });
+}
+
+/** The proposals a host has sent that can still be answered, soonest end first, each with the name of the person it is for: her own list on the requests page. */
+export async function openProposalsOfHost(hostId: string, now: Date): Promise<Array<{ id: string; name: string; expiresAt: Date }>> {
+  const rows = await db
+    .select({ id: schema.timeProposals.id, name: schema.user.name, expiresAt: schema.timeProposals.expiresAt })
+    .from(schema.timeProposals)
+    .innerJoin(schema.user, eq(schema.user.id, schema.timeProposals.customerId))
+    .where(and(eq(schema.timeProposals.hostId, hostId), eq(schema.timeProposals.proposedBy, "host"), proposalOpenAt(now)));
+  return rows.sort((a, b) => a.expiresAt.getTime() - b.expiresAt.getTime());
+}
+
+export type ProposalPage =
+  /** Not this person's, or no such proposal. */
+  | { kind: "none" }
+  | {
+      kind: "found";
+      proposal: TimeProposal;
+      /** Who is looking: the one who chooses, or the one who sent it. */
+      role: "chooser" | "sender";
+      host: { userId: string; handle: string; displayName: string };
+      /** The other person's name, as the one looking knows them. */
+      otherName: string;
+      /** "open", or how it is over: a time was chosen, none worked, it was taken back, or the time to answer ran out. */
+      state: "open" | "chosen" | "none" | "taken_back" | "ran_out";
+      /** For the one who chooses, while it is open and she can be booked: every start that can be chosen now. */
+      starts: Array<{ startsAt: Date; extra: boolean }>;
+      /** What she offers, for the one who chooses while it is open; null when she cannot be booked (any more). */
+      offer: Offer | null;
+    };
+
+/** What the page of one proposal shows to the person looking. It decides nothing that choosing a time does not decide again. */
+export async function proposalPage(personId: string, proposalId: string, now: Date): Promise<ProposalPage> {
+  if (!isUuid(proposalId)) return { kind: "none" };
+  const [proposal] = await db.select().from(schema.timeProposals).where(eq(schema.timeProposals.id, proposalId));
+  if (!proposal || (personId !== proposal.hostId && personId !== proposal.customerId)) return { kind: "none" };
+  const [host] = await db.select({ userId: schema.hostProfiles.userId, handle: schema.hostProfiles.handle, displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, proposal.hostId));
+  const [customer] = await db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, proposal.customerId));
+  if (!host || !customer) return { kind: "none" };
+  const sender = proposal.proposedBy === "host" ? proposal.hostId : proposal.customerId;
+  const role = personId === sender ? "sender" : "chooser";
+  const over = proposal.endedHow === "chosen" || proposal.endedHow === "none" || proposal.endedHow === "taken_back" ? proposal.endedHow : proposal.endedAt !== null || proposal.expiresAt <= now ? "ran_out" : null;
+  const offer = over === null && role === "chooser" ? await offerOf(proposal.hostId) : null;
+  const mine = offer ? await proposalToChoose(db, { proposalId: proposal.id, customerId: personId, offer, now }) : null;
+  return {
+    kind: "found",
+    proposal,
+    role,
+    host,
+    otherName: personId === proposal.hostId ? customer.name : host.displayName,
+    state: over ?? "open",
+    starts: mine && offer ? await proposedStarts(db, mine, offer, now) : [],
+    offer: mine ? offer : null,
+  };
+}
+
+/**
+ * What the calendar of "Propose another time" shows a host besides what she is taken for: her open hours for the
+ * days ahead, as stretches of time. A hint for her eye; they are part of every proposal she sends whatever is drawn.
+ */
+export async function openHoursAhead(hostId: string, now: Date): Promise<{ open: Array<{ startsAt: string; endsAt: string }>; latest: string }> {
+  const offer = await offerOf(hostId);
+  if (!offer) return { open: [], latest: now.toISOString() };
+  const input = slotInput(offer, [], offer.lengths[0] ?? 15, now);
+  const latest = latestFor(offer, now);
+  const open = hoursAsStretches({ timeZone: input.timeZone, weekly: input.weekly, dates: input.dates, now, days: offer.horizonWeeks * 7 + 1 }).filter((one) => one.end > now && one.start < latest);
+  return { open: open.map((one) => ({ startsAt: one.start.toISOString(), endsAt: one.end.toISOString() })), latest: latest.toISOString() };
+}

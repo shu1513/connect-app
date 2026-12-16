@@ -16,6 +16,8 @@ export type RequestAsked = {
   length: number;
   /** A time this host keeps for the person (plans/56): its id. The start and the length are then read from the kept time itself. */
   kept: string | null;
+  /** A proposal of this host's to the person (plans/131): `start` is then the start they chose out of it, and the length is the proposal's own. Left out by a box that was sent none. */
+  proposal?: string | null;
   note: string;
   requestKey: string;
   /** What the box showed. If the host has changed either since, nothing is sent. */
@@ -57,6 +59,7 @@ export async function makeRequest(asked: RequestAsked): Promise<RequestAnswer> {
       agreedToCardTerms: true,
       seen: { pricePer15Cents: Number(asked.seenPrice), freeCancelMinutes: Number(asked.seenFreeCancel), cardTermsVersion: typeof asked.cardTermsVersion === "string" ? asked.cardTermsVersion : null },
       ...(kept !== undefined ? { keptTimeId: kept } : {}),
+      ...(kept === undefined && typeof asked.proposal === "string" ? { proposalId: asked.proposal } : {}),
       savedCardId: typeof asked.savedCardId === "string" ? asked.savedCardId : null,
       now: new Date(),
     });

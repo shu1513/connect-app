@@ -10,6 +10,7 @@ import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { identityState } from "@/lib/safety/identity";
 import { bookedTotalCents } from "@/lib/payments/pricing";
 import { customerTakenThen, isHostToo, keptTimeToBook, keptTooSoon, offerOf, openTimes, tooSoonToAsk, type Offer } from "./bookings";
+import { proposalToChoose, proposedStartOffered } from "./proposals";
 import { whenFor } from "./emails";
 import { answerDeadline, payByAtAsking } from "./rules";
 
@@ -57,6 +58,12 @@ export type BookPage =
        * other time it is false: there the sending says it, as it always did.
        */
       ownTaken: boolean;
+      /**
+       * The time is one the person chose out of the times this host proposed to them
+       * (plans/131-propose-all-free-times.md): that proposal's id, and null for every other time. It is booked as
+       * soon as the request is sent, as a kept time is, and the box says what it says for a kept time.
+       */
+      proposalId: string | null;
     };
 
 /**
@@ -64,20 +71,24 @@ export type BookPage =
  * and the length are then the kept time's own, whatever else the address says, and whether it can be booked is
  * asked of the one rule for that (`keptTimeToBook`): a kept time that fails it looks like any time that is gone.
  */
-export async function gatherBookPage(person: { id: string }, host: { userId: string }, asked: { start: unknown; length: unknown; kept?: unknown }, now: Date): Promise<BookPage> {
+export async function gatherBookPage(person: { id: string }, host: { userId: string }, asked: { start: unknown; length: unknown; kept?: unknown; proposal?: unknown }, now: Date): Promise<BookPage> {
   const offer = await offerOf(host.userId);
   const forKept = asked.kept !== undefined;
   const kept = forKept && offer ? await keptTimeToBook(db, { keptTimeId: String(asked.kept), customerId: person.id, offer, now }) : null;
-  const minutes = forKept ? (kept?.lengthMinutes ?? 0) : Number(asked.length);
+  // A start chosen out of a proposal (`asked.proposal`, with `asked.start`): the length is the proposal's own, and
+  // whether the start is still offered is asked of the proposal, not of her open times alone.
+  const proposal = !forKept && asked.proposal !== undefined && offer ? await proposalToChoose(db, { proposalId: String(asked.proposal), customerId: person.id, offer, now }) : null;
+  const forProposal = !forKept && asked.proposal !== undefined;
+  const minutes = forKept ? (kept?.lengthMinutes ?? 0) : forProposal ? (proposal?.lengthMinutes ?? 0) : Number(asked.length);
   const startsAt = kept ? kept.startsAt : new Date(String(asked.start));
-  const open = !forKept && offer && offer.lengths.includes(minutes) && !Number.isNaN(startsAt.getTime()) ? await openTimes(offer, minutes, now) : [];
-  const stillOpen = forKept ? kept !== null : open.some((o) => o.getTime() === startsAt.getTime());
+  const open = !forKept && !forProposal && offer && offer.lengths.includes(minutes) && !Number.isNaN(startsAt.getTime()) ? await openTimes(offer, minutes, now) : [];
+  const stillOpen = forKept ? kept !== null : forProposal ? proposal !== null && offer !== null && (await proposedStartOffered(db, proposal, offer, startsAt, now)) : open.some((o) => o.getTime() === startsAt.getTime());
   // Who may see her times comes first. A block either way looks, from here, exactly like a time that is no longer open.
   if (!offer || !offer.canTakePaid || (await isBlockedEitherWay(person.id, host.userId))) return { kind: "gone", minutes };
   if (!stillOpen && person.id !== host.userId) {
     // Then the clock, before "no longer open": a time that is only too close is said to be that (rule 9). A kept
     // time answers only for the person it is kept for; an ordinary time only for a length she offers.
-    if (forKept ? await keptTooSoon(db, { keptTimeId: String(asked.kept), customerId: person.id, hostId: host.userId, now }) : offer.lengths.includes(minutes) && !Number.isNaN(startsAt.getTime()) && tooSoonToAsk(offer, startsAt, now)) {
+    if (forKept ? await keptTooSoon(db, { keptTimeId: String(asked.kept), customerId: person.id, hostId: host.userId, now }) : !forProposal && offer.lengths.includes(minutes) && !Number.isNaN(startsAt.getTime()) && tooSoonToAsk(offer, startsAt, now)) {
       return { kind: "too_soon", minutes, noticeMinutes: offer.noticeMinutes, kept: forKept };
     }
   }
@@ -103,5 +114,6 @@ export async function gatherBookPage(person: { id: string }, host: { userId: str
     hostToo: await isHostToo(person.id),
     keptTimeId: kept?.id ?? null,
     ownTaken: kept ? await customerTakenThen(db, person.id, startsAt, new Date(startsAt.getTime() + minutes * 60_000)) : false,
+    proposalId: proposal?.id ?? null,
   };
 }

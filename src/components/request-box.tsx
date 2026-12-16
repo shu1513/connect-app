@@ -20,7 +20,7 @@ import { getSignedIn } from "@/lib/session";
  * `asked`: the time, as the address names it (a start and a length, or the id of a kept time). `here`: this page's
  * address with that time, to come back to after logging in or the identity check.
  */
-export async function RequestBox({ profile, asked, here, now }: { profile: { userId: string; handle: string; displayName: string }; asked: { start?: unknown; length?: unknown; kept?: unknown }; here: string; now: Date }) {
+export async function RequestBox({ profile, asked, here, now }: { profile: { userId: string; handle: string; displayName: string }; asked: { start?: unknown; length?: unknown; kept?: unknown; /** A proposal of this host's to the person, with `start`: the start they chose out of it (plans/131). */ proposal?: unknown }; here: string; now: Date }) {
   const box = `mt-4 rounded-xl border border-neutral-400 p-4`;
   const person = await getSignedIn();
   if (!person || person.closed || !person.emailVerified || !person.welcomed) {
@@ -37,7 +37,7 @@ export async function RequestBox({ profile, asked, here, now }: { profile: { use
   }
 
   // What the box shows is gathered in one place, for the website and for the phone app (book-page.ts).
-  const page = await gatherBookPage(person, profile, asked.kept !== undefined ? { start: undefined, length: undefined, kept: asked.kept } : { start: asked.start, length: asked.length }, now);
+  const page = await gatherBookPage(person, profile, asked.kept !== undefined ? { start: undefined, length: undefined, kept: asked.kept } : asked.proposal !== undefined ? { start: asked.start, length: undefined, proposal: asked.proposal } : { start: asked.start, length: asked.length }, now);
   if (page.kind !== "ok") {
     return (
       <div className={box} data-request-box={page.kind} role="status">
@@ -66,7 +66,8 @@ export async function RequestBox({ profile, asked, here, now }: { profile: { use
 
   const { offer, startsAt, minutes, totalCents: total, paid } = page;
   // For a kept time the sentences say what really happens: the call is booked at once, and nobody else can ask for it.
-  const forKept = page.keptTimeId !== null;
+  // The same holds for a start chosen out of the times she proposed: she has already said yes (plans/131).
+  const forKept = page.keptTimeId !== null || page.proposalId !== null;
   // A kept time the person cannot book right now, because they are taken then themselves: said plainly, with no promise and no button.
   if (page.ownTaken) {
     return (
@@ -127,8 +128,8 @@ export async function RequestBox({ profile, asked, here, now }: { profile: { use
         // Another time is another form: nothing typed for one time is sent for the next. So are other terms (her
         // price or her cancelling rule changed while the box stood open): a request that was begun on the old ones,
         // and whose card the bank refused, is not gone on with under words that now say something else.
-        key={`${startsAt.toISOString()}:${minutes}:${page.keptTimeId ?? ""}:${offer.pricePer15Cents}:${offer.freeCancelMinutes}:${total}`}
-        asked={{ handle: profile.handle, start: startsAt.toISOString(), length: minutes, kept: page.keptTimeId, seenPrice: offer.pricePer15Cents, seenFreeCancel: offer.freeCancelMinutes, cardTermsVersion: paid ? CARD_CONSENT_VERSION : null }}
+        key={`${startsAt.toISOString()}:${minutes}:${page.keptTimeId ?? ""}:${page.proposalId ?? ""}:${offer.pricePer15Cents}:${offer.freeCancelMinutes}:${total}`}
+        asked={{ handle: profile.handle, start: startsAt.toISOString(), length: minutes, kept: page.keptTimeId, proposal: page.proposalId, seenPrice: offer.pricePer15Cents, seenFreeCancel: offer.freeCancelMinutes, cardTermsVersion: paid ? CARD_CONSENT_VERSION : null }}
         paid={paid}
         cards={cards}
         full={cards.filter((card) => !card.expired).length >= MAX_SAVED_CARDS}

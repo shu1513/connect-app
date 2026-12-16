@@ -28,6 +28,8 @@ import { queueBookingEmails } from "./emails";
 import { bookedSoon, cardAllowedForPayAfter, fittingLengths, instantAnswerBy, instantStart, isAvailableNow, latestInstantStart, NOW, PAY_AFTER, payAfterEnd, takenNow } from "./now-rules";
 import { AFTER_CALL_MINUTES, answerDeadline, CARD_CONSENT_VERSION, PAY_AFTER_CARD_VERSION, cardStaysInAccount, cardStepOpen, earliestStartFor, isUuid, keptStartBookable, LIMITS, PASSED_OVER, payByAtYes, readLengths, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, takenUntil, touches } from "./rules";
 import { ownDaysOf } from "./own-days";
+// (The two files name each other; neither uses the other while it is being loaded.)
+import { keptForProposal, proposalChosen } from "./proposals";
 import { cardToUse, keepCard, leftACardList } from "./saved-cards";
 import { hasBlockFrom, ownDaysFor, stretchesFor, isOpenStart, openStarts, todayIn, withOwnBreak, type Interval, type OwnDay } from "./slots";
 import { APP_NAME } from "@/lib/home/app-name";
@@ -689,6 +691,13 @@ export async function askForCall(input: {
    */
   keptTimeId?: string;
   /**
+   * The request is for a start the person chose out of the times this host proposed to them
+   * (plans/131-propose-all-free-times.md). `startsAt` is the chosen start; the length is the proposal's own. The
+   * start becomes a kept time in this step, and from there everything is as for a kept time: the call is fixed in
+   * the step that sends it, because she said yes by proposing.
+   */
+  proposalId?: string;
+  /**
    * A card the person keeps in their account (plans/121-saved-cards.md): the id of the one the page showed. A paid
    * request made with it has no card step: it is sent in this step (a kept time is booked in it). If that card is
    * no longer theirs to use, nothing is made. Without one, a paid request stands at its card step as before.
@@ -736,12 +745,19 @@ export async function askForCall(input: {
       // What the host offers, read with the calendars locked: nothing about it can change under this request now.
       const current = await offerOf(input.hostId, tx);
       let { startsAt, lengthMinutes } = input;
-      if (current && input.keptTimeId !== undefined) {
+      let keptTimeId = input.keptTimeId;
+      if (current && input.proposalId !== undefined && keptTimeId === undefined) {
+        // Chosen out of a proposal: the start is kept here, with the calendars locked, and is then a kept time like any other.
+        const chosen = await keptForProposal(tx, { proposalId: input.proposalId, customerId: customer.id, offer: current, startsAt, now });
+        if (!chosen) throw new BookingError(NO_LONGER_OPEN);
+        keptTimeId = chosen.id;
+      }
+      if (current && keptTimeId !== undefined) {
         // A kept time says itself when it is and how long: never the link or the form. (Whether it can be booked is the
         // one rule of `keptTimeToBook`, asked again by `checkMayAsk` below like every time is.)
-        const kept = await keptTimeToBook(tx, { keptTimeId: input.keptTimeId, customerId: customer.id, offer: current, now });
+        const kept = await keptTimeToBook(tx, { keptTimeId, customerId: customer.id, offer: current, now });
         // (Only too close, for the person it is kept for: said as that. plans/101, rule 9.)
-        if (!kept) throw new BookingError(current.canTakePaid && (await keptTooSoon(tx, { keptTimeId: input.keptTimeId, customerId: customer.id, hostId: input.hostId, now })) ? BOOK_WORDS.tooSoonKept : NO_LONGER_OPEN);
+        if (!kept) throw new BookingError(current.canTakePaid && (await keptTooSoon(tx, { keptTimeId, customerId: customer.id, hostId: input.hostId, now })) ? BOOK_WORDS.tooSoonKept : NO_LONGER_OPEN);
         ({ startsAt, lengthMinutes } = kept);
       }
       if (!current || !current.lengths.includes(lengthMinutes) || !current.canTakePaid) throw new BookingError("This host cannot be booked right now.");
@@ -752,7 +768,7 @@ export async function askForCall(input: {
       if (current.pricePer15Cents !== input.seen.pricePer15Cents || current.freeCancelMinutes !== input.seen.freeCancelMinutes) {
         throw new BookingError("This host's price or cancelling rule changed while you were looking. Please check the details again.");
       }
-      await checkMayAsk(tx, current, { customerId: customer.id, startsAt, lengthMinutes, totalCents, keptTimeId: input.keptTimeId }, now);
+      await checkMayAsk(tx, current, { customerId: customer.id, startsAt, lengthMinutes, totalCents, keptTimeId }, now);
       // A customer with a chargeback cannot make a new agreement to pay (plans/47, decision 9). Asked here, where the new
       // request is written, and not in the shared check above, which the card step of a request already made uses too.
       // (In the phone app the sentence names no bank and no dispute: plans/45-phone-apps/09a, decision 5.)
@@ -805,7 +821,7 @@ export async function askForCall(input: {
           note,
           stage: "card",
           requestKey: input.requestKey,
-          keptTimeId: input.keptTimeId ?? null,
+          keptTimeId: keptTimeId ?? null,
           cardConsentVersion: paid ? CARD_CONSENT_VERSION : null,
           cardConsentAt: paid ? now : null,
         })
@@ -821,7 +837,7 @@ export async function askForCall(input: {
     });
   } catch (error) {
     // (For a kept time the host is written down as taken in this step too, so the clash may be hers.)
-    if (isOverlap(error)) throw new BookingError(input.keptTimeId !== undefined ? KEPT_TAKEN : TAKEN_THEN);
+    if (isOverlap(error)) throw new BookingError(input.keptTimeId !== undefined || input.proposalId !== undefined ? KEPT_TAKEN : TAKEN_THEN);
     throw error;
   }
   return cardStepFor(booking, customer);
@@ -1349,6 +1365,8 @@ async function acceptInStep(tx: Tx, booking: Booking, at: Date): Promise<{ callI
   // The kept time this request was for has done its work: it ends as booked, and a later cancelling of the call
   // does not bring it back (plans/56, decision 11).
   if (booking.keptTimeId) await tx.update(schema.keptTimes).set({ endedAt: at, endedHow: "booked" }).where(eq(schema.keptTimes.id, booking.keptTimeId));
+  // And if that kept time was a start chosen out of a proposal, the proposal has been answered (plans/131).
+  if (booking.keptTimeId) await proposalChosen(tx, booking.keptTimeId, at);
 
   await endRequestsInTheWay(tx, { hostId: booking.hostId, exceptBookingId: booking.id, from: startsAt, until: busyUntil, now: at });
   // The customer may be a host too: requests to her that this call of her own makes impossible end as well.
