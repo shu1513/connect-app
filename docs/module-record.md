@@ -19843,3 +19843,20 @@ on record left an offer open that could not be accepted; an amount that is no nu
 four sentences of the plans no longer matched the code. Not taken: a helper that nothing calls
 (`removeWeeklyHours`) saves a cut without the box.
 
+**Checks, all on the private database `influencer_app_p133_check`, after the last change.**
+Types and ESLint clean; 2,374 unit tests. `membership-more-time-check` (new: 47 points through
+the running website with a Stripe test card and a moved clock) passes, and so do
+`membership-journey-check`, `app-calendar-check`, `app-host-membership-check` and
+`app-membership-check`. `member-calls-check` passes (its journey 12, "Cancel within 14 days",
+was run again once the test admin was there). `membership-check` passes but for four points
+that were out of date before this change and are left as they are: it expects "$5.00" as the
+lowest price (it is $1.00 since #368), the old subject of the invitation email, and, twice, a
+list of files that does not yet know the invitation after a call (plan 124). Its count of a
+host's steps was brought up to seven, and its two lists of actions now name the four new
+buttons. Seven pictures of the real pages were taken with a hidden browser and looked at.
+
+**Not run, not tried.** The phone apps (their bundles, tests and a look on a phone): part 2
+builds their screens; this change only lets the apps' box for a cut in hours hide its choices
+when every member still fits. `hosting-browser-check` (one quoted sentence was updated). A
+real card charged the bigger amount a month later.
+

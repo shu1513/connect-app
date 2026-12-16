@@ -188,8 +188,9 @@ Mine, not confirmed (beside the three questions above):
   "3 in 30 days" would need a history of offers that were declined, which nothing keeps
   today. Sam can say "No thanks".
 - **A notice on Sam's home page and on his phone.** The offer is an email and the box on his
-  membership's page. Today's notice is made for an offer that pauses him if he does not
-  answer. Whether the phone should tell him is decided with part 2.
+  membership's page. Today's phone notice is made for an offer that pauses him if he does not
+  answer (the home page has no notice for an offer of less time either). Whether the phone
+  should tell him is decided with part 2.
 - **The card's last digits in what "Accept" asks.** The sentence says "on the card saved for
   this membership". The app keeps no digits of a membership's card; showing them would mean
   asking Stripe every time the page is drawn.
