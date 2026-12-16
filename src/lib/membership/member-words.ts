@@ -456,7 +456,7 @@ export const MEMBER_BOOK_WORDS = {
     // A member's booking is a call at once, with no answer to wait for: so there is no "until she accepts" here.
     [input.cancelPassed ? `This call starts sooner than ${input.hostName}'s time for free cancelling. Cancelling it uses all the time you booked.` : (MEMBER_CANCEL_RULE[input.freeCancelMinutes] ?? "")],
     ["The call must end before your month ends, on ", time(input.monthEndsAt), "."],
-    ...(input.hostToo ? [[bold("You are a host too:"), " nobody can book you during this call, and requests to you for that time end."] as Part[]] : []),
+    ...(input.hostToo ? [[bold("You are a host too:"), " nobody can book you during this call, and you can no longer accept requests for that time."] as Part[]] : []),
   ],
   button: "Book",
   booked: "Your call is booked.",

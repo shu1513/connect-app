@@ -170,6 +170,26 @@ brought up to date: `home-check` still expected the one-time form of "Propose an
 (replaced in plan 131, part 1), and `app-booking-check` did not know the new part of plan 131,
 part 3.
 
+## The reviewer's read of the code (Astra, 15 December 2026)
+
+Six points. Three taken:
+
+- A host who books a call of her own was still told "requests to you for that time end".
+  It now says "you can no longer accept requests for that time" (a kept or proposed time, and
+  a member's booking).
+- The address a waiting "call now" page asks could still hand out the old stored reason
+  "the host accepted another request" for a request that ended before this plan. It is handed
+  out in today's words.
+- A decline no longer depends on how the request's id was written (capital letters).
+
+Three not taken, and why:
+
+- A request runs out in the minute after its host's call was cancelled: it reads "did not
+  answer in time". That is true at that moment.
+- A host who is suspended: her waiting requests read "was declined", as before this plan.
+- A new app with the website of before this plan would not show the old warning. The website
+  goes live first, and no app is in a store yet.
+
 ## The reviewer's read of this plan (Astra, 15 December 2026)
 
 Eight points. The reviewer confirmed that the test of rule 2 covers the same cases as today's

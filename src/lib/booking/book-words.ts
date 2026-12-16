@@ -132,7 +132,7 @@ export function bookPoints(input: {
         ["You will have an answer by ", { time: input.answerBy.toISOString() }, ". If there is none by then, the request ends by itself."],
         [`While you wait, this time is kept for this request in your own ${APP_NAME} calendar: you cannot ask for another call that overlaps it or starts in the ${AFTER_CALL_MINUTES} minutes after it.`],
       ];
-  if (input.hostToo) points.push([{ bold: "You are a host too:" }, input.kept ? " nobody can book you during this call, and requests to you for that time end." : " while this request waits, and during the call, nobody can book you at this time."]);
+  if (input.hostToo) points.push([{ bold: "You are a host too:" }, input.kept ? " nobody can book you during this call, and you can no longer accept requests for that time." : " while this request waits, and during the call, nobody can book you at this time."]);
   if (!input.kept) points.push(["You can cancel the request for free at any time before it is accepted."]);
   if (input.totalCents > 0) {
     // The card is tried 48 hours before the start, or at the host's yes when that comes later (`PAY` in rules.ts). Her 24

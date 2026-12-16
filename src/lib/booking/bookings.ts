@@ -1262,7 +1262,7 @@ export async function decline(input: { bookingId: string; hostId: string; now: D
     const [asked] = await tx.select({ stage: schema.bookings.stage, source: schema.bookings.source, respondBy: schema.bookings.respondBy }).from(schema.bookings).where(mine).for("update");
     if (asked?.stage === "waiting" && asked.source !== "now" && asked.respondBy && asked.respondBy <= input.now) throw new BookingError(ANSWER_TIME_PASSED);
     // Declined while a call of hers has its time (plans/135): the customer reads that she is no longer available, not a "no".
-    const taken = asked?.stage === "waiting" && asked.source !== "now" && (await requestsWithTimeTaken([input.bookingId], tx)).has(input.bookingId);
+    const taken = asked?.stage === "waiting" && asked.source !== "now" && (await requestsWithTimeTaken([input.bookingId], tx)).size > 0;
     return endWaiting(tx, mine, "declined", taken ? TIME_TAKEN : DECLINED_BY_HOST, input.now);
   });
   if (ended.length === 0) throw new BookingError("This request is no longer waiting for an answer.");
