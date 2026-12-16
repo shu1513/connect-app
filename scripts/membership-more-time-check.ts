@@ -1,6 +1,7 @@
 /**
- * Testing tool: a host offers one member more time (plans/133-offer-more-time-to-one-member.md), through the
- * real pages.
+ * Testing tool: a host offers one member more time (plans/133-offer-more-time-to-one-member.md), and less time
+ * again to a member who has more than her membership's time (plans/134-offer-less-time-to-one-member.md),
+ * through the real pages.
  *
  * What is real and what is pretended:
  *   real       sign-up and the confirmation link; every page (fetched from the running app with that person's
@@ -404,6 +405,83 @@ async function main() {
     const benMonth2 = (await monthsOf(ben.membershipId))[1];
     check("Ben does not answer: his next month is written with his 2 hours and $60.00, and he is not paused", benMonth2?.includedMinutes === 120 && benMonth2.totalCents === 6000 && bens.status === "active" && bens.ownMinutes === 120 && bens.hostStoppedAt === null, benMonth2 ? `${benMonth2.includedMinutes} ${bens.status}` : "no month");
     check("and the offer is gone: from his record, from his page, and from her hours", bens.moreOfferId === null && !(await page(`/memberships/${ben.membershipId}`, ben.person)).words.includes("offers you more time") && (await R.promisedMinutes(db, maya.id, new Date())) === 360);
+
+    // ----------------------------------------------------------------------
+    console.log("\n10. \"Offer less time\" (plans/134): for a member who has more than her membership's time");
+    const E = await import("../src/lib/membership/ending");
+    const lessForms = (html: string, membershipId: string) => formsOf(html).filter((form) => form.buttons.includes("Yes, offer") && ofMember(membershipId)(form));
+    const lessPage = await page("/host", maya);
+    const lessForm = lessForms(lessPage.text, sam.membershipId)[0];
+    check("Sam's row has \"Offer less time\": from 3 hours 30 minutes down to her membership's 2 hours, each with its amount", lessPage.words.includes("Offer less time") && lessForm?.options.join(" | ") === "3 hours 30 minutes, $105.00 a month | 3 hours, $90.00 a month | 2 hours 30 minutes, $75.00 a month | 2 hours, $60.00 a month", lessForm?.options);
+    check("she reads what a \"no\" means before she sends it", lessPage.words.includes("If they say no, or do not answer before their month ends, they are paused when it ends."));
+    check("Ben, who has her membership's 2 hours, has no such button", lessForms(lessPage.text, ben.membershipId).length === 0);
+    const under = await press(maya, "/host", "Yes, offer", { minutes: "90" }, { where: ofMember(sam.membershipId) });
+    check("less than her membership's time is refused, whatever the form says", /Offer at least 2 hours: that is your membership's time/.test(noticeOf(under)) && (await MS(sam.membershipId)).offerId === null, noticeOf(under));
+    const notLess = await press(maya, "/host", "Yes, offer", { minutes: "240" }, { where: ofMember(sam.membershipId) });
+    check("and so is a time that is not less than he has", /must be less than the member has now/.test(noticeOf(notLess)) && (await MS(sam.membershipId)).offerId === null, noticeOf(notLess));
+    const benLess = await refusal(E.offerLessTime({ membershipId: ben.membershipId, hostId: maya.id, minutes: 90, now: new Date() }));
+    check("the server refuses it for Ben", /only to a member who has more than your membership's time/.test(benLess), benLess);
+    await press(maya, "/host", "Offer", { minutes: "270" }, { where: ofMember(sam.membershipId) });
+    const whileMore = await refusal(E.offerLessTime({ membershipId: sam.membershipId, hostId: maya.id, minutes: 180, now: new Date() }));
+    check("while her offer of more time to Sam is open, there is no \"Offer less time\" for him, and the server refuses it", (await MS(sam.membershipId)).moreOfferMinutes === 270 && lessForms((await page("/host", maya)).text, sam.membershipId).length === 0 && /You offered this member more time\. Cancel that offer first\./.test(whileMore), whileMore);
+    await press(maya, "/host", "Cancel offer", {}, { where: ofMember(sam.membershipId) });
+
+    const lessSent = await press(maya, "/host", "Yes, offer", { minutes: "180" }, { where: ofMember(sam.membershipId) });
+    const samLess = await MS(sam.membershipId);
+    check("\"Yes, offer\" saves the offer and changes nothing else about his membership", lessSent.found && /Offered\./.test(noticeOf(lessSent)) && samLess.offeredMinutes === 180 && samLess.offerMonthId === month2.id && samLess.ownMinutes === 240 && samLess.hostStoppedAt === null && samLess.moreOfferId === null && samLess.status === "active", noticeOf(lessSent));
+    const lessMail = await emailTo(sam.person.email, "offers you less time");
+    check("Sam is told by email, with both amounts, and with no word of a cut in hours", Boolean(lessMail?.body.includes("3 hours a month instead of 4 hours") && lessMail.body.includes("$90.00 a month instead of $120.00") && lessMail.body.includes("The smaller time stays.\n") && !/cutting|adds hours/.test(lessMail.body)), lessMail?.body);
+    const lessOffered = await page("/host", maya);
+    const whileLess = await refusal(E.offerMoreTime({ membershipId: sam.membershipId, hostId: maya.id, minutes: 270, now: new Date() }));
+    check("her page says what she offered, with the two buttons that cancel it, and offers him nothing else meanwhile", lessOffered.words.includes("You offered them 3 hours a month instead. They have not answered yet.") && formsOf(lessOffered.text).some((form) => form.buttons.includes("Take the offer back and keep them at their time") && ofMember(sam.membershipId)(form)) && lessForms(lessOffered.text, sam.membershipId).length === 0 && /You offered this member less time/.test(whileLess), whileLess);
+    const samOffer = await page(samPage, sam.person);
+    check("Sam's page shows the offer with both amounts and both buttons; it does not speak of a cut", samOffer.words.includes(`Maya ${RUN} offers you 3 hours a month instead of 4 hours, at your same price. You would pay $90.00 a month instead of $120.00`) && samOffer.words.includes("The smaller time stays. With \"No thanks\", or no answer, your membership is paused when this month ends") && samOffer.words.includes("Accept 3 hours a month") && !/is cutting|adds hours again/.test(samOffer.words), samOffer.words.match(/offers you[^.]*\.[^.]*\./)?.[0]);
+    const keptAt = await press(maya, "/host", "Take the offer back and keep them at their time", {}, { where: ofMember(sam.membershipId) });
+    check("she cancels it and keeps him: Sam has his 4 hours and is not paused", keptAt.found && (await MS(sam.membershipId)).offerId === null && (await MS(sam.membershipId)).ownMinutes === 240 && (await MS(sam.membershipId)).hostStoppedAt === null, noticeOf(keptAt));
+
+    // ----------------------------------------------------------------------
+    console.log("\n11. Sam accepts 3 hours; to a second offer he says \"No thanks\"");
+    await press(maya, "/host", "Yes, offer", { minutes: "180" }, { where: ofMember(sam.membershipId) });
+    const lessAcceptPage = (await page(samPage, sam.person)).text;
+    // Pretended: since she offered, her shortest call has become longer than the time offered.
+    await db.update(schema.hostCalendars).set({ lengths: "60" }).where(eq(schema.hostCalendars.userId, maya.id));
+    await db.update(schema.memberships).set({ offeredMinutes: 30 }).where(eq(schema.memberships.id, sam.membershipId));
+    const tooShort = await press(sam.person, samPage, "Accept 3 hours a month", {}, { drawn: lessAcceptPage });
+    check("a time he could book no call with any more is not agreed to", tooShort.found && /cannot be accepted any more/.test(noticeOf(tooShort)) && (await MS(sam.membershipId)).ownMinutes === 240 && (await agreementsOf(sam.membershipId, "less_time")).length === 0, noticeOf(tooShort));
+    await db.update(schema.hostCalendars).set({ lengths: "30" }).where(eq(schema.hostCalendars.userId, maya.id));
+    await db.update(schema.memberships).set({ offeredMinutes: 180 }).where(eq(schema.memberships.id, sam.membershipId));
+    const lessYes = await press(sam.person, samPage, "Accept 3 hours a month", {}, { drawn: lessAcceptPage });
+    const samAccepted = await MS(sam.membershipId);
+    const lessAgreements = await agreementsOf(sam.membershipId, "less_time");
+    const month2After = await M(month2.id);
+    check("\"Accept 3 hours a month\" writes the new agreement: 3 hours at his price, from month 3", lessYes.found && lessAgreements.length === 1 && lessAgreements[0].minutes === 180 && lessAgreements[0].pricePer15Cents === 750 && lessAgreements[0].firstMonthNumber === 3 && samAccepted.ownMinutes === 180 && samAccepted.offerId === null && samAccepted.hostStoppedAt === null, noticeOf(lessYes));
+    check("the month he paid for keeps its 4 hours and $120.00, and nothing is charged or given back today", month2After.includedMinutes === 240 && month2After.totalCents === 12000 && month2After.status === "held" && (await monthsOf(sam.membershipId)).length === 2);
+    const again = lessForms((await page("/host", maya)).text, sam.membershipId)[0];
+    check("with 3 hours he can be offered less once more, down to 2 hours", again?.options.join(" | ") === "2 hours 30 minutes, $75.00 a month | 2 hours, $60.00 a month", again?.options);
+    await press(maya, "/host", "Yes, offer", { minutes: "120" }, { where: ofMember(sam.membershipId) });
+    const lessNo = await press(sam.person, samPage, "No thanks");
+    const samNo = await MS(sam.membershipId);
+    check("\"No thanks\": he keeps his month and is set to pause when it ends", lessNo.found && samNo.pausedReason === "offer" && samNo.hostStoppedAt !== null && samNo.offerId === null && samNo.ownMinutes === 180 && samNo.status === "active", noticeOf(lessNo));
+    check("after that he can be offered nothing more", lessForms((await page("/host", maya)).text, sam.membershipId).length === 0);
+    await C.takeNow(month2.id, new Date());
+    await closeMonth(month2.id, (await M(month2.id)).endsAt!);
+    check("when his month ends he is paused, and no new month is written", (await MS(sam.membershipId)).status === "paused" && (await monthsOf(sam.membershipId)).length === 2, (await MS(sam.membershipId)).status);
+
+    // ----------------------------------------------------------------------
+    console.log("\n12. Ben gets more time, then an offer of less that he does not answer; she lowers her price meanwhile");
+    await press(maya, "/host", "Offer", { minutes: "180" }, { where: ofMember(ben.membershipId) });
+    const benPage = `/memberships/${ben.membershipId}`;
+    await press(ben.person, benPage, "Yes, accept");
+    check("Ben accepts 3 hours a month", (await MS(ben.membershipId)).ownMinutes === 180, (await MS(ben.membershipId)).ownMinutes);
+    const benOffered = await press(maya, "/host", "Yes, offer", { minutes: "120" }, { where: ofMember(ben.membershipId) });
+    check("now he has more than her membership's time, and she offers him 2 hours again", benOffered.found && (await MS(ben.membershipId)).offeredMinutes === 120, noticeOf(benOffered));
+    const lower = await press(maya, "/host/membership?on=1&price=7.00&minutes=120", "Save this change");
+    const priceMail = await emailTo(ben.person.email, "will cost less");
+    check("she lowers her price: his email says the offer still needs his answer and what he would pay if he accepts ($56.00), and promises no month for the same 3 hours", lower.found && (await MS(ben.membershipId)).ownPricePer15Cents === 700 && Boolean(priceMail?.body.includes("has lowered the member price to $7.00 per 15 minutes") && priceMail.body.includes("offer of 2 hours a month still needs your answer. If you accept, you pay $56.00 a month from your next month. If you say no, or do not answer in time, your membership is paused when this month ends.") && !/You do not have to do anything|for the same|\$84\.00/.test(priceMail.body)), priceMail?.body ?? noticeOf(lower));
+    await C.takeNow(benMonth2.id, new Date());
+    await closeMonth(benMonth2.id, (await M(benMonth2.id)).endsAt!);
+    const benEnd = await MS(ben.membershipId);
+    check("Ben does not answer: when his month ends he is paused, with the reason kept, and no new month is written", benEnd.status === "paused" && benEnd.pausedReason === "offer" && (await monthsOf(ben.membershipId)).length === 2, `${benEnd.status} ${benEnd.pausedReason}`);
   } finally {
     await setSwitches({ memberships: atStart.memberships, membershipsHosts: atStart.membershipsHosts });
     await wipe();

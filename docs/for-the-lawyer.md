@@ -4824,7 +4824,7 @@ Questions:
 4. Do the Payment Terms and the Host Agreement need a sentence that a host can offer a member
    more time, that it takes effect only if the member accepts, and only from the next month?
 
-## 84. A host offers a member less time without cutting her hours (new, plan 134, 15 December 2026; asked for by the founder; a plan only, nothing built)
+## 84. A host offers a member less time without cutting her hours (new, plan 134, 15 December 2026; asked for by the founder; built that day, for the website and then the phone apps)
 
 Maya's membership is 2 hours a month. Sam, her member, accepted 4 hours a month (section 83).
 Plan 134 (`plans/134-offer-less-time-to-one-member.md`) lets Maya offer Sam less time again,
@@ -4834,11 +4834,16 @@ his next month has the smaller time and costs less; if he says "No thanks" or do
 before his month ends, his membership is paused when it ends. The month he paid for does not
 change either way.
 
+The Payment Terms and the Host Agreement were not changed for it: they still describe only an
+offer of less time after a cut in hours (question 2).
+
 Questions:
-1. Today a host can put this choice to a member only when she cuts her weekly hours and her
-   members no longer fit. With plan 134 she can do it whenever she likes, to a member who has
+1. Before plan 134 a host could put this choice to a member only when she cut her weekly hours
+   and her members no longer fitted. Now she can do it whenever she likes, to a member who has
    more than her membership's time. Is "accept less, or be paused when your month ends" fair
-   to the member in that case, or must a "No thanks" leave him as he is?
+   to the member in that case, or must a "No thanks" leave him as he is? There is also no
+   shortest time to answer: she can send the offer on the last day of his month. Is a
+   minimum needed (for example, not in the last 24 hours)?
 2. The Payment Terms (10.8) say: "If the host can no longer offer the time, they may offer
    you less time at the same price for each 15 minutes". The Host Agreement speaks of cutting
    hours in the same place. Do both need a sentence for an offer of less time made for

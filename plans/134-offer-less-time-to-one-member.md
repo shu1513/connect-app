@@ -1,6 +1,7 @@
 # Plan 134: A host offers less time to a member who has more than her membership's time
 
-A plan only. Nothing is built. It builds on plan 133 ("Offer more time").
+Part 1 (the rules and the website) is built, 15 December 2026. Part 2, the phone apps, is not
+built yet. It builds on plan 133 ("Offer more time").
 
 ## For the founder: what this is
 
@@ -165,6 +166,51 @@ No new field in the database and no migration.
   example).
 - The real check: new points in `scripts/membership-more-time-check.ts` (offer less after an
   accepted more; the lowest time; refusals; accept; "No thanks" pauses; no answer pauses).
+
+Built as planned. Two small things were added while building: offering less also clears an
+offer of more time that ran out and was still written on the member's record (the database
+allows only one of the two at a time), and her list starts on the smallest step down (3 hours
+30 minutes for a member with 4 hours), so a careless press takes away the least.
+
+Not built: a separate question page before "Yes, offer". The list, the sentence about the
+pause and the button "Yes, offer" open together under "Offer less time", so she reads the
+sentence before she can send; a second page would only add a press.
+
+**What Astra found in the code (GPT-6.3 Astra, high, 15 December 2026).** "Ready with
+changes", four points. It found nothing wrong with the money, the room counts, who may send
+an offer, or the two offers being open together.
+
+Taken:
+
+- The email about a lowered price promised Sam "$112.00 a month for the same 4 hours" while
+  an offer of 2 hours was open. With an open offer it now says the new price per 15 minutes,
+  that the offer still needs his answer, what he pays if he accepts ($56.00), and that he is
+  paused if he does not.
+- If Sam has a bank dispute elsewhere, Maya was told "This person's renewal cannot be switched
+  back on at the moment." She now reads "Less time cannot be offered to this member at the
+  moment."
+
+Not taken, and why:
+
+- **No shortest time to answer.** Maya can send the offer shortly before Sam's month ends,
+  and he is then paused without a real chance to answer. Astra saw it as a gap of a few
+  thousandths of a second; the real point is wider, and it is the same today for an offer of
+  less time in a cut in hours. A rule such as "not in the last 24 hours of his month" is the
+  founder's to decide. It is in the lawyer's question 1.
+- **"Accept" stays on Sam's page when it would be refused.** If Maya makes her shortest call
+  longer than the offered time after she offered, Sam still sees "Accept 2 hours a month",
+  and pressing it tells him "This offer cannot be accepted any more." Hiding the button and
+  explaining why would touch his page, the phone apps and the reminder email. It needs a host
+  who offers at least her membership's time and then, within that month, sets her shortest
+  call above it. Left as it is; Maya can cancel her offer.
+
+**What CodeRabbit found (pull request 428).** Three points. Taken: when Maya lowers her price
+in the few minutes after Sam's month has ended with his offer unanswered, he gets no email
+about the price (he is paused within minutes and told so then; the email would have called
+the offer open). Not taken: no shortest time to answer (the same point as above, the
+founder's to decide), and that Maya could make her shortest call longer in the very instant
+Sam accepts (the check on accepting is for the usual order of things; two changes in the same
+fraction of a second are not held apart).
 
 ### Part 2: the phone apps
 

@@ -20,7 +20,7 @@
 import "server-only";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { endByHost, offerMoreTime, stopRenewal, takeBackLessTime, takeBackMoreTime, undoStop } from "./ending";
+import { endByHost, offerMoreTime, stopRenewal, takeBackLessTime, takeBackMoreTime, undoStop, offerLessTime } from "./ending";
 import { HOST_APP_WORDS, HOST_WORDS } from "./host-words";
 import { saveOffer, type OfferInput } from "./offers";
 import { MembershipError } from "./rules";
@@ -75,6 +75,12 @@ export async function takeBackOffer(input: { membershipId: string; hostId: strin
 }
 
 /** "Offer more time" to one member (plans/133): nothing changes unless they accept. */
+/** "Offer less time", for a member who has more than her membership's time (plans/134). */
+export async function offerLess(input: { membershipId: string; hostId: string; minutes: number; now: Date }): Promise<string> {
+  await offerLessTime({ membershipId: input.membershipId, hostId: input.hostId, minutes: input.minutes, now: input.now });
+  return HOST_WORDS.lessSent;
+}
+
 export async function offerMore(input: { membershipId: string; hostId: string; minutes: number; now: Date }): Promise<string> {
   await offerMoreTime({ membershipId: input.membershipId, hostId: input.hostId, minutes: input.minutes, now: input.now });
   return HOST_WORDS.moreSent;

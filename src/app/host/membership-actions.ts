@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { endMember, offerMore, pauseMember, saveMembership, takeBackMore, takeBackOffer, undoPause } from "@/lib/membership/host-steps";
+import { endMember, offerLess, offerMore, pauseMember, saveMembership, takeBackMore, takeBackOffer, undoPause } from "@/lib/membership/host-steps";
 import { HOST_WORDS } from "@/lib/membership/host-words";
 import { MembershipError } from "@/lib/membership/rules";
 import { withNotice } from "@/lib/notice";
@@ -98,6 +98,17 @@ export async function takeBackOfferAction(formData: FormData) {
 }
 
 /** "Offer more time" to one member (plans/133): the time comes from the list the row showed, and the library checks it again. */
+export async function offerLessAction(formData: FormData) {
+  const user = await requireActiveUser();
+  let notice: string;
+  try {
+    notice = await offerLess({ membershipId: String(formData.get("membershipId") ?? ""), hostId: user.id, minutes: Number(formData.get("minutes")), now: new Date() });
+  } catch (error) {
+    notice = problem(error);
+  }
+  redirect(toPart(notice));
+}
+
 export async function offerMoreAction(formData: FormData) {
   const user = await requireActiveUser();
   let notice: string;

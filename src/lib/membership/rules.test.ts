@@ -135,6 +135,10 @@ describe("an offer of less time", () => {
     expect(lessTimeProblem({ offeredMinutes: 150, minutesNow: 120 })).toMatch(/less than the member has now/);
     expect(lessTimeProblem({ offeredMinutes: 45, minutesNow: 120 })).toMatch(/steps of 30 minutes/);
     expect(lessTimeProblem({ offeredMinutes: 0, minutesNow: 120 })).toMatch(/at least 30 minutes/);
+    // Her own button (plans/134): never below her membership's time; a cut in hours has no such floor.
+    expect(lessTimeProblem({ offeredMinutes: 120, minutesNow: 240, lowestMinutes: 120 })).toBeNull();
+    expect(lessTimeProblem({ offeredMinutes: 90, minutesNow: 240, lowestMinutes: 120 })).toBe("Offer at least 2 hours: that is your membership's time.");
+    expect(lessTimeProblem({ offeredMinutes: 240, minutesNow: 240, lowestMinutes: 120 })).toMatch(/less than the member has now/);
   });
 });
 

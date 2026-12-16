@@ -363,10 +363,11 @@ export const INVITATIONS_WINDOW_MS = 30 * DAY_MS;
 // ---------------------------------------------------------------------------
 
 /** What is wrong with a smaller time offered to a member, or null: at least 30 minutes, in half hours, and less than their time now. */
-export function lessTimeProblem(input: { offeredMinutes: number; minutesNow: number; /** The shortest call she offers. */ shortestCallMinutes?: number | null }): string | null {
+export function lessTimeProblem(input: { offeredMinutes: number; minutesNow: number; /** The shortest call she offers. */ shortestCallMinutes?: number | null; /** With her own button (plans/134): never less than her membership's time. Left out, for a cut in hours: no such floor. */ lowestMinutes?: number }): string | null {
   const { offeredMinutes, minutesNow } = input;
   if (!Number.isInteger(offeredMinutes) || offeredMinutes < MEMBERSHIP.minMinutes || offeredMinutes % MEMBERSHIP.stepMinutes !== 0) return "Offer at least 30 minutes, in steps of 30 minutes.";
   if (offeredMinutes >= minutesNow) return "The time you offer must be less than the member has now.";
+  if (input.lowestMinutes !== undefined && offeredMinutes < input.lowestMinutes) return `Offer at least ${timeWords(input.lowestMinutes)}: that is your membership's time.`;
   // As for the membership itself (offerProblem): with less time than her shortest call, the member could book nothing.
   if (input.shortestCallMinutes && offeredMinutes < input.shortestCallMinutes) return `Your shortest call is ${input.shortestCallMinutes} minutes, so offer at least ${input.shortestCallMinutes} minutes.`;
   return null;
