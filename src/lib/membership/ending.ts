@@ -20,7 +20,7 @@ import { cancelCall } from "@/lib/payments/cancel";
 import { MoneyError, type Tx } from "@/lib/payments/operations";
 import { stripe } from "@/lib/payments/stripe";
 import { abandonMonth, giveUpInStep, letHoldGo } from "./charge";
-import { ACCOUNT_PAUSE, queueLessTimeOutcomeEmail, queueMoreTimeAcceptedEmail, queueMoreTimeOfferEmail, queueMoreTimeOutcomeEmail, queueRenewalBackEmail, queueRenewalStoppedEmail } from "./emails";
+import { ACCOUNT_PAUSE, queueLessTimeOfferEmail, queueLessTimeOutcomeEmail, queueMoreTimeAcceptedEmail, queueMoreTimeOfferEmail, queueMoreTimeOutcomeEmail, queueRenewalBackEmail, queueRenewalStoppedEmail } from "./emails";
 import { requestOnRecord } from "./fourteen-days";
 import { endInvitation, lockPeople, mustBeFreeToAgree, mustBeOpen } from "./join";
 import { lockCalendar, lockForMonth, lockMembership, lockMonth, type LockedMonth } from "./locks";
@@ -28,7 +28,7 @@ import { HOST_APP_WORDS } from "./host-words";
 import { MEMBER_WORDS } from "./member-words";
 import { finishIfSettled, owePayBack, setDispute } from "./months";
 import { fitsMoreTime, wouldKeepPlace } from "./room";
-import { afterTheWait, ENDED_BY_DISPUTE, isFrozen, MembershipError, MembershipNotFound, monthTotalCents, moreTimeOpen, moreTimeProblem, NO_MORE_OFFER } from "./rules";
+import { afterTheWait, ENDED_BY_DISPUTE, isFrozen, lessTimeProblem, MembershipError, MembershipNotFound, monthTotalCents, moreTimeOpen, moreTimeProblem, NO_MORE_OFFER } from "./rules";
 import { endMembership } from "./state";
 
 // Ending at once and pausing (the rulebook's "How the parts connect" hands them over with the clean-up).
@@ -444,6 +444,9 @@ export async function acceptLessTime(input: { membershipId: string; memberId: st
     const stopped = await whyNoNewPayment(tx, input.memberId, { forApp: input.fromApp === true });
     if (stopped) throw new MembershipError(stopped);
     const { offeredMinutes } = await openOffer(tx, membership, offerId, now);
+    // The time must still be one he can book a call with: her shortest call may have grown since she offered (plans/134).
+    const shortest = await shortestCallOf(tx, membership.hostId);
+    if (shortest !== null && offeredMinutes < shortest) throw new MembershipError("This offer cannot be accepted any more. Nothing was changed.");
     const [last] = await tx.select({ number: sql<number>`coalesce(max(${months.number}), 0)::int` }).from(months).where(eq(months.membershipId, membershipId));
     const [offer] = await tx.select({ version: schema.membershipOffers.version }).from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, membership.hostId));
     const [agreement] = await tx
@@ -487,6 +490,41 @@ export async function takeBackLessTime(input: { membershipId: string; hostId: st
       .set({ ...(keep ? {} : { hostStoppedAt: now, pausedReason: null }), ...noOffer, updatedAt: now })
       .where(eq(schema.memberships.id, membershipId));
     await queueLessTimeOutcomeEmail(tx, membership, { offerId, outcome: keep ? "taken_back_kept" : "taken_back_paused", offeredMinutes });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// The host's own button "Offer less time" (plans/134-offer-less-time-to-one-member.md): for a member who has more
+// than her membership's time, never below that time. It makes the offer of less time that a cut in hours makes
+// (the same fields, email, answers and pause), so everything above about such an offer holds for it.
+// ---------------------------------------------------------------------------
+
+export async function offerLessTime(input: { membershipId: string; hostId: string; minutes: number; now: Date }): Promise<void> {
+  const { membershipId, minutes, now } = input;
+  await db.transaction(async (tx) => {
+    const membership = await lockedFor(tx, membershipId, { as: "host", id: input.hostId });
+    if (membership.status === "unpaid") throw new MembershipError("Their payment did not go through. You can offer less time once it has.");
+    if (membership.status !== "active" || !membership.currentMonthId || !membership.ownMinutes || !membership.ownPricePer15Cents) throw new MembershipError("You can offer less time only to a member whose month has started.");
+    if (membership.memberStoppedAt || membership.hostStoppedAt || membership.offerStoppedAt) throw new MembershipError("Their membership is set to pause when this month ends, so there is no next month to offer less time for.");
+    if (membership.offerId) throw new MembershipError("You already offered this member less time.");
+    const month = await lockMonth(tx, membership.currentMonthId);
+    if (month.status === "to_pay") throw new MembershipError("Their next month is being started right now. Please try again in a minute.");
+    if ((month.status !== "running" && month.status !== "held") || !month.endsAt || afterTheWait(now) >= month.endsAt) throw new MembershipError("You can offer less time only to a member whose month has started.");
+    if (month.problem || isFrozen(month) || requestOnRecord(membership, month.id)) throw new MembershipError("Less time cannot be offered to this member at the moment.");
+    if (moreTimeOpen(membership, month, afterTheWait(now)) !== null) throw new MembershipError("You offered this member more time. Cancel that offer first.");
+    const offer = await mustBeOpen(tx, membership.hostId, membership.customerId, { forTheHost: true });
+    // An offer he could not accept would only pause him: he must be free to agree to a new amount at all.
+    // (Its own sentence for a host speaks of switching a renewal back on, which is not what she pressed.)
+    await mustBeFreeToAgree(tx, membership.customerId, { forTheHost: true }).catch((error: unknown) => {
+      throw error instanceof MembershipError ? new MembershipError("Less time cannot be offered to this member at the moment.") : error;
+    });
+    if (membership.ownMinutes <= offer.includedMinutes) throw new MembershipError("Less time can be offered only to a member who has more than your membership's time.");
+    const problem = lessTimeProblem({ offeredMinutes: minutes, minutesNow: membership.ownMinutes, shortestCallMinutes: await shortestCallOf(tx, membership.hostId), lowestMinutes: offer.includedMinutes });
+    if (problem) throw new MembershipError(problem);
+    const offerId = randomUUID();
+    // (An offer of more time that ran out may still be written on the row: the two are never there together.)
+    await tx.update(schema.memberships).set({ offerId, offerMonthId: month.id, offeredMinutes: minutes, offeredAt: now, ...NO_MORE_OFFER, updatedAt: now }).where(eq(schema.memberships.id, membershipId));
+    await queueLessTimeOfferEmail(tx, membership, { offerId, offeredMinutes: minutes, minutesNow: membership.ownMinutes, pricePer15Cents: membership.ownPricePer15Cents, answerBy: month.endsAt });
   });
 }
 

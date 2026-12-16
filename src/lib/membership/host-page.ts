@@ -24,7 +24,7 @@ import { hostIdStand, identityState, type HostIdStand } from "@/lib/safety/ident
 import { offerOfHost, previewOfferChange } from "./offers";
 import { readLengths } from "@/lib/booking/rules";
 import { hostMinutes, mostTimeForEach, promisedMinutes } from "./room";
-import { ACCOUNT_PAUSE, MEMBERSHIP, minutesCovered, monthTotalCents, moreTimeOpen, moreTimeProblem } from "./rules";
+import { ACCOUNT_PAUSE, MEMBERSHIP, minutesCovered, monthTotalCents, moreTimeOpen, moreTimeProblem, lessTimeProblem } from "./rules";
 
 /** The times a membership can include: 30 minutes to 100 hours, in steps of 30 minutes. */
 export const MEMBERSHIP_TIMES = Array.from({ length: MEMBERSHIP.maxMinutes / MEMBERSHIP.stepMinutes }, (_, i) => (i + 1) * MEMBERSHIP.stepMinutes);
@@ -65,9 +65,11 @@ export type HostMember = {
    * her membership off). An empty list: there is no room in her hours.
    */
   moreTimes: Array<{ minutes: number; monthlyCents: number }> | null;
+  /** The smaller times her own "Offer less time" lists, down to her membership's time (plans/134); null where there is no such button: the member has no more than that time, or cannot be offered anything. */
+  lessTimes: Array<{ minutes: number; monthlyCents: number }> | null;
 };
 
-function memberRow(input: { membership: Membership; month: MembershipMonth | null; name: string | null; open: boolean; now: Date; /** Her offer is switched on, with its price. */ offerPricePer15Cents: number | null; /** The most time this member's next month could have (room.ts, mostTimeForEach). */ mostMinutes: number; shortestCallMinutes: number | null }): HostMember {
+function memberRow(input: { membership: Membership; month: MembershipMonth | null; name: string | null; open: boolean; now: Date; /** Her offer is switched on, with its price. */ offerPricePer15Cents: number | null; /** Her membership's own time, while it is on. */ offerMinutes: number | null; /** The most time this member's next month could have (room.ts, mostTimeForEach). */ mostMinutes: number; shortestCallMinutes: number | null }): HostMember {
   const { membership, month, open, now } = input;
   const moreOpen = moreTimeOpen(membership, month, now);
   const ownMinutes = membership.ownMinutes ?? 0;
@@ -97,6 +99,14 @@ function memberRow(input: { membership: Membership; month: MembershipMonth | nul
     moreTimes: mayOfferMore
       ? MEMBERSHIP_TIMES.filter((minutes) => minutes <= input.mostMinutes && moreTimeProblem({ offeredMinutes: minutes, minutesNow: ownMinutes, pricePer15Cents, shortestCallMinutes: input.shortestCallMinutes }) === null).map((minutes) => ({ minutes, monthlyCents: monthTotalCents(pricePer15Cents, minutes) }))
       : null,
+    // The same member can be offered less, down to her membership's time (ending.ts, offerLessTime, asks it all again).
+    lessTimes: (() => {
+      const lowest = input.offerMinutes;
+      if (!mayOfferMore || lowest === null || ownMinutes <= lowest) return null;
+      const times = MEMBERSHIP_TIMES.filter((minutes) => lessTimeProblem({ offeredMinutes: minutes, minutesNow: ownMinutes, shortestCallMinutes: input.shortestCallMinutes, lowestMinutes: lowest }) === null).map((minutes) => ({ minutes, monthlyCents: monthTotalCents(membership.ownPricePer15Cents ?? 0, minutes) }));
+      // The biggest first: the smallest step down is what the list starts on.
+      return times.length > 0 ? times.reverse() : null;
+    })(),
   };
 }
 
@@ -183,7 +193,7 @@ export async function gatherHostMembership(input: { hostId: string; regularPrice
     memberHours: keepsMemberHours ? { weeklyMinutes: memberBlocks.reduce((sum, block) => sum + block.endMinute - block.startMinute, 0) } : null,
     invitations: invitations.length,
     // The member list is for a host who has, or has had, a membership: with memberships on for every host, someone who has not set one up yet is not shown an empty list.
-    members: offer || listed.length > 0 ? listed.map(({ membership, month }) => memberRow({ membership, month, name: names.get(membership.customerId) ?? null, open, now, offerPricePer15Cents: offer?.on ? offer.pricePer15Cents : null, mostMinutes: most.get(membership.id) ?? 0, shortestCallMinutes })) : null,
+    members: offer || listed.length > 0 ? listed.map(({ membership, month }) => memberRow({ membership, month, name: names.get(membership.customerId) ?? null, open, now, offerPricePer15Cents: offer?.on ? offer.pricePer15Cents : null, offerMinutes: offer?.on ? offer.includedMinutes : null, mostMinutes: most.get(membership.id) ?? 0, shortestCallMinutes })) : null,
   };
 }
 

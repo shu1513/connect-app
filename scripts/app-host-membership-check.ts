@@ -480,7 +480,7 @@ async function main() {
       const rows = page?.members?.rows ?? [];
       check("every row's sentences are on the website's page, with its list's heading and the sentence about the two buttons", rows.length === 7 && rows.every((row) => row.lines.every((line) => onSite(web, line))) && page?.members?.title === "Your members" && web.includes("Your members") && page.members.small === HOST_WORDS.whatTheButtonsDo && web.includes(HOST_WORDS.whatTheButtonsDo), `${rows.length} rows`);
       check("a member who saved an email address as their name is \"A member\", in the row and in the question; the others are named", unpaid?.name === "A member" && said(unpaid.pause?.sure?.words).startsWith("A member. ") && said(unpaid.end?.sure.words).startsWith("This member's membership ends at once") && paid?.name === ben.name && said(paid.end?.sure.words).startsWith(`${ben.name}'s membership ends at once`) && !read.text.includes("@") && web.includes(devsAddressAsName), `${unpaid?.name} / ${paid?.name}`);
-      check("no row has a photo, a rating, a note or a card, and the answer says how \"not known\" is said", rows.every((row) => Object.keys(row).sort().join() === "end,id,lines,more,name,offer,offerMore,pause,paused,terms,undo") && (page?.notKnown ?? "").startsWith("We could not confirm what happened") && page?.lookAgain === "Look again" && page.notice === null);
+      check("no row has a photo, a rating, a note or a card, and the answer says how \"not known\" is said", rows.every((row) => Object.keys(row).sort().join() === "end,id,lines,more,name,offer,offerLess,offerMore,pause,paused,terms,undo") && (page?.notKnown ?? "").startsWith("We could not confirm what happened") && page?.lookAgain === "Look again" && page.notice === null);
       check("reading changed nothing: no member was paused, and her offer is as it was", (await membershipOf(bens.membershipId)).hostStoppedAt === null && (await offerOf(maya.id)).on === true && (await offerOf(maya.id)).pricePer15Cents === MEMBER_PRICE && (await membershipOf(invitedJay.membershipId)).status === "invited");
     }
 
@@ -650,6 +650,28 @@ async function main() {
       const cancelled = pageOf(await step(maya, id, "cancel-more", { offer: open.moreOfferId }));
       const after = await membershipOf(id);
       check("cancelled: the offer is gone, nothing else about him changed, and \"Offer more time\" is back", cancelled?.notice === HOST_WORDS.moreTookBack && after.moreOfferId === null && after.ownMinutes === MINUTES && (rowOf(cancelled, id)?.offerMore ?? null) !== null && rowOf(cancelled, id)?.more === null, cancelled?.notice ?? "no answer");
+    }
+
+    console.log("\n5c. \"Offer less time\" (plans/134): only for a member who has more than her membership's time");
+    {
+      const id = guss.membershipId;
+      check("Gus has her membership's time: his row has no \"Offer less time\"", (rowOf(pageOf(await get(maya)), id)?.offerLess ?? null) === null);
+      // Pretended: Gus accepted more time earlier, an hour more than her membership's.
+      await db.update(schema.memberships).set({ ownMinutes: MINUTES + 60 }).where(eq(schema.memberships.id, id));
+      const before = rowOf(pageOf(await get(maya)), id);
+      const choices = before?.offerLess?.choices ?? [];
+      check("now his row lists the smaller times, down to her membership's and no lower, with the sentence about the pause and \"Yes, offer\"", before?.offerLess?.button === "Offer less time" && choices.map((one) => one.value).join() === `${MINUTES + 30},${MINUTES}` && before.offerLess.send === "Yes, offer" && before.offerLess.what === HOST_WORDS.lessWhat, JSON.stringify(before?.offerLess));
+      const notANumber = await step(maya, id, "offer-less", { minutes: String(MINUTES) });
+      const tooLittle = await step(maya, id, "offer-less", { minutes: MINUTES - 30 });
+      check("a time that is no number, and one below her membership's time: refused, nothing offered", refusal(notANumber) === "not_valid" && refusal(tooLittle) === "not_valid" && /that is your membership's time/.test(sentence(tooLittle)) && (await membershipOf(id)).offerId === null, `${told(notANumber)} / ${told(tooLittle)}`);
+      const offered = pageOf(await step(maya, id, "offer-less", { minutes: MINUTES }));
+      const open = await membershipOf(id);
+      const row = rowOf(offered, id);
+      check("offered: the website's sentence; his row has the two buttons that cancel it, and no second \"Offer less time\" or \"Offer more time\"", offered?.notice === HOST_WORDS.lessSent && open.offerId !== null && open.offeredMinutes === MINUTES && open.ownMinutes === MINUTES + 60 && row?.offer?.offerId === open.offerId && row.offerLess === null && row.offerMore === null, offered?.notice ?? "no answer");
+      const again = await step(maya, id, "offer-less", { minutes: MINUTES });
+      check("sent a second time: refused, the first offer stays", refusal(again) === "not_valid" && (await membershipOf(id)).offerId === open.offerId, told(again));
+      await plainAgain(id);
+      await db.update(schema.memberships).set({ ownMinutes: MINUTES }).where(eq(schema.memberships.id, id));
     }
 
     // ----------------------------------------------------------------------
