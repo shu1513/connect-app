@@ -5,16 +5,13 @@ import { unstable_rethrow } from "next/navigation";
 import { proposeTimesAction, proposeTimesNow } from "@/app/bookings/[id]/actions";
 import { proposeForCallAction, proposeForCallNow } from "@/app/calls/[id]/move/actions";
 import type { KeepWeek } from "@/lib/booking/kept-times";
-import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { addDays, CALENDAR, daysInView, dayToMoveTo, minuteOfDay, segmentsOf } from "@/lib/home/calendar";
-import { clockField, clockWords, dayLong, HOURS_GRID, snapped, tappedBlock } from "@/lib/home/hours-draft";
+import { clockWords, dayLong, HOURS_GRID, snapped } from "@/lib/home/hours-draft";
+import { canMarkDay, cutToLimits, fieldsOf, type Marked, markLimits, tappedMark, withMarked } from "@/lib/home/propose-draft";
 import { dayOf } from "@/lib/home/rules";
 import { weekStart } from "./week-start";
-
-/** One extra time she marked: a stretch of one day, in minutes of that day on the clock of her calendar's time zone. */
-export type Marked = { day: string; from: number; to: number };
 
 const WIDE = "(min-width: 720px)";
 const watchWidth = (changed: () => void) => {
@@ -29,23 +26,6 @@ const hourLines = { backgroundImage: "linear-gradient(to bottom, #e7e5e4 1px, tr
 const stripes = { backgroundImage: "repeating-linear-gradient(135deg, rgba(87,83,78,0.22) 0 4px, rgba(231,229,228,0.5) 4px 9px)" };
 const plainDay = (day: string) => new Date(`${day}T12:00:00Z`);
 const place = (part: { from: number; to: number }) => ({ top: (part.from / 60) * HOUR, height: Math.max(((part.to - part.from) / 60) * HOUR - 1, 6) });
-
-/** The stretches with one more put in: those of the same day that touch it become one with it. In order of time. */
-export function withMarked(all: Marked[], one: Marked): Marked[] {
-  let { from, to } = one;
-  const rest = all.filter((other) => {
-    if (other.day !== one.day || other.to < from || other.from > to) return true;
-    from = Math.min(from, other.from);
-    to = Math.max(to, other.to);
-    return false;
-  });
-  return [...rest, { day: one.day, from, to }].sort((a, b) => (a.day === b.day ? a.from - b.from : a.day < b.day ? -1 : 1));
-}
-
-/** What the form sends for one stretch: its start and its end as she would type them ("2027-01-06T14:00"). An end at midnight is the next day's first minute. */
-export function fieldsOf(one: Marked): { start: string; end: string } {
-  return { start: `${one.day}T${clockField(one.from)}`, end: `${one.to >= 1440 ? addDays(one.day, 1) : one.day}T${clockField(one.to)}` };
-}
 
 /**
  * The form of "Propose another time" on one waiting request (plans/131-propose-all-free-times.md; the founder, 15
@@ -133,12 +113,11 @@ export function ProposeTimes({
     return () => sized.disconnect();
   }, [opened]);
 
-  const latestDay = useMemo(() => dayOf(new Date(latest), timeZone), [latest, timeZone]);
-  const asked = useMemo(() => ({ day: dayOf(new Date(askedFor), timeZone), minute: minuteOfDay(new Date(askedFor), timeZone) }), [askedFor, timeZone]);
   // The first and the last moment an added time can hold, as a day and a minute of it on her calendar's clock.
-  const earliestAt = useMemo(() => ({ day: dayOf(new Date(week.earliest), timeZone), minute: Math.ceil(minuteOfDay(new Date(week.earliest), timeZone) / HOURS_GRID.stepMinutes) * HOURS_GRID.stepMinutes }), [week.earliest, timeZone]);
-  const latestMinute = useMemo(() => minuteOfDay(new Date(latest), timeZone), [latest, timeZone]);
-  const canMark = (day: string) => day >= earliestAt.day && day <= latestDay;
+  const limits = useMemo(() => markLimits(week.earliest, latest, timeZone, minutes), [week.earliest, latest, timeZone, minutes]);
+  const latestDay = limits.latestDay;
+  const asked = useMemo(() => ({ day: dayOf(new Date(askedFor), timeZone), minute: minuteOfDay(new Date(askedFor), timeZone) }), [askedFor, timeZone]);
+  const canMark = (day: string) => canMarkDay(day, limits);
   const drawn = wide !== null && opened;
   const opensAtHour = Math.max(0, Math.floor(asked.minute / 60) - 1);
   useLayoutEffect(() => {
@@ -156,14 +135,13 @@ export function ProposeTimes({
    * list under the calendar never shows a time the person would not get.
    */
   const put = (one: Marked): boolean => {
-    const from = one.day === earliestAt.day ? Math.max(one.from, earliestAt.minute) : one.from;
-    const to = one.day === latestDay ? Math.min(one.to, latestMinute) : one.to;
-    if (!canMark(one.day) || !(to - from >= minutes)) {
+    const cut = cutToLimits(one, limits);
+    if (!cut) {
       setAnswer(words?.typedWrong ?? PROPOSAL_WORDS.typedWrong(minutes));
       return false;
     }
     setAnswer(null);
-    setMarked((all) => withMarked(all, { day: one.day, from, to }));
+    setMarked((all) => withMarked(all, cut));
     return true;
   };
   const columnAt = (clientX: number): { day: string; top: number } | null => {
@@ -188,10 +166,7 @@ export function ProposeTimes({
   const dragged = (one: NonNullable<typeof drag>): Marked => {
     const a = snapped(Math.min(one.pressed, one.now));
     const b = snapped(Math.max(one.pressed, one.now));
-    if (b - a < HOURS_GRID.stepMinutes) {
-      const hour = tappedBlock(one.pressed);
-      return { day: one.day, from: hour.startMinute, to: Math.max(hour.endMinute, Math.min(1440, hour.startMinute + minutes)) };
-    }
+    if (b - a < HOURS_GRID.stepMinutes) return tappedMark(one.day, one.pressed, minutes);
     return { day: one.day, from: a, to: b };
   };
   const pointerDone = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -204,8 +179,7 @@ export function ProposeTimes({
     if (lastPointer.current === "mouse") return;
     const at = columnAt(event.clientX);
     if (!at || !canMark(at.day)) return;
-    const hour = tappedBlock(minuteAt(event.clientY, at.top));
-    put({ day: at.day, from: hour.startMinute, to: Math.max(hour.endMinute, Math.min(1440, hour.startMinute + minutes)) });
+    put(tappedMark(at.day, minuteAt(event.clientY, at.top), minutes));
   };
 
   /** The typed time goes onto the calendar like a marked one. An end of 00:00 is the day's end. */
@@ -331,8 +305,7 @@ export function ProposeTimes({
           <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#57534e]">
             <Key look="bg-[#bbf7d0]" words={words?.keyOpen ?? PROPOSAL_WORDS.keyOpen} />
             <Key look="bg-[#c2410c]" words={words?.keyExtra ?? PROPOSAL_WORDS.keyExtra} />
-            <Key look="bg-[#a8a29e]" words={KEPT_WORDS.keyTaken} />
-            <Key look="bg-[#d6d3d1]" words={KEPT_WORDS.keyShut} />
+            {/* Only what can be acted on is named. Grey (busy) and faint (too soon, too far ahead) need no words (the founder, 15 December 2026). */}
           </p>
         </div>
       )}

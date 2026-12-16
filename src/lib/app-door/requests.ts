@@ -20,6 +20,7 @@ import { formatMoney } from "@/lib/payments/access";
 import { hostIdStand, identityState } from "@/lib/safety/identity";
 import { HOST_ID_WORDS, hostIdNeededWords } from "@/lib/safety/identity-words";
 import { keepWeekForApp } from "./calendar";
+import { proposedByHost, requestTimesFor } from "./proposals";
 import type { AppAnswer, AppIdNeeded, AppProposeWeek, AppRequests, AppWaitingOne } from "./types";
 
 /** How often the app asks again while the list is in front: a request for a call right now needs its answer within minutes. */
@@ -64,12 +65,14 @@ export function answerFor(booking: { source: string; lengthMinutes: number; star
  * Null where no time can be proposed: the request no longer waits, is for a call right now, or she has no calendar.
  * A hint for her eye: `proposeAsTyped` decides when she sends the time.
  */
-export async function proposeWeekFor(hostId: string, booking: { stage: string; source: string; startsAt: Date; lengthMinutes: number }, now: Date): Promise<AppProposeWeek | null> {
+export async function proposeWeekFor(hostId: string, booking: { stage: string; source: string; startsAt: Date; lengthMinutes: number }, now: Date, customerName = "them"): Promise<AppProposeWeek | null> {
   if (booking.stage !== "waiting" || booking.source === "now") return null;
   const zone = await calendarZoneOf(hostId);
   if (!zone) return null;
-  const [keepWeek, waiting] = await Promise.all([keepWeekFor(hostId, now), waitingForHost(hostId)]);
+  const [keepWeek, waiting, times] = await Promise.all([keepWeekFor(hostId, now), waitingForHost(hostId), requestTimesFor(hostId, booking, customerName, now)]);
   return {
+    // The form with every time that works (plans/131, part 3); the rest is the one-time form's, for an app from before it.
+    ...(times ? { times } : {}),
     week: keepWeekForApp(zone, dayOf(now, zone), keepWeek),
     minutes: booking.lengthMinutes,
     lengthWords: lengthWords(booking.lengthMinutes),
@@ -117,9 +120,11 @@ export async function requestsFor(host: { id: string }, now: Date): Promise<AppR
   const about = await aboutWaiting(host.id, waiting, now);
   const zone = waiting.length > 0 ? await calendarZoneOf(host.id) : null;
   const idNeeded = waiting.length > 0 ? await acceptNeeds(host.id) : null;
+  const proposed = await proposedByHost(host.id, now);
   return {
     title: WAITING_WORDS.title(waiting.length),
-    intro: [WAITING_WORDS.intro, WAITING_WORDS.nowLine],
+    // No lines of explanation under the title any more (the founder, 15 December 2026). The part stays, empty, for apps built before.
+    intro: [],
     empty: waiting.length === 0 ? WAITING_WORDS.empty : null,
     // Inside a time: whoever has had the most calls with her first, as on the website (plans/100).
     groups: regularsFirst(byTime(waiting), about).map(([startsAt, rows]) => ({
@@ -129,5 +134,6 @@ export async function requestsFor(host: { id: string }, now: Date): Promise<AppR
       requests: rows.map((row) => waitingOne(row, about.get(row.booking.id)!, zone, idNeeded)),
     })),
     refreshSeconds: LIST_REFRESH_SECONDS,
+    ...(proposed ? { proposed } : {}),
   };
 }

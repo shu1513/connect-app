@@ -10,6 +10,7 @@ import { approveHold, placeHold, type CardOutcome } from "@/lib/card";
 import { useWatch } from "@/lib/here";
 import { countdownWords, localTime, startLine } from "@/lib/home-rules";
 import { useOpening } from "@/lib/opening";
+import { moveOf } from "@/lib/proposal-rules";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 import { type, useColors } from "@/ui/theme";
@@ -324,6 +325,7 @@ function OneCall({ id }: { id: string }) {
   const noLength = page.noLength && typeof page.noLength.label === "string" && page.noLength.label !== "" ? page.noLength.label : null;
   const mayCheck = unchecked && page.pay !== null;
   const cancelling = page.cancel;
+  const move = moveOf(page.move);
   return (
     <Page refreshing={pulling} onRefresh={() => void pull()}>
       <BackLink onBack={back} />
@@ -398,6 +400,24 @@ function OneCall({ id }: { id: string }) {
       {/* A call that is over, or was cancelled: on to its results (the times, the receipts, the rating). */}
       {page.details ? <TextLink label={page.details.label} onPress={() => router.push({ pathname: "/results", params: { call: page.id } })} /> : null}
       {page.afterEnd ? <TextLink label={page.afterEnd.label} onPress={() => router.push({ pathname: "/ended", params: { call: page.id } })} /> : null}
+
+      {/* "Propose another time" for this call (plans/131, part 3): what the other person proposed, what this one proposed, and the way to the form. */}
+      {move?.theirs ? (
+        <Card>
+          <Words>{move.theirs.words}</Words>
+          <Button label={move.theirs.label} onPress={() => router.push({ pathname: "/proposals/[id]", params: { id: move.theirs!.proposal } })} />
+        </Card>
+      ) : null}
+      {move?.mine ? (
+        <View>
+          <Words>
+            {move.mine.words}
+            {localTime(move.mine.until)}.
+          </Words>
+          <TextLink label={move.mine.label} onPress={() => router.push({ pathname: "/proposals/[id]", params: { id: move.mine!.proposal } })} />
+        </View>
+      ) : null}
+      {move?.propose ? <Button label={move.propose.label} kind="plain" disabled={busy !== null} onPress={() => router.push({ pathname: "/move/[id]", params: { id: page.id } })} /> : null}
 
       {cancelSaid && !cancelling ? <Notice>{cancelSaid}</Notice> : null}
       {cancelling ? (
