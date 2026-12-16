@@ -4,7 +4,6 @@
  * shows the rest (the founder, 13 December 2026: users should not have to read extra text).
  */
 import { PROPOSAL } from "./proposal-rules";
-import { lengthWords } from "./rules";
 
 export const PROPOSAL_WORDS = {
   // --- The host's form on a waiting request
@@ -34,17 +33,16 @@ export const PROPOSAL_WORDS = {
   tooManyStretches: `A proposal can hold up to ${PROPOSAL.stretchesAtMost} added times. Remove some and send again.`,
   nothingToChoose: "There is no time they could choose: you have no open hours ahead, and no added time is long enough for the call. Add a time and send again.",
 
-  // --- The message to the person. `oldWhen` and `until` are in the person's own time zone.
-  sentSubject: (hostName: string) => `${hostName} proposed other times for your call`,
-  // `cardStays`: the old request's card is one the person keeps in their account (plans/121-saved-cards.md), so nothing is said to be removed.
-  sentText: (hostName: string, oldWhen: string, minutes: number, until: string, cardStays: boolean) =>
-    `${hostName} cannot do ${oldWhen}, and proposed other times for your call of ${lengthWords(minutes)}. Open the link and choose one by ${until}. The call is booked as soon as you choose: ${hostName} has already said yes to these times.\n\nThe times are not kept for you, so one may be taken by someone else before you choose.\n\nYour request for ${oldWhen} has ended. Nothing was held or charged for it${cardStays ? "" : ", and any card details saved for it are removed"}.`,
+  // --- The message to the person: one line and the day to choose by (the founder, 15 December 2026: "this text … is way
+  // too long. Instead, maybe just 'Maya proposes another time for your 30 minutes call:' then the calendar"). The
+  // calendar is behind the message's link. `until` is in the person's own time zone.
+  sentSubject: (hostName: string, minutes: number) => `${hostName} proposes another time for your ${minutes}-minute call`,
+  sentText: (until: string) => `Choose by ${until}.`,
 
-  // --- The page of one proposal
-  chooseTitle: (hostName: string) => `${hostName} proposed other times`,
+  // --- The page of one proposal: the same line, and the calendar right under it
+  chooseTitle: (hostName: string, minutes: number) => `${hostName} proposes another time for your ${minutes}-minute call:`,
   /** Before the moment the time to answer ends (the page writes that moment in the reader's own time zone, and a full stop after it). */
-  chooseUntil: "Choose a time by ",
-  markedLabel: "Offered to you only",
+  chooseUntil: "Choose by ",
   chooseSend: "Choose this time",
   noStarts: (hostName: string) => `None of the proposed times is free any more. You can ask ${hostName} for another time on their page.`,
   none: "None of these work",

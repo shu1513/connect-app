@@ -8,7 +8,6 @@ import { SlotPicker } from "@/components/slot-picker";
 import { warm } from "@/components/warm-ui";
 import { proposalPage, proposalPath } from "@/lib/booking/proposals";
 import { PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
-import { lengthWords } from "@/lib/booking/rules";
 import { readNotice } from "@/lib/notice";
 import { requireUser } from "@/lib/session";
 import { noneOfTheseAction, takeBackProposalAction } from "./actions";
@@ -19,8 +18,9 @@ export const dynamic = "force-dynamic";
 
 /**
  * One proposal of other times (plans/131-propose-all-free-times.md), for its two people. The one who chooses sees
- * the host's calendar with every time that can be chosen now: a press on a time opens the box of any request under
- * it, and its one button books the call. The one who sent it sees how it stands, and can take it back.
+ * the host's calendar with every time that can be chosen now, her usual times and the ones she added alike (no mark
+ * tells them apart: the founder, 15 December 2026, found the stars confusing): a press on a time opens the box of any
+ * request under it, and its one button books the call. The one who sent it sees how it stands, and can take it back.
  */
 export default async function ProposalPage(props: PageProps<"/proposals/[id]">) {
   const { id } = await props.params;
@@ -38,7 +38,7 @@ export default async function ProposalPage(props: PageProps<"/proposals/[id]">) 
 
   return (
     <SitePage className="mx-auto w-full max-w-3xl px-4 py-12">
-      <h1 className="text-2xl font-semibold">{role === "chooser" ? PROPOSAL_WORDS.chooseTitle(otherName) : PROPOSAL_WORDS.sentTitle(otherName)}</h1>
+      <h1 className="text-2xl font-semibold">{role === "chooser" ? PROPOSAL_WORDS.chooseTitle(otherName, proposal.lengthMinutes) : PROPOSAL_WORDS.sentTitle(otherName)}</h1>
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3">
           {notice}
@@ -64,8 +64,8 @@ export default async function ProposalPage(props: PageProps<"/proposals/[id]">) 
         </>
       ) : (
         <>
-          <p className="mt-4" data-proposal-open="chooser">
-            {lengthWords(proposal.lengthMinutes)}. {PROPOSAL_WORDS.chooseUntil}
+          <p className="mt-2 text-sm opacity-70" data-proposal-open="chooser">
+            {PROPOSAL_WORDS.chooseUntil}
             <LocalTime iso={proposal.expiresAt.toISOString()} />.
           </p>
           {page.starts.length === 0 ? (
@@ -78,8 +78,6 @@ export default async function ProposalPage(props: PageProps<"/proposals/[id]">) 
                 starts={page.starts.map((one) => one.startsAt.toISOString())}
                 hrefBase={`${here}?choose=1`}
                 goOn={PROPOSAL_WORDS.chooseSend}
-                marked={page.starts.filter((one) => one.extra).map((one) => one.startsAt.toISOString())}
-                markedLabel={PROPOSAL_WORDS.markedLabel}
                 box={{
                   start: askedStart,
                   node: askedStart ? <RequestBox profile={host} asked={{ start: askedStart, proposal: proposal.id }} here={`${here}?choose=1&start=${encodeURIComponent(askedStart)}`} now={now} /> : null,

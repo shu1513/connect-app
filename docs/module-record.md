@@ -19668,3 +19668,9 @@ migration made afresh (still `0126`); `scripts/propose-times-check.ts`, with a n
 each taken point, passes on a fresh private database; and one more look in the browser, where a
 typed time was added with Enter, a wrong one was refused with a sentence, and the proposal was
 sent with the typed time.
+
+**The founder's look at the pictures, the same night.** "this text in the picture is way too
+long. Instead, maybe just 'Maya proposes another time for your 30 minutes call:' then the
+calendar of the proposed times. No stars next to the times." So the message to the person is
+one line and the day to choose by; their page begins with that line and the calendar; and the
+times the host added carry no star. The real check and both pictures were made again.

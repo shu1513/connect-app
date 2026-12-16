@@ -24,7 +24,7 @@ import { whenFor } from "./emails";
 import { KEPT_WORDS } from "./kept-words";
 import { earliestProposedStart, insideStretches, PROPOSAL, proposalAnswerBy, startsInside, type Stretch, tidyStretches } from "./proposal-rules";
 import { PROPOSAL_WORDS } from "./proposal-words";
-import { cardStaysInAccount, isUuid, LIMITS, takenUntil, touches } from "./rules";
+import { isUuid, LIMITS, takenUntil, touches } from "./rules";
 import { hoursAsStretches, isOpenStart, openStarts } from "./slots";
 import { WAITING_WORDS } from "./waiting-words";
 
@@ -99,8 +99,8 @@ export async function proposeTimes(input: { hostId: string; bookingId: string; s
     const told = await tell(tx, {
       to,
       key,
-      subject: PROPOSAL_WORDS.sentSubject(offer.displayName),
-      text: PROPOSAL_WORDS.sentText(offer.displayName, whenFor(to, request.startsAt), request.lengthMinutes, whenFor(to, expiresAt), cardStaysInAccount(request.cardConsentVersion)),
+      subject: PROPOSAL_WORDS.sentSubject(offer.displayName, request.lengthMinutes),
+      text: PROPOSAL_WORDS.sentText(whenFor(to, expiresAt)),
       path: proposalPath(proposal.id),
       emailExpiresAt: expiresAt,
     });

@@ -123,7 +123,7 @@ async function main() {
     const stored = await db.select().from(schema.timeProposalStretches).where(eq(schema.timeProposalStretches.proposalId, proposal.id));
     check("the extra time is stored as she marked it: 8 pm to 10 pm", stored.length === 1 && stored[0].startsAt.getTime() === at(6, 20).getTime() && stored[0].endsAt.getTime() === at(6, 22).getTime());
     const told = await message(`proposal:${proposal.id}:sent`);
-    check("the person is told once, under Messages, with the link to the proposal's page", told?.userId === sam.id && told.subject === PROPOSAL_WORDS.sentSubject("Host 1") && told.path === `/proposals/${proposal.id}` && told.body.includes("not kept for you"));
+    check("the person is told once, under Messages, in one line and the day to choose by, with the link to the proposal's page", told?.userId === sam.id && told.subject === "Host 1 proposes another time for your 30-minute call" && /^Choose by .+\.$/.test(told.body) && !told.body.includes("\n") && told.path === `/proposals/${proposal.id}`, told);
     const mailed = await email(`proposal:${proposal.id}:sent`);
     check("and by an email with the same words, which is not sent once the time to choose has passed", mailed?.to === sam.email && mailed.body.includes(told.body) && mailed.expiresAt?.getTime() === proposal.expiresAt.getTime());
 

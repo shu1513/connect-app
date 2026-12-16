@@ -216,8 +216,7 @@ Three parts, each its own pull request, each with the website and the server fir
 - Maya's screen: a week of her calendar with her open hours in green, which cannot be changed
   there, and dragging (a tap on a phone) for the extra times. It replaces the one-time calendar
   of plan 102.
-- Sam's screen: the booking calendar of plan 122 with the extra times added and marked with a
-  star, and "None of these work".
+- Sam's screen: the booking calendar of plan 122 with the extra times added, and "None of these work".
 - The old one-time step stays untouched for phone apps built before this.
 
 **Part 2: moving a booked call, website. Not built yet.** The reviewer's read of this plan
@@ -302,6 +301,23 @@ gaps. All of those are in part 2 above. Point by point:
   and card and is tried. Astra's worry was a kept time blocking Maya's week; that cannot
   happen, since nothing is kept until Sam presses a time.
 - *For the lawyer:* a request answered with other times, added to section 79.
+
+## The founder's look at the pictures (15 December 2026, night)
+
+Of Sam's message: "this text in the picture is way too long. Instead, maybe just 'Maya proposes
+another time for your 30 minutes call:' then the calendar of the proposed times. No stars next
+to the times. I see there are stars next to the time which is confusing."
+
+- **The message** is now one line, "Maya proposes another time for your 30-minute call", and
+  under it "Choose by Wednesday, December 16 at 9:15 PM EST." with the link that opens the
+  calendar. Gone from it: why Maya proposed, that the times are not kept, and that the first
+  request has ended with nothing held. (The first request's own page still says it has ended;
+  the box under a chosen time still says, under "Full details", that the time is not kept
+  until the call is booked.)
+- **The page** begins with the same line, then "Choose by …" in small grey, then the calendar.
+- **No stars.** Maya's usual times and the ones she added for Sam look the same to him.
+- *Mine:* the day to choose by stays, in one short line, in the message and on the page. Without
+  it Sam cannot know the offer ends after 24 hours.
 
 ## The reviewer's read of part 1's code (Astra, 15 December 2026)
 
