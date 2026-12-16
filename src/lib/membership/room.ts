@@ -5,10 +5,10 @@
  * cannot both get the last place and a place cannot be given while the hours are being cut.
  */
 import { createHash } from "node:crypto";
-import { and, eq, gt, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Membership } from "@/db/schema";
-import { hostMinutesInFourWeeks, placesKept } from "./rules";
+import { hostMinutesInFourWeeks, minutesHeld, moreTimeOpen, placesKept } from "./rules";
 
 type Reader = Pick<typeof db, "select">;
 
@@ -20,26 +20,75 @@ export async function hostMinutes(reader: Reader, hostId: string): Promise<numbe
   return hostMinutesInFourWeeks(weekly);
 }
 
+/** One of a host's live memberships (invited, at the card step, active or unpaid), as the counts of room see it. */
+type Standing = {
+  id: string;
+  since: Date;
+  /** What it holds of her hours now: an open invitation its time; a member the largest of this month's time, the agreed next month's, and an open offer of more time (rules.ts, minutesHeld). */
+  held: number;
+  /** The agreed time of a next month, for a member who wants one (no stop of any kind); with an open offer of less time, that smaller time. Otherwise 0. */
+  next: number;
+  /** What an open offer of more time would add to that next month. 0 without one. */
+  add: number;
+};
+
+/** Every live membership of the host with what it counts for. The one reading behind every count below, so they cannot drift apart. */
+async function standing(reader: Reader, hostId: string, now: Date): Promise<Standing[]> {
+  const m = schema.memberships;
+  const month = schema.membershipMonths;
+  const rows = await reader
+    .select({
+      id: m.id,
+      status: m.status,
+      since: m.since,
+      createdAt: m.createdAt,
+      currentMonthId: m.currentMonthId,
+      ownMinutes: m.ownMinutes,
+      inviteMinutes: m.inviteMinutes,
+      inviteExpiresAt: m.inviteExpiresAt,
+      memberStoppedAt: m.memberStoppedAt,
+      hostStoppedAt: m.hostStoppedAt,
+      offerStoppedAt: m.offerStoppedAt,
+      offerId: m.offerId,
+      offeredMinutes: m.offeredMinutes,
+      moreOfferId: m.moreOfferId,
+      moreOfferMonthId: m.moreOfferMonthId,
+      moreOfferMinutes: m.moreOfferMinutes,
+      monthId: month.id,
+      monthStatus: month.status,
+      monthEndsAt: month.endsAt,
+      monthMinutes: month.includedMinutes,
+    })
+    .from(m)
+    .leftJoin(month, eq(month.id, m.currentMonthId))
+    .where(and(eq(m.hostId, hostId), inArray(m.status, ["invited", "joining", "active", "unpaid"])));
+  return rows.map((row) => {
+    const since = row.since ?? row.createdAt;
+    if (row.status === "invited") return { id: row.id, since, held: row.inviteExpiresAt && row.inviteExpiresAt > now ? (row.inviteMinutes ?? 0) : 0, next: 0, add: 0 };
+    const moreOpen = moreTimeOpen(row, row.monthId ? { id: row.monthId, status: row.monthStatus ?? "", endsAt: row.monthEndsAt } : null, now);
+    const own = row.ownMinutes ?? 0;
+    const wants = (row.status === "active" || row.status === "unpaid") && !row.memberStoppedAt && !row.hostStoppedAt && !row.offerStoppedAt && own > 0;
+    return {
+      id: row.id,
+      since,
+      held: minutesHeld({ monthMinutes: row.monthMinutes, ownMinutes: row.ownMinutes, moreOpen }),
+      // A member with an open offer of less time counts with the smaller time (the rulebook's row 11): that is the time they can still say yes to.
+      next: wants ? ((row.offerId ? row.offeredMinutes : null) ?? own) : 0,
+      add: wants && moreOpen !== null ? Math.max(0, moreOpen - own) : 0,
+    };
+  });
+}
+
 /**
  * Everything the host has already promised, in minutes, each with its own agreed time: every
  * member whose month is running or held (also one whose renewal is stopped) or whose payment is
  * being tried or who is at the card step, and every open invitation. Paused and ended memberships
- * do not count. `except` leaves one membership out (the one that is being asked about).
+ * do not count. A member who has accepted more time counts with that bigger time from that moment,
+ * and one with an open offer of more time counts with the time offered (plans/133): the room is
+ * kept while they think about it. `except` leaves one membership out (the one that is being asked about).
  */
 export async function promisedMinutes(reader: Reader, hostId: string, now: Date, except?: string): Promise<number> {
-  const rows = await reader
-    .select({ id: schema.memberships.id, status: schema.memberships.status, ownMinutes: schema.memberships.ownMinutes, inviteMinutes: schema.memberships.inviteMinutes, inviteExpiresAt: schema.memberships.inviteExpiresAt, monthMinutes: schema.membershipMonths.includedMinutes })
-    .from(schema.memberships)
-    .leftJoin(schema.membershipMonths, eq(schema.membershipMonths.id, schema.memberships.currentMonthId))
-    .where(and(eq(schema.memberships.hostId, hostId), inArray(schema.memberships.status, ["invited", "joining", "active", "unpaid"])));
-  let total = 0;
-  for (const row of rows) {
-    if (row.id === except) continue;
-    if (row.status === "invited") {
-      if (row.inviteExpiresAt && row.inviteExpiresAt > now) total += row.inviteMinutes ?? 0;
-    } else total += row.monthMinutes ?? row.ownMinutes ?? 0;
-  }
-  return total;
+  return (await standing(reader, hostId, now)).reduce((sum, row) => (row.id === except ? sum : sum + row.held), 0);
 }
 
 /** How many minutes are free for someone new (an invitation, a joining, a resuming). */
@@ -52,24 +101,21 @@ export async function roomLeft(reader: Reader, hostId: string, now: Date, except
  * (placesKept), over every member of the host who wants a next month, with the host's hours as
  * they are now. A member whose renewal is stopped by either side does not want one. A member with
  * an open offer of less time counts with the smaller time, and one whose payment is being tried
- * keeps their turn.
+ * keeps their turn. An offer of MORE time that was not accepted is no part of it: it never costs
+ * anyone a place, and never the member it was made to.
  */
-export async function keepsPlace(reader: Reader, membership: Pick<Membership, "id" | "hostId">): Promise<boolean> {
-  const kept = placesKept({ hostMinutes: await hostMinutes(reader, membership.hostId), members: await wantingNextMonth(reader, membership.hostId) });
+export async function keepsPlace(reader: Reader, membership: Pick<Membership, "id" | "hostId">, now: Date = new Date()): Promise<boolean> {
+  const kept = placesKept({ hostMinutes: await hostMinutes(reader, membership.hostId), members: await wantingNextMonth(reader, membership.hostId, now) });
   return kept.has(membership.id);
 }
 
 /**
- * Every member of the host who wants a next month, with their time and since when they have been
+ * Every member of the host who wants a next month, with their agreed time and since when they have been
  * a member. A member with an open offer of less time counts with the smaller time (the rulebook's
  * row 11): that is the time they can still say yes to.
  */
-async function wantingNextMonth(reader: Reader, hostId: string): Promise<Array<{ id: string; since: Date; minutes: number }>> {
-  const wanting = await reader
-    .select({ id: schema.memberships.id, since: schema.memberships.since, createdAt: schema.memberships.createdAt, minutes: schema.memberships.ownMinutes, offerId: schema.memberships.offerId, offeredMinutes: schema.memberships.offeredMinutes })
-    .from(schema.memberships)
-    .where(and(eq(schema.memberships.hostId, hostId), inArray(schema.memberships.status, ["active", "unpaid"]), isNull(schema.memberships.memberStoppedAt), isNull(schema.memberships.hostStoppedAt), isNull(schema.memberships.offerStoppedAt), gt(schema.memberships.ownMinutes, 0)));
-  return wanting.map((m) => ({ id: m.id, since: m.since ?? m.createdAt, minutes: (m.offerId ? m.offeredMinutes : null) ?? m.minutes ?? 0 }));
+async function wantingNextMonth(reader: Reader, hostId: string, now: Date = new Date()): Promise<Array<{ id: string; since: Date; minutes: number }>> {
+  return (await standing(reader, hostId, now)).filter((row) => row.next > 0).map((row) => ({ id: row.id, since: row.since, minutes: row.next }));
 }
 
 /** What the host's members need of her hours for their next months, in minutes. A cut in hours may not go below this. */
@@ -94,14 +140,44 @@ export async function memberPriceFloor(reader: Reader, hostId: string): Promise<
 }
 
 /**
+ * How much time this member's next month could have at the most, in minutes, as the host's hours and her other
+ * promises stand: the smaller of two counts. Beside everything she has promised now (the others' months, the bigger
+ * times they have accepted or been offered, open invitations and people at the card step), and beside the others'
+ * next months with what their open offers of more time would add. The member's own time and own open offer are
+ * left out: this is what is there for them.
+ */
+export async function mostTimeFor(reader: Reader, membership: Pick<Membership, "id" | "hostId">, now: Date = new Date()): Promise<{ now: number; nextMonths: number }> {
+  const [hours, rows] = await Promise.all([hostMinutes(reader, membership.hostId), standing(reader, membership.hostId, now)]);
+  const others = rows.filter((row) => row.id !== membership.id);
+  return { now: hours - others.reduce((sum, row) => sum + row.held, 0), nextMonths: hours - others.reduce((sum, row) => sum + row.next + row.add, 0) };
+}
+
+/** The same for every live membership of a host at once, as the smaller of the two counts: for the list of times her page offers. */
+export async function mostTimeForEach(reader: Reader, hostId: string, now: Date): Promise<Map<string, number>> {
+  const [hours, rows] = await Promise.all([hostMinutes(reader, hostId), standing(reader, hostId, now)]);
+  const held = rows.reduce((sum, row) => sum + row.held, 0);
+  const next = rows.reduce((sum, row) => sum + row.next + row.add, 0);
+  return new Map(rows.map((row) => [row.id, hours - Math.max(held - row.held, next - row.next - row.add)]));
+}
+
+/**
  * Whether there is room for this member's next month, with this much time, BESIDE everyone who
  * already wants one: for switching a stopped renewal back on, and for taking back an offer of
  * less time. Stricter than the safety net on purpose: bringing one member back must never be what
- * costs another member their place, however long either has been a member.
+ * costs another member their place, however long either has been a member. What the others' open
+ * offers of more time would add is kept free too.
  */
-export async function wouldKeepPlace(reader: Reader, membership: Pick<Membership, "id" | "hostId">, minutes: number): Promise<boolean> {
-  const others = (await wantingNextMonth(reader, membership.hostId)).filter((member) => member.id !== membership.id);
-  return others.reduce((sum, member) => sum + member.minutes, 0) + minutes <= (await hostMinutes(reader, membership.hostId));
+export async function wouldKeepPlace(reader: Reader, membership: Pick<Membership, "id" | "hostId">, minutes: number, now: Date = new Date()): Promise<boolean> {
+  return minutes <= (await mostTimeFor(reader, membership, now)).nextMonths;
+}
+
+/**
+ * Whether this bigger time fits for this member (plans/133): by BOTH counts. The first is what protects an open
+ * invitation and someone at the card step; the second is what protects the other members' next months.
+ */
+export async function fitsMoreTime(reader: Reader, membership: Pick<Membership, "id" | "hostId">, minutes: number, now: Date): Promise<boolean> {
+  const most = await mostTimeFor(reader, membership, now);
+  return minutes <= Math.min(most.now, most.nextMonths);
 }
 
 export type CutMember = {
@@ -133,6 +209,8 @@ export type Cut = {
   leaving: string[];
   /** Open invitations that no longer fit beside what she owes, and would be taken back (the oldest stay first). */
   invitationsTakenBack: string[];
+  /** The memberships whose open offer of more time no longer fits, and would be taken back (plans/133). They give way first. */
+  moreOffersTakenBack: string[];
   /** The state this was worked out from. Saving takes it back and refuses if it no longer fits. */
   mark: string;
 };
@@ -178,11 +256,33 @@ export async function workOutCut(reader: Reader, hostId: string, now: Date): Pro
   }
 
   // What is owed now: every month that has started, every payment being tried, every joining at its card step.
-  const owedThisMonth = rows.filter(({ membership }) => membership.status !== "invited").reduce((sum, { membership, monthMinutes }) => sum + (monthMinutes ?? membership.ownMinutes ?? 0), 0);
-  // Invitations give way before members: the ones that still fit beside what is owed stay, the oldest first.
-  let room = hoursAfter - owedThisMonth;
-  const invitationsTakenBack: string[] = [];
+  // (A member who has accepted more time holds that bigger time from that moment: the larger of the two counts.)
+  const owedThisMonth = rows.filter(({ membership }) => membership.status !== "invited").reduce((sum, { membership, monthMinutes }) => sum + minutesHeld({ monthMinutes, ownMinutes: membership.ownMinutes, moreOpen: null }), 0);
   const invitations = rows.filter(({ membership }) => membership.status === "invited" && membership.inviteExpiresAt && membership.inviteExpiresAt > now).sort((a, b) => (a.membership.invitedAt?.getTime() ?? 0) - (b.membership.invitedAt?.getTime() ?? 0));
+
+  // Open offers of more time (plans/133) give way before anything else: one stays only if, with it, everything she
+  // has promised still fits (what is owed now with every open invitation, and her members' next months). The
+  // oldest stay first. So no invitation is taken back, and no member is asked to give anything up, to keep an
+  // offer that was not accepted.
+  const invited = invitations.reduce((sum, { membership }) => sum + (membership.inviteMinutes ?? 0), 0);
+  let forOffers = hoursAfter - Math.max(owedThisMonth + invited, needed);
+  let offersKept = 0;
+  const moreOffersTakenBack: string[] = [];
+  const offers = wanting
+    .map(({ membership, monthStatus, monthEndsAt }) => ({ membership, open: moreTimeOpen(membership, membership.currentMonthId && monthStatus ? { id: membership.currentMonthId, status: monthStatus, endsAt: monthEndsAt } : null, now) }))
+    .filter((offer) => offer.open !== null)
+    .sort((a, b) => (a.membership.moreOfferedAt?.getTime() ?? 0) - (b.membership.moreOfferedAt?.getTime() ?? 0) || (a.membership.id < b.membership.id ? -1 : 1));
+  for (const { membership, open } of offers) {
+    const adds = Math.max(0, open! - (membership.ownMinutes ?? 0));
+    if (adds <= forOffers) {
+      forOffers -= adds;
+      offersKept += adds;
+    } else moreOffersTakenBack.push(membership.id);
+  }
+
+  // Invitations give way before members: the ones that still fit beside what is owed stay, the oldest first.
+  let room = hoursAfter - owedThisMonth - offersKept;
+  const invitationsTakenBack: string[] = [];
   for (const { membership } of invitations) {
     const minutes = membership.inviteMinutes ?? 0;
     if (minutes <= room) room -= minutes;
@@ -190,8 +290,13 @@ export async function workOutCut(reader: Reader, hostId: string, now: Date): Pro
   }
 
   const mark = createHash("sha256")
-    .update(JSON.stringify({ hoursAfter, invitationsTakenBack, rows: rows.map(({ membership, monthStatus, monthEndsAt }) => [membership.id, membership.status, membership.ownMinutes, membership.ownPricePer15Cents, membership.memberStoppedAt?.getTime() ?? null, membership.hostStoppedAt?.getTime() ?? null, membership.offerStoppedAt?.getTime() ?? null, membership.offerId, membership.inviteId, membership.currentMonthId, monthStatus, monthEndsAt?.getTime() ?? null]) }))
+    .update(JSON.stringify({ hoursAfter, invitationsTakenBack, moreOffersTakenBack, rows: rows.map(({ membership, monthStatus, monthEndsAt }) => [membership.id, membership.status, membership.ownMinutes, membership.ownPricePer15Cents, membership.memberStoppedAt?.getTime() ?? null, membership.hostStoppedAt?.getTime() ?? null, membership.offerStoppedAt?.getTime() ?? null, membership.offerId, membership.inviteId, membership.currentMonthId, monthStatus, monthEndsAt?.getTime() ?? null, membership.moreOfferId]) }))
     .digest("hex")
     .slice(0, 24);
-  return { hoursAfter, needed, owedThisMonth, members, leaving: paying.filter(({ membership }) => stopped(membership)).map(({ membership }) => membership.id), invitationsTakenBack, mark };
+  return { hoursAfter, needed, owedThisMonth, members, leaving: paying.filter(({ membership }) => stopped(membership)).map(({ membership }) => membership.id), invitationsTakenBack, moreOffersTakenBack, mark };
+}
+
+/** Whether a cut touches someone, so that the host is shown the step before anything is saved: members who no longer fit, an invitation that would be taken back, or an offer of more time that would be. */
+export function cutTouchesSomeone(cut: Cut): boolean {
+  return cut.needed > cut.hoursAfter || cut.invitationsTakenBack.length > 0 || cut.moreOffersTakenBack.length > 0;
 }

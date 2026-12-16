@@ -18,7 +18,7 @@ import { publicProfile, type PublicProfile } from "@/lib/profiles/profiles";
 import { hostForMemberByHandle, membershipFor } from "./access";
 import { bookAsMember, type MemberBookingResult } from "./book";
 import { payNow } from "./charge";
-import { acceptLessTime, cancelNow, declineLessTime, stopRenewal, undoStop } from "./ending";
+import { acceptLessTime, acceptMoreTime, cancelNow, declineLessTime, declineMoreTime, stopRenewal, undoStop } from "./ending";
 import { cancelWithin14Days } from "./fourteen-days";
 import { MEMBER_WORDS } from "./member-words";
 import { MembershipError } from "./rules";
@@ -93,8 +93,8 @@ export async function cancelWithin14DaysShown(input: { membership: Mine; memberI
  * "Keep my membership": takes back the member's own cancelling (and the stop from the host's
  * switch). It never takes back the host's pause, and its sentence never promises a renewal by itself.
  */
-export async function keepMembership(input: { membership: Mine; memberId: string; fromApp?: boolean; now: Date }): Promise<string> {
-  await undoStop({ membershipId: input.membership.id, by: "member", actorId: input.memberId, fromApp: input.fromApp, now: input.now });
+export async function keepMembership(input: { membership: Mine; memberId: string; /** The amount of the next month that the button showed, in cents (plans/133). */ shownCents?: number; fromApp?: boolean; now: Date }): Promise<string> {
+  await undoStop({ membershipId: input.membership.id, by: "member", actorId: input.memberId, shownCents: input.shownCents, fromApp: input.fromApp, now: input.now });
   const after = await membershipFor(input.memberId, input.membership.id).catch(() => null);
   // What was done is said; a renewal is not promised here. The page knows every condition for one (the host's pause, an
   // offer to answer, the founder's switch), also when this form was an old one from another tab.
@@ -139,4 +139,16 @@ export async function continueMemberBooking(input: { customer: { id: string; nam
     seen: { pricePer15Cents: booking.pricePer15Cents, freeCancelMinutes: booking.freeCancelMinutes },
     now: input.now,
   });
+}
+
+/** The member accepts the bigger time the host offered (plans/133). The button carries the offer's own id and the monthly amount it showed: never more than that is agreed to. */
+export async function acceptMore(input: { membership: Mine; memberId: string; offerId: string; shownCents: number; fromApp?: boolean; now: Date }): Promise<string> {
+  await acceptMoreTime({ membershipId: input.membership.id, memberId: input.memberId, offerId: input.offerId, shownCents: input.shownCents, fromApp: input.fromApp, now: input.now });
+  return MEMBER_WORDS.moreAccepted;
+}
+
+/** "No thanks" to more time: nothing changes. */
+export async function declineMore(input: { membership: Mine; memberId: string; offerId: string; now: Date }): Promise<string> {
+  await declineMoreTime({ membershipId: input.membership.id, memberId: input.memberId, offerId: input.offerId, now: input.now });
+  return MEMBER_WORDS.moreDeclined;
 }

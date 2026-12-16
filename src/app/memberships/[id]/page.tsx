@@ -10,7 +10,7 @@ import { MEMBER_WORDS, payBackState } from "@/lib/membership/member-words";
 import { isFrozen, monthTotalCents } from "@/lib/membership/rules";
 import { readNotice } from "@/lib/notice";
 import { requireUser } from "@/lib/session";
-import { acceptOfferAction, cancelAction, cancelNowAction, cancelWithin14DaysAction, declineOfferAction, keepAction } from "./actions";
+import { acceptMoreAction, acceptOfferAction, cancelAction, cancelNowAction, cancelWithin14DaysAction, declineMoreAction, declineOfferAction, keepAction } from "./actions";
 
 // The same title whoever asks: nothing is given away before it is known who may see the page.
 export const metadata: Metadata = { title: "Your membership" };
@@ -185,6 +185,40 @@ export default async function MembershipPage(props: PageProps<"/memberships/[id]
         </section>
       )}
 
+      {/* An offer of more time (plans/133): nothing changes unless it is accepted, and "Accept" asks once more with the amount and the day. */}
+      {page.more && (
+        <section className="mt-6 rounded border border-neutral-400 p-3 text-sm" data-more-time>
+          <h2 className="font-semibold">{MEMBER_WORDS.moreTitle(hostName)}</h2>
+          <p className="mt-1">
+            <Parts parts={MEMBER_WORDS.more(hostName, page.more.minutes, ownMinutes, page.more.monthlyCents, nextCents, page.more.from)} />
+          </p>
+          <div className="mt-3 flex flex-wrap items-start gap-2">
+            <details>
+              <summary className="inline-flex cursor-pointer list-none rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white [&::-webkit-details-marker]:hidden">{MEMBER_WORDS.moreAccept(page.more.minutes)}</summary>
+              <form action={acceptMoreAction} className="mt-3">
+                <input type="hidden" name="membership" value={membership.id} />
+                <input type="hidden" name="offer" value={page.more.offerId} />
+                {/* The monthly amount this box shows: the server agrees to no more than that. */}
+                <input type="hidden" name="amount" value={page.more.monthlyCents} />
+                <p>
+                  <Parts parts={MEMBER_WORDS.moreSure(hostName, page.more.minutes, page.more.monthlyCents, page.more.from)} />
+                </p>
+                <button type="submit" className="mt-2 rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white">
+                  {MEMBER_WORDS.moreYes}
+                </button>
+              </form>
+            </details>
+            <form action={declineMoreAction}>
+              <input type="hidden" name="membership" value={membership.id} />
+              <input type="hidden" name="offer" value={page.more.offerId} />
+              <button type="submit" className={button}>
+                {MEMBER_WORDS.moreDecline}
+              </button>
+            </form>
+          </div>
+        </section>
+      )}
+
       <section className="mt-8 text-sm">
         <h2 className="text-lg font-semibold">{MEMBER_WORDS.receiptsTitle}</h2>
         {months.length === 0 ? (
@@ -266,6 +300,8 @@ function Running(props: { membershipId: string; facts: RunningFacts; memberStopp
       {facts.keepOpen && (
         <form action={keepAction} className="mt-3">
           <input type="hidden" name="membership" value={props.membershipId} />
+          {/* The amount of the next month, as the sentence below says it: no more than that is agreed to (plans/133). */}
+          <input type="hidden" name="amount" value={props.nextCents} />
           <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white">
             {MEMBER_WORDS.keepButton}
           </button>

@@ -411,7 +411,7 @@ export async function queueLessTimeOfferEmail(tx: Writer, membership: Membership
     text:
       `Hi ${member.name},\n\n${hostName} is cutting the hours. ${hostName} offers you ${timeWords(input.offeredMinutes)} a month instead of ${timeWords(input.minutesNow)}, at your same price. You would pay ${monthly(input.offeredMinutes)} a month instead of ${monthly(input.minutesNow)}, from your next month on ${whenFor(member, input.answerBy)}. Answer before then.\n\n` +
       `If you say no, or do not answer in time, your membership is paused when this month ends. The month you paid for stays as it is either way.\n\n` +
-      `The smaller time stays, also if ${hostName} adds hours again later; to get more time you would need a new invitation, or to come back after a pause on the terms at that time.\n\n${memberPage(membership)}?offer=${input.offerId}\n`,
+      `The smaller time stays, also if ${hostName} adds hours again later.\n\n${memberPage(membership)}?offer=${input.offerId}\n`,
   });
   // Without an answer the membership pauses when the month ends: once for each offer, until its time to answer is over.
   if (told) await needsYouNotice(tx, membership, { key: `membership-offer:${offerKey(membership, input.offerId)}`, variant: `offer:${input.offerId}`, expiresAt: input.answerBy });
@@ -436,6 +436,57 @@ export async function queueLessTimeOutcomeEmail(tx: Writer, membership: Membersh
   }[input.outcome];
   await queueEmail(tx, { to: member.email, key: `membership-offer-outcome:${offerKey(membership, input.offerId)}:member`, subject: `Your membership with ${hostName}: the offer of less time`, text: `Hi ${member.name},\n\n${toMember}\n\n${memberPage(membership)}\n` });
   await queueEmail(tx, { to: host.email, key: `membership-offer-outcome:${offerKey(membership, input.offerId)}:host`, subject: `${member.name} and your offer of less time`, text: `Hi ${host.name},\n\n${toHost}\n\n${appUrl()}/host#membership\n` });
+}
+
+// ---- An offer of more time (plans/133-offer-more-time-to-one-member.md).
+
+/** The host offers this member more time a month. To the member: what it would cost, from when, and that nothing changes without a yes. */
+export async function queueMoreTimeOfferEmail(tx: Writer, membership: Membership, input: { offerId: string; offeredMinutes: number; minutesNow: number; pricePer15Cents: number; answerBy: Date }): Promise<void> {
+  const found = await peopleOf(tx, membership);
+  if (!found) return;
+  const { member, hostName } = found;
+  const monthly = (minutes: number) => money((input.pricePer15Cents * minutes) / 15);
+  await queueEmail(tx, {
+    to: member.email,
+    key: `membership-more:${offerKey(membership, input.offerId)}`,
+    subject: `${hostName} offers you more time`,
+    text:
+      `Hi ${member.name},\n\n${hostName} offers you ${timeWords(input.offeredMinutes)} a month instead of ${timeWords(input.minutesNow)}, at your same price. You would pay ${monthly(input.offeredMinutes)} a month instead of ${monthly(input.minutesNow)}, from your next month on ${whenFor(member, input.answerBy)}.\n\n` +
+      `Nothing changes unless you accept. You can answer until then.\n\n${memberPage(membership)}\n`,
+  });
+}
+
+/** The member accepted more time. To the member: the new amount, the day it is first held, and how to stop it. To the host: that they accepted. */
+export async function queueMoreTimeAcceptedEmail(tx: Writer, membership: Membership, input: { offerId: string; minutes: number; monthlyCents: number; from: Date }): Promise<void> {
+  const found = await peopleOf(tx, membership);
+  if (!found) return;
+  const { member, host, hostName } = found;
+  await queueEmail(tx, {
+    to: member.email,
+    key: `membership-more-outcome:${offerKey(membership, input.offerId)}:member`,
+    subject: `Your membership with ${hostName}: ${timeWords(input.minutes)} a month from your next month`,
+    text:
+      `Hi ${member.name},\n\nYou accepted ${timeWords(input.minutes)} a month with ${hostName}. From ${whenFor(member, input.from)} you pay ${money(input.monthlyCents)} a month, on the card saved for this membership. Nothing is charged today, and the month you paid for does not change.\n\n` +
+      `You can cancel before that day, and then the bigger amount is never charged.\n\n${memberPage(membership)}\n`,
+  });
+  await queueEmail(tx, {
+    to: host.email,
+    key: `membership-more-outcome:${offerKey(membership, input.offerId)}:host`,
+    subject: `${member.name} accepted more time`,
+    text: `Hi ${host.name},\n\n${member.name} accepted ${timeWords(input.minutes)} a month. It applies from their next month.\n\n${appUrl()}/host#membership\n`,
+  });
+}
+
+/** An offer of more time that came to nothing: "No thanks" is told to the host, a taking back to the member. Nothing about the membership changed. */
+export async function queueMoreTimeOutcomeEmail(tx: Writer, membership: Membership, input: { offerId: string; outcome: "declined" | "taken_back"; offeredMinutes: number }): Promise<void> {
+  const found = await peopleOf(tx, membership);
+  if (!found) return;
+  const { member, host, hostName } = found;
+  if (input.outcome === "declined") {
+    await queueEmail(tx, { to: host.email, key: `membership-more-outcome:${offerKey(membership, input.offerId)}:host`, subject: `${member.name} and your offer of more time`, text: `Hi ${host.name},\n\n${member.name} said no to ${timeWords(input.offeredMinutes)} a month. Their membership goes on with the time they have.\n\n${appUrl()}/host#membership\n` });
+  } else {
+    await queueEmail(tx, { to: member.email, key: `membership-more-outcome:${offerKey(membership, input.offerId)}:member`, subject: `Your membership with ${hostName}: the offer of more time`, text: `Hi ${member.name},\n\n${hostName} has taken back the offer of ${timeWords(input.offeredMinutes)} a month. Your membership goes on with the time you have.\n\n${memberPage(membership)}\n` });
+  }
 }
 
 /** The host switched her membership off: this member keeps the month they paid for, and is paused when it ends unless it is on again and they keep it. */

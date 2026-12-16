@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEADLINE_CUSHION_MS, TAKE_BEFORE_EXPIRY_MS } from "@/lib/payments/rules";
 import { bookedTotalCents } from "@/lib/payments/pricing";
-import { feeTermsFor, giveUpAt, holdTiming, isFrozen, lessTimeProblem, memberCallCents, minutesCovered, HOST_CANCELLED_REASON, monthEnd, monthEndReason, monthTotalCents, nextTryAt, offerProblem, onlyHostCancels, payBackReasonFor, resumeTerms, splitAtEnd, sumOfPlaces, timeWords } from "./rules";
+import { feeTermsFor, giveUpAt, holdTiming, isFrozen, lessTimeProblem, memberCallCents, minutesCovered, minutesHeld, HOST_CANCELLED_REASON, monthEnd, monthEndReason, monthTotalCents, moreTimeOpen, moreTimeProblem, nextTryAt, offerProblem, onlyHostCancels, payBackReasonFor, resumeTerms, splitAtEnd, sumOfPlaces, timeWords } from "./rules";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -237,5 +237,57 @@ describe("the words on what goes back at a month's end (plans/130)", () => {
     // A host whose account is gone has no name left to show.
     expect(payBackReasonFor(HOST_CANCELLED_REASON, "your host")).toBe("Your host cancelled the booking.");
     expect(payBackReasonFor("Your membership ended, so the time you had not used is paid back.", "Maya")).toBe("Your membership ended, so the time you had not used is paid back.");
+  });
+});
+
+describe("an offer of more time (plans/133)", () => {
+  const sam = { offeredMinutes: 240, minutesNow: 120, pricePer15Cents: 750 };
+
+  it("must be more than the member has, in half hours, up to 100 hours", () => {
+    expect(moreTimeProblem(sam)).toBeNull();
+    expect(moreTimeProblem({ ...sam, offeredMinutes: 150 })).toBeNull();
+    expect(moreTimeProblem({ ...sam, offeredMinutes: 120 })).toMatch(/more than the member has now/);
+    expect(moreTimeProblem({ ...sam, offeredMinutes: 90 })).toMatch(/more than the member has now/);
+    expect(moreTimeProblem({ ...sam, offeredMinutes: 135 })).toMatch(/steps of 30 minutes/);
+    expect(moreTimeProblem({ ...sam, offeredMinutes: 6000 })).toBeNull();
+    expect(moreTimeProblem({ ...sam, offeredMinutes: 6030 })).toMatch(/up to 100 hours/);
+    expect(moreTimeProblem({ ...sam, offeredMinutes: Number.NaN })).toMatch(/from the list/);
+  });
+
+  it("never makes a month dearer than a month may be, and never shorter than her shortest call", () => {
+    // $2,500 per 15 minutes: 100 hours would be $1,000,000 a month.
+    expect(moreTimeProblem({ offeredMinutes: 6000, minutesNow: 120, pricePer15Cents: 250_000 })).toMatch(/A month can cost up to/);
+    expect(moreTimeProblem({ offeredMinutes: 60, minutesNow: 30, pricePer15Cents: 750, shortestCallMinutes: 90 })).toMatch(/Your shortest call is 90 minutes/);
+  });
+
+  const now = new Date("2026-12-20T12:00:00Z");
+  const month = { id: "m1", status: "running", endsAt: new Date("2027-01-14T12:00:00Z") };
+  const offered = { status: "active", currentMonthId: "m1", moreOfferId: "o1", moreOfferMonthId: "m1", moreOfferMinutes: 240 };
+
+  it("is open while the month it was made in is the current one, has started and has not ended", () => {
+    expect(moreTimeOpen(offered, month, now)).toBe(240);
+    // Also while the month's amount is only held: the host may offer at any time.
+    expect(moreTimeOpen(offered, { ...month, status: "held" }, now)).toBe(240);
+    expect(moreTimeOpen(offered, month, month.endsAt)).toBeNull();
+    expect(moreTimeOpen(offered, { ...month, status: "to_pay" }, now)).toBeNull();
+    expect(moreTimeOpen(offered, { ...month, status: "given_up" }, now)).toBeNull();
+    expect(moreTimeOpen(offered, null, now)).toBeNull();
+  });
+
+  it("is over with a new month, a pause, or no offer at all", () => {
+    expect(moreTimeOpen({ ...offered, currentMonthId: "m2" }, { ...month, id: "m2" }, now)).toBeNull();
+    expect(moreTimeOpen({ ...offered, status: "paused" }, month, now)).toBeNull();
+    expect(moreTimeOpen({ ...offered, status: "unpaid" }, month, now)).toBeNull();
+    expect(moreTimeOpen({ ...offered, moreOfferId: null, moreOfferMinutes: null }, month, now)).toBeNull();
+  });
+
+  it("a member holds the largest of this month's time, the next month's, and an open offer", () => {
+    expect(minutesHeld({ monthMinutes: 120, ownMinutes: 120, moreOpen: null })).toBe(120);
+    expect(minutesHeld({ monthMinutes: 120, ownMinutes: 120, moreOpen: 240 })).toBe(240);
+    // After accepting more time: this month still has 2 hours, the next has 4.
+    expect(minutesHeld({ monthMinutes: 120, ownMinutes: 240, moreOpen: null })).toBe(240);
+    // After accepting less time: this month's 2 hours are still owed.
+    expect(minutesHeld({ monthMinutes: 120, ownMinutes: 60, moreOpen: null })).toBe(120);
+    expect(minutesHeld({ monthMinutes: null, ownMinutes: null, moreOpen: null })).toBe(0);
   });
 });

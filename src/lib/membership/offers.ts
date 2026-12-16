@@ -23,7 +23,7 @@ import { queueLowerPriceEmail, queueOfferOffEmail } from "./emails";
 import { endInvitation } from "./join";
 import { lockCalendar, lockMembership, lockMonth } from "./locks";
 import { hostMinutes } from "./room";
-import { MembershipError, monthTotalCents, offerProblem, timeWords } from "./rules";
+import { MembershipError, monthTotalCents, NO_MORE_OFFER, offerProblem, timeWords } from "./rules";
 
 type Reader = Pick<typeof db, "select">;
 
@@ -186,10 +186,10 @@ export async function saveOffer(hostId: string, input: OfferInput, mark: string,
         } else {
           // A month that has started goes on to its end. Its renewal is stopped, with a mark of its own that only
           // the member can take back ("Keep my membership", once the membership is on again): switching it
-          // on again charges nobody by itself. An open offer of less time is closed.
+          // on again charges nobody by itself. An open offer of less time is closed, and so is one of more time.
           await tx
             .update(schema.memberships)
-            .set({ offerStoppedAt: now, offerId: null, offerMonthId: null, offeredMinutes: null, offeredAt: null, updatedAt: now })
+            .set({ offerStoppedAt: now, offerId: null, offerMonthId: null, offeredMinutes: null, offeredAt: null, ...NO_MORE_OFFER, updatedAt: now })
             .where(eq(schema.memberships.id, membership.id));
           if (month.endsAt) await queueOfferOffEmail(tx, membership, month.endsAt, now);
         }

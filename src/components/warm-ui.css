@@ -748,7 +748,8 @@
   letter-spacing: -0.01em;
 }
 
-.warm-page :is(button, a)[class~="rounded"] {
+/* (A fold-out heading that is drawn as a button, like "Accept" on a membership's offer of more time, is one too.) */
+.warm-page :is(button, a, summary)[class~="rounded"] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -758,12 +759,12 @@
   font-weight: 600;
 }
 
-.warm-page :is(button, a)[class~="bg-blue-600"] {
+.warm-page :is(button, a, summary)[class~="bg-blue-600"] {
   background: #c2410c;
   color: white;
 }
 
-.warm-page :is(button, a)[class~="bg-blue-600"]:hover {
+.warm-page :is(button, a, summary)[class~="bg-blue-600"]:hover {
   background: #9a3412;
   color: white;
 }

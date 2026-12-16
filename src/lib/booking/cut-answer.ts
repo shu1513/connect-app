@@ -8,7 +8,7 @@ import { db, schema } from "@/db";
 import type { AppCalendarCut } from "@/lib/app-door/types";
 import type { Cut } from "@/lib/membership/room";
 import { MEMBERSHIP, timeWords } from "@/lib/membership/rules";
-import { CUT_WORDS, cutInvitations, cutLeaving, cutMember, cutNeeded, cutOpenOffer, cutOwed, cutSetChange } from "./calendar-words";
+import { CUT_WORDS, cutInvitations, cutLeaving, cutMember, cutMoreOffers, cutNeeded, cutOpenOffer, cutOwed, cutSetChange } from "./calendar-words";
 import { readLengths } from "./rules";
 
 /** `change` is the line that says what changes in her hours (`cutChange`, or `cutSetChange` for a whole set). The names are looked up as this host's own members and invitations. */
@@ -22,6 +22,8 @@ export async function cutAnswer(hostId: string, change: string, cut: Cut): Promi
   const shortest = offered.length > 0 ? Math.min(...offered) : 0;
   const lines = [cutNeeded(cut.needed, cut.hoursAfter), cutOwed(cut.owedThisMonth)];
   if (cut.invitationsTakenBack.length > 0) lines.push(cutInvitations(cut.invitationsTakenBack.length, invited.map((row) => names.get(row.customerId) ?? "someone").join(", ")));
+  // (An offer of more time is only ever open for a member who would get a next month: each is among `cut.members`.)
+  if (cut.moreOffersTakenBack.length > 0) lines.push(cutMoreOffers(cut.moreOffersTakenBack.length, cut.members.filter((member) => cut.moreOffersTakenBack.includes(member.membershipId)).map((member) => names.get(member.customerId) ?? "a member").join(", ")));
   if (cut.leaving.length > 0) lines.push(cutLeaving(cut.leaving.length));
   return {
     title: CUT_WORDS.title,

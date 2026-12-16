@@ -8,7 +8,9 @@
  * Part 1b adds the people who ask for an ending or a pause here (the two stops and their undoing,
  * "Cancel now", the host's own "End membership", the offer of less time).
  */
+import { randomUUID } from "node:crypto";
 import { and, eq, gt, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { readLengths } from "@/lib/booking/rules";
 import { reopenForStoppedPayBacks } from "@/lib/disputes/owed-by-hand";
 import { whyNoNewPayment } from "@/lib/disputes/paying";
 import { db, schema } from "@/db";
@@ -18,14 +20,15 @@ import { cancelCall } from "@/lib/payments/cancel";
 import { MoneyError, type Tx } from "@/lib/payments/operations";
 import { stripe } from "@/lib/payments/stripe";
 import { abandonMonth, giveUpInStep, letHoldGo } from "./charge";
-import { ACCOUNT_PAUSE, queueLessTimeOutcomeEmail, queueRenewalBackEmail, queueRenewalStoppedEmail } from "./emails";
+import { ACCOUNT_PAUSE, queueLessTimeOutcomeEmail, queueMoreTimeAcceptedEmail, queueMoreTimeOfferEmail, queueMoreTimeOutcomeEmail, queueRenewalBackEmail, queueRenewalStoppedEmail } from "./emails";
+import { requestOnRecord } from "./fourteen-days";
 import { endInvitation, lockPeople, mustBeFreeToAgree, mustBeOpen } from "./join";
 import { lockCalendar, lockForMonth, lockMembership, lockMonth, type LockedMonth } from "./locks";
 import { HOST_APP_WORDS } from "./host-words";
 import { MEMBER_WORDS } from "./member-words";
 import { finishIfSettled, owePayBack, setDispute } from "./months";
-import { wouldKeepPlace } from "./room";
-import { afterTheWait, ENDED_BY_DISPUTE, isFrozen, MembershipError, MembershipNotFound } from "./rules";
+import { fitsMoreTime, wouldKeepPlace } from "./room";
+import { afterTheWait, ENDED_BY_DISPUTE, isFrozen, MembershipError, MembershipNotFound, monthTotalCents, moreTimeOpen, moreTimeProblem, NO_MORE_OFFER } from "./rules";
 import { endMembership } from "./state";
 
 // Ending at once and pausing (the rulebook's "How the parts connect" hands them over with the clean-up).
@@ -247,7 +250,8 @@ export async function runDisputeLooks(now: Date): Promise<void> {
 // ---------------------------------------------------------------------------
 
 const NOT_FOUND = "Membership not found.";
-const noOffer = { offerId: null, offerMonthId: null, offeredMinutes: null, offeredAt: null } as const;
+/** No open offer, of less time or of more: whatever closes the one closes the other (the two are never open together). */
+const noOffer = { offerId: null, offerMonthId: null, offeredMinutes: null, offeredAt: null, ...NO_MORE_OFFER } as const;
 
 /** The membership with the host's calendar and itself locked, for the person who may act on it. Someone else's and one that does not exist look the same. */
 async function lockedFor(tx: Tx, membershipId: string, actor: { as: "member" | "host"; id: string }): Promise<Membership> {
@@ -310,7 +314,7 @@ export async function stopRenewal(input: { membershipId: string; by: "member" | 
  * the stop that came when the host switched her membership off; "Keep my membership" clears both,
  * and the host can clear neither. Nothing is charged.
  */
-export async function undoStop(input: { membershipId: string; by: "member" | "host"; actorId: string; /** The moment of the host's pause that her screen in the phone app showed. Left out: not compared. */ shownStopAt?: Date; /** Asked from the phone app: only the words of a refusal for a bank dispute differ. */ fromApp?: boolean; now: Date }): Promise<void> {
+export async function undoStop(input: { membershipId: string; by: "member" | "host"; actorId: string; /** The moment of the host's pause that her screen in the phone app showed. Left out: not compared. */ shownStopAt?: Date; /** The amount of the next month that the member's button showed, in cents (plans/133). */ shownCents?: number; /** Asked from the phone app: only the words of a refusal for a bank dispute differ. */ fromApp?: boolean; now: Date }): Promise<void> {
   const { membershipId, by, now } = input;
   await db.transaction(async (tx) => {
     const membership = await lockedFor(tx, membershipId, { as: by, id: input.actorId });
@@ -324,9 +328,17 @@ export async function undoStop(input: { membershipId: string; by: "member" | "ho
     if (by === "host" && membership.pausedReason === "offer") {
       throw new MembershipError("This member said \"No thanks\" to the smaller time, and that stands. Their membership is paused when this month ends; they can resume it later.");
     }
-    const [month] = await tx.select({ endsAt: months.endsAt }).from(months).where(eq(months.id, membership.currentMonthId));
+    const [month] = await tx.select({ endsAt: months.endsAt, totalCents: months.totalCents }).from(months).where(eq(months.id, membership.currentMonthId));
     if (!month?.endsAt || afterTheWait(now) >= month.endsAt) throw new MembershipError("The month has ended. A paused membership can be resumed.");
-    await mustBeOpen(tx, membership.hostId, membership.customerId, { forTheHost: by === "host" });
+    const offer = await mustBeOpen(tx, membership.hostId, membership.customerId, { forTheHost: by === "host" });
+    // "Keep my membership" is a promise to pay the next month, so it carries the amount its button showed (plans/133:
+    // the member may have accepted more time since the page was drawn). Never more than that is agreed to. A button
+    // that sends no amount (an app from before this rule) keeps a membership only while its next month costs no more
+    // than the month that was paid.
+    if (by === "member") {
+      const next = monthTotalCents(Math.min(membership.ownPricePer15Cents ?? 0, offer.pricePer15Cents), membership.ownMinutes ?? 0);
+      if (input.shownCents === undefined ? next > month.totalCents : next > input.shownCents) throw new MembershipError(input.shownCents === undefined ? MEMBER_WORDS.keepAmountUnseen : MEMBER_WORDS.keepAmountChanged);
+    }
     // Renewals back on is a new promise to pay: it is the member who is looked at, also when the host presses.
     await mustBeFreeToAgree(tx, membership.customerId, { forTheHost: by === "host", forApp: input.fromApp });
     // What still stops the renewal afterwards, if anything. Room is needed only if nothing does.
@@ -475,5 +487,115 @@ export async function takeBackLessTime(input: { membershipId: string; hostId: st
       .set({ ...(keep ? {} : { hostStoppedAt: now, pausedReason: null }), ...noOffer, updatedAt: now })
       .where(eq(schema.memberships.id, membershipId));
     await queueLessTimeOutcomeEmail(tx, membership, { offerId, outcome: keep ? "taken_back_kept" : "taken_back_paused", offeredMinutes });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// The offer of more time to one member (plans/133-offer-more-time-to-one-member.md). The host makes it whenever
+// she likes during the member's month; it changes nothing unless the member accepts, and then the bigger time
+// and the bigger amount start with the member's next month.
+// ---------------------------------------------------------------------------
+
+const MORE_NOT_OPEN = "This offer is no longer open.";
+
+/**
+ * The member's open offer of more time, checked to be the one the button was shown for and still answerable:
+ * made in the month that is the current one, and strictly before that month ends.
+ */
+async function openMoreOffer(tx: Tx, membership: Membership, offerId: string, now: Date): Promise<{ minutes: number; endsAt: Date }> {
+  if (!membership.moreOfferId || membership.moreOfferId !== offerId || !membership.currentMonthId) throw new MembershipError(MORE_NOT_OPEN);
+  const [month] = await tx.select({ id: months.id, status: months.status, endsAt: months.endsAt }).from(months).where(eq(months.id, membership.currentMonthId));
+  // Judged by the moment the answer is really taken (the membership is locked by now), not by when it was sent.
+  const minutes = moreTimeOpen(membership, month ?? null, afterTheWait(now));
+  if (minutes === null || !month?.endsAt) throw new MembershipError(MORE_NOT_OPEN);
+  return { minutes, endsAt: month.endsAt };
+}
+
+/**
+ * The host offers one member more time a month, at the member's own price. Any time during a month of theirs that
+ * has started (also while its amount is only held). Not to a member whose renewal is stopped by anyone, whose
+ * payment did not go through, or who has an offer open already. The room is kept from this moment.
+ */
+export async function offerMoreTime(input: { membershipId: string; hostId: string; minutes: number; now: Date }): Promise<void> {
+  const { membershipId, minutes, now } = input;
+  await db.transaction(async (tx) => {
+    const membership = await lockedFor(tx, membershipId, { as: "host", id: input.hostId });
+    if (membership.status === "unpaid") throw new MembershipError("Their payment did not go through. You can offer more time once it has.");
+    if (membership.status !== "active" || !membership.currentMonthId || !membership.ownMinutes || !membership.ownPricePer15Cents) throw new MembershipError("You can offer more time only to a member whose month has started.");
+    if (membership.memberStoppedAt || membership.hostStoppedAt || membership.offerStoppedAt) throw new MembershipError("Their membership is set to pause when this month ends, so there is no next month to offer more time for.");
+    if (membership.offerId) throw new MembershipError("You offered this member less time. Take that offer back first.");
+    const month = await lockMonth(tx, membership.currentMonthId);
+    if (month.status === "to_pay") throw new MembershipError("Their next month is being started right now. Please try again in a minute.");
+    if ((month.status !== "running" && month.status !== "held") || !month.endsAt || afterTheWait(now) >= month.endsAt) throw new MembershipError("You can offer more time only to a member whose month has started.");
+    // A month Connect has to look at, one a bank disputes, and one its member has asked to cancel within 14 days: nothing new is promised on top.
+    if (month.problem || isFrozen(month) || requestOnRecord(membership, month.id)) throw new MembershipError("More time cannot be offered to this member at the moment.");
+    if (moreTimeOpen(membership, month, afterTheWait(now)) !== null) throw new MembershipError("You already offered this member more time. Take that offer back first.");
+    const offer = await mustBeOpen(tx, membership.hostId, membership.customerId, { forTheHost: true });
+    const [lengthsRow] = await tx.select({ lengths: schema.hostCalendars.lengths }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, membership.hostId));
+    const offered = readLengths(lengthsRow?.lengths ?? "");
+    const pricePer15Cents = Math.min(membership.ownPricePer15Cents, offer.pricePer15Cents);
+    const problem = moreTimeProblem({ offeredMinutes: minutes, minutesNow: membership.ownMinutes, pricePer15Cents, shortestCallMinutes: offered.length > 0 ? Math.min(...offered) : null });
+    if (problem) throw new MembershipError(problem);
+    if (!(await fitsMoreTime(tx, membership, minutes, now))) throw new MembershipError("Your weekly hours have no room for this much time. Add hours first, or offer less.");
+    const offerId = randomUUID();
+    await tx.update(schema.memberships).set({ moreOfferId: offerId, moreOfferMonthId: month.id, moreOfferMinutes: minutes, moreOfferedAt: now, updatedAt: now }).where(eq(schema.memberships.id, membershipId));
+    await queueMoreTimeOfferEmail(tx, membership, { offerId, offeredMinutes: minutes, minutesNow: membership.ownMinutes, pricePer15Cents, answerBy: month.endsAt });
+  });
+}
+
+/**
+ * The member accepts more time: recorded as a new agreement in this very step, charges nothing today, and the next
+ * month that is written down has the bigger time and the bigger amount. `shownCents` is the monthly amount the
+ * button showed: never more than that is agreed to (a lower amount, after the host lowered her price, is fine).
+ */
+export async function acceptMoreTime(input: { membershipId: string; memberId: string; offerId: string; shownCents: number; /** Asked from the phone app: only the words of a refusal for a bank dispute differ. */ fromApp?: boolean; now: Date }): Promise<void> {
+  const { membershipId, offerId, now } = input;
+  await db.transaction(async (tx) => {
+    const membership = await lockedFor(tx, membershipId, { as: "member", id: input.memberId });
+    // The offer's own id names the agreement, so a button pressed twice agrees once.
+    const [before] = await tx
+      .select({ id: schema.membershipAgreements.id })
+      .from(schema.membershipAgreements)
+      .where(and(eq(schema.membershipAgreements.requestId, offerId), eq(schema.membershipAgreements.membershipId, membershipId), eq(schema.membershipAgreements.kind, "more_time")));
+    if (before) return;
+    const { minutes, endsAt } = await openMoreOffer(tx, membership, offerId, now);
+    const month = await lockMonth(tx, membership.currentMonthId!);
+    if (month.problem || isFrozen(month) || requestOnRecord(membership, month.id)) throw new MembershipError("This offer cannot be accepted at the moment. Nothing was changed.");
+    // A bigger promise to pay needs everything a new one needs: the host's membership open, and a member free to agree.
+    const offer = await mustBeOpen(tx, membership.hostId, membership.customerId);
+    await mustBeFreeToAgree(tx, membership.customerId, { forApp: input.fromApp });
+    if (!(await fitsMoreTime(tx, membership, minutes, now))) throw new MembershipError("There is no room for this much time any more. Nothing was changed.");
+    const pricePer15Cents = Math.min(membership.ownPricePer15Cents ?? 0, offer.pricePer15Cents);
+    const monthlyCents = monthTotalCents(pricePer15Cents, minutes);
+    if (!Number.isInteger(input.shownCents) || monthlyCents > input.shownCents) throw new MembershipError(MEMBER_WORDS.moreAmountChanged);
+    const [last] = await tx.select({ number: sql<number>`coalesce(max(${months.number}), 0)::int` }).from(months).where(eq(months.membershipId, membershipId));
+    const [agreement] = await tx
+      .insert(schema.membershipAgreements)
+      .values({ membershipId, requestId: offerId, kind: "more_time", offerVersion: offer.version, pricePer15Cents, minutes, firstMonthNumber: last.number + 1, at: now })
+      .returning();
+    await tx.update(schema.memberships).set({ ownMinutes: minutes, agreementId: agreement.id, ...noOffer, updatedAt: now }).where(eq(schema.memberships.id, membershipId));
+    await queueMoreTimeAcceptedEmail(tx, membership, { offerId, minutes, monthlyCents, from: endsAt });
+  });
+}
+
+/** "No thanks" to more time: nothing changes. The host is told. */
+export async function declineMoreTime(input: { membershipId: string; memberId: string; offerId: string; now: Date }): Promise<void> {
+  const { membershipId, offerId, now } = input;
+  await db.transaction(async (tx) => {
+    const membership = await lockedFor(tx, membershipId, { as: "member", id: input.memberId });
+    const { minutes } = await openMoreOffer(tx, membership, offerId, now);
+    await tx.update(schema.memberships).set({ ...NO_MORE_OFFER, updatedAt: now }).where(eq(schema.memberships.id, membershipId));
+    await queueMoreTimeOutcomeEmail(tx, membership, { offerId, outcome: "declined", offeredMinutes: minutes });
+  });
+}
+
+/** The host takes an unanswered offer of more time back, by the id her button was shown for: nothing else changes. The member is told. */
+export async function takeBackMoreTime(input: { membershipId: string; hostId: string; offerId: string; now: Date }): Promise<void> {
+  const { membershipId, offerId, now } = input;
+  await db.transaction(async (tx) => {
+    const membership = await lockedFor(tx, membershipId, { as: "host", id: input.hostId });
+    const { minutes } = await openMoreOffer(tx, membership, offerId, now);
+    await tx.update(schema.memberships).set({ ...NO_MORE_OFFER, updatedAt: now }).where(eq(schema.memberships.id, membershipId));
+    await queueMoreTimeOutcomeEmail(tx, membership, { offerId, outcome: "taken_back", offeredMinutes: minutes });
   });
 }

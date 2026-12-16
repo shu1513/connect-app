@@ -240,6 +240,19 @@ export const MEMBER_WORDS = {
   offerAccept: (offeredMinutes: number) => `Accept ${timeWords(offeredMinutes)} a month`,
   offerDecline: "No thanks",
 
+  // ---- A host's offer of more time (plans/133).
+  moreTitle: (hostName: string) => `${hostName} offers you more time`,
+  more: (hostName: string, offeredMinutes: number, ownMinutes: number, offeredCents: number, nextCents: number, from: Date): Part[] => [
+    `${hostName} offers you ${timeWords(offeredMinutes)} a month instead of ${timeWords(ownMinutes)}, at your same price. You would pay ${formatMoney(offeredCents)} a month instead of ${formatMoney(nextCents)}, from your next month on `,
+    time(from),
+    ". Nothing changes unless you accept.",
+  ],
+  moreAccept: (offeredMinutes: number) => `Accept ${timeWords(offeredMinutes)} a month`,
+  /** What "Accept" asks once more: the amount, the day and the card. */
+  moreSure: (hostName: string, offeredMinutes: number, offeredCents: number, from: Date): Part[] => ["From ", time(from), ` you pay ${formatMoney(offeredCents)} a month for ${timeWords(offeredMinutes)} with ${hostName}, on the card saved for this membership. Nothing is charged today.`],
+  moreYes: "Yes, accept",
+  moreDecline: "No thanks",
+
   // ---- The monthly receipts.
   receiptsTitle: "Monthly receipts",
   noReceipts: "Nothing has been charged.",
@@ -359,6 +372,13 @@ export const MEMBER_WORDS = {
   kept: "Your own cancelling is taken back, and nothing is charged today. This page shows your next payment, or what still stands in its way.",
   accepted: "You accepted. The smaller time starts with your next month; the month you paid for does not change, and nothing is charged today.",
   declined: "You said \"No thanks\". You keep the month you paid for, and your membership is paused when it ends. You can resume it later when there is room.",
+  moreAccepted: "You accepted. The bigger time starts with your next month. Nothing is charged today.",
+  moreDeclined: "You said \"No thanks\". Nothing changes.",
+  /** The amount the button showed is not what would be agreed to any more. */
+  moreAmountChanged: "The amount has changed. Look at the offer again. Nothing was changed.",
+  keepAmountChanged: "The monthly amount has changed since this page was opened. Look at it again. Nothing was changed.",
+  /** A "Keep my membership" that sent no amount (an app from before plans/133), for a next month that costs more than this one. */
+  keepAmountUnseen: "The monthly amount of this membership has changed. Please update the app to keep it.",
   fourteenDone: "Your membership is cancelled and has ended. You will not be charged for it again. What goes back to your card is on its way, and an email tells you each amount; an amount that was only held is let go.",
   nothingToPayNow: "There is nothing to pay at the moment. This page shows how your payment stands.",
   /** The page was drawn for another month than the one that is current now: nothing is done. */

@@ -32,7 +32,7 @@ import { queueJoinedEmail, queuePaymentFailedEmail, queueReceiptEmail } from "./
 import { isCurrent, lockForMonth, monthOwner, type LockedMonth } from "./locks";
 import { openMonth, recordChargeOwedBack, recordOddCharge } from "./months";
 import { hostMinutes, keepsPlace, promisedMinutes } from "./room";
-import { giveUpAt, holdTiming, HOST_CALLS_PAUSE, monthEnd, monthTotalCents, nextTryAt } from "./rules";
+import { giveUpAt, holdTiming, HOST_CALLS_PAUSE, monthEnd, monthTotalCents, nextTryAt, NO_MORE_OFFER } from "./rules";
 import { settleAfterGivenUp } from "./state";
 
 const months = schema.membershipMonths;
@@ -110,7 +110,8 @@ export async function writeDownMonth(
       nextTryAt: input.tryNow ? now : null,
     })
     .returning();
-  await tx.update(schema.memberships).set({ currentMonthId: month.id, updatedAt: now }).where(eq(schema.memberships.id, membership.id));
+  // An offer of more time belongs to the month it was made in (plans/133): with a new month it is over, answered or not.
+  await tx.update(schema.memberships).set({ currentMonthId: month.id, ...NO_MORE_OFFER, updatedAt: now }).where(eq(schema.memberships.id, membership.id));
   return month;
 }
 

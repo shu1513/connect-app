@@ -173,6 +173,8 @@ export const cutOwed = (owed: number) =>
   `This month you still owe ${timeWords(owed)}. Months that have already started go on whatever you choose here, so for a while you may owe more than your new hours hold. Nobody loses anything in the middle of a month they paid for.`;
 export const cutInvitations = (count: number, names: string) =>
   `${people(count, "open invitation no longer fits and is", "open invitations no longer fit and are")} taken back${names ? `: ${names}` : ""}. They are told. Invitations give way before members.`;
+/** Offers of more time that no longer fit (plans/133). Nothing else about those members changes. */
+export const cutMoreOffers = (count: number, names: string) => `${people(count, "offer of more time no longer fits and is", "offers of more time no longer fit and are")} taken back${names ? `: ${names}` : ""}. They are told, and keep the time they have.`;
 export const cutLeaving = (count: number) => `${people(count, "member whose renewal is already stopped is", "members whose renewal is already stopped are")} leaving anyway and need no choice.`;
 export const cutMember = (name: string, minutes: number) => `${name}: ${timeWords(minutes)} a month`;
 export const cutOpenOffer = (minutes: number) => `Has an open offer of ${timeWords(minutes)} a month from an earlier cut. "Keep" leaves them with that offer; "pause" takes it back.`;
