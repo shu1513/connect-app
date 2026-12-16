@@ -19979,3 +19979,58 @@ the change itself (each new address: which rule lets it through, what it refuses
 the amount shown is what reaches the money function). No review by CodeRabbit stands behind
 this change.
 
+## Offer less time to one member, part 1: the rules and the website (plan 134; 15 December 2026)
+
+**What the founder asked.** "after a customer is offered long hours, in the future maybe the
+host can reduce this time as well for this same customer. how about the minimum time is the
+normal hours amount of the regular membership?" Then: "go ahead with the plan flow", and after
+the plan: "Yes, build it".
+
+**What it does.** Maya's membership is 2 hours a month. Sam has 4 hours, because he accepted
+her offer of more time. On Sam's row Maya now has "Offer less time". It opens a list from
+3 hours 30 minutes down to 2 hours, each with its monthly amount, the sentence "If they say
+no, or do not answer before their month ends, they are paused when it ends." and the button
+"Yes, offer". Sam gets the email and the box that an offer of less time always had, with
+"Accept 2 hours a month" and "No thanks". If he accepts, his next month has 2 hours and costs
+$60.00; the month he paid for does not change. If he says "No thanks" or does not answer, he
+is paused when his month ends. Maya can cancel the offer with the two buttons that were there
+before. Ben, who has her membership's 2 hours, has no such button.
+
+**How it is built.** It is the same offer of less time that a cut in hours makes: the same
+record, email, box, answers and pause. Nothing was added to the database. New are only the
+step that starts it (`offerLessTime` in `ending.ts`), the lowest time in the rule
+(`lessTimeProblem`), the list on a member's row (`lessTimes` in `host-page.ts`) and the form.
+
+**Sentences changed for every offer of less time.** Sam's box no longer begins "Maya is
+cutting their hours." and his email no longer begins "Maya is cutting the hours."; both end
+"The smaller time stays." instead of "... also if Maya adds hours again later." The email
+about a lowered price says "Maya's offer of less time still needs your answer." to a member
+with an open offer, where it said "You do not have to do anything."
+
+**Also changed.** Accepting an offer of less time asks again whether the time is still at
+least her shortest call (it did not before; this holds for an offer from a cut in hours too).
+
+**Fable's choices.** No separate question page: the list, the sentence about the pause and
+"Yes, offer" open together, so she reads the sentence before she can send. The list starts on
+the smallest step down. Offering less clears an offer of more time that had run out and was
+still on the member's record. The founder's three assumed answers are in the plan (a "no"
+pauses; the lowest time is her membership's time on that day; the box for a cut in hours keeps
+its 30 minutes).
+
+**For the lawyer.** Section 84 of `docs/for-the-lawyer.md` (written with the plan).
+
+**Checks, on the private database `influencer_app_p134_check` with the app running on it.**
+Types and ESLint clean; 2,379 unit tests. `membership-more-time-check`: "All checks passed."
+(69 points; journeys 10 to 12 are new: the list and its lowest time, the refusals, one offer
+at a time, the email and the box without "is cutting", cancelling, a time shorter than her
+shortest call not agreed to, accepting, "No thanks" and no answer both paused at the month's
+end, the lowered-price email). `membership-journey-check` (it covers an offer of less time
+from a cut in hours): "All checks passed." `membership-check`: its points about the host's
+steps pass (now eight steps and ten actions); the same four points fail that were already out
+of date on main (the lowest price of $1.00, an older email subject, and two file lists that
+do not know plan 124).
+
+**Not run, not tried.** A real month charged the smaller amount by Stripe on its own day (the
+month's end is played with a later clock, as in every membership check). The phone apps:
+part 2.
+
