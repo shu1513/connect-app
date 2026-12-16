@@ -1741,7 +1741,7 @@ async function main() {
     };
     const account = await page2("/account", visitor.jar);
     const photoPart = account.html.slice(account.html.indexOf("data-account-photo"));
-    check("the Account page of a person who is not a host has \"Your photo\", with the upload form and who will see the photo", account.status === 200 && account.html.includes("data-account-photo") && photoPart.includes("data-photo-upload") && photoPart.includes('action="/photo?from=account"') && photoPart.includes("Hosts you ask for a call see your photo beside your name") && photoPart.includes("Hosts see") && !photoPart.includes("data-connected-accounts") && !photoPart.includes("We make our own copy"), account.status);
+    check("the Account page of a person who is not a host has \"Your photo\", with the upload form and who will see the photo", account.status === 200 && account.html.includes("data-account-photo") && photoPart.includes("data-photo-upload") && photoPart.includes('action="/photo?from=account"') && (photoPart.includes("Hosts you ask for a call see your photo beside your name") || photoPart.includes("Hosts you ask for a call see your photo and your connected accounts beside your name")) && photoPart.includes("Hosts see") && !photoPart.includes("data-connected-accounts") && !photoPart.includes("We make our own copy"), account.status);
     const hostAccount = await page2("/account", who.jar);
     const hostPhotoPart = hostAccount.html.slice(hostAccount.html.indexOf("data-account-photo"));
     check("the Account page of a host has her photo part as the Hosting page has it, with an upload form that brings her back to the Account page", hostAccount.status === 200 && hostPhotoPart.includes("data-photo-upload") && hostPhotoPart.includes('action="/photo?from=account"') && !hostPhotoPart.includes("We make our own copy") && !hostPhotoPart.includes("Your photo stays as it is") && !hostAccount.html.includes("Your photo is on your"), hostAccount.status);
@@ -1784,6 +1784,33 @@ async function main() {
     await asks(noPhoto.id, who.id);
     const withLetter = await page2("/host/requests", who.jar);
     check("a customer without a photo is shown with the first letter of their name", withLetter.html.includes("data-host-letter") && withLetter.html.includes(noPhoto.name));
+
+    // Hosts see the name of a customer's connected account (plans/132-hosts-see-a-customers-accounts.md).
+    const askerName = `asker.${made}.${TAG}`;
+    const askerNumber = `1787${number(made)}`;
+    await confirm(asker.id, "instagram", askerName, askerNumber);
+    const withAccount = await page2(`/bookings/${request.id}`, who.jar);
+    const listWithAccount = await page2("/host/requests", who.jar);
+    const link = `href="https://example.test/instagram/${askerName}"`;
+    check("the host's page of the request, and her list of requests, name the account the customer connected, with a link to it and never the network's number", withAccount.html.includes("data-customer-accounts") && withAccount.html.includes(`Instagram @${askerName}`) && withAccount.html.includes(link) && listWithAccount.html.includes(`Instagram @${askerName}`) && listWithAccount.html.includes(link) && !withAccount.html.includes(askerNumber) && !listWithAccount.html.includes(askerNumber));
+    const againNow = await asks(asker.id, who.id, { source: "now", respondBy: new Date(Date.now() + 2 * MIN) });
+    const liveWithAccount = (await (await fetch(`${BASE}/api/host/now`, { headers: { cookie: cookieOf(who.jar) } })).json()) as { requests?: Array<{ id: string; accounts?: Array<{ label: string; name: string }> }> };
+    check("the live list of requests to call right now carries it beside the name", JSON.stringify(liveWithAccount.requests?.find((one) => one.id === againNow.id)?.accounts?.map((one) => `${one.label} @${one.name}`)) === JSON.stringify([`Instagram @${askerName}`]) && !JSON.stringify(liveWithAccount).includes(askerNumber), JSON.stringify(liveWithAccount).slice(0, 400));
+    await db.insert(schema.blocks).values({ blockerId: asker.id, blockedId: who.id });
+    const accountAfterBlock = await page2(`/bookings/${request.id}`, who.jar);
+    check("the customer blocks the host: her page of the old request no longer names the account", accountAfterBlock.status === 200 && !accountAfterBlock.html.includes("data-customer-accounts") && !accountAfterBlock.html.includes(askerName));
+    await db.delete(schema.blocks).where(eq(schema.blocks.blockerId, asker.id));
+
+    // And what the customer is told on the Account page, before and after their photo is removed and locked.
+    await confirm(visitor.id, "youtube", `visitor${made}`, `UC${number(made)}`);
+    const told = await page2("/account", visitor.jar);
+    const toldPart = told.html.slice(told.html.indexOf("data-account-photo"));
+    check("with an account connected, the Account page says that hosts see the photo and the connected accounts", toldPart.includes("Hosts you ask for a call see your photo and your connected accounts beside your name, and so do hosts you follow."));
+    await upload(visitor);
+    await Photo.lockPhotoAsFounder({ adminId: (await theAdmin()).id, photoId: (await fullPhoto(visitor)).id, now: now() });
+    const toldLocked = await page2("/account", visitor.jar);
+    const lockedPart = toldLocked.html.slice(toldLocked.html.indexOf("data-account-photo"));
+    check("with the photo removed and locked, it still says who sees the connected accounts", lockedPart.includes("you cannot choose another one") && lockedPart.includes("Hosts you ask for a call see your connected accounts beside your name, and so do hosts you follow.") && !lockedPart.includes("see your photo"));
   });
 
   // ========================================================================
@@ -2264,6 +2291,96 @@ async function main() {
     check("a try that has ended is not asked about again", !(await tryStateOf(ben, first)).again && !(await tryStateOf(cara, flagged)).again);
   });
 
+  // --------------------------------------------------------------------------
+  // 17. Hosts see a customer's connected accounts (plans/132-hosts-see-a-customers-accounts.md)
+  // --------------------------------------------------------------------------
+  journey("Hosts see the name of a customer's connected account, by the rule of the photo (plans/132)", async () => {
+    await settleDiary();
+    await fresh();
+    const profiles = await import("../src/lib/profiles/profiles");
+    const { liveForHost } = await import("../src/lib/booking/now");
+    const { followersOf } = await import("../src/lib/follows/followers");
+    const { customerDetailsFor } = await import("../src/lib/home/customer-details");
+    const { keepCardFor } = await import("../src/lib/booking/kept-times");
+    const admin = await theAdmin();
+    const ben = await person("customer");
+    const benName = `ben.${made}.${TAG}`;
+    const benNumber = `1784${number(made)}`;
+    await confirm(ben.id, "instagram", benName, benNumber);
+    // From the days of a pasted code: confirmed, with no number from the network. Not "connected by signing in".
+    await confirm(ben.id, "tiktok", `old.${made}.${TAG}`, null);
+    // Typed and never confirmed.
+    await db.insert(schema.socialAccounts).values({ userId: ben.id, network: "youtube", nameTyped: "typed", nameKey: `typed${made}`, url: "https://example.test/youtube/typed", code: `connect-${randomUUID().slice(0, 10)}`, codeExpiresAt: new Date(Date.now() + 86_400_000) });
+    const anna = await newHost();
+    const other = await newHost();
+    const followed = await newHost();
+    const seenBy = async (host: { id: string }, who: { id: string } = ben) => (await Photo.accountsForHost(host.id, [who.id])).get(who.id) ?? [];
+    const shown = JSON.stringify([{ label: "Instagram", name: benName, url: `https://example.test/instagram/${benName}` }]);
+    const is = async (host: { id: string }) => JSON.stringify(await seenBy(host)) === shown;
+    const none = async (host: { id: string }) => (await seenBy(host)).length === 0;
+
+    check("before Ben has asked anyone: no host is handed his accounts", (await none(anna)) && (await none(other)) && (await none(followed)));
+    const abandoned = await asks(ben.id, anna.id, { stage: "card", requested: false });
+    check("a request left at the card step, never sent: not either", await none(anna));
+    await db.delete(schema.bookings).where(eq(schema.bookings.id, abandoned.id));
+
+    await asks(ben.id, anna.id);
+    check("Ben has sent Anna a request: she is handed the account he connected by signing in, by its network, name and link; a host he never asked is not", (await is(anna)) && (await none(other)), await seenBy(anna));
+    check("never the network's number for the account, never one confirmed by a code long ago, never one only typed", !JSON.stringify(await seenBy(anna)).includes(benNumber) && (await seenBy(anna)).length === 1);
+    check("a host asking about herself, or about nobody, is answered with nothing", (await Photo.accountsForHost(anna.id, [anna.id])).size === 0 && (await Photo.accountsForHost(anna.id, [])).size === 0);
+
+    // A host he follows, and no longer after he unfollows.
+    await db.insert(schema.follows).values({ followerId: ben.id, hostId: followed.id, how: "self" });
+    check("a host Ben follows is handed them too", await is(followed));
+    const cards = await followersOf(followed.id, 1, new Date());
+    check("and her list of followers carries them on his card", JSON.stringify(cards.cards.find((card) => card.name === ben.name)?.accounts) === shown, cards.cards);
+    await db.update(schema.follows).set({ unfollowedAt: new Date() }).where(and(eq(schema.follows.followerId, ben.id), eq(schema.follows.hostId, followed.id)));
+    check("after he unfollows her: no longer", await none(followed));
+
+    // What Anna's pages read.
+    // (The request's own page and the list of requests are read through the running app, in app-requests-check.)
+    const nowRequest = await asks(ben.id, other.id, { source: "now", respondBy: new Date(Date.now() + 2 * MIN) });
+    const live = await liveForHost(other.id, new Date());
+    check("a request to call right now carries them beside the name", JSON.stringify(live.requests.find((one) => one.id === nowRequest.id)?.accounts) === shown, live.requests);
+    await db.delete(schema.bookings).where(eq(schema.bookings.id, nowRequest.id));
+    const booked = await asks(ben.id, anna.id, { stage: "accepted", withCall: true });
+    const details = await customerDetailsFor(anna.id, [{ id: booked.callId!, hostId: anna.id, customerId: ben.id }], new Date());
+    check("the details of a coming call carry them", JSON.stringify(details.get(booked.callId!)?.accounts) === shown, details.get(booked.callId!));
+    const keep = await keepCardFor(anna.id, ben.id, "America/Los_Angeles", new Date());
+    check("the card of someone she keeps a time for carries them, when there is a card", keep === null || JSON.stringify(keep.accounts) === shown, keep);
+
+    // Blocked either way, paused, and back.
+    await db.insert(schema.blocks).values({ blockerId: ben.id, blockedId: anna.id });
+    check("Ben blocks Anna: she is no longer handed them", await none(anna));
+    await db.delete(schema.blocks).where(eq(schema.blocks.blockerId, ben.id));
+    await db.insert(schema.blocks).values({ blockerId: anna.id, blockedId: ben.id });
+    check("Anna blocks Ben: the same", await none(anna));
+    await db.delete(schema.blocks).where(eq(schema.blocks.blockerId, anna.id));
+    check("unblocked, she is handed them again", await is(anna));
+    await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, ben.id));
+    const whilePaused = await none(anna);
+    await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, ben.id));
+    check("while Ben's account is paused she is handed nothing, as with his photo", whilePaused && (await is(anna)));
+
+    // Several people at once.
+    const cara = await person("customer");
+    const caraName = `cara.${made}.${TAG}`;
+    await confirm(cara.id, "youtube", caraName, `UC${number(made)}`);
+    await confirm(cara.id, "instagram", `${caraName}.ig`, `1785${number(made)}`);
+    await asks(cara.id, anna.id);
+    const stranger = await person("customer");
+    await confirm(stranger.id, "instagram", `stranger.${made}.${TAG}`, `1786${number(made)}`);
+    const several = await Photo.accountsForHost(anna.id, [ben.id, cara.id, stranger.id, ben.id]);
+    check("the lookup answers for several people at once: each one's accounts under their own name, and nobody she is not handed", several.size === 2 && several.get(ben.id)?.length === 1 && several.get(cara.id)?.length === 2 && several.get(cara.id)!.map((one) => one.label).sort().join() === "Instagram,YouTube", [...several.entries()]);
+
+    // "Remove", and a closed account.
+    const [entry] = await db.select().from(schema.socialAccounts).where(and(eq(schema.socialAccounts.userId, ben.id), eq(schema.socialAccounts.network, "instagram")));
+    await profiles.removeSocialName(ben.id, entry.id);
+    check("Ben removes the account: no host is shown it any more", await none(anna));
+    await closing.closeAccount({ userId: cara.id, by: admin.id });
+    check("Cara's account is closed: the host she asked is handed nothing", (await seenBy(anna, cara)).length === 0);
+  });
+
   // ------------------------------------------------------------------------
   if (only && (only.length === 0 || only.some((n) => !Number.isInteger(n) || n < 1 || n > journeys.length))) throw new Error(`--only takes journey numbers from 1 to ${journeys.length}.`);
   const checkersBefore = await db.select().from(schema.pictureCheckers).orderBy(schema.pictureCheckers.service);
@@ -2279,6 +2396,7 @@ async function main() {
     await db.delete(schema.bookings).where(or(inArray(schema.bookings.hostId, ids), inArray(schema.bookings.customerId, ids)));
     await db.delete(schema.calls).where(or(inArray(schema.calls.hostId, ids), inArray(schema.calls.customerId, ids)));
     await db.delete(schema.blocks).where(or(inArray(schema.blocks.blockerId, ids), inArray(schema.blocks.blockedId, ids)));
+    await db.delete(schema.follows).where(or(inArray(schema.follows.followerId, ids), inArray(schema.follows.hostId, ids)));
     await db.delete(schema.adminActions).where(or(inArray(schema.adminActions.adminId, ids), inArray(schema.adminActions.targetUserId, ids)));
     await db.delete(photos).where(inArray(photos.userId, ids));
     await db.delete(tries).where(inArray(tries.userId, ids));

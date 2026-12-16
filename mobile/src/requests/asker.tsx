@@ -1,7 +1,8 @@
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { Alert, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppAnswer } from "../../../src/lib/app-door/types";
 import { plainWords } from "@/lib/book-rules";
 import { localTime, ratingWords } from "@/lib/home-rules";
+import { shownAccounts } from "@/lib/shown-accounts";
 import { Photo } from "@/ui/photo";
 import { type, useColors } from "@/ui/theme";
 
@@ -12,7 +13,7 @@ import { type, useColors } from "@/ui/theme";
  * server. A request whose two people may no longer act (an account closed or paused, or a block
  * between them) is not on a list at all, and its own page names nobody.
  */
-export function Asker({ name, photoId, rating, ratingWords: none, idConfirmed, line }: { name: string; photoId: string | null; rating: { average: number; count: number } | null; ratingWords: string | null; idConfirmed: boolean; line?: string }) {
+export function Asker({ name, photoId, accounts, plainAccounts = false, rating, ratingWords: none, idConfirmed, line }: { name: string; photoId: string | null; /** The accounts they connected, as the server sent them (see `Accounts`). */ accounts?: unknown; plainAccounts?: boolean; rating: { average: number; count: number } | null; ratingWords: string | null; idConfirmed: boolean; line?: string }) {
   const colors = useColors();
   const rated = rating || none ? ratingWords(rating, none ?? "") : null;
   return (
@@ -20,11 +21,42 @@ export function Asker({ name, photoId, rating, ratingWords: none, idConfirmed, l
       <Photo photoId={photoId} name={name} small />
       <View style={styles.words}>
         <Text style={[styles.name, { color: colors.text }]}>{name}</Text>
+        <Accounts accounts={accounts} plain={plainAccounts} />
         {line ? <Text style={[styles.small, { color: colors.text }]}>{line}</Text> : null}
         {rated ? <Text style={[styles.small, { color: colors.soft }]}>{rated}</Text> : null}
         {idConfirmed ? <Text style={[styles.small, { color: colors.good }]}>ID confirmed</Text> : null}
       </View>
     </View>
+  );
+}
+
+/**
+ * The accounts a customer or follower has connected, as the host they asked for a call (or follow) is shown them
+ * (plans/132-hosts-see-a-customers-accounts.md; the founder, 15 December 2026: "Hosts see the name"): the network and
+ * "@name", one under the other, each leading to that account, as on a host's page. The server decides who is handed
+ * them, by the rule of the photo; nothing is drawn for someone with none.
+ *
+ * `plain`: the words without the link, for a request to call right now. Leaving the app for the account's page
+ * would switch "Available now" off, and the request with it.
+ */
+export function Accounts({ accounts, plain = false }: { accounts: unknown; plain?: boolean }) {
+  const colors = useColors();
+  return (
+    <>
+      {shownAccounts(accounts).map((account) =>
+        plain ? (
+          <Text key={`${account.label}:${account.name}`} style={[styles.small, { color: colors.text }]}>
+            {account.label} @{account.name}
+          </Text>
+        ) : (
+          <Pressable key={`${account.label}:${account.name}`} accessibilityRole="link" accessibilityLabel={`${account.label} @${account.name}`} onPress={() => void Linking.openURL(account.url).catch(() => {})} style={styles.account}>
+            <Text style={[styles.small, { color: colors.text, textDecorationLine: "underline", textDecorationColor: colors.accent }]}>
+              {account.label} @{account.name}
+            </Text>
+          </Pressable>
+        ),
+      )}
+    </>
   );
 }
 
@@ -55,4 +87,5 @@ const styles = StyleSheet.create({
   words: { flex: 1, gap: 2 },
   name: { fontSize: type.body, fontWeight: "700", lineHeight: 22 },
   small: { fontSize: type.small, lineHeight: 20 },
+  account: { minHeight: 28, justifyContent: "center", alignSelf: "flex-start" },
 });

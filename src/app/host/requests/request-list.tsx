@@ -2,6 +2,7 @@ import { and, eq, gt, isNull, lt, or } from "drizzle-orm";
 import { cache, type ReactNode } from "react";
 import { AboutCustomer } from "@/components/about-customer";
 import { HostIdNeeded } from "@/components/host-id-needed";
+import { CustomerAccounts } from "@/components/customer-accounts";
 import { HostPhoto } from "@/components/host-photo";
 import { LocalTime } from "@/components/local-time";
 import { ProposeTime } from "@/components/propose-time";
@@ -177,6 +178,7 @@ export async function requestBoxes({ hostId, waiting, everyone = waiting, from, 
                     )}
                     {them.idConfirmed && <span className="text-green-700"> · {WAITING_WORDS.idConfirmed}</span>}
                   </p>
+                  <CustomerAccounts accounts={them.accounts} />
                   {them.callsBefore > 0 && (
                     <p className="opacity-70" data-calls-before={them.callsBefore}>
                       {callsBeforeWords(them.callsBefore)}

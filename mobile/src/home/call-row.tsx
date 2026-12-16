@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppAbout, AppCall } from "../../../src/lib/app-door/types";
 import { callsBeforeWords, dateOnly, localTime, timeOnly } from "@/lib/home-rules";
+import { Accounts } from "@/requests/asker";
 import { Photo } from "@/ui/photo";
 import { type, useColors } from "@/ui/theme";
 
@@ -60,6 +61,8 @@ export function CallRow({ call, withTimeOnly = false, plain = false, alone = fal
         <Text style={[styles.rowTitle, { color: colors.text }]}>
           {withTimeOnly ? timeOnly(call.startsAt) : localTime(call.startsAt)} · {call.name}
         </Text>
+        {/* The customer's connected accounts, for a call she hosts that is not over (plans/132): under the name, as beside a request. */}
+        {!plain ? <Accounts accounts={call.accounts} /> : null}
         <Text style={[styles.small, { color: colors.soft }]}>{facts}</Text>
         {call.earned ? (
           <Text style={[styles.small, styles.bold, { color: colors.text }]}>

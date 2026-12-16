@@ -441,7 +441,7 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
         <>
           <h3 className="mt-6 font-semibold">Accounts connected by people who do not host ({connectedByOthers.length})</h3>
           <p className="mt-1 text-sm opacity-70">
-            Connected for the person&apos;s photo, and shown to no other user. An account belongs to one person: take one off here when its real owner writes that they cannot connect
+            Connected for the person&apos;s photo. Hosts they ask for a call and hosts they follow see the account&apos;s name; nobody else does. An account belongs to one person: take one off here when its real owner writes that they cannot connect
             it. A photo taken from it goes with it, and the person is emailed (unless their account is closed).
           </p>
           <ul className="mt-3 space-y-2" data-connected-by-others>

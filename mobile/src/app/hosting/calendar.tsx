@@ -351,7 +351,7 @@ export default function HostCalendarScreen() {
             {shownCard ? (
               shownCard.card ? (
                 <Card>
-                  <Asker name={shownCard.card.name} photoId={shownCard.card.photoId} rating={shownCard.card.rating} ratingWords={shownCard.card.ratingWords} idConfirmed={shownCard.card.idConfirmed} line={shownCard.card.line} />
+                  <Asker name={shownCard.card.name} photoId={shownCard.card.photoId} accounts={shownCard.card.accounts} rating={shownCard.card.rating} ratingWords={shownCard.card.ratingWords} idConfirmed={shownCard.card.idConfirmed} line={shownCard.card.line} />
                   {shownCard.card.note ? (
                     <>
                       <Heading>{shownCard.card.note.title}</Heading>

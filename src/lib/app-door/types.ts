@@ -180,6 +180,8 @@ export type AppCall = {
   name: string;
   /** The other person's photo, when this person is handed one. Asked for by its id (GET /api/app/photos/…). */
   photoId: string | null;
+  /** The accounts they have connected, when this host is handed them: by the rule of the photo (plans/132). Missing from an older server. */
+  accounts?: AppShownAccount[];
   /** This person hosts the call. */
   hosting: boolean;
   /** The room is open now. */
@@ -841,6 +843,8 @@ export type AppBooking = {
   host: {
     customerName: string;
     photoId: string | null;
+    /** The accounts they have connected, when this host is handed them: by the rule of the photo (plans/132). Missing from an older server. */
+    accounts?: AppShownAccount[];
     known: boolean;
     rating: { average: number; count: number } | null;
     /** What to say when there is no rating to show; null when nothing may be said about them. */
@@ -965,6 +969,8 @@ export type AppWaitingOne = {
   /** The host's own private note about them, or null. */
   note: string | null;
   photoId: string | null;
+  /** The accounts they have connected, when this host is handed them: by the rule of the photo (plans/132). Missing from an older server. */
+  accounts?: AppShownAccount[];
   /** How many calls the two have had before, and when the last one began (plans/100): 0 and null when none, or when nothing may be said about them. */
   callsBefore: number;
   lastCallAt: string | null;
@@ -972,11 +978,19 @@ export type AppWaitingOne = {
   answer: AppAnswer;
 };
 
+/**
+ * A connected account of a customer or follower, as a host is shown it (plans/132-hosts-see-a-customers-accounts.md):
+ * the network's name, the account's name, and the link to the account.
+ */
+export type AppShownAccount = { label: string; name: string; url: string };
+
 /** One request for a call right now, as the host's "Available now" screen shows it (plans/45-phone-apps/11-available-now.md, decision 6). */
 export type AppNowRequest = {
   id: string;
   name: string;
   photoId: string | null;
+  /** The accounts they have connected, when this host is handed them: by the rule of the photo (plans/132). Missing from an older server. */
+  accounts?: AppShownAccount[];
   /** "30 minutes, $40.00", or "30 minutes, free". */
   line: string;
   /** How other hosts have rated them; null when there are too few ratings. */
@@ -2254,6 +2268,8 @@ export type AppFollowing = {
 export type AppFollower = {
   name: string;
   photoId: string | null;
+  /** The accounts they have connected, when this host is handed them: by the rule of the photo (plans/132). Missing from an older server. */
+  accounts?: AppShownAccount[];
   since: string;
   hostPage?: { handle: string; label: string } | null;
   asked: {
@@ -2490,6 +2506,8 @@ export type AppKeepCard = {
   card: {
     name: string;
     photoId: string | null;
+    /** The accounts they have connected, when this host is handed them: by the rule of the photo (plans/132). Missing from an older server. */
+    accounts?: AppShownAccount[];
     /** "2 calls with you · last call Dec 2, 2026", the day in her calendar's time zone. */
     line: string;
     rating: { average: number; count: number } | null;

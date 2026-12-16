@@ -171,6 +171,7 @@ async function hostPart(found: RequestPage, paused: boolean): Promise<NonNullabl
   return {
     customerName: name,
     photoId: known ? found.customerPhotoId : null,
+    accounts: known ? found.customerAccounts : [],
     known,
     rating,
     // ("Rating: New" is said only where a rating would be shown: not while the two may no longer act,

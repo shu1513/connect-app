@@ -42,6 +42,7 @@ export function callFor(call: ListedCall): AppCall {
     minutes: call.minutes,
     name: call.name,
     photoId: call.photoId,
+    ...(call.accounts ? { accounts: call.accounts } : {}),
     hosting: call.hosting,
     // A call that is over is never "open", also when it was ended early and its booked time still runs.
     open: call.open && !call.finished,

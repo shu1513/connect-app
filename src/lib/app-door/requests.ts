@@ -103,6 +103,7 @@ export function waitingOne(row: Waiting[number], about: WaitingAbout, zone: stri
     words: about.words,
     note: about.note,
     photoId: about.photoId,
+    accounts: about.accounts,
     callsBefore: about.callsBefore,
     lastCallAt: about.lastCallAt ? about.lastCallAt.toISOString() : null,
     answer: answerFor(booking, zone, idNeeded),

@@ -13,7 +13,7 @@
  */
 import "server-only";
 import { hostNotesAbout, openAndUnblocked, talkedBefore } from "@/lib/people/contacts";
-import { photosForHost } from "@/lib/profiles/photo";
+import { accountsForHost, photosForHost, type HandedAccount } from "@/lib/profiles/photo";
 import { averagesFor } from "@/lib/ratings/ratings";
 import { verifiedAmong } from "@/lib/safety/identity";
 import type { waitingForHost } from "./bookings";
@@ -34,6 +34,8 @@ export type WaitingAbout = {
   note: string | null;
   /** Their photo, only if this host is handed it. */
   photoId: string | null;
+  /** The accounts they have connected, by the photo's rule (plans/132); none when nothing may be shown. */
+  accounts: HandedAccount[];
   /** How many calls the two have had before, and when the last one began (plans/100): 0 and null when none, or nothing may be shown. */
   callsBefore: number;
   lastCallAt: Date | null;
@@ -86,7 +88,7 @@ export async function aboutWaiting(hostId: string, waiting: Waiting, now: Date):
   // Whom anything may be shown about: an open account, and no block in either direction.
   const allowed = await openAndUnblocked(hostId, customers);
   const known = customers.filter((id) => allowed.has(id));
-  const [ratings, idConfirmed, notes, photoIds, before] = await Promise.all([
+  const [ratings, idConfirmed, notes, photoIds, before, accounts] = await Promise.all([
     // How other hosts have rated each of these customers: one question to the database for all of them.
     averagesFor(known, "customer", now),
     verifiedAmong(known),
@@ -96,6 +98,8 @@ export async function aboutWaiting(hostId: string, waiting: Waiting, now: Date):
     photosForHost(hostId, known),
     // The calls the two have had before (plans/100): the count the card of a coming call shows too (src/lib/home/customer-details.ts).
     talkedBefore(hostId, known, now),
+    // Their connected accounts (plans/132), by the photo's own rule.
+    accountsForHost(hostId, known),
   ]);
   // A block, or the closing of an account, may have been written down while the questions above were on their
   // way. So who may be shown is asked once more, last, and everything about a customer is held to that answer:
@@ -106,7 +110,7 @@ export async function aboutWaiting(hostId: string, waiting: Waiting, now: Date):
     waiting.map(({ booking }) => {
       const id = booking.customerId;
       const may = allowed.has(id) && still.has(id);
-      return [booking.id, { known: may, rating: may ? (ratings.get(id) ?? null) : null, idConfirmed: may && idConfirmed.has(id), words: may ? booking.note : "", note: may ? (notes.get(id) ?? null) : null, photoId: may ? (photoIds.get(id) ?? null) : null, callsBefore: may ? (before.get(id)?.calls ?? 0) : 0, lastCallAt: may ? (before.get(id)?.lastCallAt ?? null) : null }];
+      return [booking.id, { known: may, rating: may ? (ratings.get(id) ?? null) : null, idConfirmed: may && idConfirmed.has(id), words: may ? booking.note : "", note: may ? (notes.get(id) ?? null) : null, photoId: may ? (photoIds.get(id) ?? null) : null, accounts: may ? (accounts.get(id) ?? []) : [], callsBefore: may ? (before.get(id)?.calls ?? 0) : 0, lastCallAt: may ? (before.get(id)?.lastCallAt ?? null) : null }];
     }),
   );
 }
