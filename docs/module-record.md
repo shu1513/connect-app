@@ -20373,3 +20373,14 @@ box), `mobile/src/app/h/[handle].tsx` and `mobile/src/app/hosting/accounts.tsx`.
 checks passed."; a look on the iPhone simulator and on the Android test phone with a real
 video.
 
+## Fewer words on a host's page (plan 136; 16 December 2026)
+
+**What changed for a person.** The line under a host's intro video ("This video is played by
+YouTube. YouTube sets its own cookies.") is gone on the website and in the apps, and so is
+"This is your own page, as others see it." on a host's own page in the apps. The founder
+asked for both. The lawyer file's section 85, question 1, says that the line was removed.
+
+**Where it is.** `src/components/intro-video.tsx`, `src/lib/intro/words.ts`, the app's answer
+(`note` is no longer part of `intro`), `mobile/src/posts/intro-video.tsx`,
+`mobile/src/app/h/[handle].tsx`.
+

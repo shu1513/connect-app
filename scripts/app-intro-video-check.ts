@@ -196,7 +196,8 @@ async function main() {
     check("saved", outcome.outcome === "saved");
     const guest = await page(null);
     check("the app takes the page's answer", isHostPage(guest) && isIntro(guest?.intro, handle));
-    check("a guest gets the video's number, its picture's path and the sentences", guest?.intro?.videoKey === videoKey && guest.intro.picture === `/h/${handle}/intro-picture?v=${videoKey}` && guest.intro.play === INTRO_WORDS.play("Anna Introcheck") && guest.intro.note === INTRO_WORDS.cookies);
+    check("a guest gets the video's number, its picture's path and the sentences", guest?.intro?.videoKey === videoKey && guest.intro.picture === `/h/${handle}/intro-picture?v=${videoKey}` && guest.intro.play === INTRO_WORDS.play("Anna Introcheck"));
+    check("no line about YouTube stands under the box any more (the founder, 16 December 2026)", !("note" in (guest?.intro ?? {})));
     check("the app can build its player's page from it", Boolean(introPage(guest?.intro?.videoKey ?? "", true)?.includes(`videoId:'${videoKey}'`)));
     check("only she is given the sentence for a video that cannot be played", guest?.intro?.cannotPlay === null && (await page(sam))?.intro?.cannotPlay === null && (await page(anna))?.intro?.cannotPlay === INTRO_WORDS.ownCannotPlayApp);
     const set = (await hosting(anna))?.accounts?.introVideo;

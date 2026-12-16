@@ -4910,8 +4910,11 @@ answered.
 **The questions.**
 
 1. May YouTube's player be loaded and started without a press for a visitor in the United
-   Kingdom or the European Union, with one line under it ("This video is played by YouTube.
-   YouTube sets its own cookies.")? If not: is a press on play enough there, as asked for
+   Kingdom or the European Union? At first one line stood under it ("This video is played by
+   YouTube. YouTube sets its own cookies."); the founder had that line removed on 16 December
+   2026 as unnecessary text, so nothing beside the video now tells a visitor that YouTube
+   plays it and sets cookies. Must such a line stand there? If the start without a press is
+   not allowed: is a press on play enough there, as asked for
    posts? Is the device's time zone a good enough way to tell who is in Europe, given that it
    misses a visitor whose device is set to another zone and the far-away parts of EU
    countries? Do other places (for example California, Quebec, Brazil) need the same care?

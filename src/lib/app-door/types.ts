@@ -516,8 +516,6 @@ export type AppIntroVideo = {
   picture: string;
   /** What the play button says to a screen reader. */
   play: string;
-  /** The one line under the box: the video is played by YouTube. */
-  note: string;
   /** Only on her own page: what she reads when YouTube says the video cannot be played. Null for everyone else, for whom the box simply goes. */
   cannotPlay: string | null;
 };

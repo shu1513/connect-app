@@ -73,7 +73,6 @@ export const INTRO_WORDS = {
   removed: "Removed. Your page shows no intro video.",
 
   /** On her public page. */
-  cookies: "This video is played by YouTube. YouTube sets its own cookies.",
   play: (name: string) => `Play ${name}'s intro video`,
   frameTitle: (name: string) => `${name}'s intro video`,
   /** Only she reads this, on her own page, when YouTube's player says the video cannot be played. */

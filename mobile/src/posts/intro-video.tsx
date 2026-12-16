@@ -7,7 +7,7 @@ import { SERVER } from "@/lib/config";
 import { INTRO, introMessage, introPage } from "@/lib/intro-rules";
 import { PLAYER_BASE, playerMove } from "@/lib/post-rules";
 import { openOutside } from "@/lib/website";
-import { Notice, Words } from "@/ui/pieces";
+import { Notice } from "@/ui/pieces";
 
 /**
  * A host's introduction video at the top of her page (plans/136-host-intro-video.md, part 3), as on the website:
@@ -53,68 +53,64 @@ export function IntroVideo({ intro }: { intro: AppIntroVideo }) {
 
   const page = mode === "picture" ? null : introPage(intro.videoKey, mode === "auto");
   return (
-    <View style={styles.gap}>
-      <View style={styles.frame}>
-        {/* The video's picture fills the box while there is no player to see: before the player is ready, and after the end. */}
-        {noPicture ? null : <Image source={{ uri: `${SERVER}${intro.picture}` }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setNoPicture(true)} accessibilityIgnoresInvertColors />}
-        {page ? (
-          <WebView
-            // A new window for each start: the one started by a press is not the one that was started silently.
-            key={mode}
-            source={{ html: page, baseUrl: PLAYER_BASE }}
-            // Every address the window is asked to go to is decided below, and nowhere else.
-            originWhitelist={["*"]}
-            onShouldStartLoadWithRequest={(request) => {
-              const move = playerMove(request.url, request.isTopFrame !== false);
-              if (move === "outside") void openOutside(request.url);
-              return move === "stay";
-            }}
-            onMessage={(event) => {
-              const said = introMessage(event.nativeEvent.data);
-              if (said === "ready") setReady(true);
-              else if (said === "started") started.current = true;
-              else if (said === "ended" || said === "failed") setMode("picture");
-              else if (said === "cannot") setMode("gone");
-              // A start the phone refused: one made by the app gives way to the picture. After a press the player stays,
-              // so that its own play button can be pressed (the picture again would only bring the same refusal).
-              else if (said === "blocked") setMode((now) => (now === "auto" ? "picture" : now));
-            }}
-            // The phone closed the window's own process (it does that when it runs short of memory): the picture comes
-            // back, in place of a box that would stay empty.
-            onContentProcessDidTerminate={() => setMode("picture")}
-            onRenderProcessGone={() => setMode("picture")}
-            setSupportMultipleWindows={false}
-            allowsInlineMediaPlayback
-            allowsFullscreenVideo
-            mediaPlaybackRequiresUserAction={false}
-            // Not seen until YouTube's player is there: an empty dark box would stand in her page's first place meanwhile.
-            style={[styles.fill, ready ? null : styles.unseen]}
-          />
-        ) : (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={intro.play}
-            onPress={() => {
-              setReady(false);
-              setMode("pressed");
-            }}
-            style={styles.fill}
-          >
-            <View style={styles.middle} pointerEvents="none">
-              <View style={styles.round}>
-                <View style={styles.triangle} />
-              </View>
+    <View style={styles.frame}>
+      {/* The video's picture fills the box while there is no player to see: before the player is ready, and after the end. */}
+      {noPicture ? null : <Image source={{ uri: `${SERVER}${intro.picture}` }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setNoPicture(true)} accessibilityIgnoresInvertColors />}
+      {page ? (
+        <WebView
+          // A new window for each start: the one started by a press is not the one that was started silently.
+          key={mode}
+          source={{ html: page, baseUrl: PLAYER_BASE }}
+          // Every address the window is asked to go to is decided below, and nowhere else.
+          originWhitelist={["*"]}
+          onShouldStartLoadWithRequest={(request) => {
+            const move = playerMove(request.url, request.isTopFrame !== false);
+            if (move === "outside") void openOutside(request.url);
+            return move === "stay";
+          }}
+          onMessage={(event) => {
+            const said = introMessage(event.nativeEvent.data);
+            if (said === "ready") setReady(true);
+            else if (said === "started") started.current = true;
+            else if (said === "ended" || said === "failed") setMode("picture");
+            else if (said === "cannot") setMode("gone");
+            // A start the phone refused: one made by the app gives way to the picture. After a press the player stays,
+            // so that its own play button can be pressed (the picture again would only bring the same refusal).
+            else if (said === "blocked") setMode((now) => (now === "auto" ? "picture" : now));
+          }}
+          // The phone closed the window's own process (it does that when it runs short of memory): the picture comes
+          // back, in place of a box that would stay empty.
+          onContentProcessDidTerminate={() => setMode("picture")}
+          onRenderProcessGone={() => setMode("picture")}
+          setSupportMultipleWindows={false}
+          allowsInlineMediaPlayback
+          allowsFullscreenVideo
+          mediaPlaybackRequiresUserAction={false}
+          // Not seen until YouTube's player is there: an empty dark box would stand in her page's first place meanwhile.
+          style={[styles.fill, ready ? null : styles.unseen]}
+        />
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={intro.play}
+          onPress={() => {
+            setReady(false);
+            setMode("pressed");
+          }}
+          style={styles.fill}
+        >
+          <View style={styles.middle} pointerEvents="none">
+            <View style={styles.round}>
+              <View style={styles.triangle} />
             </View>
-          </Pressable>
-        )}
-      </View>
-      <Words soft>{intro.note}</Words>
+          </View>
+        </Pressable>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  gap: { gap: 4 },
   // (At least 200 points tall, which YouTube asks of a player; a phone's screen is always wider than that.)
   frame: { aspectRatio: 16 / 9, minHeight: 200, borderRadius: 8, overflow: "hidden", backgroundColor: "#292524" },
   fill: { flex: 1, backgroundColor: "transparent" },

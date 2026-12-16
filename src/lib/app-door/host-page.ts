@@ -146,7 +146,6 @@ export async function hostPageFor(viewer: { id: string } | null, handle: string,
           videoKey: page.introVideo,
           picture: `/h/${profile.handle}/intro-picture?v=${page.introVideo}`,
           play: INTRO_WORDS.play(profile.displayName),
-          note: INTRO_WORDS.cookies,
           cannotPlay: viewer?.id === profile.userId ? INTRO_WORDS.ownCannotPlayApp : null,
         }
       : null,
