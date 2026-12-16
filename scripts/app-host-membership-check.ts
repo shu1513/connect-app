@@ -644,6 +644,7 @@ async function main() {
       const open = await membershipOf(id);
       const row = rowOf(offered, id);
       check("offered: the website's sentence; his row says what she offered, with \"Cancel offer\" and no second \"Offer more time\"", offered?.notice === HOST_WORDS.moreSent && open.moreOfferId !== null && open.moreOfferMinutes === first?.value && row?.more?.offerId === open.moreOfferId && row.more.cancel === "Cancel offer" && row.offerMore === null && rowLines(row).includes(HOST_WORDS.moreOffered(first?.value ?? 0, MINUTES)), offered?.notice ?? told(await get(maya)));
+      check("\"Pause after this month\" on that row comes with a question: the pause cancels the offer, and \"Undo\" does not bring it back", said(row?.pause?.sure?.words) === `${gus.name}. ${HOST_APP_WORDS.pauseAfterMonth} ${HOST_APP_WORDS.pauseClosesMore}`, said(row?.pause?.sure?.words));
       const wrong = await step(maya, id, "cancel-more", { offer: randomUUID() });
       check("\"Cancel offer\" with an id that is not the open offer's: refused, the offer stays", refusal(wrong) === "not_valid" && sentence(wrong) === "This offer is no longer open." && (await membershipOf(id)).moreOfferId === open.moreOfferId, told(wrong));
       const cancelled = pageOf(await step(maya, id, "cancel-more", { offer: open.moreOfferId }));

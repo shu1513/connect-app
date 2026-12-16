@@ -19943,3 +19943,35 @@ what is written), the one reading behind all counts of a host's room against the
 the box for a cut in hours on the website and in the app. One sentence was changed ("Cancel
 that offer first."). No review by CodeRabbit stands behind this change.
 
+## Offer more time to one member, part 2: the phone apps (plan 133; 15 December 2026)
+
+**What it does.** The phone apps show what the website shows. In her member list Maya has
+"Offer more time" (a list of the times her hours have room for, each with its monthly amount,
+and "Offer") and, once she has offered, the line that says so and "Cancel offer". Sam's
+membership screen has the box with "Accept 4 hours a month" and "No thanks". "Accept" asks
+once more with the amount, the day and the card. "Keep my membership" now sends the amount
+its words stand for. The box for a cut in hours shows no choices when every member still fits
+(that part went out with part 1).
+
+**Fable's choices.** Four addresses of their own, under rules the apps' switch already has:
+offering only where the apps offer memberships, cancelling her offer wherever she may pause,
+accepting only where the apps may start something that is paid for, "No thanks" wherever a
+membership can be used. "No thanks" asks nothing, because it changes nothing. A pause that
+would close her open offer asks first and says so. No phone notice for an offer of more time.
+An app already on a phone does not know the new parts and shows the membership without them;
+the email's link opens the website.
+
+**Checks, on the private database `influencer_app_p133_check`.** Types and ESLint clean; 2,379
+unit tests (the answers for the apps, with new points). `app-host-membership-check` (new
+journey 5b: the list, a time that is no number, offering, the question before a pause, a
+wrong offer id, cancelling) and `app-membership-check` (new journey 4b: the box and the app's
+own check of it, "No thanks", accepting asked first, a smaller amount or none agrees to
+nothing, accepting, "Keep my membership" with the old amount, with none and with the right
+one) pass. `membership-more-time-check`, `membership-journey-check` and `app-calendar-check`
+passed on part 1 after main was merged in.
+
+**Not run, not tried.** The apps' own lint, types and tests run on GitHub, not on this Mac
+(the app's packages are not installed in this folder). No look on a phone or a simulator: the
+screens need a new app build. Astra did not read part 2; it follows the plan Astra read, and
+CodeRabbit is asked on the pull request.
+

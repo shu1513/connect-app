@@ -1,7 +1,8 @@
 # Plan 133: A host offers one member more time
 
-Part 1 (the rules, the money, the website) is built, 15 December 2026. Part 2, the phone apps,
-is not built yet.
+Part 1 (the rules, the money, the website) is built and merged, 15 December 2026 (pull request
+425). Part 2, the phone apps, is built the same day; a phone gets its screens with the next
+app build.
 
 ## For the founder: what this is
 
@@ -299,7 +300,7 @@ to nothing. Run on 15 December 2026 on a private database: all 47 points pass.
 
 ### Part 2: the phone apps
 
-Not built yet.
+Built on 15 December 2026.
 
 Memberships are in the apps behind the apps' own switch (`mayInApp` in
 `src/lib/app-door/rules.ts`). The new steps get addresses of their own, which call the new
@@ -312,8 +313,20 @@ functions (never the ones for less time), under names that rule already has:
 - Sam says "No thanks": "decline_offer".
 
 "Keep my membership" in the app sends the amount shown, as on the website. Maya's "Pause"
-closes an open offer of more time, so the question the app asks before a pause says so, and
-the offer the screen showed is compared like the offer of less time is today.
+closes an open offer of more time, so the question the app asks before a pause says so ("This
+also cancels your offer of more time, and "Undo" does not bring that offer back.").
+
+The addresses: `offer-more` and `cancel-more` for a host's member, `accept-more` and
+`decline-more` for a membership. "Accept" is never carried out without its question, which
+says the amount, the day and the card; the amount goes back with the press, and with "Keep my
+membership". "No thanks" changes nothing, so it asks nothing. A phone gets no notice of its
+own for an offer of more time: it is an email and the box on the membership's screen.
+
+Not built: the app does not compare, at the press of "Pause", that the offer of more time is
+still the one the screen showed (it does for an offer of less time, where a pause decides
+whether the member is kept). Here the pause closes whatever offer is open, which is what the
+question said. The real checks: new journeys "5b" in `app-host-membership-check.ts` and "4b"
+in `app-membership-check.ts`.
 
 The host's screen (`mobile/src/app/host-membership/index.tsx`) and the member's screen
 (`mobile/src/app/memberships/[id].tsx`) show what the website shows, with the sentences sent

@@ -99,6 +99,8 @@ describe("a host's membership for the phone app, in 'on'", () => {
     const offered = answerIn("on", page([member({ moreOffer: { id: OFFER, minutes: 240, minutesNow: 120 } })])).members!.rows[0];
     expect(offered.more).toEqual({ offerId: OFFER, cancel: "Cancel offer" });
     expect(offered.lines.map(plain)).toContain("You offered them 4 hours a month instead of 2 hours. They have not answered yet.");
+    // A pause closes her open offer, and "Undo" does not bring it back: the pause asks first, and says so.
+    expect(plain(answerIn("on", page([member({ moreOffer: { id: OFFER, minutes: 240, minutesNow: 120 } })])).members!.rows[0].pause!.sure!.words)).toBe(`Ben Carter. ${HOST_APP_WORDS.pauseAfterMonth} ${HOST_APP_WORDS.pauseClosesMore}`);
     // Offering sets what a member would pay: not where the apps only let memberships be used. Cancelling her offer stays.
     expect(answerIn("use_only", page([member({ moreTimes: [{ minutes: 240, monthlyCents: 12000 }] })])).members!.rows[0].offerMore).toBeNull();
     expect(answerIn("use_only", page([member({ moreOffer: { id: OFFER, minutes: 240, minutesNow: 120 } })])).members!.rows[0].more).toEqual({ offerId: OFFER, cancel: "Cancel offer" });
