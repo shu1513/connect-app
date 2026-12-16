@@ -390,8 +390,8 @@ export async function cancelNow(input: { membershipId: string; memberId: string;
  *
  * `memberOnly` is for the phone app's host screen (plans/45-phone-apps/13b-a-hosts-memberships.md),
  * which shows no invitation and must never take one back: a first joining whose card step ran out
- * is an invitation again, under the very same id, and that can happen while the question "End this
- * membership?" is open. Looked at on the locked row: an invitation, and a membership that has
+ * is an invitation again, under the very same id, and that can happen while the question before
+ * "End membership" is open. Looked at on the locked row: an invitation, and a membership that has
  * ended already, are "not found" there, and nothing is changed. The website passes nothing, and
  * behaves as it always has.
  */

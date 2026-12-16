@@ -687,11 +687,11 @@ async function main() {
     console.log("\n12. The host ends a membership");
     const forErin = (form: Form) => form.fields.some(([name, value]) => name === "membershipId" && value === erin.membershipId);
     const unsure = await press(host, "/host", "End membership", { sure: null }, { where: forErin });
-    check("\"End membership\" without the tick ends nothing", unsure.found && (await MS(erin.membershipId)).status === "active", noticeOf(unsure));
+    check("\"End membership\" without the \"yes\" of its question ends nothing", unsure.found && (await MS(erin.membershipId)).status === "active", noticeOf(unsure));
     const ended = await press(host, "/host", "End membership", { sure: "1" }, { where: forErin });
     await helper();
     const erinPage = await page(`/memberships/${erin.membershipId}`, erin.person);
-    check("with the tick it ends at once: her page says why, offers no way back, and shows that nothing was charged for the month that was only held", ended.found && (await MS(erin.membershipId)).status === "ended" && erinPage.words.includes("Ended: the host ended it") && !erinPage.words.includes("Resume membership") && !erinPage.words.includes("Keep my membership") && erinPage.words.includes("Nothing was charged"), noticeOf(ended));
+    check("with the \"yes\" it ends at once: her page says why, offers no way back, and shows that nothing was charged for the month that was only held", ended.found && (await MS(erin.membershipId)).status === "ended" && erinPage.words.includes("Ended: the host ended it") && !erinPage.words.includes("Resume membership") && !erinPage.words.includes("Keep my membership") && erinPage.words.includes("Nothing was charged"), noticeOf(ended));
     check("the ended member no longer reaches the joining page, and is no member on the host's page", (await page(`/h/${handle}/membership`, erin.person)).status === 404 && !(await page(`/h/${handle}`, erin.person)).words.includes("Your membership"));
     const asOther = await press(carol.person, "/host", "End membership", { sure: "1" }, { drawn: list.text, where: (form) => form.fields.some(([name, value]) => name === "membershipId" && value === aliceId) });
     check("a host's button posted by someone else is refused, and ends nobody's membership", asOther.found && asOther.status >= 300 && asOther.status < 400 && noticeOf(asOther) !== "" && !/has ended/.test(noticeOf(asOther)) && (await MS(aliceId)).status === "active", `${asOther.found} ${asOther.status} ${noticeOf(asOther)}`);

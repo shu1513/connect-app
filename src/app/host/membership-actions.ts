@@ -73,7 +73,7 @@ export async function undoPauseAction(formData: FormData) {
   redirect(toPart(notice));
 }
 
-/** "End membership": at once and for good. The tick box is checked in the step too, not only in the browser. */
+/** "End membership": at once and for good. The "yes" to its question is checked in the step too, not only in the browser. */
 export async function endMemberAction(formData: FormData) {
   const user = await requireActiveUser();
   let notice: string;

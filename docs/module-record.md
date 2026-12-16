@@ -20384,3 +20384,32 @@ asked for both. The lawyer file's section 85, question 1, says that the line was
 (`note` is no longer part of `intro`), `mobile/src/posts/intro-video.tsx`,
 `mobile/src/app/h/[handle].tsx`.
 
+## A question before "End membership" (16 December 2026)
+
+**What changed for a person.** On Hosting, a member's row no longer has the tick box "End it
+for good", and the small text under the buttons ("Pause after this month" stops the
+renewal…) is gone, on the website and in the apps. The founder asked for both: the tick
+read like a second choice beside "End membership", and the text was not wanted. A press on
+the red "End membership" now opens a box in the middle of the screen: "Are you sure you want
+to end Sam Carter's membership?", "Their upcoming member calls would be cancelled, and their
+unused time paid back to their card. This cannot be undone.", with "End membership" and "Not
+yet". The apps ask the same question in the same words (before: "End this membership?").
+
+**Mine, not the founder's.** The sentence about the calls and the unused time in the box: with
+the small text gone it is the one place a host reads what ending does. "Not yet" as the way
+out, as in the apps.
+
+**Where it is.** `src/app/host/end-member-button.tsx` (the button and its box; only the box's
+"End membership" writes the "sure" the server asks for), `src/app/host/membership.tsx`,
+`src/lib/membership/host-words.ts` (`endAskTitle`, `endAsk`, `confirmFirst`), the app's
+answer (`src/lib/app-door/host-membership.ts`: `small` is always null now, the key stays for
+apps already on phones).
+
+**Checks.** Types, style check and tests (2,399); `scripts/app-host-membership-check.ts` and
+`scripts/membership-journey-check.ts` on a private database: "All checks passed."; the box
+pressed in a hidden Chrome at a phone's width: the red button ends nothing by itself, "Not
+yet" ends nothing, the box's "End membership" ends it. Not looked at on a phone.
+
+**Astra's read (one round).** Two points, both taken: the box's "End membership" does nothing for
+the first half second, so the second press of a double click on the red button is not a
+"yes" (tried in the hidden Chrome); one comment still named the old question.
