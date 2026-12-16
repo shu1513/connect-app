@@ -1,5 +1,5 @@
 /**
- * "Disconnect" beside a connected account of someone with no host profile, in "Your photo"
+ * "Unlink" beside a connected account of someone with no host profile, in "Your photo"
  * (plans/129-customers-connect-accounts.md, plans/137-disconnect-an-account.md): one step for the website's
  * Account page and for the phone app's photo screen.
  */

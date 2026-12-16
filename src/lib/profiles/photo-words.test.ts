@@ -24,9 +24,12 @@ describe("a host's photo, as the website and the app both say it", () => {
       expect(readFileSync("src/app/account/page.tsx", "utf8")).not.toContain(piece);
     }
     const hosting = readFileSync("src/lib/app-door/hosting.ts", "utf8");
-    // (A host reads nothing there; someone with no host profile reads who sees the photo, plans/129.)
-    // (Since plans/132 the sentence names the connected accounts too, where there are any or one can be connected.)
-    expect(hosting).toContain('intro: host ? "" : locked ? (connectedAny ? PHOTO_WORDS.whoSeesAccounts : "") : connectedAny || connectFirst ? PHOTO_WORDS.whoSeesWithAccounts : PHOTO_WORDS.whoSees,');
+    // (Nobody reads a sentence above the photo in the apps: a host since 15 December 2026, everyone else since
+    // 16 December 2026, the founder both times. The website still says who sees the photo and the accounts, below.)
+    expect(hosting).toContain('intro: "",');
+    // No date beside the photo, in the apps or on the website (the founder, 16 December 2026).
+    expect(hosting).toContain('photo.network === "upload" ? [] : [`From ${label(photo.network)} @${photo.sourceNameKey}.`],');
+    expect(page).not.toContain("LocalTime");
     expect(hosting).toContain("after: null,");
   });
 

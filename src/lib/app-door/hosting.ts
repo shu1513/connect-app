@@ -236,12 +236,12 @@ async function photoOf(userId: string, socials: SocialAccount[], host = true): P
   return {
     title: PHOTO_WORDS.title,
     locked: locked ? PHOTO_WORDS.locked : null,
-    // For a host no words of explanation (the founder, 15 December 2026); the key stays because the apps look for it.
-    // Someone with no host profile reads who sees the photo, and, with an account connected or the line about
-    // connecting one, that the accounts are seen too (plans/132). With the photo locked, only the accounts are left to name.
-    intro: host ? "" : locked ? (connectedAny ? PHOTO_WORDS.whoSeesAccounts : "") : connectedAny || connectFirst ? PHOTO_WORDS.whoSeesWithAccounts : PHOTO_WORDS.whoSees,
+    // No sentence above the photo in the apps: none for a host (the founder, 15 December 2026) and none for anyone
+    // else (the founder, 16 December 2026). An account is connected on the website only, and the website still says
+    // there who sees it (plans/132). The key stays because the apps look for it.
+    intro: "",
     id: locked ? null : (photo?.id ?? null),
-    from: !photo ? [host ? PHOTO_WORDS.none : PHOTO_WORDS.noneForHosts] : photo.network === "upload" ? [`${PHOTO_WORDS.uploaded} `, { time: photo.takenAt.toISOString() }, "."] : [`From ${label(photo.network)} @${photo.sourceNameKey}, ${PHOTO_WORDS.taken} `, { time: photo.takenAt.toISOString() }, "."],
+    from: !photo ? [host ? PHOTO_WORDS.none : PHOTO_WORDS.noneForHosts] : photo.network === "upload" ? [] : [`From ${label(photo.network)} @${photo.sourceNameKey}.`],
     consent: { title: PHOTO_WORDS.consentTitle, words: PHOTO_WORDS.consent, agree: PHOTO_WORDS.agree, no: PHOTO_WORDS.notNow },
     upload: locked ? null : { label: `${photo ? PHOTO_WORDS.uploadAnother : PHOTO_WORDS.uploadFirst} ${PHOTO_WORDS.uploadKinds}`, fromPictures: PHOTO_WORDS.fromPictures, fromCamera: PHOTO_WORDS.fromCamera },
     instagram: !locked && fromInstagram ? button("instagram", PHOTO_WORDS.useInstagram) : null,
@@ -252,7 +252,7 @@ async function photoOf(userId: string, socials: SocialAccount[], host = true): P
     // (The line about TikTok is sent whenever a TikTok account is connected, as it always was: an app from before
     // the TikTok button knows no other way. An app that draws the button leaves the line out.)
     elsewhere: locked ? [] : [...(tiktok ? [host ? PHOTO_WORDS.tiktokOnWebsite : PHOTO_WORDS.tiktokOnWebsiteAccount] : []), ...(connectFirst ? [PHOTO_WORDS.connectOnWebsite] : [])],
-    // The accounts someone with no host profile has connected, each with "Disconnect", as on the website's Account
+    // The accounts someone with no host profile has connected, each with "Unlink", as on the website's Account
     // page (plans/137-disconnect-an-account.md). Also beside a locked photo: an account can still be taken away then.
     accounts: host
       ? []
@@ -299,14 +299,15 @@ function accountsOf(socials: SocialAccount[], videoSlides: Map<string, AppVideos
   const tiktokOn = tiktokSignInOn();
   const instagramOn = instagramSignInOn();
   const youtubeOn = youtubeSignInOn();
-  const elsewhere = [...(instagramOn ? [ACCOUNT_WORDS.instagramOnWebsite, ACCOUNT_WORDS.instagramKind] : []), ...(tiktokOn ? [ACCOUNT_WORDS.tiktokOnWebsite] : []), ...(youtubeOn ? [ACCOUNT_WORDS.youtubeOnWebsite] : [])];
   // With two or more accounts, she can pick which one is her heading (plans/62-stand-in-hosts.md, "Heading choice").
   // (A YouTube channel whose name is not shown cannot be the heading: plans/136-host-intro-video.md, rule 12.)
   const heading = headingChoice(socials.filter(isShownToOthers));
   return {
     title: ACCOUNT_WORDS.title,
-    intro: ACCOUNT_WORDS.introApp,
-    elsewhere: elsewhere.length > 0 ? elsewhere : [ACCOUNT_WORDS.none],
+    // One line and no more (the founder, 16 December 2026): where an account is connected, or that none can be
+    // just now. The lines that said so once more for each network are gone; the key stays for the apps.
+    intro: tiktokOn || instagramOn || youtubeOn ? ACCOUNT_WORDS.introApp : ACCOUNT_WORDS.none,
+    elsewhere: [],
     // Only a confirmed account is listed: no other kind is made any more.
     list: socials
       .filter((social) => social.confirmedAt)

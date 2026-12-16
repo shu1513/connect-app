@@ -15,6 +15,10 @@ December 2026): **"'Remove this account?' sounds confusing. so maybe 'Unlink ins
 better."** Asked which word to use and whether the website and the host's screen should say the
 same, the founder said: **"do what you think is the best, for the mobile app too"**.
 
+**Changed later the same day (16 December 2026): the word is "Unlink", not "Disconnect".** Read
+"Unlink" wherever this plan says "Disconnect". What else changed that day is in the section
+"Later the same day" at the end.
+
 ## For the founder: what changes
 
 Ben is a customer. He connected his Instagram account "ben.bakes" on the website, to use its
@@ -119,3 +123,72 @@ Astra (GPT-6.3 Astra, high effort) read the first commit and gave three points.
   say that connecting is done on the website.
 - **A question before disconnecting on the website.** Not asked for; the website's button always
   worked at one press.
+
+## Later the same day: "Unlink", small text in place of buttons, less text
+
+The founder looked at pictures of the phone app and said, one after the other (16 December 2026):
+
+- "I think 'Remove' and 'disconnect' buttons are way too big. I don't want the buttons to be so
+  big as if they are encouraging people to disconnect or remove (also the remove button is
+  longer than anything else which is strange). so maybe just a clickable text."
+- "instead of 'Disconnect', I like 'Unlink' better / we can remove the text in the picture. also
+  I don't think that we need 'taken Dec 16, 2:39PM PST' and the 'From Tiktok...' and 'Remove'
+  can be on the right of the photo"
+- About the paragraph on a host's accounts screen in the app: "this is way too much text. also
+  the part where 'You connect an account on Creator Blvd...see your password' is probably not
+  necessary. check"
+
+**What Ben sees now, in the app.** On "Your photo" there is no sentence above his photo. Beside
+the photo, to its right, he reads "From TikTok @ben.bakes." and under that "Remove", as small
+grey underlined text. Under the upload box each connected account is one line: "YouTube
+@benbakes" and, at the right end, "Unlink" as the same small text. Pressing it asks "Unlink
+YouTube?" with "Not now" and "Unlink".
+
+**What Anna, a host, sees now, in the app.** Her accounts screen starts with one line: "You
+connect an account on Creator Blvd's website, under "Hosting"." (Or, while no sign-in is set
+up: "Connecting an account is not possible at the moment. Please try again later, or write to
+us.") In each account's box "Unlink" is small underlined text, not a button.
+
+**On the website** the link reads "Unlink", and the line beside the photo has no date.
+
+**Whose decision each point is.**
+
+- The founder's: "Unlink"; small clickable text in place of the two buttons; no sentence above
+  the photo in the app; no date; the words and "Remove" to the right of the photo; the host's
+  paragraph is too long and its middle part is not needed.
+- Fable's: the text is grey, not red, and underlined; the place a finger can touch stays 44
+  points high. A photo the person uploaded has no words beside it at all (it read "Uploaded" and
+  a date). The date went from the website too, so both match. On the host's screen the whole
+  paragraph went, not only its middle, together with the three lines "… is done on Creator
+  Blvd's website for now" and the paragraph about Instagram account kinds: one line says where
+  an account is connected, and the rest is said on the website, where it is done.
+- Fable's, and against the letter of "we can remove the text": **the sentence "Hosts you ask for
+  a call see your photo and your connected accounts beside your name, and so do hosts you
+  follow." stays on the website.** It is how Ben is told that hosts see his account's name, and
+  whether that is enough notice is question 1 of section 82 in `docs/for-the-lawyer.md`. He can
+  connect an account only on the website, so he still reads it before he connects. Told to the
+  founder.
+
+**How it is built.** `QuietLink` in `mobile/src/ui/pieces.tsx` (small underlined words, a
+touch place 44 points high) is used in `mobile/src/ui/photo-screen.tsx` and
+`mobile/src/app/hosting/accounts.tsx`. The words come from the server as before:
+`ACCOUNT_WORDS.remove` is "Unlink", `disconnectAsk` gives "Unlink Instagram?", `introApp` is
+the one line. `photoOf` in `src/lib/app-door/hosting.ts` sends an empty `intro` and a `from`
+without a date (empty for an uploaded photo); `accountsOf` sends the one line and an empty
+`elsewhere`. The keys and the address (`…/disconnect`) keep their names. The website's photo
+part (`src/components/photo-part.tsx`) writes no date.
+
+**How it was checked.** Types, style check and tests of the website and of the app.
+`scripts/app-account-check.ts`, `scripts/app-hosting-check.ts` and `scripts/photo-check.ts`
+against a test website on a private database. Looked at on the iPhone simulator as a customer
+and as a host, and on the Android test phone as a customer, and the question pressed in each
+place. Not looked at: the website's page in a browser, and the host's screen on Android.
+
+**Not built, and why.**
+
+- The website still has no question before it unlinks, and its account line was already a
+  small link: nothing to make quieter there.
+- The paragraphs under the website's three "Connect your …" buttons are unchanged. The founder
+  spoke about the app's screen.
+- The old sentences `PHOTO_WORDS.whoSees…` stay in the code: the website uses them.
+
