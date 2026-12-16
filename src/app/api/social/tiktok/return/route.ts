@@ -41,5 +41,7 @@ export async function GET(request: NextRequest) {
   if (isPhotoReturn(note)) redirect(photoAddress(photoPage, await finishTikTokPhoto(back)));
   const host = await isHost(user.id);
   const said = await finishTikTokLogin({ ...back, quiet: !host });
-  redirect(host ? `${withNotice("/host", said)}#social` : photoAddress("/account", said));
+  // Where to is decided afterwards: someone who became a host while TikTok was answering finds the account in the list
+  // on the Hosting page (the Account page of a host has no such list).
+  redirect(host || (await isHost(user.id)) ? `${withNotice("/host", said)}#social` : photoAddress("/account", said));
 }

@@ -709,6 +709,12 @@ async function main() {
       const reply = await send(returnAddress, { jar: sam.jar });
       const landed = decodeURIComponent(reply.location ?? "");
       check("logged in, with a note that is not ours: the note is removed, back on the Hosting page with a plain message, nothing saved", noteRemoved(reply) && landed.includes("/host?notice=") && (landed.includes(tiktokLogin.TIKTOK_OFF) || landed.includes("TikTok was not connected")) && (await entryOf(sam.id)) === undefined, `${landed.slice(0, 110)} | ${reply.setCookies.join(" || ").slice(0, 160)}`);
+      // The same as someone with no host profile: back on the Account page, in the photo part.
+      const quinBefore = JSON.stringify(await entryOf(noProfile.id));
+      noProfile.jar.set(tiktok.TIKTOK_COOKIE, "a-note-from-before");
+      const customerReply = await send(returnAddress, { jar: noProfile.jar });
+      const customerLanded = decodeURIComponent(customerReply.location ?? "");
+      check("logged in with no host profile, with a note that is not ours: the note is removed, back in the photo part of the Account page, nothing changed", noteRemoved(customerReply) && customerLanded.includes("/account?notice=") && customerLanded.endsWith("#photo") && (customerLanded.includes(tiktokLogin.TIKTOK_OFF) || customerLanded.includes("TikTok was not connected")) && JSON.stringify(await entryOf(noProfile.id)) === quinBefore, `${customerLanded.slice(0, 110)} | ${customerReply.setCookies.join(" || ").slice(0, 160)}`);
     }
 
     // ----------------------------------------------------------------------
@@ -931,6 +937,12 @@ async function main() {
       const reply = await send(returnAddress, { jar: uma.jar });
       const landed = decodeURIComponent(reply.location ?? "");
       check(`logged in, with a note that is not ours (the sign-in is ${on ? "on: the note is refused" : "off"}): the note is removed, back on the Hosting page with a plain message, and the entry is exactly as it was`, noteRemoved(reply) && landed.includes("/host?notice=") && landed.includes(on ? "Instagram was not connected" : instagramLogin.INSTAGRAM_OFF) && (await proofOf(uma.id)) === umaBefore, `${landed.slice(0, 110)} | ${reply.setCookies.join(" || ").slice(0, 160)}`);
+      // The same as someone with no host profile: back on the Account page, in the photo part.
+      const valBefore = JSON.stringify(await entryOf(noProfile.id));
+      noProfile.jar.set(instagram.INSTAGRAM_COOKIE, "a-note-from-before");
+      const customerReply = await send(returnAddress, { jar: noProfile.jar });
+      const customerLanded = decodeURIComponent(customerReply.location ?? "");
+      check("logged in with no host profile, with a note that is not ours: the note is removed, back in the photo part of the Account page, nothing changed", noteRemoved(customerReply) && customerLanded.includes("/account?notice=") && customerLanded.endsWith("#photo") && customerLanded.includes(on ? "Instagram was not connected" : instagramLogin.INSTAGRAM_OFF) && JSON.stringify(await entryOf(noProfile.id)) === valBefore, `${customerLanded.slice(0, 110)} | ${customerReply.setCookies.join(" || ").slice(0, 160)}`);
       // The Hosting page (plans/106-sign-in-only.md): no code and no field for a name; a button for each network whose sign-in is on.
       const wes = await newHost("wes");
       const hosting = await send("/host", { jar: wes.jar });

@@ -40,5 +40,7 @@ export async function GET(request: NextRequest) {
     now: new Date(),
     quiet: !host,
   });
-  redirect(host ? `${withNotice("/host", message)}#social` : photoAddress("/account", message));
+  // Where to is decided afterwards: someone who became a host while Google was answering finds the account in the list
+  // on the Hosting page (the Account page of a host has no such list).
+  redirect(host || (await isHost(user.id)) ? `${withNotice("/host", message)}#social` : photoAddress("/account", message));
 }

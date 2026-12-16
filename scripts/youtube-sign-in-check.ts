@@ -341,6 +341,11 @@ async function main() {
       const [row] = await db.select().from(schema.user).where(eq(schema.user.email, login.email));
       made.push(row.id);
       await db.update(schema.user).set({ adultConfirmedAt: start, termsAcceptedAt: start, termsVersion: TERMS_VERSION, timeZone: "America/New_York" }).where(eq(schema.user.id, row.id));
+      // First with no host profile (plans/129-customers-connect-accounts.md): back on the Account page, in the photo part.
+      login.jar.set(Y.YOUTUBE_COOKIE, "a-note-from-before");
+      const customerReply = await send(returnAddress, { jar: login.jar });
+      const customerLanded = decodeURIComponent((customerReply.location ?? "").replace(/\+/g, " "));
+      check("logged in with no host profile, with a note that is not ours: the note is removed, back in the photo part of the Account page, nothing saved", noteRemoved(customerReply) && customerLanded.includes("/account?notice=") && customerLanded.endsWith("#photo") && (customerLanded.includes(L.YOUTUBE_OFF) || customerLanded.includes("YouTube was not connected")) && (await entryOf(row.id)) === undefined, `${customerReply.status} ${customerLanded.slice(0, 140)}`);
       await db.insert(schema.hostProfiles).values({ userId: row.id, handle: `yc${RUN}app`, handleKey: `yc${RUN}app`, displayName: "Host app", pricePer15Cents: 0, status: "pending", usConfirmedAt: start });
       login.jar.set(Y.YOUTUBE_COOKIE, "a-note-from-before");
       const reply = await send(returnAddress, { jar: login.jar });

@@ -334,6 +334,39 @@ Not taken, and why:
 - *"The policy still speaks of X and of a code"*: older accounts proven that way are still kept,
   and the wording was not this change's.
 
+## CodeRabbit's read, part 1 (15 December 2026)
+
+CodeRabbit read pull request 417 and made four points, all marked minor. Three were taken:
+
+- **"Nothing was changed" could be said after an account was removed.** Ben presses "Remove"
+  beside his Instagram account. The account is taken away, and then the page looks once more
+  whether his photo went with it. Had that second look failed, Ben would have read "Something
+  went wrong. Nothing was changed." though his account was gone. Now a failed second look only
+  leaves the sentence about the photo out.
+- **Where a person lands after signing in.** Ben starts "Connect your YouTube" on his Account
+  page and, while Google is answering, sends the host form in another tab. He used to land on
+  his Account page, which by then (he is a host) no longer lists his accounts. Now the place
+  is decided after the sign-in: he lands on the Hosting page, where the channel is listed. (The
+  sentence "Your YouTube channel is confirmed" is still left out for him that one time. That
+  is the part of Astra's earlier point that stays not taken.)
+- **A missing check.** No check sent a signed-in person with no host profile through the three
+  return addresses. Now each of the three has one: back in the photo part of the Account page,
+  the note removed, nothing saved.
+
+One was not taken:
+
+- **A clash between the database change and a photo being saved at the same moment.** The
+  change to the database touches two tables in one go. Should Anna be saving a photo in that
+  same instant, the database stops one of the two. Either Anna reads "try again", or that
+  deploy stops and the old version keeps running until the next deploy. Nothing is lost
+  either way, it needs an exact coincidence, earlier changes of this kind (0102, 0119, 0120,
+  0122) are built the same way, and avoiding it would mean a way of updating the database
+  that this project does not have. Left as it is.
+
+After these changes the checks ran again (`accounts-check`, `youtube-sign-in-check`,
+`photo-check`, the unit tests), and so did the real press: the picture fetched from Google's
+picture server, checked by the real checking service, shown.
+
 ## What the founder has to do
 
 Nothing changes for anyone until the sign-ins are set up (plan 106 lists the steps for each).

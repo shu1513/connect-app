@@ -59,13 +59,24 @@ export async function removeOwnPhoto() {
 export async function removeConnected(formData: FormData) {
   const user = await requireActiveUser("/account");
   let notice = "";
+  let before: Awaited<ReturnType<typeof ownPhotoState>>["photo"] = null;
+  let removed = false;
   try {
-    const before = (await ownPhotoState(user.id)).photo;
+    before = (await ownPhotoState(user.id)).photo;
     await removeSocialName(user.id, String(formData.get("id") ?? ""));
-    if (before && before.network !== "upload" && !(await ownPhotoState(user.id)).photo) notice = "Your photo came from that account, so it was removed too.";
+    removed = true;
   } catch (error) {
     if (!(error instanceof ProfileError)) console.error("[profiles] a connected account could not be removed", error instanceof Error ? error.name : "error");
     notice = error instanceof ProfileError ? error.message : "Something went wrong. Nothing was changed. Please try again.";
+  }
+  if (removed && before && before.network !== "upload") {
+    // The account is gone by now. Should this second look fail, only the sentence is left out: "Nothing was changed"
+    // would be untrue, and the page shows what is there.
+    const gone = await ownPhotoState(user.id).then(
+      (state) => !state.photo,
+      () => false,
+    );
+    if (gone) notice = "Your photo came from that account, so it was removed too.";
   }
   // With nothing to say, the address is the one the person is on already: the page is told that it changed. (Always:
   // an address with the same sentence as last time is one the person has been on, too.)

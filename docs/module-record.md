@@ -19002,6 +19002,14 @@ otherwise.
 **Astra** read the plan ("ready with changes") and then the code ("not ready", nine points). Six
 were taken and three left, each with its reason in the plan ("Astra's read of the code").
 
+**CodeRabbit** read pull request 417 and made four minor points. Three were taken: "Remove" beside
+a connected account no longer says "Nothing was changed" after the account was in fact removed;
+someone who becomes a host while a sign-in is under way lands on the Hosting page, where the
+account is listed; and each of the three return addresses now has a check for a signed-in person
+with no host profile. One was left: a clash between the database change and a photo being saved
+in the same instant, which loses nothing (the plan has the reason). The checks and the real press
+ran again afterwards.
+
 **Not built, and why.** In the plan's table. In short: connecting from inside the phone apps
 (needs the apps' identities at Apple and Google, plan 45 part 14b); hosts seeing a customer's
 account name (the open question); taking the photo in the same press as connecting; fetching a
