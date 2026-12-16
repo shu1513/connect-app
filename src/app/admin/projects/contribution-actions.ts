@@ -84,7 +84,7 @@ export async function refundAsFounderAction(formData: FormData) {
     // (The same press again gets the line its first sending made, whatever has become of it.)
     notice =
       refund.status === "failed"
-        ? `That refund of ${formatMoney(refund.amountCents)} failed at Stripe after it had been confirmed. Nothing is on its way. A new refund needs a new press: reload the page first.`
+        ? `That refund of ${formatMoney(refund.amountCents)} failed at Stripe. Nothing is on its way, and it is not tried again: it is on the list "Owed by hand".`
         : refund.status === "done"
           ? `The refund of ${formatMoney(refund.amountCents)} was paid back to the contributor's card.`
           : `The refund of ${formatMoney(refund.amountCents)} is on its way to the contributor's card.`;

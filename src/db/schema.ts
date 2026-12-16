@@ -2638,7 +2638,7 @@ export const membershipMonths = pgTable(
  * One line per pay-back OWED to a member's card from a month. Owing happens once (sourceKey names
  * the one event that owes it); the tries to send it are money actions of the month, numbered by
  * attempt. owed: not at Stripe (never tried, or the last try failed). at_stripe: Stripe accepted
- * it and has not finished. done: the money has gone back.
+ * it and has not finished. done: the money has gone back, or the founder closed it by hand (`byHand`).
  */
 export const membershipRefunds = pgTable(
   "membership_refunds",
@@ -2662,6 +2662,18 @@ export const membershipRefunds = pgTable(
      * also when the pay-back itself failed at the member's bank (the money is then with Connect).
      */
     hostSideTaken: boolean("host_side_taken").notNull().default(false),
+    /**
+     * When the tries ended for good: Stripe took a try and then said it failed at the member's bank, or refuses every
+     * refund of the charge because an earlier one failed. The line stays "owed" (the member is still owed the money),
+     * it is on the founder's list "Owed by hand", and it is never sent again.
+     */
+    stoppedAt: timestamp("stopped_at", { withTimezone: true }),
+    /**
+     * How the founder closed a line whose tries had ended for good (plans/127-paid-by-hand.md), on the list "Owed by
+     * hand". paid: Connect paid the member another way. not_owed: nothing is owed after all, and nothing was paid.
+     * Either way the line is "done" with no refund number of Stripe's. Empty for every line Stripe paid.
+     */
+    byHand: text("by_hand"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
   },
@@ -2669,6 +2681,7 @@ export const membershipRefunds = pgTable(
     index("membership_refunds_status_idx").on(t.status),
     index("membership_refunds_month_idx").on(t.monthId),
     check("membership_refunds_status", sql`${t.status} in ('owed', 'at_stripe', 'done')`),
+    check("membership_refunds_by_hand", sql`${t.byHand} is null or (${t.byHand} in ('paid', 'not_owed') and ${t.status} = 'done' and ${t.stoppedAt} is not null and ${t.stripeRefundId} is null)`),
     check("membership_refunds_amount", sql`${t.amountCents} > 0`),
   ],
 );
@@ -3088,7 +3101,11 @@ export const contributionRefunds = pgTable(
      * together with `connectsOwn`, which is the way such a refund was treated before.
      */
     afterCollection: boolean("after_collection").notNull().default(false),
-    /** Stripe confirmed this refund and said later that it failed: when. Only for a line that is "failed". */
+    /**
+     * When this refund was over without reaching the card: Stripe confirmed it and said later that it failed, or took
+     * it and then said it failed, or refuses every refund of the charge because an earlier one failed. Only for a line
+     * that is "failed". Such a line is not tried again.
+     */
     failedAt: timestamp("failed_at", { withTimezone: true }),
     /** owed, at_stripe or done. */
     status: text("status").notNull().default("owed"),
@@ -3468,7 +3485,7 @@ export const owedByHand = pgTable(
      * fell_away: she had paid it back for a take-back whose cause then fell away (the bank decided the other way, or
      * the refund failed after all). share_not_sent: her share of a payment that was never sent to her, because she
      * collected while a refund that later failed had made it smaller. taken_too_much: too much was taken for a later
-     * refund. refund_failed: a customer's refund that failed at Stripe after Connect had counted it as paid.
+     * refund. refund_failed: a customer's refund that failed at Stripe, and is not tried again.
      * objection_in_time: taken from a host although her objection had arrived before; to look at, and to give back if
      * she is right (the amount is what was taken, not what is owed). taken_from_own_account: a host paid in her own
      * name: a refund that then failed at the customer's bank had taken her part out of her own Stripe account, and

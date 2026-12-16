@@ -262,3 +262,15 @@ describe("the receipts of a call now that is paid for afterwards (plans/85-call-
   });
 });
 
+describe("membership money that came back from a call and could not go to the card (plan 127)", () => {
+  const back = (byHand: string | null, role: "customer" | "host" = "customer") =>
+    receiptWords(input({ role, memberCall: true, toCard: [{ sourceKey: "callreturn:x", amountCents: 1000, status: "done", byHand }] }, { kind: "member_call", bookedCents: 4000, chargedCents: 3000 }));
+  const notUsed = (words: ReturnType<typeof receiptWords>) => [words.rows.find((row) => row.label === "Not used")?.value].flat().join("");
+
+  it("says 'to your card' only of a pay-back Stripe paid", () => {
+    expect(notUsed(back(null))).toBe("$10.00: it was paid back to your card");
+    expect(notUsed(back("paid"))).toBe("$10.00: it was paid back to you another way, because it could not go to your card");
+    expect(notUsed(back("paid", "host"))).toBe("$10.00: it was paid back to the member another way, because it could not go to the member's card");
+    expect(notUsed(back("not_owed"))).toBe("$10.00: it was closed with nothing paid, because it is not owed any more");
+  });
+});

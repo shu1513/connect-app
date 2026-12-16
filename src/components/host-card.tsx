@@ -3,7 +3,7 @@ import { HostPhoto } from "@/components/host-photo";
 import { Rating } from "@/components/rating";
 import { warm } from "@/components/warm-ui";
 import { formatMoney } from "@/lib/payments/access";
-import { hostHeading } from "@/lib/profiles/host-page-words";
+import { headingInOneLine, hostHeading } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
 import type { SearchResult } from "@/lib/profiles/search";
 
@@ -15,20 +15,22 @@ import type { SearchResult } from "@/lib/profiles/search";
  * scroll (choice Z). `available`: she is available right now, which only the short list says.
  */
 export function HostCard({ host, short = false, available = false }: { host: SearchResult; short?: boolean; available?: boolean }) {
-  // The account proven first is the card's heading and leads to her Connect page; the typed name sits below it (plans/62-stand-in-hosts.md, decision 28).
+  // Her name is the card's heading and leads to her Connect page; the account she proved first sits below it (the founder, 15 December 2026).
   const heading = hostHeading(host.displayName, host.socials[0]);
   const languages = short ? [] : languageNames(host.languages);
   return (
     <li className={`${warm.card} text-sm`} {...(short ? { "data-explore-host": host.handle } : { "data-found-host": host.handle })}>
       <div className="flex items-center gap-3">
         <HostPhoto photoId={host.photoId} name={host.displayName} small />
-        {/* A long account name breaks onto a second line. (The search page has this from its page's style; the front page has not.) */}
+        {/* A long name or account name breaks onto a second line. (The search page has this from its page's style; the front page has not.) */}
         <p className="min-w-0 text-lg font-bold [overflow-wrap:anywhere]">
-          <Link href={`/h/${host.handle}`} className="inline-flex min-h-11 items-center underline decoration-[#c2410c] underline-offset-4" data-host-heading>
+          {/* Read out with her account, so that two hosts who typed the same name are two different links for a screen reader. */}
+          <Link href={`/h/${host.handle}`} aria-label={headingInOneLine(heading)} className="inline-flex min-h-11 items-center underline decoration-[#c2410c] underline-offset-4" data-host-heading>
             {heading.main}
           </Link>
           {heading.below && (
-            <span className="block text-sm font-normal text-[#57534e]" data-host-typed-name>
+            // Pulled up close under her name: the link above is 44 pixels tall to press, which leaves air under its words.
+            <span className="-mt-2 block text-sm font-normal text-[#57534e]" data-host-account>
               {heading.below}
             </span>
           )}

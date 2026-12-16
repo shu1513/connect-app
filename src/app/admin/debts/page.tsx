@@ -5,7 +5,7 @@ import { LocalTime } from "@/components/local-time";
 import { SitePage } from "@/components/site-page";
 import { db, schema } from "@/db";
 import type { HostDebt } from "@/db/schema";
-import { OWED_REASONS, owedByHandForFounder, type OwedLine, type OwedReason } from "@/lib/disputes/owed-by-hand";
+import { OWED_REASONS, owedByHandForFounder, stoppedPayBackOf, type OwedLine, type OwedReason } from "@/lib/disputes/owed-by-hand";
 import { debtsForFounder } from "@/lib/disputes/takeback";
 import { toGiveBackCents } from "@/lib/disputes/takeback-rules";
 import { readNotice } from "@/lib/notice";
@@ -46,6 +46,8 @@ export default async function DebtsPage(props: PageProps<"/admin/debts">) {
       <LocalTime iso={item.createdAt.toISOString()} />.
       {/* Which refund: two failed refunds of the same amount to the same person are told apart by this. */}
       {item.refundId && <span data-owed-refund> Refund {item.refundRef ?? item.refundId}.</span>}
+      {/* Which membership and month: closing such a line settles that very month (plans/127-paid-by-hand.md). */}
+      {item.about && <span data-owed-about> {item.about}</span>}
       {item.debtId && (
         <>
           {" "}
@@ -105,7 +107,8 @@ export default async function DebtsPage(props: PageProps<"/admin/debts">) {
       <h2 className="mt-6 text-lg font-semibold">Owed by hand</h2>
       <p className="mt-2 text-sm opacity-80">
         What the app has told you to pay somebody by hand. The app moves no money for these and works nothing out: each line is the amount as you were told it. Close a line when you have paid it (or, for an objection, when you have decided that
-        nothing is owed), with a note. While a line is open, that person&apos;s details are kept.
+        nothing is owed), with a note. While a line is open, that person&apos;s details are kept. One kind of line is more than a note: a member&apos;s time that could not be paid back to the card. Closing that one also settles it in the
+        membership, either way you choose.
       </p>
       {byHand.open.length === 0 ? (
         <p className="mt-2 text-sm opacity-70">Nothing is owed by hand at the moment.</p>
@@ -114,8 +117,33 @@ export default async function DebtsPage(props: PageProps<"/admin/debts">) {
           {byHand.open.map((item) => (
             <li key={item.id} data-owed-by-hand={item.reason}>
               <p>{owedLine(item)}</p>
+              {/* Opened again after the bank decided a lost dispute the other way: what it was closed with before, so that nobody is paid twice. */}
+              {item.closedNote && (
+                <p className="mt-1 font-medium" data-owed-closed-before>
+                  This line was closed once before, while the bank had taken the month back, with this note: &ldquo;{item.closedNote}&rdquo; The bank has since decided the other way, so it is open again. If the member was already paid then,
+                  choose &ldquo;I paid it by hand&rdquo; and do not pay again.
+                </p>
+              )}
               <form action={closeOwedAction} className="mt-1 flex flex-wrap items-end gap-2">
                 <input type="hidden" name="item" value={item.id} />
+                {/* A member's pay-back that could not go to the card: closing it also closes it in the membership's own books (plans/127-paid-by-hand.md). */}
+                {stoppedPayBackOf(item) && (
+                  <fieldset className="w-full" data-pay-back-choice>
+                    <legend className="sr-only">How this line is closed</legend>
+                    <label className="flex min-h-11 items-center gap-2">
+                      <input type="radio" name="how" value="paid" required />
+                      <span>
+                        <span className="font-medium">I paid it by hand.</span> The membership then shows it as paid back, and the member gets an email.
+                      </span>
+                    </label>
+                    <label className="flex min-h-11 items-center gap-2">
+                      <input type="radio" name="how" value="not_owed" required />
+                      <span>
+                        <span className="font-medium">Nothing is owed.</span> The membership then shows it as closed, with nothing paid.
+                      </span>
+                    </label>
+                  </fieldset>
+                )}
                 <label className="block grow">
                   Your note: how it was paid, or why nothing is owed
                   <input type="text" name="note" required minLength={3} maxLength={2000} className="mt-1 block w-full rounded border border-neutral-400 bg-transparent p-2" />

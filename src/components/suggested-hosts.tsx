@@ -5,14 +5,14 @@ import { Rating } from "@/components/rating";
 import { SeenSuggestions, SuggestedLink } from "@/components/suggestions-watch";
 import { warm } from "@/components/warm-ui";
 import { formatMoney } from "@/lib/payments/access";
-import { hostHeading } from "@/lib/profiles/host-page-words";
+import { headingInOneLine, hostHeading } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
 import { SUGGEST, SUGGEST_WHY } from "@/lib/suggestions/rules";
 import type { SuggestedHost } from "@/lib/suggestions/suggestions";
 
 /** One suggested host: what a search result shows, the next open time, and the X. */
 function Card({ day, host }: { day: string; host: SuggestedHost }) {
-  // The account proven first is the card's heading and leads to her Connect page; the typed name sits below it (plans/62-stand-in-hosts.md, decision 28).
+  // Her name is the card's heading and leads to her Connect page; the account she proved first sits below it (the founder, 15 December 2026).
   const heading = hostHeading(host.displayName, host.firstAccount);
   return (
     <li className="flex items-start gap-3 border-t border-[#e7e5e4] py-3 first:border-t-0" data-suggested-place={host.place} data-suggested-host={host.handle}>
@@ -20,11 +20,11 @@ function Card({ day, host }: { day: string; host: SuggestedHost }) {
       <div className="min-w-0 flex-1 text-sm">
         <p>
           {/* Opening a host's page from here is remembered: it keeps a host the person is interested in coming back (plans/41). */}
-          <SuggestedLink key={`${day}:${host.place}`} day={day} place={host.place} href={`/h/${host.handle}`} className="inline-flex min-h-11 items-center text-base font-bold underline decoration-[#c2410c] underline-offset-4">
+          <SuggestedLink key={`${day}:${host.place}`} day={day} place={host.place} href={`/h/${host.handle}`} label={headingInOneLine(heading)} className="inline-flex min-h-11 items-center text-base font-bold underline decoration-[#c2410c] underline-offset-4">
             <span data-host-heading>{heading.main}</span>
           </SuggestedLink>
           {heading.below && (
-            <span className="block text-[#57534e]" data-host-typed-name>
+            <span className="-mt-2 block text-[#57534e]" data-host-account>
               {heading.below}
             </span>
           )}

@@ -325,9 +325,10 @@ export type AppMemberTime = { name: string; handle: string; left: string; until:
 export type AppWaitingRequest = { id: string; startsAt: string; endsAt: string; minutes: number; price: string; name: string; respondBy: string | null; callsBefore: number; lastCallAt: string | null; line?: string };
 
 /**
- * A host's heading wherever a customer chooses or books (plans/62-stand-in-hosts.md, decision 28): `main` is the
- * big line, her confirmed account ("YouTube @miacooks"), and `below` the name she typed ("Mia"). When none of her
- * accounts may be shown, `main` is the typed name and `below` is null.
+ * A host's heading wherever a customer chooses or books: `main` is the big line, the name she typed ("Mia"), and
+ * `below` her confirmed account, always with its network ("YouTube @miacooks"); null when none of her accounts may
+ * be shown. (Until 15 December 2026 the two were the other way round: plans/62-stand-in-hosts.md, decision 28. An
+ * app from before draws whatever is sent, so it shows the name first too.)
  */
 export type AppHeading = { main: string; below: string | null };
 
@@ -446,6 +447,12 @@ export type AppFoundHost = {
   handle: string;
   name: string;
   heading: AppHeading;
+  /**
+   * Her two lines in the short rows while someone types: what the typed words found leads. That is one of her
+   * accounts ("YouTube @miacooks") with her name below, or her name as in `heading`. A server from before 15
+   * December 2026 sends none, and the rows show `heading`.
+   */
+  matched?: AppHeading;
   about: string;
   price: string;
   languages: string[];
@@ -495,7 +502,7 @@ export type AppLength = { minutes: number; words: string };
 export type AppHostPage = {
   handle: string;
   name: string;
-  /** Her heading, and where its big line leads: the confirmed account itself. Null when no account is shown. */
+  /** For an app installed before 15 December 2026 only: her confirmed account as the big line and where it leads, her typed name below. `url` is null when no account is shown. */
   heading: AppHeading & { url: string | null };
   about: string;
   photoId: string | null;
@@ -669,7 +676,7 @@ export type AppBookSummary =
       kind: "ok";
       /** For a time the host keeps for this person: its id, which goes back with the request. Null for any other time. */
       kept: string | null;
-      /** The host's heading, shown at the top so that two hosts with the same typed name can be told apart at the last step. */
+      /** The host's heading. Its account line stands under the title, so that two hosts with the same typed name can be told apart at the last step. */
       heading: AppHeading;
       title: string;
       startsAt: string;

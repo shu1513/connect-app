@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answeredWords, cancelledWords, contributionRefundFailedWordsForFounder, handCountedWords, handHeldWordsForFounder, handTwiceWords, heldNotice, objectionInTimeWordsForFounder, leftoverWords, loweredWords, noRoomWordsForFounder, refundFellAwayWords, refundTotalsWordsForFounder, shareRestoredWords, refundFellAwayWordsForFounder, refundNeverArrivedWordsForFounder, settledWords, notDeliveredWords, noticeAgainWords, objectedWords, refundCancelledWords, refundOwedWords, refundOwedWordsForFounder, refundRefusedWords, refundSettledWords, refundTakenWords, refundWaitingWords, refundWaitingWordsForFounder, objectedWordsForFounder, owedWords, owedWordsForFounder, refusedWords, takenAtOnceWords, takenAtOnceWordsForFounder, takenWords, type DebtFacts } from "./takeback-words";
+import { answeredWords, cancelledWords, contributionRefundFailedWordsForFounder, refundStoppedWordsForFounder, handCountedWords, handHeldWordsForFounder, handTwiceWords, heldNotice, objectionInTimeWordsForFounder, leftoverWords, loweredWords, noRoomWordsForFounder, refundFellAwayWords, refundTotalsWordsForFounder, shareRestoredWords, refundFellAwayWordsForFounder, refundNeverArrivedWordsForFounder, settledWords, notDeliveredWords, noticeAgainWords, objectedWords, refundCancelledWords, refundOwedWords, refundOwedWordsForFounder, refundRefusedWords, refundSettledWords, refundTakenWords, refundWaitingWords, refundWaitingWordsForFounder, objectedWordsForFounder, owedWords, owedWordsForFounder, refusedWords, takenAtOnceWords, takenAtOnceWordsForFounder, takenWords, type DebtFacts } from "./takeback-words";
 import { APP_NAME } from "@/lib/home/app-name";
 
 const facts: DebtFacts = {
@@ -302,8 +302,23 @@ describe("a refund that failed after Stripe had confirmed it", () => {
     expect(told).toContain("A refund did not go through: Ben, $50.00");
     expect(told).toContain("The customer did not get the money.");
     expect(told).toContain("What Stripe says: lost_or_stolen_card");
-    expect(told).toContain("refund them again");
+    expect(told).toContain("pay it by hand: after a refund has failed, Stripe says to pay the customer another way.");
+    expect(told).not.toContain("refund them again");
     expect(told).not.toContain("undone");
+  });
+
+  it("does not tell the founder to pay by hand when the refund failed because of a bank dispute, in each of the three emails", () => {
+    const base = { what: "the call of Ana (host) and Ben (customer) on Monday", customerName: "Ben", hostName: "Ana", refunded: "$50.00", reason: "charge_for_pending_refund_disputed", byDispute: true };
+    for (const told of [
+      all(refundNeverArrivedWordsForFounder(base)),
+      all(refundFellAwayWordsForFounder({ ...base, debt: null })),
+      all(contributionRefundFailedWordsForFounder({ ...base, connectsOwn: false, underpaid: null })),
+    ]) {
+      expect(told).toContain("charge_for_pending_refund_disputed");
+      expect(told).toContain("Stripe says this refund failed because Ben disputed the payment at their bank. The dispute now decides who gets the money. Do not pay Ben another way as well: they could get the money twice.");
+      expect(told).not.toContain("pay it by hand");
+      expect(told).not.toContain("Owed by hand");
+    }
   });
 });
 
@@ -431,6 +446,46 @@ describe("Stripe's refunds and the app's do not agree", () => {
     expect(told).toContain("Stripe shows $30.00 refunded on the charge, and the app has $20.00");
     expect(told).toContain("a refund was made at Stripe itself and not through the app");
     expect(told).toContain("the app works out no take-back from Ana for this payment");
+  });
+});
+
+describe("a refund of a tip, a contribution or a member's time that can never be paid", () => {
+  const facts = { what: "a tip from Ben to Ana", customerName: "Ben", hostName: "Ana", refunded: "$10.00", reason: "expired_or_canceled_card" };
+
+  it("tells the founder that it failed at the bank, that the app has stopped trying, and to pay it by hand", () => {
+    const told = all(refundStoppedWordsForFounder({ ...facts, how: "failed", of: "contribution" }));
+    expect(told).toContain("A refund could not be paid: Ben, $10.00");
+    expect(told).toContain("was taken by Stripe and then failed. What Stripe says: expired_or_canceled_card");
+    expect(told).toContain("Ben did not get the money.");
+    expect(told).toContain("Stripe says to pay the customer another way, so the app has stopped trying");
+    expect(told).toContain("The app never counted this refund as given: the payment and Ana's share are as they were.");
+    expect(told).toContain('ask Ben how they want the money, and pay it by hand. It is on the list "Owed by hand".');
+    expect(told).not.toContain("is missing in their account");
+    // Closing a tip's or a contribution's line stays a note: only a member's pay-back is closed in books of its own.
+    expect(told).not.toContain("I paid it by hand");
+  });
+
+  it("tells the founder of a member's pay-back how to close it, so that the membership learns of the payment (plan 127)", () => {
+    const told = all(refundStoppedWordsForFounder({ ...facts, what: "Ben's membership with Ana", how: "failed", of: "membership" }));
+    expect(told).toContain('When it is paid, close the line there with "I paid it by hand": the membership then shows it as paid back, and the month can be finished.');
+  });
+
+  it("says so when Stripe refused it because an earlier refund of the payment had failed", () => {
+    const told = all(refundStoppedWordsForFounder({ ...facts, reason: "A previous attempt to refund charge ch_1 to card card_1 failed", how: "refused", of: "contribution" }));
+    expect(told).toContain("was refused by Stripe, because an earlier refund of the same payment had failed at the customer's bank.");
+    expect(told).not.toContain("was taken by Stripe");
+  });
+
+  it("says of a member's pay-back that it still counts as owed, and nothing about a host's share", () => {
+    const told = all(refundStoppedWordsForFounder({ ...facts, what: "a payment for Ben's membership with Ana (month 2)", how: "failed", of: "membership" }));
+    expect(told).toContain("It still counts as owed to the member");
+    expect(told).not.toContain("share are as they were");
+  });
+
+  it("adds what is missing in the own Stripe account of a host paid in her own name", () => {
+    const told = all(refundStoppedWordsForFounder({ ...facts, how: "failed", of: "contribution", fromOwnAccount: "$9.10" }));
+    expect(told).toContain("Ana is paid in their own name.");
+    expect(told).toContain("$9.10 is missing in their account.");
   });
 });
 

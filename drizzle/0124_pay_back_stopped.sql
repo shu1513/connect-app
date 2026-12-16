@@ -1,0 +1,1 @@
+ALTER TABLE "membership_refunds" ADD COLUMN "stopped_at" timestamp with time zone;

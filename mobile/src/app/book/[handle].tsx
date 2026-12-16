@@ -252,10 +252,10 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
     return (
       // The warning that the request may have arrived is at the top: the page goes there when it appears.
       <Page said={unsure ? (said ?? UNREACHABLE) : null}>
-        <BookingHeading heading={was.heading} />
         <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.text }]}>
           {was.title}
         </Text>
+        <BookingHeading heading={was.heading} />
         {unsure ? (
           <Notice>
             {said ?? UNREACHABLE}
@@ -347,10 +347,10 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
     // below the screen's edge, and the button seemed to do nothing (plans/61-walk-findings.md).
     <Page said={said}>
       <BackLink onBack={back} />
-      <BookingHeading heading={summary.heading} />
       <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.text }]}>
         {summary.title}
       </Text>
+      <BookingHeading heading={summary.heading} />
       {problem ? <Notice>{problem}</Notice> : null}
       {said ? <Notice>{said}</Notice> : null}
 

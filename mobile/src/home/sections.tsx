@@ -155,7 +155,7 @@ function SuggestedCard({ host, first, again, onSeen, onOpen, onHide }: { host: A
       <Photo photoId={host.photoId} name={host.name} small />
       <View style={styles.personWords}>
         {/* Opening a host's page from here is remembered: it keeps a host the person is interested in coming back (plans/41). */}
-        {/* Her confirmed account is the big line; the name she typed sits below it (plans/62-stand-in-hosts.md, decision 28). */}
+        {/* Her name is the big line; the account she proved first sits below it (the founder, 15 December 2026). */}
         <Pressable accessibilityRole="link" accessibilityLabel={host.heading.below ? `${host.heading.main}, ${host.heading.below}` : host.heading.main} onPress={() => onOpen(host)} style={styles.nameLink}>
           <Text style={[styles.rowTitle, { color: colors.text }]}>
             <Text style={{ textDecorationLine: "underline", textDecorationColor: colors.accent }}>{host.heading.main}</Text>

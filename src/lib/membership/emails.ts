@@ -12,9 +12,10 @@ import type { Membership, MembershipMonth } from "@/db/schema";
 import { whenFor } from "@/lib/booking/emails";
 import { queueEmail } from "@/lib/email";
 import { PAUSED_WHY } from "./member-words";
-import { ACCOUNT_PAUSE, ENDED_BY_DISPUTE, HOST_CALLS_PAUSE, timeWords } from "./rules";
+import { ACCOUNT_PAUSE, ENDED_BY_DISPUTE, HOST_CALLS_PAUSE, payBackReasonFor, timeWords } from "./rules";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
+import { SUPPORT_EMAIL } from "@/lib/terms";
 
 export { timeWords };
 
@@ -237,16 +238,19 @@ export async function queueEndedEmail(tx: Writer, membership: Membership, reason
 }
 
 /** A pay-back has gone through at Stripe. */
-export async function queuePayBackEmail(tx: Writer, membership: Membership, refund: { id: string; amountCents: number; reason: string }): Promise<void> {
+export async function queuePayBackEmail(tx: Writer, membership: Membership, refund: { id: string; amountCents: number; reason: string }, how: "card" | "by_hand" = "card"): Promise<void> {
   const found = await peopleOf(tx, membership);
   if (!found) return;
   const { member, hostName } = found;
-  await queueEmail(tx, {
-    to: member.email,
-    key: `month-payback:${refund.id}`,
-    subject: `${money(refund.amountCents)} paid back to your card`,
-    text: `Hi ${member.name},\n\n${money(refund.amountCents)} of your membership with ${hostName} has been paid back to your card. ${refund.reason}\n\nYour bank may take a few days to show it.\n\n${memberPage(membership)}\n`,
-  });
+  // Paid another way, because it could not go to the card (plans/127-paid-by-hand.md). Under a key of its own: a
+  // pay-back that Stripe first confirmed and that then failed already has its "paid back to your card" email, and
+  // this one must still be written. It is written once: a pay-back is closed by hand once.
+  const reason = payBackReasonFor(refund.reason, hostName);
+  const told =
+    how === "by_hand"
+      ? { subject: `${money(refund.amountCents)} paid back to you`, text: `${money(refund.amountCents)} of your membership with ${hostName} has been paid back to you. It could not go to your card, so ${APP_NAME} paid it another way. ${reason}\n\nIf you have not received it, write to ${SUPPORT_EMAIL}.` }
+      : { subject: `${money(refund.amountCents)} paid back to your card`, text: `${money(refund.amountCents)} of your membership with ${hostName} has been paid back to your card. ${reason}\n\nYour bank may take a few days to show it.` };
+  await queueEmail(tx, { to: member.email, key: how === "by_hand" ? `month-payback-by-hand:${refund.id}` : `month-payback:${refund.id}`, subject: told.subject, text: `Hi ${member.name},\n\n${told.text}\n\n${memberPage(membership)}\n` });
 }
 
 // ---------------------------------------------------------------------------

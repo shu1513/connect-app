@@ -7,13 +7,14 @@ import { LocalTime } from "@/components/local-time";
 import { RefreshEvery } from "@/components/refresh-every";
 import { payAfterLive } from "@/lib/booking/pay-after";
 import { gatherCallPage } from "@/lib/call-page/gather";
-import { CALL_WORDS, cancelRuleSentence, cancelWords, owedPoints, paidHowWords, payPoints } from "@/lib/call-page/words";
+import { CALL_WORDS, cancelRuleSentence, cancelWords, hostCancelMemberWords, owedPoints, paidHowWords, payPoints } from "@/lib/call-page/words";
 import { roomOpensAt } from "@/lib/calls";
 import { readNotice } from "@/lib/notice";
 import { payOpensAt } from "@/lib/payments/rules";
 import { connectionLine } from "@/lib/quality-member/switch";
 import { requireUser } from "@/lib/session";
 import { cancelCallAction } from "./actions";
+import { CancelCallButton } from "./cancel-button";
 import { CallRoom } from "./call-room";
 import { PayPanel } from "./pay-panel";
 import { RefreshWhenPaid } from "./refresh-when-paid";
@@ -209,10 +210,15 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
           <input type="hidden" name="callId" value={call.id} />
           {/* What this page says cancelling means. If it has turned from free to charged by the time the button is pressed, nothing is cancelled. */}
           <input type="hidden" name="shown" value={cancel} />
-          <p className="opacity-80">{cancelWords({ member: payment?.kind === "member_call", outcome: cancel, bookedPrice, frozen: page.memberFrozen })}</p>
-          <button type="submit" className="mt-2 rounded border border-red-600 px-3 py-1.5 text-red-600">
-            {CALL_WORDS.cancelButton}
-          </button>
+          {/* A host cancelling a member's call is told what it means for her pay in a box that asks first (plans/130); everyone else reads what cancelling means here, and one press cancels. */}
+          {page.hostMemberCancel ? (
+            <CancelCallButton label={CALL_WORDS.cancelButton} sure={{ title: CALL_WORDS.cancelButton, words: hostCancelMemberWords({ name: page.otherName, ...page.hostMemberCancel }), yes: CALL_WORDS.cancelYes, no: CALL_WORDS.cancelNo }} />
+          ) : (
+            <>
+              <p className="opacity-80">{cancelWords({ member: payment?.kind === "member_call", outcome: cancel, bookedPrice, frozen: page.memberFrozen })}</p>
+              <CancelCallButton label={CALL_WORDS.cancelButton} sure={null} />
+            </>
+          )}
         </form>
       )}
     </main>

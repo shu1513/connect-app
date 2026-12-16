@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEADLINE_CUSHION_MS, TAKE_BEFORE_EXPIRY_MS } from "@/lib/payments/rules";
 import { bookedTotalCents } from "@/lib/payments/pricing";
-import { feeTermsFor, giveUpAt, holdTiming, isFrozen, lessTimeProblem, memberCallCents, minutesCovered, monthEnd, monthTotalCents, nextTryAt, offerProblem, resumeTerms, splitAtEnd, sumOfPlaces, timeWords } from "./rules";
+import { feeTermsFor, giveUpAt, holdTiming, isFrozen, lessTimeProblem, memberCallCents, minutesCovered, HOST_CANCELLED_REASON, monthEnd, monthEndReason, monthTotalCents, nextTryAt, offerProblem, onlyHostCancels, payBackReasonFor, resumeTerms, splitAtEnd, sumOfPlaces, timeWords } from "./rules";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -197,3 +197,45 @@ describe("the price and the time a member comes back with", () => {
   });
 });
 
+
+describe("the words on what goes back at a month's end (plans/130)", () => {
+  const cancelledByHost = { status: "closed_uncharged", bookedCents: 1500, chargedCents: null, refundedCents: 0, cancelledBy: "host" };
+  const usedInFull = { status: "charged", bookedCents: 1500, chargedCents: 1500, refundedCents: 0, cancelledBy: null };
+
+  it("says the host cancelled only when that is the whole of it", () => {
+    expect(onlyHostCancels([cancelledByHost])).toBe(true);
+    expect(onlyHostCancels([cancelledByHost, usedInFull])).toBe(true);
+    // A member who cancelled in time, or late (charged in full), adds nothing that counts as the host's.
+    expect(onlyHostCancels([cancelledByHost, { ...cancelledByHost, cancelledBy: "customer" }, { ...usedInFull, cancelledBy: "customer" }])).toBe(true);
+    // A call just before the month's end whose time is still set aside is no part of what goes back at the end.
+    expect(onlyHostCancels([cancelledByHost, { ...usedInFull, status: "held", chargedCents: null }])).toBe(true);
+  });
+
+  it("does not say it when anything else could be part of it, or when she cancelled nothing", () => {
+    expect(onlyHostCancels([])).toBe(false);
+    expect(onlyHostCancels([usedInFull])).toBe(false);
+    // She was not in the room for all of a call.
+    expect(onlyHostCancels([cancelledByHost, { ...usedInFull, chargedCents: 1000 }])).toBe(false);
+    // Time given back after a call.
+    expect(onlyHostCancels([cancelledByHost, { ...usedInFull, refundedCents: 500 }])).toBe(false);
+    // Connect cancelled a call, or one was closed unused without being cancelled.
+    expect(onlyHostCancels([cancelledByHost, { ...cancelledByHost, cancelledBy: "admin" }])).toBe(false);
+    expect(onlyHostCancels([cancelledByHost, { ...cancelledByHost, cancelledBy: null }])).toBe(false);
+    // A status nobody expects on a member's call.
+    expect(onlyHostCancels([cancelledByHost, { ...usedInFull, status: "awaiting_payment", chargedCents: null }])).toBe(false);
+  });
+
+  it("the three reasons as they are written down, without the host's name", () => {
+    expect(monthEndReason({ hostPaused: false, onlyCancelled: true })).toBe("The host cancelled the booking.");
+    expect(monthEndReason({ hostPaused: false, onlyCancelled: false })).toBe("Time the host cancelled or was not there for, and that was not used again by the end of the month.");
+    // A host who was not taking calls for part of the month: everything unused goes back, whatever she cancelled.
+    expect(monthEndReason({ hostPaused: true, onlyCancelled: true })).toBe("The host was not taking calls for part of this month, so the time that was not used by its end goes back.");
+  });
+
+  it("the member reads her name, as he knows her on the day he reads it; every other reason is left as it is", () => {
+    expect(payBackReasonFor(HOST_CANCELLED_REASON, "Maya")).toBe("Maya cancelled the booking.");
+    // A host whose account is gone has no name left to show.
+    expect(payBackReasonFor(HOST_CANCELLED_REASON, "your host")).toBe("Your host cancelled the booking.");
+    expect(payBackReasonFor("Your membership ended, so the time you had not used is paid back.", "Maya")).toBe("Your membership ended, so the time you had not used is paid back.");
+  });
+});

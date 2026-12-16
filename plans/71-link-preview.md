@@ -72,7 +72,9 @@ line, the typed name stands below, and the Connect handle is never shown as "@ha
 
 **The words.**
 
-- A. The card's title is the heading in one line: "YouTube @mayacooks (Maya)". A host with no
+- A. (**Changed on 15 December 2026, the founder: her name first, "Maya (YouTube @mayacooks)",
+  in the title, the tab and the picture. See `docs/module-record.md`.**) As first built:
+  the card's title is the heading in one line: "YouTube @mayacooks (Maya)". A host with no
   confirmed account to show gets "Maya". The browser tab says the same with the site's name
   after it ("YouTube @mayacooks (Maya) — Connect"); the card's title leaves that out, because
   the card names the site on its own line.

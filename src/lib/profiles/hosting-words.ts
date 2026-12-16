@@ -291,7 +291,7 @@ export const ACCOUNT_WORDS = {
   remove: "Remove",
   /** Only for a host with two or more accounts (plans/62-stand-in-hosts.md, "Heading choice"). */
   asHeading: "Use as my heading",
-  isHeading: "This account is your heading: the big line people see on your page and wherever they find or book you.",
+  isHeading: "This account is your heading: it stands under your name wherever people find or book you, and first on your page.",
   headingChanged: "Done. That account is now your heading.",
   onePer: "One account per network. Connecting a different account of the same network replaces the old one.",
   removed: "That account is no longer on your profile.",

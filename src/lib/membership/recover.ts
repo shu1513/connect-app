@@ -47,7 +47,7 @@ export async function recoverMonthOperation(operation: typeof schema.moneyOperat
   // did not happen. A "no" to a mere look-up (no permission, say) proves nothing: the action stays unanswered.
   // (Never set for a pay-back: what a "no" to a pay-back's repeat means is found out in its own branch, from Stripe's list.)
   let asked = false;
-  const payBack = (stripeRefundId: string | null, status: PayBackOutcome["status"], took = false): PayBackOutcome => ({ refundId: params.refundId, attempt: params.attempt, stripeRefundId, status, tookFromHost: took });
+  const payBack = (stripeRefundId: string | null, status: PayBackOutcome["status"], took = false, why: string | null = null): PayBackOutcome => ({ refundId: params.refundId, attempt: params.attempt, stripeRefundId, status, tookFromHost: took, why });
 
   try {
     if (operation.kind === "hold") {
@@ -85,7 +85,7 @@ export async function recoverMonthOperation(operation: typeof schema.moneyOperat
       const outcome = await cancelAtStripe(params.intentId);
       await finishOwnedOperation(operation.id, owner, outcome.stripeId, ({ month }, tx) => applyLetGo(tx, month, outcome.result, now));
     } else if (operation.kind === "refund") {
-      let refund: { id: string; status: string | null; transfer_reversal?: unknown } | undefined;
+      let refund: { id: string; status: string | null; transfer_reversal?: unknown; failure_reason?: string | null } | undefined;
       let refusal: string | null = null;
       let settled = false;
       // Looked at once more right before a repeat goes out: another helper may have ended this try since it was
@@ -101,7 +101,7 @@ export async function recoverMonthOperation(operation: typeof schema.moneyOperat
       // for a try that does not ask for the host's account (payback.ts, earlierTakingAtStripe).
       const taken = refund ? undefined : await earlierTakingAtStripe(params as PayBackParams);
       if (taken) {
-        await failOwnedOperation(operation.id, owner, `Refund ${taken.id} of an earlier try already took this money out of the host's account and then failed.`, (locked, tx) => applyPayBackOutcome(tx, locked, payBack(taken.id, "failed", true), now));
+        await failOwnedOperation(operation.id, owner, `Refund ${taken.id} of an earlier try already took this money out of the host's account and then failed.`, (locked, tx) => applyPayBackOutcome(tx, locked, payBack(taken.id, "failed", true, taken.failure_reason ?? null), now));
         console.error(`[membership] pay-back ${params.refundId}: try ${params.attempt} is not repeated, because refund ${taken.id} of an earlier try already took this money out of the host's own Stripe account and then failed.`);
         return;
       }
@@ -162,12 +162,12 @@ export async function recoverMonthOperation(operation: typeof schema.moneyOperat
       }
       if (!refund) {
         // Not made: owed again, and the next try is a new one, an hour from now. The line and its action in one step.
-        await failOwnedOperation(operation.id, owner, refusal ?? "Stripe shows this pay-back was never made.", (locked, tx) => applyPayBackOutcome(tx, locked, payBack(null, "failed"), now));
+        await failOwnedOperation(operation.id, owner, refusal ?? "Stripe shows this pay-back was never made.", (locked, tx) => applyPayBackOutcome(tx, locked, payBack(null, "failed", false, refusal), now));
       } else {
         // As it stands at Stripe now: paid, still on its way (then asked about by its own number), or failed since.
         const found = refund;
         // (And, for a month charged in the host's name, that it took its money out of the host's own Stripe account.)
-        await finishOwnedOperation(operation.id, owner, found.id, (locked, tx) => applyPayBackOutcome(tx, locked, payBack(found.id, outcomeStatus(found.status), tookFromHost(found, params as PayBackParams)), now));
+        await finishOwnedOperation(operation.id, owner, found.id, (locked, tx) => applyPayBackOutcome(tx, locked, payBack(found.id, outcomeStatus(found.status), tookFromHost(found, params as PayBackParams), found.failure_reason ?? `Stripe says: ${found.status}`), now));
         // (If another helper ended this try meanwhile, the write above changed nothing.)
         await sayIfNotInBooks(found);
       }

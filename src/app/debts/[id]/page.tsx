@@ -111,7 +111,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
                   ? `The host had already paid ${formatMoney(paid)} back for it. You were told earlier to send ${formatMoney(paid - giveBack)} of that back; ${giveBack > 0 ? `send the remaining ${formatMoney(giveBack)} to the host in Stripe` : "nothing more is to send"}. The app does not give it back by itself.`
                   : `The host had already paid ${formatMoney(paid)} back for it. The app does not give it back by itself: send it to the host in Stripe.`
                 : ""}
-              {" The customer did not get the money: refund them again if they should still have it."}
+              {" The customer did not get the money: if they should still have it, ask them how they want it and pay it by hand (after a refund has failed, Stripe says to pay the customer another way)."}
             </>
           )}
         </p>

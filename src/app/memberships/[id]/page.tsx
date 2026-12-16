@@ -351,7 +351,7 @@ function Receipt({ month, payBacks }: { month: MembershipMonth; payBacks: Member
       <p className="mt-1">
         <Parts parts={MEMBER_WORDS.receipt(month, lastFreeMoment(month))} />
       </p>
-      {paid > 0 && <p className="mt-1 opacity-80">{MEMBER_WORDS.receiptPlaces(month)}</p>}
+      {paid > 0 && <p className="mt-1 opacity-80">{MEMBER_WORDS.receiptPlaces(month, payBacks)}</p>}
       {isFrozen(month) && <p className="mt-1">{MEMBER_WORDS.receiptFrozen}</p>}
       {payBacks.length > 0 && (
         <ul className="mt-1 list-disc space-y-1 pl-5 opacity-80">

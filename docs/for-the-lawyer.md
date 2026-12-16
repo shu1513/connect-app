@@ -4607,3 +4607,93 @@ own copy as his photo. He can remove the account again; a photo taken from it go
    browser sheet, and not TikTok's own kit for phone apps. Whether TikTok's rules for developers
    allow that for an app in the App Store and on Google Play, or whether TikTok's review of
    Connect's app must be told about it.
+
+## 79. A booked call moved to another time (new, plan 131, 15 December 2026; asked for by the founder; a plan only, nothing built)
+
+Maya is a host, Sam a customer. Plan 131 (`plans/131-propose-all-free-times.md`) lets either of
+them propose other times for a call that is already booked; the other picks one, and the call
+moves. The price and the length stay.
+
+1. Sam gave his card and agreed to "if Maya accepts the call, $50.00 is held" for one named
+   time. Whether that agreement is enough to hold the $50.00 for the new time, also when the
+   old hold is let go and a new one is placed days later, or whether choosing or proposing the
+   new time must say again what is held and when.
+2. Whether the Payment Terms and the Host Agreement need a sentence that a booked call can be
+   moved by agreement, and that the free cancelling period then counts from the new start.
+3. A customer who moves a call late, with the host's agreement, can afterwards cancel for free,
+   where cancelling the old time would have cost the full price. Whether that needs to be said
+   to the host before she picks a time.
+4. When a held call moves far ahead, the customer's bank may for a few days show the old amount
+   as pending and later the new hold. Only one is ever taken. Whether the message to the
+   customer about that is enough.
+
+## 80. A refund that can never reach the card is paid by hand (new, 15 December 2026; found by the read of the whole code; fixing it approved by the founder; built)
+
+What happens. A refund of a tip, a contribution or a member's unused time goes back to the card
+the person paid with. Sometimes the bank sends it back (the card was closed, for example). Stripe
+then takes no other refund of that payment. Until this change the app tried again every hour,
+for ever, and no email went out. Now the app stops at once, the founders get one email, and the
+person is put on the founder's list "Owed by hand", so that somebody at Connect asks them how
+they want the money and pays it another way. A member's page then reads: "$10.00 is to be paid
+back to you, and it could not be paid to your card. Creator Blvd will write to you about
+another way to pay it." (A call's refund that fails was already handled like this: section 21.)
+
+Questions:
+1. Within what time must the money reach the person another way, and does it matter which way
+   (bank transfer, another card, a cheque)?
+2. The app does not write to a contributor or a tipper itself: only the founders are told, and
+   they write. A member reads the sentence above on their page. Is that enough, or must the app
+   send its own notice at once?
+3. If the person cannot be reached, how long must Connect keep the money for them, and what
+   happens to it then?
+4. While such a line is open, the person's details are not removed when they delete their
+   account, because Connect still owes them money. Is that right?
+5. When a host decided the refund (she gives a tip back) and it fails, her share of that
+   payment is whole again in the books, and Connect pays the person by hand. Whether Connect may
+   then take that money from the host's share, and what the Host Agreement must say for it.
+
+## 81. The founder closes a member's refund that could not reach the card: "I paid it by hand" or "Nothing is owed" (new, plan 127, 15 December 2026; asked for by the founder; built)
+
+What happens. Section 80 says what the app does when a member's unused time cannot be paid back
+to the card: it stops trying, and a person at Connect pays the member another way. Until now
+the membership itself never learned of that payment. Now the founder closes the line on the
+list "Owed by hand" with one of two choices and a note:
+
+- "I paid it by hand." The membership shows the amount as paid back. The member gets an email:
+  "$10.00 of your membership with Ana has been paid back to you. It could not go to your card,
+  so Creator Blvd paid it another way. ... If you have not received it, write to [support
+  address]." Their page says the same.
+- "Nothing is owed." The membership closes the amount with nothing paid. The member gets no
+  email. Their page says: "$10.00 was to be paid back to you. Creator Blvd closed this on
+  [date] with nothing paid: it is not owed any more. If that is wrong, write to [support
+  address]." Their receipt lists it as "Closed with nothing paid: $10.00".
+
+Either way the month is then finished, the member can delete their account, and the host can
+collect what is theirs of that month. The app moves no money for either choice. The founder's
+note (free text, for example "bank transfer on 16 December, reference 4471") is kept with who
+pressed and when.
+
+Questions:
+1. What must Connect keep as proof of a payment made outside Stripe (date, way, reference, the
+   member's own confirmation), and for how long? Today it is one free note.
+2. Is the email above enough as a receipt for the member, or must it name the way and the day
+   of the payment?
+3. "Nothing is owed": in which cases may Connect close money it owed a member without paying it
+   (the member says to keep it; the member got it another way; the member cannot be found)? What
+   must be on record for each? (See also section 80, question 3, on money nobody claims.)
+4. The member gets no email when a line is closed as "Nothing is owed", only the sentence on
+   their page. Must they be told at once?
+5. When a host had already collected her share and the time was given back afterwards, the
+   host owes that share back once the member has really been paid (section 21 and the Host
+   Agreement). After "I paid it by hand" that take-back goes ahead. After "Nothing is owed" it
+   goes ahead too, although Connect paid nothing, and the host's notice still says that Connect
+   gave the member the money back; the founder can settle it by hand. May Connect take the
+   share back in that case, or must it leave it with the host?
+6. When the member disputes the month's charge at their bank, Connect tells the bank how much
+   "has been refunded to the card". A payment by hand is left out of that figure, because it did
+   not go to the card. Should Connect tell the bank of it all the same, and how (it would need
+   proof of the payment)?
+7. While the month's charge is disputed, the app does not let the founder book a payment by
+   hand: the bank decides who gets the money. If the founder has paid the member by hand and the
+   member then also wins the dispute, the member has the money twice. How does Connect get the
+   second payment back?

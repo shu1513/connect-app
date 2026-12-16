@@ -10,7 +10,7 @@ import { makeSuggestionsAction, markOpenedAction, markSeenAction } from "@/app/s
  * a host whose page the person opened comes back, and one they only looked past rests. The link
  * works whether or not the telling succeeds; if it fails, the next press tells again.
  */
-export function SuggestedLink({ day, place, href, className, children }: { day: string; place: number; href: string; className: string; children: React.ReactNode }) {
+export function SuggestedLink({ day, place, href, label, className, children }: { day: string; place: number; href: string; /** What a screen reader says for the link: her name with her account, so two hosts of one name differ. */ label: string; className: string; children: React.ReactNode }) {
   const told = useRef(false);
   const tell = () => {
     if (told.current) return;
@@ -21,7 +21,7 @@ export function SuggestedLink({ day, place, href, className, children }: { day: 
   };
   return (
     // Also when opened in a new tab with the middle button (and only that one: the right button opens a menu, not the page).
-    <Link href={href} className={className} onClick={tell} onAuxClick={(event) => event.button === 1 && tell()}>
+    <Link href={href} aria-label={label} className={className} onClick={tell} onAuxClick={(event) => event.button === 1 && tell()}>
       {children}
     </Link>
   );
