@@ -274,7 +274,7 @@ membership without it; the email's link opens the website. New screens need a ne
 
 ## For the lawyer
 
-`docs/for-the-lawyer.md`, section 82.
+`docs/for-the-lawyer.md`, section 83.
 
 ## What the automatic checks cannot test
 

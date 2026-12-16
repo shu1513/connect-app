@@ -171,6 +171,8 @@ async function hostPart(found: RequestPage, paused: boolean): Promise<NonNullabl
   return {
     customerName: name,
     photoId: known ? found.customerPhotoId : null,
+    // A request to call right now: the words without a link (see `AppShownAccount`).
+    accounts: !known ? [] : booking.source === "now" ? found.customerAccounts.map((one) => ({ ...one, url: null })) : found.customerAccounts,
     known,
     rating,
     // ("Rating: New" is said only where a rating would be shown: not while the two may no longer act,

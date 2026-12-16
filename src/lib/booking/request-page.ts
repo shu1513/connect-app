@@ -11,7 +11,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { hostNoteAbout } from "@/lib/people/contacts";
 import { stripe } from "@/lib/payments/stripe";
-import { photosForHost } from "@/lib/profiles/photo";
+import { accountsForHost, photosForHost, type HandedAccount } from "@/lib/profiles/photo";
 import { averageFor } from "@/lib/ratings/ratings";
 import { identityState } from "@/lib/safety/identity";
 import { mayStillAct } from "@/lib/safety/may-act";
@@ -47,6 +47,8 @@ export type RequestPage = Found & {
   note: Awaited<ReturnType<typeof hostNoteAbout>> | null;
   /** For the host: the customer's photo, only if this host is handed it. */
   customerPhotoId: string | null;
+  /** For the host: the accounts the customer has connected, by the photo's rule (plans/132). */
+  customerAccounts: HandedAccount[];
   /** For the customer: the picture on the host's page, while her page is open to everyone (plans/120, decision 28). */
   hostPhotoId: string | null;
   /**
@@ -126,6 +128,7 @@ export async function gatherRequest(userId: string, bookingId: string, now: Date
     // learns nothing about it here.
     // (Since plans/98 a host is also handed the photo of someone who follows her; on a test call it stays out all the same.)
     customerPhotoId: showRating ? ((await photosForHost(booking.hostId, [booking.customerId])).get(booking.customerId) ?? null) : null,
+    customerAccounts: showRating ? ((await accountsForHost(booking.hostId, [booking.customerId])).get(booking.customerId) ?? []) : [],
     hostPageOpen: role === "customer" && profile && !apart ? (await publicProfile(profile.handle)) !== null : false,
     hostPhotoId: role === "customer" && profile && !apart ? ((await openPhotosOf([booking.hostId])).get(booking.hostId) ?? null) : null,
     keptOver: role === "customer" && booking.stage === "card" && booking.keptTimeId !== null && (await keptTimeOver(booking.keptTimeId, now)),

@@ -331,13 +331,15 @@ async function main() {
     // What is played is everything before that, and what the answer says. The checking itself is photo-check's, and
     // so is "a customer's photo is not shown to a host they never asked".)
     const shown = first.photo;
-    check("someone with no host profile: her own photo part, in a customer's words, with the yes that is asked first and the way to its screen", keys(shown) === "onHosting,open,own,title" && shown.onHosting === null && shown.open === PHOTO_WORDS.openOwn && shown.own !== null && shown.own.intro === PHOTO_WORDS.whoSees && shown.own.intro === "Hosts you ask for a call see your photo beside your name, and so do hosts you follow." && shown.own.id === null && shown.own.locked === null && shown.own.from.length === 1 && shown.own.from[0] === "You have no photo yet. Hosts see the first letter of your name." && shown.own.upload?.fromPictures === PHOTO_WORDS.fromPictures && shown.own.remove === null && shown.own.after === null && shown.own.consent.words === PHOTO_WORDS.consent);
+    check("someone with no host profile: her own photo part, in a customer's words, with the yes that is asked first and the way to its screen", keys(shown) === "onHosting,open,own,title" && shown.onHosting === null && shown.open === PHOTO_WORDS.openOwn && shown.own !== null && ([PHOTO_WORDS.whoSees, PHOTO_WORDS.whoSeesWithAccounts] as string[]).includes(shown.own.intro) && PHOTO_WORDS.whoSees === "Hosts you ask for a call see your photo beside your name, and so do hosts you follow." && shown.own.id === null && shown.own.locked === null && shown.own.from.length === 1 && shown.own.from[0] === "You have no photo yet. Hosts see the first letter of your name." && shown.own.upload?.fromPictures === PHOTO_WORDS.fromPictures && shown.own.remove === null && shown.own.after === null && shown.own.consent.words === PHOTO_WORDS.consent);
     // (plans/129, part 2.) Which sign-ins are set up is read from this run's own settings, as the server reads its own.
     const { bioSettings } = await import("../src/lib/profiles/bio-check");
     const { tiktokSignInOn, tiktokSettings } = await import("../src/lib/profiles/tiktok");
     const { youtubePhotoOn } = await import("../src/lib/profiles/youtube-photo");
     const profilesLib = await import("../src/lib/profiles/profiles");
     const anyOn = Boolean(bioSettings().instagram) || tiktokSignInOn() || youtubePhotoOn();
+    // Who sees it (plans/132): once an account can be connected, the sentence names the connected accounts too, before she connects one.
+    check("the sentence about who sees the photo names her connected accounts as soon as one can be connected", shown.own?.intro === (anyOn ? PHOTO_WORDS.whoSeesWithAccounts : PHOTO_WORDS.whoSees), shown.own?.intro);
     const photoStep = (who: Person | null, step: string, body: unknown = {}) => asApp(`/api/app/hosting/photo/${step}`, { jar: who?.jar, body });
     check("with no account connected: no button for one, and while a sign-in is set up the one line that connecting is done on the website", shown.own?.instagram === null && shown.own.youtube === null && shown.own.tiktok === null && JSON.stringify(shown.own.elsewhere) === JSON.stringify(anyOn ? [PHOTO_WORDS.connectOnWebsite] : []), JSON.stringify(shown.own?.elsewhere));
     // A press that comes anyway, from someone with no host profile and no connected account: answered, nothing taken.
@@ -351,7 +353,7 @@ async function main() {
     await profilesLib.confirmSocialByLogin({ userId: hana.id, network: "youtube", accountId: channel, username: `acctyt${RUN}`.toLowerCase().replace(/[^0-9a-z]/g, ""), now });
     await profilesLib.confirmSocialByLogin({ userId: hana.id, network: "tiktok", accountId: `tt-number-${RUN}`, username: `accttt${RUN}`.toLowerCase().replace(/[^0-9a-z]/g, ""), now });
     const connected = (await read(hana)).photo.own;
-    check("with accounts connected: a button for each one that can give a picture now, and only the line about TikTok that an app from before its button needs", connected?.youtube === (youtubePhotoOn() ? "Use my YouTube photo" : null) && connected?.tiktok === (tiktokSignInOn() ? "Use my TikTok photo" : null) && connected?.instagram === null && JSON.stringify(connected?.elsewhere) === JSON.stringify(tiktokSignInOn() ? [PHOTO_WORDS.tiktokOnWebsiteAccount] : []) && connected?.intro === PHOTO_WORDS.whoSees, JSON.stringify(connected));
+    check("with accounts connected: a button for each one that can give a picture now, and only the line about TikTok that an app from before its button needs", connected?.youtube === (youtubePhotoOn() ? "Use my YouTube photo" : null) && connected?.tiktok === (tiktokSignInOn() ? "Use my TikTok photo" : null) && connected?.instagram === null && JSON.stringify(connected?.elsewhere) === JSON.stringify(tiktokSignInOn() ? [PHOTO_WORDS.tiktokOnWebsiteAccount] : []) && connected?.intro === PHOTO_WORDS.whoSeesWithAccounts && connected.intro === "Hosts you ask for a call see your photo and your connected accounts beside your name, and so do hosts you follow.", JSON.stringify(connected));
     // With an account connected whose picture cannot be taken just now, "connect the account first" would be untrue.
     await db.delete(schema.socialAccounts).where(and(eq(schema.socialAccounts.userId, hana.id), eq(schema.socialAccounts.network, "youtube")));
     const onlyTikTok = (await read(hana)).photo.own;
@@ -370,6 +372,12 @@ async function main() {
     await db.insert(schema.hostPhotos).values({ userId: hana.id, network: "upload", sha256: `locked-${RUN}`, bytes: Buffer.from([255, 216, 255]), takenAt: new Date(), checkedBy: "a check", rulesVersion: "a check", width: 1, height: 1, byteLength: 3, lockedAt: new Date() });
     const locked = (await read(hana)).photo;
     check("a locked photo: its sentence, no picture, no button, and no way to the photo's screen", locked.own?.locked === PHOTO_WORDS.locked && locked.own.id === null && locked.own.upload === null && locked.own.remove === null && locked.own.after === null && locked.open === null);
+    // Who sees her connected accounts is still said with the photo locked (plans/132): hosts are shown them all the same.
+    await profilesLib.confirmSocialByLogin({ userId: hana.id, network: "youtube", accountId: channel, username: `acctyt${RUN}`.toLowerCase().replace(/[^0-9a-z]/g, ""), now });
+    const lockedWithAccount = (await read(hana)).photo.own;
+    check("a locked photo: nothing about who sees a photo; with an account connected, who sees the connected accounts", locked.own?.intro === "" && lockedWithAccount?.intro === PHOTO_WORDS.whoSeesAccounts && lockedWithAccount.intro === "Hosts you ask for a call see your connected accounts beside your name, and so do hosts you follow.", JSON.stringify({ before: locked.own?.intro, after: lockedWithAccount?.intro }));
+    await db.delete(schema.socialAccounts).where(eq(schema.socialAccounts.userId, hana.id));
+    await db.delete(schema.bioChecks).where(eq(schema.bioChecks.userId, hana.id));
     const lockedTry = said(await upload(hana, { raw: form("picture") }));
     check("an upload is then answered with \"removed by Connect\", and \"Remove\" takes nothing away", lockedTry === photoNotice({ outcome: "locked" }, "upload") && said(await post(hana, "photo/remove")) === PHOTO_WORDS.noneToRemove && (await photosOf(hana)).length === 1, lockedTry);
     await db.delete(schema.hostPhotos).where(eq(schema.hostPhotos.userId, hana.id));

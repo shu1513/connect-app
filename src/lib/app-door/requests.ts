@@ -103,6 +103,8 @@ export function waitingOne(row: Waiting[number], about: WaitingAbout, zone: stri
     words: about.words,
     note: about.note,
     photoId: about.photoId,
+    // A request to call right now: the words without a link (see `AppShownAccount`).
+    accounts: booking.source === "now" ? about.accounts.map((one) => ({ ...one, url: null })) : about.accounts,
     callsBefore: about.callsBefore,
     lastCallAt: about.lastCallAt ? about.lastCallAt.toISOString() : null,
     answer: answerFor(booking, zone, idNeeded),

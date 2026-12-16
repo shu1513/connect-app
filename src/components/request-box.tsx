@@ -4,6 +4,7 @@ import { Sentence } from "@/components/sentence";
 import { warm } from "@/components/warm-ui";
 import { gatherBookPage } from "@/lib/booking/book-page";
 import { BOOK_WORDS, bookPoints, CARD_WORDS, cardTermsMore, CONFIRM_ID_FIRST, pointsInView } from "@/lib/booking/book-words";
+import { PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
 import { CARD_CONSENT_VERSION, LIMITS } from "@/lib/booking/rules";
 import { MAX_SAVED_CARDS } from "@/lib/booking/saved-card-rules";
 import { savedCardsOf } from "@/lib/booking/saved-cards";
@@ -84,18 +85,24 @@ export async function RequestBox({ profile, asked, here, now }: { profile: { use
   const points = bookPoints({ hostName: profile.displayName, totalCents: total, freeCancelMinutes: offer.freeCancelMinutes, answerBy: page.answerBy, payBy: page.payBy, cancelPassed: page.cancelPassed, hostToo: page.hostToo, kept: forKept, proposed: page.proposalId !== null });
   // One line is in view (the founder, 14 December 2026; a kept time has two); the others are in the box too, folded under
   // "Full details" (plans/75-easier-to-use.md, choices V and W). Every point is there once, in its own words.
-  const inView = pointsInView({ totalCents: total, hostToo: page.hostToo, kept: forKept, freeCancelMinutes: offer.freeCancelMinutes, cancelPassed: page.cancelPassed });
+  const proposed = page.proposalId !== null;
+  const inView = pointsInView({ totalCents: total, hostToo: page.hostToo, kept: forKept, proposed, freeCancelMinutes: offer.freeCancelMinutes, cancelPassed: page.cancelPassed });
   const folded = points.filter((_, at) => !inView.includes(at));
   // Whether she offers calls as a business or as a private person: under "Full details" too, after the points.
   const seller = await sellerLine(profile.userId, profile.displayName);
-  const button = forKept ? BOOK_WORDS.keptSend : BOOK_WORDS.send;
+  // A time out of a proposal (the founder, 15 December 2026, on the picture of this box: "how about remove all of that
+  // and instead of 'Book this call' button, we have 'Choose new time'"): no message to the host (the first request
+  // carried one) and no line about the ID (said at the first request). What stays is what the press agrees to: the
+  // amount, the card, and the two folds with the full words.
+  const button = proposed ? PROPOSAL_WORDS.chooseSend : forKept ? BOOK_WORDS.keptSend : BOOK_WORDS.send;
   // The person's cards (plans/121-saved-cards.md): one that has expired is shown, and cannot be chosen.
   const cards = paid ? await savedCardsOf(person.id, now) : [];
 
   return (
     <section className={box} data-request-box="ok">
-      <h3 className="font-semibold">{forKept ? BOOK_WORDS.keptPointsTitle : BOOK_WORDS.pointsTitle(profile.displayName)}</h3>
-      <div className="mt-2 space-y-1" data-points="view">
+      {/* No title over a time out of a proposal (the founder, 15 December 2026): the message it stands in is its title. */}
+      {!proposed && <h3 className="font-semibold">{forKept ? BOOK_WORDS.keptPointsTitle : BOOK_WORDS.pointsTitle(profile.displayName)}</h3>}
+      <div className={proposed ? "space-y-1" : "mt-2 space-y-1"} data-points="view">
         {points
           .filter((_, at) => inView.includes(at))
           .map((point, index) => (
@@ -135,10 +142,10 @@ export async function RequestBox({ profile, asked, here, now }: { profile: { use
         full={cards.filter((card) => !card.expired).length >= MAX_SAVED_CARDS}
         publishableKey={paid ? stripePublishableKey() : null}
         words={{
-          note: BOOK_WORDS.note(profile.displayName),
+          note: proposed ? null : BOOK_WORDS.note(profile.displayName),
           noteMax: LIMITS.noteMax,
           button,
-          idLine: page.idConfirmed ? BOOK_WORDS.idLine(profile.displayName) : null,
+          idLine: page.idConfirmed && !proposed ? BOOK_WORDS.idLine(profile.displayName) : null,
           card: CARD_WORDS,
           termsTitle: BOOK_WORDS.cardTermsTitle,
           termsNew: cardTermsMore(total, forKept, { button, card: "new" }),

@@ -77,6 +77,8 @@ export function listedCall(call: Call, context: ListingContext): ListedCall {
     name: context.otherOf(call),
     // The host's photo for a call this person booked; the customer's for a call they host that is not over, when they are handed one.
     photoId: call.customerId === userId ? (context.photos.get(call.hostId) ?? null) : finished ? null : (aboutOf.get(call.id)?.photoId ?? null),
+    // The customer's connected accounts, by the same rule as their photo (plans/132): only where there are any.
+    ...(call.customerId !== userId && !finished && (aboutOf.get(call.id)?.accounts.length ?? 0) > 0 ? { accounts: aboutOf.get(call.id)!.accounts } : {}),
     hosting,
     open: roomState(call, drawn) === "open",
     finished,

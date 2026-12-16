@@ -69,7 +69,7 @@ export function NowRequests({ watch }: { watch: () => () => boolean }) {
         const left = secondsLeft(request.respondBy, now.serverNow, sinceRead);
         return (
           <Card key={request.id}>
-            <Asker name={request.name} photoId={request.photoId} rating={request.rating} ratingWords={request.ratingWords} idConfirmed={request.idConfirmed} line={request.line} />
+            <Asker name={request.name} photoId={request.photoId} accounts={request.accounts} rating={request.rating} ratingWords={request.ratingWords} idConfirmed={request.idConfirmed} line={request.line} />
             {request.note ? (
               <Pressable accessibilityRole="button" accessibilityState={{ expanded: noteOpen === request.id }} accessibilityLabel={`My notes with ${request.name}`} onPress={() => setNoteOpen(noteOpen === request.id ? null : request.id)} style={styles.note}>
                 <Text style={[styles.small, { color: colors.accent }]}>{noteOpen === request.id ? "▾" : "▸"} My notes with {request.name}</Text>

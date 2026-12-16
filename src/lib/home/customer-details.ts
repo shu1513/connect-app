@@ -21,12 +21,12 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { hostNotesAbout, talkedBefore } from "@/lib/people/contacts";
-import { photosForHost } from "@/lib/profiles/photo";
+import { accountsForHost, photosForHost, type HandedAccount } from "@/lib/profiles/photo";
 import { verifiedAmong } from "@/lib/safety/identity";
 import { mayActWith } from "@/lib/safety/may-act";
 import type { CustomerDetails } from "./rules";
 
-export type AboutCall = { details: CustomerDetails; /** The customer's photo, when this host is handed one. */ photoId: string | null };
+export type AboutCall = { details: CustomerDetails; /** The customer's photo, when this host is handed one. */ photoId: string | null; /** The accounts the customer has connected, by the photo's rule (plans/132). */ accounts: HandedAccount[] };
 
 export async function customerDetailsFor(hostId: string, calls: Array<{ id: string; hostId: string; customerId: string }>, now: Date): Promise<Map<string, AboutCall>> {
   const about = new Map<string, AboutCall>();
@@ -63,7 +63,7 @@ export async function customerDetailsFor(hostId: string, calls: Array<{ id: stri
   if (shown.length === 0) return about;
   const customers = [...new Set(shown.map((call) => call.customerId))];
 
-  const [idConfirmed, members, before, notes, photos] = await Promise.all([
+  const [idConfirmed, members, before, notes, photos, accounts] = await Promise.all([
     verifiedAmong(customers),
     // "Your member": a month is held or running. Not an invitation, a pause or a failed payment.
     db
@@ -74,6 +74,7 @@ export async function customerDetailsFor(hostId: string, calls: Array<{ id: stri
     // The note and the photo each go through their own shared rule as well, which asks more than this file does.
     hostNotesAbout(hostId, customers),
     photosForHost(hostId, customers),
+    accountsForHost(hostId, customers),
   ]);
   const member = new Set(members.map((row) => row.customerId));
 
@@ -89,6 +90,7 @@ export async function customerDetailsFor(hostId: string, calls: Array<{ id: stri
         note: notes.get(call.customerId) ?? null,
       },
       photoId: photos.get(call.customerId) ?? null,
+      accounts: accounts.get(call.customerId) ?? [],
     });
   }
   return about;

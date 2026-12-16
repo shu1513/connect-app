@@ -183,11 +183,14 @@ export function bookPoints(input: {
  * her rule of 1, 12 or 24 hours, and the words for a call that starts sooner than that time (`cancelPassed`). Only
  * "free any time before the call starts" stays folded.
  */
-export function pointsInView(input: { totalCents: number; hostToo: boolean; kept?: boolean; freeCancelMinutes: number; cancelPassed?: boolean }): number[] {
+export function pointsInView(input: { totalCents: number; hostToo: boolean; kept?: boolean; /** With `kept`: a time out of a host's proposal (plans/131). */ proposed?: boolean; freeCancelMinutes: number; cancelPassed?: boolean }): number[] {
   // Where the points about the money begin (for a free call: where the cancelling rule stands): after the opening
   // points (two for a kept time, three and "You can take the request back" otherwise) and the one for a host.
   const money = (input.kept ? 2 : 4) + (input.hostToo ? 1 : 0);
-  const view = input.kept ? [1, money] : [money];
+  // A time chosen out of a proposal shows the money line only (the founder, 15 December 2026, on the picture of the box
+  // inside the message: "we can remove those parts too"): its message already says that she proposes the time, and
+  // the button says "Book this call". "Your call is booked as soon as…" is under "Full details" there.
+  const view = input.kept && !input.proposed ? [1, money] : [money];
   // The cancelling point stands right after the money line (see `bookPoints`).
   const costs = input.totalCents > 0 && (Boolean(input.cancelPassed) || input.freeCancelMinutes > 0);
   return costs ? [...view, money + 1] : view;

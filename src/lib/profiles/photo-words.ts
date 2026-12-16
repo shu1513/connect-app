@@ -102,6 +102,11 @@ export const PHOTO_WORDS = {
   // (plans/45-phone-apps/18-the-account-page.md).
   // The one thing said under "Your photo" to someone with no host profile: who sees it. (A host's photo is on her public page.)
   whoSees: "Hosts you ask for a call see your photo beside your name, and so do hosts you follow.",
+  // The same, for someone who has connected an account or is offered to connect one (plans/132-hosts-see-a-customers-accounts.md,
+  // the founder, 15 December 2026: "Hosts see the name"): said before they connect, and for as long as one is connected.
+  whoSeesWithAccounts: "Hosts you ask for a call see your photo and your connected accounts beside your name, and so do hosts you follow.",
+  // And for someone whose photo was removed and locked, who still has an account connected: there is no photo to speak of.
+  whoSeesAccounts: "Hosts you ask for a call see your connected accounts beside your name, and so do hosts you follow.",
   // Said by the phone app only (the website writes "Hosts see this letter." beside its own preview).
   noneForHosts: "You have no photo yet. Hosts see the first letter of your name.",
   openOwn: "Add, change or remove your photo",

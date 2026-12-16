@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { clockOf, NOW_WORDS } from "@/lib/booking/now-words";
 import { moneyText } from "@/lib/format";
 import { AboutCustomer } from "./about-customer";
+import { CustomerAccounts } from "./customer-accounts";
 import { HostPhoto } from "./host-photo";
 import type { NowRequest } from "./now-keeper";
 
@@ -102,6 +103,7 @@ export function NowRequestsBox(props: { open: boolean; requests: NowRequest[]; b
                       {request.customerName} — {request.payAfter ? NOW_WORDS.payAfterRequest(moneyText(request.pricePer15Cents)) : `${request.lengthMinutes} minutes, free`}
                     </p>
                   </div>
+                  <CustomerAccounts accounts={request.accounts} plain className="mt-1" />
                   <p className="mt-1 text-sm">
                     As a customer: {request.customerRating === "New" ? "New" : `★ ${request.customerRating}`}
                     {request.idConfirmed && <span className="text-green-700"> · ID confirmed</span>}

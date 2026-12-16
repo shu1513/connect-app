@@ -12,7 +12,7 @@ import type { KeptTime } from "@/db/schema";
 import { tell } from "@/lib/messages/messages";
 import { queueConnectWrote } from "@/lib/notifications/phone-notices";
 import { contactsOf, hostNotesAbout } from "@/lib/people/contacts";
-import { photosForHost } from "@/lib/profiles/photo";
+import { accountsForHost, photosForHost, type HandedAccount } from "@/lib/profiles/photo";
 import { averagesFor } from "@/lib/ratings/ratings";
 import type { ShownAverage } from "@/lib/ratings/rules";
 import { identityState, verifiedAmong } from "@/lib/safety/identity";
@@ -49,6 +49,8 @@ export async function peopleToKeepFor(hostId: string, now: Date): Promise<Array<
 export type KeepCard = {
   name: string;
   photoId: string | null;
+  /** The accounts they have connected, by the photo's rule (plans/132). */
+  accounts: HandedAccount[];
   /** "2 calls with you · last call Dec 2, 2026", the day in her calendar's time zone. */
   line: string;
   /** How other hosts have rated them as a customer; null while there is too little to show. */
@@ -70,11 +72,12 @@ export type KeepCard = {
 export async function keepCardFor(hostId: string, customerId: string, timeZone: string, now: Date): Promise<KeepCard | null> {
   const person = (await peopleToKeepFor(hostId, now)).find((one) => one.userId === customerId);
   if (!person) return null;
-  const [ratings, confirmed, notes, photos] = await Promise.all([averagesFor([customerId], "customer", now), verifiedAmong([customerId]), hostNotesAbout(hostId, [customerId]), photosForHost(hostId, [customerId])]);
+  const [ratings, confirmed, notes, photos, accounts] = await Promise.all([averagesFor([customerId], "customer", now), verifiedAmong([customerId]), hostNotesAbout(hostId, [customerId]), photosForHost(hostId, [customerId]), accountsForHost(hostId, [customerId])]);
   if (!(await mayStillAct(hostId, customerId))) return null;
   return {
     name: person.name,
     photoId: photos.get(customerId) ?? null,
+    accounts: accounts.get(customerId) ?? [],
     line: KEPT_WORDS.cardLine(person.calls, dayInZone(timeZone, person.lastCallAt)),
     rating: ratings.get(customerId) ?? null,
     idConfirmed: confirmed.has(customerId),

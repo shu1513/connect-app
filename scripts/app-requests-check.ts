@@ -217,7 +217,7 @@ async function main() {
       check("one request: who, how long, the price, by when", one?.name === ann.name && one.minutes === 30 && one.price === "free" && one.kind === "booked" && one.respondBy === annAsk.respondBy?.toISOString());
       check("and what the host may know: no rating yet (said in words), ID confirmed, what they wrote", one?.known === true && one.rating === null && one.ratingWords === "Rating: New" && one.idConfirmed === true && one.words === "About my garden." && one.note === null && one.photoId === null);
       check("and that the two have not talked before: no calls, and no day of a last one", one?.callsBefore === 0 && one.lastCallAt === null);
-      check("each request has exactly the parts the app knows", keys(one) === "answer,callsBefore,id,idConfirmed,kind,known,lastCallAt,minutes,name,note,photoId,price,rating,ratingWords,respondBy,words" && one?.answer.kind === "booked" && one.answer.accept === "Accept" && one.answer.sure.length === 3, keys(one));
+      check("each request has exactly the parts the app knows", keys(one) === "accounts,answer,callsBefore,id,idConfirmed,kind,known,lastCallAt,minutes,name,note,photoId,price,rating,ratingWords,respondBy,words" && one?.answer.kind === "booked" && one.answer.accept === "Accept" && one.answer.sure.length === 3, keys(one));
       check("no account id and no email address travels", !reply.text.includes(ann.id) && !reply.text.includes(hana.id) && !reply.text.includes("@example.test"));
       const web = await asBrowser("/host/requests", { jar: hana.jar });
       check("the website's page says the same sentences, from the same place", web.status === 200 && web.text.includes("2 people asked for this time. Choose one.") && web.text.includes("Rating: New") && web.text.includes("Requests for calls (") && web.text.includes(ann.name), `${web.status}`);
@@ -309,7 +309,7 @@ async function main() {
       check("the host reads a request sent to her", reply.status === 200 && body?.role === "host" && body.title === `Request from ${ann.name}` && body.stage === "waiting" && body.stageWords === "Waiting for your answer.", reply.text.slice(0, 120));
       check("with when, the price, and by when she must answer", body?.startsAt === sameTime.toISOString() && body.minutes === 30 && body.price.words === "Free" && body.hearBy?.label === "Answer by" && body.hearBy.at === annAsk.respondBy?.toISOString());
       check("what she may know about the person asking", body?.host?.customerName === ann.name && body.host.known === true && body.host.ratingWords === "Rating: New" && body.host.idConfirmed === true && body.host.words?.label === "Their note" && body.host.words.text === "About my garden.");
-      check("the host's part has exactly the parts the app knows", keys(body?.host) === "answer,customerName,idConfirmed,known,note,photoId,rating,ratingWords,words", keys(body?.host));
+      check("the host's part has exactly the parts the app knows", keys(body?.host) === "accounts,answer,customerName,idConfirmed,known,note,photoId,rating,ratingWords,words", keys(body?.host));
       const sure = body?.host?.answer?.sure ?? [];
       check("how she answers: Accept, with the question to ask first, and Decline", body?.host?.answer?.kind === "booked" && body.host.answer.accept === "Accept" && body.host.answer.decline === "Decline" && sure[0] === "Accept a 30-minute call on " && typeof sure[1] === "object" && "time" in sure[1] && sure[1].time === sameTime.toISOString() && sure[2] === ", for free?" && body.host.answer.yes === "Accept" && body.host.answer.no === "Not now" && body.host.answer.elsewhere === null, JSON.stringify(sure));
       check("her own notepad about them, empty so far", body?.host?.note?.title === `My notes with ${ann.name}` && body.host.note.text === null && body.host.note.max === NOTE_MAX && body.host.note.hint === "Your private notes. Only you can see them.");
@@ -414,6 +414,18 @@ async function main() {
       const onList = everyRequest((await list(hana.jar)).body).find((request) => request.id === instant.id);
       const instantPage = (await requestPage(instant.id, hana.jar)).body;
       check("a call asked for right now is on the list as that kind, and its page says where it is answered", onList?.kind === "now" && onList.answer.elsewhere === 'A request for a call right now is answered in the box that pops up while "Available now" is on.' && instantPage?.host?.answer?.kind === "now" && instantPage.host.answer.elsewhere === 'A request for a call right now is answered in the box that pops up while "Available now" is on.');
+      // The account its customer connected (plans/132): said in words, with no address to open. Leaving the app for
+      // it would switch "Available now" off. A booked request of the same person carries the address.
+      await db.insert(schema.socialAccounts).values({ userId: eve.id, network: "instagram", nameTyped: `eve.${RUN}`, nameKey: `eve.${RUN}`, url: `https://example.test/instagram/eve.${RUN}`, code: `connect-${RUN}`, codeExpiresAt: new Date(Date.now() + 24 * 60 * MINUTE), confirmedAt: now, providerAccountId: `number-${RUN}` });
+      const [bookedToo] = await db.insert(schema.bookings).values({ hostId: hana.id, customerId: eve.id, startsAt: new Date(Date.now() + 5 * 24 * 60 * MINUTE), endsAt: new Date(Date.now() + (5 * 24 * 60 + 30) * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, note: "", stage: "waiting", source: "customer", requestKey: randomUUID(), requestedAt: now, respondBy: new Date(Date.now() + 24 * 60 * MINUTE) }).returning();
+      const withAccounts = everyRequest((await list(hana.jar)).body);
+      const words = JSON.stringify([{ label: "Instagram", name: `eve.${RUN}`, url: null }]);
+      const linked = JSON.stringify([{ label: "Instagram", name: `eve.${RUN}`, url: `https://example.test/instagram/eve.${RUN}` }]);
+      const pageAccounts = async (id: string) => JSON.stringify((await requestPage(id, hana.jar)).body?.host?.accounts);
+      const listed = (id: string) => JSON.stringify(withAccounts.find((request) => request.id === id)?.accounts);
+      check("a request to call right now names the customer's connected account without an address, on the list and on its page; a booked request carries the address; never the network's number", listed(instant.id) === words && (await pageAccounts(instant.id)) === words && listed(bookedToo.id) === linked && (await pageAccounts(bookedToo.id)) === linked && !JSON.stringify(withAccounts).includes(`number-${RUN}`), `${listed(instant.id)} ${listed(bookedToo.id)}`);
+      await db.delete(schema.bookings).where(eq(schema.bookings.id, bookedToo.id));
+      await db.delete(schema.socialAccounts).where(eq(schema.socialAccounts.userId, eve.id));
       // A host whose own account is paused is offered nothing for it: "Available now" is not hers to use while
       // paused, and its list no longer has the request. (For a booked request she is still offered declining.)
       await db.update(schema.user).set({ pausedAt: now }).where(eq(schema.user.id, hana.id));
@@ -515,6 +527,7 @@ async function main() {
     if (callIds.length) await db.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, callIds));
     if (callIds.length) await db.delete(schema.calls).where(inArray(schema.calls.id, callIds));
     await db.delete(schema.hostNotes).where(or(inArray(schema.hostNotes.hostId, ids), inArray(schema.hostNotes.customerId, ids)));
+    await db.delete(schema.socialAccounts).where(inArray(schema.socialAccounts.userId, ids));
     await db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids));
     await db.delete(schema.blocks).where(or(inArray(schema.blocks.blockerId, ids), inArray(schema.blocks.blockedId, ids)));
     await db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids));

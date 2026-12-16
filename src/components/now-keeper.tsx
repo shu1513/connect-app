@@ -7,7 +7,7 @@ import { NowRequestsBox } from "./now-requests-box";
 import { APP_NAME } from "@/lib/home/app-name";
 
 /** One person asking for a call right now, as the server hands her to the host's browser. */
-export type NowRequest = { id: string; customerName: string; customerRating: string; idConfirmed: boolean; about: string | null; photoId: string | null; lengthMinutes: number; totalCents: number; payAfter: boolean; pricePer15Cents: number; respondBy: string };
+export type NowRequest = { id: string; customerName: string; customerRating: string; idConfirmed: boolean; about: string | null; photoId: string | null; /** Missing in an answer kept from before plans/132. */ accounts?: Array<{ label: string; name: string; url: string }>; lengthMinutes: number; totalCents: number; payAfter: boolean; pricePer15Cents: number; respondBy: string };
 /** `period`: the name of the period that runs. `mine`: this tab started it (only then does this tab keep it alive, and end it by closing). */
 type State = { on: boolean; period: string | null; mine: boolean };
 export type NowLive = State & { requests: NowRequest[] };

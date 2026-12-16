@@ -228,12 +228,15 @@ async function photoOf(userId: string, socials: SocialAccount[], host = true): P
   // Said to someone with no host profile while a sign-in is set up and they have connected none of those accounts.
   // (Whether they have connected one, not whether its picture can be taken just now: with an account connected the
   // sentence would be untrue.)
-  const connectFirst = !host && !locked && (can.instagram || can.tiktok || can.youtube) && !["instagram", "tiktok", "youtube"].some((network) => confirmed(network));
+  const connectedAny = ["instagram", "tiktok", "youtube"].some((network) => confirmed(network));
+  const connectFirst = !host && !locked && (can.instagram || can.tiktok || can.youtube) && !connectedAny;
   return {
     title: PHOTO_WORDS.title,
     locked: locked ? PHOTO_WORDS.locked : null,
     // For a host no words of explanation (the founder, 15 December 2026); the key stays because the apps look for it.
-    intro: host ? "" : PHOTO_WORDS.whoSees,
+    // Someone with no host profile reads who sees the photo, and, with an account connected or the line about
+    // connecting one, that the accounts are seen too (plans/132). With the photo locked, only the accounts are left to name.
+    intro: host ? "" : locked ? (connectedAny ? PHOTO_WORDS.whoSeesAccounts : "") : connectedAny || connectFirst ? PHOTO_WORDS.whoSeesWithAccounts : PHOTO_WORDS.whoSees,
     id: locked ? null : (photo?.id ?? null),
     from: !photo ? [host ? PHOTO_WORDS.none : PHOTO_WORDS.noneForHosts] : photo.network === "upload" ? [`${PHOTO_WORDS.uploaded} `, { time: photo.takenAt.toISOString() }, "."] : [`From ${label(photo.network)} @${photo.sourceNameKey}, ${PHOTO_WORDS.taken} `, { time: photo.takenAt.toISOString() }, "."],
     consent: { title: PHOTO_WORDS.consentTitle, words: PHOTO_WORDS.consent, agree: PHOTO_WORDS.agree, no: PHOTO_WORDS.notNow },

@@ -127,7 +127,7 @@ export function RequestGroup({ group, requests, availableNowOn, frame = true, on
       {group.requests.map((request) => (
         <View key={request.id} style={[styles.one, { borderTopColor: colors.line }]}>
           <Pressable accessibilityRole="link" accessibilityLabel={`${request.name}, ${lineOf(request)}. Open this request.`} onPress={leave(() => router.push({ pathname: "/bookings/[id]", params: { id: request.id } }))} style={styles.open}>
-            <Asker name={request.name} photoId={request.photoId} rating={request.rating} ratingWords={request.ratingWords} idConfirmed={request.idConfirmed} line={lineOf(request)} />
+            <Asker name={request.name} photoId={request.photoId} accounts={request.accounts} rating={request.rating} ratingWords={request.ratingWords} idConfirmed={request.idConfirmed} line={lineOf(request)} />
             <Text style={[styles.small, { color: colors.accent }]}>›</Text>
           </Pressable>
           {/* She has talked with this person before (plans/100): how often, and when last. Nothing for someone new. */}

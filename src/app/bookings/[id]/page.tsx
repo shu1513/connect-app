@@ -18,6 +18,7 @@ import { NoteForm } from "@/components/note-form";
 import { Rating } from "@/components/rating";
 import { NOTE_MAX } from "@/lib/people/contacts";
 import { SitePage } from "@/components/site-page";
+import { CustomerAccounts } from "@/components/customer-accounts";
 import { HostPhoto } from "@/components/host-photo";
 import { WriteTo } from "@/components/write-to";
 import { HostIdNeeded } from "@/components/host-id-needed";
@@ -35,7 +36,7 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
   // What this page shows is gathered in one place, for this page and for the phone app (request-page.ts).
   const found = await gatherRequest(user.id, id, new Date());
   if (!found) notFound();
-  const { booking, role, byMember, hostPhotoId, hostPageOpen, otherName, hostHandle, showRating, customerRating, idConfirmed, note, customerPhotoId, keptOver } = found;
+  const { booking, role, byMember, hostPhotoId, hostPageOpen, otherName, hostHandle, showRating, customerRating, idConfirmed, note, customerPhotoId, customerAccounts, keptOver } = found;
   const notice = readNotice(`/bookings/${id}`, await props.searchParams);
   const price = requestPrice(booking, role);
   const ended = endedWords(booking, role);
@@ -68,6 +69,8 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
           {requestTitle(booking, role, otherName)}
         </h1>
       </div>
+      {/* Words without a link for a request to call right now, as in its own box. */}
+      {role === "host" && <CustomerAccounts accounts={customerAccounts} plain={booking.source === "now"} className="mt-1" />}
       {/* The host, as the way to her page: her picture and name under the title (plans/120, decision 28, the founder). */}
       {role === "customer" && hostHandle && otherName && hostPageOpen && (
         <Link href={`/h/${hostHandle}`} data-host-link className="mt-3 inline-flex min-h-11 items-center gap-3 font-medium underline underline-offset-2">

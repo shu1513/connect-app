@@ -99,12 +99,14 @@ export async function PhotoPart({ userId, name, back, said, host }: { userId: st
       <>
         <PhotoSaid said={said} />
         <p className="mt-2 text-sm">{`Your photo was removed by ${APP_NAME}, and you cannot choose another one. If you have questions, write to us.`}</p>
+        {accounts && <p className="mt-2 text-sm opacity-70">{PHOTO_WORDS.whoSeesAccounts}</p>}
         {accounts}
       </>
     );
   return (
     <>
-      {!host && <p className="mt-2 text-sm opacity-70">{PHOTO_WORDS.whoSees}</p>}
+      {/* With an account connected, or one offered to connect, the sentence names the accounts too (plans/132). */}
+      {!host && <p className="mt-2 text-sm opacity-70">{connected.length > 0 || connect.length > 0 ? PHOTO_WORDS.whoSeesWithAccounts : PHOTO_WORDS.whoSees}</p>}
       <PhotoSaid said={said} />
       <div className="mt-3 flex items-center gap-4">
         <HostPhoto photoId={photo?.id ?? null} name={name} />

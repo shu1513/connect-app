@@ -25,7 +25,8 @@ describe("a host's photo, as the website and the app both say it", () => {
     }
     const hosting = readFileSync("src/lib/app-door/hosting.ts", "utf8");
     // (A host reads nothing there; someone with no host profile reads who sees the photo, plans/129.)
-    expect(hosting).toContain('intro: host ? "" : PHOTO_WORDS.whoSees,');
+    // (Since plans/132 the sentence names the connected accounts too, where there are any or one can be connected.)
+    expect(hosting).toContain('intro: host ? "" : locked ? (connectedAny ? PHOTO_WORDS.whoSeesAccounts : "") : connectedAny || connectFirst ? PHOTO_WORDS.whoSeesWithAccounts : PHOTO_WORDS.whoSees,');
     expect(hosting).toContain("after: null,");
   });
 
@@ -38,12 +39,16 @@ describe("a host's photo, as the website and the app both say it", () => {
 
   it("the photo of someone with no host profile: the same part as a host's, with its own sentences, to the letter (plans/129)", () => {
     expect(PHOTO_WORDS.whoSees).toBe("Hosts you ask for a call see your photo beside your name, and so do hosts you follow.");
+    // Hosts see the name of a connected account (the founder, 15 December 2026; plans/132): said before connecting and while one is connected.
+    expect(PHOTO_WORDS.whoSeesWithAccounts).toBe("Hosts you ask for a call see your photo and your connected accounts beside your name, and so do hosts you follow.");
+    expect(PHOTO_WORDS.whoSeesAccounts).toBe("Hosts you ask for a call see your connected accounts beside your name, and so do hosts you follow.");
     const account = readFileSync("src/app/account/page.tsx", "utf8");
     // One part for everyone: the Account page says whether the person is a host, the Hosting page is a host's.
     expect(account).toContain('<PhotoPart userId={user.id} name={hostProfile?.displayName ?? user.name} back="account" said={photoSaid} host={Boolean(hostProfile)} />');
     expect(readFileSync("src/app/host/page.tsx", "utf8")).toContain('<PhotoPart userId={user.id} name={profile.displayName} back="host" said={photoSaid} host />');
     // Who sees it is said to someone with no host profile only (a host's photo is on her public page).
-    expect(page).toContain("{!host && <p className=\"mt-2 text-sm opacity-70\">{PHOTO_WORDS.whoSees}</p>}");
+    expect(page).toContain("{!host && <p className=\"mt-2 text-sm opacity-70\">{connected.length > 0 || connect.length > 0 ? PHOTO_WORDS.whoSeesWithAccounts : PHOTO_WORDS.whoSees}</p>}");
+    expect(page).toContain("{accounts && <p className=\"mt-2 text-sm opacity-70\">{PHOTO_WORDS.whoSeesAccounts}</p>}");
     expect(page).toContain('`You have no photo yet. ${host ? "Your page shows" : "Hosts see"} this letter.`');
     for (const piece of [PHOTO_WORDS.uploadFirst, PHOTO_WORDS.uploadAnother, PHOTO_WORDS.uploadKinds, PHOTO_WORDS.remove]) expect(page).toContain(piece);
     const actions = readFileSync("src/app/account/actions.ts", "utf8");

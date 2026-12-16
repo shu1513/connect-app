@@ -4541,10 +4541,10 @@ account's public profile picture, has it checked automatically like every pictur
 own copy as his photo. He can remove the account again; a photo taken from it goes with it.
 
 - **Who sees what.** Ben's photo is seen by hosts he asks for a call and hosts he follows, as
-  before. His connected account (its name, its number, that it exists) is shown to no other
-  user: not to hosts, not in the search, not on any page. Connect's staff can see it. The
-  founder has been asked whether hosts should also see a customer's account name; until he
-  answers, they do not.
+  before. His connected account was first built as shown to no other user. **Changed the same
+  day (plan 132): the founder decided "Hosts see the name". The hosts Ben asks for a call, and
+  the hosts he follows, now see the account's name with a link. Section 82 says how, and holds
+  the questions.** Its number is shown to nobody. Connect's staff can see it.
 - **One account, one person.** An account Ben has connected cannot be connected by anyone else,
   a host included. The other person reads "That account is already confirmed for another person.
   If it is yours, write to us." That sentence tells them that someone on Creator Blvd holds the
@@ -4594,9 +4594,10 @@ own copy as his photo. He can remove the account again; a photo taken from it go
 5. Instagram's picture is read with a key of Connect's own, by the account's name, as for a host:
    that is, the public picture of a Creator or Business account. Ben has proven the account is
    his by signing in. Whether that is in order for a customer as it is for a host.
-6. A customer's connected account is "shown to no other user", yet a second person who tries to
-   connect the same account learns that someone holds it. Whether the policy's sentence is still
-   true enough, or needs a word about this.
+6. A second person who tries to connect an account that Ben has connected learns that someone
+   holds it. The policy now says the account is shown to the hosts Ben asks and follows "and to
+   no other user" (section 82). Whether that sentence is still true enough, or needs a word
+   about this.
 7. When a customer becomes a host, accounts he connected for the photo become public on his host
    page. One sentence on the form says so. Whether that sentence is enough notice, or whether he
    must tick or choose which accounts to show.
@@ -4629,8 +4630,25 @@ moves. The price and the length stay.
 5. (Added with part 1, built 15 December 2026.) Sam asked for one time; Maya answered with
    other times; Sam picks one. His first request has ended and nothing was held for it. For
    the time he picks he sees the usual box again, with the amount, the card and the card
-   terms, and presses "Book this call". Whether that fresh agreement is enough, given that the
+   terms, and presses the button (see point 6 for its words). Whether that fresh agreement is enough, given that the
    price is Maya's price on the day he picks, which may differ from the day he first asked.
+6. (Added 15 December 2026, the founder's wish for fewer words.) For a time picked out of
+   Maya's proposal, the box shows one sentence before the button: "Nothing is charged now.
+   $50.00 is held on your card 48 hours before the call starts … You will be charged after the
+   call." (and the cancelling rule, where she has one). The sentence "Your call is booked as
+   soon as your card is saved. Maya has already said yes to this time, so there is no waiting
+   for an answer." is no longer in view: it is under "Full details", one press away, with the
+   other points. The button reads "Choose this time" (the founder's wish; it was "Book this
+   call"), and the card terms under "Card terms" name it by those words. The box no longer asks
+   for a message to Maya and no longer says that she sees his ID is confirmed (both were on his
+   first request). Two questions. (a) Whether "Choose this time" is clear enough for a press
+   that books the call and allows the hold and the charge, also where the law asks for a button
+   that names the duty to pay (United Kingdom, Europe), given that the amount stands right
+   above it. (b) The founder would like the box gone altogether: Sam presses a time and
+   "Choose this time", and sees no amount, card or terms again, because he agreed to all of it
+   for his first request to Maya (same host, same length; the price is the price of the day he
+   picks, which could differ). Not built. Whether that would be allowed, and if so under which
+   conditions (same price, same card, same terms version as his first request).
 
 ## 80. A refund that can never reach the card is paid by hand (new, 15 December 2026; found by the read of the whole code; fixing it approved by the founder; built)
 
@@ -4703,7 +4721,69 @@ Questions:
    member then also wins the dispute, the member has the money twice. How does Connect get the
    second payment back?
 
-## 82. A host offers one member more time, so the monthly amount rises (new, plan 133, 15 December 2026; asked for by the founder; a plan only, not built)
+## 82. Hosts see a customer's connected accounts (new, plan 132, 15 December 2026; decided by the founder; built for the website and the phone apps)
+
+**What changed.** Section 78 let a customer connect an Instagram, TikTok or YouTube account for
+his photo, and asked the founder whether hosts should also see the account's name. The founder
+answered on 15 December 2026: "Hosts see the name."
+
+Ben is a customer and has connected his Instagram account "ben.bakes". Anna is a host.
+
+- **Who sees it.** Anna sees "Instagram @ben.bakes" under Ben's name, with a link to that
+  account, only if Ben has really asked her for a call or follows her. It is the rule that
+  already decides who sees Ben's photo, and one piece of code decides both. It stops when either
+  blocks the other, when Ben unfollows a host he only follows, while Ben's account is paused or
+  closed, and when Ben removes the account. No other customer sees it, and it is on no public
+  page and not in the search.
+- **What is shown.** The network, the account's name and a link. Never the network's own number
+  for the account. Only accounts Ben connected by signing in at the network.
+- **Where.** Wherever Anna sees Ben's photo: her list of requests, a request's page, a request
+  to call right now (there as words without a link), her list of followers, the card of a
+  person she keeps a time for, and a coming call on her home page and calendar.
+- **How Ben is told.** The sentence above his photo reads "Hosts you ask for a call see your
+  photo and your connected accounts beside your name, and so do hosts you follow." It stands
+  there before he connects an account. He is not asked to tick anything.
+- **The documents.** New drafts dated 17 December 2026. Privacy Policy: the short version and
+  sections 2.1, 2.3, 3 and 4.1. Terms of Service: section 14. Host Agreement: sections 12.5 and
+  15.1, and one new sentence in 15.2: "This holds for a social account they connected: seeing
+  its name is not an invitation to write to them there." A new version of the Terms asks every
+  user to accept once more when they next open Connect.
+- **The draft before.** The Privacy Policy draft dated 16 December 2026 said such an account
+  "is not shown to other users". As far as Fable knows no sign-in for customers is switched on
+  on the live site, so nobody can have connected an account under those words. Fable could not
+  check the live site's settings from here.
+
+**Questions.**
+
+1. Ben connected the account "to use its picture as his photo". Showing its name to hosts is a
+   second use. Is the sentence above his photo enough notice, or must he agree to it (a tick,
+   or a choice per account)?
+2. On what legal ground is the name shown to hosts: Connect's and the host's legitimate interest
+   in knowing who is asking, or Ben's consent? The Privacy Policy's table in section 3 has no
+   row of its own for it yet.
+3. If anyone did connect an account while the draft said "not shown to other users": is the new
+   Terms' accept screen, whose summary names the change, enough, or must they be told by email
+   or asked before the name is shown?
+4. Should the change go live only on or after 17 December 2026, the day the new drafts take
+   effect? Before that day the policy in force says nothing of customers connecting accounts at
+   all (the 16 December draft takes effect one day earlier).
+5. The Host Agreement forbids using what a host sees about a customer to contact them outside
+   Connect "unless that person has clearly asked you to" (15.2). With the account's name and a
+   link in front of her, a host can now write to Ben on Instagram. Is the sentence enough? What
+   is Connect's position if a host does, or harasses him there?
+6. A follower's account is shown to a host although the follower never asked her for anything.
+   Following takes one press. Is that fair notice for showing the account, or should a
+   follower's account be shown only after he has asked for a call?
+7. The networks' own rules. The account's name reaches Connect through the network's sign-in
+   (Meta, TikTok, Google). Showing it to another user may need to be named in what Connect told
+   each network when it asked for the sign-in to be approved, and Google's rules for data from
+   its sign-in limit use to what the user was shown. Do the descriptions given to Meta, TikTok
+   and Google have to be changed before this is switched on for customers?
+8. A request to call right now shows the name without a link, so that a host does not leave
+   the app and lose the request. This is a convenience, not a protection. Does it matter that
+   the same host sees the link elsewhere?
+
+## 83. A host offers one member more time, so the monthly amount rises (new, plan 133, 15 December 2026; asked for by the founder; a plan only, not built)
 
 Maya is a host, Sam her member: 2 hours a month for $60.00. Plan 133
 (`plans/133-offer-more-time-to-one-member.md`) lets Maya offer Sam 4 hours a month at his same
