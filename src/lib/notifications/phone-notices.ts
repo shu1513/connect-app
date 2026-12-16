@@ -263,6 +263,19 @@ async function stillSo(row: Pick<PhoneNotice, "kind" | "userId" | "aboutId" | "v
         const offer = await offerOf(kept.hostId);
         return offer !== null && (await keptTimeToBook(db, { keptTimeId: kept.id, customerId: row.userId, offer, now })) !== null;
       }
+      if (row.variant === "proposed") {
+        // Times a host proposed to this person (plans/131): only while the proposal can still be answered by them.
+        const [proposal] = await db.select().from(schema.timeProposals).where(eq(schema.timeProposals.id, row.aboutId));
+        if (!proposal || proposal.customerId !== row.userId || proposal.endedAt !== null || proposal.expiresAt <= now) return false;
+        return mayStillAct(proposal.hostId, proposal.customerId);
+      }
+      if (row.variant === "proposal_none") {
+        // The person answered "None of these work": for the one who sent the times, while the two may still act with each other.
+        const [proposal] = await db.select().from(schema.timeProposals).where(eq(schema.timeProposals.id, row.aboutId));
+        const sender = proposal ? (proposal.proposedBy === "host" ? proposal.hostId : proposal.customerId) : null;
+        if (!proposal || sender !== row.userId || proposal.endedHow !== "none") return false;
+        return mayStillAct(proposal.hostId, proposal.customerId);
+      }
       return false;
     }
     case "kept_booked": {

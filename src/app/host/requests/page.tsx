@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SitePage } from "@/components/site-page";
+import { LocalTime } from "@/components/local-time";
 import { waitingForHost } from "@/lib/booking/bookings";
+import { openProposalsOfHost, proposalPath } from "@/lib/booking/proposals";
+import { PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { readNotice } from "@/lib/notice";
 import { requireUser } from "@/lib/session";
@@ -14,6 +17,8 @@ export default async function HostRequestsPage(props: PageProps<"/host/requests"
   const user = await requireUser("/host/requests");
   const notice = readNotice("/host/requests", await props.searchParams);
   const waiting = await waitingForHost(user.id);
+  // The times she proposed that still wait for the person's choice (plans/131): each leads to its page, where she can take it back.
+  const proposed = await openProposalsOfHost(user.id, new Date());
 
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
@@ -38,6 +43,25 @@ export default async function HostRequestsPage(props: PageProps<"/host/requests"
         <div className="mt-6">
           <RequestList hostId={user.id} waiting={waiting} from="requests" />
         </div>
+      )}
+
+      {proposed.length > 0 && (
+        <section className="mt-10" data-proposed-list>
+          <h2 className="text-lg font-semibold">{PROPOSAL_WORDS.listTitle}</h2>
+          <ul className="mt-2 divide-y divide-[#e7e5e4] text-sm">
+            {proposed.map((one) => (
+              <li key={one.id} className="flex flex-wrap items-center justify-between gap-x-4 py-2">
+                <span>
+                  {PROPOSAL_WORDS.listLine(one.name)}
+                  <LocalTime iso={one.expiresAt.toISOString()} />.
+                </span>
+                <Link href={proposalPath(one.id)} className="inline-flex min-h-11 items-center underline underline-offset-2">
+                  {PROPOSAL_WORDS.listOpen}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </SitePage>
   );

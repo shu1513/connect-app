@@ -27,6 +27,17 @@ describe("the booking page's sentences for a time the host kept (plans/56, decis
     expect(words).toContain("If Maria accepts the call, $40.00 is held on your card");
   });
 
+  it("a time chosen out of the times a host proposed is not called kept: someone else may still take it until it is booked (plans/131)", () => {
+    const words = text(bookPoints({ ...input, totalCents: 4000, kept: true, proposed: true }));
+    expect(words).not.toContain("kept for you.");
+    expect(words).not.toContain("Nobody else can ask");
+    expect(words).not.toContain("by keeping this time");
+    expect(words).toContain("This time is not kept for you yet. Until your call is booked, someone else may take it.");
+    expect(words).toContain("Your call is booked as soon as your card is saved. Maria has already said yes to this time, so there is no waiting for an answer.");
+    // The points stand where a kept time's stand, so the same ones are in view.
+    expect(bookPoints({ ...input, totalCents: 4000, kept: true, proposed: true })).toHaveLength(bookPoints({ ...input, totalCents: 4000, kept: true }).length);
+  });
+
   it("a paid kept time promises no answer later, no other people and no taking back: it is booked when the card is saved", () => {
     const words = text(bookPoints({ ...input, totalCents: 4000, kept: true }));
     expect(words).toContain("This time is kept for you. Nobody else can ask Maria for it.");

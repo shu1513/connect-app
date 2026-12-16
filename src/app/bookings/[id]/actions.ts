@@ -3,7 +3,8 @@
 import { redirect } from "next/navigation";
 import { accept, BookingError, decline, takeBack } from "@/lib/booking/bookings";
 import { CalendarError } from "@/lib/booking/calendar";
-import { proposeAsTyped } from "@/lib/booking/kept-times";
+import { proposeTimes } from "@/lib/booking/proposals";
+import { PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
 import { REQUEST_WORDS } from "@/lib/booking/request-words";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { continueMemberBooking } from "@/lib/membership/member-steps";
@@ -63,42 +64,36 @@ export async function declineAction(formData: FormData) {
 }
 
 /**
- * The host proposes another time to the person who sent this request (plans/69-home-page-in-order.md, decision 4).
- * The typed day and time are read in her calendar's time zone, as for a time she keeps on her calendar page.
+ * "Propose another time" with every time that works (plans/131-propose-all-free-times.md), sent by the page's
+ * script: her open hours are part of it by themselves, and `stretches` are the extra times she marked, each a start
+ * and an end as she would type them, read in her calendar's time zone. Sent: she is led to the page the form was
+ * on, with the sentence at its top. Refused: the sentence comes back, and what she marked stays.
  */
-export async function proposeAction(formData: FormData) {
+export async function proposeTimesNow(sent: { id: string; from: string; zone: string; stretches: Array<{ start: string; end: string }> }): Promise<{ refused: string }> {
+  const user = await requireUser();
+  const id = String(sent?.id ?? "");
+  try {
+    await proposeTimes({ bookingId: id, hostId: user.id, stretches: Array.isArray(sent?.stretches) ? sent.stretches : [], zone: String(sent?.zone ?? ""), now: new Date() });
+  } catch (error) {
+    const refused = problem(error);
+    if (refused === WAITING_WORDS.proposeZoneChanged) redirect(withNotice(backTo(sent?.from, id), refused));
+    return { refused };
+  }
+  redirect(withNotice(backTo(sent?.from, id), PROPOSAL_WORDS.sent));
+}
+
+/** The same form without the page's script: it can mark nothing, so what is proposed is her open hours alone. */
+export async function proposeTimesAction(formData: FormData) {
   const user = await requireUser();
   const id = String(formData.get("id") ?? "");
   let notice: string;
   try {
-    // What she typed and the time zone the form showed beside the field: read, and refused when her calendar has another zone now, in the one place for it.
-    await proposeAsTyped({ bookingId: id, hostId: user.id, start: String(formData.get("start") ?? ""), zone: String(formData.get("zone") ?? ""), now: new Date() });
-    notice = WAITING_WORDS.proposed;
+    await proposeTimes({ bookingId: id, hostId: user.id, stretches: [], zone: String(formData.get("zone") ?? ""), now: new Date() });
+    notice = PROPOSAL_WORDS.sent;
   } catch (error) {
     notice = problem(error);
   }
   redirect(withNotice(origin(formData, id), notice));
-}
-
-/**
- * The same from the form with the calendar (plans/102-propose-on-a-calendar.md), sent by the page's script. Proposed:
- * she is sent to the page the form was on (`backTo`, the box over the calendar included), with the same sentence as
- * above. Refused: the sentence comes back and the page stays as it is, so the calendar is still open with the time
- * she chose.
- */
-export async function proposeNow(sent: { id: string; from: string; start: string; zone: string }): Promise<{ refused: string }> {
-  const user = await requireUser();
-  const id = String(sent?.id ?? "");
-  try {
-    await proposeAsTyped({ bookingId: id, hostId: user.id, start: String(sent?.start ?? ""), zone: String(sent?.zone ?? ""), now: new Date() });
-  } catch (error) {
-    const refused = problem(error);
-    // Her calendar has another time zone than the form named: every press from that form would be refused again, so
-    // the page is drawn anew, with the new zone and an empty form, and says so at its top.
-    if (refused === WAITING_WORDS.proposeZoneChanged) redirect(withNotice(backTo(sent?.from, id), refused));
-    return { refused };
-  }
-  redirect(withNotice(backTo(sent?.from, id), WAITING_WORDS.proposed));
 }
 
 /**

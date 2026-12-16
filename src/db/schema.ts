@@ -994,8 +994,65 @@ export const keptTimes = pgTable(
      * Nothing ends here when it passes: the row is simply no longer open, as one whose start has passed.
      */
     expiresAt: timestamp("expires_at", { withTimezone: true }),
+    /**
+     * Only for a time the person chose out of the times a host proposed (plans/131-propose-all-free-times.md): that
+     * proposal. The row is made at the moment of choosing and is booked in the same step, or stands at its card
+     * step; choosing another time removes it. When it is booked, the proposal has been answered.
+     */
+    proposalId: uuid("proposal_id").references((): AnyPgColumn => timeProposals.id, { onDelete: "set null" }),
   },
   (t) => [index("kept_times_host_idx").on(t.hostId), index("kept_times_customer_idx").on(t.customerId)],
+);
+
+/**
+ * "Propose another time" with every time that works (plans/131-propose-all-free-times.md): one person offers
+ * times, the other chooses one. A host's proposal always holds her open hours as her calendar has them when the
+ * other person looks; the rows of `time_proposal_stretches` are the extra times she added. It is open while it has
+ * not ended and its time to answer has not passed. Nothing is kept free for it: a time is taken only by choosing it.
+ */
+export const timeProposals = pgTable(
+  "time_proposals",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    hostId: text("host_id")
+      .notNull()
+      .references(() => user.id),
+    customerId: text("customer_id")
+      .notNull()
+      .references(() => user.id),
+    /** Who offers the times: "host" or "customer". The other one chooses. */
+    proposedBy: text("proposed_by").notNull(),
+    /**
+     * The waiting request this proposal answers (it ended in the step that made the proposal). When that request is
+     * deleted with a closed account (profiles/wiping.ts), the proposal goes with it; a kept time it made forgets it.
+     */
+    bookingId: uuid("booking_id").references((): AnyPgColumn => bookings.id, { onDelete: "cascade" }),
+    /** The booked call this proposal would move. Exactly one of the two is set. */
+    callId: uuid("call_id").references((): AnyPgColumn => calls.id),
+    /** How long the call is. It never changes with a proposal. */
+    lengthMinutes: integer("length_minutes").notNull(),
+    /** Until when the other person can choose. */
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    /** How it ended: "chosen", "none" (none of the times work), "taken_back" or "replaced". One whose time ran out has no end written. */
+    endedHow: text("ended_how"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("time_proposals_host_idx").on(t.hostId), index("time_proposals_customer_idx").on(t.customerId), index("time_proposals_call_idx").on(t.callId)],
+);
+
+/** One stretch of time a proposal offers: a start may be chosen anywhere in it where the whole call fits. */
+export const timeProposalStretches = pgTable(
+  "time_proposal_stretches",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    proposalId: uuid("proposal_id")
+      .notNull()
+      .references(() => timeProposals.id, { onDelete: "cascade" }),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("time_proposal_stretches_proposal_idx").on(t.proposalId)],
 );
 
 /**
@@ -3835,6 +3892,7 @@ export type ProjectPost = typeof projectPosts.$inferSelect;
 
 export type Booking = typeof bookings.$inferSelect;
 export type KeptTime = typeof keptTimes.$inferSelect;
+export type TimeProposal = typeof timeProposals.$inferSelect;
 export type HostCalendar = typeof hostCalendars.$inferSelect;
 export type Payment = typeof payments.$inferSelect;
 export type CallExtension = typeof callExtensions.$inferSelect;

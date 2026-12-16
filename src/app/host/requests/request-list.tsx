@@ -4,13 +4,13 @@ import { AboutCustomer } from "@/components/about-customer";
 import { HostIdNeeded } from "@/components/host-id-needed";
 import { HostPhoto } from "@/components/host-photo";
 import { LocalTime } from "@/components/local-time";
-import { ProposeTime } from "@/components/propose-time";
+import { ProposeTimes } from "@/components/propose-times";
 import { Rating } from "@/components/rating";
 import { SlotStrip } from "@/components/slot-strip";
 import { db, schema } from "@/db";
 import { openKeptTimesOf } from "@/lib/booking/bookings";
 import { keepWeekFor } from "@/lib/booking/kept-times";
-import { lengthWords } from "@/lib/booking/rules";
+import { openHoursAhead } from "@/lib/booking/proposals";
 import { SLOT_STRIP } from "@/lib/booking/slot-strip";
 import { NOW_WORDS } from "@/lib/booking/now-words";
 import { aboutWaiting, byTime, regularsFirst, type Waiting } from "@/lib/booking/waiting-list";
@@ -29,6 +29,8 @@ const answerButton = "warm-secondary inline-flex items-center";
  * page draws the requests twice, in its list and in the boxes of its calendar.
  */
 const pickWeekOf = cache((hostId: string) => keepWeekFor(hostId, new Date()));
+/** Her open hours for the days ahead, which every proposal holds by itself (plans/131): green on that calendar. Asked for once, like the numbers above. */
+const openAheadOf = cache((hostId: string) => openHoursAhead(hostId, new Date()));
 
 /** How many different times a list of requests asks for: what `times` below counts. */
 export { timesAskedFor } from "@/lib/booking/waiting-list";
@@ -55,7 +57,8 @@ export { timesAskedFor } from "@/lib/booking/waiting-list";
  * "Propose another time" (plans/69-home-page-in-order.md, decision 4) is on every waiting request but one for a call
  * right now: a third button beside Accept and Decline (the founder, 7 December 2026; a link under them before), which
  * unfolds a form under the three: a week of her calendar on which she presses the new time, and a typed day and time,
- * read in her calendar's time zone (`ProposeTime`; plans/102-propose-on-a-calendar.md). The call stays as long as the
+ * read in her calendar's time zone (plans/102-propose-on-a-calendar.md). Since plans/131-propose-all-free-times.md the form
+ * offers every time that works, not one: her open hours by themselves, and the extra times she marks (`ProposeTimes`). The call stays as long as the
  * person asked for. The calendar shows what she is taken for, and as outlines the times of every request that still
  * waits for her: `everyone`, when `waiting` is only a part of them (the home page's first few, one time's people).
  *
@@ -87,7 +90,7 @@ export async function RequestList(props: { hostId: string; waiting: Waiting; eve
  * one under the other; the calendar on the home page shows the box of one time when its block is pressed
  * (plans/93-calendar-pop-up.md), naming itself `calendar:<the day in view>` so the answer comes back to those days.
  */
-export async function requestBoxes({ hostId, waiting, everyone = waiting, from, times }: { hostId: string; waiting: Waiting; everyone?: Waiting; from: "requests" | "home" | `calendar:${string}`; times?: number }): Promise<Array<{ start: string; box: ReactNode }>> {
+export async function requestBoxes({ hostId, waiting, from, times }: { hostId: string; waiting: Waiting; everyone?: Waiting; from: "requests" | "home" | `calendar:${string}`; times?: number }): Promise<Array<{ start: string; box: ReactNode }>> {
   const newest = byTime(waiting).slice(0, times);
   const drawn = newest.flatMap(([, rows]) => rows);
   if (drawn.length === 0) return [];
@@ -141,8 +144,8 @@ export async function requestBoxes({ hostId, waiting, everyone = waiting, from, 
   // another time. Its numbers are the list a proposal is itself checked against; a hint for her eye.
   const proposing = calendar !== undefined && idStand === "passed" && drawn.some(({ booking }) => booking.source !== "now");
   const pickWeek = proposing ? await pickWeekOf(hostId) : null;
+  const openAhead = proposing ? await openAheadOf(hostId) : { open: [], latest: now.toISOString() };
   const today = calendar ? dayOf(now, calendar.timeZone) : "";
-  const askedTimes = everyone.map(({ booking }) => ({ startsAt: booking.startsAt.toISOString(), endsAt: booking.endsAt.toISOString() }));
 
   return groups.map(([start, rows]) => ({
     start,
@@ -234,7 +237,7 @@ export async function requestBoxes({ hostId, waiting, everyone = waiting, from, 
                 {calendar && pickWeek && booking.source !== "now" && (
                   <div className="hidden basis-full group-has-[[data-propose-fold][open]]:block" data-propose={booking.id}>
                     {/* Her calendar's time zone is the form's key: a time chosen under one zone is never sent under another (the page is drawn again every so often). */}
-                    <ProposeTime key={calendar.timeZone} bookingId={booking.id} from={from} timeZone={calendar.timeZone} today={today} minutes={booking.lengthMinutes} lengthWords={lengthWords(booking.lengthMinutes)} askedFor={booking.startsAt.toISOString()} asked={askedTimes} week={pickWeek} />
+                    <ProposeTimes key={calendar.timeZone} bookingId={booking.id} from={from} timeZone={calendar.timeZone} today={today} minutes={booking.lengthMinutes} personName={customerName} askedFor={booking.startsAt.toISOString()} week={pickWeek} open={openAhead.open} latest={openAhead.latest} />
                   </div>
                 )}
               </li>
