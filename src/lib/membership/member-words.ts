@@ -352,6 +352,8 @@ export const MEMBER_WORDS = {
   resumeKept: (hostName: string, reason: string | null = ACCOUNT_PAUSE) =>
     `Your membership was paused because ${reason === HOST_CALLS_PAUSE ? `${hostName} was not taking calls` : "one of the two accounts was paused"}, so you come back as you were: with the time you had, at the price you had (or at ${hostName}'s member price of today, if that is lower). A new month starts today.`,
   resumeAnew: (hostName: string) => `Resuming is like joining again: you get ${hostName}'s membership as it is now, and a new month starts today.`,
+  // After a pause that came from the host's offer of less time (plans/134): her time of today, the member's own price.
+  resumeOwnPrice: (hostName: string) => `You come back with ${hostName}'s membership time of today, at the price you had (or at ${hostName}'s member price of today, if that is lower). A new month starts today.`,
   resumeSmall: (hostName: string) => `The next page asks for your card. Nothing is held before that. Resuming needs room in ${hostName}'s hours; if there is none right now, you are told and nothing changes.`,
 
   // ---- Paying a month that did not go through.

@@ -173,7 +173,7 @@ export default async function MembershipJoinPage(props: PageProps<"/h/[handle]/m
         <p className="mt-2 text-sm">{!host.canBook ? MEMBER_WORDS.resumeNotTakingCalls(host.displayName, mine.pausedReason) : MEMBER_WORDS.resumeNotOffered(host.displayName)}</p>
       ) : (
         <>
-          <p className="mt-2 text-sm">{terms.kept ? MEMBER_WORDS.resumeKept(host.displayName, mine.pausedReason) : MEMBER_WORDS.resumeAnew(host.displayName)}</p>
+          <p className="mt-2 text-sm">{terms.kept ? MEMBER_WORDS.resumeKept(host.displayName, mine.pausedReason) : terms.ownPrice ? MEMBER_WORDS.resumeOwnPrice(host.displayName) : MEMBER_WORDS.resumeAnew(host.displayName)}</p>
           <Terms host={host} offer={offer} minutes={terms.includedMinutes} pricePer15Cents={terms.pricePer15Cents} />
           <form action={resumeAction} className="mt-5 text-sm">
             <input type="hidden" name="handle" value={host.handle} />

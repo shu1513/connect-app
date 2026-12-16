@@ -90,6 +90,7 @@ describe("the sentences of a member's own membership, word for word as the websi
     expect(MEMBER_WORDS.resumeKept("Maya", "host_calls")).toBe("Your membership was paused because Maya was not taking calls, so you come back as you were: with the time you had, at the price you had (or at Maya's member price of today, if that is lower). A new month starts today.");
     expect(MEMBER_WORDS.pausedResuming("account", "Maya")).toBe("When you resume you come back with the time you had, at the price you had (or at Maya's member price of that day, if that is lower): you tick the box, enter a card, and a new month starts.");
     expect(MEMBER_WORDS.pausedResuming("payment", "Maya")).toBe("Resuming is like joining again: you get Maya's membership as it is then, tick the box, enter a card, and a new month starts.");
+    expect(MEMBER_WORDS.resumeOwnPrice("Maya")).toBe("You come back with Maya's membership time of today, at the price you had (or at Maya's member price of today, if that is lower). A new month starts today.");
     expect(MEMBER_WORDS.resumeKept("Maya")).toBe("Your membership was paused because one of the two accounts was paused, so you come back as you were: with the time you had, at the price you had (or at Maya's member price of today, if that is lower). A new month starts today.");
     expect(PAUSED_WHY.account).not.toMatch(/your|the host's|member's/);
   });

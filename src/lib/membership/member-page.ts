@@ -183,10 +183,11 @@ export const pausingAfterMonth = (membership: Membership, open: boolean): boolea
 /**
  * What a paused member would come back with, and whether resuming is open at all: the host's
  * membership as it is now, or, after a pause with an account, the member's own time and the lower
- * of two prices (rules.ts, resumeTerms; plans/55). The page shows these, and the resuming checks
+ * of two prices (rules.ts, resumeTerms; plans/55), or, after a pause that came from her offer of
+ * less time, her time of today at the lower of those two prices (plans/134). The page shows these, and the resuming checks
  * that they are still what the member would get.
  */
-export async function resumeView(host: HostForMember, membership: Membership): Promise<{ offer: MembershipOffer | null; open: boolean; terms: { pricePer15Cents: number; includedMinutes: number; kept: boolean } }> {
+export async function resumeView(host: HostForMember, membership: Membership): Promise<{ offer: MembershipOffer | null; open: boolean; terms: { pricePer15Cents: number; includedMinutes: number; kept: boolean; ownPrice?: boolean } }> {
   const offer = await offerOfHost(db, host.userId);
   // Nobody resumes with a host who is paused for missed calls (plans/99-host-misses-calls.md, rule 10).
   // Nor with one whose page is not approved (membership/close.ts pauses a renewal for that): `canBook` is both.
