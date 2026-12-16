@@ -524,3 +524,9 @@ Not taken, and why:
   choice: her next account is the heading while the channel is empty, and the channel when
   it has a video. That is the rule above.
 
+**No read by CodeRabbit for part 2.** It answered that its limit of reviews was reached
+(16 December 2026). By the founder's standing rule Fable then read the whole change line by
+line: every place that reads people's accounts was looked at (her page, the search, the
+cards, the heading; the founder's own pages and her own Hosting page list every account on
+purpose), and one import was moved into its place. Nothing else was found.
+

@@ -8,7 +8,6 @@
  * Switched off until the founder sets it on (src/lib/profiles/youtube.ts): then nothing is asked of Google
  * and nothing is saved.
  */
-import { lookAtChannelNow } from "./public-video";
 import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -17,6 +16,7 @@ import { switches } from "@/lib/safety/switches";
 import { confirmSocialByLogin, noteRefusedSignIn, ProfileError } from "./profiles";
 import { hasScope, readLoginNote, sameValue, YOUTUBE_LOGIN_MINUTES, youtubeChannelFor, youtubeLoginUrl, writeLoginNote, type YouTubeLookup, type YouTubeSettings } from "./youtube";
 import { APP_NAME } from "@/lib/home/app-name";
+import { lookAtChannelNow } from "./public-video";
 
 export const YOUTUBE_OFF = "Connecting with YouTube is not switched on yet.";
 const NOT_FINISHED = "YouTube was not connected. Nothing was changed. Please try again.";
