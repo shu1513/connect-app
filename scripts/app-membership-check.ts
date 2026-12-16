@@ -456,7 +456,7 @@ async function main() {
       };
       const firstOffer = await offered();
       const shown = (await screen(id, alice.jar)).body;
-      check("the offer is shown with both answers, each with its question", shown?.offer?.offerId === firstOffer && said(shown.offer.words).includes("They offer you 1 hour a month instead of 2 hours") && shown.offer.accept?.button === "Accept 1 hour a month" && shown.offer.decline?.button === "No thanks" && shown.offer.accept.sure.title === MEMBER_WORDS.sureAcceptTitle);
+      check("the offer is shown with both answers, each with its question", shown?.offer?.offerId === firstOffer && said(shown.offer.words).includes("offers you 1 hour a month instead of 2 hours") && !said(shown.offer.words).includes("is cutting") && shown.offer.accept?.button === "Accept 1 hour a month" && shown.offer.decline?.button === "No thanks" && shown.offer.accept.sure.title === MEMBER_WORDS.sureAcceptTitle);
       const asked = await to(id, "accept-offer", alice.jar, { offer: firstOffer });
       const stillOpen = (await membershipOf(id)).offerId === firstOffer;
       const accepted = pageOf(await to(id, "accept-offer", alice.jar, { offer: firstOffer, sure: true }));

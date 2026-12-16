@@ -20044,3 +20044,29 @@ after these two changes and pass.
 month's end is played with a later clock, as in every membership check). The phone apps:
 part 2.
 
+## Offer less time to one member, part 2: the phone apps (plan 134; 15 December 2026)
+
+**What it does.** In the phone apps Maya's member list has "Offer less time" on the row of a
+member who has more than her membership's time. It opens the list of smaller times, each with
+its monthly amount, the sentence "If they say no, or do not answer before their month ends,
+they are paused when it ends." and the button "Yes, offer". Sam's side needed nothing new:
+the apps already show an offer of less time, now with the sentences without "is cutting".
+
+**Fable's choices.** One new address (`offer-less`) under the rule the apps' switch already
+has for what sets a member's terms ("host_sell"): the button is there only where the apps
+offer memberships. The sentence about the pause stands above "Yes, offer". A list that was
+open is closed once a step is done.
+
+**Checks, on the private database `influencer_app_p134_check`.** Types and ESLint clean; the
+unit tests of the apps' answers pass with new points. `app-host-membership-check`: "All
+checks passed." (new journey 5c: no button for a member with her membership's time; the list
+down to her membership's time and no lower; a time that is no number and one below her
+membership's time refused; offered; a second offer refused). `app-membership-check` (the
+member's side, with an offer of less time): one point failed at first, because it still
+quoted the sentence part 1 removed ("They offer you 1 hour a month"); the script was brought
+in line and then "All checks passed."
+
+**Not run, not tried.** The apps' own lint, types and tests run on GitHub, not on this Mac.
+No look on a phone or a simulator: the screen needs a new app build. Astra did not read part
+2: it is one address and one list on the pattern of "Offer more time", which Astra read.
+
