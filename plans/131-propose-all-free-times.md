@@ -251,7 +251,7 @@ read of this plan (below) changed this part most. What it had to do:
   has to load again when the booked time changes.
 
 **Part 3: the phone apps.** The same screens. In the apps a calendar is tapped, not dragged, and
-shows three days, as every calendar there does.
+shows three days, as every calendar there does. Built: see "Part 3 as built" below.
 
 ## Part 1 as built (15 December 2026)
 
@@ -523,8 +523,7 @@ start?
   The button beside "Cancel this call" does the same job with less.
 - *Sam's own times shown back to him* on the page of the proposal he sent. It says until when
   Maya can choose and has "Take back", as part 1's does for Maya.
-- *The phone apps.* Part 3. Until then a phone app shows the message and opens the website
-  for the calendar, as it does for part 1.
+- *The phone apps.* Part 3, built since (see "Part 3 as built").
 
 **Tried.** `scripts/move-call-check.ts`, twelve stories on a private test database with
 Stripe's test side: a free call moved by the host's proposal; a customer's proposal, replaced,
@@ -598,6 +597,117 @@ Not taken, with the reason:
 Also found while reading for the review: a card form that Sam has open and has not finished,
 when the call moves more than 2 days ahead, is now cancelled at Stripe, so the open page
 cannot place a hold that would run out before the call.
+
+## Part 3 as built (15 December 2026)
+
+Maya is a host, Sam her customer. Everything parts 1 and 2 do on the website, the iPhone and
+Android apps now do too.
+
+**What each of them sees in the app.**
+
+- *Maya answers a request.* On "Requests for calls" she presses "Propose another time" and gets
+  a calendar of three days: her open hours in green, and a tap adds an hour for Sam only. Two
+  taps next to each other become one block. Under the calendar each added time is one line
+  ("Sat, Dec 19, 7:00 PM to 9:00 PM") with "Remove" beside it, then "Send to Sam".
+- *Sam chooses.* His ended request says "The host proposed another time." with one button,
+  "Choose a time". It opens the app's own booking calendar: a month, the days with times in
+  green, a day's times under it. He taps a time and the booking box opens right under it with
+  one button, "Choose this time". No message field and no ID line, as on the website.
+- *A booked call.* Both have "Propose another time" on the call's screen, above "Cancel this
+  call". Sam's form is the same three-day calendar with Maya's open hours as a green hint. The
+  other person sees "Sam proposes another time for this call." and "Choose a time" on the
+  call's screen, picks a time on the calendar, reads "The call moves to … Everything else
+  stays the same." and presses "Choose this time".
+- *The sender.* "Times you proposed" on the requests screen, and a screen for each proposal
+  that says until when the other can choose, with "Take back".
+- *Notifications.* The four phone notices about a proposal now open the proposal's screen in
+  the app (before, they opened the request or the call).
+
+**The founder's points while looking at the pictures (15 December 2026).**
+
+- The calendar's key had "You are taken" and "Too soon, or too far ahead". He asked whether
+  they are needed, and said "You are taken" sounds weird. Both are gone from this form's key,
+  in the apps and on the website: grey explains itself. The two older calendars that still
+  have such a key (keeping a time for someone) now say "Busy".
+- The two paragraphs under "Requests for calls" ("Requests wait for your answer…" and "A
+  request for a call right now…") were too many words. Both are gone, on the website and in
+  the apps.
+- Sam's screen first showed the proposed times as a long list of buttons. The founder expected
+  a calendar, and he was right: it is the booking calendar now.
+
+**Which points are mine (Fable's), not the founder's.**
+
+- A tap marks the whole hour it lands in: a tap anywhere between 6 and 7 PM marks 6:00 to
+  7:00 PM (or the call's length, if that is longer). A finger cannot drag out a stretch as a
+  mouse can, and cannot aim at a quarter of an hour.
+- The typed way to add a time (day, from, to) is folded behind a link, "Or type a time to
+  add". It is there for people who cannot use the calendar by touch.
+- A proposal has its own screen in the app. On the website the chooser sees the times inside
+  the message; the apps do not show Creator Blvd's own messages (the founder's rule of
+  20 November 2026), so a screen takes the message's place.
+- The key keeps two entries: "Your open hours" and "Added for this person".
+
+**What is not built, and why.**
+
+- *The times inside the message, in the apps.* The apps do not show Creator Blvd's own
+  messages at all. The notification, the request, the call's screen and "Times you proposed"
+  all lead to the proposal's screen instead.
+- *Dragging on the calendar.* The plan says tapped. Neighbouring taps join, which gives the
+  same result.
+- *A separate "book" screen for a proposed time.* The booking box under the chosen time does
+  it; a second screen would only repeat the time.
+
+**Tried.**
+
+- `scripts/app-proposals-check.ts` (new): the whole walk as the phone asks it, against a
+  running website on a private test database: Maya proposes, Sam reads the proposal and books
+  a proposed time; a booked call is moved by Sam's proposal; "None of these work"; "Take back";
+  a stranger is refused.
+- `scripts/propose-times-check.ts` and `scripts/move-call-check.ts` have app stories now;
+  `scripts/app-sweep-check.ts` reads the two new screens with everything else the app reads
+  (it also got its missing example for "Your cards"); `scripts/app-requests-check.ts`.
+- Unit tests on both sides, and the Android bundle built, which proves the app imports nothing
+  it cannot reach.
+- A walk on the iPhone simulator of every step above, with a free host. Not walked: the
+  Android test phone, and a paid host on the phone (the card step is the booking box's own,
+  unchanged, and the money rules are checked by the scripts with Stripe's test side).
+
+## The reviewer's read of part 3's code (Astra, 15 December 2026)
+
+One read, six points. Four were real and are fixed:
+
+- *A wrong sentence under "Full details".* For a time out of a proposal the app's booking box
+  said that nobody else can take the time. That is true of a kept time, not of a proposed one:
+  until Sam books, someone else may take it. The app now says what the website says.
+- *A typed time off the quarter of an hour.* Maya types 10:05 to 10:35 for a 30-minute call.
+  The form showed it as added, but a call starts on a quarter of an hour, so the server read
+  10:15 to 10:35, too short, and Sam never got it. The form now moves the start to 10:15
+  itself and says the time is too short. (The website's typed fields have the same rule now.)
+- *A sentence carried in a link.* After sending, "Sent. …" travelled to the next screen inside
+  its link. A link can be written by anyone, so a made-up sentence could have stood in the app
+  as if the app had said it. The sentence is now handed on in the app's memory for a few
+  seconds, never in a link.
+- *A late answer changing the screen.* Sam sends, goes back and opens another screen before
+  the answer arrives; the answer then replaced the screen he was on. It now only does so while
+  the form is still in front. And a pull to read again clears the last press's sentence.
+
+Not taken, with the reason:
+
+- *"A tap at 6:40 should mark 6:30 to 7:30."* On the phone a tap marks the whole hour it lands
+  in, on purpose: a finger cannot aim at a quarter of an hour, and the block and the line under
+  the calendar show Maya exactly what she marked before she sends. My brief to the reviewer
+  described it wrongly; the plan's words above are corrected.
+- *After a refused choice, the old times stay if the phone is offline.* Every screen of the app
+  keeps its last reading with "could not reach" above it, and the server decides again at the
+  next press.
+
+The reviewer found nothing in who may read or act on a proposal, the booking and moving checks,
+price, length, the card step, midnight, or what the app is allowed to import.
+
+**The second reviewer (CodeRabbit).** It had used up its free reviews for the hour when the
+pull request was opened, so it did not read part 3. In its place I (Fable) read the three new
+server addresses again line by line: each asks the same functions as the website's own steps,
+and a person who is not one of the two gets "not found". Nothing more was found.
 
 ## How it is tried
 

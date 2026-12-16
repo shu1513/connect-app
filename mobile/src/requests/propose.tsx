@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import type { AppAnswer, AppProposeWeek } from "../../../src/lib/app-door/types";
 import { KeepWeek } from "@/hosting/keep-week";
+import { MarkTimes, type MarkedSent } from "@/hosting/mark-times";
 import { ask } from "@/lib/api";
 import { proposeWeekOf } from "@/lib/calendar-rules";
+import { timesOf } from "@/lib/proposal-rules";
 import { Button, Words } from "@/ui/pieces";
 import { WhenField } from "@/ui/when";
 
@@ -29,6 +31,11 @@ import { WhenField } from "@/ui/when";
  *
  * The app decides nothing: a time that touches a call of hers, one that is too soon, the very
  * time that was asked for, are all refused by the server, in its own sentence.
+ *
+ * Since plans/131-propose-all-free-times.md (part 3) the form offers every time that works, as the website's does:
+ * her open hours are in it already (green), and a tap adds an hour for this person only (`MarkTimes`). The server
+ * sends that calendar with the same answer (`times`), and what she marks goes back as `{ zone, stretches }`. Where
+ * it is missing (a server from before it, a calendar for another time zone), the one-time form above stands, as before.
  */
 export function Propose({
   bookingId,
@@ -42,12 +49,14 @@ export function Propose({
   propose: NonNullable<AppAnswer["propose"]>;
   busy: boolean;
   disabled: boolean;
-  /** The day and time she chose ("2026-12-05T17:00"; empty when none was chosen), and the time zone the form named. */
-  onSend: (sent: { start: string; zone: string }) => void;
+  /** The day and time she chose ("2026-12-05T17:00"; empty when none was chosen), and the time zone the form named. Or, from the form with every time that works: the times she marked. */
+  onSend: (sent: { start: string; zone: string } | MarkedSent) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [start, setStart] = useState("");
   const [picker, setPicker] = useState<AppProposeWeek | null>(null);
+  /** The calendar was asked for and has not come yet: neither form is drawn, so one never turns into the other under her finger. */
+  const [asking, setAsking] = useState(false);
   /** Which asking is the newest: an answer to an older one, or one that arrives after the form has gone, is dropped. */
   const newest = useRef(0);
   useEffect(() => () => void newest.current++, []);
@@ -56,21 +65,29 @@ export function Propose({
     const next = !open;
     setOpen(next);
     // Closed: an answer still on its way is dropped, and the calendar is forgotten, so that a form opened again never
-    // shows what she was taken for a while ago. Until the fresh numbers arrive it is the field alone.
+    // shows what she was taken for a while ago. Until the fresh numbers arrive nothing of the form is drawn.
     const mine = ++newest.current;
     setPicker(null);
+    setAsking(next);
     if (!next) return;
     void ask<AppProposeWeek>(`/api/app/bookings/${bookingId}/propose-week`, { body: {} }).then((got) => {
       if (mine !== newest.current) return;
+      setAsking(false);
       // Anything but a whole answer for the form's own time zone: the field alone.
       setPicker(got.ok ? proposeWeekOf(got.data, propose.zone) : null);
     });
   };
 
+  // The form with every time that works, when the server sent its calendar for this form's own time zone.
+  const times = picker ? timesOf(picker.times, propose.zone) : null;
   return (
     <View style={{ gap: 8 }}>
       <Button label={open ? `Close (${propose.label.toLowerCase()})` : propose.label} kind="plain" disabled={disabled} onPress={toggle} />
-      {open ? (
+      {open && asking ? (
+        <Words soft>One moment…</Words>
+      ) : open && times ? (
+        <MarkTimes times={times} busy={busy} disabled={disabled} onSend={onSend} />
+      ) : open ? (
         <>
           {picker ? <KeepWeek week={picker.week} start={start} minutes={picker.minutes} lengthWords={picker.lengthWords} disabled={disabled} onStart={setStart} asked={picker.asked} askedKey={picker.askedKey} opensOn={picker.askedFor} /> : null}
           <WhenField label={propose.start} kind="moment" value={start} onChange={setStart} disabled={disabled} />

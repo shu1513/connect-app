@@ -106,7 +106,7 @@ describe("the calendar's answer, as the app checks it before it shows it", () =>
       latest: "2027-03-07T14:00:00.000Z",
       breakMinutes: 5,
       how: "Tap a time on the calendar.",
-      keys: { taken: "You are taken", shut: "Too soon, or too far ahead", block: "The time you are choosing" },
+      keys: { taken: "Busy", shut: "Too soon, or too far ahead", block: "The time you are choosing" },
       hints: { taken: "You are already taken at that time.", tooSoon: null, tooFar: "A time can be kept up to 90 days ahead." },
       noCard: "Nothing can be shown about this person right now.",
     };
@@ -127,7 +127,7 @@ describe("the calendar's answer, as the app checks it before it shows it", () =>
       latest: "2027-03-08T14:00:00.000Z",
       breakMinutes: 5,
       how: "Tap a time on the calendar.",
-      keys: { taken: "You are taken", shut: "Too soon, or too far ahead", block: "The time you are choosing" },
+      keys: { taken: "Busy", shut: "Too soon, or too far ahead", block: "The time you are choosing" },
       hints: { taken: "You are already taken at that time.", tooSoon: null, tooFar: "A time can be kept up to 90 days ahead." },
       noCard: "Nothing can be shown about this person right now.",
     };

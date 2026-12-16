@@ -6,7 +6,8 @@
  * It only runs on a private database made for it (its name must end in "_check"), which is thrown away afterwards:
  * it makes its own people and deletes nothing in the database. What it made at Stripe it deletes again.
  *
- * Usage: DATABASE_URL=postgres://…/influencer_app_propose_check npx tsx scripts/propose-times-check.ts
+ * Usage: DATABASE_URL=postgres://…/influencer_app_propose_check npx tsx --conditions=react-server scripts/propose-times-check.ts
+ * (`--conditions=react-server`: one story reads what the phone apps are sent, and those files are the website's own.)
  */
 import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
@@ -31,7 +32,7 @@ async function main() {
   const { stripe } = await import("../src/lib/payments/stripe");
   const B = await import("../src/lib/booking/bookings");
   const P = await import("../src/lib/booking/proposals");
-  const { PROPOSAL_WORDS } = await import("../src/lib/booking/proposal-words");
+  const { MOVE_WORDS, PROPOSAL_WORDS } = await import("../src/lib/booking/proposal-words");
   const { KEPT_WORDS } = await import("../src/lib/booking/kept-words");
   const { WAITING_WORDS } = await import("../src/lib/booking/waiting-words");
   const { CalendarError } = await import("../src/lib/booking/calendar");
@@ -133,6 +134,22 @@ async function main() {
     check("the time she could not do is never offered back, though her hours still show it", !(await offered(proposal.id, at(5, 9))) && (await B.openTimes(await offerOf(maya.id), 30, now)).some((open) => open.getTime() === at(5, 9).getTime()));
     check("nothing is kept free: the evening holds none of her time until it is chosen", (await B.takenAsHost(db, maya.id, now)).length === 0);
     check("the old time cannot be booked through the proposal either", (await refusal(ask(sam, maya.id, { startsAt: at(5, 9), proposal: proposal.id }))) === NOT_OPEN);
+
+    // The phone apps (part 3): the same proposal through the app's own answers.
+    const A = await import("../src/lib/app-door/proposals");
+    const { requestsFor } = await import("../src/lib/app-door/requests");
+    const [{ handle }] = await db.select({ handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, maya.id));
+    const listed = await requestsFor(maya, now);
+    check("the app's list of her requests names what she proposed, with the day to choose by", listed.proposed?.rows.length === 1 && listed.proposed.rows[0].id === proposal.id && listed.proposed.rows[0].until === proposal.expiresAt.toISOString());
+    const hisRequest = await A.proposalForRequest(request.id, sam.id, now);
+    check("the app's page of his ended request leads to the times", hisRequest?.proposal === proposal.id && hisRequest.words === MOVE_WORDS.theirsRequest("Host 1"));
+    check("her page of it offers no such thing", (await A.proposalForRequest(request.id, maya.id, now)) === null);
+    const toChoose = (await A.proposalForApp(sam.id, proposal.id, now))!;
+    check("the app's proposal screen for him: every time that can be chosen, the host whose booking box takes it, and 'None of these work'", toChoose.about === "request" && toChoose.role === "chooser" && toChoose.state === "open" && toChoose.starts.length === all.length && toChoose.starts.includes(at(6, 20, 30).toISOString()) && toChoose.book?.handle === handle && toChoose.move === null && toChoose.none?.button === PROPOSAL_WORDS.none && toChoose.takeBack === null);
+    const asSender = (await A.proposalForApp(maya.id, proposal.id, now))!;
+    check("and for her: nothing to press but 'Take back'", asSender.role === "sender" && asSender.starts.length === 0 && asSender.book === null && asSender.none === null && asSender.takeBack !== null);
+    const times = await A.requestTimesFor(maya.id, { startsAt: at(8, 9), lengthMinutes: 30 }, "Sam", now);
+    check("the calendar the app marks times on: her clock, the call's length, her open hours, and the button names the person", times !== null && times.timeZone === ZONE && times.minutes === 30 && times.open.length > 0 && times.words.send === PROPOSAL_WORDS.send("Sam") && Date.parse(times.earliest) < Date.parse(times.latest));
     check("nor a time that is neither in her hours nor in the extra time", (await refusal(ask(sam, maya.id, { startsAt: at(6, 15), proposal: proposal.id }))) === NOT_OPEN);
     check("nor a start that is not on a quarter of an hour", (await refusal(ask(sam, maya.id, { startsAt: plus(at(6, 20), 10), proposal: proposal.id }))) === NOT_OPEN);
     const stranger = await person("eve");

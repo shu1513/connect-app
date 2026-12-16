@@ -645,7 +645,9 @@ export type NoticeTarget =
   /** A host's page. */
   | { screen: "host"; handle: string }
   /** A new message: the conversation's own screen. */
-  | { screen: "conversation"; id: string };
+  | { screen: "conversation"; id: string }
+  /** Times that were proposed (plans/131): the proposal's own screen. */
+  | { screen: "proposal"; id: string };
 
 /**
  * A notification that was touched: where it leads, for the signed-in person on the phone it was
@@ -708,6 +710,8 @@ export async function noticeFor(person: { id: string; sessionId: string }, phone
       if (found.notice.variant === "debt") return { screen: "owed", id: found.notice.aboutId! };
       // So has a bank dispute that waits for her choice (part 16c). Whether it is still hers and still waits was asked afresh above.
       if (found.notice.variant === "dispute_choice") return { screen: "dispute", id: found.notice.aboutId! };
+      // Times that were proposed, and what became of them (plans/131, part 3): the proposal's own screen says how it stands.
+      if (found.notice.variant === "proposed" || found.notice.variant === "proposal_none" || found.notice.variant === "call_moved" || found.notice.variant === "proposal_ran_out") return { screen: "proposal", id: found.notice.aboutId! };
       // The apps have no screen for the other messages: the app says where the message can be read.
       return { screen: "wrote", words: WROTE_OPENED };
     }

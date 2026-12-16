@@ -11,6 +11,7 @@ import { useWatch } from "@/lib/here";
 import { clockWords, localSpan, localTime } from "@/lib/home-rules";
 import { movesToCall, secondsLeft } from "@/lib/now-rules";
 import { useOpening } from "@/lib/opening";
+import { chooseTimeOf } from "@/lib/proposal-rules";
 import { blockSent } from "@/lib/requests-fresh";
 import { WriteTo } from "@/messages/write-to";
 import { Asker, askBeforeAccepting } from "@/requests/asker";
@@ -168,7 +169,7 @@ function OneRequest({ id }: { id: string }) {
 
   /** One question that is answered with the request's page. The number is taken before it is sent. */
   const asked = useCallback(
-    async (step: "" | "/card-saved" | "/take-back" | "/accept" | "/decline" | "/propose" | "/block" | "/finish", sent: Record<string, string> = {}): Promise<AppBooking | null | undefined> => {
+    async (step: "" | "/card-saved" | "/take-back" | "/accept" | "/decline" | "/propose" | "/propose-times" | "/block" | "/finish", sent: Record<string, unknown> = {}): Promise<AppBooking | null | undefined> => {
       const mine = ++newest.current;
       const answer = await ask<AppBooking>(`${path}${step}`, step === "" ? {} : { body: sent });
       return settle(answer, mine, step === "");
@@ -338,7 +339,7 @@ function OneRequest({ id }: { id: string }) {
   }
 
   /** A step that is answered with the page as it stands afterwards: taking back, accepting, declining, proposing another time (`sent`: the day and time, and the time zone the form named), blocking. */
-  async function act(step: "back" | "accept" | "decline" | "propose" | "block" | "finish", sent: Record<string, string> = {}) {
+  async function act(step: "back" | "accept" | "decline" | "propose" | "block" | "finish", sent: Record<string, unknown> = {}) {
     if (acting.current) return;
     acting.current = true;
     newest.current++;
@@ -346,7 +347,8 @@ function OneRequest({ id }: { id: string }) {
     setSaid(null);
     // A list of requests kept on its screen from before must not show this person again without a fresh reading.
     if (step === "block") blockSent();
-    const done = await asked(step === "back" ? "/take-back" : `/${step}`, sent);
+    // (The form with every time that works sends its times to a step of its own: plans/131, part 3.)
+    const done = await asked(step === "back" ? "/take-back" : step === "propose" && "stretches" in sent ? "/propose-times" : `/${step}`, sent);
     acting.current = false;
     setBusy(null);
     // Refused (it was answered meanwhile, say), or a reading was asked for meanwhile (a note was saved): the page is
@@ -376,6 +378,7 @@ function OneRequest({ id }: { id: string }) {
   // then shows its one sentence, and nothing about the person who asked.
   const host = page.host?.customerName ? page.host : null;
   const answer = host?.answer ?? null;
+  const chooseTime = page.role === "customer" ? chooseTimeOf(page.chooseTime) : null;
   const block = page.block;
   // Only what belongs to the stage on the screen is said.
   const saying = said && said.stage === page.stage ? said.words : null;
@@ -435,6 +438,10 @@ function OneRequest({ id }: { id: string }) {
           </View>
         ) : null}
       </Card>
+
+      {/* His request was answered with other times (plans/131, part 3): the way to choose one, while that is open. */}
+      {/* (Only the button: the sentence above already says that the host proposed another time.) */}
+      {chooseTime ? <Button label={chooseTime.label} says={`${chooseTime.words} ${chooseTime.label}`} onPress={() => router.push({ pathname: "/proposals/[id]", params: { id: chooseTime.proposal } })} /> : null}
 
       {host ? (
         <Card>

@@ -72,9 +72,9 @@ export const MESSAGE_ALERT_WAIT_MS = 10_000;
  * host keeps a time for (part 15b): "a time was kept for you" and "it is no longer kept". Those two
  * lead somewhere in the app (the kept time itself, the host's page); the others say where to read. And one for the
  * person a host proposed other times to (plans/131-propose-all-free-times.md), and one for the host when that person
- * answers "None of these work": they say where to read, until the apps have that screen.
+ * answers "None of these work"; and two for a booked call: it moved to another time, and nobody chose from the
+ * times in time (plans/131, part 2). Those four lead to the proposal's own screen in the app (part 3).
  */
-// (And two for a booked call: it moved to another time, and nobody chose from the times in time; plans/131, part 2.)
 export const WROTE_CAUSES = ["dispute_choice", "debt", "collection", "kept", "kept_removed", "proposed", "proposal_none", "call_moved", "proposal_ran_out"] as const;
 export type WroteCause = (typeof WROTE_CAUSES)[number];
 

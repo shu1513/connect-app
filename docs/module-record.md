@@ -19979,6 +19979,57 @@ the change itself (each new address: which rule lets it through, what it refuses
 the amount shown is what reaches the money function). No review by CodeRabbit stands behind
 this change.
 
+## "Propose another time" in the phone apps (plan 131, part 3; 15 December 2026)
+
+**What the founder asked for.** The last of plan 131's three parts
+(`plans/131-propose-all-free-times.md`): the same in the iPhone and Android apps, where "a
+calendar is tapped, not dragged, and shows three days". While looking at the pictures he added
+three points: the key entries "You are taken" and "Too soon, or too far ahead" are not needed
+(and "You are taken" sounds weird); the two paragraphs under "Requests for calls" are too many
+words; and Sam should choose on a calendar, not from a list.
+
+**What changed.** In the apps Maya answers a request on a three-day calendar: her open hours in
+green, a tap adds an hour for Sam, neighbouring taps join. Sam's "Choose a time" opens the
+app's booking calendar with only the proposed times, and the booking box opens under the time
+he taps ("Choose this time", no message field, no ID line). A booked call has "Propose another
+time" on its screen for both; the other person chooses on the same calendar and reads "The call
+moves to … Everything else stays the same." The sender has "Times you proposed" and "Take
+back". The four phone notices about a proposal open the proposal's screen. On the website and
+in the apps the form's key lost its two grey entries, the requests page lost its two
+paragraphs, and the two older "keep a time" calendars say "Busy" where they said "You are
+taken".
+
+**Where it is.** Server answers for the apps: `src/lib/app-door/proposals.ts` and three new
+addresses (`/api/app/proposals/[id]`, `/api/app/proposals/[id]/[step]`,
+`/api/app/calls/[id]/move`), listed in `src/lib/app-door/addresses.ts`. The rules both sides
+share (marking, joining, limits, what a tap marks): `src/lib/home/propose-draft.ts`. In the
+app: `mobile/src/hosting/mark-times.tsx` (the tapped calendar), `mobile/src/app/proposals/[id].tsx`
+(the chooser's and the sender's screen), `mobile/src/app/move/[id].tsx` (the form for a booked
+call), `mobile/src/lib/proposal-rules.ts` (what the app accepts from the server).
+
+**Decisions that are mine (Fable's).** A tap marks the whole hour it lands in; the typed way to add a time is folded behind a link; a proposal has its own screen
+in the apps because the apps do not show Creator Blvd's own messages.
+
+**Not built, and why.** The times inside a message in the apps (those messages are not in the
+apps); dragging (the plan says tapped).
+
+**Tried.** `scripts/app-proposals-check.ts` (new) against a running website on a private test
+database; the app stories in `propose-times-check.ts` and `move-call-check.ts`; the sweep
+(`app-sweep-check.ts`) and `app-requests-check.ts`; unit tests on both sides; the Android
+bundle; a walk on the iPhone simulator with a free host. Not walked: the Android test phone
+and a paid host on the phone.
+
+**The reviewer's read (Astra).** Six points, four real and fixed: the booking box's full
+details promised a proposed time was kept for the customer (it is not until booked); a typed
+time off the quarter hour looked added but was dropped by the server; the "Sent." sentence
+travelled in a link, where anyone could have written another; a late answer could replace a
+screen opened meanwhile. Not taken: a tap marking the hour it lands in (on purpose), and old
+times staying on screen while the phone is offline (as on every screen).
+
+**The second reviewer (CodeRabbit)** had used up its free reviews for the hour and did not read
+this part; I read the three new server addresses again myself in its place and found nothing
+more.
+
 ## Offer less time to one member, part 1: the rules and the website (plan 134; 15 December 2026)
 
 **What the founder asked.** "after a customer is offered long hours, in the future maybe the

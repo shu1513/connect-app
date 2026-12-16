@@ -9,6 +9,8 @@ import { gatherRequest } from "@/lib/booking/request-page";
 import { CalendarError } from "@/lib/booking/calendar";
 import { keptTimeOver, proposeAsTyped } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
+import { PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
+import { proposeTimes } from "@/lib/booking/proposals";
 import { REQUEST_WORDS, stageWords } from "@/lib/booking/request-words";
 import { cardStepOpen } from "@/lib/booking/rules";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
@@ -24,7 +26,7 @@ const WRONG = "Something went wrong. Nothing was changed. Please try again.";
 
 /** What the customer of a request does, what its host does, and what either of them can do. */
 const FOR_CUSTOMER = ["card", "card-saved", "take-back", "finish"];
-const FOR_HOST = ["accept", "decline", "propose", "propose-week", "note"];
+const FOR_HOST = ["accept", "decline", "propose", "propose-week", "propose-times", "note"];
 const FOR_EITHER = ["block"];
 
 /**
@@ -47,6 +49,10 @@ const FOR_EITHER = ["block"];
  *                                            ("2026-12-05T17:00"), read in her calendar's time zone; `zone` is the
  *                                            time zone her screen named beside the field. The request ends, the new
  *                                            time is kept for the person, and they are told
+ *   POST /api/app/bookings/[id]/propose-times { zone, stretches: [{ start, end }] }: answer it with every time that
+ *                                            works (plans/131-propose-all-free-times.md, part 3): her open hours,
+ *                                            and the times she added, each read on the clock of `zone`. The request
+ *                                            ends and the person is told which times they can choose from
  *   POST /api/app/bookings/[id]/propose-week the calendar she chooses that time on (plans/102-propose-on-a-calendar.md,
  *                                            part 2): what she is taken for, the first and last start, the length
  *                                            that was asked for, the requests that still wait. It changes nothing
@@ -157,7 +163,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
 
   if (step === "propose-week") {
     // Her own calendar, for her eye: never for the customer of the request (the roles were told apart above).
-    const week = await proposeWeekFor(me.id, booking, now);
+    const week = await proposeWeekFor(me.id, booking, now, found.otherName ?? "them");
     return week ? answer(week) : refuse("not_valid", booking.source === "now" ? KEPT_WORDS.proposeNotNow : KEPT_WORDS.proposeNotWaiting);
   }
 
@@ -173,6 +179,21 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
       return refuse("not_valid", error instanceof CalendarError ? error.message : WRONG);
     }
     return page(WAITING_WORDS.proposed);
+  }
+
+  if (step === "propose-times") {
+    const sent: unknown = await request.json().catch(() => null);
+    const given = (sent !== null && typeof sent === "object" ? sent : {}) as { zone?: unknown; stretches?: unknown };
+    const stretches = Array.isArray(given.stretches) ? given.stretches.map((one: unknown) => ({ start: String((one as { start?: unknown })?.start ?? ""), end: String((one as { end?: unknown })?.end ?? "") })) : [];
+    try {
+      // Decided where the website's form sends them: whether the request still waits, the time zone, each time,
+      // that something is left to choose, and that her account is not paused.
+      await proposeTimes({ bookingId: id, hostId: me.id, stretches, zone: typeof given.zone === "string" ? given.zone : "", now });
+    } catch (error) {
+      if (!(error instanceof CalendarError)) console.error('[bookings] the step "propose-times" failed for the app', error);
+      return refuse("not_valid", error instanceof CalendarError ? error.message : WAITING_WORDS.proposeNotSent);
+    }
+    return page(PROPOSAL_WORDS.sent);
   }
 
   if (step === "note") {
