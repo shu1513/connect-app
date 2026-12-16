@@ -20274,4 +20274,5 @@ booking under the earlier wording ("for this booking only") takes the card out o
 customer's cards first, since under that wording it never got there.
 
 **Tried.** All three scripts pass on a private copy of the test database, with Stripe's test
-side. Not read by Astra: test lines only.
+side. Not read by Astra: test lines only. CodeRabbit was at its hourly limit (pull request
+434), so Fable read the change itself: nothing found.
