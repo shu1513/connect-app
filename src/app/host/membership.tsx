@@ -151,16 +151,32 @@ export async function MembershipPart(props: { hostId: string; regularPricePer15C
   );
 }
 
-/** One member in the list: where they stand, and the buttons the rulebook gives the host for them. */
+/** One member in the list: their name, and the row itself. */
 function Member({ member }: { member: HostMember }) {
-  const { membership, paused, started } = member;
-
   return (
     <li className="rounded border border-neutral-400 p-3 text-sm">
       <p className="font-medium">
         {member.name ?? HOST_WORDS.aMember}
-        {paused && <span className="ml-2 rounded border border-neutral-400 px-1.5 py-0.5 text-xs font-normal">{HOST_WORDS.pausedMark}</span>}
+        {member.paused && <span className="ml-2 rounded border border-neutral-400 px-1.5 py-0.5 text-xs font-normal">{HOST_WORDS.pausedMark}</span>}
       </p>
+      <MemberDetails member={member} />
+    </li>
+  );
+}
+
+/**
+ * One member's row without the name: where they stand, and the buttons the rulebook gives the host for them. It is
+ * drawn in "Your members" here, and inside a person's box on "People you have talked to"
+ * (plans/137-manage-membership-on-the-people-list.md): the same piece, so the two can never show different buttons.
+ * `person`: on the people list, whom the row stands beside. Every form then carries it, and its action sends the
+ * browser back to that person's box there (membership-actions.ts, `backTo`) and not to Hosting.
+ */
+export function MemberDetails({ member, person = null }: { member: HostMember; person?: string | null }) {
+  const { membership, paused, started } = member;
+  const from = person === null ? null : <input type="hidden" name="person" value={person} />;
+
+  return (
+    <>
       <p className="mt-1 opacity-80">
         {membership.since ? (
           <>
@@ -185,6 +201,7 @@ function Member({ member }: { member: HostMember }) {
       {member.undo && (
         <form action={undoPauseAction} className="mt-2 flex flex-wrap items-center gap-2">
           <input type="hidden" name="membershipId" value={membership.id} />
+          {from}
           <span>{HOST_WORDS.youPaused}</span>
           <button type="submit" className={smallButton}>
             {HOST_WORDS.undo}
@@ -198,6 +215,7 @@ function Member({ member }: { member: HostMember }) {
           <div className="mt-2 flex flex-wrap gap-2">
             <form action={takeBackOfferAction}>
               <input type="hidden" name="membershipId" value={membership.id} />
+              {from}
               <input type="hidden" name="offerId" value={member.offer.id} />
               <input type="hidden" name="keep" value="1" />
               <button type="submit" className={smallButton}>
@@ -206,6 +224,7 @@ function Member({ member }: { member: HostMember }) {
             </form>
             <form action={takeBackOfferAction}>
               <input type="hidden" name="membershipId" value={membership.id} />
+              {from}
               <input type="hidden" name="offerId" value={member.offer.id} />
               <button type="submit" className={smallButton}>
                 {HOST_WORDS.takeBackPause}
@@ -218,6 +237,7 @@ function Member({ member }: { member: HostMember }) {
       {member.moreOffer && (
         <form action={takeBackMoreAction} className="mt-2" data-more-offered>
           <input type="hidden" name="membershipId" value={membership.id} />
+          {from}
           <input type="hidden" name="offerId" value={member.moreOffer.id} />
           <p>{HOST_WORDS.moreOffered(member.moreOffer.minutes, member.moreOffer.minutesNow)}</p>
           <button type="submit" className={`mt-2 ${smallButton}`}>
@@ -230,6 +250,7 @@ function Member({ member }: { member: HostMember }) {
           <summary className="cursor-pointer underline underline-offset-2">{HOST_WORDS.lessButton}</summary>
           <form action={offerLessAction} className="mt-2 flex flex-wrap items-center gap-2">
             <input type="hidden" name="membershipId" value={membership.id} />
+            {from}
             <select name="minutes" aria-label={HOST_WORDS.lessButton} defaultValue={member.lessTimes[0].minutes} className="min-h-11 rounded border border-neutral-500 bg-transparent px-2 py-1.5">
               {member.lessTimes.map((choice) => (
                 <option key={choice.minutes} value={choice.minutes}>
@@ -252,6 +273,7 @@ function Member({ member }: { member: HostMember }) {
           ) : (
             <form action={offerMoreAction} className="mt-2 flex flex-wrap items-center gap-2">
               <input type="hidden" name="membershipId" value={membership.id} />
+              {from}
               <select name="minutes" aria-label={HOST_WORDS.moreLabel} defaultValue={member.moreTimes[0].minutes} className="min-h-11 rounded border border-neutral-500 bg-transparent px-2 py-1.5">
                 {member.moreTimes.map((choice) => (
                   <option key={choice.minutes} value={choice.minutes}>
@@ -272,6 +294,7 @@ function Member({ member }: { member: HostMember }) {
         {member.pause && (
           <form action={pauseMemberAction}>
             <input type="hidden" name="membershipId" value={membership.id} />
+            {from}
             <button type="submit" className={smallButton}>
               {member.pause === "now" ? HOST_WORDS.pauseNow : HOST_WORDS.pauseAfterMonth}
             </button>
@@ -279,9 +302,10 @@ function Member({ member }: { member: HostMember }) {
         )}
         <form action={endMemberAction} className="flex flex-wrap items-center gap-2">
           <input type="hidden" name="membershipId" value={membership.id} />
+          {from}
           <EndMemberButton label={HOST_WORDS.end} sure={{ title: HOST_WORDS.endAskTitle(member.name), words: HOST_WORDS.endAsk, yes: HOST_WORDS.end, no: HOST_WORDS.endAskNo }} />
         </form>
       </div>
-    </li>
+    </>
   );
 }

@@ -22,6 +22,8 @@ export const CONTACTS_WORDS = {
   joining: "Is joining your membership right now.",
   member: "A member of yours.",
   pausedMember: "A paused member of yours. They can resume by themselves; no invitation is needed.",
+  /** Under the line about a member: opens that member's row, as on Hosting, inside the person's box (plans/137; the founder's words). */
+  manage: "Manage membership",
   invite: (name: string) => `Invite ${name} to your membership`,
   /** What the two buttons answer. */
   invited: "Invited. They have 24 hours to join, and a place is kept for them until then. They got an email, and see the invitation on your page.",

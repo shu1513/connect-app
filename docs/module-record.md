@@ -20413,3 +20413,24 @@ yet" ends nothing, the box's "End membership" ends it. Not looked at on a phone.
 **Astra's read (one round).** Two points, both taken: the box's "End membership" does nothing for
 the first half second, so the second press of a double click on the red button is not a
 "yes" (tried in the hidden Chrome); one comment still named the old question.
+
+## "Manage membership" on "People you have talked to": the website (plan 137, part 1; 16 December 2026)
+
+**What changed for a person.** In the box of someone who is her member, under "A member of
+yours.", a host has "Manage membership". A tap folds that member's row open inside the box:
+the same row as in "Your members" on Hosting, with "Offer more time", "Offer less time",
+"Pause after this month" and "End membership". After a press she is back on the same list, at
+that person's box, with the sentence about what happened in the box and the part open. The
+founder asked for a fold-out in place of the link to Hosting I had proposed.
+
+**Where it is.** `src/app/host/membership.tsx` (`MemberDetails`, the row without its name,
+drawn in both places), `src/app/host/membership-actions.ts` (`backTo`: a form that names the
+person goes back to `/contacts?at=…#person-…`), `src/app/contacts/page.tsx`,
+`src/lib/membership/host-page.ts` (`hostMembersByPerson`), `src/lib/people/people-words.ts`.
+The rules and what is not built: `plans/137-manage-membership-on-the-people-list.md`.
+
+**Checks.** Types, style check and tests (2,399); `scripts/membership-more-time-check.ts` with
+two new lines, on a private database: "All checks passed."; in a hidden Chrome at a phone's
+width: the part is closed at first, a person who is no member has none, "Offer" in the part
+comes back to the person's box with the sentence in it, "End membership" asks and then ends,
+and a press on Hosting still comes back to Hosting. Part 2 (the phone apps) is not built yet.

@@ -19,6 +19,16 @@ import { requireActiveUser } from "@/lib/session";
 /** Back to the "Membership" part of Hosting, with a sentence to show there. (The notice is signed for the page; the part is only where the browser scrolls to.) */
 const toPart = (text: string): string => withNotice("/host", text) + "#membership";
 
+/**
+ * Where a press on a member's row sends the browser: back to the "Membership" part of Hosting, or, for a row drawn
+ * on "People you have talked to" (plans/137-manage-membership-on-the-people-list.md, rule 4), to that person's box
+ * there. The form only says beside whom it stood; the people list decides again whether that is someone on her list.
+ */
+function backTo(formData: FormData, text: string): string {
+  const person = String(formData.get("person") ?? "");
+  return /^[A-Za-z0-9_-]{1,64}$/.test(person) ? `${withNotice(`/contacts?at=${person}`, text)}#person-${person}` : toPart(text);
+}
+
 function problem(error: unknown): string {
   if (error instanceof MembershipError) return error.message;
   console.error("[membership] a host's action failed", error);
@@ -58,7 +68,7 @@ export async function pauseMemberAction(formData: FormData) {
   } catch (error) {
     notice = problem(error);
   }
-  redirect(toPart(notice));
+  redirect(backTo(formData, notice));
 }
 
 /** The host undoes her own pause. It needs room; it never undoes a member's own cancelling or a "No thanks". */
@@ -70,7 +80,7 @@ export async function undoPauseAction(formData: FormData) {
   } catch (error) {
     notice = problem(error);
   }
-  redirect(toPart(notice));
+  redirect(backTo(formData, notice));
 }
 
 /** "End membership": at once and for good. The "yes" to its question is checked in the step too, not only in the browser. */
@@ -82,7 +92,7 @@ export async function endMemberAction(formData: FormData) {
   } catch (error) {
     notice = problem(error);
   }
-  redirect(toPart(notice));
+  redirect(backTo(formData, notice));
 }
 
 /** The host takes an unanswered offer of less time back: keeping the member at their time (which needs room), or pausing them after this month. */
@@ -94,7 +104,7 @@ export async function takeBackOfferAction(formData: FormData) {
   } catch (error) {
     notice = problem(error);
   }
-  redirect(toPart(notice));
+  redirect(backTo(formData, notice));
 }
 
 /** "Offer more time" to one member (plans/133): the time comes from the list the row showed, and the library checks it again. */
@@ -106,7 +116,7 @@ export async function offerLessAction(formData: FormData) {
   } catch (error) {
     notice = problem(error);
   }
-  redirect(toPart(notice));
+  redirect(backTo(formData, notice));
 }
 
 export async function offerMoreAction(formData: FormData) {
@@ -117,7 +127,7 @@ export async function offerMoreAction(formData: FormData) {
   } catch (error) {
     notice = problem(error);
   }
-  redirect(toPart(notice));
+  redirect(backTo(formData, notice));
 }
 
 /** "Take the offer back": her offer of more time, by the id the button was shown for. */
@@ -129,5 +139,5 @@ export async function takeBackMoreAction(formData: FormData) {
   } catch (error) {
     notice = problem(error);
   }
-  redirect(toPart(notice));
+  redirect(backTo(formData, notice));
 }
