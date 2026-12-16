@@ -5,7 +5,9 @@ import { notFound } from "next/navigation";
 import { AboutCustomer } from "@/components/about-customer";
 import { LocalTime } from "@/components/local-time";
 import { RefreshEvery } from "@/components/refresh-every";
+import { moveFactsOf } from "@/lib/booking/move-call";
 import { payAfterLive } from "@/lib/booking/pay-after";
+import { MOVE_WORDS } from "@/lib/booking/proposal-words";
 import { gatherCallPage } from "@/lib/call-page/gather";
 import { CALL_WORDS, cancelRuleSentence, cancelWords, hostCancelMemberWords, owedPoints, paidHowWords, payPoints } from "@/lib/call-page/words";
 import { roomOpensAt } from "@/lib/calls";
@@ -16,6 +18,7 @@ import { requireUser } from "@/lib/session";
 import { cancelCallAction } from "./actions";
 import { CancelCallButton } from "./cancel-button";
 import { CallRoom } from "./call-room";
+import { MovedWatch } from "./moved-watch";
 import { PayPanel } from "./pay-panel";
 import { RefreshWhenPaid } from "./refresh-when-paid";
 
@@ -41,6 +44,9 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
   const other = page.otherName ? { name: page.otherName } : undefined;
   // Only a message this site made for this page is shown (what cancelling means changed while the page was open).
   const notice = readNotice(`/calls/${id}`, await props.searchParams);
+  // "Propose another time" for a booked call (plans/131, part 2): whether this person can send one now, and the ones that wait.
+  const move = await moveFactsOf(call, user.id, payment, now);
+  const beforeStart = !call.cancelledAt && !call.safetyEndedAt && now < call.startsAt;
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-6">
@@ -78,6 +84,26 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
       {notice && (
         <p role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm">
           {notice}
+        </p>
+      )}
+
+      {/* A page left open notices when the call was moved to another time. */}
+      {beforeStart && !page.payAfter && <MovedWatch callId={call.id} startsAt={call.startsAt.toISOString()} />}
+      {beforeStart && move.theirs && (
+        <p className="mt-4 rounded border border-neutral-400 p-3 text-sm" data-move="theirs">
+          {MOVE_WORDS.theirs(other?.name ?? "The other person")}{" "}
+          <Link href={`/proposals/${move.theirs.id}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
+            {MOVE_WORDS.theirsChoose}
+          </Link>
+        </p>
+      )}
+      {beforeStart && move.mine && (
+        <p className="mt-4 rounded border border-neutral-400 p-3 text-sm" data-move="mine">
+          {MOVE_WORDS.mine(other?.name ?? "The other person")}
+          <LocalTime iso={move.mine.expiresAt.toISOString()} />.{" "}
+          <Link href={`/proposals/${move.mine.id}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
+            {MOVE_WORDS.mineSee}
+          </Link>
         </p>
       )}
 
@@ -210,9 +236,17 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
           <input type="hidden" name="callId" value={call.id} />
           {/* What this page says cancelling means. If it has turned from free to charged by the time the button is pressed, nothing is cancelled. */}
           <input type="hidden" name="shown" value={cancel} />
+          {/* The other way out of a time that no longer suits: the call stays until the other person chooses a new time. */}
+          {move.canPropose && (
+            <p className="mb-5">
+              <Link href={`/calls/${call.id}/move`} className="inline-flex min-h-11 items-center rounded border border-neutral-500 px-3 py-1.5" data-move-propose>
+                {MOVE_WORDS.button}
+              </Link>
+            </p>
+          )}
           {/* A host cancelling a member's call is told what it means for her pay in a box that asks first (plans/130); everyone else reads what cancelling means here, and one press cancels. */}
           {page.hostMemberCancel ? (
-            <CancelCallButton label={CALL_WORDS.cancelButton} sure={{ title: CALL_WORDS.cancelButton, words: hostCancelMemberWords({ name: page.otherName, ...page.hostMemberCancel }), yes: CALL_WORDS.cancelYes, no: CALL_WORDS.cancelNo }} />
+            <CancelCallButton label={CALL_WORDS.cancelButton} sure={{ title: CALL_WORDS.cancelButton, words: hostCancelMemberWords({ name: page.otherName, ...page.hostMemberCancel }), yes: CALL_WORDS.cancelYes, no: CALL_WORDS.cancelNo, propose: move.canPropose ? { href: `/calls/${call.id}/move`, label: MOVE_WORDS.button } : null }} />
           ) : (
             <>
               <p className="opacity-80">{cancelWords({ member: payment?.kind === "member_call", outcome: cancel, bookedPrice, frozen: page.memberFrozen })}</p>

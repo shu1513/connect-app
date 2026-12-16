@@ -23,7 +23,8 @@ import { CalendarError, momentIn } from "./calendar";
 import { whenFor } from "./emails";
 import { KEPT_WORDS } from "./kept-words";
 import { earliestProposedStart, insideStretches, PROPOSAL, proposalAnswerBy, startsInside, type Stretch, tidyStretches } from "./proposal-rules";
-import { PROPOSAL_WORDS } from "./proposal-words";
+import { moveStarts } from "./move-call";
+import { MOVE_WORDS, PROPOSAL_WORDS } from "./proposal-words";
 import { isUuid, keptBookableUntil, LIMITS, takenUntil, touches } from "./rules";
 import { hoursAsStretches, isOpenStart, openStarts } from "./slots";
 import { WAITING_WORDS } from "./waiting-words";
@@ -216,7 +217,7 @@ export async function proposalChosen(tx: Tx, keptTimeId: string, at: Date): Prom
  * back. A time the person had chosen and not yet booked is given up with it. The other one is told once, while the
  * two may still act with each other. Refused when it can no longer be answered (it ended, or its time ran out).
  */
-export async function endProposal(input: { proposalId: string; personId: string; how: "none" | "taken_back"; now: Date }): Promise<void> {
+export async function endProposal(input: { proposalId: string; personId: string; how: "none" | "taken_back"; now: Date }): Promise<{ about: "request" | "call" }> {
   const { now } = input;
   const [seen] = isUuid(input.proposalId) ? await db.select().from(schema.timeProposals).where(eq(schema.timeProposals.id, input.proposalId)) : [];
   const sender = seen ? (seen.proposedBy === "host" ? seen.hostId : seen.customerId) : null;
@@ -238,12 +239,14 @@ export async function endProposal(input: { proposalId: string; personId: string;
     // Who the message names: the other one, as the reader knows them.
     const other = toId === ended.hostId ? customer.name : host.displayName;
     const key = `proposal:${ended.id}:${input.how}`;
+    // A proposal for a booked call (part 2): the call stays as it is, and the message leads to it.
+    const words = ended.callId ? MOVE_WORDS : PROPOSAL_WORDS;
     const told = await tell(tx, {
       to,
       key,
       subject: input.how === "none" ? PROPOSAL_WORDS.noneSubject(other) : PROPOSAL_WORDS.takenBackSubject(other),
-      text: input.how === "none" ? PROPOSAL_WORDS.noneText(other) : PROPOSAL_WORDS.takenBackText(other),
-      path: toId === ended.hostId ? "/host/requests" : `/h/${host.handle}`,
+      text: input.how === "none" ? words.noneText(other) : words.takenBackText(other),
+      path: ended.callId ? `/calls/${ended.callId}` : toId === ended.hostId ? "/host/requests" : `/h/${host.handle}`,
       // Worth telling for a day from the answer itself, not until the proposal's own end: an answer given in its
       // last minute would otherwise never be sent.
       emailExpiresAt: new Date(now.getTime() + DAY),
@@ -251,6 +254,7 @@ export async function endProposal(input: { proposalId: string; personId: string;
     // On the phone too, for the answer "None of these work" (rule 12). Taking back needs none: the first notice goes quiet by itself.
     if (told && input.how === "none") await queueConnectWrote(tx, { to: toId, key, cause: "proposal_none", aboutId: ended.id, expiresAt: new Date(now.getTime() + DAY) });
   });
+  return { about: seen.callId ? "call" : "request" };
 }
 
 /** The proposals a host has sent that can still be answered, soonest end first, each with the name of the person it is for: her own list on the requests page. */
@@ -275,13 +279,18 @@ export type ProposalPage =
       /** The other person's name, as the one looking knows them. */
       otherName: string;
       /** "open", or how it is over: a time was chosen, none worked, it was taken back, or the time to answer ran out. */
-      state: "open" | "chosen" | "none" | "taken_back" | "ran_out";
-      /** Once a time was chosen: the call that came of it, with its start. */
-      chosen: { bookingId: string; startsAt: Date } | null;
-      /** For the one who chooses, while it is open and she can be booked: every start that can be chosen now. */
+      /** "replaced": only for a booked call's proposal, when newer times were sent or the call moved by another proposal. */
+      state: "open" | "chosen" | "none" | "taken_back" | "ran_out" | "replaced";
+      /** What the proposal is about: a request that was answered with other times (part 1), or a booked call that would move (part 2). */
+      about: "request" | "call";
+      /** A booked call's start as it is now, while its proposal can be chosen from; null otherwise. */
+      callStartsAt: Date | null;
+      /** Once a time was chosen: the page of the call that came of it (or of the call that moved), with its start. */
+      chosen: { href: string; startsAt: Date } | null;
+      /** For the one who chooses, while it is open and a time can be chosen at all: every start that can be chosen now. */
       starts: Array<{ startsAt: Date; extra: boolean }>;
-      /** What she offers, for the one who chooses while it is open; null when she cannot be booked (any more). */
-      offer: Offer | null;
+      /** For the one who chooses while it is open: false when no time can be chosen any more (she cannot be booked; the call can no longer be moved). */
+      canChoose: boolean;
     };
 
 /** What the page of one proposal shows to the person looking. It decides nothing that choosing a time does not decide again. */
@@ -309,8 +318,28 @@ export async function proposalPage(personId: string, proposalId: string, now: Da
   if (!host || !customer) return { kind: "none" };
   const sender = proposal.proposedBy === "host" ? proposal.hostId : proposal.customerId;
   const role = personId === sender ? "sender" : "chooser";
-  const over = proposal.endedHow === "chosen" || proposal.endedHow === "none" || proposal.endedHow === "taken_back" ? proposal.endedHow : proposal.endedAt !== null || proposal.expiresAt <= now ? "ran_out" : null;
-  const offer = over === null && role === "chooser" ? await offerOf(proposal.hostId) : null;
+  // ("replaced": only a proposal for a booked call. Newer times were sent, or the call moved by another proposal.)
+  const over = proposal.endedHow === "chosen" || proposal.endedHow === "none" || proposal.endedHow === "taken_back" || proposal.endedHow === "replaced" ? proposal.endedHow : proposal.endedAt !== null || proposal.expiresAt <= now ? "ran_out" : null;
+  const choosing = over === null && role === "chooser";
+  // A booked call (part 2): the one rule for which starts can be chosen is the choosing step's own (`moveStarts`).
+  if (proposal.callId) {
+    const [call] = await db.select({ startsAt: schema.calls.startsAt, cancelledAt: schema.calls.cancelledAt, safetyEndedAt: schema.calls.safetyEndedAt }).from(schema.calls).where(eq(schema.calls.id, proposal.callId));
+    const movable = choosing && Boolean(call) && !call.cancelledAt && !call.safetyEndedAt && call.startsAt > now && (await mayStillAct(proposal.hostId, proposal.customerId));
+    return {
+      kind: "found",
+      proposal,
+      role,
+      host,
+      otherName: personId === proposal.hostId ? customer.name : host.displayName,
+      state: over ?? "open",
+      about: "call",
+      callStartsAt: movable ? call.startsAt : null,
+      chosen: over === "chosen" && proposal.movedTo ? { href: `/calls/${proposal.callId}`, startsAt: proposal.movedTo } : null,
+      starts: movable ? await moveStarts(db, proposal, now) : [],
+      canChoose: movable,
+    };
+  }
+  const offer = choosing ? await offerOf(proposal.hostId) : null;
   const mine = offer ? await proposalToChoose(db, { proposalId: proposal.id, customerId: personId, offer, now }) : null;
   // The call a chosen time became: the request that was sent for the proposal's kept time and went through.
   const [chosen] =
@@ -331,9 +360,11 @@ export async function proposalPage(personId: string, proposalId: string, now: Da
     host,
     otherName: personId === proposal.hostId ? customer.name : host.displayName,
     state: over ?? "open",
-    chosen: chosen ?? null,
+    about: "request",
+    callStartsAt: null,
+    chosen: chosen ? { href: `/bookings/${chosen.bookingId}`, startsAt: chosen.startsAt } : null,
     starts: mine && offer ? await proposedStarts(db, mine, offer, now) : [],
-    offer: mine ? offer : null,
+    canChoose: mine !== null,
   };
 }
 

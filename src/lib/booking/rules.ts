@@ -187,6 +187,14 @@ export function requestKeyLives(key: string, now: Date): boolean {
   return age <= REQUEST_KEY_LIFE_MS && age >= -5 * 60_000;
 }
 
+/**
+ * What is written once per booking is written once per time its call stands at (plans/131, part 2): the part a
+ * once-only key gets after the call was moved. Nothing for a call that never moved, so every earlier key stays as it was.
+ */
+export const movedKeyPart = (moves: number): string => (moves > 0 ? `:m${moves}` : "");
+/** The number of moves a once-only key was written at: 0 for a key without the part. */
+export const movesInKey = (key: string): number => Number(key.match(/:m(\d+)$/)?.[1] ?? 0);
+
 /** Whether a text is an id as the database makes them. Anything else names nothing, and is never asked of the database. */
 export function isUuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);

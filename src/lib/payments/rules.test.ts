@@ -10,6 +10,7 @@ import {
   canMoveTransfer,
   decisionDeadline,
   holdCoversCall,
+  holdServesMove,
   holdExpiry,
   moneyTiming,
   paymentBlocksJoin,
@@ -460,5 +461,22 @@ describe("a saved card that only waits for its bank's approval (plans/65-approve
     expect(cardShown({ customer: null, card: { brand: "visa", last4: "3184" } })).toBeNull();
     expect(cardShown({ customer: "cus_1", card: { brand: "visa", last4: "4000002760003184" } })).toBeNull();
     expect(cardShown({ customer: "cus_1", card: null })).toBeNull();
+  });
+});
+
+describe("a card hold and a call that moves to another time (plans/131, part 2)", () => {
+  const day = 24 * 60 * 60 * 1000;
+  const newStartsAt = new Date("2027-01-10T15:00:00Z");
+  it("is kept when it lasts until 2 days after the new start", () => {
+    expect(holdServesMove({ holdExpiresAt: new Date(newStartsAt.getTime() + 2 * day), newStartsAt })).toBe(true);
+    expect(holdServesMove({ holdExpiresAt: new Date(newStartsAt.getTime() + 5 * day), newStartsAt })).toBe(true);
+  });
+  it("is let go when it ends sooner, or when nobody knows when it ends", () => {
+    expect(holdServesMove({ holdExpiresAt: new Date(newStartsAt.getTime() + 2 * day - 1), newStartsAt })).toBe(false);
+    expect(holdServesMove({ holdExpiresAt: null, newStartsAt })).toBe(false);
+  });
+  it("a hold that is kept also covers the moved call by the rule for taking money", () => {
+    const holdExpiresAt = new Date(newStartsAt.getTime() + 2 * day);
+    expect(holdCoversCall({ now: newStartsAt, holdExpiresAt, callEndsAt: new Date(newStartsAt.getTime() + 8 * 60 * 60 * 1000) })).toBe(true);
   });
 });

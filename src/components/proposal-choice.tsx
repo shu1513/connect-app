@@ -4,8 +4,8 @@ import { RequestBox } from "@/components/request-box";
 import { SlotPicker } from "@/components/slot-picker";
 import { warm } from "@/components/warm-ui";
 import type { ProposalPage } from "@/lib/booking/proposals";
-import { PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
-import { noneOfTheseAction } from "@/app/proposals/[id]/actions";
+import { MOVE_WORDS, PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
+import { chooseMovedTimeAction, noneOfTheseAction } from "@/app/proposals/[id]/actions";
 
 type Found = Extract<ProposalPage, { kind: "found" }>;
 
@@ -21,33 +21,41 @@ type Found = Extract<ProposalPage, { kind: "found" }>;
  */
 export function ProposalChoice({ page, base, start, on, now }: { page: Found; base: string; start: string | null; on: "messages" | "page"; now: Date }) {
   const { proposal, host, otherName, state } = page;
+  // A booked call that would move (part 2) has sentences of its own: nothing is "booked", the call "stays as it is".
+  const words = page.about === "call" ? MOVE_WORDS : PROPOSAL_WORDS;
   if (state === "chosen" && page.chosen) {
     return (
       <p data-proposal-over="chosen">
-        {PROPOSAL_WORDS.chose}
+        {words.chose}
         <LocalTime iso={page.chosen.startsAt.toISOString()} minutes={proposal.lengthMinutes} />
 .{" "}
-        <Link href={`/bookings/${page.chosen.bookingId}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
-          {PROPOSAL_WORDS.seeCall}
+        <Link href={page.chosen.href} className="inline-flex min-h-11 items-center underline underline-offset-2">
+          {words.seeCall}
         </Link>
       </p>
     );
   }
-  if (state !== "open") return <p data-proposal-over={state}>{state === "taken_back" ? PROPOSAL_WORDS.over.taken_back(otherName) : PROPOSAL_WORDS.over[state]}</p>;
+  if (state !== "open") return <p data-proposal-over={state}>{state === "replaced" ? MOVE_WORDS.over.replaced : state === "taken_back" ? words.over.taken_back(otherName) : words.over[state]}</p>;
   return (
     <>
+      {page.callStartsAt && (
+        <p className="mb-1" data-proposal-call-now>
+          {MOVE_WORDS.chooserNow}
+          <LocalTime iso={page.callStartsAt.toISOString()} minutes={proposal.lengthMinutes} />. {MOVE_WORDS.chooserStays}
+        </p>
+      )}
       <p data-proposal-open="chooser">
         {PROPOSAL_WORDS.chooseUntil}
         <LocalTime iso={proposal.expiresAt.toISOString()} />.
       </p>
-      {page.offer === null ? (
+      {!page.canChoose ? (
         <p className="mt-4" data-proposal-starts="closed">
-          {PROPOSAL_WORDS.notTaking(otherName)}
+          {page.about === "call" ? MOVE_WORDS.notMovable : PROPOSAL_WORDS.notTaking(otherName)}
         </p>
       ) : page.starts.length === 0 ? (
         <p className="mt-4" data-proposal-starts="0">
-          {PROPOSAL_WORDS.noStarts(otherName)}{" "}
-          {on === "messages" && (
+          {page.about === "call" ? MOVE_WORDS.noStarts : PROPOSAL_WORDS.noStarts(otherName)}{" "}
+          {page.about === "request" && on === "messages" && (
             <Link href={`/h/${host.handle}`} className="underline underline-offset-2">
               {PROPOSAL_WORDS.hostPage(host.displayName)}
             </Link>
@@ -59,7 +67,26 @@ export function ProposalChoice({ page, base, start, on, now }: { page: Found; ba
             starts={page.starts.map((one) => one.startsAt.toISOString())}
             hrefBase={base}
             goOn={PROPOSAL_WORDS.chooseSend}
-            box={{ start, node: start ? <RequestBox profile={host} asked={{ start, proposal: proposal.id }} here={`${base}&start=${encodeURIComponent(start)}`} now={now} /> : null }}
+            box={{
+              start,
+              node: !start ? null : page.about === "call" ? (
+                // A booked call: no card step and no words to agree to again. One line and the one button.
+                <form action={chooseMovedTimeAction} className="mt-4 rounded-xl border border-neutral-400 p-4" data-request-box="move">
+                  <input type="hidden" name="id" value={proposal.id} />
+                  <input type="hidden" name="start" value={start} />
+                  <input type="hidden" name="on" value={on} />
+                  <p>
+                    {MOVE_WORDS.boxLine}
+                    <LocalTime iso={start} minutes={proposal.lengthMinutes} />. {MOVE_WORDS.boxSame}
+                  </p>
+                  <button type="submit" className={`${warm.button} mt-4 w-full`} data-request-send>
+                    {PROPOSAL_WORDS.chooseSend}
+                  </button>
+                </form>
+              ) : (
+                <RequestBox profile={host} asked={{ start, proposal: proposal.id }} here={`${base}&start=${encodeURIComponent(start)}`} now={now} />
+              ),
+            }}
           />
         </div>
       )}

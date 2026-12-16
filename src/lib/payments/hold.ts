@@ -2,7 +2,7 @@
  * The hold: the customer confirms a paid call by having the full booked price
  * held on their card. Nothing is charged at this point.
  */
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, like } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Call, Payment } from "@/db/schema";
 import { cardKeptForTheCall } from "@/lib/booking/rules";
@@ -10,7 +10,7 @@ import { keepTypedCardForCall } from "@/lib/membership/cards";
 import { mayStillAct } from "@/lib/safety/may-act";
 import { applyCaptured, applyReleased, type CaptureParams } from "./actions";
 import type Stripe from "stripe";
-import { lockPayment, MayNotActError, MoneyError, OutcomeUnknownError, runMoneyOperation, type Tx } from "./operations";
+import { CallMovedError, lockPayment, MayNotActError, MoneyError, OutcomeUnknownError, runMoneyOperation, type Tx } from "./operations";
 import { CALL_WORDS } from "@/lib/call-page/words";
 import { hostWayHold } from "./host-side";
 import { cardPayment } from "./own";
@@ -201,6 +201,20 @@ async function holdIntentFor(input: {
   return { held: false, intentId: intent.id, clientSecret: intent.client_secret, status: intent.status, keepsCard: intent.setup_future_usage === "off_session" };
 }
 
+/**
+ * The one try with a booking's saved card is one try for each time its call stands at (plans/131, part 2): a call
+ * that was moved, and whose hold was let go for it, is tried again 2 days before the new time. So the try's label
+ * carries how many times the call has moved; a call that never moved keeps the label it always had.
+ */
+export const holdCardLabel = (paymentId: string, round: number): string => (round === 0 ? `holdcard:${paymentId}` : `holdcard-m${round}:${paymentId}`);
+
+/** How many times the call of this payment has moved. Nothing for the payment of more time during a call: it has one try. */
+export async function holdRoundOf(reader: Pick<typeof db, "select">, payment: Pick<Payment, "callId" | "extensionId">): Promise<number> {
+  if (!payment.callId || payment.extensionId) return 0;
+  const [booking] = await reader.select({ moves: schema.bookings.moves }).from(schema.bookings).where(eq(schema.bookings.callId, payment.callId));
+  return booking?.moves ?? 0;
+}
+
 /** A hold that still waits for a card: only then can Stripe be told to keep the card that pays it. */
 const WAITS_FOR_CARD: readonly Stripe.PaymentIntent.Status[] = ["requires_payment_method", "requires_confirmation", "requires_action"];
 
@@ -227,14 +241,15 @@ async function byHandStepOf(payment: Pick<Payment, "id" | "callId" | "extensionI
   // (What is owed for a call that was paid for afterwards: the saved card had its one try, and a card typed in for it is not kept.)
   if (!payment.callId || payment.extensionId || payment.payAfter) return { keepsCard: false, triedFirst: false };
   const [booking] = await db
-    .select({ cardConsentVersion: schema.bookings.cardConsentVersion, source: schema.bookings.source, card: schema.bookings.stripePaymentMethodId, holdTriedAt: schema.bookings.holdTriedAt, holdFailedAt: schema.bookings.holdFailedAt })
+    .select({ cardConsentVersion: schema.bookings.cardConsentVersion, source: schema.bookings.source, card: schema.bookings.stripePaymentMethodId, holdTriedAt: schema.bookings.holdTriedAt, holdFailedAt: schema.bookings.holdFailedAt, moves: schema.bookings.moves })
     .from(schema.bookings)
     .where(eq(schema.bookings.callId, payment.callId));
   if (!booking) return { keepsCard: false, triedFirst: false };
   const keepsCard = cardKeptForTheCall(booking.cardConsentVersion);
   // Only a booking that a customer made has a saved card that is tried by itself.
   if (!booking.card || booking.source !== "customer" || booking.holdFailedAt) return { keepsCard, triedFirst: false, savedCard: booking.card };
-  const tries = await db.select({ status: schema.moneyOperations.status }).from(schema.moneyOperations).where(and(eq(schema.moneyOperations.paymentId, payment.id), eq(schema.moneyOperations.kind, "hold")));
+  // (The tries of the time the call stands at now: a call that moved has a try of its own again, `holdCardLabel`.)
+  const tries = await db.select({ status: schema.moneyOperations.status }).from(schema.moneyOperations).where(and(eq(schema.moneyOperations.paymentId, payment.id), eq(schema.moneyOperations.kind, "hold"), like(schema.moneyOperations.label, `${holdCardLabel(payment.id, booking.moves)}:%`)));
   return { keepsCard, triedFirst: !booking.holdTriedAt || tries.length === 0 || tries.some((one) => one.status === "started"), savedCard: booking.card };
 }
 
@@ -403,6 +418,21 @@ export async function syncHoldLocked(tx: Tx, payment: Payment): Promise<Payment>
 }
 
 /**
+ * A card step that was begun for this payment and not finished (the customer has the form open), when the hold is
+ * no longer due: the call moved to more than 2 days ahead (plans/131, part 2). It is cancelled at Stripe, so that a
+ * page left open cannot finish it now, for a hold that would run out before the call. A fresh card step is made when
+ * the hold is due (`holdIntentFor` sees the cancelled one). Asked with the payment locked, so Stripe gets a short
+ * time. Throws OutcomeUnknownError when the bank is answering at this very moment.
+ */
+export async function cancelUnfinishedCardStep(payment: Payment): Promise<void> {
+  if (payment.kind !== "card" || payment.status !== "awaiting_payment" || !payment.stripePaymentIntentId) return;
+  const intent = await stripe().paymentIntents.retrieve(payment.stripePaymentIntentId, {}, LOCKED_REQUEST);
+  if (intent.status === "canceled") return;
+  if (intent.status === "processing" || intent.status === "requires_capture" || intent.status === "succeeded") throw new OutcomeUnknownError("The bank's answer about this card is not known yet.");
+  await stripe().paymentIntents.cancel(intent.id, {}, LOCKED_REQUEST);
+}
+
+/**
  * Tries, once, to place the hold on a card the customer saved when they asked
  * for the call. The customer is not there, so if the bank says no or wants
  * them to approve it, nothing is held and they fix it later on the call page,
@@ -420,20 +450,26 @@ export async function placeHoldWithSavedCard(input: {
   /** True for a request for more time: the customer is in the call, waiting. */
   inCall?: boolean;
 }): Promise<"held" | "not_held"> {
+  // Which time of the call this try is for: read first, and looked at again under the payment's lock.
+  const round = await holdRoundOf(db, input.payment);
   const found = await holdIntentFor(input);
   if (found.held) return "held";
+  const labelBase = holdCardLabel(input.payment.id, round);
   try {
     await runMoneyOperation<{ intentId: string; paymentMethodId: string }, HoldDetails | null>({
       paymentId: input.payment.id,
       kind: "hold",
-      labelBase: `holdcard:${input.payment.id}`,
+      labelBase,
       prepare: async (payment, tx) => {
         if (payment.status !== "awaiting_payment") throw new MoneyError("This payment is not waiting for a hold.");
         if (payment.stripePaymentIntentId !== found.intentId) throw new MoneyError("The hold changed. Nothing was tried.");
+        // The call moved since this try was begun (the step that moves it holds this lock too): what was read of
+        // the call is its old time. Nothing is tried, and the try is not used up.
+        if ((await holdRoundOf(tx, payment)) !== round) throw new CallMovedError("The call moved to another time. Nothing was tried.");
         const [tried] = await tx
           .select({ id: schema.moneyOperations.id })
           .from(schema.moneyOperations)
-          .where(and(eq(schema.moneyOperations.paymentId, payment.id), eq(schema.moneyOperations.kind, "hold")))
+          .where(and(eq(schema.moneyOperations.paymentId, payment.id), eq(schema.moneyOperations.kind, "hold"), like(schema.moneyOperations.label, `${labelBase}:%`)))
           .limit(1);
         if (tried) throw new MoneyError("The saved card was already tried once.");
         return { intentId: found.intentId, paymentMethodId: input.paymentMethodId };
@@ -496,8 +532,17 @@ export async function syncHold(paymentId: string, now: Date, options: { closing?
     if (payment.stripePaymentIntentId !== intent.id) return;
 
     if (intent.status === "requires_capture" && payment.status === "awaiting_payment") {
+      // Stripe was asked before this lock was held. If this very hold was let go meanwhile (its call moved, plans/131
+      // part 2: the payment waits again and still names it), "held" is an old answer and must not be written down.
+      const [letGo] = await tx.select({ id: schema.moneyOperations.id }).from(schema.moneyOperations).where(and(eq(schema.moneyOperations.paymentId, payment.id), eq(schema.moneyOperations.kind, "release"), eq(schema.moneyOperations.status, "succeeded"), eq(schema.moneyOperations.stripeId, intent.id))).limit(1);
+      if (letGo) return;
       await applyHeld(tx, payment, holdDetails(intent), now);
     } else if (intent.status === "canceled" && payment.status === "held") {
+      // Not while a money step is under way on this payment: that step writes its own outcome down. (A hold that
+      // is being let go because its call moved is cancelled at Stripe a moment before the payment is put back to
+      // "waiting"; closing the payment here would leave the moved call unpaid for good.)
+      const [inFlight] = await tx.select({ id: schema.moneyOperations.id }).from(schema.moneyOperations).where(and(eq(schema.moneyOperations.paymentId, payment.id), eq(schema.moneyOperations.status, "started"))).limit(1);
+      if (inFlight) return;
       // The hold ran out or was cancelled at Stripe. Nothing can be charged any more.
       await applyReleased(payment, "The hold ended at Stripe before a charge was made.", tx);
     } else if (intent.status === "succeeded" && payment.status === "held") {
