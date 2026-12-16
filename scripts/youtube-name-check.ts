@@ -6,8 +6,8 @@
  * What it proves. A channel connected before this rule keeps its name until its first look. A look that finds
  * an empty list takes the name off her page, out of the heading's choice and out of the search; her page stays
  * live, also when that channel is her only account. A look that finds a video brings the name back. A look
- * that could not be made changes nothing and is made again in an hour. A channel YouTube no longer knows is
- * not shown. A newly connected channel is not shown until a look found a video; the same channel connected
+ * that could not be made changes nothing and is made again in an hour; YouTube's "no such channel" is such a
+ * look. A newly connected channel is not shown until a look found a video; the same channel connected
  * again keeps what is known; another channel starts afresh. The helper's round looks only at hosts' channels
  * whose look is due, a few at a time, and stops when YouTube says "too often".
  *
@@ -98,7 +98,7 @@ async function main() {
   try {
     console.log("\nThe plain rule");
     check("a list with a video says yes, an empty one no, and a look that failed says nothing", V.publicVideoFrom(some) === true && V.publicVideoFrom(none) === false && V.publicVideoFrom({ kind: "unavailable" }) === null && V.publicVideoFrom({ kind: "too_often" }) === null);
-    check("a channel YouTube no longer knows is not shown", V.publicVideoFrom({ kind: "no_account" }) === false);
+    check("\"no such channel\" says nothing either: YouTube gives that answer for a channel that is there", V.publicVideoFrom({ kind: "no_account" }) === null);
     check("only a YouTube account can be left out", P.isShownToOthers({ network: "instagram", hasPublicVideo: false }) && P.isShownToOthers({ network: "youtube", hasPublicVideo: null }) && P.isShownToOthers({ network: "youtube", hasPublicVideo: true }) && !P.isShownToOthers({ network: "youtube", hasPublicVideo: false }));
     const suggestions = readFileSync("src/lib/suggestions/suggestions.ts", "utf8");
     check("the cards of suggested hosts read their first account under the same rule", suggestions.includes("isNotNull(schema.socialAccounts.confirmedAt), SHOWN_TO_OTHERS))"));
@@ -143,8 +143,10 @@ async function main() {
     check("changes nothing: the name stays", kept.hasPublicVideo === true && (await shownNames("anna"))?.length === 2);
     check("and is made again in an hour", Math.abs((kept.publicVideoLookAt?.getTime() ?? 0) - (second.getTime() + V.PUBLIC_VIDEO.retryMinutes * MINUTE)) < MINUTE);
     lists.delete(channel("anna"));
-    await rounds(new Date(second.getTime() + 2 * HOUR));
-    check("a channel YouTube no longer knows is not shown", (await youtubeOf(anna)).hasPublicVideo === false && (await shownNames("anna"))?.length === 1);
+    const third = new Date(second.getTime() + 2 * HOUR);
+    await rounds(third);
+    const unknown = await youtubeOf(anna);
+    check("\"no such channel\" changes nothing either, and is asked again in an hour", unknown.hasPublicVideo === true && (await shownNames("anna"))?.length === 2 && Math.abs((unknown.publicVideoLookAt?.getTime() ?? 0) - (third.getTime() + V.PUBLIC_VIDEO.retryMinutes * MINUTE)) < MINUTE);
 
     console.log("\nA host whose only account is an empty YouTube channel");
     const bea = await host("bea", { instagram: false });
@@ -176,6 +178,8 @@ async function main() {
     asked.length = 0;
     await rounds(new Date(start.getTime() + 10 * DAY));
     check("someone who is no host is not asked about", !asked.includes(channel("dan")) && (await youtubeOf(dan)).hasPublicVideo === null);
+    await V.lookAtChannelNow(dan, { reader, now: start });
+    check("nor right when they connect a channel", !asked.includes(channel("dan")) && (await youtubeOf(dan)).hasPublicVideo === null);
     const many: string[] = [];
     for (let n = 0; n < V.PUBLIC_VIDEO.perRound + 2; n++) {
       const one = await host(`m${n}`);

@@ -459,9 +459,10 @@ server; no new app is needed for this part.
 
 **How Connect knows.** It reads the channel's public list at YouTube, the free one her posts
 are read from: right when she connects the channel, and then about once a day (the helper
-looks at up to five channels a minute). A list with a video means "shown"; an empty list, or
-a channel YouTube no longer knows, means "not shown". When the look cannot be made, nothing
-changes and it is made again in an hour. The look does not depend on her slide for posts or
+looks at up to five channels a minute). A list with a video means "shown"; an empty list
+means "not shown". When the look cannot be made, nothing changes and it is made again in an
+hour; "no such channel" counts as such a look, because YouTube gives that answer for a
+channel that is there, by turns with "try later". The look does not depend on her slide for posts or
 on the founder's switch for posts.
 
 **Choices made while building (Fable's).**
@@ -489,9 +490,37 @@ on the founder's switch for posts.
 **How it was tried.** `scripts/youtube-name-check.ts` on the private database
 `influencer_app_p136_check`, with YouTube pretended: "All checks passed." It plays a channel
 from before the rule, an empty first look (page, heading, search, card), a video a day later,
-a look that fails, a channel that is gone, a host whose only account is an empty channel,
+a look that fails, YouTube's "no such channel", a host whose only account is an empty channel,
 connecting a new, the same and another channel, and the helper's round (hosts only, five at a
 time, "too often"). **Not tried:** the look against the real
 YouTube from this part (the same reading has run for posts against the real YouTube since
 8 December 2026).
+A look on the running test website with the seeded host: with a public video her Hosting
+page reads "Confirmed. It is shown on your page." and her page shows both names; with none
+it reads "Confirmed. Shown on your page once the channel has a public video." and her page
+shows her Instagram name and her intro video, and no YouTube name.
+
+**Astra's read of part 2 (GPT-6.3 Astra, 16 December 2026): five points, "not ready".**
+Fable decided which to take.
+
+Taken:
+
+- **YouTube's "no such channel" hid a channel for a day.** YouTube gives that answer for a
+  channel that is there, by turns with "try later" (seen for real with posts on 8 December
+  2026). It now changes nothing and is asked again in an hour. The price: the name of a
+  channel that really was deleted stays, as it did before this rule.
+- **A customer's channel was looked at right when he connected it.** Only a host's is now.
+
+Not taken, and why:
+
+- **A channel proven with a code in the bio, before Google's sign-in, is never looked at:**
+  Connect holds no lasting number for it, and the public list is read by that number. Its
+  name stays. The rule is there for a channel opened for one unlisted intro video, and such
+  a host must sign in at Google to save a video; from then on her channel is looked at.
+- **The helper's two rounds (posts, and this one) each keep their own pause after "you ask
+  too often".** The second one learns it with its first question and then stops for an
+  hour too: one question more.
+- **"Use as my heading" pressed for a channel that was hidden a moment ago** makes it her
+  choice: her next account is the heading while the channel is empty, and the channel when
+  it has a video. That is the rule above.
 

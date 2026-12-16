@@ -8,7 +8,8 @@
  * on her slide for posts or on the founder's switch for posts.
  *
  * A look that could not be made changes nothing: the name stays as it was, and the channel is
- * looked at again in an hour.
+ * looked at again in an hour. "No such channel" is such a look too: YouTube gives that answer and
+ * "try later" by turns (posts/jobs.ts), so it proves nothing.
  */
 import { and, asc, eq, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -31,10 +32,9 @@ export const PUBLIC_VIDEO = {
 
 /** What a look says: yes, no, or nothing (the name stays as it was). */
 export function publicVideoFrom(answer: ListAnswer): boolean | null {
-  if (answer.kind === "listed") return answer.videos.length > 0;
-  // YouTube knows no such channel (any more): there is nothing to lead a visitor to.
-  if (answer.kind === "no_account") return false;
-  return null;
+  // Only a list that was read says anything. "No such channel" does not: YouTube gives that answer for a channel
+  // that is there, by turns with "try later" (seen for real on 8 December 2026, posts/jobs.ts).
+  return answer.kind === "listed" ? answer.videos.length > 0 : null;
 }
 
 /** After "you ask too often", YouTube is left alone until this moment. Kept in the helper's memory only. */
@@ -89,12 +89,14 @@ export async function runPublicVideoRound(now: Date = new Date(), options: { rea
 /**
  * The look right when she connects her channel, so that a channel with videos is shown by name
  * from the first moment. Nothing depends on it: when it fails, the helper's round looks within
- * about a minute.
+ * about a minute. Only for a host: a customer's channel is never shown to other people by this
+ * rule, so YouTube is not asked about it.
  */
 export async function lookAtChannelNow(userId: string, options: { reader?: YouTubeReader; now?: Date } = {}): Promise<void> {
   const [account] = await db
     .select({ id: accounts.id, channelId: accounts.providerAccountId })
     .from(accounts)
+    .innerJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, accounts.userId))
     .where(and(eq(accounts.userId, userId), eq(accounts.network, "youtube"), isNotNull(accounts.confirmedAt)));
   if (!account?.channelId || !YOUTUBE_CHANNEL.test(account.channelId)) return;
   await lookAt({ id: account.id, channelId: account.channelId }, options.now ?? new Date(), options.reader ?? youtube);
