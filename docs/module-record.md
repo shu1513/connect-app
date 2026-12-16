@@ -20502,3 +20502,12 @@ members: the part opens in place, "Offer more time" offers and the sentence stan
 person's box, "End membership" asks by name and then ends; on the membership screen "Pause
 after this month" still works. Not looked at on the Android phone: the change adds no piece of
 the phone's own, only what the membership screen already draws.
+
+**Astra's read of the app part (one round, three points).** It found nothing wrong in the move of
+the steps. Taken: after a step with a member the buttons of the list stay off until the list has
+been read again, so an old row cannot be pressed when that reading fails. Not taken: a question
+the server itself asks afresh before "Pause" names the member by the account name, which can
+differ from a host name in the box (only when things changed since the list was read; the step
+still goes to the right member); and the sentence and the row come from two readings a moment
+apart, so for an instant one can say "is joining" over a member's buttons (the next reading mends it).
+Looked at again on the iPhone after the change: "Undo" in a person's part.

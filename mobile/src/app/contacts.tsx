@@ -47,7 +47,8 @@ export default function ContactsScreen() {
   /**
    * A press on "Invite" or "Take the invitation back" got no answer, and the list could not be read since: it is
    * not known what the press did. The two buttons stay off until a reading shows how things stand, so that a second
-   * press cannot send a second invitation over the first.
+   * press cannot send a second invitation over the first. The same after a step with a member, done or not known:
+   * the row on the screen is the old one until the list has been read.
    */
   const [unsure, setUnsure] = useState(false);
   const watch = useWatch();
@@ -159,6 +160,8 @@ export default function ContactsScreen() {
       setSaidAt(page?.people.find((one) => one.manage?.row.id === row.id)?.key ?? null);
     },
     done: async (next) => {
+      // The row on the screen is out of date now: every button stays off until the list has been read (a reading that goes through switches them on again).
+      setUnsure(true);
       await read();
       if (memberStill.current()) setSaid(next.notice);
     },
