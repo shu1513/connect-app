@@ -101,7 +101,9 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
                     ? { state: "never", words: RESULTS_WORDS.rateNever }
                     : null,
     note: results.note?.allowed ? { title: WAITING_WORDS.noteTitle(otherName), hint: WAITING_WORDS.noteHint, text: results.note.text, max: NOTE_MAX, save: WAITING_WORDS.noteSave, notSaved: WAITING_WORDS.noteNotSaved } : null,
-    // Her notes with a date about this customer, where the website's page has its small form: under the notepad, and only with it (plans/69, part 6).
+    // The call's start, with her notes: a touch on them writes this day as a line to type under (plans/139, rule 7).
+    ...(results.note?.allowed ? { callAt: call.startsAt.toISOString() } : {}),
+    // Her notes with a date about this customer: an app from before plans/139 still has the small form for them, under the notepad and only with it (plans/69, part 6).
     datedNotes: results.note?.allowed ? datedNotesPart(otherName, (await comingDatedNotes(person.id, [call.customerId], now)).get(call.customerId) ?? []) : null,
     // Inviting this customer right after the call (plans/124): only where a host may sell her membership in the apps,
     // and never offered to a paused host (the step would be refused).

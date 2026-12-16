@@ -33,6 +33,12 @@ export function isContacts(value: unknown): value is AppContacts {
     const { page, membership, note } = one;
     if (page !== null && !hasLabels(page, ["handle", "label"])) return false;
     if (membership !== null && !(isThing(membership) && isSentence(membership.words) && (membership.takeBack === null || hasLabels(membership.takeBack, ["label", "invitation"])))) return false;
+    // The person's box of plans/139 (an older server sends none of the four): each is whole, or the answer is not read.
+    const { photoId, accounts, message, pastCalls } = one;
+    if (photoId !== undefined && photoId !== null && !isLabel(photoId)) return false;
+    if (accounts !== undefined && !Array.isArray(accounts)) return false;
+    if (message !== undefined && message !== null && !hasLabels(message, ["label", "says"])) return false;
+    if (pastCalls !== undefined && !(isThing(pastCalls) && isLabel(pastCalls.label) && Array.isArray(pastCalls.lines) && pastCalls.lines.every((line) => isThing(line) && isText(line.at) && !Number.isNaN(Date.parse(line.at)) && isLabel(line.length)))) return false;
     // "Manage membership" (an older server sends none): never without its two words and a whole row.
     const { manage } = one;
     if (manage !== undefined && manage !== null && !(hasLabels(manage, ["button", "close"]) && isMemberRow(manage.row))) return false;

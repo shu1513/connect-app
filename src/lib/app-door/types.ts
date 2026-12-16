@@ -1576,8 +1576,10 @@ export type AppResults = {
     | null;
   /** For the host: her private notepad about the customer; null when she may not keep one about them. Never in a customer's answer. */
   note: { title: string; hint: string; text: string | null; max: number; save: string; notSaved: string } | null;
-  /** For the host, beside the notepad: her notes with a date about the customer. Null wherever `note` is null. */
+  /** For the host, beside the notepad: her notes with a date about the customer. Null wherever `note` is null. Drawn by an app from before plans/139 only. */
   datedNotes: AppDatedNotes | null;
+  /** The call's start, with `note`: a touch on her notes writes this day as a line to type under (plans/139, rule 7). Left out by a server from before it. */
+  callAt?: string;
   /**
    * For the host, right after a call (plans/124-invite-after-a-call.md): inviting this customer to her membership.
    * "invite": `button` is sent to POST /api/app/calls/[id]/invite. "invited": `words` say until when the invitation
@@ -2371,6 +2373,19 @@ export type AppOwedObjected = { said: string };
 export type AppContact = {
   key: string;
   name: string;
+  /**
+   * The person's box as of plans/139-a-persons-box-and-notes.md, part 3. All four are left out by a server from
+   * before it, and an app from before it reads none of them (it still draws `calls` and `write`).
+   * `photoId`, `accounts`: a customer's by the rule of the photo; someone who was the asker's host: the photo of
+   * their page while it is open to everyone, and no accounts.
+   */
+  photoId?: string | null;
+  accounts?: AppShownAccount[];
+  /** "Message", in place of `write`'s "Write to Ben": the button's word, and what a screen reader hears. Null wherever `write` is null. */
+  message?: { label: string; says: string } | null;
+  /** "Past calls (3)" and a line for each, the newest first: its start (the phone writes the day) and its length in words. */
+  pastCalls?: { label: string; lines: Array<{ at: string; length: string }> };
+  /** "3 calls, the last on …": drawn by an app from before plans/139 only. */
   calls: AppPart[];
   page: { handle: string; label: string } | null;
   membership: { words: AppPart[]; takeBack: { label: string; invitation: string } | null } | null;
