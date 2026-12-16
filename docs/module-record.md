@@ -20177,3 +20177,46 @@ itself, and no review by CodeRabbit stands behind it either.
 **Not tried.** No look on a phone: the apps show the day without the hour only after a new
 app build; until then a phone shows the new sentences with the hour.
 
+## Resuming after an offer of less time: the member's own price (plan 134; 15 December 2026)
+
+**What the founder asked.** "if the customer restarts it, he gets the same old membership
+price yes? even if the host may increased her price". He did not: a member who resumed got
+the host's price of that day. Fable said so and recommended the old price. The founder:
+"Yes, keep old price".
+
+**What it does.** Sam is paused after Maya's offer of less time (he said "No thanks", or
+did not answer). Maya raises her member price from $7.50 to $9.00 per 15 minutes. When Sam
+resumes he gets her 2 hours at his $7.50: $60.00 a month, not $72.00. If her price of that
+day is lower than his, he gets hers. The resume page says so and shows that amount, and the
+resuming step refuses a page that showed another price.
+
+**How it is built.** One more case in `resumeTerms` (`src/lib/membership/rules.ts`), which
+the resume page, the phone apps' answer and the resuming step all use; one new sentence
+(`resumeOwnPrice`). Two places that still told such a member "you get Maya's membership as
+it is then" say the new rule too: the line under "Paused" on his membership page
+(`pausedResuming`) and the email about the pause.
+
+**Fable's choices.** The time on coming back is her membership's time of that day (as the
+box tells the member), not the time he had. It holds for an offer of less time from a cut
+in hours too. Sam's box was not made longer to say it.
+
+**Not changed.** After a pause the host makes herself ("Pause after this month", or "Take
+it back and pause them after this month") a member still resumes at her price of that day.
+That is in the plan and in the lawyer's file (section 84, question 4), for the founder to
+decide.
+
+**Checks, on the private database `influencer_app_p134_check` with the app running on it.**
+Types and ESLint clean; 2,385 unit tests (new points for the rule and the sentence).
+`membership-more-time-check`: "All checks passed." (76 points; journey 13 is new: she
+raises her price, Sam's own page and Ben's pause email name the price he had, Sam's resume
+page shows $60.00, he resumes at $7.50, a page that showed Ben $9.00 is refused, Ben
+resumes at his $7.00). Run again after Fable's own reading added the two sentences. `membership-check`: only the same four
+points fail that were already out of date on main; its journeys about resuming after other
+pauses pass.
+
+**Reviews.** Astra did not read this change: it is one case in one rule, with its own
+real check. Fable read it again itself and found the two sentences above, and checked that
+a resume which is begun and not finished keeps the reason of the pause
+(`settleAfterGivenUp`), so the member's price is still kept at the next try. CodeRabbit had reached
+its review limit on the pull request (#433), so Fable's reading stands in for it.
+

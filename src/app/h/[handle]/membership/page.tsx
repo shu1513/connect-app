@@ -162,7 +162,7 @@ export default async function MembershipJoinPage(props: PageProps<"/h/[handle]/m
   // Only a card step is shown while the host's page is closed to this person.
   if (!host) notFound();
 
-  // Paused: resuming is joining again without an invitation, on the host's membership as it is now. What they come
+  // Paused: resuming is joining again without an invitation, on the host's membership as it is now (two kinds of pause keep the member's price). What they come
   // back with is worked out where the phone app's address works it out too (src/lib/membership/member-page.ts).
   const { offer, open, terms } = await resumeView(host, mine);
   return (
@@ -173,7 +173,7 @@ export default async function MembershipJoinPage(props: PageProps<"/h/[handle]/m
         <p className="mt-2 text-sm">{!host.canBook ? MEMBER_WORDS.resumeNotTakingCalls(host.displayName, mine.pausedReason) : MEMBER_WORDS.resumeNotOffered(host.displayName)}</p>
       ) : (
         <>
-          <p className="mt-2 text-sm">{terms.kept ? MEMBER_WORDS.resumeKept(host.displayName, mine.pausedReason) : MEMBER_WORDS.resumeAnew(host.displayName)}</p>
+          <p className="mt-2 text-sm">{terms.kept ? MEMBER_WORDS.resumeKept(host.displayName, mine.pausedReason) : terms.ownPrice ? MEMBER_WORDS.resumeOwnPrice(host.displayName) : MEMBER_WORDS.resumeAnew(host.displayName)}</p>
           <Terms host={host} offer={offer} minutes={terms.includedMinutes} pricePer15Cents={terms.pricePer15Cents} />
           <form action={resumeAction} className="mt-5 text-sm">
             <input type="hidden" name="handle" value={host.handle} />

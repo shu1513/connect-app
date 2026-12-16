@@ -2,6 +2,10 @@
 
 27 November 2026.
 
+(15 December 2026: a second case keeps the member's own price, a pause that came from the
+host's offer of less time. There the time is her membership's time of that day. See
+`plans/134-offer-less-time-to-one-member.md`, "The price on resuming".)
+
 ## Why
 
 Plan 53 pauses a membership when one of its two accounts is paused, and lets the member resume
