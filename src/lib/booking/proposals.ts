@@ -10,7 +10,7 @@
  * becomes a kept time in the step that sends the request (`keptForProposal`, called by `askForCall`), and everything
  * after that is the kept time's own, tried code: the card, the words the person agrees to, the call.
  */
-import { and, desc, eq, gt, isNull } from "drizzle-orm";
+import { and, desc, eq, gt, isNotNull, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { KeptTime, TimeProposal } from "@/db/schema";
 import { tell } from "@/lib/messages/messages";
@@ -319,7 +319,8 @@ export async function proposalPage(personId: string, proposalId: string, now: Da
           .select({ bookingId: schema.bookings.id, startsAt: schema.bookings.startsAt })
           .from(schema.bookings)
           .innerJoin(schema.keptTimes, eq(schema.bookings.keptTimeId, schema.keptTimes.id))
-          .where(and(eq(schema.keptTimes.proposalId, proposal.id), eq(schema.keptTimes.endedHow, "booked")))
+          // (Only the request that became the call: another one begun for the same kept time and left at its card step has none.)
+          .where(and(eq(schema.keptTimes.proposalId, proposal.id), eq(schema.keptTimes.endedHow, "booked"), isNotNull(schema.bookings.callId)))
           .orderBy(desc(schema.bookings.createdAt))
           .limit(1)
       : [];

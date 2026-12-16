@@ -40,7 +40,11 @@ export function ProposalChoice({ page, base, start, on, now }: { page: Found; ba
         {PROPOSAL_WORDS.chooseUntil}
         <LocalTime iso={proposal.expiresAt.toISOString()} />.
       </p>
-      {page.starts.length === 0 ? (
+      {page.offer === null ? (
+        <p className="mt-4" data-proposal-starts="closed">
+          {PROPOSAL_WORDS.notTaking(otherName)}
+        </p>
+      ) : page.starts.length === 0 ? (
         <p className="mt-4" data-proposal-starts="0">
           {PROPOSAL_WORDS.noStarts(otherName)}{" "}
           {on === "messages" && (

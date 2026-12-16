@@ -64,7 +64,16 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box }:
   const boxPlace = useRef<HTMLDivElement>(null);
   const pressed = useRef<string | null>(null);
   const boxStart = box?.start ?? null;
+  // The address named a time and no longer does (the page was opened afresh from the menu, or a time was pressed in
+  // another calendar on the same page): this calendar is back to no time chosen. Without this it would wait for ever
+  // for a box that is not coming, and a second press on the same time would ask for nothing.
+  const [lastBoxStart, setLastBoxStart] = useState(boxStart);
+  if (lastBoxStart !== boxStart) {
+    setLastBoxStart(boxStart);
+    if (boxStart === null) setPicked(null);
+  }
   useEffect(() => {
+    if (boxStart === null) going.current = null;
     if (boxStart === null || pressed.current !== boxStart) return;
     pressed.current = null;
     boxPlace.current?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });

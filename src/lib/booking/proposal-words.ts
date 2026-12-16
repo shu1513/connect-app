@@ -45,6 +45,8 @@ export const PROPOSAL_WORDS = {
   chooseUntil: "Choose by ",
   chooseSend: "Choose this time",
   noStarts: (hostName: string) => `None of the proposed times is free any more. You can ask ${hostName} for another time on their page.`,
+  /** She cannot be booked at all right now (her page is closed, hidden or paused): no invitation to ask her again. */
+  notTaking: (hostName: string) => `${hostName} is not taking calls right now.`,
   none: "None of these work",
   noneDone: "Answered: none of the times work. Nothing was booked.",
   hostPage: (hostName: string) => `${hostName}'s page`,

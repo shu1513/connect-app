@@ -13,9 +13,12 @@ function signature(path: string, text: string): string {
   return createHmac("sha256", secret).update(`notice:${path}\n${text}`).digest("base64url").slice(0, 22);
 }
 
-/** The address of a page, carrying a message to show there. */
-export function withNotice(path: string, text: string): string {
-  const page = path.split("?")[0];
+/**
+ * The address of a page, carrying a message to show there. `place`: where on the page it belongs, when a page shows
+ * it in one of several places (the Messages page: beside one proposal). `readNotice` must then be given the same.
+ */
+export function withNotice(path: string, text: string, place = ""): string {
+  const page = `${path.split("?")[0]}${place}`;
   return `${path}${path.includes("?") ? "&" : "?"}notice=${encodeURIComponent(text)}&ns=${signature(page, text)}`;
 }
 

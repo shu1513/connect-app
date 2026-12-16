@@ -26,7 +26,9 @@ async function end(formData: FormData, how: "none" | "taken_back", done: string)
   }
   const back = onMessages ? messagesPathOf(id) : proposalPath(id);
   // (On the Messages page the address ends with the message's own place, so the page opens at it.)
-  redirect(`${notice === null ? back : withNotice(back, notice)}${onMessages ? `#proposal-${id}` : ""}`);
+  // A notice there is signed for this proposal's message, and is shown in no other.
+  const place = onMessages ? `#proposal-${id}` : "";
+  redirect(`${notice === null ? back : withNotice(back, notice, place)}${place}`);
 }
 
 export async function noneOfTheseAction(formData: FormData) {

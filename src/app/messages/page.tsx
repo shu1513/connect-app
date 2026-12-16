@@ -8,6 +8,7 @@ import { conversationsOf } from "@/lib/conversations/read";
 import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { messagesOf, MESSAGES_SHOWN, unreadCount } from "@/lib/messages/messages";
 import { messagesPathOf, proposalOfMessage, proposalPage } from "@/lib/booking/proposals";
+import { isUuid } from "@/lib/booking/rules";
 import { readNotice } from "@/lib/notice";
 import { requireUser } from "@/lib/session";
 import { IntoView } from "./into-view";
@@ -31,7 +32,11 @@ export const dynamic = "force-dynamic";
  */
 export default async function MessagesPage(props: PageProps<"/messages">) {
   const query = await props.searchParams;
-  const user = await requireUser("/messages");
+  // The proposal the address names, and the time chosen out of it. Someone who has to log in first comes back to both.
+  const asked = typeof query.proposal === "string" && isUuid(query.proposal) ? query.proposal : null;
+  const startDate = typeof query.start === "string" ? new Date(query.start) : null;
+  const askedStart = startDate && !Number.isNaN(startDate.getTime()) ? startDate.toISOString() : null;
+  const user = await requireUser(asked ? `${messagesPathOf(asked)}${askedStart ? `&start=${encodeURIComponent(askedStart)}` : ""}` : "/messages");
   const now = new Date();
   const messages = await messagesOf(user.id);
   // The proposals among the messages, for the person who chooses. (The one who sent it has no such message.)
@@ -43,11 +48,7 @@ export default async function MessagesPage(props: PageProps<"/messages">) {
     }),
   );
   const proposals = new Map(found.filter((one) => one !== null));
-  // The proposal the address names, and the time chosen out of it.
-  const asked = typeof query.proposal === "string" ? query.proposal : null;
-  const startDate = typeof query.start === "string" ? new Date(query.start) : null;
-  const askedStart = startDate && !Number.isNaN(startDate.getTime()) ? startDate.toISOString() : null;
-  const notice = readNotice("/messages", query);
+  const notice = asked ? readNotice(`/messages#proposal-${asked}`, query) : null;
   // Nothing is written while the page is drawn. The messages count as read once the person's own browser says it has
   // shown them (shown.tsx); until their next page, the top bar and the "New" marks still show what was new on this visit.
   // Asked for whenever anything of theirs is unread, also when none of it is on this page (older than the page shows).
@@ -104,8 +105,7 @@ export default async function MessagesPage(props: PageProps<"/messages">) {
                         {notice}
                       </p>
                     )}
-                    {/* A time of another proposal was pressed: this one starts afresh, with no time chosen. */}
-                    <ProposalChoice key={mine || !asked ? "" : asked} page={proposal} base={messagesPathOf(proposal.proposal.id)} start={mine ? askedStart : null} on="messages" now={now} />
+                    <ProposalChoice page={proposal} base={messagesPathOf(proposal.proposal.id)} start={mine ? askedStart : null} on="messages" now={now} />
                   </div>
                 ) : (
                   <p className="mt-3 whitespace-pre-line">{message.body}</p>

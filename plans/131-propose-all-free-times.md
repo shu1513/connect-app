@@ -407,6 +407,17 @@ What is built:
   the money line. The sentence is still there under "Full details". A time a host keeps for
   one person (plan 56) is unchanged.
 
+- Then, on the next picture, the founder asked: "how about remove all of that and instead of
+  'Book this call' button, we have 'Choose new time' something like that" (the picture showed
+  the money line, "Full details", "Message to Maya", "Your card", "Card terms" and the line
+  about the ID). Built: the button reads "Choose this time"; "Message to Maya" and the ID line
+  are gone for a time out of a proposal. **Not built, and why:** the amount, the card and the
+  two folds stay. The press allows a hold and a charge on his card; if he never sees the amount
+  and the card at that moment, a bank dispute is hard to win and the law in the United Kingdom
+  and Europe may not accept the press as his agreement. It is question 6 (b) in section 79 of
+  the lawyer's file; with a yes there the box can shrink to the button alone when the price,
+  the card and the terms are the same as on his first request.
+
 Astra was asked for its own design before it saw mine. The two agreed on nearly everything. From
 Astra's I took: the shorter sentences for a proposal that is over ("You booked …", "You said
 none of these times work"), a link to Maya's page when none of her times is free any more, and
@@ -424,6 +435,14 @@ Mine, not asked for by the founder:
 
 Not built: the phone apps (part 3 of this plan; the apps have no Messages page yet, plan 45
 part 17b).
+
+Astra then read the code and found six points, all taken: a notice is signed for one proposal's
+message, so it cannot show beside another; "See your call" leads only to the request that
+became the call; a calendar forgets its chosen time when the address no longer names one (after
+"Messages" in the menu it waited for ever under "One moment…", and with two proposals it now
+needs no rebuilding); a host who cannot be booked at all reads "Maya is not taking calls right
+now." with no link to a page that is gone; and someone who must log in first comes back to the
+proposal and the time.
 
 ## How it is tried
 

@@ -19698,3 +19698,12 @@ sentence out for a proposal ("I think we can remove those parts too"); the sente
 small points were taken, two were not (in the plan). Tried in a hidden browser at phone and
 computer width as Sam: two proposals on one page, a time pressed in each, one booked through
 the button, the other answered "None of these work".
+
+On the next picture the founder asked to "remove all of that" from the box and to call the
+button "Choose new time". Built: the button reads "Choose this time", and the message field and
+the ID line are gone for a time out of a proposal. Kept, and said to the founder: the amount,
+the card and the two folds, because the press allows a hold and a charge; whether they may go
+too is question 6 (b) of section 79 in the lawyer's file. Astra's read of the code: six points,
+all taken (in the plan). After them: types and ESLint clean, the unit tests, the real check, and
+the walk in the browser again (two proposals, "Messages" in the menu with a time chosen, the
+same time pressed again, booked through the button, "None of these work").

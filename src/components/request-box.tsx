@@ -4,6 +4,7 @@ import { Sentence } from "@/components/sentence";
 import { warm } from "@/components/warm-ui";
 import { gatherBookPage } from "@/lib/booking/book-page";
 import { BOOK_WORDS, bookPoints, CARD_WORDS, cardTermsMore, CONFIRM_ID_FIRST, pointsInView } from "@/lib/booking/book-words";
+import { PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
 import { CARD_CONSENT_VERSION, LIMITS } from "@/lib/booking/rules";
 import { MAX_SAVED_CARDS } from "@/lib/booking/saved-card-rules";
 import { savedCardsOf } from "@/lib/booking/saved-cards";
@@ -89,7 +90,11 @@ export async function RequestBox({ profile, asked, here, now }: { profile: { use
   const folded = points.filter((_, at) => !inView.includes(at));
   // Whether she offers calls as a business or as a private person: under "Full details" too, after the points.
   const seller = await sellerLine(profile.userId, profile.displayName);
-  const button = forKept ? BOOK_WORDS.keptSend : BOOK_WORDS.send;
+  // A time out of a proposal (the founder, 15 December 2026, on the picture of this box: "how about remove all of that
+  // and instead of 'Book this call' button, we have 'Choose new time'"): no message to the host (the first request
+  // carried one) and no line about the ID (said at the first request). What stays is what the press agrees to: the
+  // amount, the card, and the two folds with the full words.
+  const button = proposed ? PROPOSAL_WORDS.chooseSend : forKept ? BOOK_WORDS.keptSend : BOOK_WORDS.send;
   // The person's cards (plans/121-saved-cards.md): one that has expired is shown, and cannot be chosen.
   const cards = paid ? await savedCardsOf(person.id, now) : [];
 
@@ -137,10 +142,10 @@ export async function RequestBox({ profile, asked, here, now }: { profile: { use
         full={cards.filter((card) => !card.expired).length >= MAX_SAVED_CARDS}
         publishableKey={paid ? stripePublishableKey() : null}
         words={{
-          note: BOOK_WORDS.note(profile.displayName),
+          note: proposed ? null : BOOK_WORDS.note(profile.displayName),
           noteMax: LIMITS.noteMax,
           button,
-          idLine: page.idConfirmed ? BOOK_WORDS.idLine(profile.displayName) : null,
+          idLine: page.idConfirmed && !proposed ? BOOK_WORDS.idLine(profile.displayName) : null,
           card: CARD_WORDS,
           termsTitle: BOOK_WORDS.cardTermsTitle,
           termsNew: cardTermsMore(total, forKept, { button, card: "new" }),
