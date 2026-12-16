@@ -637,8 +637,9 @@ Android apps now do too.
 
 **Which points are mine (Fable's), not the founder's.**
 
-- A tap marks a whole hour, starting at the quarter of an hour at or before the finger (or the
-  call's length, if that is longer). A finger cannot drag out a stretch as a mouse can.
+- A tap marks the whole hour it lands in: a tap anywhere between 6 and 7 PM marks 6:00 to
+  7:00 PM (or the call's length, if that is longer). A finger cannot drag out a stretch as a
+  mouse can, and cannot aim at a quarter of an hour.
 - The typed way to add a time (day, from, to) is folded behind a link, "Or type a time to
   add". It is there for people who cannot use the calendar by touch.
 - A proposal has its own screen in the app. On the website the chooser sees the times inside
@@ -670,6 +671,38 @@ Android apps now do too.
 - A walk on the iPhone simulator of every step above, with a free host. Not walked: the
   Android test phone, and a paid host on the phone (the card step is the booking box's own,
   unchanged, and the money rules are checked by the scripts with Stripe's test side).
+
+## The reviewer's read of part 3's code (Astra, 15 December 2026)
+
+One read, six points. Four were real and are fixed:
+
+- *A wrong sentence under "Full details".* For a time out of a proposal the app's booking box
+  said that nobody else can take the time. That is true of a kept time, not of a proposed one:
+  until Sam books, someone else may take it. The app now says what the website says.
+- *A typed time off the quarter of an hour.* Maya types 10:05 to 10:35 for a 30-minute call.
+  The form showed it as added, but a call starts on a quarter of an hour, so the server read
+  10:15 to 10:35, too short, and Sam never got it. The form now moves the start to 10:15
+  itself and says the time is too short. (The website's typed fields have the same rule now.)
+- *A sentence carried in a link.* After sending, "Sent. …" travelled to the next screen inside
+  its link. A link can be written by anyone, so a made-up sentence could have stood in the app
+  as if the app had said it. The sentence is now handed on in the app's memory for a few
+  seconds, never in a link.
+- *A late answer changing the screen.* Sam sends, goes back and opens another screen before
+  the answer arrives; the answer then replaced the screen he was on. It now only does so while
+  the form is still in front. And a pull to read again clears the last press's sentence.
+
+Not taken, with the reason:
+
+- *"A tap at 6:40 should mark 6:30 to 7:30."* On the phone a tap marks the whole hour it lands
+  in, on purpose: a finger cannot aim at a quarter of an hour, and the block and the line under
+  the calendar show Maya exactly what she marked before she sends. My brief to the reviewer
+  described it wrongly; the plan's words above are corrected.
+- *After a refused choice, the old times stay if the phone is offline.* Every screen of the app
+  keeps its last reading with "could not reach" above it, and the server decides again at the
+  next press.
+
+The reviewer found nothing in who may read or act on a proposal, the booking and moving checks,
+price, length, the card step, midnight, or what the app is allowed to import.
 
 ## How it is tried
 

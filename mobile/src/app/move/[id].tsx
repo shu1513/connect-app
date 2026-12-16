@@ -5,6 +5,7 @@ import { MarkTimes, type MarkedSent } from "@/hosting/mark-times";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { localSpan, localTime } from "@/lib/home-rules";
+import { keepSaid } from "@/lib/just-said";
 import { useOpening } from "@/lib/opening";
 import { isMoveForm, isMoveSent, proposalIdOf } from "@/lib/proposal-rules";
 import { BackLink, Loading, Notice, Page, Problem, TextLink, Title, Words } from "@/ui/pieces";
@@ -28,6 +29,8 @@ export default function MoveCallScreen() {
   const [said, setSaid] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const newest = useRef(0);
+  /** Whether this screen is the one in front. */
+  const here = useRef(false);
 
   const read = useCallback(async () => {
     if (!id) return;
@@ -50,7 +53,11 @@ export default function MoveCallScreen() {
   // server looks at every time again when it is sent.
   useFocusEffect(
     useCallback(() => {
+      here.current = true;
       void read();
+      return () => {
+        here.current = false;
+      };
     }, [read]),
   );
 
@@ -62,7 +69,11 @@ export default function MoveCallScreen() {
     setBusy(false);
     if (done.ok && isMoveSent(done.data)) {
       // The proposal's own screen takes this one's place: "back" from there leads to the call, not to a form that was sent.
-      router.replace({ pathname: "/proposals/[id]", params: { id: done.data.proposal, said: done.data.notice } });
+      // Only while this screen is still the one in front: an answer that comes late must not take another screen's place.
+      if (here.current) {
+        keepSaid(done.data.proposal, done.data.notice);
+        router.replace({ pathname: "/proposals/[id]", params: { id: done.data.proposal } });
+      }
       return;
     }
     setSaid(done.ok ? UNREACHABLE : done.message);

@@ -190,6 +190,8 @@ async function main() {
 
   const box = (await get<AppBookSummary>(`/api/app/hosts/${handle}/book?proposal=${proposal.id}&start=${encodeURIComponent(at(6, 20, 30))}`, sam.jar)).body;
   check("the booking box for 8:30 pm out of it: the proposal's own length, 'Choose this time', no line about an ID, and nothing said of a kept time", box?.kind === "ok" && box.proposal === proposal.id && box.minutes === 30 && box.startsAt === at(6, 20, 30) && box.button === PROPOSAL_WORDS.chooseSend && !box.idLine && box.title === "Call with Maya", JSON.stringify(box)?.slice(0, 300));
+  const fullDetails = box?.kind === "ok" ? JSON.stringify(box.points) : "";
+  check("its full details do not promise that nobody else can take the time: it is not kept for Sam until he books", fullDetails.includes("This time is not kept for you yet") && !fullDetails.includes("Nobody else can ask") && !fullDetails.includes("kept for you."), fullDetails.slice(0, 400));
   const notOffered = (await get<AppBookSummary>(`/api/app/hosts/${handle}/book?proposal=${proposal.id}&start=${encodeURIComponent(at(5, 9))}`, sam.jar)).body;
   check("the time she could not do gets no such box", notOffered?.kind !== "ok", JSON.stringify(notOffered)?.slice(0, 200));
   if (box?.kind !== "ok") throw new Error("No booking box for the proposed time.");

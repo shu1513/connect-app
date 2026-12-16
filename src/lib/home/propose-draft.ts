@@ -47,12 +47,14 @@ export function markLimits(earliest: string, latest: string, timeZone: string, m
 export const canMarkDay = (day: string, limits: MarkLimits): boolean => day >= limits.earliest.day && day <= limits.latestDay;
 
 /**
- * A stretch cut to what can really be chosen: not before the earliest start, not past the last moment. Null when
- * what is left is too short for the call (or not a time at all): the list under the calendar never shows a time
- * the other person would not get.
+ * A stretch cut to what can really be chosen: not before the earliest start, not past the last moment, and from a
+ * whole quarter of an hour (a typed "10:05" becomes 10:15, as the server will read it: a call starts on one). Null
+ * when what is left is too short for the call (or not a time at all): the list under the calendar never shows a
+ * time the other person would not get.
  */
 export function cutToLimits(one: Marked, limits: MarkLimits): Marked | null {
-  const from = one.day === limits.earliest.day ? Math.max(one.from, limits.earliest.minute) : one.from;
+  const begin = Math.ceil(one.from / HOURS_GRID.stepMinutes) * HOURS_GRID.stepMinutes;
+  const from = one.day === limits.earliest.day ? Math.max(begin, limits.earliest.minute) : begin;
   const to = one.day === limits.latestDay ? Math.min(one.to, limits.latestMinute) : one.to;
   if (!canMarkDay(one.day, limits) || !(to - from >= limits.minutes)) return null;
   return { day: one.day, from, to };

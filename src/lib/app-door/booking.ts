@@ -85,7 +85,7 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
     what: whatIsAskedFor(page.paid, offer.freeCancelMinutes, page.cancelPassed),
     pointsTitle: forKept ? BOOK_WORDS.keptPointsTitle : BOOK_WORDS.pointsTitle(name),
     seller: await sellerLine(profile.userId, name),
-    points: bookPoints({ hostName: name, totalCents: page.totalCents, freeCancelMinutes: offer.freeCancelMinutes, answerBy: page.answerBy, payBy: page.payBy, cancelPassed: page.cancelPassed, hostToo: page.hostToo, kept: forKept }),
+    points: bookPoints({ hostName: name, totalCents: page.totalCents, freeCancelMinutes: offer.freeCancelMinutes, answerBy: page.answerBy, payBy: page.payBy, cancelPassed: page.cancelPassed, hostToo: page.hostToo, kept: forKept, proposed }),
     // Every point travels, as before; this says which of them are in view from the start (plans/75-easier-to-use.md,
     // choice V). An app that does not know it shows them all.
     inView: pointsInView({ totalCents: page.totalCents, hostToo: page.hostToo, kept: forKept, proposed, freeCancelMinutes: offer.freeCancelMinutes, cancelPassed: page.cancelPassed }),

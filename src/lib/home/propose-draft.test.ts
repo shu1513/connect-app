@@ -25,6 +25,9 @@ describe("the times a person marks for 'Propose another time'", () => {
     expect(cutToLimits({ day: "2026-12-30", from: 17 * 60, to: 19 * 60 }, limits)).toEqual({ day: "2026-12-30", from: 17 * 60, to: 18 * 60 });
     expect(cutToLimits({ day: "2026-12-31", from: 10 * 60, to: 12 * 60 }, limits)).toBeNull();
     expect(cutToLimits({ day: "2026-12-18", from: NaN, to: 600 }, limits)).toBeNull();
+    // A typed start off the quarter of an hour moves to the next one; what is then too short is not offered.
+    expect(cutToLimits({ day: "2026-12-18", from: 10 * 60 + 5, to: 11 * 60 }, limits)).toEqual({ day: "2026-12-18", from: 10 * 60 + 15, to: 11 * 60 });
+    expect(cutToLimits({ day: "2026-12-18", from: 10 * 60 + 5, to: 10 * 60 + 35 }, { ...limits, minutes: 30 })).toBeNull();
   });
 
   it("joins times of one day that touch, and keeps them in order", () => {

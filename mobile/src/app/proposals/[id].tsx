@@ -8,6 +8,7 @@ import { OpenTimes } from "@/hosts/open-times";
 import { RequestBox } from "@/hosts/request-box";
 import { localSpan, phoneZone } from "@/lib/home-rules";
 import { useOpening } from "@/lib/opening";
+import { saidFor } from "@/lib/just-said";
 import { isProposal, proposalIdOf } from "@/lib/proposal-rules";
 import { BackLink, Button, Card, Loading, Notice, Page, Problem, TextLink, Title, Words } from "@/ui/pieces";
 
@@ -26,12 +27,12 @@ import { BackLink, Button, Card, Loading, Notice, Page, Problem, TextLink, Title
  */
 export default function ProposalScreen() {
   const { refresh: askOpening } = useOpening();
-  const params = useLocalSearchParams<{ id?: string | string[]; said?: string | string[] }>();
+  const params = useLocalSearchParams<{ id?: string | string[] }>();
   const id = proposalIdOf(params.id);
   const [page, setPage] = useState<AppProposal | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   /** What was just done: the sentence a step answered with, or the one the form that led here handed on ("Sent. …"). */
-  const [said, setSaid] = useState<string | null>(typeof params.said === "string" && params.said !== "" ? params.said : null);
+  const [said, setSaid] = useState<string | null>(() => saidFor(id));
   // The phone's time zone and the clock, as they were when the times were last read: the calendar groups its days by them.
   const [zone, setZone] = useState(phoneZone);
   const [clock, setClock] = useState(() => Date.now());
@@ -100,6 +101,7 @@ export default function ProposalScreen() {
       refreshing={pulling}
       onRefresh={() => {
         setPulling(true);
+        setSaid(null);
         void read().finally(() => setPulling(false));
       }}
     >

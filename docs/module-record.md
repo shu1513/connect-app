@@ -19900,8 +19900,7 @@ app: `mobile/src/hosting/mark-times.tsx` (the tapped calendar), `mobile/src/app/
 (the chooser's and the sender's screen), `mobile/src/app/move/[id].tsx` (the form for a booked
 call), `mobile/src/lib/proposal-rules.ts` (what the app accepts from the server).
 
-**Decisions that are mine (Fable's).** A tap marks a whole hour from the quarter hour at or
-before it; the typed way to add a time is folded behind a link; a proposal has its own screen
+**Decisions that are mine (Fable's).** A tap marks the whole hour it lands in; the typed way to add a time is folded behind a link; a proposal has its own screen
 in the apps because the apps do not show Creator Blvd's own messages.
 
 **Not built, and why.** The times inside a message in the apps (those messages are not in the
@@ -19912,3 +19911,10 @@ database; the app stories in `propose-times-check.ts` and `move-call-check.ts`; 
 (`app-sweep-check.ts`) and `app-requests-check.ts`; unit tests on both sides; the Android
 bundle; a walk on the iPhone simulator with a free host. Not walked: the Android test phone
 and a paid host on the phone.
+
+**The reviewer's read (Astra).** Six points, four real and fixed: the booking box's full
+details promised a proposed time was kept for the customer (it is not until booked); a typed
+time off the quarter hour looked added but was dropped by the server; the "Sent." sentence
+travelled in a link, where anyone could have written another; a late answer could replace a
+screen opened meanwhile. Not taken: a tap marking the hour it lands in (on purpose), and old
+times staying on screen while the phone is offline (as on every screen).
