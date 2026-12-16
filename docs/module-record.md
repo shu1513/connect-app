@@ -20586,3 +20586,15 @@ once she took the date line out or changed it, a date she types herself is saved
 Not taken: the date line is written again on a later tap when she left without typing under it.
 That is meant (rule 7 now says so): it is only held back once she removed it herself. Nothing found
 in who may save a note, the compare-and-write, or what is logged.
+
+**CodeRabbit's read of part 2 (five small points, four taken).** Taken: the notes page measures
+itself again when it gets narrower or wider (a turned phone, a resized window), so no line is cut
+off; "Message" asks before it leaves the page while a change is not saved, like a link does; a date
+she types by hand as the last line, the same as the page's own date line above it, is hers and is
+saved (only the page's own line is ever left out); and the sentence after a failed save reads
+"Your last change was not saved. What you typed is still here." in place of "Nothing was saved",
+since an earlier change of the same sitting may already be stored. Not taken: asking before the
+browser's Back button leaves a page whose save was refused. Next.js gives no supported way to stop
+Back inside the site, a change that only waits is still sent when the page goes, and after a
+refusal the page already tells her to copy what she typed. After the fixes: types, lint, 2,407
+website tests and the browser try (now with "Message" pressed over an unsaved change) all pass.

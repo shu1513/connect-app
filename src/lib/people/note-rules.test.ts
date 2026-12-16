@@ -78,6 +78,11 @@ describe("the date line of the page after a call (plans/139, rule 7)", () => {
     expect(withDayLine("x".repeat(NOTE_MAX - day.length - 4), day, NOTE_MAX)).toHaveLength(NOTE_MAX - 1);
   });
 
+  it("the same date typed by hand as the last line, under the page's own line, is hers and is saved", () => {
+    expect(noteToSave("Dec 10, 2026\nAsked about pricing.\nDec 10, 2026", "Dec 10, 2026")).toBe("Dec 10, 2026\nAsked about pricing.\nDec 10, 2026");
+    expect(noteToSave("Old.\n\nDec 10, 2026\n", "Dec 10, 2026")).toBe("Old.");
+  });
+
   it("is never saved bare, also after she typed under it and deleted that again", () => {
     expect(noteToSave(`${day}\n`, day)).toBe("");
     expect(noteToSave(`Prefers mornings.\n\n${day}\n  \n`, day)).toBe("Prefers mornings.");

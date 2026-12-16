@@ -141,6 +141,20 @@ export function NotePage({ hostId, customerId, name, text, max, callAt, onStored
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
   }, [value]);
+  // And again when it gets narrower or wider (a turned phone, a resized window, a page unfolded), since its lines then break elsewhere.
+  useEffect(() => {
+    const el = area.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let width = el.clientWidth;
+    const watch = new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      el.style.height = "auto";
+      el.style.height = `${el.scrollHeight}px`;
+    });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
 
   useEffect(() => {
     // A change waits (also one a refusal left unsaved), or a save is under way (also one whose change she has undone
@@ -150,10 +164,11 @@ export function NotePage({ hostId, customerId, name, text, max, callAt, onStored
     const ask = (event: BeforeUnloadEvent) => {
       if (waiting()) event.preventDefault();
     };
-    // ...and a link inside Connect, or "Sign out" (marked `data-leaves`), is asked here, as on the hours grid.
+    // ...and a link inside Connect, "Sign out" (marked `data-leaves`) or "Message" (the form marked `data-write-to`,
+    // which opens the conversation's page), is asked here, as on the hours grid.
     const leaving = (event: MouseEvent) => {
       if (!waiting()) return;
-      const link = event.target instanceof Element ? event.target.closest("a[href], [data-leaves]") : null;
+      const link = event.target instanceof Element ? event.target.closest("a[href], [data-leaves], [data-write-to]") : null;
       if (!link || link.getAttribute("target") === "_blank" || event.defaultPrevented) return;
       // A link opened in a new tab or window leaves this page where it is.
       if (link.matches("a[href]") && (event.metaKey || event.ctrlKey || event.shiftKey)) return;

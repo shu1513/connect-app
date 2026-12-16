@@ -39,7 +39,7 @@ export const NOTE_PAGE_WORDS = {
   about: (name: string) => `My notes with ${name}`,
   left: (left: number) => `${left} ${left === 1 ? "character" : "characters"} left.`,
   /** After a refusal: what she typed stays in the page. */
-  kept: "Nothing was saved. What you typed is still here.",
+  kept: "Your last change was not saved. What you typed is still here.",
   signedOut: "You are not signed in any more. Copy what you typed, sign in again, and write it in then.",
   someoneElse: "Someone else is signed in on this device now. Copy what you typed, sign in again as yourself, and write it in then.",
   wentWrong: "Something went wrong. Please try again.",
@@ -61,7 +61,9 @@ export function noteToSave(raw: string, dayLine: string | null): string {
   const tidy = tidyNote(raw);
   if (dayLine === null) return tidy;
   if (tidy === dayLine) return "";
-  return tidy.endsWith(`\n${dayLine}`) ? tidyNote(tidy.slice(0, -dayLine.length)) : tidy;
+  // Only the page's own line is left out: with the same date on two lines, the last one is hers, typed by hand.
+  const own = tidy.endsWith(`\n${dayLine}`) && tidy.split("\n").filter((line) => line === dayLine).length === 1;
+  return own ? tidyNote(tidy.slice(0, -dayLine.length)) : tidy;
 }
 
 /**
