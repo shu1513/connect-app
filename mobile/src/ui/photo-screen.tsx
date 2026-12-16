@@ -1,13 +1,14 @@
 import * as ImagePicker from "expo-image-picker";
 import { useFocusEffect } from "expo-router";
 import * as SecureStore from "expo-secure-store";
+import * as WebBrowser from "expo-web-browser";
 import { useCallback, useRef, useState } from "react";
-import { Alert } from "react-native";
-import type { AppHostingDone, AppHostingPhoto } from "../../../src/lib/app-door/types";
+import { Alert, AppState, Platform } from "react-native";
+import type { AppHostingDone, AppHostingPhoto, AppPhotoTikTokDone } from "../../../src/lib/app-door/types";
 import { ask, askWithFile } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { useWatch } from "@/lib/here";
-import { bytesOf, consentKey, kindOfPicture, pictureForm, saidYes } from "@/lib/hosting-rules";
+import { bytesOf, consentKey, kindOfPicture, pictureForm, saidYes, tikTokStart } from "@/lib/hosting-rules";
 import { useOpening, useStart } from "@/lib/opening";
 import { forgetPhotos } from "@/lib/photos";
 import { Photo } from "@/ui/photo";
@@ -21,6 +22,7 @@ const NOT_KNOWN = "We could not tell whether that was done. Look at what the scr
 const NO_PICTURE = "The phone did not hand over a picture. Nothing was sent. Please try again.";
 /** Said when the person left this screen (or signed out) while the phone was still getting the picture ready. */
 const LEFT = "You left this screen before the picture was ready. Nothing was sent.";
+const NO_TIKTOK = "TikTok's page could not be opened on this phone. Nothing was changed. Please try again.";
 const NO_CAMERA = `${APP_NAME} may not use the camera on this phone. You can allow it in the phone's settings, or choose a picture you already have.`;
 
 /**
@@ -32,8 +34,28 @@ const NO_CAMERA = `${APP_NAME} may not use the camera on this phone. You can all
 export type PhotoShown = { photo: AppHostingPhoto | null; paused: string | null; name: string; none: string };
 
 /**
- * A person's photo: from the phone's own pictures or its camera, from a confirmed Instagram
- * account where the server offers that, updated, removed. One screen for two people: a host
+ * The try the person is at TikTok for, if any (the server's id of it). Kept here, not in one screen, because the
+ * way back from TikTok's page can open the other photo screen (the Account's in place of the Hosting one): whichever
+ * screen the person is on when they are back asks what became of it, once.
+ */
+let atTikTok: {
+  tryId: string;
+  /** Who pressed the button: nobody else's sign-in ever asks about this try. */
+  owner: string;
+  /** The question under way. Both photo screens can be open at once: the second gets the first one's answer. */
+  asking: ReturnType<typeof ask<AppPhotoTikTokDone>> | null;
+  /** How often the server has said that the picture is still being fetched or checked. */
+  waits: number;
+} | null = null;
+/** A picture that is still being fetched or checked is asked about again this often, for two minutes at most (the server gives a try no longer). */
+const ASK_AGAIN_MS = 4000;
+const ASK_AGAIN_TIMES = 30;
+
+/**
+ * A person's photo: from the phone's own pictures or its camera, from a connected Instagram,
+ * YouTube or TikTok account where the server offers that, updated, removed. (TikTok's picture
+ * needs a sign-in at TikTok each time: its page is opened in the phone's browser sheet, and what
+ * became of the try is asked of the server once the person is back in the app.) One screen for two people: a host
  * (plans/45-phone-apps/14-becoming-a-host.md, third piece) and someone with no host profile
  * (plans/45-phone-apps/18-the-account-page.md). Each is told which answer to read (`from`, and
  * `pick` to find the photo part in it) and which addresses a step is sent to (`to`).
@@ -44,7 +66,7 @@ export type PhotoShown = { photo: AppHostingPhoto | null; paused: string | null;
  * sentence what became of the try. Before the first photo is sent, or taken from an account,
  * the app asks once: the server's words on who looks at it, and why.
  */
-export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null for an answer that is not whole. Must be the same function each time the screen is drawn. */ pick: (data: unknown) => PhotoShown | null; to: { upload: string; remove: string; instagram: string | null }; onBack: () => void }) {
+export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null for an answer that is not whole. Must be the same function each time the screen is drawn. */ pick: (data: unknown) => PhotoShown | null; to: { upload: string; remove: string; instagram: string | null; youtube?: string | null; /** Where a sign-in at TikTok is started, and where its try is asked about afterwards. */ tiktok?: { start: string; done: string } | null }; onBack: () => void }) {
   const { refresh: askOpening } = useOpening();
   const me = useStart()?.me ?? null;
   const watch = useWatch();
@@ -53,6 +75,9 @@ export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null
   const [said, setSaid] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const newest = useRef(0);
+  /** Whether this screen is the one in front, and its timer for asking about a TikTok try again. */
+  const focused = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const read = useCallback(async (): Promise<boolean> => {
     const mine = ++newest.current;
@@ -69,10 +94,69 @@ export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null
     return false;
   }, [askOpening, from, pick]);
 
+  /**
+   * Back from TikTok: the server's sentence about that try (nothing when the photo was taken), and everything read
+   * again. The try is forgotten only once the server has answered with how it ended: with no connection it is asked
+   * about again on the next visit, and while the picture is still being fetched or checked, every few seconds.
+   * Says whether it read the page (false: there was nothing to ask, and the page is the caller's to read).
+   */
+  const backFromTikTok = useCallback(
+    async function back(): Promise<boolean> {
+      const mine = atTikTok;
+      const done = to.tiktok?.done;
+      if (!mine || !done) return false;
+      // Somebody else is signed in on this phone by now: the try is not theirs to ask about.
+      if (mine.owner !== me?.id) {
+        atTikTok = null;
+        return false;
+      }
+      const asking = (mine.asking ??= ask<AppPhotoTikTokDone>(done, { body: { tryId: mine.tryId } }));
+      const answer = await asking;
+      if (mine.asking === asking) mine.asking = null;
+      const unreachable = !answer.ok && answer.code === "unreachable";
+      const again = answer.ok && answer.data?.again === true && mine.waits < ASK_AGAIN_TIMES;
+      if (atTikTok === mine && !unreachable && !again) atTikTok = null;
+      forgetPhotos();
+      await read();
+      if (again) {
+        // Nothing is said meanwhile. Asked again by the screen the person is looking at, and only by one timer.
+        if (atTikTok === mine && focused.current && !timer.current) {
+          mine.waits += 1;
+          timer.current = setTimeout(() => {
+            timer.current = null;
+            void back();
+          }, ASK_AGAIN_MS);
+        }
+        return true;
+      }
+      setSaid(answer.ok ? (typeof answer.data?.said === "string" ? answer.data.said : NOT_KNOWN) : unreachable ? NOT_KNOWN : answer.message);
+      return true;
+    },
+    [me?.id, read, to],
+  );
+
   useFocusEffect(
     useCallback(() => {
-      void read();
-    }, [read]),
+      focused.current = true;
+      // This screen may have been opened (or come back to) while a try is at TikTok: by the link on the page TikTok's
+      // sign-in ends on, most likely. An iPhone's browser sheet is closed if it is still up; the try is asked about
+      // here. With nothing to ask, the page is read as always.
+      if (atTikTok && Platform.OS === "ios") void Promise.resolve(WebBrowser.dismissBrowser()).catch(() => {});
+      void backFromTikTok().then((asked) => (asked ? undefined : read()));
+      // An Android phone shows TikTok's page on top of the app, in the app's own window (`createTask: false` below),
+      // so the app is in front again only when that page was closed: leaving for a moment, to read a code from
+      // TikTok in Messages say, and coming back shows TikTok's page again and ends nothing. (An iPhone's sheet is
+      // part of the app. There the step itself waits for the sheet to close.)
+      const listener = AppState.addEventListener("change", (now) => {
+        if (now === "active" && atTikTok && Platform.OS !== "ios") void backFromTikTok();
+      });
+      return () => {
+        focused.current = false;
+        if (timer.current) clearTimeout(timer.current);
+        timer.current = null;
+        listener.remove();
+      };
+    }, [read, backFromTikTok]),
   );
 
   /** The yes to having the photo checked by the companies the server names: asked once for this person on this phone. */
@@ -147,6 +231,39 @@ export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null
     });
   }
 
+  /**
+   * "Use my TikTok photo": the server starts the try and names TikTok's sign-in page, which opens in the phone's
+   * browser sheet. Only ever an address of TikTok's own. On an iPhone the step waits until the sheet is closed; an
+   * Android phone comes back to the app by itself, and the question about the try is asked then.
+   */
+  async function tiktok(photo: AppHostingPhoto, start: string) {
+    await step("tiktok", photo, true, async (still) => {
+      const owner = me?.id;
+      if (!owner) return null;
+      const answer = await ask<unknown>(start, { body: {} });
+      if (!answer.ok) return { ok: false, unreachable: answer.code === "unreachable", message: answer.message };
+      const started = tikTokStart(answer.data);
+      if (!started) return { ok: true, said: null };
+      if ("said" in started) return { ok: true, said: started.said };
+      atTikTok = { tryId: started.tryId, owner, asking: null, waits: 0 };
+      // The person left meanwhile: nothing is opened, and the try is ended by asking about it.
+      let opened = still();
+      if (opened) {
+        // Only ever the phone's browser sheet, never its ordinary browser: the app must know when the page is closed.
+        // (An iPhone answers when the sheet is closed; an Android phone as soon as the page is open.)
+        // On Android in the app's own window, not a second one: see the note where the app's return is listened for.
+        opened = await WebBrowser.openBrowserAsync(started.url, { createTask: false }).then(
+          () => true,
+          () => false,
+        );
+      }
+      if (!opened || Platform.OS === "ios") await backFromTikTok();
+      if (!opened && still()) setSaid(NO_TIKTOK);
+      // What the try came to is said by `backFromTikTok`, now or when the person is back: the step itself says nothing.
+      return null;
+    });
+  }
+
   const photo = page?.photo ?? null;
   if (!page || !photo) {
     return (
@@ -161,6 +278,8 @@ export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null
 
   const off = busy !== null || Boolean(page.paused);
   const instagram = to.instagram;
+  const youtube = to.youtube ?? null;
+  const tiktokTo = to.tiktok ?? null;
   const remove = () =>
     Alert.alert(photo.title, "Remove your photo?", [
       { text: "Not now", style: "cancel" },
@@ -190,9 +309,12 @@ export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null
               <Button label={photo.upload.fromCamera} kind="plain" disabled={off} onPress={() => void upload(photo, "camera")} />
             </Card>
           ) : null}
-          {/* Only where the server offers it and this screen has an address for it: someone with no host profile has neither. */}
+          {/* Only where the server offers it: a button for each connected account that can give a picture now. */}
           {photo.instagram && instagram ? <Button label={photo.instagram} kind="plain" busy={busy === "instagram"} disabled={off} onPress={() => void step("instagram", photo, true, async () => sent(await ask<AppHostingDone>(instagram, { body: {}, slow: true })))} /> : null}
-          {photo.elsewhere.map((line) => (
+          {photo.youtube && youtube ? <Button label={photo.youtube} kind="plain" busy={busy === "youtube"} disabled={off} onPress={() => void step("youtube", photo, true, async () => sent(await ask<AppHostingDone>(youtube, { body: {}, slow: true })))} /> : null}
+          {photo.tiktok && tiktokTo ? <Button label={photo.tiktok} kind="plain" busy={busy === "tiktok"} disabled={off} onPress={() => void tiktok(photo, tiktokTo.start)} /> : null}
+          {/* (With the TikTok button there, the one line the server still sends is for apps from before the button.) */}
+          {(photo.tiktok && tiktokTo ? [] : photo.elsewhere).map((line) => (
             <Words key={line}>{line}</Words>
           ))}
           {photo.remove ? <Button label={photo.remove} kind="plain" busy={busy === "remove"} disabled={off} onPress={remove} /> : null}

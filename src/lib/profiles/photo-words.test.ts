@@ -24,7 +24,8 @@ describe("a host's photo, as the website and the app both say it", () => {
       expect(readFileSync("src/app/account/page.tsx", "utf8")).not.toContain(piece);
     }
     const hosting = readFileSync("src/lib/app-door/hosting.ts", "utf8");
-    expect(hosting).toContain('intro: "",');
+    // (A host reads nothing there; someone with no host profile reads who sees the photo, plans/129.)
+    expect(hosting).toContain('intro: host ? "" : PHOTO_WORDS.whoSees,');
     expect(hosting).toContain("after: null,");
   });
 

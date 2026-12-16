@@ -44,7 +44,9 @@ export function isPhoto(value: unknown): value is AppHostingPhoto {
   const { consent, upload } = value;
   if (!isThing(consent) || !isText(consent.title) || !isText(consent.words) || !isText(consent.agree) || !isText(consent.no)) return false;
   if (upload !== null && !(isThing(upload) && isText(upload.label) && isText(upload.fromPictures) && isText(upload.fromCamera))) return false;
-  return isTextOrNull(value.instagram) && isTextOrNull(value.remove) && isTextOrNull(value.after) && isTexts(value.elsewhere);
+  // (`youtube` and `tiktok` are missing from a server from before plans/129, whose answer must still be taken.)
+  const newer = (button: unknown) => button === undefined || isTextOrNull(button);
+  return isTextOrNull(value.instagram) && newer(value.youtube) && newer(value.tiktok) && isTextOrNull(value.remove) && isTextOrNull(value.after) && isTexts(value.elsewhere);
 }
 
 /** What a host who may still change her country is shown; null or absent when she may not. */
@@ -202,6 +204,27 @@ export function isPayouts(value: unknown): value is AppHostingPayouts {
   if (!isThing(value) || !isText(value.title) || !isText(value.words) || value.words === "" || !isTextOrNull(value.lastKnown) || !isTextOrNull(value.paused) || !isTextOrNull(value.button)) return false;
   // The accounts a host had before she moved to another country: absent from a server older than that.
   return value.earlier === undefined || (Array.isArray(value.earlier) && value.earlier.every((one) => isThing(one) && isText(one.id) && isText(one.words) && isText(one.button)));
+}
+
+/**
+ * Whether an address is TikTok's own sign-in page: the only page the app opens for "Use my TikTok photo", whatever
+ * the server's answer says. Locked (`https`), on TikTok's own name, with no name and password in it.
+ */
+export function isTikTokSignInPage(address: unknown): address is string {
+  if (!isText(address)) return false;
+  try {
+    const url = new URL(address);
+    return url.protocol === "https:" && url.hostname === "www.tiktok.com" && url.pathname.startsWith("/v2/auth/authorize") && url.username === "" && url.password === "" && url.port === "";
+  } catch {
+    return false;
+  }
+}
+
+/** The answer to "Use my TikTok photo": TikTok's page and the try to ask about afterwards, or one sentence. */
+export function tikTokStart(data: unknown): { url: string; tryId: string } | { said: string } | null {
+  if (!isThing(data)) return null;
+  if (isTikTokSignInPage(data.url) && isText(data.tryId)) return { url: data.url, tryId: data.tryId };
+  return isText(data.said) ? { said: data.said } : null;
 }
 
 /**

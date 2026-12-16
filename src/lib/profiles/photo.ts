@@ -232,6 +232,20 @@ export async function startPhotoTry(input: { userId: string; network: "tiktok" }
   return typeof started === "string" ? started : { tryId: started.tryId };
 }
 
+/** What a TikTok try is ended with when the sign-in was for another account, or for one that is another person's. Read again by the phone app's question about its try. */
+export const TRY_OTHER_ACCOUNT = "another account than the confirmed one signed in";
+export const TRY_TAKEN_ACCOUNT = "the account is confirmed for another host";
+
+/**
+ * A TikTok try as the phone app asks about it after the person is back from TikTok (plans/129, part 2): whose it is,
+ * how it ended, and whether a return has taken it up. Null when there is no such try.
+ */
+export async function tikTokTryOf(tryId: string): Promise<{ userId: string; result: string | null; detail: string | null; returned: boolean } | null> {
+  if (!isId(tryId)) return null;
+  const [row] = await db.select({ userId: tries.userId, result: tries.result, detail: tries.detail, returnedAt: tries.returnedAt }).from(tries).where(and(eq(tries.id, tryId), eq(tries.network, "tiktok")));
+  return row ? { userId: row.userId, result: row.result, detail: row.detail, returned: row.returnedAt !== null } : null;
+}
+
 /**
  * The host's return from TikTok takes the try up, with one guarded change: this try, this host, a
  * TikTok try, still running, and not taken up before. Only the return that gets "true" may go on
@@ -251,11 +265,11 @@ export async function takeUpTry(input: { userId: string; tryId: string }, now: D
  * Ends a try that was written at the press but whose host could not be sent to TikTok after all
  * (the note could not be put in their browser). Only a try nobody has taken up yet.
  */
-export async function abandonTry(input: { userId: string; tryId: string }, now: Date): Promise<void> {
+export async function abandonTry(input: { userId: string; tryId: string }, now: Date, detail = "the host could not be sent to TikTok"): Promise<void> {
   if (!isId(input.tryId)) return;
   await db
     .update(tries)
-    .set({ result: "stopped", detail: "the host could not be sent to TikTok", endedAt: now })
+    .set({ result: "stopped", detail, endedAt: now })
     .where(and(eq(tries.id, input.tryId), eq(tries.userId, input.userId), isNull(tries.result), isNull(tries.returnedAt)));
 }
 
@@ -288,14 +302,14 @@ export async function finishTikTokTry(input: { userId: string; tryId: string; ac
     const signedIn = readSocialName("tiktok", input.account.username);
     const same = attempt.entryAccountId ? attempt.entryAccountId === input.account.openId : !("problem" in signedIn) && signedIn.nameKey === entryNameKey;
     if (!same) {
-      const ended = await end("no_picture", "another account than the confirmed one signed in");
+      const ended = await end("no_picture", TRY_OTHER_ACCOUNT);
       return { outcome: ended === "stopped" ? "stopped" : "other_account" };
     }
     // The same guarantee an ordinary sign-in gets from the database: this number is not another host's confirmed account.
     // (It can only matter for an entry that was confirmed without a number.) Looked for here, before anything is
     // fetched, and once more in the finish.
     if (await confirmedElsewhere(db, "tiktok", input.account.openId, input.userId)) {
-      const ended = await end("no_picture", "the account is confirmed for another host");
+      const ended = await end("no_picture", TRY_TAKEN_ACCOUNT);
       return { outcome: ended === "stopped" ? "stopped" : "taken_account" };
     }
     if (!input.account.pictureAddress) return { outcome: await end("no_picture", "tiktok sent no picture") };
@@ -580,7 +594,7 @@ async function finish(candidate: Candidate, copy: Copy, prints: { sha256: string
       // An entry confirmed without a number is tied to its name. If the account that name led to has, in the meantime
       // or before, been confirmed by number for another host, its picture is not this host's photo.
       if (await confirmedElsewhere(tx, candidate.network, candidate.source.accountId, candidate.userId)) {
-        await tx.update(tries).set({ result: "no_picture", detail: "the account is confirmed for another host", sha256, endedAt: now }).where(eq(tries.id, attempt.id));
+        await tx.update(tries).set({ result: "no_picture", detail: TRY_TAKEN_ACCOUNT, sha256, endedAt: now }).where(eq(tries.id, attempt.id));
         return "taken_account";
       }
     }

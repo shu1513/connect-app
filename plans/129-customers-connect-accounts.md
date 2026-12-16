@@ -1,6 +1,7 @@
 # Plan 129: customers connect their accounts, a photo from YouTube, and the TikTok photo in the apps
 
-**Status:** part 1 (the website) is built; part 2 (the phone apps) is not yet. Written 15 December
+**Status:** both parts are built: part 1 (the website, pull request 417) and part 2 (the phone
+apps, the pull request after it). Written 15 December
 2026 by Fable, from the code on `main` after pull request 413. Astra read the plan before
 building; what was taken from it is under "Astra's read of the plan".
 
@@ -224,8 +225,14 @@ same code a host uses; only what happens after them changed.
 - One set of addresses, the one the app already uses for the Instagram photo
   (`/api/app/hosting/photo/…`): it serves any active person, a customer too, and gains `youtube`
   (the whole press, as `instagram`) and `tiktok` (below). No second set is made.
-- A customer with no connected account reads one line: connecting is done on the website, on the
-  Account page.
+- A customer with no connected account reads one line while a sign-in is set up: "To use your
+  Instagram, TikTok or YouTube picture, connect the account on Creator Blvd's website first, on
+  your Account page."
+- An app installed before this change knows no TikTok button. For it the server keeps sending
+  the old line that the TikTok picture is taken on the website; the new app leaves that line out
+  when it shows the button.
+- The app's Account screen and Hosting screens draw the same photo part (`photoOf` in
+  `src/lib/app-door/hosting.ts`), as the website does since part 1.
 
 ### 2b. "Use my TikTok photo" from the app
 
@@ -249,7 +256,8 @@ The steps:
    back (`state`) is the signed note itself: which try and until when (ten minutes), under a
    label of its own (`tiktok-photo-app`), so a website's note is never taken for it or the other
    way round. It does not carry the person: who it is, is read from the try.
-2. The app opens that address in the phone's browser sheet (`openOutside`, as for Stripe).
+2. The app opens that address in the phone's browser sheet, and never in the phone's ordinary
+   browser: the app has to know when the page is closed.
 3. TikTok sends the person to the one registered return address. With no cookie there, the
    address reads the note from `state`, before it looks at any cookie of the website. No sign-in
    to the website is asked for or looked at. The
@@ -259,18 +267,49 @@ The steps:
 4. The person lands on a fixed page of ours, `/photo/done`, which says only "Return to the
    Creator Blvd app". It carries no result: whoever holds the link learns nothing from it. Back
    in the app (it notices coming to the front again), the photo screen reads the photo again and
-   asks the server, signed in, what the try's sentence is, if there is one.
+   asks the server, signed in, what the try's sentence is (`…/photo/tiktok-done`, with the try's
+   id; a try that is someone else's says nothing). A photo that was taken says nothing.
+5. If the person closes TikTok's page without finishing, that same question ends the try, so the
+   next press can start at once, and the app says "You did not finish at TikTok. Nothing was
+   changed."
+6. When the app asks. Ben may leave for a moment to read a code TikTok sent him, and that must
+   not end his try. So the app asks only when TikTok's page has been closed. On an Android phone
+   TikTok's page is opened on top of the app, in the app's own window: coming back through the
+   list of open apps shows TikTok's page again, and the app is in front only once that page is
+   closed. (Coming back by the app's icon makes Android close TikTok's page, and the try ends
+   with it.) An iPhone's sheet is part of the app, and there the app asks when the sheet is
+   closed. The app remembers the try together with who pressed the button, never asks about it
+   under another person's sign-in, and keeps it until the server has said how it ended: with no
+   connection it asks again on the next visit, and while the picture is still being fetched or
+   checked it asks again every four seconds, for two minutes at most, and says nothing
+   meanwhile.
+
+The app opens only an address that is TikTok's own sign-in page (`isTikTokSignInPage`), whatever
+the server's answer says. An account from the days of a code has no number from TikTok: for it
+the app keeps the line that this is done on the website.
 
 ### How part 2 is checked
 
-- `scripts/app-account-check.ts` and `app-hosting-check.ts`: the new fields for a host and a
-  customer, with each sign-in on and off; the `youtube` and `instagram` steps as a customer.
-- `scripts/photo-check.ts`, the app's TikTok journey with TikTok pretended: the photo is taken;
-  a return with another account; a note that was changed, out of date, or a website's; the same
-  return twice; an account without a number is refused at the press; the return needs no
-  sign-in and reads nobody's cookie; the account, the photo or the person changed meanwhile.
-- A look on the Android test phone and the iPhone simulator: the buttons for a host and for a
-  customer. TikTok's own screen cannot be walked (see below).
+- `scripts/app-account-check.ts` and `app-hosting-check.ts`: the new fields for a customer, with
+  no account and with accounts connected; the `youtube`, `instagram` and `tiktok` steps as a
+  customer; a question about a try that is not hers.
+- `scripts/photo-check.ts`, journey 16, with TikTok pretended: the photo is taken with no cookie
+  and no sign-in; nothing is said; the same return twice; a link passed on to someone else; a
+  note that was changed, out of date, or a website's; TikTok's page closed, "Cancel", a
+  permission left off, a refused picture; an account without a number; a paused account.
+- Unit tests: the app's note (`login-note.test.ts`), the app's own rules (which page it opens).
+- The return address and the page `/photo/done` on a running server, with nobody signed in: no
+  cookie is read or set, and the page shows no result and no top bar.
+- A look on the Android test phone, as a customer (15 December 2026): the photo screen with the
+  photo from YouTube and "Update"; a press of "Update" (the question about the check, then the
+  server's sentence); "Use my TikTok photo" opens TikTok's real sign-in page in the browser
+  sheet; closing that page, with its own cross and with the phone's Back key, ends the try and
+  the app says "You did not finish at TikTok. Nothing was changed."; the next press starts at
+  once. After CodeRabbit's points, once more: TikTok's page sits in the app's own window;
+  leaving for the home screen and coming back through the list of open apps shows TikTok's page
+  again with the try still open; coming back by the app's icon closes the page and ends the
+  try; closing the page ends it with the sentence. Not looked at: a host's screen on the phone (it is the same screen), and the iPhone
+  (see "What is not built").
 
 ## Astra's read of the plan (15 December 2026)
 
@@ -367,6 +406,65 @@ After these changes the checks ran again (`accounts-check`, `youtube-sign-in-che
 `photo-check`, the unit tests), and so did the real press: the picture fetched from Google's
 picture server, checked by the real checking service, shown.
 
+## Astra's read of the code, part 2 (15 December 2026)
+
+Astra read the apps part and said "ready with changes", with six points. Five were taken:
+
+- **Reading a code from TikTok must not end the try.** Ben, on an iPhone, leaves the app to read
+  the code TikTok texted him. Coming back used to close TikTok's page and end his try. Now only
+  closing the page, or the link on the last page, does.
+- **Never the phone's ordinary browser.** Had the iPhone opened TikTok there, the app would have
+  asked about the try before Ben had signed in. The app now opens the sheet only.
+- **Whose try it is.** The app keeps who pressed the button beside the try, and does not ask
+  about it when someone else has signed in on the phone since. (The server already told nobody
+  else anything.)
+- **No connection when TikTok's page is closed.** The app used to forget the try before the
+  server had answered, and Ben could then be held up for two minutes. It keeps the try until the
+  server has answered.
+- **Apps installed before this change** keep their line about the website (2a).
+
+One was not taken:
+
+- *"The page `/photo/done` can renew a website sign-in."* Every page of the website asks, a few
+  times a day, to keep the sign-in of the browser it is shown in. Should that browser be signed
+  in to the website, it is that browser's own person whose sign-in is kept, as on any page. The
+  page itself reads nothing about anyone and shows no result.
+
+## CodeRabbit's read, part 2 (15 December 2026)
+
+CodeRabbit had used up its free reviews when pull request 418 was opened, so Fable read the
+whole change once more by itself (nothing found), waited for the limit to end, and asked again.
+CodeRabbit then made six points, all marked minor. Five were taken:
+
+- **On Android, coming back from another app could end a try too early.** TikTok's page used to
+  open in a window of its own. Ben leaves to read TikTok's code, comes back to the app instead
+  of to that window, the app ends his try, and his sign-in at TikTok then gives no photo. Now
+  the page opens in the app's own window (step 6 of part 2b). Tried on the Android test phone.
+- **A photo that is still being checked.** Ben closes the last page while the picture is still
+  being checked. The app used to say "still under way" and never ask again. Now it asks every
+  four seconds until it is told how the try ended, and says nothing meanwhile.
+- **The second photo screen could stay on "Loading".** The link on the last page can open the
+  other of the two photo screens while the first is asking about the try. The second one now
+  gets the same answer and reads its page in any case.
+- **"Connect the account first" to someone who has connected one.** Ben has connected only a
+  YouTube channel, and the YouTube photo is switched off. He read that he should connect an
+  account first. The line is now only for someone who has connected none.
+- **The check's clean-up** of the connected accounts it makes now also runs when the check
+  stops half-way.
+
+One was not taken:
+
+- *"The app does not say when a refused picture also took the saved photo down."* That happens
+  only when the very picture Ben already has as his photo is refused on a later press. On the
+  website he then reads "It is the photo you had, so it was taken down." In the app he reads
+  "That photo did not pass the check. Please use another photo." and sees that his photo is
+  gone. Saying the longer sentence would need one more thing kept with every try, in the
+  database. Left for now; written under "What is not built".
+
+After these changes the checks ran again (`photo-check` with two new checks, `app-account-check`
+with one, `app-hosting-check`, the unit tests of the website and of the apps), and so did the
+real press for the YouTube photo.
+
 ## What the founder has to do
 
 Nothing changes for anyone until the sign-ins are set up (plan 106 lists the steps for each).
@@ -393,4 +491,6 @@ For Instagram, a reminder of what plan 106 already lists: the buttons need both 
 | A box that makes a new host choose which connected accounts to show | One sentence on the form says they will all be shown. Whether that is enough is with the lawyer (section 78, question 7). |
 | Fetching a newer picture by itself, or deleting a YouTube picture after 30 days | The person presses "Update", as plan 29 decided. YouTube's rules about stored data are with the lawyer (section 78). |
 | Connect buttons on a host's Account page | A host connects on her Hosting page, where her accounts are listed with their slides. Her Account page has her photo part, with the new YouTube button. |
-| The phone apps (part 2) | The next pull request. Until then the apps show a customer the upload only, and a host what she has today. |
+| A look on the iPhone | The iPhone simulator could not be started on 15 December 2026: Xcode on this Mac asks to be opened once to finish installing its parts, which only the founder can do. The iPhone's part differs from Android's in one place (when the app asks about the try, part 2b, step 6), and that place is tried by nobody yet. |
+| In the app, the longer sentence when a refused TikTok picture was the photo the person had | The app's sentence is rebuilt from what is kept about the try, and "the saved photo was taken down" is not kept there. It would need a new field in the database. The person reads the short sentence and sees the photo gone. |
+| A real sign-in at TikTok from the app | TikTok's page opens, but signing in needs a person's own password and Connect's TikTok keys, which are not set up here. Everything after TikTok's answer is tried with TikTok pretended (`photo-check`, journey 16). |
