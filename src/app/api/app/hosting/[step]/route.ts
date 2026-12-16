@@ -50,8 +50,8 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
       const { price, agreements, handle, country, ...details } = fields;
       const pricePer15Cents = priceCents(price);
       if (step === "apply") {
-        await createHostProfile(me.id, { ...details, handle, country, pricePer15Cents, agreements });
-        return done(HOSTING_WORDS.applied);
+        const made = await createHostProfile(me.id, { ...details, handle, country, pricePer15Cents, agreements });
+        return done(made.live ? HOSTING_WORDS.appliedLive : HOSTING_WORDS.applied);
       }
       await updateHostProfile(me.id, { ...details, pricePer15Cents });
       return done(HOSTING_WORDS.saved);

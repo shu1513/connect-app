@@ -47,6 +47,11 @@ export async function finishInstagramLogin(input: {
   /** The person logged in to Connect right now. */
   userId: string;
   now: Date;
+  /**
+   * For someone with no host profile, who connected from the photo part of the Account page: nothing is said when
+   * the account was connected (plans/129-customers-connect-accounts.md). They see it there, with its button.
+   */
+  quiet?: boolean;
   /** Only the check script passes this, to pretend Meta's side. */
   accountsFor?: InstagramLookup;
 }): Promise<string> {
@@ -74,11 +79,11 @@ export async function finishInstagramLogin(input: {
   }
   if (found.kind === "failed") {
     console.error(`[instagram] sign-in not finished: ${found.reason}`);
-    return found.reason === "the list of accounts goes on" ? "You shared more Instagram accounts than we can look through. Nothing was changed. Please try again and share only the one for your page." : NOT_FINISHED;
+    return found.reason === "the list of accounts goes on" ? "You shared more Instagram accounts than we can look through. Nothing was changed. Please try again and share only one." : NOT_FINISHED;
   }
   try {
     const { nameKey } = await confirmInstagramBySignIn({ userId: input.userId, shared: found.accounts, now: input.now });
-    return `Instagram @${nameKey} is confirmed.`;
+    return input.quiet ? "" : `Instagram @${nameKey} is confirmed.`;
   } catch (error) {
     if (error instanceof ProfileError) return error.message;
     console.error("[instagram] the confirmed account could not be saved");

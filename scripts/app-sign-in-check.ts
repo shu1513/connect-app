@@ -160,7 +160,7 @@ async function main() {
     check("a paused account at the moment of the yes: refused, nothing attached, and that try is over", !whilePaused.ok && whilePaused.said === "Your account cannot do this at the moment. Nothing was changed." && !afterPause.ok && afterPause.said === ATTEMPT_OVER && (await entryOf(pia, "tiktok")) === undefined, whilePaused);
     const taken = await upToTheReturn(pia, "tiktok", [account("hana")]);
     const takenYes = await attachProof({ person: pia, ticket: taken.ticket, secret: taken.secret, name: `hana.${RUN}` });
-    check("an account already confirmed for another host: refused with the website's sentence", !takenYes.ok && takenYes.said === "That account is already confirmed for another host. If it is yours, write to us." && (await entryOf(pia, "tiktok")) === undefined, takenYes);
+    check("an account already confirmed for another person: refused with the website's sentence", !takenYes.ok && takenYes.said === "That account is already confirmed for another person. If it is yours, write to us." && (await entryOf(pia, "tiktok")) === undefined, takenYes);
 
     console.log("\n5. Instagram, through Meta");
     const one = await upToTheReturn(pia, "instagram", [account("piaig")]);

@@ -52,6 +52,11 @@ export async function finishYouTubeLogin(input: {
   /** The person logged in to Connect right now. */
   userId: string;
   now: Date;
+  /**
+   * For someone with no host profile, who connected from the photo part of the Account page: nothing is said when
+   * the account was connected (plans/129-customers-connect-accounts.md). They see it there, with its button.
+   */
+  quiet?: boolean;
   /** Only the check script passes this, to pretend Google's side. */
   channelFor?: YouTubeLookup;
 }): Promise<string> {
@@ -89,7 +94,7 @@ export async function finishYouTubeLogin(input: {
     const videos = await switches()
       .then((now) => (now.postsNetworks.includes("youtube") ? toldAtConfirm(input.userId, "confirmed", "youtube", "website") : ""))
       .catch(() => "");
-    return `YouTube @${nameKey} is confirmed.${videos}`;
+    return input.quiet ? "" : `YouTube @${nameKey} is confirmed.${videos}`;
   } catch (error) {
     if (error instanceof ProfileError) return error.message;
     console.error("[youtube] the confirmed channel could not be saved");
