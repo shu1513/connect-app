@@ -489,7 +489,7 @@ async function main() {
       check(
         "the offer is shown with its amount; \"Accept\" has its question with the amount and the day, \"No thanks\" has none; the app's own check of the answer takes it",
         shown?.more?.offerId === first && shown.more.amount === 12000 && said(shown.more.words).includes("offers you 4 hours a month instead of 2 hours") && shown.more.accept?.button === "Accept 4 hours a month" && said(shown.more.accept.sure.words).includes("you pay $120.00 a month for 4 hours") && shown.more.accept.sure.yes === "Yes, accept" && shown.more.decline?.button === "No thanks" && isMembership(shown),
-        JSON.stringify(shown?.more ?? null).slice(0, 300),
+        `the app takes it: ${isMembership(shown)}; accept: ${JSON.stringify(shown?.more?.accept ?? null)}; decline: ${JSON.stringify(shown?.more?.decline ?? null)}; amount: ${shown?.more?.amount}`,
       );
       const declined = pageOf(await to(id, "decline-more", alice.jar, { offer: first }));
       const afterNo = await membershipOf(id);
