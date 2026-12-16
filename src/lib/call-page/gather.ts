@@ -4,9 +4,10 @@
  * looking, where its payment stands, and what cancelling right now would mean.
  */
 import "server-only";
-import { monthIsFrozen } from "@/lib/membership/calls";
+import { bookableUntil, monthIsFrozen } from "@/lib/membership/calls";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { zoneFor } from "@/lib/booking/emails";
 import { perMinuteCents } from "@/lib/booking/now-rules";
 import { latestStretch } from "@/lib/booking/pay-after";
 import { cardKeptForTheCall, wholeBookingSaid } from "@/lib/booking/rules";
@@ -18,7 +19,7 @@ import { mayActWith } from "@/lib/safety/may-act";
 import { syncHold } from "@/lib/payments/hold";
 import { owedPaymentOf } from "@/lib/payments/owing";
 import { paymentBlocksJoin, payWindow, type CancellationOutcome } from "@/lib/payments/rules";
-import { CALL_WORDS } from "./words";
+import { CALL_WORDS, dayWords } from "./words";
 
 /** The hold may land any second when the call is this close: the page then follows it by itself. */
 const FOLLOW_WITHIN_MS = 10 * 60_000;
@@ -57,6 +58,13 @@ export type CallPage = {
   cancel: CancellationOutcome;
   /** A member's call whose month is frozen (its payment disputed at the bank): cancelling moves none of its time. */
   memberFrozen: boolean;
+  /**
+   * For the HOST of a member's call whose time is still set aside, in a month that is not frozen: what her cancelling
+   * would give back (plans/130-host-warned-before-cancelling-a-members-call.md). `monthEnds` is the day the member's
+   * month ends, in her own time zone ("Wednesday, January 14"), while he can still book from it; null when he no
+   * longer can, and the money would go to his card at once. Null for everyone else and for every other call.
+   */
+  hostMemberCancel: { amount: string; monthEnds: string | null } | null;
   state: CallPageState;
   /**
    * This call's booking was made under words that say what "End call now" costs a customer: his whole booked
@@ -179,6 +187,13 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
           ? "blocked"
           : "room";
   const payBy = state === "pay" && booking?.source === "customer" ? (booking.payBy ?? null) : null;
+  const memberFrozen = payment?.kind === "member_call" && payment.monthId !== null && (await monthIsFrozen(payment.monthId));
+  let hostMemberCancel: CallPage["hostMemberCancel"] = null;
+  if (role === "host" && payment?.kind === "member_call" && payment.monthId !== null && payment.status === "held" && !memberFrozen) {
+    const until = await bookableUntil(payment.monthId, now);
+    const [me] = until ? await db.select({ timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, userId)) : [];
+    hostMemberCancel = { amount: formatMoney(payment.bookedCents), monthEnds: until ? dayWords(until, zoneFor({ timeZone: me?.timeZone ?? null })) : null };
+  }
   return {
     call,
     role,
@@ -194,7 +209,8 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
     cancel,
     wholeBookingSaid: wholeBookingSaid(booking?.cardConsentVersion),
     cardKept: cardKeptForTheCall(booking?.cardConsentVersion),
-    memberFrozen: payment?.kind === "member_call" && payment.monthId !== null && (await monthIsFrozen(payment.monthId)),
+    memberFrozen,
+    hostMemberCancel,
     state,
     follows: unpaid && call.startsAt.getTime() - now.getTime() < FOLLOW_WITHIN_MS,
     payAfter: call.payAfter && payment ? { perMinute: formatMoney(perMinuteCents(payment.pricePer15Cents)) } : null,

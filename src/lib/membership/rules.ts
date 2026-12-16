@@ -233,6 +233,55 @@ export function splitAtEnd(month: { freeCents: number; hostCausedCents: number; 
   return { expiredCents: month.freeCents - payBackCents, payBackCents };
 }
 
+/**
+ * Whether everything that came back because of the host in a month came from calls she cancelled herself
+ * (plans/130-host-warned-before-cancelling-a-members-call.md), read from the month's member payments with their
+ * calls. Yes only when that is sure: at least one call she cancelled, and nothing else that could be part of it (a
+ * call that used less than was booked, time given back afterwards, a call that Connect cancelled or that was closed
+ * unused in some other way). So the plain sentence is never said wrongly.
+ */
+export function onlyHostCancels(payments: Array<{ status: string; bookedCents: number; chargedCents: number | null; refundedCents: number; cancelledBy: string | null }>): boolean {
+  let cancelled = false;
+  for (const payment of payments) {
+    if (payment.status === "charged") {
+      if ((payment.chargedCents ?? 0) < payment.bookedCents || payment.refundedCents > 0) return false;
+    } else if (payment.status === "closed_uncharged") {
+      if (payment.cancelledBy === "host") cancelled = true;
+      // A member who cancelled in time: each part went back where it came from, and nothing new counts as hers.
+      else if (payment.cancelledBy !== "customer") return false;
+      // Time still set aside (a call just before the month's end, not settled yet) is no part of what goes back at the
+      // end: what comes back from it later is owed under a line of its own.
+    } else if (payment.status !== "held") return false;
+  }
+  return cancelled;
+}
+
+/**
+ * The reason written on a month-end pay-back that came only from calls the host cancelled herself. It is stored
+ * without her name: the name is put in when the member reads it (`payBackReasonFor`), so a host whose account is
+ * later wiped does not stay named in a stored sentence.
+ */
+export const HOST_CANCELLED_REASON = "The host cancelled the booking.";
+
+/**
+ * The reason written on the amount that goes back to the card at a month's end. The founder, 15 December 2026:
+ * "refunded because Maya canceled the booking"; written when that is the whole of it (`onlyHostCancels`).
+ */
+export function monthEndReason(input: { hostPaused: boolean; onlyCancelled: boolean }): string {
+  if (input.hostPaused) return "The host was not taking calls for part of this month, so the time that was not used by its end goes back.";
+  if (input.onlyCancelled) return HOST_CANCELLED_REASON;
+  return "Time the host cancelled or was not there for, and that was not used again by the end of the month.";
+}
+
+/**
+ * A pay-back's reason as its member reads it: "Maya cancelled the booking." in place of "The host cancelled the
+ * booking.", every other reason as it is. It stands after "$15.00 paid back to your card.", "is being paid back" or
+ * "could not be sent yet", so it says why and not that the money has arrived.
+ */
+export function payBackReasonFor(reason: string, hostName: string): string {
+  return reason === HOST_CANCELLED_REASON ? `${hostName.charAt(0).toUpperCase()}${hostName.slice(1)} cancelled the booking.` : reason;
+}
+
 /** A month whose bank dispute is open or lost is frozen: nothing of it is booked, used, given back, paid back or collected. A dispute that was won does not freeze. */
 export const isFrozen = (month: { dispute: string }): boolean => month.dispute === "open" || month.dispute === "lost";
 

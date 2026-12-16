@@ -19030,6 +19030,68 @@ picture server and passed by the real checking service. Not tried: the sign-ins 
 Meta, TikTok and Google as a customer (not set up here, and each needs a person's password), and
 a real answer from YouTube's service with a real key (there is none yet).
 
+## A host is told before she cancels a member's call (15 December 2026)
+
+Plan: `plans/130-host-warned-before-cancelling-a-members-call.md`.
+
+**What the founder said.** "so does the host know about this? maybe before the host cancel's a
+member's reservation we tell the host with a pop up?", then "Yes, the warning", and while it was
+being built: "instead of marked 'came back because of the host', maybe marked 'refunded because
+Maya canceled the booking'".
+
+**What was built, website and phone apps.**
+
+- A host who presses "Cancel this call" on a member's call gets a box first: "Sam gets this time
+  back. If Sam has time left when the month ends on Friday, January 15, up to $15.00 can go
+  back to Sam's card, and you are not paid for that part.", with "Cancel the call" and "Keep it". Nothing is
+  cancelled before "Cancel the call" (`src/app/calls/[id]/cancel-button.tsx`,
+  `hostCancelMemberWords` in `src/lib/call-page/words.ts`, `hostMemberCancel` in
+  `src/lib/call-page/gather.ts`).
+- The phone apps are handed the same sentence as the words of their cancel button and of the
+  question they already ask (`src/lib/app-door/calls.ts`). No new app build is needed.
+- The amount that goes back to the member's card at the month's end now reads "$15.00 paid back
+  to your card on …. Maya cancelled the booking." on his membership page and in his email, when
+  all of it came from calls she cancelled herself (`onlyHostCancels`, `monthEndReason`,
+  `payBackReasonFor` in `src/lib/membership/rules.ts`; `closeAtEnd` in `months.ts`). Otherwise
+  the older sentence stays. The reason is stored as "The host cancelled the booking."; her name
+  is put in when he reads it.
+- No money rule changed.
+
+**Choices that are Claude's.** The sentence; "up to" and "has time left" (the member's other time
+is used first, so he can book again and still have this amount left over); the box only for a
+host on a member's call; on the website the line above the button is left out for her, since the
+box says it; the day in her own time zone; the straight-to-card sentence when he can no longer
+book from the month; the plain refund sentence only when the app is sure; "Maya cancelled the
+booking." without "Refunded because" in front (the founder's words), since the line before it
+already says "paid back", "is being paid back" or "could not be sent yet"; "cancelled" with two
+l's, as everywhere in the app.
+
+**Not built.** "Propose another time" for a booked call (put to the founder, a plan of its own).
+The apps show the sentence above the button and again in their question, as they do for every
+call. Stripe keeps its card fee on a refund (about 2.9%); Connect carries it, as before.
+
+**Astra (GPT-6.3 Astra, one round).** Five points, none about how much money moves. Taken:
+"Refunded" was also said of a refund that could not be sent yet; her name was stored where
+wiping an account does not reach; "goes back" promised a refund in one rare case where none
+comes ("can go back" now). Not taken: the box for a call in a month frozen by a dispute (nothing
+moves there), and telling a declined request for more time apart (the older sentence is used
+and is true). The list with reasons is at the end of the plan.
+
+**Checks.** Unit tests for the sentences, the day in the host's zone, and when the plain refund
+sentence may be said. `scripts/member-calls-check.ts` journeys 4 and 5 on a private
+database, each with a new line: after a real cancellation by the host the month-end line says
+the host cancelled the booking and the member's email names her; where she was only absent from
+a call it does not. A real look in a hidden Chrome on the same database, at computer and phone
+width, run again after Astra's points: the box opens, says the sentence, "Keep it" and the
+Escape key keep the call, "Cancel the call" cancels it as the host and the $15.00 is free again
+in the member's month; the phone app's door hands out the same sentence; at the month's end the
+member's own page reads "is being paid back to your card. Maya cancelled the booking." and,
+once Stripe's test side has sent it, "paid back to your card on …. Maya cancelled the booking.",
+and his email says the same. Not tried: the apps on a phone.
+
+**CodeRabbit** answered that its review limit was reached (shu1513/connect-app#415). The builder
+read the whole change line by line in its place and found nothing more to change.
+
 ## Her name first on cards, link previews and booking pages; the search list leads with what was typed (15 December 2026)
 
 The founder (15 December 2026), after her own page got her name first (#413): "yes name first for
