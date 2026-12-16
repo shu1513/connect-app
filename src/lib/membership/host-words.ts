@@ -87,6 +87,7 @@ export const HOST_WORDS = {
   /** Where a member's account no longer gives a name. */
   aMember: "A member",
   pausedMark: "Paused",
+  /** Drawn as the day alone, without the hour, on the website and in the apps (the founder, 16 December 2026). */
   memberSince: (since: Date): Part[] => ["Member since ", time(since), "."],
   /** The member's own time and price, which may be an older one than her offer's. */
   ownTerms: (minutes: number, pricePer15Cents: number) => `${timeWords(minutes)} a month at ${formatMoney(pricePer15Cents)} per 15 minutes.`,

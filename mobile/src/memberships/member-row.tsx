@@ -16,7 +16,8 @@ export function MemberRow({ row, steps, off = false }: { row: AppHostMember; ste
   const at = (button: string) => busy === `${button}:${row.id}`;
   return (
     <>
-      {row.terms ? <Sentence parts={row.terms} soft /> : null}
+      {/* "Member since" as its day alone: the hour would only be in the way (the founder, 16 December 2026). */}
+      {row.terms ? <Sentence parts={row.terms} soft day /> : null}
       {row.lines.map((line, index) => (
         <Sentence key={index} parts={line} />
       ))}

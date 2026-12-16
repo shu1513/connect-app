@@ -15,8 +15,9 @@ const field = "mt-1 rounded border border-neutral-400 bg-transparent px-3 py-2";
 const smallButton = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
 
 /** A sentence given in parts, as the browser draws it: a moment is written in the viewer's own time zone. (The words are the ones the phone app is to be sent: src/lib/membership/host-words.ts.) */
-function Parts({ parts }: { parts: Part[] }) {
-  return <>{parts.map((part, at) => (typeof part === "string" ? part : "time" in part ? <LocalTime key={at} iso={part.time} /> : <strong key={at}>{part.bold}</strong>))}</>;
+/** `dateOnly`: a moment is written as its day alone ("Dec 16, 2026"), where the hour would only be in the way ("Member since"; the founder, 16 December 2026). */
+function Parts({ parts, dateOnly = false }: { parts: Part[]; dateOnly?: boolean }) {
+  return <>{parts.map((part, at) => (typeof part === "string" ? part : "time" in part ? <LocalTime key={at} iso={part.time} dateOnly={dateOnly} /> : <strong key={at}>{part.bold}</strong>))}</>;
 }
 
 /**
@@ -181,7 +182,7 @@ export function MemberDetails({ member, person = null }: { member: HostMember; p
       <p className="mt-1 opacity-80">
         {membership.since ? (
           <>
-            <Parts parts={HOST_WORDS.memberSince(membership.since)} />{" "}
+            <Parts dateOnly parts={HOST_WORDS.memberSince(membership.since)} />{" "}
           </>
         ) : null}
         {membership.ownMinutes && membership.ownPricePer15Cents ? HOST_WORDS.ownTerms(membership.ownMinutes, membership.ownPricePer15Cents) : ""}

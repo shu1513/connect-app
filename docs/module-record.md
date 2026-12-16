@@ -20511,3 +20511,16 @@ differ from a host name in the box (only when things changed since the list was 
 still goes to the right member); and the sentence and the row come from two readings a moment
 apart, so for an instant one can say "is joining" over a member's buttons (the next reading mends it).
 Looked at again on the iPhone after the change: "Undo" in a person's part.
+
+## "Member since" with its day only (16 December 2026)
+
+**What changed for a person.** A member's row, on Hosting and under "Manage membership", read
+"Member since Dec 16, 12:17 PM PST." It now reads "Member since Dec 16, 2026." (the founder: the
+date is sufficient). The same in the phone apps, after a new app build.
+
+**Where it is.** The sentence and what the server sends are unchanged (`HOST_WORDS.memberSince`).
+Only the drawing: `dateOnly` on the website's row (`src/app/host/membership.tsx`) and `day` in the
+apps' row (`mobile/src/memberships/member-row.tsx`), both pieces that other pages already use.
+
+**Checks.** Types, style check and tests of the website and of the app. Not looked at in a browser
+or on a phone.
