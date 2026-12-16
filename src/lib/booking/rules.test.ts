@@ -225,10 +225,10 @@ describe("the lengths a host can offer", () => {
     expect(lengthRange(NaN, 30)).toBeNull();
     expect(lengthRange(5, 1e9)).toBeNull();
   });
-  it("a new calendar starts with 15 minutes to 2 hours", () => {
+  it("a new calendar starts with 15 minutes to 1 hour", () => {
     expect(DEFAULT_LENGTHS[0]).toBe(15);
-    expect(DEFAULT_LENGTHS[DEFAULT_LENGTHS.length - 1]).toBe(120);
-    expect(DEFAULT_LENGTHS.length).toBe(22);
+    expect(DEFAULT_LENGTHS[DEFAULT_LENGTHS.length - 1]).toBe(60);
+    expect(DEFAULT_LENGTHS.length).toBe(10);
     expect(readLengths(DEFAULT_LENGTHS.join(","))).toEqual(DEFAULT_LENGTHS);
   });
   it("the length shown first is the one closest to 30 minutes, the shorter when two are equally close", () => {
