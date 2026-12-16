@@ -6,7 +6,7 @@ import { INTRO, introPlayerAddress, PLAYER_CANNOT_PLAY } from "@/lib/intro/rules
 import { INTRO_WORDS } from "@/lib/intro/words";
 
 /** The little of YouTube's own player script (its "IFrame Player API") that is used here. */
-type Player = { mute(): void; playVideo(): void; destroy(): void };
+type Player = { mute(): void; playVideo(): void; destroy(): void; getPlayerState(): number };
 type PlayerEvent = { data: number; target: Player };
 type PlayerScript = {
   Player: new (
@@ -111,11 +111,27 @@ export function IntroVideo({ videoKey, pictureSrc, name, own }: { videoKey: stri
     let started = false;
     let made: Player | null = null;
     const back = () => alive && setMode("picture");
-    // A video that was to start by itself and did not: the picture comes back, with its play button.
-    const wait = mode === "auto" ? window.setTimeout(() => !started && back(), INTRO.startWithinMs) : undefined;
+    let wait: number | undefined;
+    /** What the player says it is doing right now; nothing when it cannot be asked yet. */
+    const stateNow = (): number | null => {
+      try {
+        return made?.getPlayerState() ?? null;
+      } catch {
+        return null;
+      }
+    };
     playerScript()
       .then((YouTube) => {
         if (!alive || !frame.current) return;
+        // A video that was to start by itself and has not: the picture comes back, with its play button. The wait begins
+        // only now, when the page can hear the player (its frame may have begun to play while the script was still
+        // coming), and the player is asked once more before it is taken away.
+        if (mode === "auto") {
+          wait = window.setTimeout(() => {
+            const state = stateNow();
+            if (!started && state !== PLAYING && state !== BUFFERING) back();
+          }, INTRO.startWithinMs);
+        }
         made = new YouTube.Player(frame.current, {
           events: {
             onReady: (event) => {

@@ -427,3 +427,22 @@ Not taken, and why:
 - **A screen narrower than 232 pixels gives a player under 200 pixels wide.** No phone is
   that narrow.
 
+**CodeRabbit's read of part 1 (16 December 2026): four small points.**
+
+Taken:
+
+- **The picture's address answered for whatever video she has now.** A page drawn with her
+  old video could be handed the new video's picture under the old address, and a browser
+  would keep it. The address now answers only for the video the page names.
+- **The wait for the start could take away a video that was already playing,** when
+  YouTube's player script came later than the video itself. The wait now begins when the page
+  can hear the player, and the player is asked once more before it is taken away.
+
+Not taken, and why (both need two tabs of her own Hosting page at the same moment, and both
+end with one of her own videos or none; she presses the button again):
+
+- "Remove" pressed in a tab that still shows the video she has replaced in another tab
+  removes the new one.
+- A save that was still waiting for YouTube when she pressed "Remove" in another tab puts
+  that video on her page (Astra's point above, again).
+
