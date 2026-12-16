@@ -22,6 +22,58 @@ export function tidyNote(raw: string): string {
 }
 
 /**
+ * The words of a host's notes page (plans/139-a-persons-box-and-notes.md): one page per customer, with no boxes and
+ * no "Save". One place for the website (src/components/note-page.tsx, src/app/contacts/actions.ts) and the phone
+ * apps.
+ */
+export const NOTE_PAGE_WORDS = {
+  /** The small word over the page. */
+  label: "Notes",
+  /** Grey, in an empty page. */
+  empty: "Write a note…",
+  /** Grey, under a page that has text: a touch puts the cursor at the end. */
+  add: "Add a note…",
+  saving: "Saving…",
+  saved: "Saved",
+  /** What a screen reader hears for the page and for the pencil that opens it: the heading her note has everywhere. */
+  about: (name: string) => `My notes with ${name}`,
+  left: (left: number) => `${left} ${left === 1 ? "character" : "characters"} left.`,
+  /** After a refusal: what she typed stays in the page. */
+  kept: "Nothing was saved. What you typed is still here.",
+  signedOut: "You are not signed in any more. Copy what you typed, sign in again, and write it in then.",
+  someoneElse: "Someone else is signed in on this device now. Copy what you typed, sign in again as yourself, and write it in then.",
+  wentWrong: "Something went wrong. Please try again.",
+} as const;
+
+/** A call's day as the date line of a note says it, "Dec 10, 2026": written the American way, in the time zone of whoever writes (rule 7). */
+export function noteDayLine(callAt: Date): string {
+  return callAt.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+}
+
+/**
+ * A note as it is saved from a page that wrote a date line into it (rule 7): tidied, and without that line while
+ * nothing but empty space follows it. So a date line the page wrote in is never saved bare, also after she typed
+ * under it and deleted that again. `dayLine`: the line the page wrote in, or null when it wrote none.
+ */
+export function noteToSave(raw: string, dayLine: string | null): string {
+  const tidy = tidyNote(raw);
+  if (dayLine === null) return tidy;
+  if (tidy === dayLine) return "";
+  return tidy.endsWith(`\n${dayLine}`) ? tidyNote(tidy.slice(0, -dayLine.length)) : tidy;
+}
+
+/**
+ * A note with a call's date line written in at its end, for the cursor to stand under; or null when it is not to
+ * be written: a line of the note is that date already, or it would not fit with room to type (rule 7).
+ */
+export function withDayLine(raw: string, dayLine: string, max: number): string | null {
+  if (tidyNote(raw).split("\n").includes(dayLine)) return null;
+  const before = raw.trimEnd();
+  const next = before === "" ? `${dayLine}\n` : `${before}\n\n${dayLine}\n`;
+  return next.length < max ? next : null;
+}
+
+/**
  * A dated note (plans/69-home-page-in-order.md, choice L): a short line with a day on it, shown on the host's
  * calendar that day. `max` is its length in characters; `most` is how many a host can keep that are not yet past.
  */

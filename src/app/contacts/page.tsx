@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CustomerAccounts } from "@/components/customer-accounts";
-import { DatedNotes } from "@/components/dated-notes";
 import { HostPhoto } from "@/components/host-photo";
 import { LocalTime } from "@/components/local-time";
-import { NoteForm } from "@/components/note-form";
+import { NoteBehindPencil } from "@/components/note-page";
 import type { Membership as MembershipRow } from "@/db/schema";
 import { MemberDetails } from "@/app/host/membership";
 import { lengthWords } from "@/lib/booking/rules";
@@ -12,8 +11,6 @@ import { invitingFor } from "@/lib/membership/access";
 import { hostMembersByPerson, type HostMember } from "@/lib/membership/host-page";
 import { readNotice } from "@/lib/notice";
 import { contactsOf, NOTE_MAX } from "@/lib/people/contacts";
-import { comingDatedNotes } from "@/lib/people/dated-notes";
-import { DATED_NOTE } from "@/lib/people/note-rules";
 import { CONTACTS_WORDS, membershipStanding, personPlace } from "@/lib/people/people-words";
 import { accountsForHost, openPhotosOf, photosForHost } from "@/lib/profiles/photo";
 import { requireUser } from "@/lib/session";
@@ -48,12 +45,6 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
   const boxNotice = at === null ? null : readNotice(`/contacts${personPlace(at)}`, params);
   const here = boxNotice === null ? null : at;
   const notice = boxNotice ?? topNotice;
-  // A host's notes with a date about each customer (plans/69, decision 3): the ones that are not yet past. They go with part 2 of plans/139.
-  const datedNotes = await comingDatedNotes(
-    user.id,
-    contacts.filter((contact) => contact.wasMyCustomer).map((contact) => contact.userId),
-    now,
-  );
   // Whose photo and connected accounts she is handed (plans/139, rule 1). A customer's: by the rule of the photo's own
   // address, asked afresh here. Someone who was her host: the photo of their page while it is open to everyone.
   const customerIds = contacts.filter((contact) => contact.wasMyCustomer).map((contact) => contact.userId);
@@ -98,10 +89,11 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
                   </Link>
                 </p>
               )}
-              {canWrite && contact.wasMyCustomer && (
-                <div className="mt-3">
-                  <WriteTo customerId={contact.userId} name={contact.name} back="/contacts" short />
-                </div>
+              {/* "Message", and the pencil that opens her notes about this person inside the box (plans/139, part 2). */}
+              {contact.wasMyCustomer && (
+                <NoteBehindPencil hostId={user.id} customerId={contact.userId} name={contact.name} text={contact.note} max={NOTE_MAX}>
+                  {canWrite && <WriteTo customerId={contact.userId} name={contact.name} back="/contacts" short />}
+                </NoteBehindPencil>
               )}
               {notice && here === contact.userId && (
                 <p role="status" className="mt-3 rounded border border-neutral-400 p-3">
@@ -111,8 +103,6 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
               {contact.wasMyCustomer && (
                 <Membership link={inviting.byCustomer.get(contact.userId) ?? null} canInvite={inviting.canInvite} customerId={contact.userId} name={contact.name} now={now} member={memberRows.get(contact.userId) ?? null} open={here === contact.userId} />
               )}
-              {contact.wasMyCustomer && <NoteForm customerId={contact.userId} name={contact.name} text={contact.note} max={NOTE_MAX} />}
-              {contact.wasMyCustomer && <DatedNotes customerId={contact.userId} name={contact.name} notes={datedNotes.get(contact.userId) ?? []} back="/contacts" max={DATED_NOTE.max} />}
               {/* Their calls, folded shut: the day and the length of each, the newest first (plans/139, rule 4). */}
               <details className="mt-3" data-past-calls={contact.calls}>
                 <summary className="cursor-pointer underline underline-offset-2">{CONTACTS_WORDS.pastCalls(contact.calls)}</summary>

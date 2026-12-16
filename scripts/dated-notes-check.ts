@@ -243,16 +243,17 @@ async function main() {
     check("and without a day in the address too, as it is three days ahead", (await page("/", maria)).text.includes(words.maria));
     check("a note 30 days ahead is not sent with these days, and is sent with its own", !home.text.includes(words.far) && (await page(`/?day=${FAR}`, maria)).text.includes(words.far));
     const results = await page(`/calls/${call.id}/results`, maria);
-    check("the call's results page has the small form under her notepad, and lists the note", results.status === 200 && results.text.includes(`data-dated-notes="${sam.id}"`) && results.text.includes(words.maria) && results.text.includes('name="day"'));
+    // The small form that wrote a note with a date went from both pages (plans/139-a-persons-box-and-notes.md, rule 8).
     const contacts = await page("/contacts", maria);
-    check('"People you have talked to" has it too, with the notes that are not yet past', contacts.text.includes(`data-dated-notes="${sam.id}"`) && contacts.text.includes(words.maria) && contacts.text.includes(words.far));
-    check("a note whose day is over is not in those lists; it stays on the calendar of its day", !contacts.text.includes(words.past) && !results.text.includes(words.past) && (await page("/?day=2020-01-03", maria)).text.includes(words.past));
+    const formless = (text: string) => !text.includes("data-dated-notes") && !text.includes('name="day"') && !text.includes("Notes with a date");
+    check('the call\'s results page and "People you have talked to" no longer offer a note with a date, and list none', results.status === 200 && contacts.status === 200 && formless(results.text) && formless(contacts.text) && !results.text.includes(words.maria) && !contacts.text.includes(words.maria) && !contacts.text.includes(words.far));
+    check("a note whose day is over stays on the calendar of its day", (await page("/?day=2020-01-03", maria)).text.includes(words.past));
 
     // ----------------------------------------------------------------------
     console.log("\n3b. A host with nothing else on her calendar");
     const calendarOn = (text: string) => text.includes('data-calendar="true"');
     const olgaBefore = await page("/", olga);
-    check("Olga's only call was cancelled: her home page has no calendar, and the cancelled call's results page has the form for a note", olgaBefore.status === 200 && !calendarOn(olgaBefore.text) && calendarOn(home.text) && (await page(`/calls/${cancelled.id}/results`, olga)).text.includes(`data-dated-notes="${tess.id}"`));
+    check("Olga's only call was cancelled: her home page has no calendar", olgaBefore.status === 200 && !calendarOn(olgaBefore.text) && calendarOn(home.text));
     const olgaWords = `Olga's far note ${RUN}`;
     await write(olga.id, tess.id, FAR, olgaWords);
     const olgaAfter = await page("/", olga);
@@ -264,7 +265,7 @@ async function main() {
     const samPages = await Promise.all(["/", `/?day=${D}`, `/?day=${FAR}`, `/calls/${call.id}/results`, "/contacts", "/calls"].map((path) => page(path, sam)));
     check("Sam, whom the notes are about: none of his pages contains a word of one, nor the form", samPages.every((one) => one.status === 200 && lacks(one.text, [...all, words.nora, "data-dated-notes"])), samPages.map((one) => one.status));
     const noraPages = await Promise.all(["/", `/?day=${D}`, "/contacts"].map((path) => page(path, nora)));
-    check("Nora, another host of Sam's, sees her own note about him and nothing of Maria's", noraPages.every((one) => one.status === 200 && lacks(one.text, all)) && noraPages[1].text.includes(words.nora) && noraPages[2].text.includes(words.nora));
+    check("Nora, another host of Sam's, sees her own note about him on her calendar and nothing of Maria's", noraPages.every((one) => one.status === 200 && lacks(one.text, all)) && noraPages[1].text.includes(words.nora));
     check("and Maria sees nothing of Nora's", lacks(home.text + contacts.text + results.text, [words.nora]));
     check("Nora cannot open the results of Maria's call at all", (await page(`/calls/${call.id}/results`, nora)).status === 404);
 
@@ -301,8 +302,8 @@ async function main() {
     check("the table is touched only by its own file and by the wipe of an account", JSON.stringify(naming("hostDatedNotes")) === JSON.stringify(["src/db/schema.ts", "src/lib/people/dated-notes.ts", "src/lib/profiles/wiping.ts"]), naming("hostDatedNotes"));
     const readers = naming('from "@/lib/people/dated-notes"');
     check(
-      "its file is read by the home page's gathering, the two pages with the notepad and their actions, and the phone app's door for the same two screens (part 6): no admin page, no email, no notification",
-      JSON.stringify(readers) === JSON.stringify(["src/app/calls/[id]/results/page.tsx", "src/app/contacts/actions.ts", "src/app/contacts/page.tsx", "src/lib/app-door/dated-notes.ts", "src/lib/app-door/people.ts", "src/lib/app-door/results.ts", "src/lib/home/gather.ts"]),
+      "its file is read by the home page's gathering, the action behind \"Remove\" on the calendar, and the phone app's door (part 6; apps from before plans/139 still draw the form): no admin page, no email, no notification",
+      JSON.stringify(readers) === JSON.stringify(["src/app/contacts/actions.ts", "src/lib/app-door/dated-notes.ts", "src/lib/app-door/people.ts", "src/lib/app-door/results.ts", "src/lib/home/gather.ts"]),
       readers,
     );
     // What the gathering holds of them is handed on by the website's home page and the phone app's home; nothing made for the founder, for an email or for a notification names a dated note at all.
@@ -311,8 +312,8 @@ async function main() {
 
     // ----------------------------------------------------------------------
     console.log("\n5. Across a block, and with the account closed");
-    const shownTo = async () => ({ home: (await page(`/?day=${D}`, maria)).text.includes(words.maria), contacts: (await page("/contacts", maria)).text.includes(words.maria), results: (await page(`/calls/${call.id}/results`, maria)).text.includes(words.maria), days: (await N.datedNotesInDays(maria.id, D, D)).length, coming: (await N.comingDatedNotes(maria.id, [sam.id], new Date())).size });
-    const hidden = (seen: Awaited<ReturnType<typeof shownTo>>) => !seen.home && !seen.contacts && !seen.results && seen.days === 0 && seen.coming === 0;
+    const shownTo = async () => ({ home: (await page(`/?day=${D}`, maria)).text.includes(words.maria), days: (await N.datedNotesInDays(maria.id, D, D)).length, coming: (await N.comingDatedNotes(maria.id, [sam.id], new Date())).size });
+    const hidden = (seen: Awaited<ReturnType<typeof shownTo>>) => !seen.home && seen.days === 0 && seen.coming === 0;
     await block({ blockerId: sam.id, blockedId: maria.id, now: new Date() });
     check("Sam blocks Maria: her note about him is on none of her pages", hidden(await shownTo()), await shownTo());
     check("and she can write no new one", (await refusal(write(maria.id, sam.id, D, "x"))) === NOT_ASKED);
@@ -323,7 +324,7 @@ async function main() {
     check("the same when she blocks him", hidden(await shownTo()) && (await refusal(write(maria.id, sam.id, D, "x"))) === NOT_ASKED);
     await unblock(maria.id, sam.id);
     const back = await shownTo();
-    check("with the block gone it is back: it was kept, only hidden", back.home && back.contacts && back.results && back.days === 1);
+    check("with the block gone it is back: it was kept, only hidden", back.home && back.days === 1);
     await db.update(schema.user).set({ closedAt: new Date() }).where(eq(schema.user.id, sam.id));
     check("Sam's account closed: the note is on none of her pages, and she can write no new one", hidden(await shownTo()) && (await refusal(write(maria.id, sam.id, D, "x"))) === NOT_ASKED, await shownTo());
     check('and "Remove" removes nothing then either', (await N.removeDatedNote({ hostId: maria.id, id: first.id })) === false && (await stillStored()));
@@ -431,27 +432,8 @@ async function main() {
     await open(390, `/?day=${D}`);
     check("phone-sized: three days, the note is under its day, and nothing is wider than the screen", (await inPage<string>("document.querySelector('[data-calendar-columns]').getAttribute('data-calendar-columns')")) === "3" && (await count(noteIn(D))) === 1 && (await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth + 1")));
 
-    console.log("\n8. In a browser: the forms");
-    const SAVED = "The note was saved. It will show on your calendar on that day.";
-    const PAST = "The day of a note must be today or later. Nothing was saved.";
+    console.log("\n8. In a browser: Remove on the calendar");
     const REMOVED = "The note was removed.";
-    // A paused host can write a note, as she can write her notepad.
-    await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, maria.id));
-    const typed = `Typed in the form ${RUN}`;
-    const fill = (day: string, text: string) => inPage(`(() => { const form = document.querySelector('[data-dated-notes="${sam.id}"] input[name="day"]').form; form.querySelector('[name="day"]').value = ${JSON.stringify(day)}; form.querySelector('[name="text"]').value = ${JSON.stringify(text)}; form.requestSubmit(); })()`);
-    await open(1280, "/contacts", `[data-dated-notes="${sam.id}"]`);
-    await fill(dayIn(5), typed);
-    const saved = await answered(SAVED);
-    const [fromForm] = await db.select().from(notes).where(and(eq(notes.hostId, maria.id), eq(notes.text, typed)));
-    check('Maria, paused, writes a note in the form on "People you have talked to": it is stored, and the page says so and lists it', saved === SAVED && fromForm?.day === dayIn(5) && fromForm.customerId === sam.id && (await inPage<string>("location.pathname")) === "/contacts" && (await textOf(`[data-dated-note="${fromForm?.id}"]`)).includes(typed), saved);
-    await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, maria.id));
-    await open(1280, `/calls/${call.id}/results`, `[data-dated-notes="${sam.id}"]`);
-    await fill("2020-01-01", "A day long ago");
-    const refused = await answered(PAST);
-    check("on the call's results page, a day in the past is refused with a sentence, on that same page, and nothing is written", refused === PAST && (await inPage<string>("location.pathname")) === `/calls/${call.id}/results` && (await db.select().from(notes).where(eq(notes.text, "A day long ago"))).length === 0, refused);
-    await tap(`[data-dated-note="${fromForm?.id}"] button`);
-    const removedThere = await answered(REMOVED);
-    check('"Remove" beside a note on that page removes it', removedThere === REMOVED && (await db.select().from(notes).where(eq(notes.id, fromForm?.id ?? randomUUID()))).length === 0 && (await count(`[data-dated-note="${fromForm?.id}"]`)) === 0, removedThere);
     await open(1280, `/?day=${D}`);
     await tap(noteIn(D));
     await tap(`[data-note-shown="${mine.id}"] button`);
@@ -459,8 +441,8 @@ async function main() {
     check('"Remove" on the calendar removes the note, and comes back to the same days', removedHere === REMOVED && (await db.select().from(notes).where(eq(notes.id, mine.id))).length === 0 && (await inPage<string>("new URLSearchParams(location.search).get('day')")) === D && (await count("[data-calendar-note]")) === 0, removedHere);
     socket.close();
 
-    // Everything above wrote, hid, showed and removed notes, by the functions and by the forms.
-    const noteWords = [words.maria, words.nora, words.far, words.past, olgaWords, typed];
+    // Everything above wrote, hid, showed and removed notes, by the functions and by the calendar's button.
+    const noteWords = [words.maria, words.nora, words.far, words.past, olgaWords];
     const holding = [
       ...(await db.select({ id: schema.emailOutbox.id }).from(schema.emailOutbox).where(or(...noteWords.flatMap((one) => [like(schema.emailOutbox.body, `%${one}%`), like(schema.emailOutbox.subject, `%${one}%`)])))),
       ...(await db.select({ id: schema.messages.id }).from(schema.messages).where(or(...noteWords.flatMap((one) => [like(schema.messages.body, `%${one}%`), like(schema.messages.subject, `%${one}%`)])))),

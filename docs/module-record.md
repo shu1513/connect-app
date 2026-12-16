@@ -20549,3 +20549,31 @@ notepad; after a block the person is off the list.
 **Astra's read of part 1's code (one round, one point, taken).** A call now that ended within half a
 minute would have read "0 minutes"; a call's length is now at least "1 minute". Nothing found about
 photos, accounts, the count or order of calls, the other callers, or the markup.
+
+## A host's notes as one page that saves by itself: the website (plan 139, part 2; 16 December 2026)
+
+**What changed for a person.** On "People you have talked to" a round button with a pencil stands
+beside "Message"; an orange dot on it says a note is there. A tap opens the notes inside the box:
+one page with no boxes and no "Save". An empty page says "Write a note…" in grey; a page with text
+has a grey "Add a note…" under it, and a tap there puts the cursor on a new line at the end. A
+change is saved a moment after the last key and when she leaves the field; the page says "Saving…"
+and then "Saved". On the page after a call the notes are open, and a tap writes that call's day
+("Dec 10, 2026") on a new line for her to type under; with nothing typed under it, the line goes
+again and is never saved. A request's page has the same open page. "Notes with a date" is no
+longer offered on the website; the ones already written stay on the calendar, with "Remove".
+
+**Where it is.** `src/components/note-page.tsx` (`NotePage`, `NoteBehindPencil`) replaces
+`note-form.tsx`, `note-form-state.ts` and `dated-notes.tsx`. `saveNoteNow` in
+`src/app/contacts/actions.ts` answers in place and saves only for the host the page was drawn for.
+The words and the date-line rules are in `src/lib/people/note-rules.ts` (`NOTE_PAGE_WORDS`,
+`noteDayLine`, `withDayLine`, `noteToSave`). The phone apps are untouched: they still have "Save"
+and the form for a note with a date until part 3.
+
+**Checks.** Types, style check, tests of the website. A real try in a hidden Chrome with a host
+and three customers, all passed: the pencil and its dot; typing, "Saving…", "Saved" and the stored
+note; saving on leaving the field; "Add a note…"; folding shut and open; a save over a newer note
+refused in the page with the typed text kept, and nothing sent after it; with someone else signed
+in, nothing stored; the browser asks before leaving with unsaved text and not otherwise; the date
+line written, not saved bare, taken out again, saved with text under it, and not written twice.
+`scripts/dated-notes-check.ts`, cut down to the calendar: passes, except its founder-pages check,
+which needs the test admin's second login step that the private database does not have.

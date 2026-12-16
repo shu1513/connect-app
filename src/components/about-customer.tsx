@@ -7,7 +7,7 @@
  * note never pushes the buttons below it out of reach.
  *
  * It is headed "My notes with Anna" everywhere (the founder, 8 December 2026; the same words head the box she
- * writes it in, note-form.tsx, and the apps' boxes, waiting-words.ts). The line that stood under the heading,
+ * writes it in, note-page.tsx, and the apps' boxes, waiting-words.ts). The line that stood under the heading,
  * "Your private notes. Only you can see them.", is gone: the founder had it removed with the new heading.
  *
  * `folded` is for lists (plans/38): the note is one line, "My notes with Anna", that opens with

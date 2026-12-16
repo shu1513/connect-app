@@ -4,69 +4,45 @@ import { redirect } from "next/navigation";
 import { invite, takeBackInvitation } from "@/lib/membership/join";
 import { MembershipError } from "@/lib/membership/rules";
 import { withNotice } from "@/lib/notice";
-import type { NoteFormState } from "@/components/note-form-state";
-import { NoteError, saveHostNote } from "@/lib/people/contacts";
-import { removeDatedNote, writeDatedNote } from "@/lib/people/dated-notes";
-import { DATED_NOTE_WORDS } from "@/lib/people/note-rules";
+import { NoteChangedError, NoteError, saveHostNote } from "@/lib/people/contacts";
+import { removeDatedNote } from "@/lib/people/dated-notes";
+import { DATED_NOTE_WORDS, NOTE_PAGE_WORDS } from "@/lib/people/note-rules";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
 import { safeNext } from "@/lib/safe-next";
 import { getUser, requireActiveUser, requireUser } from "@/lib/session";
 
+/** What the notes page is answered when it saves (src/components/note-page.tsx). `stop`: saving again from this page cannot help. */
+export type NoteSaved = { ok: true; stored: string | null } | { ok: false; error: string; stop: boolean };
+
 /**
- * A host saves their private note about a customer. Who may keep a note about whom is decided in
- * saveHostNote, with the logged-in person as the host.
+ * A host's notes page saves itself (plans/139-a-persons-box-and-notes.md, rule 6). Who may keep a note about whom
+ * is decided in saveHostNote, with the logged-in person as the host; it answers in place, with the note as it is
+ * now stored.
  *
- * It answers in place and never sends the browser on (note-form.tsx): with the note as it is now
- * stored when the save went through, and with what was typed when it did not. What the box says
- * it was showing (`state.shown`) comes from the browser and is only ever compared with the stored
- * note; a box that lies about it can at worst overwrite its own host's note.
+ * Everything in `input` comes from the browser. `shown` (the note as that page last knew it stored) is only ever
+ * compared with the stored note. `hostId` is who the page was drawn for: when someone else is signed in by now
+ * (another tab signed in as another host), nothing is saved, so a note never lands in another host's notepad.
  */
-export async function saveNoteAction(state: NoteFormState, formData: FormData): Promise<NoteFormState> {
-  // A form sends line breaks as CRLF and the box shows them as LF: the draft goes back the way the box shows it,
-  // so the box's count of the room that is left is right after a refusal too. Nothing else about it is changed.
-  const draft = String(formData.get("text") ?? "").replace(/\r\n?/g, "\n");
-  const shown = typeof state?.shown === "string" ? state.shown : null;
-  const refused = (error: string): NoteFormState => ({ error, saved: false, draft, shown });
-  // Asked without sending the browser to the login page: someone whose login ran out while they were typing keeps their draft.
+export async function saveNoteNow(input: { hostId: string; customerId: string; text: string; shown: string | null }): Promise<NoteSaved> {
+  const given = (input ?? {}) as Record<string, unknown>;
+  if (typeof given.hostId !== "string" || typeof given.customerId !== "string" || typeof given.text !== "string" || (given.shown !== null && typeof given.shown !== "string")) return { ok: false, error: NOTE_PAGE_WORDS.wentWrong, stop: false };
+  // Asked without sending the browser to the login page: someone whose login ran out while they were typing keeps what they typed.
   const user = await getUser();
-  if (!user) return refused("You are not signed in any more. Copy what you typed, sign in again, and then save it.");
+  if (!user) return { ok: false, error: NOTE_PAGE_WORDS.signedOut, stop: false };
+  if (user.id !== given.hostId) return { ok: false, error: NOTE_PAGE_WORDS.someoneElse, stop: true };
   try {
-    const stored = await saveHostNote({ hostId: user.id, customerId: String(formData.get("customerId") ?? ""), text: draft, shown, now: new Date() });
-    return { error: null, saved: true, draft: stored ?? "", shown: stored };
+    return { ok: true, stored: await saveHostNote({ hostId: user.id, customerId: given.customerId, text: given.text, shown: given.shown, now: new Date() }) };
   } catch (error) {
-    if (error instanceof NoteError) return refused(error.message);
+    if (error instanceof NoteError) return { ok: false, error: error.message, stop: error instanceof NoteChangedError };
     // Never the error itself: a database error carries the statement's values, which here are the note that was
     // typed and the note that was stored. Only what kind of error it was is written down.
     const code = (error as { cause?: { code?: unknown } } | null)?.cause?.code;
     console.error(`[contacts] could not save a note (${error instanceof Error ? error.name : "unknown error"}${typeof code === "string" ? `, database code ${code}` : ""})`);
-    return refused("Something went wrong. Please try again.");
+    return { ok: false, error: NOTE_PAGE_WORDS.wentWrong, stop: false };
   }
 }
 
-/**
- * A host writes a note with a date about a customer (plans/69-home-page-in-order.md, decision 3). Who may keep one
- * about whom, the day and the limits are decided in writeDatedNote, with the logged-in person as the host. A paused
- * host can write one, as she can write her notepad. The browser goes back to the page the form was on, with a line
- * that says what happened.
- */
-export async function addDatedNoteAction(formData: FormData) {
-  const user = await requireUser();
-  const back = safeNext(String(formData.get("back") ?? "/contacts"));
-  let notice: string = DATED_NOTE_WORDS.saved;
-  try {
-    await writeDatedNote({ hostId: user.id, customerId: String(formData.get("customerId") ?? ""), day: String(formData.get("day") ?? ""), text: String(formData.get("text") ?? ""), now: new Date() });
-  } catch (error) {
-    if (error instanceof NoteError) notice = `${error.message} ${DATED_NOTE_WORDS.notSaved}`;
-    else {
-      // Never the error itself: a database error carries the statement's values, which here are the note that was typed.
-      console.error(`[contacts] could not save a dated note (${error instanceof Error ? error.name : "unknown error"})`);
-      notice = DATED_NOTE_WORDS.wrong;
-    }
-  }
-  redirect(withNotice(back, notice));
-}
-
-/** A host removes one of her dated notes: on the two pages with her notepad, and on her calendar. Only her own, and only one she may read right now (removeDatedNote). */
+/** A host removes one of her dated notes, on her calendar (the form that wrote one went with plans/139, rule 8). Only her own, and only one she may read right now (removeDatedNote). */
 export async function removeDatedNoteAction(formData: FormData) {
   const user = await requireUser();
   const back = safeNext(String(formData.get("back") ?? "/contacts"));
