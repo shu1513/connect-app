@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isUuid, newRequestKey, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, takenUntil, answerDeadline, canMoveBooking, cardReminderDue, DEFAULT_LENGTHS, earliestStartFor, firstLength, latestRequestAt, LENGTH_CHOICES_MINUTES, lengthRange, lengthWords, readLengths } from "./rules";
+import { isUuid, movedKeyPart, newRequestKey, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, takenUntil, answerDeadline, canMoveBooking, cardReminderDue, DEFAULT_LENGTHS, earliestStartFor, firstLength, latestRequestAt, LENGTH_CHOICES_MINUTES, lengthRange, lengthWords, readLengths } from "./rules";
 import { ANSWER_BEFORE_START_MS, KEPT, KEPT_LEAD_MINUTES, keptBookableUntil, keptStartBookable, NOTICE_CHOICES_MINUTES, noticeWords, PAY, payByAtAsking, payByAtYes, proposalExpiresAt, PROPOSAL_HOURS, SHORTEST_NOTICE_MINUTES, touches } from "./rules";
 import { OPEN_EARLY_SECONDS } from "@/lib/calls";
 import { MAX_HOLD_BEFORE_START_MS } from "@/lib/payments/rules";
@@ -334,5 +334,15 @@ describe("a proposed time expires (plans/69, choice R)", () => {
     expect(proposalExpiresAt({ now, startsAt: after(10) })).toEqual(new Date(after(10).getTime() - 10 * 60_000));
     const soon = { now, startsAt: after(3) };
     expect(proposalExpiresAt(soon)).toEqual(keptBookableUntil(soon));
+  });
+});
+
+describe("the part a moved call's once-only keys carry (plans/131, part 2)", () => {
+  it("is empty for a call that never moved, so every key written before stays what it was", () => {
+    expect(movedKeyPart(0)).toBe("");
+  });
+  it("differs for each move, so a reminder or a card email can be written again for the new time", () => {
+    expect(movedKeyPart(1)).toBe(":m1");
+    expect(movedKeyPart(2)).toBe(":m2");
   });
 });

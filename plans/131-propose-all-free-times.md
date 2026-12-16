@@ -158,7 +158,10 @@ Take a call of 30 minutes for $50.00, booked for Friday at 3:00 PM.
     proposal is open: "Cancel this call", and a card that failed and was not fixed in time.
 15. **Maya's cancel box gets a second way out.** Today it has "Cancel the call" and "Keep it"
     (plan 130). It gets "Propose another time" between the two, on every booked call of hers,
-    not only a member's.
+    not only a member's. *(Built narrower, 15 December 2026: see "Part 2 as built". The button
+    "Propose another time" stands right above "Cancel this call" for everyone, and the warning
+    box that already exists for a member's call has it between its two buttons. No new box was
+    made for every other call.)*
 
 ## Which points are whose
 
@@ -219,8 +222,8 @@ Three parts, each its own pull request, each with the website and the server fir
 - Sam's screen: the booking calendar of plan 122 with the extra times added, and "None of these work".
 - The old one-time step stays untouched for phone apps built before this.
 
-**Part 2: moving a booked call, website. Not built yet.** The reviewer's read of this plan
-(below) changed this part most. What it now has to do:
+**Part 2: moving a booked call, website. Built (see "Part 2 as built" below).** The reviewer's
+read of this plan (below) changed this part most. What it had to do:
 - "Propose another time" on the call's page for both, and in the host's cancel box
   (`src/app/calls/[id]/cancel-button.tsx`).
 - Sam's marking screen and Maya's choosing screen.
@@ -454,6 +457,147 @@ showing a proposal whose message is no longer among the latest 50 (that needs 50
 from the app within the 24 hours; the email's link still opens it); and one shared memory of the
 last press for all calendars on the page (two open proposals and two presses within a second:
 the first calendar then says "One moment…" until its time is pressed again, which now works).
+
+## Part 2 as built (15 December 2026)
+
+Maya is a host, Sam her customer, and they have a call booked for Thursday at 9:00 AM.
+
+**What each of them sees.**
+
+- On the call's page both have a button, **"Propose another time"**, right above "Cancel this
+  call". It is there until 2 hours before the call.
+- Maya's form is the one from part 1: her week, her open hours in green (always part of what
+  she offers), and extra times she adds for Sam only. Above it: "The call is now at Thursday
+  9:00 AM. It stays there until Sam chooses one of your times."
+- Sam's form is the same calendar on his own clock. Green shows when Maya is usually open, as
+  a hint; grey is where he is taken himself; he marks when he is free and must mark at least
+  one time.
+- The other person gets a message with the times inside it, as in part 1. Above the times:
+  "Your call is now at … It stays there unless you choose another time." Under a pressed time
+  there is one line, "The call moves to Friday 6:00 PM – 6:30 PM. Everything else stays the
+  same.", and the button **"Choose this time"**. No card step and no terms again: it is the
+  same call.
+- After the press the call has moved. Both get one message: "Your call with Maya moved to
+  Friday, December 18 at 6:00 PM", with the old time under it.
+- "None of these work", "Take back" and nobody answering in time all leave the call exactly
+  where it was, and the message says so: "Your call stays as it is."
+- A call page that is left open looks once a minute whether the call moved, and loads again.
+
+**The money, as built.** One number decides: does the hold last until 2 days after the new
+start?
+
+- Nothing held yet: nothing happens on Sam's card. The $50.00 is held 2 days before the new
+  time.
+- Held, and it lasts long enough: the same hold is kept.
+- Held, and it does not: the old hold is let go at once and the payment goes back to "nothing
+  held yet". 2 days before the new time Sam's saved card is held again by the usual helper.
+  Sam's message says: "Your bank may show the earlier $50.00 as pending for a few days. It
+  will not be charged. $50.00 is held again 2 days before the new time."
+- If letting go does not get an answer from Stripe, the move still stands and the helper
+  finishes the letting go a minute later.
+- A move is refused, with a sentence and nothing changed, while a step about the call's money
+  has no answer yet, and while a card that failed has not been confirmed ("Confirm your card
+  for this call first. Then you can move it.").
+- A member's call keeps the time set aside in its month and can only move inside that month.
+- The time Sam has to confirm a card counts again from the moment the new time was chosen.
+- "Tomorrow: your call" and the messages about a card are sent again for the new time.
+
+**Where the build differs from the plan above.**
+
+- *When a hold is kept.* The plan said "only if the new start is within the usual 2 days and
+  the hold lasts 2 days past the new start". Built with the second half only. The first half
+  added nothing a bank cares about and would have let go holds that were good.
+- *Reminders and card messages.* The plan said their keys "get the new time in them". Built
+  with the number of moves in them instead (a new column on the booking), which is shorter and
+  cannot repeat.
+- *The cancel box (rule 15).* See the note under rule 15.
+- *A proposal that newer times replaced* reads "These times can no longer be chosen." It does
+  not say "your call stays as it is", because the call may have moved by the other proposal.
+
+**Not built, and why.**
+
+- *Maya choosing from Sam's times on a drawing of her own week.* She gets the same list of
+  times Sam gets (the days in a month, the starts of a day). It already leaves out every time
+  she is taken, with her break. A second kind of screen for one case was not worth it.
+- *A warning box before cancelling for every call.* Only a member's call has one (plan 130).
+  The button beside "Cancel this call" does the same job with less.
+- *Sam's own times shown back to him* on the page of the proposal he sent. It says until when
+  Maya can choose and has "Take back", as part 1's does for Maya.
+- *The phone apps.* Part 3. Until then a phone app shows the message and opens the website
+  for the calendar, as it does for part 1.
+
+**Tried.** `scripts/move-call-check.ts`, twelve stories on a private test database with
+Stripe's test side: a free call moved by the host's proposal; a customer's proposal, replaced,
+"none", taken back, run out, and closed when the call is cancelled; a break that was made
+shorter since the booking; the limits of 2 hours and 1 hour; a paid call not held yet (with a
+helper whose look is from before the move, and the unpaid cut-off); held and kept; held, let
+go and held again 2 days before the new time; a card form left open; a letting go that the
+helper finishes; a failed card; reminders for the new time; a member's call inside its month.
+All pass. Part 1's check passes. In a hidden Chrome at a phone's width and at a computer's
+width the whole story was played with the real buttons, with pictures for the founder.
+
+**The reviewer's read of part 2's code (Astra, 15 December 2026).** Twelve points. Ten were
+taken, all about two things happening in the same moment:
+
+1. *An old answer from Stripe.* A look at Stripe that began before the move could write "held"
+   for the hold that was just let go. Now refused: a hold that was let go is never written
+   down as held again.
+2. *A helper with an old look.* The helper that holds money 2 days before a call could read
+   the call, then the call moves far ahead, and then it holds the money by the old time. Its
+   claim now names the time it read; a moved call is looked at afresh.
+3. *Letting go names its hold.* The step that lets a hold go now writes down which hold, so a
+   late repeat can never cancel a newer one.
+4. *Letting go is never given up.* The helper keeps trying whatever Stripe answers, because
+   the call has already moved.
+5. *The unpaid cut-off.* A call that moves in the very moment the helper cancels it as unpaid
+   now stands: the cut-off is read again, as it is at that moment.
+6. *A break made shorter since the booking.* The call keeps the break it was booked with, and
+   her usual times are now offered by that break too.
+7. *A reminder written for the old time* and not sent yet is no longer sent after a move.
+8. *The check before a card email goes out* ("is the money held by now?") did not know the
+   moved call's emails. It does now.
+10. *Cancelling a call* now closes the times proposed for it, so nobody can answer "None of
+    these work" about a call that is gone.
+11. *A member's usual times* are worked out the way his booking page works them out.
+
+Two were not taken. Point 9: after a far move, a card typed by hand that later fails and is
+replaced by another typed card can stay saved at Stripe after the call. It needs two failed
+cards with a far move between them, nothing is charged on it, and the clean-up of cards also
+decides which cards stay in a customer's account (plan 121), so it was left alone. Point 12:
+the clock is read before the step waits for its turn, so a press seconds before a limit can
+count a few seconds after it. Nothing depends on those seconds.
+
+**CodeRabbit's read (pull request 424, 16 December 2026).** Eight line points and five wider
+ones. Taken:
+
+- A card form Sam starts in the very moment the call moves: the hold it makes is now cancelled
+  and he is asked to start again, so a hold can never be placed by the old time.
+- A hold that works, and the call moves in the same moment: the helper no longer writes "the
+  card failed" for the new time.
+- The card reminder, the phone's "your card needs your attention", and an "is booked for"
+  email that had not gone out yet: none of them is sent about a time the call no longer has.
+- A member whose host has hidden her page now sees her open hours in green on the form.
+- A time that was taken while Sam looked at it now says "That time is no longer free" with no
+  button under it.
+- A time zone changed in another tab: the form loads again on the new clock.
+
+Not taken, with the reason:
+
+- *An old helper beside the new website.* The helper is a program of its own at Render. If
+  only the website is deployed, the old helper does not know a moved call. So both are
+  deployed one right after the other: the website first (it changes the database), then the
+  helper. Written into the record.
+- *Bookings from before the card terms of November 2026* (their saved card is removed early):
+  only test bookings are that old.
+- *The move fails after an unfinished card form was cancelled:* Sam opens the card form again;
+  nothing was held.
+- *A hold that Stripe says was already charged when it is let go:* the app does not charge a
+  call before it happens. If it ever does, the letting go stays open and the helper's log
+  says so every pass, for a person to look at.
+
+Also found while reading for the review: a card form that Sam has open and has not finished,
+when the call moves more than 2 days ahead, is now cancelled at Stripe, so the open page
+cannot place a hold that would run out before the call.
 
 ## How it is tried
 

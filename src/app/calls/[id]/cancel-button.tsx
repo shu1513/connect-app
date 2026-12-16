@@ -13,8 +13,11 @@ import { useRef } from "react";
  * that was on its way to the page cannot answer it. "Cancel the call" sends the form the button stands in. The
  * button of a call with a box sends nothing by itself, so a press before the scripts have loaded is lost and not a
  * cancellation without the question.
+ *
+ * `propose`: the box's second way out (plans/131-propose-all-free-times.md, rule 15; the founder: "the warning for
+ * cancel can have a 'propose a different time' option"): a link to the page where another time is proposed.
  */
-export function CancelCallButton({ label, sure }: { label: string; sure: { title: string; words: string; yes: string; no: string } | null }) {
+export function CancelCallButton({ label, sure }: { label: string; sure: { title: string; words: string; yes: string; no: string; propose?: { href: string; label: string } | null } | null }) {
   const box = useRef<HTMLDialogElement>(null);
   const sentence = useRef<HTMLParagraphElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -57,6 +60,11 @@ export function CancelCallButton({ label, sure }: { label: string; sure: { title
             >
               {sure.yes}
             </button>
+            {sure.propose && (
+              <a href={sure.propose.href} className="inline-flex min-h-11 items-center rounded border border-stone-300 px-5 py-2 font-medium" data-cancel-propose>
+                {sure.propose.label}
+              </a>
+            )}
             <button type="button" className="min-h-11 rounded border border-stone-300 px-5 py-2 font-medium" onClick={() => box.current?.close()}>
               {sure.no}
             </button>

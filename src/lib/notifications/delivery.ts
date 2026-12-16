@@ -22,6 +22,7 @@ import { amazonConfigured, amazonTransport } from "./amazon-send";
 import { membershipReminderProblem } from "./membership-reminders";
 import { followEmailProblem } from "@/lib/follows/emails";
 import { noticeEmailProblem } from "@/legal/notices";
+import { movesInKey } from "@/lib/booking/rules";
 import { ownPaymentOn } from "@/lib/payments/own";
 import { readEarningsReminderKey } from "@/lib/payments/earnings-reminder-rules";
 
@@ -181,14 +182,23 @@ async function noLongerWanted(email: typeof schema.emailOutbox.$inferSelect): Pr
   if (monthReminder) return membershipReminderProblem(monthReminder[1], email.subject, email.body);
   // The email about a card that did not work, and its reminder, say "confirm your card before the cut-off": wrong once
   // the money is held or the call is cancelled (which can be minutes after the email was written: plans/101, rule 3).
-  const cardReminder = key.match(/^card_(?:reminder|problem):([^:]+):customer$/);
+  // "Your call is booked for ..." that could not be sent yet, and the call has moved since: it names the old time,
+  // and both people were told the new one when it moved (plans/131, part 2).
+  const booked = key.match(/^(?:accepted|member_booked):([^:]+):(?:customer|host)$/);
+  if (booked) {
+    const [found] = await db.select({ moves: schema.bookings.moves }).from(schema.bookings).where(eq(schema.bookings.id, booked[1]));
+    if (found && found.moves > 0) return "the call has moved to another time since";
+  }
+  // (A call that was moved writes these once more for its new time, with ":m1" and so on at the key's end: plans/131, part 2.)
+  const cardReminder = key.match(/^card_(?:reminder|problem):([^:]+):customer(?::m\d+)?$/);
   if (cardReminder) {
     const [found] = await db
-      .select({ stage: schema.bookings.stage, payment: schema.payments.status })
+      .select({ stage: schema.bookings.stage, payment: schema.payments.status, moves: schema.bookings.moves })
       .from(schema.bookings)
       .leftJoin(schema.payments, ownPaymentOn(schema.bookings.callId))
       .where(eq(schema.bookings.id, cardReminder[1]));
     if (!found || found.stage !== "accepted") return "the booking is no longer open";
+    if (found.moves !== movesInKey(key)) return "the call has moved to another time since";
     return found.payment !== "awaiting_payment" ? "the money is held by now" : null;
   }
   if (!reminder && !expiring) return null;
@@ -196,6 +206,9 @@ async function noLongerWanted(email: typeof schema.emailOutbox.$inferSelect): Pr
   if (reminder) {
     const [call] = await db.select({ cancelledAt: schema.calls.cancelledAt, safetyEndedAt: schema.calls.safetyEndedAt }).from(schema.calls).where(eq(schema.calls.id, reminder[1]));
     if (!call || call.cancelledAt || call.safetyEndedAt) return "the call is no longer happening";
+    // Written for a time the call no longer has: it names the old time, and one for the new time is written when due.
+    const [booking] = await db.select({ moves: schema.bookings.moves }).from(schema.bookings).where(eq(schema.bookings.callId, reminder[1]));
+    if (booking && booking.moves !== movesInKey(key)) return "the call has moved to another time since";
     userId = reminder[2];
   } else {
     const [booking] = await db.select({ stage: schema.bookings.stage, hostId: schema.bookings.hostId }).from(schema.bookings).where(eq(schema.bookings.id, expiring![1]));

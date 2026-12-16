@@ -5,7 +5,7 @@ import { LocalTime } from "@/components/local-time";
 import { ProposalChoice } from "@/components/proposal-choice";
 import { SitePage } from "@/components/site-page";
 import { proposalPage, proposalPath } from "@/lib/booking/proposals";
-import { PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
+import { MOVE_WORDS, PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
 import { readNotice } from "@/lib/notice";
 import { requireUser } from "@/lib/session";
 import { takeBackProposalAction } from "./actions";
@@ -33,6 +33,8 @@ export default async function ProposalPage(props: PageProps<"/proposals/[id]">) 
   const startDate = typeof query.start === "string" ? new Date(query.start) : null;
   const askedStart = startDate && !Number.isNaN(startDate.getTime()) ? startDate.toISOString() : null;
   const here = proposalPath(proposal.id);
+  // A proposal for a booked call (part 2): the call stays as it is unless a time is chosen, and the sentences say so.
+  const sentOver = page.about === "call" ? MOVE_WORDS.sentOver : PROPOSAL_WORDS.sentOver;
 
   return (
     <SitePage className="mx-auto w-full max-w-3xl px-4 py-12">
@@ -49,7 +51,7 @@ export default async function ProposalPage(props: PageProps<"/proposals/[id]">) 
         </div>
       ) : state !== "open" ? (
         <p className="mt-4" data-proposal-over={state}>
-          {state === "taken_back" ? PROPOSAL_WORDS.sentOver.taken_back : PROPOSAL_WORDS.sentOver[state](otherName)}
+          {state === "replaced" ? MOVE_WORDS.sentOver.replaced() : state === "taken_back" ? sentOver.taken_back : sentOver[state](otherName)}
         </p>
       ) : (
         <>
@@ -66,12 +68,20 @@ export default async function ProposalPage(props: PageProps<"/proposals/[id]">) 
         </>
       )}
 
-      {role === "chooser" && (
+      {proposal.callId ? (
         <p className="mt-6 text-sm">
-          <Link href={`/h/${host.handle}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
-            {PROPOSAL_WORDS.hostPage(host.displayName)}
+          <Link href={`/calls/${proposal.callId}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
+            {MOVE_WORDS.seeCall}
           </Link>
         </p>
+      ) : (
+        role === "chooser" && (
+          <p className="mt-6 text-sm">
+            <Link href={`/h/${host.handle}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
+              {PROPOSAL_WORDS.hostPage(host.displayName)}
+            </Link>
+          </p>
+        )
       )}
     </SitePage>
   );

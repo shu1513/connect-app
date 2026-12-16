@@ -350,11 +350,12 @@ export async function customerTakenThen(reader: Pick<typeof db, "select">, custo
   return (await busyOf(reader, customerId, startsAt)).some((b) => b.start < takenUntil(endsAt) && b.end > startsAt);
 }
 
-export async function busyOf(reader: Pick<typeof db, "select">, userId: string, from: Date): Promise<Interval[]> {
+/** `exceptBookingId`: the booking whose call is being moved (plans/131, part 2): its own time does not stand in its way. */
+export async function busyOf(reader: Pick<typeof db, "select">, userId: string, from: Date, options: { exceptBookingId?: string } = {}): Promise<Interval[]> {
   const rows = await reader
     .select({ start: schema.busyEntries.startsAt, end: schema.busyEntries.endsAt })
     .from(schema.busyEntries)
-    .where(and(eq(schema.busyEntries.userId, userId), gt(schema.busyEntries.endsAt, from)));
+    .where(and(eq(schema.busyEntries.userId, userId), gt(schema.busyEntries.endsAt, from), options.exceptBookingId ? ne(schema.busyEntries.bookingId, options.exceptBookingId) : undefined));
   return rows;
 }
 
@@ -367,14 +368,15 @@ export async function busyOf(reader: Pick<typeof db, "select">, userId: string, 
  *
  * Only for what others may ask of her. What she does herself is checked against busyOf.
  */
-export async function takenAsHost(reader: Pick<typeof db, "select">, hostId: string, from: Date, options: { exceptKeptTimeId?: string | null } = {}): Promise<Interval[]> {
+export async function takenAsHost(reader: Pick<typeof db, "select">, hostId: string, from: Date, options: { exceptKeptTimeId?: string | null; exceptBookingId?: string } = {}): Promise<Interval[]> {
   const breakMinutes = await breakOfToday(reader, hostId);
   const rows = await reader
     .select({ start: schema.busyEntries.startsAt, end: schema.busyEntries.endsAt, customerId: schema.bookings.customerId, callEnd: schema.bookings.endsAt })
     .from(schema.busyEntries)
     .innerJoin(schema.bookings, eq(schema.bookings.id, schema.busyEntries.bookingId))
     // An entry that is over can still count: her break after it may not be.
-    .where(and(eq(schema.busyEntries.userId, hostId), gt(schema.busyEntries.endsAt, new Date(from.getTime() - breakMinutes * 60_000))));
+    // (`exceptBookingId`: the booking whose call is being moved: its own time does not stand in its way.)
+    .where(and(eq(schema.busyEntries.userId, hostId), gt(schema.busyEntries.endsAt, new Date(from.getTime() - breakMinutes * 60_000)), options.exceptBookingId ? ne(schema.busyEntries.bookingId, options.exceptBookingId) : undefined));
   const taken = withOwnBreak(
     rows.map((row) => ({ start: row.start, end: row.end, ownCallEnd: row.customerId === hostId ? row.callEnd : null })),
     breakMinutes,

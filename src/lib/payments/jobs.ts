@@ -22,6 +22,7 @@ import { settleCancelledMemberCall, settleMemberOne } from "@/lib/membership/cal
 import {
   applyCaptured,
   applyRefundDone,
+  applyLetGoForMove,
   applyReleased,
   keptCardOf,
   applyTransferSent,
@@ -216,13 +217,17 @@ export async function reconcileOperations(now: Date, only?: OnlyThese): Promise<
           await giveUp("The saved card could not be used.");
         }
       } else if (operation.kind === "release") {
-        const intentId = payment.stripePaymentIntentId!;
+        // (A hold let go because its call moved names the hold itself: by now the payment may name a newer one.)
+        const intentId = (params.moved && params.intentId) || payment.stripePaymentIntentId!;
         let intent = await stripe().paymentIntents.retrieve(intentId);
         if (intent.status !== "canceled" && intent.status !== "succeeded") {
           // Letting a hold go is always safe to do again.
           intent = await stripe().paymentIntents.cancel(intentId);
         }
-        if (intent.status === "canceled") {
+        if (intent.status === "canceled" && params.moved) {
+          // Let go because the call moved (plans/131, part 2): the payment waits again, it is not closed.
+          await finishOperation(operation.id, payment.id, intent.id, (p, tx) => applyLetGoForMove(p, tx));
+        } else if (intent.status === "canceled") {
           const keptCardId = await keptCardOf(intent);
           await finishOperation(operation.id, payment.id, intent.id, (p, tx) =>
             applyReleased(p, params.note ?? "The hold was released.", tx, params.lowered, keptCardId),
@@ -380,6 +385,13 @@ export async function reconcileOperations(now: Date, only?: OnlyThese): Promise<
       }
       log(`checked unfinished ${operation.kind} on payment ${operation.paymentId}`);
     } catch (error) {
+      // A hold that is let go because its call moved (plans/131, part 2) is never written off as "not done": the call
+      // has moved already, and its payment must not stay "held" on a hold that cannot serve the new time. It stays
+      // open and is tried again, whatever Stripe answered.
+      if (operation.kind === "release" && (JSON.parse(operation.params) as { moved?: true }).moved) {
+        log(`could not let go the hold of moved payment ${operation.paymentId} yet; will retry`, error);
+        continue;
+      }
       if (isDefiniteRefusal(error)) {
         // Writing down what the "no" means can fail too (the database, say). That must not end this pass: the pending
         // refunds below and the rest of this round's money work still have to run. The action stays as it is and is

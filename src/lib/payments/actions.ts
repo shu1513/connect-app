@@ -20,7 +20,7 @@ import { settleHostSideAfterRefund } from "./host-side";
 import { feeTermsOnCard, hostWayFeeCents } from "./pay-way";
 import { MIN_CHARGE_CENTS, splitAfterRefunds, splitCharge } from "./pricing";
 import { canMovePayment, COLLECTED_WORDS, decisionDeadline, readyToCollectAt } from "./rules";
-import { stripe } from "./stripe";
+import { stripe, stripeErrorMessage } from "./stripe";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
 
@@ -229,7 +229,9 @@ export function capturePlan(input: CaptureInput): OperationPlan<CaptureParams, {
 // Release
 // ---------------------------------------------------------------------------
 
-export type ReleaseParams = { note: string; lowered?: Lowered };
+/** `moved`: the hold was let go because its call moved, and the payment waits again (`applyLetGoForMove`); never with `lowered`. */
+/** `moved`: a hold let go because its call moved (plans/131, part 2), and `intentId`: that hold at Stripe, named when the step was written down. */
+export type ReleaseParams = { note: string; lowered?: Lowered; moved?: true; intentId?: string };
 
 /**
  * A payment was to be closed as "never paid", but under its lock it is no longer the unpaid payment that was
@@ -342,6 +344,61 @@ export async function releasePayment(input: { paymentId: string; note: string } 
   // Somebody else let this payment go before this step got to it: for a caller closing it as unpaid, that is
   // "no longer unpaid" too, so it never takes the other one's doing for its own.
   if (done === "already_done" && input.unpaidWith !== undefined) throw new NoLongerUnpaidError("This payment is no longer unpaid.");
+}
+
+// ---------------------------------------------------------------------------
+// A hold let go because its call moved (plans/131-propose-all-free-times.md, part 2)
+// ---------------------------------------------------------------------------
+
+/**
+ * The hold is gone at Stripe, and the payment waits again as it did before anything was held: the usual helper
+ * places a new hold 2 days before the call's new start, on a new hold at Stripe (`holdIntentFor` makes a fresh one
+ * when it finds the old one cancelled). The booking's one try with the saved card is given back with it, and so is
+ * "the card failed". This is the only step that takes a payment from "held" back to "waiting": letting a hold go
+ * the usual way closes the payment for good (`applyReleased`), and a moved call would then never be paid for.
+ */
+export async function applyLetGoForMove(payment: Payment, tx: Tx): Promise<void> {
+  // Only a payment that is held: anything else was settled another way meanwhile, and is left as it is.
+  if (payment.status !== "held" || payment.kind !== "card") return;
+  await tx.update(schema.payments).set({ status: "awaiting_payment", heldAt: null, holdExpiresAt: null, stripeChargeId: null, cardCountry: null, updatedAt: new Date() }).where(eq(schema.payments.id, payment.id));
+  if (payment.callId && !payment.extensionId) await tx.update(schema.bookings).set({ holdTriedAt: null, holdFailedAt: null }).where(eq(schema.bookings.callId, payment.callId));
+}
+
+/**
+ * The steps of letting a hold go because its call moved. Written down inside the step that moves the call
+ * (`startMoneyOperation`), so the two can never come apart; Stripe is asked once that step is saved.
+ * `round`: how many times the call had moved before this move, so each move has its own label.
+ */
+export function letGoForMovePlan(input: { paymentId: string; round: number }): OperationPlan<ReleaseParams, null> {
+  return {
+    paymentId: input.paymentId,
+    kind: "release",
+    labelBase: `letgo-moved:${input.paymentId}:r${input.round}`,
+    prepare: async (payment) => {
+      cardPayment(payment);
+      if (payment.status !== "held" || payment.extensionId !== null || !payment.stripePaymentIntentId) throw new MoneyError("This payment has no hold to let go.");
+      // The hold is named here, with the payment locked: whoever finishes this step, and whenever, cancels this one
+      // and never a hold that was placed for the call's new time afterwards.
+      return { note: "The call moved to another time.", moved: true, intentId: payment.stripePaymentIntentId };
+    },
+    execute: async (params, label) => {
+      const intentId = params.intentId!;
+      try {
+        await stripe().paymentIntents.cancel(intentId, {}, { idempotencyKey: label });
+      } catch (error) {
+        // Stripe refuses to cancel something already cancelled (a hold that ran out). That is fine. Anything else is
+        // never taken as a clear "no": the call has moved already, and its payment must not stay "held" on a hold
+        // that cannot serve the new time. The step stays unanswered, and the helper lets the hold go (jobs.ts).
+        const status = await stripe()
+          .paymentIntents.retrieve(intentId)
+          .then((intent) => intent.status)
+          .catch(() => null);
+        if (status !== "canceled") throw new Error(`The hold of payment ${input.paymentId} could not be let go yet: ${stripeErrorMessage(error)}`);
+      }
+      return { stripeId: intentId, result: null };
+    },
+    apply: (payment, _params, _outcome, tx) => applyLetGoForMove(payment, tx),
+  };
 }
 
 // ---------------------------------------------------------------------------
