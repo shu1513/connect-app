@@ -4870,8 +4870,9 @@ on her public page, in YouTube's own player, and starts by itself without sound.
 may be public or unlisted. Connect keeps only the video's number. Connect does not look at
 the video (as for her posts, section 58), except that a video YouTube marks as "made for kids"
 is refused. When the video ends, Connect takes the player away
-and shows the video's picture, so that YouTube's suggested videos never show. The phone apps
-show the same. A host with only Instagram or TikTok is invited to connect a YouTube channel
+and shows the video's picture, so that YouTube's suggested videos do not show after its end
+(while it is paused, YouTube can still show a small row of them). The phone apps show the
+same. A host with only Instagram or TikTok is invited to connect a YouTube channel
 for it. Separately, a host's YouTube account name is shown on Connect only when the channel
 has at least one public video.
 
@@ -4901,7 +4902,8 @@ answered.
 3. YouTube's rules for sites that show its player say the player must not be changed in ways
    its pages do not describe, and nothing may be laid over it. Connect lays nothing over it,
    but removes the player the moment the video has ended and shows the video's picture with
-   a play button, so that YouTube's suggestions are never seen. Is that within the rules?
+   a play button, so that YouTube's suggestions are not seen after the end. (While the video
+   is paused, YouTube can still show a small row of them.) Is that within the rules?
 4. An unlisted video is one its owner chose not to list publicly at YouTube. By pasting its
    link she puts it at the top of a public page. Is her pasting the link enough of a yes, or
    does the screen or the Host Agreement need a sentence?
@@ -4917,7 +4919,8 @@ answered.
    for such a video. For the intro video Connect would refuse such a video. For a host's
    posts the founder dropped every look at a video (section 58), so a "made for kids" video
    can be a post, played in YouTube's player after a press. Must that look come back for
-   posts, and is refusing such videos enough?
+   posts, and is refusing such videos enough? For the intro video the mark is looked up
+   once, when she saves it; a mark that changes later is not noticed. Is one look enough?
 8. The phone apps would load YouTube's player when a host's page opens, without a press. Do
    the privacy forms of Apple's and Google's stores, which the apps have not filled in yet,
    have to name that?

@@ -59,9 +59,9 @@ decided; everything else is mine (Fable's) and can be changed with one word.
    own page for trying the question wants a Google sign-in. Google's page says a video asked
    for by its number is answered with a key. It is the first step of the build and needs the
    key from the founder (at Google: switch on "YouTube Data API v3", then "Credentials",
-   "Create API key"). If the key's answer left unlisted videos out, the open address is the
-   way that is known to work: the channel is then compared by its @name, and Anna signs in
-   again if she has changed it.
+   "Create API key"). If the key's answer left unlisted videos out, I stop and come back to
+   the founder: the open address is known to work, but it names a channel only by its @name,
+   which this rule does not accept on its own.
 3. **It starts by itself only without sound (confirmed from the makers' own pages).**
    - Chrome, also on Android: "Muted autoplay is always allowed"; with sound only after the
      person has pressed something on the site (developer.chrome.com/blog/autoplay).
@@ -120,9 +120,9 @@ decided; everything else is mine (Fable's) and can be changed with one word.
     refused.** Why no check: the founder's decision for posts (plan 105). Why the exception:
     YouTube's rules for sites that show its player say a site must look up this mark for every
     video it shows and switch tracking off for such a video; an intro for booking a call is
-    never a children's video, and the answer comes with the question of rule 2 for free. What
-    else exists: a visitor can report her page as today, and staff get one button to remove a
-    host's intro video.
+    never a children's video, and the answer comes with the question of rule 2 for free. The
+    mark is looked up once, when she saves the video. What else exists: a visitor can report
+    her page as today, and staff get one button to remove a host's intro video.
 11. **When the video ends, the player is taken away (founder),** and the still picture with a
     play button stands in its place. The player is asked with YouTube's setting that limits
     suggestions to her own channel (founder). Two things no site can switch off: the small row
@@ -204,6 +204,10 @@ live page; every sentence people read.
   opens the page (rule 6).
 - **An email to Anna when her video stops playing.** She reads it on her own page. It needs
   the daily look above; easy to add later.
+- **Looking again later whether her video was marked "made for kids" after she saved it.** A
+  host turning her own intro into a children's video is not a real case, and it would need
+  the daily look above. The lawyer is asked whether one look is enough (section 85,
+  question 7).
 - **Stopping the video when it is scrolled out of sight.** It plays once, silently; not worth
   a mechanism.
 - **The video in the picture a shared link shows, on cards, or in the feed.** The founder
@@ -285,3 +289,20 @@ its simplest form:
 
 Not taken: asking YouTube with the key how many public videos a channel has (in point 5).
 The free public list, which Connect already reads, says the same and needs no key.
+
+## CodeRabbit's read (16 December 2026)
+
+Asked for by the founder, although the change is text only. Three points.
+
+Taken:
+
+- *If the key's answer left unlisted videos out, the plan fell back to comparing the channel's
+  @name alone,* which rule 2 itself calls unsafe. The fallback is gone: in that case I stop
+  and come back to the founder.
+- *The lawyer file said YouTube's suggestions "never show".* It now says: not after the end;
+  while the video is paused YouTube can still show a small row.
+
+Not taken: *looking up "made for kids" again each time the video is shown.* The mark is looked
+up once, when she saves the video. A host turning her own intro into a children's video later
+is not a real case, and her posts have no such look at all. It is written under "not built",
+and the lawyer is asked whether one look is enough.
