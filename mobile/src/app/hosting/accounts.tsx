@@ -6,7 +6,7 @@ import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { isHosting } from "@/lib/hosting-rules";
 import { useOpening } from "@/lib/opening";
-import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
+import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 import { useColors } from "@/ui/theme";
 
@@ -29,6 +29,8 @@ export default function HostAccountsScreen() {
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  /** The link she is typing or has pasted for her intro video. */
+  const [link, setLink] = useState("");
   const newest = useRef(0);
 
   const read = useCallback(async (): Promise<boolean> => {
@@ -84,6 +86,7 @@ export default function HostAccountsScreen() {
 
   // One step at a time, and none for a paused account: the other buttons say so by not being there to press.
   const off = busy !== null || Boolean(page.paused);
+  const intro = accounts.introVideo ?? null;
   const remove = (one: AppHostingAccount) =>
     Alert.alert(one.name, "Remove this account from your profile?", [
       { text: "Not now", style: "cancel" },
@@ -132,6 +135,38 @@ export default function HostAccountsScreen() {
       ))}
 
       {accounts.hint ? <Words soft>{accounts.hint}</Words> : null}
+
+      {/* Her intro video (plans/136-host-intro-video.md, part 3): the link is pasted here; every sentence is the server's.
+          A link that was not saved stays in the box, with the server's sentence about it above. */}
+      {intro ? (
+        <Card>
+          <Heading>{intro.title}</Heading>
+          <Words soft>{intro.about}</Words>
+          {intro.note ? <Words>{intro.note}</Words> : null}
+          {intro.form ? (
+            <>
+              <Field label={intro.form.label} value={link} onChangeText={setLink} maxLength={intro.form.most} autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder="https://youtu.be/…" editable={!off} />
+              <Words soft>{intro.form.hint}</Words>
+              <Button
+                label={intro.form.button}
+                busy={busy === "intro:save"}
+                disabled={off || link.trim() === ""}
+                onPress={() =>
+                  void step("intro:save", "/api/app/hosting/intro/save", { link }).then((went) => {
+                    if (went) setLink("");
+                  })
+                }
+              />
+            </>
+          ) : null}
+          {intro.set ? (
+            <>
+              <Words>{intro.set.words}</Words>
+              <Button label={intro.set.remove} kind="plain" busy={busy === "intro:remove"} disabled={off} onPress={() => void step("intro:remove", "/api/app/hosting/intro/remove", {})} />
+            </>
+          ) : null}
+        </Card>
+      ) : null}
     </Page>
   );
 }

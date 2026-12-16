@@ -42,7 +42,10 @@ import { identityState } from "@/lib/safety/identity";
 import { shownFrom } from "./shown";
 import { callsPauseFor } from "./calls-pause";
 import { videoSlidesFor } from "./posts";
-import type { AppHosting, AppHostingAccounts, AppHostingPhoto, AppHostingStep, AppVideosSlide } from "./types";
+import type { AppHosting, AppHostingAccounts, AppHostingIntro, AppHostingPhoto, AppHostingStep, AppVideosSlide } from "./types";
+import { introVideoForHosting, introVideoOpen } from "@/lib/intro/intro";
+import { INTRO } from "@/lib/intro/rules";
+import { INTRO_WORDS } from "@/lib/intro/words";
 
 type SocialAccount = typeof schema.socialAccounts.$inferSelect;
 
@@ -197,7 +200,7 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
         on: Boolean(settings?.verifiedOnly),
       },
     },
-    accounts: profile ? accountsOf(socials, await videoSlidesFor(person.id, now)) : null,
+    accounts: profile ? accountsOf(socials, await videoSlidesFor(person.id, now), await introPart(person.id)) : null,
     photo: profile ? await photoOf(person.id, socials) : null,
   };
 }
@@ -253,11 +256,39 @@ async function photoOf(userId: string, socials: SocialAccount[], host = true): P
 }
 
 /**
+ * The part "Your intro video" as the app shows it (plans/136-host-intro-video.md, part 3): the website's part, with
+ * its sentences. The link is pasted in the app. A YouTube channel is connected on the website, as every account is.
+ */
+async function introPart(userId: string): Promise<AppHostingIntro> {
+  const intro = await introVideoForHosting(userId);
+  const youtubeOn = youtubeSignInOn();
+  const note = !intro.channel
+    ? youtubeOn
+      ? INTRO_WORDS.connectFirstApp
+      : `${INTRO_WORDS.connectFirst} ${INTRO_WORDS.connectNotOpen}`
+    : !introVideoOpen()
+      ? INTRO_WORDS.notOpen
+      : !intro.channel.hasNumber
+        ? // A channel from the days of a code in the bio. While Google's sign-in is off there is no button to send her to.
+          youtubeOn
+          ? INTRO_WORDS.needsSignInApp
+          : `${INTRO_WORDS.outcome("needs_sign_in", intro.channel.nameKey)} ${INTRO_WORDS.connectNotOpen}`
+        : null;
+  return {
+    title: INTRO_WORDS.title,
+    about: INTRO_WORDS.about,
+    form: note === null ? { label: INTRO_WORDS.linkLabel, hint: INTRO_WORDS.linkHint, button: INTRO_WORDS.save, most: INTRO.linkMax } : null,
+    note,
+    set: intro.videoKey ? { words: INTRO_WORDS.isSet, remove: INTRO_WORDS.remove } : null,
+  };
+}
+
+/**
  * A host's social media accounts as the app shows them: the website's list of connected accounts, with the buttons
  * beside each. An account is connected by signing in at its network (plans/106-sign-in-only.md). Where the website
  * has a button that leads there, the app says that this is done on the website for now (part 14b).
  */
-function accountsOf(socials: SocialAccount[], videoSlides: Map<string, AppVideosSlide>): AppHostingAccounts {
+function accountsOf(socials: SocialAccount[], videoSlides: Map<string, AppVideosSlide>, introVideo: AppHostingIntro): AppHostingAccounts {
   const tiktokOn = tiktokSignInOn();
   const instagramOn = instagramSignInOn();
   const youtubeOn = youtubeSignInOn();
@@ -284,6 +315,7 @@ function accountsOf(socials: SocialAccount[], videoSlides: Map<string, AppVideos
         // The slide for her new videos (plans/103, part 3): under an account of a network the founder switched on.
         videos: videoSlides.get(social.network) ?? null,
       })),
+    introVideo,
     hint: ACCOUNT_WORDS.onePer,
     // For an app from before plans/106-sign-in-only.md (see the type): no network to choose and no letter to type.
     add: { network: ACCOUNT_WORDS.onWebsiteOnly, networks: [], name: "", nameMost: 0, hint: ACCOUNT_WORDS.onePer, button: ACCOUNT_WORDS.title },

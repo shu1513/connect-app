@@ -12,6 +12,7 @@ import { useOpening } from "@/lib/opening";
 import { OpenTimes } from "@/hosts/open-times";
 import { RequestBox } from "@/hosts/request-box";
 import { HostVideos } from "@/posts/host-videos";
+import { IntroVideo } from "@/posts/intro-video";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
 import { Sentence } from "@/ui/sentence";
@@ -258,6 +259,10 @@ function OneHostPage({ handle }: { handle: string }) {
             {page.rating ? <Text style={[styles.small, { color: colors.text }]}>{ratingWords(page.rating, "")}</Text> : null}
           </View>
         </View>
+
+        {/* Her introduction video (plans/136-host-intro-video.md, part 3): right under her photo, name and accounts, before everything
+            else. It starts by itself, without sound. A new box for another video. */}
+        {page.intro ? <IntroVideo key={page.intro.videoKey} intro={page.intro} /> : null}
 
         {paused && !page.own ? <Notice>{PAUSED_HERE}</Notice> : null}
         {problem ? <Notice>{problem}</Notice> : null}

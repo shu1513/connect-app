@@ -4,6 +4,7 @@
  * grouping the open times by the phone's own days. The server sends moments on the world's clock;
  * which day each falls on is the phone's to say.
  */
+import { isIntro } from "./intro-rules";
 import type { AppHostPage, AppSearch } from "../../../src/lib/app-door/types";
 import { dayOf } from "../../../src/lib/home/rules";
 import { isVideos } from "./post-rules";
@@ -46,6 +47,8 @@ export function isHostPage(data: unknown): data is AppHostPage {
   if (data.tellVisit !== undefined && typeof data.tellVisit !== "boolean") return false;
   // Her new videos as posts (plans/103, part 3): a server from before them sends none; none is also "she has none".
   if (data.videos !== undefined && data.videos !== null && !isVideos(data.videos)) return false;
+  // Her introduction video (plans/136, part 3): a server from before it sends none; none is also "she has none".
+  if (data.intro !== undefined && data.intro !== null && !isIntro(data.intro, data.handle)) return false;
   if (data.now !== null && !(isThing(data.now) && isLengths(data.now.lengths) && typeof data.now.answerMinutes === "number" && typeof data.now.paid === "boolean" && typeof data.now.freshSeconds === "number")) return false;
   const ask = data.ask;
   if (!isThing(ask) || !isText(ask.title) || !isText(ask.titleNotNow) || !isTextOrNull(ask.closed) || !isTextOrNull(ask.words) || !isLengths(ask.lengths) || !isNumberOrNull(ask.chosen) || !isTextOrNull(ask.noTimes)) return false;

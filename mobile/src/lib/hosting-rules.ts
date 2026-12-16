@@ -6,6 +6,7 @@
  * No rule about a profile is here: no lowest price, no length of a name, no list of countries.
  * The app shows what it is sent, and the server says what is wrong with what was typed.
  */
+import { isHostingIntro } from "./intro-rules";
 import type { AppAgreement, AppChoice, AppHosting, AppHostingPayouts, AppHostingPhoto, AppPart } from "../../../src/lib/app-door/types";
 import { isCallsPauseOrNone } from "./home-rules";
 import { isVideosSlide } from "./post-rules";
@@ -35,6 +36,8 @@ const isTextsByKeyOrAbsent = (value: unknown): boolean => value === undefined ||
  */
 function isAccounts(value: unknown): boolean {
   if (!isThing(value) || !isText(value.title) || !isText(value.intro) || !isTexts(value.elsewhere) || !Array.isArray(value.list) || !(value.hint === undefined || isText(value.hint))) return false;
+  // The part "Your intro video" (plans/136, part 3): a server from before it sends none.
+  if (value.introVideo !== undefined && value.introVideo !== null && !isHostingIntro(value.introVideo)) return false;
   return value.list.every((one) => isThing(one) && isText(one.id) && isText(one.name) && isSentences(one.lines) && isText(one.remove) && isTextOrAbsent(one.heading) && isTextOrAbsent(one.asHeading) && (one.videos === undefined || one.videos === null || isVideosSlide(one.videos)));
 }
 
