@@ -113,9 +113,11 @@ function fourteenWords(page: MembershipPage): AppPart[] | null {
  * step needs none. Worked out from the membership as it stands, by the page for what it shows and
  * by the address for what it asks: the two never differ.
  */
-export function sureFor(page: MembershipPage, step: "cancel" | "cancel-now" | "cancel-14-days" | "accept-offer" | "decline-offer"): AppSure | null {
+export function sureFor(page: MembershipPage, step: "cancel" | "cancel-now" | "cancel-14-days" | "accept-offer" | "decline-offer" | "accept-more"): AppSure | null {
   const { membership, current, started, running } = page;
   const hostName = hostNameOf(page);
+  // More time (plans/133): the question says the amount, the day and the card, as the website's does.
+  if (step === "accept-more") return page.more ? sure(MEMBER_WORDS.sureAcceptMoreTitle, MEMBER_WORDS.moreSure(hostName, page.more.minutes, page.more.monthlyCents, page.more.from), MEMBER_WORDS.moreYes) : null;
   if (step === "cancel-now") return running?.cancelNowUntil ? sure(MEMBER_WORDS.sureCancelNowTitle, MEMBER_WORDS.cancelNowWhat(running.cancelNowUntil), MEMBER_WORDS.cancelNow) : null;
   if (step === "cancel-14-days") {
     // The question says everything the explanation beside the button says: it ends the membership for good.
@@ -228,7 +230,9 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
     if (may("keep") && running.ownStop && !running.keepOpen) renews.push([MEMBER_WORDS.keepClosed(hostName, page.offerOn)]);
     renewal = { title: MEMBER_WORDS.nextTitle(running.stopped), lines: renews };
     if (running.keepOpen && mayStart("keep")) {
-      keep = { button: MEMBER_WORDS.keepButton, words: [`${MEMBER_WORDS.keepNothingCharged} `, ...(membership.hostStoppedAt ? [MEMBER_WORDS.keepOwnOnly] : MEMBER_WORDS.keepNext(nextCents, running.time, endsAt, hostName))] };
+      // (Beside a pause of the host's the amount is said only where a next month would cost more than this one, as on the website.)
+      const wouldCost = started && nextCents > started.totalCents ? ` ${MEMBER_WORDS.keepWouldCost(nextCents, running.time)}` : "";
+      keep = { button: MEMBER_WORDS.keepButton, words: [`${MEMBER_WORDS.keepNothingCharged} `, ...(membership.hostStoppedAt ? [`${MEMBER_WORDS.keepOwnOnly}${wouldCost}`] : MEMBER_WORDS.keepNext(nextCents, running.time, endsAt, hostName))], amount: nextCents };
     }
 
     // Each way of cancelling that applies, in every position of the switch (decision 2): at the end of the month,
@@ -324,6 +328,18 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
       }
     : null;
 
+  // A host's offer of more time (plans/133). Accepting is new terms that are paid for; "No thanks" changes nothing.
+  const more: AppMembership["more"] = page.more
+    ? {
+        title: MEMBER_WORDS.moreTitle(hostName),
+        words: MEMBER_WORDS.more(hostName, page.more.minutes, page.ownMinutes, page.more.monthlyCents, nextCents, page.more.from),
+        offerId: page.more.offerId,
+        amount: page.more.monthlyCents,
+        accept: mayStart("accept_offer") ? { button: MEMBER_WORDS.moreAccept(page.more.minutes), sure: sureFor(page, "accept-more")! } : null,
+        decline: may("decline_offer") ? { button: MEMBER_WORDS.moreDecline } : null,
+      }
+    : null;
+
   return {
     id: membership.id,
     title: MEMBER_WORDS.appName(hostName),
@@ -334,6 +350,7 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
     keep,
     cancel,
     offer,
+    more,
     pay,
     check,
     join,

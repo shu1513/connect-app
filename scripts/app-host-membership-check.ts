@@ -480,7 +480,7 @@ async function main() {
       const rows = page?.members?.rows ?? [];
       check("every row's sentences are on the website's page, with its list's heading and the sentence about the two buttons", rows.length === 7 && rows.every((row) => row.lines.every((line) => onSite(web, line))) && page?.members?.title === "Your members" && web.includes("Your members") && page.members.small === HOST_WORDS.whatTheButtonsDo && web.includes(HOST_WORDS.whatTheButtonsDo), `${rows.length} rows`);
       check("a member who saved an email address as their name is \"A member\", in the row and in the question; the others are named", unpaid?.name === "A member" && said(unpaid.pause?.sure?.words).startsWith("A member. ") && said(unpaid.end?.sure.words).startsWith("This member's membership ends at once") && paid?.name === ben.name && said(paid.end?.sure.words).startsWith(`${ben.name}'s membership ends at once`) && !read.text.includes("@") && web.includes(devsAddressAsName), `${unpaid?.name} / ${paid?.name}`);
-      check("no row has a photo, a rating, a note or a card, and the answer says how \"not known\" is said", rows.every((row) => Object.keys(row).sort().join() === "end,id,lines,name,offer,pause,paused,terms,undo") && (page?.notKnown ?? "").startsWith("We could not confirm what happened") && page?.lookAgain === "Look again" && page.notice === null);
+      check("no row has a photo, a rating, a note or a card, and the answer says how \"not known\" is said", rows.every((row) => Object.keys(row).sort().join() === "end,id,lines,more,name,offer,offerMore,pause,paused,terms,undo") && (page?.notKnown ?? "").startsWith("We could not confirm what happened") && page?.lookAgain === "Look again" && page.notice === null);
       check("reading changed nothing: no member was paused, and her offer is as it was", (await membershipOf(bens.membershipId)).hostStoppedAt === null && (await offerOf(maya.id)).on === true && (await offerOf(maya.id)).pricePer15Cents === MEMBER_PRICE && (await membershipOf(invitedJay.membershipId)).status === "invited");
     }
 
@@ -630,6 +630,26 @@ async function main() {
       const late = await step(maya, id, "take-back-offer", { offer: second, keep: false });
       check("pressed again, the offer is no longer open: refused, never said as done", refusal(late) === "not_valid" && sentence(late) === "This offer is no longer open.", told(late));
       await plainAgain(id);
+    }
+
+    console.log("\n5b. An offer of more time (plans/133): made from the row's list, and cancelled");
+    {
+      const id = guss.membershipId;
+      const before = rowOf(pageOf(await get(maya)), id);
+      const first = before?.offerMore?.choices[0];
+      check("his row lists the times her hours have room for, each with its monthly amount, under \"Offer more time\"", before?.offerMore?.button === "Offer more time" && first !== undefined && first.value > MINUTES && / a month$/.test(first.words) && before.more === null, JSON.stringify(before?.offerMore));
+      const notANumber = await step(maya, id, "offer-more", { minutes: "240" });
+      check("a time that is no number: refused, nothing offered", refusal(notANumber) === "not_valid" && (await membershipOf(id)).moreOfferId === null, told(notANumber));
+      const offered = pageOf(await step(maya, id, "offer-more", { minutes: first?.value }));
+      const open = await membershipOf(id);
+      const row = rowOf(offered, id);
+      check("offered: the website's sentence; his row says what she offered, with \"Cancel offer\" and no second \"Offer more time\"", offered?.notice === HOST_WORDS.moreSent && open.moreOfferId !== null && open.moreOfferMinutes === first?.value && row?.more?.offerId === open.moreOfferId && row.more.cancel === "Cancel offer" && row.offerMore === null && rowLines(row).includes(HOST_WORDS.moreOffered(first?.value ?? 0, MINUTES)), offered?.notice ?? told(await get(maya)));
+      check("\"Pause after this month\" on that row comes with a question: the pause cancels the offer, and \"Undo\" does not bring it back", said(row?.pause?.sure?.words) === `${gus.name}. ${HOST_APP_WORDS.pauseAfterMonth} ${HOST_APP_WORDS.pauseClosesMore}`, said(row?.pause?.sure?.words));
+      const wrong = await step(maya, id, "cancel-more", { offer: randomUUID() });
+      check("\"Cancel offer\" with an id that is not the open offer's: refused, the offer stays", refusal(wrong) === "not_valid" && sentence(wrong) === "This offer is no longer open." && (await membershipOf(id)).moreOfferId === open.moreOfferId, told(wrong));
+      const cancelled = pageOf(await step(maya, id, "cancel-more", { offer: open.moreOfferId }));
+      const after = await membershipOf(id);
+      check("cancelled: the offer is gone, nothing else about him changed, and \"Offer more time\" is back", cancelled?.notice === HOST_WORDS.moreTookBack && after.moreOfferId === null && after.ownMinutes === MINUTES && (rowOf(cancelled, id)?.offerMore ?? null) !== null && rowOf(cancelled, id)?.more === null, cancelled?.notice ?? "no answer");
     }
 
     // ----------------------------------------------------------------------

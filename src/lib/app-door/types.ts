@@ -1661,7 +1661,8 @@ export type AppMembership = {
   /** For a month that has started: whether it renews, and the next payment. */
   renewal: { title: string; lines: AppPart[][] } | null;
   /** "Keep my membership", with what it does. */
-  keep: { button: string; words: AppPart[] } | null;
+  /** "Keep my membership". `amount`: what a next month would cost, in cents, as the words say it; it goes back with the press (plans/133). */
+  keep: { button: string; words: AppPart[]; amount: number } | null;
   /**
    * Cancelling: at the end of the month (`atEnd`); while a month's money is only held, at once (`now`); and, for a
    * new membership in its first 14 days, at once and for good (`fourteen`,
@@ -1679,6 +1680,12 @@ export type AppMembership = {
   } | null;
   /** A host's offer of less time. `offerId` goes back with the answer. A button the switch does not allow is null. */
   offer: { title: string; words: AppPart[]; small: string; offerId: string; accept: { button: string; sure: AppSure } | null; decline: { button: string; sure: AppSure } | null } | null;
+  /**
+   * A host's offer of more time (plans/133). `offerId` goes back with either answer, and `amount` (the new monthly
+   * amount in cents, as the words say it) with "Accept". "Accept" asks once more; "No thanks" changes nothing and
+   * asks nothing. A button the switch does not allow is null.
+   */
+  more: { title: string; words: AppPart[]; offerId: string; amount: number; accept: { button: string; sure: AppSure } | null; decline: { button: string } | null } | null;
   /**
    * A month that can be paid from the app: the first month's card step, or a month that did not go through.
    * `month` goes back with the press (POST …/pay). The four sentences are for after Stripe's sheet has closed.
@@ -1788,6 +1795,10 @@ export type AppHostMember = {
   undo: { button: string; small: string | null; stopped: string } | null;
   /** The two ways of taking back an offer of less time. `offerId` goes back with either. */
   offer: { offerId: string; keep: string; pause: string } | null;
+  /** "Cancel offer", for her open offer of more time (plans/133). `offerId` goes back with the press. */
+  more: { offerId: string; cancel: string } | null;
+  /** "Offer more time": the times her hours have room for, each with its monthly amount; `none` is said in their place where there is no room. `what` is said beside "Offer". */
+  offerMore: { button: string; label: string; choices: AppNumberChoice[]; send: string; what: string; none: string | null } | null;
   /** "End membership", always with its question, which names the member. */
   end: { button: string; sure: AppSure } | null;
 };

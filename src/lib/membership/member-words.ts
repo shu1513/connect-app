@@ -398,6 +398,7 @@ export const MEMBER_WORDS = {
   sureCancelTitle: "Cancel your membership?",
   sureFourteenTitle: "Cancel within 14 days?",
   sureAcceptTitle: "Accept the smaller time?",
+  sureAcceptMoreTitle: "Accept more time?",
   sureDeclineTitle: "Say \"No thanks\"?",
   sureNo: "Not yet",
   /** What becomes of a step cannot be told just now: never said as done, never as refused. */

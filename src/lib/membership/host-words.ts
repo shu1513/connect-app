@@ -230,6 +230,7 @@ export const HOST_APP_WORDS = {
   pauseAfterMonth: "They keep the month they paid for and are paused when it ends.",
   /** Where the member has an offer of less time they have not answered: the pause closes it for good. */
   pauseClosesOffer: "This also takes back the smaller time you offered them, and \"Undo\" does not bring that offer back.",
+  pauseClosesMore: "This also cancels your offer of more time, and \"Undo\" does not bring that offer back.",
 
   // ---- What a host is told after a step.
   pausedNow: "They are paused now.",

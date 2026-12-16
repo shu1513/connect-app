@@ -475,6 +475,47 @@ async function main() {
       await db.update(schema.memberships).set({ hostStoppedAt: null, pausedReason: null }).where(eq(schema.memberships.id, id));
     }
 
+    console.log("\n4b. A host's offer of more time (plans/133): the amount goes with \"Accept\" and with \"Keep my membership\"");
+    {
+      const id = invitedAlice.membershipId;
+      // As the host's "Offer more time" writes it (written straight into the database here).
+      const offeredMore = async () => {
+        const offerId = randomUUID();
+        await db.update(schema.memberships).set({ moreOfferId: offerId, moreOfferMonthId: aliceMonth, moreOfferMinutes: 240, moreOfferedAt: new Date() }).where(eq(schema.memberships.id, id));
+        return offerId;
+      };
+      const first = await offeredMore();
+      const shown = (await screen(id, alice.jar)).body;
+      check(
+        "the offer is shown with its amount; \"Accept\" has its question with the amount and the day, \"No thanks\" has none; the app's own check of the answer takes it",
+        shown?.more?.offerId === first && shown.more.amount === 12000 && said(shown.more.words).includes("offers you 4 hours a month instead of 2 hours") && shown.more.accept?.button === "Accept 4 hours a month" && said(shown.more.accept.sure.words).includes("you pay $120.00 a month for 4 hours") && shown.more.accept.sure.yes === "Yes, accept" && shown.more.decline?.button === "No thanks" && isMembership(shown),
+        `the app takes it: ${isMembership(shown)}; accept: ${JSON.stringify(shown?.more?.accept ?? null)}; decline: ${JSON.stringify(shown?.more?.decline ?? null)}; amount: ${shown?.more?.amount}`,
+      );
+      const declined = pageOf(await to(id, "decline-more", alice.jar, { offer: first }));
+      const afterNo = await membershipOf(id);
+      check("\"No thanks\" changes nothing: her time and her renewal are as they were", declined?.notice === MEMBER_WORDS.moreDeclined && afterNo.moreOfferId === null && afterNo.ownMinutes === MINUTES && afterNo.hostStoppedAt === null && declined.more === null, declined?.notice ?? "");
+      const second = await offeredMore();
+      const asked = await to(id, "accept-more", alice.jar, { offer: second, amount: 12000 });
+      const less = await to(id, "accept-more", alice.jar, { offer: second, amount: 6000, sure: true });
+      const none = await to(id, "accept-more", alice.jar, { offer: second, sure: true });
+      const untouched = await membershipOf(id);
+      check("accepting is asked once more first; with a smaller amount than it costs, or with none, nothing is agreed", askOf(asked)?.yes === "Yes, accept" && sentence(less) === MEMBER_WORDS.moreAmountChanged && sentence(none) === MEMBER_WORDS.moreAmountChanged && untouched.ownMinutes === MINUTES && untouched.moreOfferId === second, `${told(asked)} / ${told(less)} / ${told(none)}`);
+      const acceptedReply = await to(id, "accept-more", alice.jar, { offer: second, amount: 12000, sure: true });
+      const accepted = pageOf(acceptedReply);
+      const mine = await membershipOf(id);
+      check("accepted with the amount shown: 4 hours from the next month, one new agreement, nothing charged today", accepted?.notice === MEMBER_WORDS.moreAccepted && mine.ownMinutes === 240 && mine.moreOfferId === null && (await agreementsOf(id)).filter((agreement) => agreement.kind === "more_time").length === 1 && said(accepted.renewal?.lines[0]).startsWith("$120.00 for 4 hours"), told(acceptedReply));
+
+      await to(id, "cancel", alice.jar);
+      const cancelled = (await screen(id, alice.jar)).body;
+      const oldKeep = await to(id, "keep", alice.jar, { amount: 6000 });
+      const blindKeep = await to(id, "keep", alice.jar);
+      check("\"Keep my membership\" is sent with what a next month costs; pressed with the old amount, or with none, it brings nothing back", cancelled?.keep?.amount === 12000 && sentence(oldKeep) === MEMBER_WORDS.keepAmountChanged && sentence(blindKeep) === MEMBER_WORDS.keepAmountUnseen && (await membershipOf(id)).memberStoppedAt !== null, `${cancelled?.keep?.amount} / ${told(oldKeep)} / ${told(blindKeep)}`);
+      const keptReply = await to(id, "keep", alice.jar, { amount: 12000 });
+      check("with the amount shown, it is kept", pageOf(keptReply)?.notice === MEMBER_WORDS.kept && (await membershipOf(id)).memberStoppedAt === null, told(keptReply));
+      // Put back at her time, for what follows.
+      await db.update(schema.memberships).set({ ownMinutes: MINUTES }).where(eq(schema.memberships.id, id));
+    }
+
     // ----------------------------------------------------------------------
     console.log("\n5. \"Cancel now\", while a month's amount is only held");
     {
