@@ -20409,3 +20409,7 @@ apps already on phones).
 `scripts/membership-journey-check.ts` on a private database: "All checks passed."; the box
 pressed in a hidden Chrome at a phone's width: the red button ends nothing by itself, "Not
 yet" ends nothing, the box's "End membership" ends it. Not looked at on a phone.
+
+**Astra's read (one round).** Two points, both taken: the box's "End membership" does nothing for
+the first half second, so the second press of a double click on the red button is not a
+"yes" (tried in the hidden Chrome); one comment still named the old question.
