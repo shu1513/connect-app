@@ -5,7 +5,7 @@ import { afterStep, changePath, formKey, isHostAsk, isHostMembership, isHostOffe
 const ID = "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a70";
 const MONTH = "1b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a71";
 const OFFER = "2b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a72";
-const endSure = { title: "End this membership?", words: ["Ben Carter's membership ends at once. This cannot be undone."], yes: "End membership", no: "Not yet" };
+const endSure = { title: "Are you sure you want to end Ben Carter's membership?", words: ["Their upcoming member calls would be cancelled, and their unused time paid back to their card. This cannot be undone."], yes: "End membership", no: "Not yet" };
 const pauseNowSure = { title: "Pause now?", words: [{ bold: "Ben Carter" }, ". Their monthly payment did not go through. You cannot undo this."], yes: "Pause now", no: "Not yet" };
 
 const row: AppHostMember = {

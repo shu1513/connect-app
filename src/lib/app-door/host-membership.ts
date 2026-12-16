@@ -67,7 +67,7 @@ export function pauseSureFor(member: HostMember): AppSure | null {
 
 /** The question before "End membership", always: it cannot be undone. It names the member, so that the "yes" is for that row and no other. */
 export function endSureFor(member: HostMember): AppSure {
-  return sure(HOST_APP_WORDS.sureEndTitle, [HOST_APP_WORDS.sureEnd(shownName(member.name))], HOST_WORDS.end);
+  return sure(HOST_WORDS.endAskTitle(shownName(member.name)), [HOST_WORDS.endAsk], HOST_WORDS.end);
 }
 
 /** One member's row. `stop` and `sell`: what this host may do in the app as the switch and her own account stand. */
@@ -177,8 +177,8 @@ export function hostMembershipAnswer(page: HostMembershipPage, input: { position
           title: HOST_WORDS.membersTitle,
           none: members.length === 0 ? HOST_WORDS.noMembers : null,
           rows: members.map((member) => rowFor(member, may)),
-          // What the two buttons do, where the rows have them.
-          small: members.length > 0 && may.stop ? HOST_WORDS.whatTheButtonsDo : null,
+          // Once the sentence about what the two buttons do. The founder had it removed (16 December 2026); the key stays, for the apps that read it.
+          small: null,
         }
       : null,
   };

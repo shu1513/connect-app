@@ -41,8 +41,8 @@ describe("the website's buttons, which pass nothing of the app's", () => {
     expect(await pauseMember({ membershipId: MEMBERSHIP, hostId: HOST, now })).toBe(HOST_WORDS.pausedNotRead);
   });
 
-  it("\"End membership\" needs its tick, may still take back an invitation, and says the website's sentence", async () => {
-    await expect(endMember({ membershipId: MEMBERSHIP, hostId: HOST, sure: false, now })).rejects.toThrow(HOST_WORDS.tickFirst);
+  it("\"End membership\" needs the \"yes\" of its question, may still take back an invitation, and says the website's sentence", async () => {
+    await expect(endMember({ membershipId: MEMBERSHIP, hostId: HOST, sure: false, now })).rejects.toThrow(HOST_WORDS.confirmFirst);
     expect(money.endByHost).not.toHaveBeenCalled();
     expect(await endMember({ membershipId: MEMBERSHIP, hostId: HOST, sure: true, now })).toBe(HOST_WORDS.ended);
     expect(money.endByHost).toHaveBeenCalledWith({ membershipId: MEMBERSHIP, hostId: HOST, memberOnly: undefined, now });

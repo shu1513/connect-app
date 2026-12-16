@@ -2000,7 +2000,7 @@ export type AppHostMembership = {
    * drawn greyed out, with this above it. Null otherwise, and wherever `change` is null.
    */
   idNeeded: AppIdNeeded | null;
-  /** Her members. `none`: "No members yet." `small`: what the two buttons do. Null where the website shows no list. */
+  /** Her members. `none`: "No members yet." `small`: once the sentence about what the two buttons do, now always null (the founder had it removed, 16 December 2026). `members` is null where the website shows no list. */
   members: { title: string; none: string | null; rows: AppHostMember[]; small: string | null } | null;
   /** Said when it cannot be told what became of a step: never as a refusal, never as done. `lookAgain` reads everything again. */
   notKnown: string;

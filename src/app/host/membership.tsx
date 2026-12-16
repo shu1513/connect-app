@@ -8,6 +8,7 @@ import { HOST_WORDS } from "@/lib/membership/host-words";
 import { MEMBERSHIP, timeWords } from "@/lib/membership/rules";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
 import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
+import { EndMemberButton } from "./end-member-button";
 import { endMemberAction, pauseMemberAction, takeBackOfferAction, undoPauseAction, offerLessAction, offerMoreAction, takeBackMoreAction } from "./membership-actions";
 
 const field = "mt-1 rounded border border-neutral-400 bg-transparent px-3 py-2";
@@ -278,16 +279,9 @@ function Member({ member }: { member: HostMember }) {
         )}
         <form action={endMemberAction} className="flex flex-wrap items-center gap-2">
           <input type="hidden" name="membershipId" value={membership.id} />
-          <label className="flex min-h-11 items-center gap-2">
-            <input type="checkbox" name="sure" value="1" required />
-            {HOST_WORDS.endSure}
-          </label>
-          <button type="submit" className="rounded border border-red-600 px-3 py-1.5 text-sm text-red-600">
-            {HOST_WORDS.end}
-          </button>
+          <EndMemberButton label={HOST_WORDS.end} sure={{ title: HOST_WORDS.endAskTitle(member.name), words: HOST_WORDS.endAsk, yes: HOST_WORDS.end, no: HOST_WORDS.endAskNo }} />
         </form>
       </div>
-      <p className="mt-2 text-xs opacity-70">{HOST_WORDS.whatTheButtonsDo}</p>
     </li>
   );
 }

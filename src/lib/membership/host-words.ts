@@ -124,10 +124,15 @@ export const HOST_WORDS = {
   pauseAfterMonth: "Pause after this month",
   /** The same button for a member whose month is still to be paid: the open payment is cancelled, and they are paused at once. */
   pauseNow: "Pause now",
-  endSure: "End it for good",
   end: "End membership",
-  whatTheButtonsDo:
-    "\"Pause after this month\" stops the renewal: they keep the month they paid for and can resume when there is room. \"End membership\" ends it at once: their upcoming member calls are cancelled, the time they have not used is paid back to their card, and they can only come back with a new invitation.",
+  /**
+   * The question before "End membership", on the website and in the apps (the founder, 16 December 2026: a pop-up,
+   * "Are you sure you want to…", in place of the tick "End it for good"). `name` is the member as the list names
+   * them; null where the list says "A member". It names the member, so that the "yes" is for that row and no other.
+   */
+  endAskTitle: (name: string | null) => `Are you sure you want to end ${name === null ? "this member's" : `${name}'s`} membership?`,
+  endAsk: "Their upcoming member calls would be cancelled, and their unused time paid back to their card. This cannot be undone.",
+  endAskNo: "Not yet",
 
   // ---- The page that shows a change before it is saved.
   cannotSaveTitle: "This cannot be saved",
@@ -194,8 +199,8 @@ export const HOST_WORDS = {
   pausedAtOnce: "Done. They had no month that had started, so their open payment was cancelled and they are paused now. They were told by email. They can resume when there is room.",
   undone: "Your pause was undone. They were told by email.",
   ended: "The membership has ended. Their upcoming member calls are cancelled and the time they had not used is paid back to their card. They were told by email.",
-  /** "End membership" without its tick. */
-  tickFirst: "Tick \"End it for good\" first. Ending cannot be undone; only a new invitation brings a member back.",
+  /** "End membership" that did not come from the "yes" of its question. */
+  confirmFirst: "Nothing was ended. Press \"End membership\" and answer the question first.",
   tookBackKept: "The offer was taken back. They go on with the time they had. They were told by email.",
   tookBackPaused: "The offer was taken back. They are paused when this month ends. They were told by email.",
   moreSent: "Offered. They were told by email. Nothing changes unless they accept.",
@@ -224,10 +229,7 @@ export const HOST_APP_WORDS = {
   payoutsLastKnown: "Your payout account was not ready when it was last checked. It must be ready before you can offer a membership.",
 
   // ---- The questions.
-  sureEndTitle: "End this membership?",
-  /** `name` is the member as the list names them; null where the list says "A member". */
-  sureEnd: (name: string | null) =>
-    `${name === null ? "This member's membership" : `${name}'s membership`} ends at once: their upcoming member calls are cancelled, the time they have not used is paid back to their card, and they can only come back with a new invitation. This cannot be undone.`,
+  // (The question before "End membership" is the website's own: `HOST_WORDS.endAskTitle` and `endAsk`.)
   surePauseNowTitle: "Pause now?",
   /** After the website's own sentence about a payment that is still open ("Pausing them cancels that payment and pauses them at once."). */
   pauseNowStands: "You cannot undo this. They can resume by themselves when there is room.",
