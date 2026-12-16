@@ -19860,3 +19860,10 @@ builds their screens; this change only lets the apps' box for a cut in hours hid
 when every member still fits. `hosting-browser-check` (one quoted sentence was updated). A
 real card charged the bigger amount a month later.
 
+**CodeRabbit** was asked for a full review of pull request 425 and answered that its review
+limit was reached ("next included review will be available in 36 minutes"). As agreed for
+that case, Fable read the change itself: the four money steps (who is locked, what is refused,
+what is written), the one reading behind all counts of a host's room against the old ones, and
+the box for a cut in hours on the website and in the app. One sentence was changed ("Cancel
+that offer first."). No review by CodeRabbit stands behind this change.
+
