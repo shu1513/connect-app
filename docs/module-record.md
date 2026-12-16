@@ -19242,3 +19242,19 @@ booked when Sam's card is saved, at $20.00. Real pictures at computer and phone 
 the founder: Maya's calendar with a dragged and a tapped extra time, Sam's message, his page
 with a time chosen, and the booked call (pressed for real, with Stripe's test card). Not tried:
 the phone apps, which this part does not change.
+
+**Astra's review of the code** (gpt-6.3-astra, high effort, read-only, commit `767d1f1c`): the
+kept-time design is sound; two high points, six medium, three low. The plan lists them one by
+one under "The reviewer's read of part 1's code". Taken: a start whose card step is abandoned
+is held for the half hour of the card step, not for the proposal's day; deleting a request
+(closing an account) takes its proposal with it instead of failing; a proposal with no bookable
+start is refused by the same rule the customer's page uses; the customer's 2 minutes after a
+call count when times are shown; the time zone is compared again under the lock; the box no
+longer says a proposed time is "kept for you"; the form names its time zone; a time can be
+added by typing; "None of these work" reaches the host's phone. Not taken: a press in the last
+second of the 24 hours that lands a few seconds late, and the half hour that does not exist on
+the night the clocks change. After the edits: types, ESLint and 2,342 unit tests clean; the
+migration made afresh (still `0126`); `scripts/propose-times-check.ts`, with a new line for
+each taken point, passes on a fresh private database; and one more look in the browser, where a
+typed time was added with Enter, a wrong one was refused with a sentence, and the proposal was
+sent with the typed time.

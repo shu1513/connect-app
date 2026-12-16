@@ -149,6 +149,12 @@ async function main() {
     const page = await P.proposalPage(maya.id, proposal.id, now);
     check("her page of it says a time was chosen", page.kind === "found" && page.role === "sender" && page.state === "chosen");
     check("she is taken for the call and her break now", (await B.takenAsHost(db, maya.id, now)).some((t) => t.start.getTime() === at(6, 20, 30).getTime() && t.end.getTime() === plus(at(6, 20, 30), 35).getTime()));
+
+    // Closing an account deletes requests that never became a call (profiles/wiping.ts): the first request is one.
+    await db.delete(schema.busyEntries).where(eq(schema.busyEntries.bookingId, request.id));
+    const gone = await refusal(db.delete(schema.bookings).where(eq(schema.bookings.id, request.id)).then(() => undefined)).catch((error: unknown) => String(error));
+    const [left] = await db.select().from(schema.keptTimes).where(eq(schema.keptTimes.id, kept[0].id));
+    check("deleting that first request is not stopped by the proposal: the proposal goes with it, and the booked kept time only forgets it", gone === null && (await proposalRow(proposal.id)) === undefined && left?.proposalId === null && left.endedHow === "booked", gone);
   });
 
   journey("The person chooses one of her usual open times: booked at once too", async () => {
@@ -166,6 +172,8 @@ async function main() {
   journey("None of these work, taking back, and the time to choose running out", async () => {
     const maya = await host();
     const sam = await person("sam");
+    // Both have the app on a phone, so what is queued for a phone can be looked at.
+    await db.insert(schema.appPhones).values([maya, sam].map((one) => ({ userId: one.id, sessionId: `proposecheck-${RUN}`, address: `ExponentPushToken[proposecheck-${RUN}-${one.id}]`, platform: "ios" })));
     const first = await propose(maya, (await waitingRequest(sam, maya.id, 5)).id, [{ start: typed(6, 20), end: typed(6, 22) }]);
     check("the host cannot answer her own proposal with 'none of these work'", (await refusal(P.endProposal({ proposalId: first.id, personId: maya.id, how: "none", now }))) === PROPOSAL_WORDS.notOpen);
     check("and the person cannot take it back", (await refusal(P.endProposal({ proposalId: first.id, personId: sam.id, how: "taken_back", now }))) === PROPOSAL_WORDS.notOpen);
@@ -173,6 +181,9 @@ async function main() {
     check("'None of these work' ends it", (await proposalRow(first.id)).endedHow === "none");
     const toldHost = await message(`proposal:${first.id}:none`);
     check("and she is told once, naming the person", toldHost?.userId === maya.id && toldHost.body === PROPOSAL_WORDS.noneText(sam.name));
+    const onPhone = await db.select().from(schema.phoneNotices).where(eq(schema.phoneNotices.eventKey, `proposal:${first.id}:none`));
+    check("on her phone too: one notice, for her", onPhone.length === 1 && onPhone[0].userId === maya.id && onPhone[0].variant === "proposal_none");
+    check("and the person got theirs when she proposed", (await db.select().from(schema.phoneNotices).where(eq(schema.phoneNotices.eventKey, `proposal:${first.id}:sent`))).some((one) => one.userId === sam.id && one.variant === "proposed"));
     check("nothing can be chosen from it afterwards", (await refusal(ask(sam, maya.id, { startsAt: at(6, 20), proposal: first.id }))) === NOT_OPEN);
     check("and it cannot be ended a second time", (await refusal(P.endProposal({ proposalId: first.id, personId: sam.id, how: "none", now }))) === PROPOSAL_WORDS.notOpen);
 
@@ -207,6 +218,16 @@ async function main() {
     await db.update(schema.hostCalendars).set({ horizonWeeks: 1 }).where(eq(schema.hostCalendars.userId, closed.id));
     const only = await waitingRequest(sam, closed.id, 5);
     check("a host whose only open time is the one asked for, and who adds nothing, has nothing to offer: refused, and the request still waits", (await refusal(propose(closed, only.id, []))) === PROPOSAL_WORDS.nothingToChoose && (await booking(only.id)).stage === "waiting");
+    const busyDay = await host();
+    const bob = await person("bob");
+    await B.accept({ bookingId: (await ask(bob, busyDay.id, { startsAt: at(6, 9) })).booking.id, hostId: busyDay.id, now });
+    await db.delete(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, busyDay.id));
+    await db.insert(schema.weeklyHours).values({ hostId: busyDay.id, weekday: Temporal.PlainDate.from(today.add({ days: 5 })).dayOfWeek, startMinute: 540, endMinute: 570 });
+    await db.update(schema.hostCalendars).set({ horizonWeeks: 1 }).where(eq(schema.hostCalendars.userId, busyDay.id));
+    const zed = await person("zed");
+    const hers = await waitingRequest(zed, busyDay.id, 5);
+    check("an extra time at which she already has a call is nothing to choose either: refused, and the request still waits", (await refusal(propose(busyDay, hers.id, [{ start: typed(6, 9), end: typed(6, 9, 30) }]))) === PROPOSAL_WORDS.nothingToChoose && (await booking(hers.id)).stage === "waiting" && (await db.select().from(schema.timeProposals).where(eq(schema.timeProposals.bookingId, hers.id))).length === 0);
+    check("nor an extra time that is only the time the person asked for", (await refusal(propose(busyDay, hers.id, [{ start: typed(5, 9), end: typed(5, 9, 30) }]))) === PROPOSAL_WORDS.nothingToChoose && (await booking(hers.id)).stage === "waiting");
     check("nor with an extra time that is too short for the call", (await refusal(propose(closed, only.id, [{ start: typed(6, 20), end: typed(6, 20, 15) }]))) === PROPOSAL_WORDS.nothingToChoose);
     const sent = await propose(closed, only.id, [{ start: typed(6, 20), end: typed(6, 21) }, { start: typed(6, 21), end: typed(6, 22) }, { start: typed(40, 9), end: typed(40, 12) }]);
     const stored = await db.select().from(schema.timeProposalStretches).where(eq(schema.timeProposalStretches.proposalId, sent.id));
@@ -217,8 +238,8 @@ async function main() {
     const maya = await host();
     const sam = await person("sam");
     const bob = await person("bob");
-    const proposal = await propose(maya, (await waitingRequest(sam, maya.id, 5)).id, [{ start: typed(6, 20), end: typed(6, 22) }]);
-    check("before: 8 pm can be chosen", await offered(proposal.id, at(6, 20)));
+    const proposal = await propose(maya, (await waitingRequest(sam, maya.id, 5)).id, [{ start: typed(6, 19), end: typed(6, 22) }]);
+    check("before: 7:30 pm and 8 pm can be chosen", (await offered(proposal.id, at(6, 19, 30))) && (await offered(proposal.id, at(6, 20))));
     // Bob asks for her 9:00 six days ahead and she accepts: that time is now a call.
     const bobs = (await ask(bob, maya.id, { startsAt: at(6, 9) })).booking;
     await B.accept({ bookingId: bobs.id, hostId: maya.id, now });
@@ -231,6 +252,7 @@ async function main() {
     await B.accept({ bookingId: own.id, hostId: other.id, now });
     check("a start at which the person is taken himself is not shown to him", !(await offered(proposal.id, at(6, 20))) && (await offered(proposal.id, at(6, 21))));
     check("and choosing it is refused", (await refusal(ask(sam, maya.id, { startsAt: at(6, 20), proposal: proposal.id }))) !== null);
+    check("nor a start whose call would end right when his own begins: the minutes he keeps free after a call count, as they do when it is booked", !(await offered(proposal.id, at(6, 19, 30))) && (await offered(proposal.id, at(6, 19, 15))) && (await refusal(ask(sam, maya.id, { startsAt: at(6, 19, 30), proposal: proposal.id }))) !== null);
     check("a refused choice leaves no kept time behind", (await keptOf(proposal.id)).length === 0);
     check("the next free start can still be chosen", (await ask(sam, maya.id, { startsAt: at(6, 21), proposal: proposal.id })).booking.stage === "accepted");
   });
@@ -248,6 +270,8 @@ async function main() {
     const begun = await ask(sam, maya.id, { startsAt: at(6, 20), proposal: proposal.id });
     check("choosing a time with no saved card stands at its card step, at her price, with the start kept for the person", begun.booking.stage === "card" && begun.booking.totalCents === 2000 && begun.clientSecret !== null && (await keptOf(proposal.id)).filter((k) => k.endedAt === null).length === 1);
     check("the proposal is still open while the card is not saved", (await proposalRow(proposal.id)).endedAt === null);
+    const held = (await keptOf(proposal.id)).find((k) => k.endedAt === null)!;
+    check("that start is held for the half hour of the card step, not for the proposal's day: afterwards she is free then again, and it can be chosen again", held.expiresAt?.getTime() === now.getTime() + 30 * MIN && (await B.takenAsHost(db, maya.id, plus(now, 29))).length === 1 && (await B.takenAsHost(db, maya.id, plus(now, 31))).length === 0 && (await starts(proposal.id, plus(now, 31))).some((one) => one.startsAt.getTime() === at(6, 20).getTime()));
     const again = await ask(sam, maya.id, { startsAt: at(6, 21), proposal: proposal.id });
     const kept = await keptOf(proposal.id);
     check("choosing another start gives the first one up: one open kept time, for the new start", kept.filter((k) => k.endedAt === null).length === 1 && kept.find((k) => k.endedAt === null)?.startsAt.getTime() === at(6, 21).getTime() && kept.some((k) => k.endedHow === "removed"));

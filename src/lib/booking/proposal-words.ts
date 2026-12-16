@@ -9,9 +9,18 @@ import { lengthWords } from "./rules";
 export const PROPOSAL_WORDS = {
   // --- The host's form on a waiting request
   /** Over the calendar: what is already in, and how to add. */
-  how: "Your open hours are already included. Drag on the calendar to add other times, for this person only.",
+  /** Said to everyone, also to someone who cannot see the calendar: what "Send" offers by itself, and on which clock the times are. */
+  included: (zone: string) => `Your open hours are already included. Times are in your calendar's time zone, ${zone}.`,
+  how: "Drag on the calendar to add other times, for this person only.",
   /** The same where a finger is used: a drag scrolls the page there. */
-  howTouch: "Your open hours are already included. Tap the calendar to add another hour, for this person only.",
+  howTouch: "Tap the calendar to add another hour, for this person only.",
+  /** The same by typing, for a keyboard and for an exact time. */
+  typedLegend: "Or type a time to add:",
+  typedDay: "Day",
+  typedFrom: "From",
+  typedTo: "To",
+  typedAdd: "Add",
+  typedWrong: (minutes: number) => `Choose a day you can still be booked on, and a start and an end at least ${minutes} minutes apart.`,
   keyOpen: "Your open hours",
   keyExtra: "Added for this person",
   /** Under the calendar: one line for each extra time, with a button that takes it out again. */

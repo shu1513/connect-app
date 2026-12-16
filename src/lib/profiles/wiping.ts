@@ -174,6 +174,8 @@ async function fileOf(reader: Reader, userId: string): Promise<PersonFile> {
   file(projects, () => null);
   file(await reader.select({ id: s.projectPosts.id }).from(s.projectPosts).where(inArray(s.projectPosts.projectId, projects.map((project) => project.id))), () => null);
   file(await reader.select({ id: s.keptTimes.id }).from(s.keptTimes).where(or(eq(s.keptTimes.hostId, userId), eq(s.keptTimes.customerId, userId))), () => null);
+  // Times proposed in place of a request (plans/131): their messages carry the proposal's number.
+  file(await reader.select({ id: s.timeProposals.id }).from(s.timeProposals).where(or(eq(s.timeProposals.hostId, userId), eq(s.timeProposals.customerId, userId))), () => null);
   file(await reader.select({ id: s.conversations.id }).from(s.conversations).where(or(eq(s.conversations.hostId, userId), eq(s.conversations.customerId, userId))), () => null);
   file(await reader.select({ id: s.uncollectedTries.id }).from(s.uncollectedTries).where(eq(s.uncollectedTries.hostId, userId)), () => null);
   file(await reader.select({ id: s.payoutReturns.id }).from(s.payoutReturns).where(eq(s.payoutReturns.hostId, userId)), () => null);

@@ -95,6 +95,8 @@ export function ProposeTimes({
   const [answer, setAnswer] = useState<string | null>(null);
   const [sending, startSend] = useTransition();
   const [shown, setShown] = useState<string | null>(null);
+  /** A time being typed instead of marked: a day, and a start and an end on its clock. */
+  const [typed, setTyped] = useState({ day: "", from: "", to: "" });
   /** A stretch being dragged out with the mouse: where the press was, and where the pointer is now. */
   const [drag, setDrag] = useState<{ pointer: number; day: string; top: number; pressed: number; now: number } | null>(null);
   const lastPointer = useRef("mouse");
@@ -179,6 +181,19 @@ export function ProposeTimes({
     put({ day: at.day, from: hour.startMinute, to: Math.max(hour.endMinute, Math.min(1440, hour.startMinute + minutes)) });
   };
 
+  /** The typed time goes onto the calendar like a marked one. An end of 00:00 is the day's end. */
+  const addTyped = () => {
+    const minuteOf = (clock: string) => (/^\d\d:\d\d$/.test(clock) ? Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3)) : NaN);
+    const from = snapped(minuteOf(typed.from));
+    const to = minuteOf(typed.to) === 0 ? 1440 : snapped(minuteOf(typed.to));
+    if (!canMark(typed.day) || !(to - from >= minutes)) return setAnswer(PROPOSAL_WORDS.typedWrong(minutes));
+    put({ day: typed.day, from, to });
+    // The calendar goes to it: its day, and its hour in the window.
+    setShown(typed.day);
+    if (hoursWindow.current) hoursWindow.current.scrollTop = Math.max(0, Math.floor(from / 60) - 1) * HOUR;
+    setTyped({ day: typed.day, from: "", to: "" });
+  };
+
   const send = (event: FormEvent) => {
     event.preventDefault();
     if (sending) return;
@@ -218,8 +233,11 @@ export function ProposeTimes({
       <input type="hidden" name="id" value={bookingId} />
       <input type="hidden" name="from" value={from} />
       <input type="hidden" name="zone" value={timeZone} />
+      <p className="mt-5 text-[#57534e]" data-mark-zone={timeZone}>
+        {PROPOSAL_WORDS.included(timeZone.replace(/_/g, " "))}
+      </p>
       {drawn && (
-        <div className="mt-5" aria-hidden data-mark-days={days.join(",")} data-mark-columns={columns}>
+        <div className="mt-2" aria-hidden data-mark-days={days.join(",")} data-mark-columns={columns}>
           <p className="text-[#57534e]">{wide ? PROPOSAL_WORDS.how : PROPOSAL_WORDS.howTouch}</p>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <p className="font-semibold">{months}</p>
@@ -304,7 +322,34 @@ export function ProposeTimes({
           ))
         )}
       </ul>
-      <div className="mt-2">
+      {/* The same by typing: for a keyboard, a screen reader, and an exact time. Enter adds the time; it never sends the proposal. */}
+      <fieldset
+        className="mt-2 flex flex-wrap items-end gap-2"
+        data-mark-typed
+        onKeyDown={(event) => {
+          if (event.key !== "Enter" || !(event.target instanceof HTMLInputElement)) return;
+          event.preventDefault();
+          addTyped();
+        }}
+      >
+        <legend className="mb-1 text-[#57534e]">{PROPOSAL_WORDS.typedLegend}</legend>
+        <label className="flex flex-col text-xs text-[#57534e]">
+          {PROPOSAL_WORDS.typedDay}
+          <input type="date" min={today} max={latestDay} value={typed.day} onChange={(event) => setTyped({ ...typed, day: event.target.value })} className="min-h-11 rounded-md border border-[#d6d3d1] bg-white px-2 text-sm text-[#1c1917]" />
+        </label>
+        <label className="flex flex-col text-xs text-[#57534e]">
+          {PROPOSAL_WORDS.typedFrom}
+          <input type="time" step={HOURS_GRID.stepMinutes * 60} value={typed.from} onChange={(event) => setTyped({ ...typed, from: event.target.value })} className="min-h-11 rounded-md border border-[#d6d3d1] bg-white px-2 text-sm text-[#1c1917]" />
+        </label>
+        <label className="flex flex-col text-xs text-[#57534e]">
+          {PROPOSAL_WORDS.typedTo}
+          <input type="time" step={HOURS_GRID.stepMinutes * 60} value={typed.to} onChange={(event) => setTyped({ ...typed, to: event.target.value })} className="min-h-11 rounded-md border border-[#d6d3d1] bg-white px-2 text-sm text-[#1c1917]" />
+        </label>
+        <button type="button" className="min-h-11 rounded border border-neutral-500 px-4 py-1.5" onClick={addTyped} data-mark-typed-add>
+          {PROPOSAL_WORDS.typedAdd}
+        </button>
+      </fieldset>
+      <div className="mt-3">
         <button type="submit" disabled={sending} className="min-h-11 rounded border border-neutral-500 px-4 py-1.5" data-propose-send>
           {PROPOSAL_WORDS.send(personName)}
         </button>

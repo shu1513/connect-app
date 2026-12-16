@@ -1,5 +1,5 @@
 {
-  "id": "2a518b70-2e88-4ce5-9204-3d73d6a9d66a",
+  "id": "d9be13ad-b1c7-44ef-b8f6-fef7111cd398",
   "prevId": "b519f555-37ae-4fa7-beb5-e8f2110e488e",
   "version": "7",
   "dialect": "postgresql",
@@ -6848,7 +6848,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -13800,7 +13800,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         },
         "time_proposals_call_id_calls_id_fk": {

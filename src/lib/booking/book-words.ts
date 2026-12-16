@@ -109,6 +109,8 @@ export function bookPoints(input: {
   cancelPassed?: boolean;
   hostToo: boolean;
   kept?: boolean;
+  /** With `kept`: the time is one the host proposed among others (plans/131). It is hers to give, but not kept for the person until they book. */
+  proposed?: boolean;
 }): Part[][] {
   const { hostName } = input;
   const total = formatMoney(input.totalCents);
@@ -117,10 +119,10 @@ export function bookPoints(input: {
   // or of taking the request back.
   const points: Part[][] = input.kept
     ? [
-        [{ bold: "This time is kept for you." }, ` Nobody else can ask ${hostName} for it.`],
+        input.proposed ? [{ bold: "This time is not kept for you yet." }, ` Until your call is booked, someone else may take it.`] : [{ bold: "This time is kept for you." }, ` Nobody else can ask ${hostName} for it.`],
         [
           { bold: input.totalCents > 0 ? "Your call is booked as soon as your card is saved." : "Your call is booked as soon as you press the button." },
-          ` ${hostName} has already said yes by keeping this time, so there is no waiting for an answer.`,
+          input.proposed ? ` ${hostName} has already said yes to this time, so there is no waiting for an answer.` : ` ${hostName} has already said yes by keeping this time, so there is no waiting for an answer.`,
         ],
       ]
     : [

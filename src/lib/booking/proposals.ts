@@ -24,7 +24,7 @@ import { whenFor } from "./emails";
 import { KEPT_WORDS } from "./kept-words";
 import { earliestProposedStart, insideStretches, PROPOSAL, proposalAnswerBy, startsInside, type Stretch, tidyStretches } from "./proposal-rules";
 import { PROPOSAL_WORDS } from "./proposal-words";
-import { cardStaysInAccount, isUuid, touches } from "./rules";
+import { cardStaysInAccount, isUuid, LIMITS, takenUntil, touches } from "./rules";
 import { hoursAsStretches, isOpenStart, openStarts } from "./slots";
 import { WAITING_WORDS } from "./waiting-words";
 
@@ -77,22 +77,22 @@ export async function proposeTimes(input: { hostId: string; bookingId: string; s
     if (!(await mayStillAct(hostId, request.customerId, tx))) throw new CalendarError(KEPT_WORDS.proposeNoLonger);
     const offer = await offerOf(hostId, tx);
     if (!offer || !offer.canTakePaid) throw new CalendarError(KEPT_WORDS.cannotBeBooked);
+    // Her calendar as it is now, under the lock: the extra times were read on the clock her screen showed.
+    if (offer.timeZone !== input.zone) throw new CalendarError(WAITING_WORDS.proposeZoneChanged);
     if (!offer.lengths.includes(request.lengthMinutes)) throw new CalendarError(KEPT_WORDS.proposeLengthGone(request.lengthMinutes));
     // The person books a proposed time with no second yes from her, as a kept time: only after the identity check (plans/82).
     if (!(await identityState(hostId, tx)).passed) throw new CalendarError(HOST_ID_WORDS.refusedKeep);
 
     const extra = tidyStretches(marked, { lengthMinutes: request.lengthMinutes, earliest: earliestProposedStart(now), latest: latestFor(offer, now) });
-    // Something must be there to choose: one of her open times, or an extra time long enough for the call.
-    const taken = await takenAsHost(tx, hostId, now);
-    const openNow = openStarts(slotInput(offer, taken, request.lengthMinutes, now));
-    // (The request's own time is still on her list of open times until it ends below; it alone is nothing to offer.)
-    const others = openNow.filter((start) => start.getTime() !== request.startsAt.getTime());
-    if (extra.length === 0 && others.length === 0) throw new CalendarError(PROPOSAL_WORDS.nothingToChoose);
 
     if (!(await endForProposal(tx, { bookingId: request.id, hostId, now }))) throw new CalendarError(KEPT_WORDS.proposeNotWaiting);
     const expiresAt = proposalAnswerBy({ now });
     const [proposal] = await tx.insert(schema.timeProposals).values({ hostId, customerId: request.customerId, proposedBy: "host", bookingId: request.id, lengthMinutes: request.lengthMinutes, expiresAt }).returning();
     if (extra.length > 0) await tx.insert(schema.timeProposalStretches).values(extra.map((one) => ({ proposalId: proposal.id, startsAt: one.startsAt, endsAt: one.endsAt })));
+    // Something must be there for the person to choose, by the one rule their page uses: an open time of hers other
+    // than the one they asked for, or a start inside an extra time at which neither of the two is taken. With
+    // nothing, the whole step is undone: the request waits as before.
+    if ((await proposedStarts(tx, proposal, offer, now)).length === 0) throw new CalendarError(PROPOSAL_WORDS.nothingToChoose);
 
     const [to] = await tx.select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, request.customerId));
     const key = `proposal:${proposal.id}:sent`;
@@ -171,7 +171,8 @@ export async function proposedStarts(reader: Reader, proposal: TimeProposal, off
   });
   const own = await busyOf(reader, proposal.customerId, now);
   const old = await oldStartOf(reader, proposal);
-  const free = (start: Date) => start.getTime() !== old && !own.some((entry) => touches(entry, start, new Date(start.getTime() + length * MINUTE)));
+  // The person is taken as the sending counts it: their own calls and requests, and the minutes kept free after a call.
+  const free = (start: Date) => start.getTime() !== old && !own.some((entry) => touches(entry, start, takenUntil(new Date(start.getTime() + length * MINUTE))));
   return [...usual.map((startsAt) => ({ startsAt, extra: false })), ...extra.map((startsAt) => ({ startsAt, extra: true }))].filter((one) => free(one.startsAt)).sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
 }
 
@@ -190,12 +191,16 @@ export async function proposedStartOffered(reader: Reader, proposal: TimeProposa
  * locked (`askForCall`). A start chosen earlier from the same proposal is given up. Null when the proposal can no
  * longer be answered by this person or does not offer that start any more. Whether the kept time can be booked is
  * then asked by the one rule for that, like every kept time (`keptTimeToBook`).
+ *
+ * The kept time lasts as long as a card step does, and never past the proposal's own end: someone who chooses a
+ * time, begins typing a card and walks away holds her time for half an hour, not for a day. The proposal stays
+ * open, so they can choose again.
  */
 export async function keptForProposal(tx: Tx, input: { proposalId: string; customerId: string; offer: Offer; startsAt: Date; now: Date }): Promise<KeptTime | null> {
   const proposal = await proposalToChoose(tx, input);
   if (!proposal || !(await proposedStartOffered(tx, proposal, input.offer, input.startsAt, input.now))) return null;
   await tx.update(schema.keptTimes).set({ endedAt: input.now, endedHow: "removed" }).where(and(eq(schema.keptTimes.proposalId, proposal.id), isNull(schema.keptTimes.endedAt)));
-  const [kept] = await tx.insert(schema.keptTimes).values({ hostId: proposal.hostId, customerId: proposal.customerId, startsAt: input.startsAt, lengthMinutes: proposal.lengthMinutes, expiresAt: proposal.expiresAt, proposalId: proposal.id }).returning();
+  const [kept] = await tx.insert(schema.keptTimes).values({ hostId: proposal.hostId, customerId: proposal.customerId, startsAt: input.startsAt, lengthMinutes: proposal.lengthMinutes, expiresAt: new Date(Math.min(proposal.expiresAt.getTime(), input.now.getTime() + LIMITS.cardStepMinutes * MINUTE)), proposalId: proposal.id }).returning();
   return kept;
 }
 
@@ -231,14 +236,17 @@ export async function endProposal(input: { proposalId: string; personId: string;
     if (!to || !customer || !host) return;
     // Who the message names: the other one, as the reader knows them.
     const other = toId === ended.hostId ? customer.name : host.displayName;
-    await tell(tx, {
+    const key = `proposal:${ended.id}:${input.how}`;
+    const told = await tell(tx, {
       to,
-      key: `proposal:${ended.id}:${input.how}`,
+      key,
       subject: input.how === "none" ? PROPOSAL_WORDS.noneSubject(other) : PROPOSAL_WORDS.takenBackSubject(other),
       text: input.how === "none" ? PROPOSAL_WORDS.noneText(other) : PROPOSAL_WORDS.takenBackText(other),
       path: toId === ended.hostId ? "/host/requests" : `/h/${host.handle}`,
       emailExpiresAt: ended.expiresAt,
     });
+    // On the phone too, for the answer "None of these work" (rule 12). Taking back needs none: the first notice goes quiet by itself.
+    if (told && input.how === "none") await queueConnectWrote(tx, { to: toId, key, cause: "proposal_none", aboutId: ended.id, expiresAt: ended.expiresAt });
   });
 }
 

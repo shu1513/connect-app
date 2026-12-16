@@ -81,7 +81,7 @@ export async function RequestBox({ profile, asked, here, now }: { profile: { use
       </section>
     );
   }
-  const points = bookPoints({ hostName: profile.displayName, totalCents: total, freeCancelMinutes: offer.freeCancelMinutes, answerBy: page.answerBy, payBy: page.payBy, cancelPassed: page.cancelPassed, hostToo: page.hostToo, kept: forKept });
+  const points = bookPoints({ hostName: profile.displayName, totalCents: total, freeCancelMinutes: offer.freeCancelMinutes, answerBy: page.answerBy, payBy: page.payBy, cancelPassed: page.cancelPassed, hostToo: page.hostToo, kept: forKept, proposed: page.proposalId !== null });
   // One line is in view (the founder, 14 December 2026; a kept time has two); the others are in the box too, folded under
   // "Full details" (plans/75-easier-to-use.md, choices V and W). Every point is there once, in its own words.
   const inView = pointsInView({ totalCents: total, hostToo: page.hostToo, kept: forKept, freeCancelMinutes: offer.freeCancelMinutes, cancelPassed: page.cancelPassed });

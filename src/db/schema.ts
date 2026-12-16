@@ -999,7 +999,7 @@ export const keptTimes = pgTable(
      * proposal. The row is made at the moment of choosing and is booked in the same step, or stands at its card
      * step; choosing another time removes it. When it is booked, the proposal has been answered.
      */
-    proposalId: uuid("proposal_id").references((): AnyPgColumn => timeProposals.id),
+    proposalId: uuid("proposal_id").references((): AnyPgColumn => timeProposals.id, { onDelete: "set null" }),
   },
   (t) => [index("kept_times_host_idx").on(t.hostId), index("kept_times_customer_idx").on(t.customerId)],
 );
@@ -1022,8 +1022,11 @@ export const timeProposals = pgTable(
       .references(() => user.id),
     /** Who offers the times: "host" or "customer". The other one chooses. */
     proposedBy: text("proposed_by").notNull(),
-    /** The waiting request this proposal answers (it ended in the step that made the proposal). */
-    bookingId: uuid("booking_id").references((): AnyPgColumn => bookings.id),
+    /**
+     * The waiting request this proposal answers (it ended in the step that made the proposal). When that request is
+     * deleted with a closed account (profiles/wiping.ts), the proposal goes with it; a kept time it made forgets it.
+     */
+    bookingId: uuid("booking_id").references((): AnyPgColumn => bookings.id, { onDelete: "cascade" }),
     /** The booked call this proposal would move. Exactly one of the two is set. */
     callId: uuid("call_id").references((): AnyPgColumn => calls.id),
     /** How long the call is. It never changes with a proposal. */

@@ -113,7 +113,7 @@ export async function gatherBookPage(person: { id: string }, host: { userId: str
     hostZoneTime: whenFor({ timeZone: offer.timeZone }, startsAt),
     hostToo: await isHostToo(person.id),
     keptTimeId: kept?.id ?? null,
-    ownTaken: kept ? await customerTakenThen(db, person.id, startsAt, new Date(startsAt.getTime() + minutes * 60_000)) : false,
+    ownTaken: kept || proposal ? await customerTakenThen(db, person.id, startsAt, new Date(startsAt.getTime() + minutes * 60_000)) : false,
     proposalId: proposal?.id ?? null,
   };
 }

@@ -303,6 +303,39 @@ gaps. All of those are in part 2 above. Point by point:
   happen, since nothing is kept until Sam presses a time.
 - *For the lawyer:* a request answered with other times, added to section 79.
 
+## The reviewer's read of part 1's code (Astra, 15 December 2026)
+
+Astra called the design sound and found eleven points. Nine are taken, two are not.
+
+**Taken.**
+1. *A card step that is walked away from held Maya's time for a day.* Sam picks Wednesday 3 PM,
+   begins typing a card and leaves. That time stayed shut for everyone until the proposal's 24
+   hours were over. It is now held for the half hour a card step lasts, and Sam can choose
+   again.
+2. *Closing an account would have failed.* The clean-up deletes requests that never became a
+   call, and a proposal pointed at such a request. A proposal now goes with its request.
+3. *Maya could send times of which none could be booked* (an extra time during a call of hers,
+   or only the time Sam had asked for). Sending now asks the same rule Sam's page uses, and is
+   refused when it finds nothing.
+4. *Sam was shown a time that ends right when another call of his begins.* Booking it was
+   refused, because he keeps 2 minutes free after every call. Such a time is no longer shown.
+5. *Maya's time zone could change between opening the form and sending.* It is compared again
+   at the last moment.
+6. *The box told Sam "This time is kept for you. Nobody else can ask Maya for it."* Not true
+   until he books. It now reads "This time is not kept for you yet. Until your call is booked,
+   someone else may take it."
+7. *The form did not say which time zone its hours are in.* It now does.
+8. *Someone who cannot see the calendar, or uses only a keyboard, could add no extra time.*
+   Under the calendar a time can now be typed (day, from, to, "Add").
+9. *"None of these work" did not reach Maya's phone.* It does now.
+
+**Not taken, and why.**
+- *A press that arrives in the last second of the 24 hours can still book if the server is busy
+  for a few seconds.* True, and harmless: Sam pressed in time, and Maya had offered the time.
+- *The night the clocks change.* If Maya marks 2:00 to 2:30 AM on the one night in March when
+  that half hour does not exist, it becomes 3:00 to 3:30 AM. A host adding a call in the middle
+  of that one night is too rare to build for.
+
 ## How it is tried
 
 - Unit tests for the rules: time limits, what may be offered, when a hold still reaches.
