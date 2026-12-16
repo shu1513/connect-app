@@ -89,6 +89,7 @@ function rowFor(member: HostMember, may: { stop: boolean; sell: boolean }): AppH
   if (started && member.saidNo) lines.push([HOST_WORDS.saidNo]);
   if (member.undo) lines.push([HOST_WORDS.youPaused]);
   if (member.offer) lines.push([HOST_WORDS.offered(member.offer.minutes)]);
+  if (member.moreOffer) lines.push([HOST_WORDS.moreOffered(member.moreOffer.minutes, member.moreOffer.minutesNow)]);
 
   const pausing = may.stop ? pauseFor(member) : null;
   return {
@@ -100,6 +101,13 @@ function rowFor(member: HostMember, may: { stop: boolean; sell: boolean }): AppH
     pause: pausing ? { ...pausing, button: pausing.effect === "now" ? HOST_WORDS.pauseNow : HOST_WORDS.pauseAfterMonth, sure: pauseSureFor(member) } : null,
     undo: may.sell && member.undo && member.membership.hostStoppedAt ? { button: HOST_WORDS.undo, small: member.undo.otherStop ? HOST_WORDS.undoOtherStop : null, stopped: member.membership.hostStoppedAt.toISOString() } : null,
     offer: may.sell && member.offer ? { offerId: member.offer.id, keep: HOST_WORDS.takeBackKeep, pause: HOST_WORDS.takeBackPause } : null,
+    // The offer of more time (plans/133). Cancelling it changes nothing for anyone, so it is there wherever she may pause;
+    // offering sets what a member would pay, so only where the apps offer memberships.
+    more: may.stop && member.moreOffer ? { offerId: member.moreOffer.id, cancel: HOST_WORDS.moreTakeBack } : null,
+    offerMore:
+      may.sell && member.moreTimes
+        ? { button: HOST_WORDS.moreButton, label: HOST_WORDS.moreLabel, choices: member.moreTimes.map((one) => ({ value: one.minutes, words: HOST_WORDS.moreChoice(one.minutes, one.monthlyCents) })), send: HOST_WORDS.moreSend, what: HOST_WORDS.moreWhat, none: member.moreTimes.length === 0 ? HOST_WORDS.moreNoRoom : null }
+        : null,
     end: may.stop ? { button: HOST_WORDS.end, sure: endSureFor(member) } : null,
   };
 }

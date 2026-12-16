@@ -17,6 +17,8 @@ const row: AppHostMember = {
   pause: { month: MONTH, effect: "after_month", offer: OFFER, button: "Pause after this month", sure: null },
   undo: { button: "Undo", small: null, stopped: "2026-12-01T10:00:00.000Z" },
   offer: { offerId: OFFER, keep: "Take the offer back and keep them at their time", pause: "Take it back and pause them after this month" },
+  more: null,
+  offerMore: null,
   end: { button: "End membership", sure: endSure },
 };
 
@@ -104,6 +106,15 @@ describe("the server's answers about a host's membership", () => {
   it("never take a step that cannot be undone without its question, nor a pause that is held to nothing", () => {
     const withRow = (bad: unknown) => ({ ...page, members: { ...page.members!, rows: [bad] } });
     expect(isHostMembership(withRow({ ...row, end: { button: "End membership", sure: null } }))).toBe(false);
+    // The offer of more time (plans/133): an older server sends neither part; a list of times, or the sentence that says why there is none.
+    const offerMore = { button: "Offer more time", label: "Time a month", choices: [{ value: 240, words: "4 hours, $120.00 a month" }], send: "Offer", what: "They pay the new amount from their next month, if they accept.", none: null };
+    const { more: _more, offerMore: _offerMore, ...older } = row;
+    expect(isHostMembership(withRow(older as AppHostMember))).toBe(true);
+    expect(isHostMembership(withRow({ ...row, more: { offerId: OFFER, cancel: "Cancel offer" }, offerMore }))).toBe(true);
+    expect(isHostMembership(withRow({ ...row, offerMore: { ...offerMore, choices: [], none: "Your open hours have no room for more time. Add hours first." } }))).toBe(true);
+    expect(isHostMembership(withRow({ ...row, offerMore: { ...offerMore, choices: [] } }))).toBe(false);
+    expect(isHostMembership(withRow({ ...row, offerMore: { ...offerMore, choices: [{ value: "240", words: "4 hours" }] } as unknown as AppHostMember["offerMore"] }))).toBe(false);
+    expect(isHostMembership(withRow({ ...row, more: { cancel: "Cancel offer" } as unknown as AppHostMember["more"] }))).toBe(false);
     expect(isHostMembership(withRow({ ...row, end: { button: "End membership" } }))).toBe(false);
     expect(isHostMembership(withRow({ ...row, pause: { month: MONTH, effect: "now", button: "Pause now", sure: null } }))).toBe(false);
     expect(isHostMembership(withRow({ ...row, pause: { ...row.pause!, month: "" } }))).toBe(false);

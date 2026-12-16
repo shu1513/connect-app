@@ -91,6 +91,17 @@ describe("a host's membership for the phone app, in 'on'", () => {
     expect(row.pause?.offer).toBe(OFFER);
     expect(row.offer).toEqual({ offerId: OFFER, keep: HOST_WORDS.takeBackKeep, pause: HOST_WORDS.takeBackPause });
     expect(row.end?.button).toBe("End membership");
+    // The offer of more time (plans/133): the list of times with their amounts; once offered, the line and "Cancel offer".
+    const canOffer = answerIn("on", page([member({ moreTimes: [{ minutes: 240, monthlyCents: 12000 }] })])).members!.rows[0];
+    expect(canOffer.offerMore).toEqual({ button: "Offer more time", label: "Time a month", choices: [{ value: 240, words: "4 hours, $120.00 a month" }], send: "Offer", what: HOST_WORDS.moreWhat, none: null });
+    expect(canOffer.more).toBeNull();
+    expect(answerIn("on", page([member({ moreTimes: [] })])).members!.rows[0].offerMore?.none).toBe(HOST_WORDS.moreNoRoom);
+    const offered = answerIn("on", page([member({ moreOffer: { id: OFFER, minutes: 240, minutesNow: 120 } })])).members!.rows[0];
+    expect(offered.more).toEqual({ offerId: OFFER, cancel: "Cancel offer" });
+    expect(offered.lines.map(plain)).toContain("You offered them 4 hours a month instead of 2 hours. They have not answered yet.");
+    // Offering sets what a member would pay: not where the apps only let memberships be used. Cancelling her offer stays.
+    expect(answerIn("use_only", page([member({ moreTimes: [{ minutes: 240, monthlyCents: 12000 }] })])).members!.rows[0].offerMore).toBeNull();
+    expect(answerIn("use_only", page([member({ moreOffer: { id: OFFER, minutes: 240, minutesNow: 120 } })])).members!.rows[0].more).toEqual({ offerId: OFFER, cancel: "Cancel offer" });
     expect(answer.members?.small).toBe(HOST_WORDS.whatTheButtonsDo);
   });
 

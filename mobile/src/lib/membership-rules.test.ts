@@ -24,6 +24,7 @@ const page: AppMembership = {
   keep: null,
   cancel: { title: "Cancel membership", intro: "Your price is yours.", atEnd: { button: "Cancel at the end of the month", words: ["It stops the renewal."], sure: null }, now: { button: "Cancel now, nothing is charged", words: ["The hold is let go."], month: MONTH, sure }, fourteen: null },
   offer: null,
+  more: null,
   pay: null,
   check: null,
   join: null,
@@ -56,6 +57,15 @@ describe("the server's answers about a membership", () => {
     expect(isMembership({ ...page, status: "paused", cancel: null, book: null, renewal: null, resume })).toBe(true);
     expect(isMembership({ ...page, status: "unpaid", book: null, renewal: null, pay: { title: "Pay for your membership", lines: [["$60.00 for 2 hours"]], small: "Only held at first.", button: "Pay now: $60.00", month: MONTH, givenUp: "a", failed: "b", notConfirmed: "c", checkAgain: "Check again" } })).toBe(true);
     expect(isMembership({ ...page, offer: { title: "Maya offers you less time", words: ["They offer you 1 hour."], small: "The smaller time stays.", offerId: MONTH, accept: null, decline: { button: "No thanks", sure } } })).toBe(true);
+    // A host's offer of more time (plans/133): "Accept" with its question and the amount; an older server sends none.
+    const more = { title: "Maya offers you more time", words: ["Maya offers you 4 hours a month instead of 2 hours."], offerId: MONTH, amount: 12000, accept: { button: "Accept 4 hours a month", sure }, decline: { button: "No thanks" } };
+    const { more: _none, ...older } = page;
+    expect(isMembership(older)).toBe(true);
+    expect(isMembership({ ...page, more })).toBe(true);
+    expect(isMembership({ ...page, more: { ...more, accept: { button: "Accept 4 hours a month" } } })).toBe(false);
+    expect(isMembership({ ...page, more: { ...more, amount: "12000" } })).toBe(false);
+    expect(isMembership({ ...page, keep: { button: "Keep my membership", words: ["Nothing is charged at that moment."], amount: 12000 } })).toBe(true);
+    expect(isMembership({ ...page, keep: { button: "Keep my membership", words: ["Nothing is charged at that moment."] } })).toBe(true);
     expect(isMembershipList({ title: "Your memberships", empty: null, memberships: [{ id: ID, title: "Membership: monthly talk time with Maya", standing: "Running" }] })).toBe(true);
     expect(isMembershipList({ title: "Your memberships", empty: "You have no membership.", memberships: [] })).toBe(true);
   });

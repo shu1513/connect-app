@@ -632,6 +632,25 @@ async function main() {
       await plainAgain(id);
     }
 
+    console.log("\n5b. An offer of more time (plans/133): made from the row's list, and cancelled");
+    {
+      const id = guss.membershipId;
+      const before = rowOf(pageOf(await get(maya)), id);
+      const first = before?.offerMore?.choices[0];
+      check("his row lists the times her hours have room for, each with its monthly amount, under \"Offer more time\"", before?.offerMore?.button === "Offer more time" && first !== undefined && first.value > MINUTES && / a month$/.test(first.words) && before.more === null, JSON.stringify(before?.offerMore));
+      const notANumber = await step(maya, id, "offer-more", { minutes: "240" });
+      check("a time that is no number: refused, nothing offered", refusal(notANumber) === "not_valid" && (await membershipOf(id)).moreOfferId === null, told(notANumber));
+      const offered = pageOf(await step(maya, id, "offer-more", { minutes: first?.value }));
+      const open = await membershipOf(id);
+      const row = rowOf(offered, id);
+      check("offered: the website's sentence; his row says what she offered, with \"Cancel offer\" and no second \"Offer more time\"", offered?.notice === HOST_WORDS.moreSent && open.moreOfferId !== null && open.moreOfferMinutes === first?.value && row?.more?.offerId === open.moreOfferId && row.more.cancel === "Cancel offer" && row.offerMore === null && rowLines(row).includes(HOST_WORDS.moreOffered(first?.value ?? 0, MINUTES)), offered?.notice ?? told(await get(maya)));
+      const wrong = await step(maya, id, "cancel-more", { offer: randomUUID() });
+      check("\"Cancel offer\" with an id that is not the open offer's: refused, the offer stays", refusal(wrong) === "not_valid" && sentence(wrong) === "This offer is no longer open." && (await membershipOf(id)).moreOfferId === open.moreOfferId, told(wrong));
+      const cancelled = pageOf(await step(maya, id, "cancel-more", { offer: open.moreOfferId }));
+      const after = await membershipOf(id);
+      check("cancelled: the offer is gone, nothing else about him changed, and \"Offer more time\" is back", cancelled?.notice === HOST_WORDS.moreTookBack && after.moreOfferId === null && after.ownMinutes === MINUTES && (rowOf(cancelled, id)?.offerMore ?? null) !== null && rowOf(cancelled, id)?.more === null, cancelled?.notice ?? "no answer");
+    }
+
     // ----------------------------------------------------------------------
     console.log("\n6. Every address in each position of the apps' switch, with the founder's switch for the host and her own offer on and off");
     {

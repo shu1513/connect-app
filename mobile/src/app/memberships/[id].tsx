@@ -17,7 +17,7 @@ import { Sentence } from "@/ui/sentence";
 import { type, useColors } from "@/ui/theme";
 
 /** The steps that are answered with the membership as it stands afterwards. */
-type Step = "cancel" | "cancel-now" | "cancel-14-days" | "keep" | "accept-offer" | "decline-offer" | "pay-check";
+type Step = "cancel" | "cancel-now" | "cancel-14-days" | "keep" | "accept-offer" | "decline-offer" | "accept-more" | "decline-more" | "pay-check";
 /** The steps that are answered with what Stripe's card sheet needs. */
 type CardStep = "join" | "resume" | "pay";
 
@@ -317,7 +317,7 @@ function OneMembership({ id }: { id: string }) {
     );
   }
   if (!page) return problem ? <Problem words={problem} onRetry={() => void read()} onBack={back} /> : <Loading />;
-  const { cancel, offer, pay, check, join, resume, keep, book, renewal } = page;
+  const { cancel, offer, more, pay, check, join, resume, keep, book, renewal } = page;
   const agree = join ?? resume;
   const ticked = agree !== null && agreedTo !== null && agreedTo === agreedFor(agree);
   const idle = busy === null;
@@ -411,6 +411,16 @@ function OneMembership({ id }: { id: string }) {
         </Card>
       ) : null}
 
+      {/* A host's offer of more time: "Accept" asks once more with the amount and the day; "No thanks" changes nothing. (An older server sends none.) */}
+      {more ? (
+        <Card>
+          <Heading>{more.title}</Heading>
+          <Sentence parts={more.words} />
+          {more.accept ? <Button label={more.accept.button} busy={busy === "accept-more"} disabled={!idle} onPress={() => confirm(more.accept!.sure, () => void act("accept-more", { offer: more.offerId, amount: more.amount }, true))} /> : null}
+          {more.decline ? <Button label={more.decline.button} kind="plain" busy={busy === "decline-more"} disabled={!idle} onPress={() => void act("decline-more", { offer: more.offerId }, false)} /> : null}
+        </Card>
+      ) : null}
+
       {renewal ? (
         <Card>
           <Heading>{renewal.title}</Heading>
@@ -419,7 +429,7 @@ function OneMembership({ id }: { id: string }) {
           ))}
           {keep ? (
             <>
-              <Button label={keep.button} busy={busy === "keep"} disabled={!idle} onPress={() => void act("keep", {}, false)} />
+              <Button label={keep.button} busy={busy === "keep"} disabled={!idle} onPress={() => void act("keep", { amount: keep.amount }, false)} />
               <Sentence parts={keep.words} soft />
             </>
           ) : null}
