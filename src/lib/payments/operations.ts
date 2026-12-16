@@ -42,6 +42,12 @@ export class MoneyError extends Error {}
 export class MayNotActError extends MoneyError {}
 
 /**
+ * The call was moved to another time between the look that started a try with the saved card and the try itself
+ * (plans/131-propose-all-free-times.md, part 2). Nothing was asked of Stripe and no card was tried; like
+ * MayNotActError, the helper gives the try back. Not a MoneyError: nobody is told "your card did not work" on it.
+ */
+export class CallMovedError extends Error {}
+/**
  * Thrown by an action's `execute` when it decides, at the last moment, not to ask Stripe at all.
  * Nothing was sent by this process, so it is recorded like a refusal from Stripe, but only while the
  * helper cannot have picked the action up (see RECONCILE_AFTER_MS): after that the helper may have

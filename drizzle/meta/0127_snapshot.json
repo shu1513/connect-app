@@ -1,5 +1,5 @@
 {
-  "id": "fef346d6-178d-4840-a4c1-d3ddc9ccfb3e",
+  "id": "e94b1ece-bf74-40e3-92b6-5e5274604d7f",
   "prevId": "32e2a246-2cd1-4855-a870-98a2704411f4",
   "version": "7",
   "dialect": "postgresql",
@@ -1206,6 +1206,13 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "moves": {
+          "name": "moves",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
         },
         "decided_at": {
           "name": "decided_at",
@@ -7136,7 +7143,7 @@
       "checkConstraints": {
         "membership_agreements_kind": {
           "name": "membership_agreements_kind",
-          "value": "\"membership_agreements\".\"kind\" in ('joined', 'resumed', 'less_time', 'more_time', 'price_lowered')"
+          "value": "\"membership_agreements\".\"kind\" in ('joined', 'resumed', 'less_time', 'price_lowered')"
         }
       },
       "isRLSEnabled": false
@@ -8283,30 +8290,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "more_offer_id": {
-          "name": "more_offer_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "more_offer_month_id": {
-          "name": "more_offer_month_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "more_offer_minutes": {
-          "name": "more_offer_minutes",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "more_offered_at": {
-          "name": "more_offered_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -8417,10 +8400,6 @@
         "memberships_status": {
           "name": "memberships_status",
           "value": "\"memberships\".\"status\" in ('invited', 'joining', 'active', 'unpaid', 'paused', 'ended')"
-        },
-        "memberships_one_offer": {
-          "name": "memberships_one_offer",
-          "value": "\"memberships\".\"offer_id\" is null or \"memberships\".\"more_offer_id\" is null"
         },
         "memberships_fourteen_request": {
           "name": "memberships_fourteen_request",
@@ -13749,6 +13728,18 @@
         "ended_how": {
           "name": "ended_how",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "moved_from": {
+          "name": "moved_from",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "moved_to": {
+          "name": "moved_to",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },

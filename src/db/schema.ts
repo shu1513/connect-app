@@ -952,6 +952,12 @@ export const bookings = pgTable(
     /** The one automatic try to hold the money on the saved card. */
     holdTriedAt: timestamp("hold_tried_at", { withTimezone: true }),
     holdFailedAt: timestamp("hold_failed_at", { withTimezone: true }),
+    /**
+     * How many times this booking's call was moved to another time (plans/131-propose-all-free-times.md, part 2).
+     * What is written once per booking is written once per time the call stands at: the one try with the saved
+     * card, the emails about a card, the reminders before the call. Their once-only keys carry this number.
+     */
+    moves: integer("moves").notNull().default(0),
     decidedAt: timestamp("decided_at", { withTimezone: true }),
     /** How it ended, for stages that end it: who or what, in a few words. */
     endedReason: text("ended_reason"),
@@ -1034,8 +1040,15 @@ export const timeProposals = pgTable(
     /** Until when the other person can choose. */
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     endedAt: timestamp("ended_at", { withTimezone: true }),
-    /** How it ended: "chosen", "none" (none of the times work), "taken_back" or "replaced". One whose time ran out has no end written. */
+    /**
+     * How it ended: "chosen", "none" (none of the times work), "taken_back", "replaced" (the same person sent a newer
+     * one, or the call moved by another proposal) or "ran_out". A proposal for a request whose time ran out has no end
+     * written; one for a booked call gets "ran_out" when the one who sent it is told.
+     */
     endedHow: text("ended_how"),
+    /** For a booked call that was moved by this proposal: the start it had, and the start that was chosen. The record of the move. */
+    movedFrom: timestamp("moved_from", { withTimezone: true }),
+    movedTo: timestamp("moved_to", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("time_proposals_host_idx").on(t.hostId), index("time_proposals_customer_idx").on(t.customerId), index("time_proposals_call_idx").on(t.callId)],

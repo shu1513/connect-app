@@ -4609,7 +4609,7 @@ own copy as his photo. He can remove the account again; a photo taken from it go
    allow that for an app in the App Store and on Google Play, or whether TikTok's review of
    Connect's app must be told about it.
 
-## 79. A booked call moved to another time (new, plan 131, 15 December 2026; asked for by the founder; part 1 built, moving a booked call not yet)
+## 79. A booked call moved to another time (new, plan 131, 15 December 2026; asked for by the founder; parts 1 and 2 built on the website, the phone apps not yet)
 
 Maya is a host, Sam a customer. Plan 131 (`plans/131-propose-all-free-times.md`) lets either of
 them propose other times for a call that is already booked; the other picks one, and the call
@@ -4649,6 +4649,17 @@ moves. The price and the length stay.
    for his first request to Maya (same host, same length; the price is the price of the day he
    picks, which could differ). Not built. Whether that would be allowed, and if so under which
    conditions (same price, same card, same terms version as his first request).
+7. (Added with part 2, built 15 December 2026.) How a booked call moves, as built. The person
+   who chooses presses a time and reads one line, "The call moves to Friday 6:00 PM – 6:30 PM.
+   Everything else stays the same.", and the button "Choose this time". No amount, card or
+   terms are shown again: it is the same call, at the same price, with the same card and the
+   same cancelling rule. When Sam is the one who proposed and Maya chooses, Sam presses
+   nothing at the moment of the move: his agreement is the times he marked and sent. If the
+   old hold cannot last until the new time, it is let go and the same saved card is held again
+   2 days before the new time, without Sam; the message he gets at the move says so ("Your
+   bank may show the earlier $50.00 as pending for a few days. It will not be charged. $50.00
+   is held again 2 days before the new time."). This is the built form of points 1 and 4:
+   whether that is enough, or whether the line must name the amount and the hold again.
 
 ## 80. A refund that can never reach the card is paid by hand (new, 15 December 2026; found by the read of the whole code; fixing it approved by the founder; built)
 

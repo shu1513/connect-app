@@ -9,7 +9,7 @@ import type { Booking } from "@/db/schema";
 import { queueEmail } from "@/lib/email";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { HOLD_NOT_CHARGE } from "./request-words";
-import { cardStaysInAccount, PASSED_OVER } from "./rules";
+import { cardStaysInAccount, movedKeyPart, PASSED_OVER } from "./rules";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
 
@@ -142,9 +142,12 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
   const footer = `—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}`;
   // Whether the customer's email about this event was written in this very step (not on a repeat of it): a
   // notification for their phones is written only then, so an event is never told again to a phone registered later.
+  // The two emails about a card are written once for each time the call stands at (plans/131, part 2): a call that
+  // moved, and whose hold was placed again, can meet a card that fails a second time.
+  const again = event === "card_problem" || event === "card_reminder" ? movedKeyPart(booking.moves) : "";
   let customerTold = false;
   const toCustomer = async (subject: string, lines: string[], link = page, expiresAt?: Date) => {
-    customerTold = await queueEmail(tx, { to: customer.email, subject, text: [`Hi ${customer.name},`, "", ...lines, "", link, "", footer].join("\n"), key: `${event}:${booking.id}:customer`, expiresAt });
+    customerTold = await queueEmail(tx, { to: customer.email, subject, text: [`Hi ${customer.name},`, "", ...lines, "", link, "", footer].join("\n"), key: `${event}:${booking.id}:customer${again}`, expiresAt });
   };
   /**
    * The notification that goes with the customer's email (plans/45-phone-apps/12-notifications.md): their request
@@ -156,10 +159,10 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
     const answered = event === "accepted" || event === "declined" || event === "passed_over" || event === "ran_out";
     if (answered && !(event === "accepted" && booking.keptTimeId !== null)) {
       // A yes is news until the call starts; a no for a day.
-      await queueNotice(tx, { to: customer.id, kind: "request_answered", key: `${event}:${booking.id}:customer`, aboutId: booking.id, variant: event, expiresAt: event === "accepted" ? booking.startsAt : new Date(Date.now() + 24 * 60 * 60_000) });
+      await queueNotice(tx, { to: customer.id, kind: "request_answered", key: `${event}:${booking.id}:customer${again}`, aboutId: booking.id, variant: event, expiresAt: event === "accepted" ? booking.startsAt : new Date(Date.now() + 24 * 60 * 60_000) });
     }
     if ((event === "card_problem" || event === "card_reminder") && booking.source === "customer") {
-      await queueNotice(tx, { to: customer.id, kind: "card_failed", key: `${event}:${booking.id}:customer`, aboutId: booking.id, expiresAt: booking.payBy });
+      await queueNotice(tx, { to: customer.id, kind: "card_failed", key: `${event}:${booking.id}:customer${again}`, aboutId: booking.id, expiresAt: booking.payBy });
     }
   };
   const toHost = (subject: string, lines: string[], link = page, expiresAt?: Date) =>

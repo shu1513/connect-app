@@ -536,7 +536,7 @@ export async function offerMoreTime(input: { membershipId: string; hostId: strin
     if ((month.status !== "running" && month.status !== "held") || !month.endsAt || afterTheWait(now) >= month.endsAt) throw new MembershipError("You can offer more time only to a member whose month has started.");
     // A month Connect has to look at, one a bank disputes, and one its member has asked to cancel within 14 days: nothing new is promised on top.
     if (month.problem || isFrozen(month) || requestOnRecord(membership, month.id)) throw new MembershipError("More time cannot be offered to this member at the moment.");
-    if (moreTimeOpen(membership, month, afterTheWait(now)) !== null) throw new MembershipError("You already offered this member more time. Take that offer back first.");
+    if (moreTimeOpen(membership, month, afterTheWait(now)) !== null) throw new MembershipError("You already offered this member more time. Cancel that offer first.");
     const offer = await mustBeOpen(tx, membership.hostId, membership.customerId, { forTheHost: true });
     const pricePer15Cents = Math.min(membership.ownPricePer15Cents, offer.pricePer15Cents);
     const problem = moreTimeProblem({ offeredMinutes: minutes, minutesNow: membership.ownMinutes, pricePer15Cents, shortestCallMinutes: await shortestCallOf(tx, membership.hostId) });

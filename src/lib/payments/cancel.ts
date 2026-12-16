@@ -126,6 +126,10 @@ export async function cancelCallWith(input: CancelInput): Promise<Cancelled> {
     // pay by can be the call's own start, plans/101-booking-on-short-notice.md, and the helper may come by only
     // after a short call's end). Always free. This only ever works for the call's own payment:
     // the unpaid payment of a request for more time must never cancel a call that is under way.
+    // And only when the time to pay by, as it stands now, has passed: a call that was moved to another time while
+    // the helper was on its way has a new one (plans/131, part 2), and stands.
+    const [payBy] = input.reason === "unpaid" ? await tx.select({ at: schema.bookings.payBy }).from(schema.bookings).where(eq(schema.bookings.callId, fresh.id)) : [];
+    if (input.reason === "unpaid" && payBy?.at && payBy.at > now) return { refused: new MoneyError("This call's time to pay by has moved, so it is not cancelled as unpaid.") };
     const neverPaid = by === "admin" && input.reason === "unpaid" && own?.status === "awaiting_payment" && own.extensionId === null;
     // "Unpaid" is the helper's reason for cancelling a call whose money was not held in time, and for nothing else:
     // if the money has been held meanwhile, the call stands.

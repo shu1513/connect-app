@@ -3,6 +3,7 @@
 import { type FormEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
 import { proposeTimesAction, proposeTimesNow } from "@/app/bookings/[id]/actions";
+import { proposeForCallAction, proposeForCallNow } from "@/app/calls/[id]/move/actions";
 import type { KeepWeek } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
@@ -60,9 +61,16 @@ export function fieldsOf(one: Marked): { start: string; end: string } {
  *
  * Nothing is sent before she presses "Send to …": a proposal ends the person's request and cannot be undone. The
  * server decides (`proposeTimes`): what the calendar shows is a hint from what the page was sent.
+ *
+ * The same form proposes another time for a call that is already booked (part 2), for either of its two people:
+ * `callId` names the call, and `words` carries the sentences that differ. For the customer the calendar runs on his
+ * own clock, green is the host's open hours (a hint for where the two may meet), grey is what he is taken for, and
+ * orange is when he is free.
  */
 export function ProposeTimes({
   bookingId,
+  callId,
+  words,
   from,
   timeZone,
   today,
@@ -73,7 +81,12 @@ export function ProposeTimes({
   open,
   latest,
 }: {
+  /** The waiting request this answers; unused when `callId` is given. */
   bookingId: string;
+  /** A booked call that would move, in place of a request. */
+  callId?: string;
+  /** Sentences that differ from the host's form on a request. */
+  words?: Partial<{ included: string; how: string; howTouch: string; keyOpen: string; keyExtra: string; noExtra: string; hint: string; typedWrong: string }>;
   /** The page the form is on, so the answer comes back to it. */
   from: string;
   /** Her calendar's time zone, and today's date in it. */
@@ -146,7 +159,7 @@ export function ProposeTimes({
     const from = one.day === earliestAt.day ? Math.max(one.from, earliestAt.minute) : one.from;
     const to = one.day === latestDay ? Math.min(one.to, latestMinute) : one.to;
     if (!canMark(one.day) || !(to - from >= minutes)) {
-      setAnswer(PROPOSAL_WORDS.typedWrong(minutes));
+      setAnswer(words?.typedWrong ?? PROPOSAL_WORDS.typedWrong(minutes));
       return false;
     }
     setAnswer(null);
@@ -214,7 +227,8 @@ export function ProposeTimes({
     startSend(async () => {
       try {
         // Sent: the server sends the browser to the page with the sentence, and nothing comes back here.
-        setAnswer((await proposeTimesNow({ id: bookingId, from, zone: timeZone, stretches: marked.map(fieldsOf) })).refused);
+        const stretches = marked.map(fieldsOf);
+        setAnswer((callId ? await proposeForCallNow({ id: callId, zone: timeZone, otherName: personName, stretches }) : await proposeTimesNow({ id: bookingId, from, zone: timeZone, stretches })).refused);
       } catch (error) {
         unstable_rethrow(error);
         setAnswer(WAITING_WORDS.proposeNotSent);
@@ -243,16 +257,17 @@ export function ProposeTimes({
   const windowAtMost = `min(${6 * HOUR}px, max(${5 * HOUR}px, calc(100dvh - 20rem)))`;
 
   return (
-    <form ref={form} action={proposeTimesAction} onSubmit={send} data-propose-times>
-      <input type="hidden" name="id" value={bookingId} />
+    <form ref={form} action={callId ? proposeForCallAction : proposeTimesAction} onSubmit={send} data-propose-times>
+      <input type="hidden" name="id" value={callId ?? bookingId} />
+      <input type="hidden" name="other" value={personName} />
       <input type="hidden" name="from" value={from} />
       <input type="hidden" name="zone" value={timeZone} />
       <p className="mt-5 text-[#57534e]" data-mark-zone={timeZone}>
-        {PROPOSAL_WORDS.included(timeZone.replace(/_/g, " "))}
+        {words?.included ?? PROPOSAL_WORDS.included(timeZone.replace(/_/g, " "))}
       </p>
       {drawn && (
         <div className="mt-2" aria-hidden data-mark-days={days.join(",")} data-mark-columns={columns}>
-          <p className="text-[#57534e]">{wide ? PROPOSAL_WORDS.how : PROPOSAL_WORDS.howTouch}</p>
+          <p className="text-[#57534e]">{wide ? (words?.how ?? PROPOSAL_WORDS.how) : (words?.howTouch ?? PROPOSAL_WORDS.howTouch)}</p>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <p className="font-semibold">{months}</p>
             <div className="flex items-center gap-2">
@@ -314,8 +329,8 @@ export function ProposeTimes({
             </div>
           </div>
           <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#57534e]">
-            <Key look="bg-[#bbf7d0]" words={PROPOSAL_WORDS.keyOpen} />
-            <Key look="bg-[#c2410c]" words={PROPOSAL_WORDS.keyExtra} />
+            <Key look="bg-[#bbf7d0]" words={words?.keyOpen ?? PROPOSAL_WORDS.keyOpen} />
+            <Key look="bg-[#c2410c]" words={words?.keyExtra ?? PROPOSAL_WORDS.keyExtra} />
             <Key look="bg-[#a8a29e]" words={KEPT_WORDS.keyTaken} />
             <Key look="bg-[#d6d3d1]" words={KEPT_WORDS.keyShut} />
           </p>
@@ -324,7 +339,7 @@ export function ProposeTimes({
       {/* The added times in words, each with the button that takes it out again. */}
       <ul className="mt-3 space-y-1" role="status" data-mark-list>
         {marked.length === 0 ? (
-          <li className="text-[#57534e]">{PROPOSAL_WORDS.noExtra}</li>
+          <li className="text-[#57534e]">{words?.noExtra ?? PROPOSAL_WORDS.noExtra}</li>
         ) : (
           marked.map((one) => (
             <li key={`${one.day}:${one.from}`} className="flex flex-wrap items-center gap-x-3" data-mark-line={`${one.day}:${one.from}-${one.to}`}>
@@ -373,7 +388,7 @@ export function ProposeTimes({
           {answer}
         </p>
       )}
-      <p className="mt-2 opacity-70">{PROPOSAL_WORDS.hint}</p>
+      <p className="mt-2 opacity-70">{words?.hint ?? PROPOSAL_WORDS.hint}</p>
     </form>
   );
 }
