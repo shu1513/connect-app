@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LocalTime } from "@/components/local-time";
+import { CustomerAccounts } from "@/components/customer-accounts";
 import { DatedNotes } from "@/components/dated-notes";
+import { HostPhoto } from "@/components/host-photo";
+import { LocalTime } from "@/components/local-time";
 import { NoteForm } from "@/components/note-form";
 import type { Membership as MembershipRow } from "@/db/schema";
 import { MemberDetails } from "@/app/host/membership";
+import { lengthWords } from "@/lib/booking/rules";
 import { invitingFor } from "@/lib/membership/access";
 import { hostMembersByPerson, type HostMember } from "@/lib/membership/host-page";
 import { readNotice } from "@/lib/notice";
@@ -12,6 +15,7 @@ import { contactsOf, NOTE_MAX } from "@/lib/people/contacts";
 import { comingDatedNotes } from "@/lib/people/dated-notes";
 import { DATED_NOTE } from "@/lib/people/note-rules";
 import { CONTACTS_WORDS, membershipStanding, personPlace } from "@/lib/people/people-words";
+import { accountsForHost, openPhotosOf, photosForHost } from "@/lib/profiles/photo";
 import { requireUser } from "@/lib/session";
 import { conversationsOn } from "@/lib/safety/switches";
 import { SitePage } from "@/components/site-page";
@@ -22,7 +26,11 @@ export const metadata: Metadata = { title: CONTACTS_WORDS.title };
 
 export const dynamic = "force-dynamic";
 
-/** The people this person has had calls with. A host can keep a private note about each customer. */
+/**
+ * The people this person has had calls with. Each box: the person's photo, name and connected accounts as on a
+ * host's page, "Message", where they stand with her membership, her private note, and their past calls
+ * (plans/139-a-persons-box-and-notes.md).
+ */
 export default async function ContactsPage(props: PageProps<"/contacts">) {
   const user = await requireUser("/contacts");
   const params = await props.searchParams;
@@ -40,12 +48,20 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
   const boxNotice = at === null ? null : readNotice(`/contacts${personPlace(at)}`, params);
   const here = boxNotice === null ? null : at;
   const notice = boxNotice ?? topNotice;
-  // A host's notes with a date about each customer (plans/69, decision 3): the ones that are not yet past.
+  // A host's notes with a date about each customer (plans/69, decision 3): the ones that are not yet past. They go with part 2 of plans/139.
   const datedNotes = await comingDatedNotes(
     user.id,
     contacts.filter((contact) => contact.wasMyCustomer).map((contact) => contact.userId),
     now,
   );
+  // Whose photo and connected accounts she is handed (plans/139, rule 1). A customer's: by the rule of the photo's own
+  // address, asked afresh here. Someone who was her host: the photo of their page while it is open to everyone.
+  const customerIds = contacts.filter((contact) => contact.wasMyCustomer).map((contact) => contact.userId);
+  const [customerPhotos, accounts, hostPhotos] = await Promise.all([
+    photosForHost(user.id, customerIds),
+    accountsForHost(user.id, customerIds),
+    openPhotosOf(contacts.filter((contact) => contact.hostHandle !== null).map((contact) => contact.userId)),
+  ]);
   // A host can write to someone who was her customer (plans/49), while messages are switched on.
   const canWrite = contacts.some((contact) => contact.wasMyCustomer) && (await conversationsOn());
 
@@ -65,10 +81,16 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
         <ul className="mt-6 space-y-4">
           {contacts.map((contact) => (
             <li key={contact.userId} id={`person-${contact.userId}`} className="scroll-mt-4 rounded border border-neutral-400 p-4 text-sm">
-              <p className="text-base font-medium">{contact.name}</p>
-              <p className="mt-1 opacity-70">
-                {CONTACTS_WORDS.calls(contact.calls)} <LocalTime iso={contact.lastCallAt.toISOString()} />
-              </p>
+              {/* The photo, the name and the connected accounts, as a host's own page shows hers (the founder, 16 December 2026). */}
+              <div className="flex items-center gap-4">
+                <HostPhoto photoId={hostPhotos.get(contact.userId) ?? customerPhotos.get(contact.userId) ?? null} name={contact.name} />
+                <div className="min-w-0">
+                  <p className="text-lg font-semibold break-words" data-person-name>
+                    {contact.name}
+                  </p>
+                  <CustomerAccounts accounts={accounts.get(contact.userId)} className="mt-0.5" />
+                </div>
+              </div>
               {contact.hostHandle && (
                 <p className="mt-2">
                   <Link href={`/h/${contact.hostHandle}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
@@ -78,7 +100,7 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
               )}
               {canWrite && contact.wasMyCustomer && (
                 <div className="mt-3">
-                  <WriteTo customerId={contact.userId} name={contact.name} back="/contacts" />
+                  <WriteTo customerId={contact.userId} name={contact.name} back="/contacts" short />
                 </div>
               )}
               {notice && here === contact.userId && (
@@ -91,6 +113,17 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
               )}
               {contact.wasMyCustomer && <NoteForm customerId={contact.userId} name={contact.name} text={contact.note} max={NOTE_MAX} />}
               {contact.wasMyCustomer && <DatedNotes customerId={contact.userId} name={contact.name} notes={datedNotes.get(contact.userId) ?? []} back="/contacts" max={DATED_NOTE.max} />}
+              {/* Their calls, folded shut: the day and the length of each, the newest first (plans/139, rule 4). */}
+              <details className="mt-3" data-past-calls={contact.calls}>
+                <summary className="cursor-pointer underline underline-offset-2">{CONTACTS_WORDS.pastCalls(contact.calls)}</summary>
+                <ul>
+                  {contact.pastCalls.map((call) => (
+                    <li key={call.startsAt.toISOString()} className="mt-2">
+                      <LocalTime iso={call.startsAt.toISOString()} dateOnly /> · {lengthWords(call.minutes)}
+                    </li>
+                  ))}
+                </ul>
+              </details>
             </li>
           ))}
         </ul>

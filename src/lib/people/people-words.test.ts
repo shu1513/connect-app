@@ -12,9 +12,9 @@ describe("the two lists of people, as the website and the app both say them", ()
     expect(CONTACTS_WORDS.theirPage).toBe("Their page: book another call");
     expect(`${CONTACTS_WORDS.invitedBefore} [the moment]${CONTACTS_WORDS.invitedAfter}`).toBe("Invited to your membership. The invitation is open until [the moment].");
     expect(CONTACTS_WORDS.takeBack).toBe("Take the invitation back");
-    expect(CONTACTS_WORDS.joining).toBe("Is joining your membership right now.");
-    expect(CONTACTS_WORDS.member).toBe("A member of yours.");
-    expect(CONTACTS_WORDS.pausedMember).toBe("A paused member of yours. They can resume by themselves; no invitation is needed.");
+    expect(CONTACTS_WORDS.joining).toBe("Joining");
+    expect(CONTACTS_WORDS.member).toBe("Member");
+    expect(CONTACTS_WORDS.pausedMember).toBe("Paused member");
     expect(CONTACTS_WORDS.invite("Ben")).toBe("Invite Ben to your membership");
     expect(CONTACTS_WORDS.invited).toBe("Invited. They have 24 hours to join, and a place is kept for them until then. They got an email, and see the invitation on your page.");
     expect(CONTACTS_WORDS.takenBack).toBe("The invitation was taken back. Its place is free again, and they were told.");
@@ -83,7 +83,7 @@ describe("the two lists of people, as the website and the app both say them", ()
 
   it("the website's own files read these sentences from here", () => {
     const contacts = readFileSync("src/app/contacts/page.tsx", "utf8");
-    for (const key of ["title", "none", "calls(", "theirPage", "invitedBefore", "invitedAfter", "takeBack", "joining", "member", "pausedMember", "invite("]) expect(contacts, key).toContain(`CONTACTS_WORDS.${key}`);
+    for (const key of ["title", "none", "pastCalls(", "theirPage", "invitedBefore", "invitedAfter", "takeBack", "joining", "member", "pausedMember", "invite("]) expect(contacts, key).toContain(`CONTACTS_WORDS.${key}`);
     expect(contacts).toContain("membershipStanding(props.link, props.canInvite, props.now)");
     const contactActions = readFileSync("src/app/contacts/actions.ts", "utf8");
     for (const key of ["invited", "takenBack", "wentWrong"]) expect(contactActions, key).toContain(`CONTACTS_WORDS.${key}`);

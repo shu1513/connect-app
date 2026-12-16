@@ -20524,3 +20524,28 @@ apps' row (`mobile/src/memberships/member-row.tsx`), both pieces that other page
 
 **Checks.** Types, style check and tests of the website and of the app. Not looked at in a browser
 or on a phone.
+
+## A person's box on "People you have talked to": the website (plan 139, part 1; 16 December 2026)
+
+**What changed for a person.** Each box on "People you have talked to" starts with the person's
+photo, name and connected accounts, as on a host's page (a first letter where there is no photo).
+The button to the conversation says "Message". The words about a membership are "Member", "Paused
+member" and "Joining". The line "3 calls, the last on …" is gone; "Past calls (3)" folds open to
+each call's day and length. The notepad and "Notes with a date" are as before until part 2.
+
+**Where it is.** `src/app/contacts/page.tsx`; `contactsOf` in `src/lib/people/contacts.ts` now
+gives each person's past calls. A customer's photo and accounts come from `photosForHost` and
+`accountsForHost`, a host's photo from `openPhotosOf`: the rules those already had.
+
+**Checks.** Types, style check and tests of the website (2,399) and of the app (464);
+`scripts/ratings-check.ts` with one new line on a private database: "All checks passed." A look in
+a hidden Chrome at phone width with a host, two members and a third customer: photos shown,
+accounts under the name, "Message" (a screen reader hears "Message Sam Carter"), "Past calls (3)"
+with its three lines; the customer's own list shows the host with the way to her page and no
+notepad; after a block the person is off the list.
+
+**Astra's read of the plan** is in the plan itself (nine points, seven taken).
+
+**Astra's read of part 1's code (one round, one point, taken).** A call now that ended within half a
+minute would have read "0 minutes"; a call's length is now at least "1 minute". Nothing found about
+photos, accounts, the count or order of calls, the other callers, or the markup.

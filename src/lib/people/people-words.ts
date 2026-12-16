@@ -12,16 +12,19 @@ import { EMAILS } from "@/lib/follows/rules";
 export const CONTACTS_WORDS = {
   title: "People you have talked to",
   none: "Nobody yet. People appear here after a call you were both in.",
-  /** "2 calls, the last on": the moment of the last call follows. */
+  /** "2 calls, the last on": the moment of the last call follows. Only the phone apps still say it; the website has "Past calls" (plans/139). */
   calls: (calls: number) => `${calls} ${calls === 1 ? "call" : "calls"}, the last on`,
   theirPage: "Their page: book another call",
+  /** The fold-out of a person's calls, with their count: "Past calls (3)" (plans/139, rule 4). Each line: the day, " · ", the length. */
+  pastCalls: (calls: number) => `Past calls (${calls})`,
   /** An open invitation: the moment it runs out stands between the two. ("Open until", as the invited person reads it too.) */
   invitedBefore: "Invited to your membership. The invitation is open until",
   invitedAfter: ".",
   takeBack: "Take the invitation back",
-  joining: "Is joining your membership right now.",
-  member: "A member of yours.",
-  pausedMember: "A paused member of yours. They can resume by themselves; no invitation is needed.",
+  /** Where a person stands with her membership, in a word or two (the founder, 16 December 2026: 'instead of "A member of yours", do just "Member"'; the other two are shortened the same way, plans/139). */
+  joining: "Joining",
+  member: "Member",
+  pausedMember: "Paused member",
   /** Under the line about a member: opens that member's row, as on Hosting, inside the person's box (plans/138; the founder's words). */
   manage: "Manage membership",
   /** The app's words for folding it shut again. */

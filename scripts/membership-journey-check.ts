@@ -414,7 +414,7 @@ async function main() {
       "a stranger, another host and her own host all get \"not found\" for her page, her \"Pay now\" page and her payment",
       (await Promise.all([stranger, otherHost, host].flatMap((who) => [page(`/memberships/${aliceId}`, who), page(`/memberships/${aliceId}/pay`, who), send(`/api/memberships/${aliceId}/sync`, { json: { month: month1.id }, jar: who.jar })]))).every((reply) => reply.status === 404),
     );
-    check("the host sees her in the member list", (await page("/host", host)).words.includes(alice.name) && (await page("/contacts", host)).words.includes("A member of yours."));
+    check("the host sees her in the member list", (await page("/host", host)).words.includes(alice.name) && /\bMember Manage membership\b/.test((await page("/contacts", host)).words));
     check("her page also offers \"Cancel within 14 days\", and says that it ends the membership for good and that the held amount is let go", formsOf(mine.text).some((f) => f.buttons.includes("Cancel within 14 days")) && mine.words.includes("ends your membership at once, for good") && mine.words.includes("is still only held on your card at that moment, it is let go and nothing is charged"), mine.words.slice(0, 300));
 
     // ----------------------------------------------------------------------
