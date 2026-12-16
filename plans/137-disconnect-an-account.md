@@ -49,7 +49,9 @@ picture as his photo.
 4. **A paused account** is offered no "Disconnect" in the app, and one sent anyway is refused, as
    every step on the photo screen is.
 5. **Beside a photo Creator Blvd locked,** the connected accounts are still listed with
-   "Disconnect", as on the website.
+   "Disconnect", as on the website. The app's Account screen has no button to the photo screen
+   for a locked photo; while such a person still has a connected account, it has one that reads
+   "Your connected accounts".
 
 ## Whose decision each point is
 
@@ -93,6 +95,22 @@ Mine, not put to the founder one by one ("do what you think is the best"):
   list as the website writes it; signed out, a wrong id, another person's id; "Disconnect" with
   and without a photo from that account; beside a locked photo; a paused account.
 - The phone app's bundle was built (`expo export`).
+
+## What the review found
+
+Astra (GPT-6.3 Astra, high effort) read the first commit and gave three points.
+
+- **Taken: a customer with a locked photo could not reach "Disconnect" in the app.** The Account
+  screen had no button to the photo screen for a locked photo, so rule 5 was true on the server
+  and useless on the phone. The button "Your connected accounts" is the fix.
+- **Taken: no check that an approved host's last confirmed account is refused at the new
+  address.** The rule held; the check script now proves it.
+- **Not taken: a stale list.** Ben replaces his Instagram account with another one on the
+  website while the app still shows the old name; "Disconnect" in the app then takes the new one
+  away, because a replaced account keeps its line. The website's own button and the host's
+  screen have always behaved the same way, the question names the network that goes, and Ben can
+  connect again. Guarding it would need the account's name sent along and compared, for every
+  screen, which is more than was asked.
 
 ## What is not built, and why (kept up to date)
 

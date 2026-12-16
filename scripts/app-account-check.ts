@@ -398,6 +398,7 @@ async function main() {
     // Who sees her connected accounts is still said with the photo locked (plans/132): hosts are shown them all the same.
     await profilesLib.confirmSocialByLogin({ userId: hana.id, network: "youtube", accountId: channel, username: `acctyt${RUN}`.toLowerCase().replace(/[^0-9a-z]/g, ""), now });
     const lockedWithAccount = (await read(hana)).photo.own;
+    check("and the Account screen then leads to the photo's screen, where the account can be disconnected", (await read(hana)).photo.open === "Your connected accounts");
     check("beside a locked photo her connected account is still listed, with \"Disconnect\"", lockedWithAccount?.accounts?.length === 1 && lockedWithAccount.accounts[0].disconnect === "Disconnect" && lockedWithAccount.accounts[0].ask === "Disconnect YouTube?", JSON.stringify(lockedWithAccount?.accounts));
     check("a locked photo: nothing about who sees a photo; with an account connected, who sees the connected accounts", locked.own?.intro === "" && lockedWithAccount?.intro === PHOTO_WORDS.whoSeesAccounts && lockedWithAccount.intro === "Hosts you ask for a call see your connected accounts beside your name, and so do hosts you follow.", JSON.stringify({ before: locked.own?.intro, after: lockedWithAccount?.intro }));
     await db.delete(schema.socialAccounts).where(eq(schema.socialAccounts.userId, hana.id));
@@ -406,6 +407,13 @@ async function main() {
     check("an upload is then answered with \"removed by Connect\", and \"Remove\" takes nothing away", lockedTry === photoNotice({ outcome: "locked" }, "upload") && said(await post(hana, "photo/remove")) === PHOTO_WORDS.noneToRemove && (await photosOf(hana)).length === 1, lockedTry);
     await db.delete(schema.hostPhotos).where(eq(schema.hostPhotos.userId, hana.id));
     await db.delete(schema.hostPhotoTries).where(eq(schema.hostPhotoTries.userId, hana.id));
+    // An approved host who sends her own last confirmed account to this address meets the rule of her Hosting screens.
+    await profilesLib.confirmSocialByLogin({ userId: maya.id, network: "tiktok", accountId: `tt-maya-${RUN}`, username: `mayatt${RUN}`.toLowerCase().replace(/[^0-9a-z]/g, ""), now });
+    const [mayaOnly] = await accountsOf(maya);
+    const lastOne = await disconnect(maya, mayaOnly.id);
+    check("an approved host's last confirmed account is not taken away here either: refused with the server's sentence", refusal(lastOne) === "not_valid" && refusedWith(lastOne) === "Your page needs one confirmed Instagram, TikTok or YouTube account. Connect another one first, or write to us." && (await accountsOf(maya)).length === 1, refusedWith(lastOne));
+    await db.delete(schema.socialAccounts).where(eq(schema.socialAccounts.userId, maya.id));
+    await db.delete(schema.bioChecks).where(eq(schema.bioChecks.userId, maya.id));
     // A host has here what her Hosting screens have (the founder, 15 December 2026).
     const hosts = (await read(maya)).photo;
     check("a host gets the photo part of her Hosting screens, with no words of explanation, and the way to its screen", keys(hosts) === "onHosting,open,own,title" && hosts.onHosting === null && hosts.open === PHOTO_WORDS.openOwn && hosts.own !== null && hosts.own.intro === "" && hosts.own.from.length === 1 && hosts.own.from[0] === PHOTO_WORDS.none && hosts.own.upload?.fromPictures === PHOTO_WORDS.fromPictures && hosts.own.remove === null && hosts.own.accounts?.length === 0, JSON.stringify(hosts));
