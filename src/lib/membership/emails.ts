@@ -378,17 +378,20 @@ export async function queueLowerPriceEmail(tx: Writer, membership: Membership, i
   if (!found) return;
   const { member, hostName } = found;
   const monthly = (price: number) => money((price * input.minutes) / 15);
+  // With an offer of less time still open there is no "next month for the same time" to promise: the next month is
+  // the smaller time if they accept, and none if they do not. And "do nothing" would pause them (plans/134).
+  const openOffer = membership.offerId && membership.offeredMinutes ? membership.offeredMinutes : null;
   await queueEmail(tx, {
     to: member.email,
     key: `membership-price:${membership.id}:${input.offerVersion}`,
     subject: `Your membership with ${hostName} will cost less`,
-    text:
-      `Hi ${member.name},\n\n${hostName} has lowered the member price. ` +
+    text: openOffer
+      ? `Hi ${member.name},\n\n${hostName} has lowered the member price to ${money(input.toPricePer15Cents)} per 15 minutes. ${hostName}'s offer of ${timeWords(openOffer)} a month still needs your answer. If you accept, you pay ${money((input.toPricePer15Cents * openOffer) / 15)} a month from your next month. If you say no, or do not answer in time, your membership is paused when this month ends. The month you have already paid for does not change.\n\n${memberPage(membership)}\n`
+      : `Hi ${member.name},\n\n${hostName} has lowered the member price. ` +
       (input.openMonthCents !== null
         ? `The month whose payment is open now keeps its amount of ${money(input.openMonthCents)}. From the month after it you pay ${monthly(input.toPricePer15Cents)} a month`
         : `From your next month you pay ${monthly(input.toPricePer15Cents)} a month instead of ${monthly(input.fromPricePer15Cents)}`) +
-      // (With an offer of less time still open, "do nothing" would pause them: they must answer it, plans/134.)
-      `, for the same ${timeWords(input.minutes)}. The month you have already paid for does not change. ${membership.offerId ? `${hostName}'s offer of less time still needs your answer.` : "You do not have to do anything."}\n\n${memberPage(membership)}\n`,
+        `, for the same ${timeWords(input.minutes)}. The month you have already paid for does not change. You do not have to do anything.\n\n${memberPage(membership)}\n`,
   });
 }
 

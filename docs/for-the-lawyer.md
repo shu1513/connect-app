@@ -4841,7 +4841,9 @@ Questions:
 1. Before plan 134 a host could put this choice to a member only when she cut her weekly hours
    and her members no longer fitted. Now she can do it whenever she likes, to a member who has
    more than her membership's time. Is "accept less, or be paused when your month ends" fair
-   to the member in that case, or must a "No thanks" leave him as he is?
+   to the member in that case, or must a "No thanks" leave him as he is? There is also no
+   shortest time to answer: she can send the offer on the last day of his month. Is a
+   minimum needed (for example, not in the last 24 hours)?
 2. The Payment Terms (10.8) say: "If the host can no longer offer the time, they may offer
    you less time at the same price for each 15 minutes". The Host Agreement speaks of cutting
    hours in the same place. Do both need a sentence for an offer of less time made for

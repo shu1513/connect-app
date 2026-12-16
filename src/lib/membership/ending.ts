@@ -514,7 +514,10 @@ export async function offerLessTime(input: { membershipId: string; hostId: strin
     if (moreTimeOpen(membership, month, afterTheWait(now)) !== null) throw new MembershipError("You offered this member more time. Cancel that offer first.");
     const offer = await mustBeOpen(tx, membership.hostId, membership.customerId, { forTheHost: true });
     // An offer he could not accept would only pause him: he must be free to agree to a new amount at all.
-    await mustBeFreeToAgree(tx, membership.customerId, { forTheHost: true });
+    // (Its own sentence for a host speaks of switching a renewal back on, which is not what she pressed.)
+    await mustBeFreeToAgree(tx, membership.customerId, { forTheHost: true }).catch((error: unknown) => {
+      throw error instanceof MembershipError ? new MembershipError("Less time cannot be offered to this member at the moment.") : error;
+    });
     if (membership.ownMinutes <= offer.includedMinutes) throw new MembershipError("Less time can be offered only to a member who has more than your membership's time.");
     const problem = lessTimeProblem({ offeredMinutes: minutes, minutesNow: membership.ownMinutes, shortestCallMinutes: await shortestCallOf(tx, membership.hostId), lowestMinutes: offer.includedMinutes });
     if (problem) throw new MembershipError(problem);

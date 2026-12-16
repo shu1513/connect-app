@@ -20030,6 +20030,16 @@ steps pass (now eight steps and ten actions); the same four points fail that wer
 of date on main (the lowest price of $1.00, an older email subject, and two file lists that
 do not know plan 124).
 
+**Astra's check of the code (GPT-6.3 Astra, high; Codex's own log names the model and the
+effort).** "Ready with changes", four points; nothing wrong found with the money, the room,
+who may send an offer, or the two offers together. Taken: the lowered-price email no longer
+promises a next month "for the same 4 hours" to a member with an open offer, and says what
+he pays if he accepts; Maya's refusal for a member with a bank dispute elsewhere has its own
+sentence. Not taken, with the reasons in the plan: no shortest time to answer (the founder's
+to decide, and a lawyer's question), and "Accept" staying on the page when her shortest call
+has grown past the offered time. One round. The real check and the unit tests were run again
+after these two changes and pass.
+
 **Not run, not tried.** A real month charged the smaller amount by Stripe on its own day (the
 month's end is played with a later clock, as in every membership check). The phone apps:
 part 2.

@@ -477,7 +477,7 @@ async function main() {
     check("now he has more than her membership's time, and she offers him 2 hours again", benOffered.found && (await MS(ben.membershipId)).offeredMinutes === 120, noticeOf(benOffered));
     const lower = await press(maya, "/host/membership?on=1&price=7.00&minutes=120", "Save this change");
     const priceMail = await emailTo(ben.person.email, "will cost less");
-    check("she lowers her price: his email about it says the offer still needs his answer, not that he need do nothing", lower.found && (await MS(ben.membershipId)).ownPricePer15Cents === 700 && Boolean(priceMail?.body.includes("offer of less time still needs your answer") && !priceMail.body.includes("You do not have to do anything")), priceMail?.body ?? noticeOf(lower));
+    check("she lowers her price: his email says the offer still needs his answer and what he would pay if he accepts ($56.00), and promises no month for the same 3 hours", lower.found && (await MS(ben.membershipId)).ownPricePer15Cents === 700 && Boolean(priceMail?.body.includes("has lowered the member price to $7.00 per 15 minutes") && priceMail.body.includes("offer of 2 hours a month still needs your answer. If you accept, you pay $56.00 a month from your next month. If you say no, or do not answer in time, your membership is paused when this month ends.") && !/You do not have to do anything|for the same|\$84\.00/.test(priceMail.body)), priceMail?.body ?? noticeOf(lower));
     await C.takeNow(benMonth2.id, new Date());
     await closeMonth(benMonth2.id, (await M(benMonth2.id)).endsAt!);
     const benEnd = await MS(ben.membershipId);
