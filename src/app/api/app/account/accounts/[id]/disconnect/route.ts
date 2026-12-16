@@ -7,7 +7,7 @@ import { ProfileError } from "@/lib/profiles/profiles";
 const IS_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * "Disconnect" beside a connected account, from the photo screen the phone app opens from its Account screen
+ * "Unlink" beside a connected account, from the photo screen the phone app opens from its Account screen
  * (plans/137-disconnect-an-account.md), on the function the website's Account page calls.
  *
  *   POST /api/app/account/accounts/[id]/disconnect

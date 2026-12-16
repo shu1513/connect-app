@@ -65,8 +65,6 @@ export const PHOTO_WORDS = {
   title: "Your photo",
   locked: `Your photo was removed by ${APP_NAME}, and you cannot choose another one. If you have questions, write to us.`,
   none: "You have no photo yet. Your page shows the first letter of your name.",
-  uploaded: "Uploaded",
-  taken: "taken",
   uploadFirst: "Upload a picture",
   uploadAnother: "Upload another picture",
   uploadKinds: "(JPEG, PNG or WebP, up to 10 MB)",

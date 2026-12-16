@@ -2182,9 +2182,9 @@ export type AppHostingPhoto = {
   after: string | null;
   elsewhere: string[];
   /**
-   * The accounts someone with no host profile has connected, each with "Disconnect"
+   * The accounts someone with no host profile has connected, each with "Unlink"
    * (plans/137-disconnect-an-account.md): the account as the website writes it ("Instagram @ben"), the button's
-   * word, and the question asked before it is done ("Disconnect Instagram?"). Empty for a host (hers are on her
+   * word, and the question asked before it is done ("Unlink Instagram?"). Empty for a host (hers are on her
    * accounts screen) and for a paused account. Missing from a server from before that plan.
    */
   accounts?: Array<{ id: string; name: string; disconnect: string; ask: string }>;
@@ -2201,9 +2201,9 @@ export type AppHostingAccount = {
   id: string;
   name: string;
   lines: AppPart[][];
-  /** The button's word: "Disconnect" (plans/137-disconnect-an-account.md; the key keeps the name installed apps know). */
+  /** The button's word: "Unlink" (plans/137-disconnect-an-account.md; the key keeps the name installed apps know). */
   remove: string;
-  /** The question asked before it is done: "Disconnect Instagram?". Missing from a server from before plans/137. */
+  /** The question asked before it is done: "Unlink Instagram?". Missing from a server from before plans/137. */
   ask?: string;
   /** Said under the account that is her heading now. Null for every account while fewer than two of hers count. */
   heading: string | null;

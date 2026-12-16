@@ -282,6 +282,30 @@ export function TextLink({ label, onPress }: { label: string; onPress: () => voi
 }
 
 /**
+ * A step that takes something away ("Unlink" beside a connected account, "Remove" under a photo), as small
+ * underlined words in place of a button: there for whoever looks for it, without inviting a press. The screen
+ * asks before it is done. The words are small, the place a finger can touch is not (`shape.touch` high, and wider
+ * than the words). `says` is what a screen reader reads, where two on a screen carry the same word.
+ */
+export function QuietLink({ label, onPress, busy = false, disabled = false, says }: { label: string; onPress: () => void; busy?: boolean; disabled?: boolean; says?: string }) {
+  const colors = useColors();
+  const off = busy || disabled;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={says ?? label}
+      accessibilityState={{ disabled: off, busy }}
+      disabled={off}
+      onPress={onPress}
+      hitSlop={{ left: 12, right: 12 }}
+      style={({ pressed }) => [styles.link, { opacity: off || pressed ? 0.6 : 1 }]}
+    >
+      {busy ? <ActivityIndicator color={colors.soft} /> : <Text style={[styles.quietWords, { color: colors.soft }]}>{label}</Text>}
+    </Pressable>
+  );
+}
+
+/**
  * The way back, at the top of a screen that was opened from another: to where the person came
  * from, or to the front page when the screen was opened by a link from outside.
  */
@@ -365,5 +389,6 @@ const styles = StyleSheet.create({
   link: { minHeight: shape.touch, justifyContent: "center", alignSelf: "flex-start" },
   back: { minHeight: shape.touch, justifyContent: "center", alignSelf: "flex-start", marginBottom: -8 },
   linkWords: { textDecorationLine: "underline", fontWeight: "600" },
+  quietWords: { fontSize: type.small, lineHeight: 20, textDecorationLine: "underline" },
   centre: { flex: 1, alignItems: "center", justifyContent: "center", gap: shape.gap, padding: shape.pad },
 });

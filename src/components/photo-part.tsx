@@ -2,7 +2,6 @@ import { eq } from "drizzle-orm";
 import { removeConnected, removeOwnPhoto as removeOnAccount } from "@/app/account/actions";
 import { connectInstagram, connectTikTok, connectYouTube, removeOwnPhoto as removeOnHosting, usePhoto, useTikTokPhoto } from "@/app/host/actions";
 import { HostPhoto } from "@/components/host-photo";
-import { LocalTime } from "@/components/local-time";
 import { db, schema } from "@/db";
 import { APP_NAME } from "@/lib/home/app-name";
 import { YOUTUBE_CHANNEL } from "@/lib/posts/rules";
@@ -38,7 +37,7 @@ export function PhotoSaid({ said }: { said: string | null }) {
  *
  * Someone with no host profile connects an account right here, by signing in at the network (the founder,
  * 15 December 2026: "customers should be able to connect too"): a button for each network that can give a photo,
- * and under the buttons the accounts they have connected, each with "Disconnect". A host connects on her Hosting
+ * and under the buttons the accounts they have connected, each with "Unlink". A host connects on her Hosting
  * page, where her accounts are also shown on her page. A customer's account is used for the photo and shown to
  * nobody.
  *
@@ -73,7 +72,7 @@ export async function PhotoPart({ userId, name, back, said, host }: { userId: st
         { network: "youtube", on: can.youtube, action: connectYouTube, words: ACCOUNT_WORDS.connectYouTube },
       ].filter((one) => one.on && !confirmed(one.network));
   const connected = host ? [] : socials.filter((social) => social.confirmedAt && isNetwork(social.network));
-  // The accounts someone with no host profile has connected, each with its own "Disconnect". Also shown when their photo
+  // The accounts someone with no host profile has connected, each with its own "Unlink". Also shown when their photo
   // was removed and reported: an account can still be taken away then.
   const accounts = connected.length > 0 && (
     <ul className="mt-3 space-y-1 text-sm" data-connected-accounts>
@@ -110,19 +109,10 @@ export async function PhotoPart({ userId, name, back, said, host }: { userId: st
       <PhotoSaid said={said} />
       <div className="mt-3 flex items-center gap-4">
         <HostPhoto photoId={photo?.id ?? null} name={name} />
-        <p className="text-sm">
-          {photo?.network === "upload" ? (
-            <>
-              Uploaded <LocalTime iso={photo.takenAt.toISOString()} />.
-            </>
-          ) : photo ? (
-            <>
-              From {isNetwork(photo.network) ? NETWORKS[photo.network].label : photo.network} @{photo.sourceNameKey}, taken <LocalTime iso={photo.takenAt.toISOString()} />.
-            </>
-          ) : (
-            `You have no photo yet. ${host ? "Your page shows" : "Hosts see"} this letter.`
-          )}
-        </p>
+        {/* No date beside the photo (the founder, 16 December 2026): a picture from an account names the account, an uploaded one needs no words. */}
+        {photo?.network === "upload" ? null : (
+          <p className="text-sm">{photo ? `From ${isNetwork(photo.network) ? NETWORKS[photo.network].label : photo.network} @${photo.sourceNameKey}.` : `You have no photo yet. ${host ? "Your page shows" : "Hosts see"} this letter.`}</p>
+        )}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-4">
         {/* One button for each confirmed account that can give a photo. The one the photo came from reads "Update". */}

@@ -38,7 +38,7 @@ function isAccounts(value: unknown): boolean {
   if (!isThing(value) || !isText(value.title) || !isText(value.intro) || !isTexts(value.elsewhere) || !Array.isArray(value.list) || !(value.hint === undefined || isText(value.hint))) return false;
   // The part "Your intro video" (plans/136, part 3): a server from before it sends none.
   if (value.introVideo !== undefined && value.introVideo !== null && !isHostingIntro(value.introVideo)) return false;
-  // (`ask`, the question before "Disconnect", came with plans/137: a server from before it sends none.)
+  // (`ask`, the question before "Unlink", came with plans/137: a server from before it sends none.)
   return value.list.every((one) => isThing(one) && isText(one.id) && isText(one.name) && isSentences(one.lines) && isText(one.remove) && (one.ask === undefined || isText(one.ask)) && isTextOrAbsent(one.heading) && isTextOrAbsent(one.asHeading) && (one.videos === undefined || one.videos === null || isVideosSlide(one.videos)));
 }
 
