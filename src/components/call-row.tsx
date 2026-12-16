@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CustomerDetailsLines } from "@/components/customer-details";
+import { CustomerAccounts } from "@/components/customer-accounts";
 import { HostPhoto } from "@/components/host-photo";
 import { LocalTime } from "@/components/local-time";
 import type { CustomerDetails } from "@/lib/home/rules";
@@ -17,6 +18,8 @@ export type ListedCall = {
   name: string;
   /** The other person's photo: a host's, or a customer's when this person hosts the call and is handed one (plans/38). */
   photoId: string | null;
+  /** The accounts the customer has connected, for a call this person hosts that is not over, when she is handed them (plans/132). */
+  accounts?: Array<{ label: string; name: string; url: string }>;
   /** This person hosts the call. */
   hosting: boolean;
   /** "Open now", or nothing while the room is not open yet. */
@@ -59,6 +62,7 @@ export function CallWords({ call, timeOnly }: { call: ListedCall; timeOnly: bool
         )}{" "}
         · {call.name}
       </p>
+      <CustomerAccounts accounts={call.accounts} />
       <p className="text-[#57534e]">
         {call.minutes} minutes · {call.payment}
         {call.hosting && (

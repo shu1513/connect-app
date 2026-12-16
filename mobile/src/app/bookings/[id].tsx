@@ -438,7 +438,7 @@ function OneRequest({ id }: { id: string }) {
 
       {host ? (
         <Card>
-          <Asker name={host.customerName} photoId={host.photoId} rating={host.rating} ratingWords={host.ratingWords} idConfirmed={host.idConfirmed} />
+          <Asker name={host.customerName} photoId={host.photoId} accounts={host.accounts} rating={host.rating} ratingWords={host.ratingWords} idConfirmed={host.idConfirmed} />
           {host.words ? (
             <View>
               <Text style={[styles.label, { color: colors.soft }]}>{host.words.label}</Text>

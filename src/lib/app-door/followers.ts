@@ -36,6 +36,7 @@ export async function followersFor(person: { id: string; timeZone: string | null
       return {
         name,
         photoId: card.photoId,
+        accounts: card.accounts,
         since: `${FOLLOWERS_WORDS.since} ${day(card.since)}`,
         // Their own host page, while it is open to everyone: the whole line is the link's words.
         hostPage: card.hostPage ? { handle: card.hostPage.handle, label: `${FOLLOWERS_WORDS.alsoHost} ${card.hostPage.name}` } : null,

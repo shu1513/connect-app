@@ -58,10 +58,11 @@ describe("the list of legal documents", () => {
   // the one of 12 December, plans/99, two missed calls in a row: sections 4.3, 10.7a and 17.2a; the one of
   // 13 December, plans/98, part 3, a follower's own host page: section 12.5; the one of 14 December, the word
   // "self-employed": the short version and sections 3.1, 3.8 and 3.9; the one of 15 December, plans/117, a tip's
-  // payment fee comes out of the tip: the short version and sections 6.3 and 21.4.)
+  // payment fee comes out of the tip: the short version and sections 6.3 and 21.4; the one of 17 December,
+  // plans/132, a host sees the accounts a customer or follower connected: sections 12.5, 15.1 and 15.2.)
   it("the newest Host Agreement says that the send after 90 days and the send for a closed account take the collection charge", () => {
     const newest = DOCUMENTS["host-agreement"].versions.at(-1)!;
-    expect(newest.version).toBe("2026-12-15");
+    expect(newest.version).toBe("2026-12-17");
     const text = textOf("host-agreement", newest.version)!.replace(/\s+/g, " ");
     const section = text.slice(text.indexOf("7.7 **"), text.indexOf("## 8."));
     expect(section).toContain("we send what is ready to your payout account ourselves, less the collection charge of 25 cents (section 6.4), and tell you by email what we sent and what was kept. We do this only when more than 25 cents is ready.");
@@ -122,15 +123,21 @@ describe("the list of legal documents", () => {
   // before said "A host is not told who follows them or how many people do" and "You do not get ... who follows you".
   it("the newest Privacy Policy and Host Agreement say that a host sees her followers, and no longer that she does not", () => {
     const privacy = textOf("privacy-policy", DOCUMENTS["privacy-policy"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
-    expect(privacy).toContain("**A host sees who follows them:** how many people do, and for each follower the name, the photo if there is one, and the day the follow began.");
+    // (Since plans/132 the accounts a follower connected are named there too.)
+    expect(privacy).toContain("**A host sees who follows them:** how many people do, and for each follower the name, the photo if there is one, the social accounts the follower connected, and the day the follow began.");
     expect(privacy).toContain("A host does not see whom else a follower follows");
     expect(privacy).toContain("is shown only to hosts you have asked for a call and to hosts you follow");
     expect(privacy).not.toContain("is not told who follows them");
     const agreement = textOf("host-agreement", DOCUMENTS["host-agreement"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
     // Part 3 (the founder, 7 December 2026): a follower's own host page too, while it is open to everyone.
     expect(privacy).toContain("If you are a host yourself and your host page is open to everyone, the host you follow also sees that you are a host, with a link to your page. A host page that is hidden, or not approved, is not shown to them.");
-    expect(privacy).toContain("**A host you follow sees** that you follow them, your name, your photo if you have one, and your own host page if you have one that is open to everyone.");
-    expect(agreement).toContain("your followers (how many, and each one's name, photo if they have one, the day they began to follow you, and their own host page while it is open to everyone)");
+    expect(privacy).toContain("**A host you follow sees** that you follow them, your name, your photo if you have one, the social accounts you connected, and your own host page if you have one that is open to everyone.");
+    // (Since plans/132 the accounts a follower connected are named there too, and that they are no way to write to anyone.)
+    expect(agreement).toContain("your followers (how many, and each one's name, photo if they have one, the social accounts they connected, the day they began to follow you, and their own host page while it is open to everyone)");
+    expect(agreement).toContain("For a person who asks you for a call you see their name, their photo if they have one, the social accounts they connected, what they wrote about the call, whether their ID is confirmed, and how often you have talked.");
+    expect(agreement).toContain("For a person who follows you, you see their name, their photo if they have one, the social accounts they connected, and the day they began to follow you.");
+    expect(agreement).toContain("This holds for a social account they connected: seeing its name is not an invitation to write to them there.");
+    expect(textOf("terms-of-service", DOCUMENTS["terms-of-service"].versions.at(-1)!.version)!.replace(/\s+/g, " ")).toContain("A host you ask for a call sees your name, your photo if you have one, the social accounts you connected, what you wrote about the call, and whether your ID is confirmed.");
     expect(agreement).toContain("You do not get card numbers, identity documents, whom your followers follow besides you");
     expect(agreement).not.toContain("identity documents, who follows you");
   });
@@ -242,12 +249,14 @@ describe("which version is in effect", () => {
     expect(comingVersion("terms-of-service", at("2026-12-08T00:00:00Z"))?.version).toBe("2026-12-14");
     // (On 14 December the draft of 15 December was coming: plans/120, "Reserve" and a host's accounts without "account confirmed".)
     expect(comingVersion("terms-of-service", at("2026-12-14T00:00:00Z"))?.version).toBe("2026-12-15");
-    expect(comingVersion("terms-of-service", at("2026-12-15T00:00:00Z"))).toBeNull();
+    // (On 15 and 16 December the draft of 17 December was coming: plans/132, a host sees the accounts a customer connected.)
+    expect(comingVersion("terms-of-service", at("2026-12-15T00:00:00Z"))?.version).toBe("2026-12-17");
+    expect(comingVersion("terms-of-service", at("2026-12-17T00:00:00Z"))).toBeNull();
   });
 
   it("a version whose day has not come is coming, and becomes the current one on its day, at the start of the day in UTC", () => {
     withExtra(extra({}), () => {
-      expect(currentVersion("terms-of-service", at("2027-04-14T23:59:59Z")).version).toBe("2026-12-15");
+      expect(currentVersion("terms-of-service", at("2027-04-14T23:59:59Z")).version).toBe("2026-12-17");
       expect(comingVersion("terms-of-service", at("2027-04-14T23:59:59Z"))?.version).toBe("2027-03-01");
       expect(currentVersion("terms-of-service", at("2027-04-15T00:00:00Z")).version).toBe("2027-03-01");
       expect(comingVersion("terms-of-service", at("2027-04-15T00:00:00Z"))).toBeNull();
@@ -279,8 +288,11 @@ describe("which version is in effect", () => {
     // (And one of 15 December 2026: plans/120, sections 4.5 and 5.5. The Payment Terms have one that day too, so that
     // people are asked once for both: plans/121-saved-cards.md, a card typed for a call stays in the account.)
     expect(generalStamp(at("2026-12-14T23:59:59Z"))).toBe("terms-of-service@2026-12-14|payment-terms@2026-12-11|community-rules@2026-12-03");
-    const latest = generalStamp(at("2026-12-15T00:00:00Z"));
-    expect(latest).toBe("terms-of-service@2026-12-15|payment-terms@2026-12-15|community-rules@2026-12-03");
+    expect(generalStamp(at("2026-12-15T00:00:00Z"))).toBe("terms-of-service@2026-12-15|payment-terms@2026-12-15|community-rules@2026-12-03");
+    // (And the Terms have one of 17 December 2026: plans/132, section 14, a host sees the accounts a customer connected.)
+    expect(generalStamp(at("2026-12-16T23:59:59Z"))).toBe("terms-of-service@2026-12-15|payment-terms@2026-12-15|community-rules@2026-12-03");
+    const latest = generalStamp(at("2026-12-17T00:00:00Z"));
+    expect(latest).toBe("terms-of-service@2026-12-17|payment-terms@2026-12-15|community-rules@2026-12-03");
     withExtra(extra({}), () => {
       expect(generalStamp(at("2027-04-14T12:00:00Z"))).toBe(latest);
       expect(generalStamp(at("2027-04-15T12:00:00Z"))).toBe("terms-of-service@2027-03-01|payment-terms@2026-12-15|community-rules@2026-12-03");
@@ -314,8 +326,22 @@ describe("which version is in effect", () => {
     expect(flat("privacy-policy", "2026-12-12")).not.toContain("Cards saved in your account");
   });
 
-  it("the newest Privacy Policy says that anyone can connect a social account, and that a customer's is shown to nobody (plans/129)", () => {
-    expect(DOCUMENTS["privacy-policy"].versions.at(-1)!.version).toBe("2026-12-16");
+  it("the newest Privacy Policy says that the hosts a person asks for a call, and the hosts they follow, see the accounts they connected (plans/132)", () => {
+    expect(DOCUMENTS["privacy-policy"].versions.at(-1)!.version).toBe("2026-12-17");
+    const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
+    const privacy = flat("2026-12-17");
+    expect(privacy).toContain("**A host you ask for a call sees** your name, your photo if you have one, the social accounts you connected,");
+    expect(privacy).toContain("**A host you follow sees** that you follow them, your name, your photo if you have one, the social accounts you connected,");
+    expect(privacy).toContain("its name is shown to the hosts you ask for a call and the hosts you follow, and to no other user (section 4.1).");
+    expect(privacy).toContain("**The social accounts you connected, if you are not a host,** are shown, by name and with a link to the account, only to hosts you have asked for a call and to hosts you follow");
+    expect(privacy).toContain("Never the network's number for the account.");
+    expect(privacy).toContain("for each follower the name, the photo if there is one, the social accounts the follower connected, and the day the follow began.");
+    // Nothing of the earlier promise is left in it, and the draft before keeps its words: a shown version is never edited.
+    expect(privacy).not.toContain("not shown to other users");
+    expect(flat("2026-12-16")).toContain("is used for your photo and is not shown to other users.");
+  });
+
+  it("the Privacy Policy of 16 December said that anyone can connect a social account, and that a customer's is shown to nobody (plans/129)", () => {
     const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
     const privacy = flat("2026-12-16");
     expect(privacy).toContain("**Social accounts you connect,** if you connect one by signing in at Instagram, TikTok or YouTube");

@@ -103,6 +103,7 @@ export default function HostFollowersScreen() {
                 <Asker
                   name={one.name}
                   photoId={one.photoId}
+                  accounts={one.accounts}
                   // The day the follow began, and under it the calls with her, for someone who asked her for one.
                   line={one.asked ? `${one.since}\n${one.asked.line}` : one.since}
                   rating={one.asked?.rating ?? null}

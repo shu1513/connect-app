@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AboutCustomer } from "@/components/about-customer";
+import { CustomerAccounts } from "@/components/customer-accounts";
 import { HostPhoto } from "@/components/host-photo";
 import { Rating } from "@/components/rating";
 import { SitePage } from "@/components/site-page";
@@ -68,6 +69,7 @@ export default async function HostFollowersPage(props: PageProps<"/host/follower
                   <HostPhoto photoId={card.photoId} name={name} small />
                   <div className="min-w-0 flex-1">
                     <p className="text-base font-bold break-words">{name}</p>
+                    <CustomerAccounts accounts={card.accounts} />
                     <p className="opacity-80">
                       {FOLLOWERS_WORDS.since} {day(card.since)}
                     </p>

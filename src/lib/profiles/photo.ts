@@ -49,8 +49,8 @@ import { readYouTubePhoto, youtubePhotoOn } from "./youtube-photo";
 import { fetchPicture } from "./photo-fetch";
 import { PHOTO, PICTURE_SERVERS, pictureAddress, serverFamily, type PhotoNetwork, type PhotoSource } from "./photo-rules";
 import { deletePhotoInStep, stopTriesInStep } from "./photo-steps";
-import { INSTAGRAM_CHECKS_PER_HOUR, INSTAGRAM_PHOTO, lockedProfile, ProfileError, YOUTUBE_PHOTO } from "./profiles";
-import { readSocialName } from "./social";
+import { FIRST_PROVEN, INSTAGRAM_CHECKS_PER_HOUR, INSTAGRAM_PHOTO, lockedProfile, ProfileError, YOUTUBE_PHOTO } from "./profiles";
+import { isNetwork, NETWORKS, readSocialName } from "./social";
 
 const photos = schema.hostPhotos;
 const tries = schema.hostPhotoTries;
@@ -816,6 +816,35 @@ export async function photosForHost(hostId: string, customerIds: string[]): Prom
     all.map(([customerId]) => customerId),
   );
   return new Map(all.filter(([customerId]) => handed.has(customerId)));
+}
+
+/** A connected account as a host is shown it: the network's name, the account's name and the link to it. Never the network's number for it. */
+export type HandedAccount = { label: string; name: string; url: string };
+
+/**
+ * The connected accounts of these people, for a host's own pages (plans/132-hosts-see-a-customers-accounts.md, the
+ * founder, 15 December 2026: "Hosts see the name"): only of the people this host is handed a photo of, by the very
+ * rule the photo goes by (`handedTo`), so that the two cannot differ. Only accounts the person connected by signing
+ * in at the network (they carry the network's number): an older one proven with a code was never connected under
+ * these words. In the order a host's page shows hers. Someone with none is not in the answer.
+ */
+export async function accountsForHost(hostId: string, customerIds: string[]): Promise<Map<string, HandedAccount[]>> {
+  const byPerson = new Map<string, HandedAccount[]>();
+  const ids = [...new Set(customerIds)].filter((id) => id !== hostId);
+  if (ids.length === 0) return byPerson;
+  const rows = await db
+    .select({ userId: schema.socialAccounts.userId, network: schema.socialAccounts.network, nameKey: schema.socialAccounts.nameKey, url: schema.socialAccounts.url })
+    .from(schema.socialAccounts)
+    .where(and(inArray(schema.socialAccounts.userId, ids), isNotNull(schema.socialAccounts.confirmedAt), isNotNull(schema.socialAccounts.providerAccountId)))
+    .orderBy(...FIRST_PROVEN);
+  if (rows.length === 0) return byPerson;
+  // Asked after the accounts were read, as for a photo: what is handed out is never older than this look.
+  const handed = await handedTo(hostId, [...new Set(rows.map((row) => row.userId))]);
+  for (const row of rows) {
+    if (!handed.has(row.userId) || !isNetwork(row.network)) continue;
+    byPerson.set(row.userId, [...(byPerson.get(row.userId) ?? []), { label: NETWORKS[row.network].label, name: row.nameKey, url: row.url }]);
+  }
+  return byPerson;
 }
 
 /**

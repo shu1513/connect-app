@@ -21,7 +21,7 @@ import { and, asc, count, desc, eq, inArray, isNull, notExists, or, sql } from "
 import { db, schema } from "@/db";
 import { haveAskedHost, hostNotesAbout, talkedBefore } from "@/lib/people/contacts";
 import { shownName } from "@/lib/people/people-words";
-import { photosForHost } from "@/lib/profiles/photo";
+import { accountsForHost, photosForHost, type HandedAccount } from "@/lib/profiles/photo";
 import { averagesFor } from "@/lib/ratings/ratings";
 import type { ShownAverage } from "@/lib/ratings/rules";
 import { verifiedAmong } from "@/lib/safety/identity";
@@ -77,6 +77,8 @@ export type FollowerCard = {
   /** The name of their account; null where it may not be shown (none, or one that holds an email address). */
   name: string | null;
   photoId: string | null;
+  /** The accounts they have connected, by the photo's rule (plans/132). */
+  accounts: HandedAccount[];
   /** When the follow began. */
   since: Date;
   /**
@@ -130,9 +132,11 @@ export async function followersOf(hostId: string, page: number, now: Date): Prom
   // Everything more than name, photo and day hangs on this: did they really ask her for a call? Only those are
   // handed on. (`talkedBefore` counts calls in either role: a follower who was once HER host gets no line of calls.)
   const asked = [...(await haveAskedHost(hostId, ids))];
-  const [photos, talked, confirmed, members, ratings, notes] = await Promise.all([
+  const [photos, accounts, talked, confirmed, members, ratings, notes] = await Promise.all([
     // The photo goes by its own rule, which is the rule of the photo's address (`handedTo`).
     photosForHost(hostId, ids),
+    // Their connected accounts go by that same rule (plans/132).
+    accountsForHost(hostId, ids),
     asked.length > 0 ? talkedBefore(hostId, asked, now) : new Map<string, { calls: number; lastCallAt: Date }>(),
     asked.length > 0 ? verifiedAmong(asked) : new Set<string>(),
     asked.length > 0
@@ -167,6 +171,7 @@ export async function followersOf(hostId: string, page: number, now: Date): Prom
       .map((row) => ({
         name: shownName(row.name),
         photoId: photos.get(row.id) ?? null,
+        accounts: accounts.get(row.id) ?? [],
         since: row.since,
         hostPage: still.get(row.id) ?? null,
         asked: hasAsked.has(row.id)

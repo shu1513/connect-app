@@ -454,6 +454,37 @@ const CUSTOMERS_CONNECT_PRIVACY: DocumentVersion = {
   summary:
     "Sections 2.1, 2.3, 3, 4.3, 9.1 and 12: anyone can now connect an Instagram, TikTok or YouTube account by signing in there, and use its profile picture as their photo. If you do not host, a connected account is not shown to other users. A YouTube channel's public picture is read through YouTube API Services.",
 };
+/**
+ * Hosts see the name of a customer's connected account (plans/132-hosts-see-a-customers-accounts.md; the founder,
+ * 15 December 2026: "Hosts see the name"): the hosts the person asks for a call and the hosts they follow, by the
+ * rule of the photo. The draft before said such an account is shown to no other user. A draft follows a draft:
+ * nothing was in force.
+ */
+const HOSTS_SEE_ACCOUNTS_PRIVACY: DocumentVersion = {
+  version: "2026-12-17",
+  effectiveFrom: "2026-12-17",
+  addedOn: "2026-12-15",
+  draft: true,
+  summary:
+    "The short version and sections 2.1, 2.3, 3 and 4.1: if you do not host, the name of a social account you connected is now shown, with a link to it, to the hosts you ask for a call and the hosts you follow. It is shown to no other user, and it stops being shown when you remove the account.",
+};
+/** The same change in the Terms of Service: section 14 names what a host you ask for a call sees. */
+const HOSTS_SEE_ACCOUNTS_TERMS: DocumentVersion = {
+  version: "2026-12-17",
+  effectiveFrom: "2026-12-17",
+  addedOn: "2026-12-15",
+  draft: true,
+  summary: "Section 14: a host you ask for a call now also sees the social accounts you connected. The Privacy Policy says who else does (hosts you follow) and how to stop it (remove the account).",
+};
+/** And in the Host Agreement: what a host sees of a customer and of a follower, and that it is no way to write to them. */
+const HOSTS_SEE_ACCOUNTS_HOST_AGREEMENT: DocumentVersion = {
+  version: "2026-12-17",
+  effectiveFrom: "2026-12-17",
+  addedOn: "2026-12-15",
+  draft: true,
+  summary:
+    "Sections 12.5, 15.1 and 15.2: for a person who asks you for a call, and for a follower, you now also see the social accounts they connected. You may not use an account to write to them outside Connect unless they clearly asked you to.",
+};
 const TIP_FEE_HOST_AGREEMENT: DocumentVersion = {
   version: "2026-12-15",
   effectiveFrom: "2026-12-15",
@@ -518,12 +549,13 @@ export const DOCUMENTS: Record<DocumentName, { title: string; path: string; vers
       PAY_AFTER_TERMS,
       SELLER_UNDER_DETAILS_TERMS,
       RESERVE_TERMS,
+      HOSTS_SEE_ACCOUNTS_TERMS,
     ],
   },
   "payment-terms": { title: "Payment Terms", path: "/payment-terms", versions: [...first(), review(REVIEW["payment-terms"]), PAY_AFTER_PAYMENT_TERMS, TIP_FEE_PAYMENT_TERMS, SAVED_CARDS_PAYMENT_TERMS] },
   "community-rules": { title: "Community Rules", path: "/rules", versions: [...second(`Rule 7: ${ONE_PICTURE}`), review(REVIEW["community-rules"])] },
-  "host-agreement": { title: "Host Agreement", path: "/host-agreement", versions: [...second(`Section 4.8: ${ONE_PICTURE} A customer may send us such a picture of a call with you.`), review(REVIEW["host-agreement"]), SILENT_HOST_AGREEMENT, SILENT_HOST_CHARGE, CLOSED_ACCOUNT_CHARGE, ID_BEFORE_CALL_HOST_AGREEMENT, OWN_COUNTRY_CHANGE, SIX_COUNTRIES_HOST_AGREEMENT, PAY_AFTER_HOST_AGREEMENT, FOLLOWERS_HOST_AGREEMENT, MISSED_CALLS_HOST_AGREEMENT, FOLLOWER_HOST_PAGE_HOST_AGREEMENT, SELF_EMPLOYED_HOST_AGREEMENT, TIP_FEE_HOST_AGREEMENT] },
-  "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: [...third("A picture you add to a report: what it is, that only our staff see it, and that it is deleted 30 days after the report is closed. And that our staff may look at a host's ID picture at Stripe when a customer reports that someone else took that host's call.", "Section 4.2 and \"Face data\": a host about whom a report that someone else took a call is open is asked for a face check before each call. Amazon Web Services does it for us, with the host's consent, and nothing of it is kept but one line for each check. Section 4.3 names Amazon Web Services."), VISITS_DRAFT, review(REVIEW["privacy-policy"]), sixMonths("A picture you add to a report is now deleted 6 months after the report is closed. It was 30 days (the short version at the top, and section 7)."), SILENT_HOST_PRIVACY, OPEN_CASE_PRIVACY, ONE_ID_PRIVACY, PAY_AFTER_PRIVACY, FOLLOWERS_PRIVACY, FOLLOWER_HOST_PAGE_PRIVACY, FACEBOOK_SIGN_IN_PRIVACY, EMAIL_THROUGH_AMAZON_PRIVACY, SAVED_CARDS_PRIVACY, CUSTOMERS_CONNECT_PRIVACY] },
+  "host-agreement": { title: "Host Agreement", path: "/host-agreement", versions: [...second(`Section 4.8: ${ONE_PICTURE} A customer may send us such a picture of a call with you.`), review(REVIEW["host-agreement"]), SILENT_HOST_AGREEMENT, SILENT_HOST_CHARGE, CLOSED_ACCOUNT_CHARGE, ID_BEFORE_CALL_HOST_AGREEMENT, OWN_COUNTRY_CHANGE, SIX_COUNTRIES_HOST_AGREEMENT, PAY_AFTER_HOST_AGREEMENT, FOLLOWERS_HOST_AGREEMENT, MISSED_CALLS_HOST_AGREEMENT, FOLLOWER_HOST_PAGE_HOST_AGREEMENT, SELF_EMPLOYED_HOST_AGREEMENT, TIP_FEE_HOST_AGREEMENT, HOSTS_SEE_ACCOUNTS_HOST_AGREEMENT] },
+  "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: [...third("A picture you add to a report: what it is, that only our staff see it, and that it is deleted 30 days after the report is closed. And that our staff may look at a host's ID picture at Stripe when a customer reports that someone else took that host's call.", "Section 4.2 and \"Face data\": a host about whom a report that someone else took a call is open is asked for a face check before each call. Amazon Web Services does it for us, with the host's consent, and nothing of it is kept but one line for each check. Section 4.3 names Amazon Web Services."), VISITS_DRAFT, review(REVIEW["privacy-policy"]), sixMonths("A picture you add to a report is now deleted 6 months after the report is closed. It was 30 days (the short version at the top, and section 7)."), SILENT_HOST_PRIVACY, OPEN_CASE_PRIVACY, ONE_ID_PRIVACY, PAY_AFTER_PRIVACY, FOLLOWERS_PRIVACY, FOLLOWER_HOST_PAGE_PRIVACY, FACEBOOK_SIGN_IN_PRIVACY, EMAIL_THROUGH_AMAZON_PRIVACY, SAVED_CARDS_PRIVACY, CUSTOMERS_CONNECT_PRIVACY, HOSTS_SEE_ACCOUNTS_PRIVACY] },
   "copyright-policy": { title: "Copyright and Content Complaints Policy", path: "/copyright", versions: [...first(), review(REVIEW["copyright-policy"])] },
   "identity-check-notice": { title: "Identity Check Notice", path: "/identity-notice", versions: [...third("Section 3: our staff may look at a host's ID pictures at Stripe when a customer reports that someone else took a call of that host. Section 6: before the check you tick a box that you are doing it yourself, with your own ID.", "New section 3a: the face check before a call, for a host about whom a report that someone else took a call is open. Amazon Web Services does it for us; nothing of it is kept but one line for each check. Section 5: our rule for destroying face data."), review(REVIEW["identity-check-notice"]), ID_BEFORE_CALL_NOTICE, ONE_ID_NOTICE] },
   /** The short notice beside the box that is ticked before a face check (plans/62-stand-in-hosts.md, part 4, decision 34). The consent is a line for this document. */

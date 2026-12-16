@@ -493,6 +493,10 @@ async function main() {
         await db.insert(schema.identityChecks).values({ userId: ben.id, stripeSessionId: `vs_customer_${ben.id}`, status: "verified", adult: true, verifiedName: ben.name, checkedAt: new Date() });
         const full = await cardOf(maya, bensKey);
         check("with her note about him and his ID confirmed, the card says both, in the words that stand beside a request", full?.idConfirmed === true && full.note?.title === WAITING_WORDS.noteTitle(ben.name) && full.note.hint === WAITING_WORDS.noteHint && full.note.text === "Likes to talk about sourdough.", JSON.stringify(full));
+        // His connected account is on the card (plans/132), by its network, name and link, never the network's number.
+        await db.insert(schema.socialAccounts).values({ userId: ben.id, network: "instagram", nameTyped: `ben.${RUN}`, nameKey: `ben.${RUN}`, url: `https://accounts.invalid/instagram/ben.${RUN}`, code: `connect-${RUN}`, codeExpiresAt: new Date(Date.now() + DAY), confirmedAt: new Date(), providerAccountId: `number-${RUN}` });
+        const withAccount = await cardOf(maya, bensKey);
+        check("the card carries the account he connected by signing in, and nothing of the network's number", JSON.stringify(withAccount?.accounts) === JSON.stringify([{ label: "Instagram", name: `ben.${RUN}`, url: `https://accounts.invalid/instagram/ben.${RUN}` }]) && JSON.stringify(full?.accounts) === "[]" && !JSON.stringify(withAccount).includes(`number-${RUN}`), JSON.stringify(withAccount));
         const olgasCard = await cardOf(olga, olgasKey);
         check("no card for a choice she was never sent, nor for another host's choice for the same person; the other host is shown him too, without Maya's note", (await cardOf(maya, "not-a-choice")) === null && (await cardOf(maya, olgasKey)) === null && (await cardOf(olga, bensKey)) === null && olgasCard?.name === ben.name && olgasCard.note === null, JSON.stringify(olgasCard));
         check("nobody, someone who is no host, and a choice left out: refused", refusal(await about(null, { person: bensKey })) === "not_signed_in" && refusal(await about(sam, { person: bensKey })) === "not_found" && said(await about(maya, {})) === `refused: ${CALENDAR_WORDS.needsAll}`);
@@ -718,6 +722,7 @@ async function main() {
     await quietly(db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids)));
     await quietly(db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `appcal-${RUN}-%`)));
     await quietly(db.delete(schema.hostNotes).where(inArray(schema.hostNotes.hostId, ids)));
+    await quietly(db.delete(schema.socialAccounts).where(inArray(schema.socialAccounts.userId, ids)));
     await quietly(db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids)));
     await quietly(db.delete(schema.user).where(inArray(schema.user.id, ids)));
     await db.delete(schema.rateLimit);

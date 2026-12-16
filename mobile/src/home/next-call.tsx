@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import type { AppCall, AppHome } from "../../../src/lib/app-door/types";
 import { countdownWords, localTime, notHeldWords, startLine } from "@/lib/home-rules";
+import { Accounts } from "@/requests/asker";
 import { Photo } from "@/ui/photo";
 import { Button } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
@@ -70,6 +71,7 @@ export function NextCall({ call, next, serverNow, onDue }: { call: AppCall; next
         <Photo photoId={call.photoId} name={call.name} />
         <View style={styles.whoWords}>
           <Text style={[styles.name, { color: colors.text }]}>{call.name}</Text>
+          <Accounts accounts={call.accounts} />
           <Text style={[styles.small, { color: colors.soft }]}>
             {localTime(call.startsAt)} · {call.minutes} minutes
           </Text>

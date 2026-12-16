@@ -58,7 +58,7 @@ export const FOLLOWING_WORDS = {
   title: "Hosts you follow",
   /** Who sees what (plans/98-your-followers.md): a host sees her followers, and nobody sees the list of one person. */
   intro:
-    'A host you follow can see your name and your photo, that you follow them, and your host page if you have one that is open to everyone. Nobody sees whom else you follow. A host is shown as available while they have switched "Available now" on; this page looks again every minute.',
+    'A host you follow can see your name, your photo and your connected accounts, that you follow them, and your host page if you have one that is open to everyone. Nobody sees whom else you follow. A host is shown as available while they have switched "Available now" on; this page looks again every minute.',
   none: 'You do not follow anyone yet. Press "Follow" on a host\'s page, or have a call with them: after a call you follow the host.',
   findHost: "Find a host",
   available: "Available now",
@@ -95,7 +95,7 @@ export const FOLLOWERS_WORDS = {
   title: "Your followers",
   /** The link in the line "Hosting", and the page's own count: "1 follower", "128 followers". */
   count: (followers: number) => `${followers} ${followers === 1 ? "follower" : "followers"}`,
-  intro: "The people who follow you. They see on their home page when you are available now. You see a follower's name and photo, never whom else they follow.",
+  intro: "The people who follow you. They see on their home page when you are available now. You see a follower's name, photo and connected accounts, never whom else they follow.",
   none: "Nobody follows you yet. People follow you from your page, and a customer follows you after a call.",
   /** A follower whose name may not be shown: none, or one that holds an email address. */
   nameless: "A follower",

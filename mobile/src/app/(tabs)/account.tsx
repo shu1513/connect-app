@@ -206,6 +206,8 @@ export default function AccountPlace() {
             {/* What a host was sent in place of her photo part until 15 December 2026: a sentence that leads to her Hosting screens. She has her photo part here now. */}
             {account.photo.onHosting ? <TextLink label={account.photo.onHosting} onPress={() => router.push("/hosting/photo")} /> : null}
             {own?.locked ? <Words>{own.locked}</Words> : null}
+            {/* Still said with the photo locked: who sees the accounts the person has connected (plans/132). */}
+            {own?.locked && own.intro ? <Words soft>{own.intro}</Words> : null}
             {own && !own.locked ? (
               <>
                 <Photo photoId={own.id} name={details.name.value} />

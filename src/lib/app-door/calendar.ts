@@ -263,6 +263,7 @@ export async function keepCardForApp(person: Host, sent: Record<string, unknown>
     card: {
       name: card.name,
       photoId: card.photoId,
+      accounts: card.accounts,
       line: card.line,
       rating: card.rating ? { average: card.rating.average, count: card.rating.count } : null,
       ratingWords: card.rating ? null : WAITING_WORDS.newCustomer,
