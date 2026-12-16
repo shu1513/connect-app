@@ -1203,8 +1203,8 @@ async function main() {
       const both = await waitingList();
       const group = both.groups[0];
       check(
-        'two people asked for one time: the list says "propose before you accept", and each request has the form\'s words with her calendar\'s time zone',
-        (await row(ravis))?.stage === "waiting" && (await row(sanas))?.stage === "waiting" && both.groups.length === 1 && group.requests.length === 2 && group.proposeFirst === "Accepting one ends the others. To offer someone a different time, propose it before you accept." && group.proposeFirst === WAITING_WORDS.proposeFirst && group.requests.every((one) => JSON.stringify(one.answer.propose) === JSON.stringify(FORM)),
+        "two people asked for one time: the list no longer says \"propose before you accept\" (plans/135: accepting one ends nobody else's request), and each request has the form's words with her calendar's time zone",
+        (await row(ravis))?.stage === "waiting" && (await row(sanas))?.stage === "waiting" && both.groups.length === 1 && group.requests.length === 2 && group.proposeFirst === null && group.requests.every((one) => JSON.stringify(one.answer.propose) === JSON.stringify(FORM)),
         JSON.stringify(group?.requests[0]?.answer.propose),
       );
       check("the request's own screen has the same form, for its host only", JSON.stringify((await requestPage(ravis, pia.jar)).body?.host?.answer?.propose) === JSON.stringify(FORM) && (await requestPage(ravis, ravi.jar)).body?.host === null);
@@ -1257,7 +1257,8 @@ async function main() {
       check(
         "the calendar of \"Propose another time\", for the request's host: her calendar's time zone and today's date in it, the taken times and the first and last start a proposal is itself held to, the length he asked for, and both waiting requests as times asked for; nothing else",
         picker !== null &&
-          Object.keys(picker).sort().join() === "asked,askedFor,askedKey,lengthWords,minutes,week" &&
+          // (`times`: the form with every time that works, plans/131 part 3; its own script is app-proposals-check.ts.)
+          Object.keys(picker).sort().join() === "asked,askedFor,askedKey,lengthWords,minutes,times,week" &&
           picker.week.timeZone === ZONE &&
           picker.week.today === todayThere &&
           JSON.stringify(picker.week.taken) === JSON.stringify(rule.taken) &&

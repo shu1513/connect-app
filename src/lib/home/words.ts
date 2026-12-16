@@ -2,13 +2,14 @@
  * The home page's own sentences that both the website's page and the phone app show (plans/36,
  * plans/45-phone-apps/04-the-home-page.md), kept in one place so the two say the same.
  */
-import { PASSED_OVER } from "@/lib/booking/rules";
+import { PASSED_OVER, TIME_TAKEN } from "@/lib/booking/rules";
 
 const REQUEST_LABEL: Record<string, string> = {
   card: "card details needed to send it",
   waiting: "waiting for the host's answer",
   declined: "the host could not take it",
-  passed_over: "the host accepted another request for that time",
+  // Never "the host accepted another request" (plans/135-a-clashing-request-stays.md).
+  passed_over: TIME_TAKEN,
   ran_out: "ended without an answer",
   taken_back: "you took it back",
 };
@@ -20,7 +21,7 @@ const MEMBER_REQUEST_LABEL: Record<string, string> = {
 
 /** How one of a person's own requests stands, in words. */
 export function requestWords(booking: { source: string; stage: string; endedReason: string | null }): string {
-  return (booking.source === "member" ? MEMBER_REQUEST_LABEL[booking.stage] : booking.endedReason === PASSED_OVER.ownCall || booking.endedReason === PASSED_OVER.proposed ? booking.endedReason : REQUEST_LABEL[booking.stage]) ?? booking.stage;
+  return (booking.source === "member" ? MEMBER_REQUEST_LABEL[booking.stage] : booking.endedReason === PASSED_OVER.proposed ? booking.endedReason : booking.endedReason === TIME_TAKEN ? TIME_TAKEN : REQUEST_LABEL[booking.stage]) ?? booking.stage;
 }
 
 /**

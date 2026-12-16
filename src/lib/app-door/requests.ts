@@ -8,7 +8,7 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { waitingForHost } from "@/lib/booking/bookings";
+import { waitingForHost, requestsWithTimeTaken } from "@/lib/booking/bookings";
 import { keepWeekFor } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { lengthWords } from "@/lib/booking/rules";
@@ -38,14 +38,15 @@ export async function calendarZoneOf(hostId: string): Promise<string | null> {
  * one for a call right now, as on the website. `idNeeded`: for a host who has not passed the identity check
  * (`acceptNeeds`), who is offered neither Accept nor another time, as on the website (plans/82, part 2).
  */
-export function answerFor(booking: { source: string; lengthMinutes: number; startsAt: Date; totalCents: number; payAfter?: boolean; pricePer15Cents?: number }, zone: string | null, idNeeded: AppIdNeeded | null): AppAnswer {
+export function answerFor(booking: { source: string; lengthMinutes: number; startsAt: Date; totalCents: number; payAfter?: boolean; pricePer15Cents?: number }, zone: string | null, idNeeded: AppIdNeeded | null, /** A call of hers has taken this request's time (`requestsWithTimeTaken`, plans/135): no Accept, and a line that says so. */ taken = false): AppAnswer {
   const instant = booking.source === "now";
   const price = booking.totalCents > 0 ? formatMoney(booking.totalCents) : "free";
   // A call now that has no length and is paid for after the call (plans/85): the question names no length and no total.
   const noLength = booking.payAfter && booking.pricePer15Cents ? formatMoney(booking.pricePer15Cents) : null;
   return {
     kind: instant ? "now" : "booked",
-    accept: idNeeded ? null : WAITING_WORDS.accept,
+    accept: idNeeded || taken ? null : WAITING_WORDS.accept,
+    taken: taken ? WAITING_WORDS.taken : null,
     decline: WAITING_WORDS.decline,
     sure: noLength
       ? [WAITING_WORDS.acceptSurePayAfterBefore, { time: booking.startsAt.toISOString() }, WAITING_WORDS.acceptSurePayAfterAfter(noLength)]
@@ -88,7 +89,7 @@ export async function acceptNeeds(hostId: string): Promise<AppIdNeeded | null> {
 }
 
 /** One waiting request as the host's list shows it. */
-export function waitingOne(row: Waiting[number], about: WaitingAbout, zone: string | null, idNeeded: AppIdNeeded | null): AppWaitingOne {
+export function waitingOne(row: Waiting[number], about: WaitingAbout, zone: string | null, idNeeded: AppIdNeeded | null, taken = false): AppWaitingOne {
   const { booking } = row;
   return {
     id: booking.id,
@@ -110,7 +111,7 @@ export function waitingOne(row: Waiting[number], about: WaitingAbout, zone: stri
     accounts: booking.source === "now" ? about.accounts.map((one) => ({ ...one, url: null })) : about.accounts,
     callsBefore: about.callsBefore,
     lastCallAt: about.lastCallAt ? about.lastCallAt.toISOString() : null,
-    answer: answerFor(booking, zone, idNeeded),
+    answer: answerFor(booking, zone, idNeeded, taken),
   };
 }
 
@@ -121,6 +122,8 @@ export async function requestsFor(host: { id: string }, now: Date): Promise<AppR
   const zone = waiting.length > 0 ? await calendarZoneOf(host.id) : null;
   const idNeeded = waiting.length > 0 ? await acceptNeeds(host.id) : null;
   const proposed = await proposedByHost(host.id, now);
+  // The requests a call of hers has taken the time of: they stay, without Accept (plans/135-a-clashing-request-stays.md).
+  const taken = await requestsWithTimeTaken(waiting.map((row) => row.booking.id));
   return {
     title: WAITING_WORDS.title(waiting.length),
     // No lines of explanation under the title any more (the founder, 15 December 2026). The part stays, empty, for apps built before.
@@ -129,9 +132,11 @@ export async function requestsFor(host: { id: string }, now: Date): Promise<AppR
     // Inside a time: whoever has had the most calls with her first, as on the website (plans/100).
     groups: regularsFirst(byTime(waiting), about).map(([startsAt, rows]) => ({
       startsAt,
-      many: rows.length > 1 ? WAITING_WORDS.many(rows.length) : null,
-      proposeFirst: rows.length > 1 ? WAITING_WORDS.proposeFirst : null,
-      requests: rows.map((row) => waitingOne(row, about.get(row.booking.id)!, zone, idNeeded)),
+      // "Choose one." only where one can still be chosen: not where a call of hers has that time (plans/135).
+      many: rows.length > 1 && !rows.some((row) => taken.has(row.booking.id)) ? WAITING_WORDS.many(rows.length) : null,
+      // "Accepting one ends the others" is no longer true (plans/135). The part stays, empty, for apps built before.
+      proposeFirst: null,
+      requests: rows.map((row) => waitingOne(row, about.get(row.booking.id)!, zone, idNeeded, taken.has(row.booking.id))),
     })),
     refreshSeconds: LIST_REFRESH_SECONDS,
     ...(proposed ? { proposed } : {}),

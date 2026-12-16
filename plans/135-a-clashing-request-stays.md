@@ -131,6 +131,68 @@ time.
 - A look in a browser and on the iPhone: Maya's list with a clashing request, and Bob's screen
   after she declines.
 
+## As built (15 December 2026)
+
+Built as the rules above say, on the website and in the phone apps.
+
+- **Maya's list and a request's own page.** A request whose time a call of hers has taken
+  shows "You are no longer free at this time." where "Accept" stood, with "Decline" and
+  "Propose another time". On the website's page of one request, which has no form for another
+  time, "Propose another time" is a link to her list.
+- **What ends by itself.** Only a request for a call right now, as before.
+- **What Bob reads.** After a decline, or when his request ran out, while her time was taken:
+  "The host is no longer available at that time." on his screen, and an email headed "Maya is
+  no longer available at that time". Requests that ended the old way in the past read the same.
+- **Gone.** "Accepting one ends the others…" beside several requests for one time; "…and
+  anyone else who asked for that time has been told" after accepting; "Choose one." above
+  requests that can no longer be chosen.
+
+**Where it is.** `timeTaken` and `requestsWithTimeTaken` in `src/lib/booking/bookings.ts` (the
+one question to the database), `endRequestsInTheWay` there (now only for a call right now),
+`decline` and `endUnanswered` (the new reason, `TIME_TAKEN` in `rules.ts`); the words in
+`request-words.ts`, `home/words.ts`, `emails.ts`, `waiting-words.ts`; the screens in
+`src/app/host/requests/request-list.tsx`, `src/app/bookings/[id]/page.tsx`,
+`src/lib/app-door/requests.ts` and `booking.ts`, `mobile/src/requests/list.tsx`,
+`mobile/src/app/bookings/[id].tsx`.
+
+**Tried**, on a private test database with Stripe's test side: the check scripts that played
+the old rule now play the new one and pass (`booking-check`, `kept-time-check`,
+`member-calls-check`, `extend-check`'s story, `now-check`, `home-check`,
+`app-requests-check`, `app-booking-check`), with `pay-after-check`, `propose-times-check`,
+`move-call-check`, `app-proposals-check` and `app-sweep-check` unchanged and passing. A look
+in a browser and on the iPhone simulator: Maya's list with Bob's request for a time she has a
+call at, her decline, and the email written for Bob.
+
+**Found on the way, not from this plan.** Six checks about a saved card being removed from
+Stripe after a call fail in `extend-check` and `booking-check`. They fail the same way on the
+main code without this plan, so they were left for a look of their own. Two older checks were
+brought up to date: `home-check` still expected the one-time form of "Propose another time"
+(replaced in plan 131, part 1), and `app-booking-check` did not know the new part of plan 131,
+part 3.
+
+## The reviewer's read of this plan (Astra, 15 December 2026)
+
+Eight points. The reviewer confirmed that the test of rule 2 covers the same cases as today's
+ending, that a late press on "Accept" is refused on every path, that the calendars can show a
+call and a request at one time, and that no money step is touched. Taken:
+
+- *The reason itself reaches a waiting screen.* A request for a call right now that ends
+  because she took another call carried the reason "the host accepted another request", and
+  that reason travels to the customer's waiting screen (it is not shown, but it is sent). The
+  reason written from now on is "the host is no longer available".
+- *"2 people asked for this time. Choose one."* above two requests that can no longer be
+  accepted. The line is left out where a call of hers has that time.
+- *The request's own page on the website* has no form for another time, so with "Accept" gone
+  only "Decline" was left there. It now has a link, "Propose another time", to her list.
+
+Not taken, with the reason:
+
+- *An email already waiting to be sent at the moment this goes live* keeps its old words. That
+  can be one email, once.
+- *A host may have 100 requests waiting, and at 100 her page shows no open times.* Requests
+  that stay count towards the 100 until they are answered or run out (a day at most). A host
+  with 100 waiting requests has not been seen; if one comes, the number is one line.
+
 ## For the lawyer
 
 Nothing new. The Payment Terms say that a request that is declined, passed over or not

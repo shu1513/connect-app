@@ -26,7 +26,7 @@ import { switches } from "@/lib/safety/switches";
 import { BOOK_WORDS } from "./book-words";
 import { queueBookingEmails } from "./emails";
 import { bookedSoon, cardAllowedForPayAfter, fittingLengths, instantAnswerBy, instantStart, isAvailableNow, latestInstantStart, NOW, PAY_AFTER, payAfterEnd, takenNow } from "./now-rules";
-import { AFTER_CALL_MINUTES, answerDeadline, CARD_CONSENT_VERSION, PAY_AFTER_CARD_VERSION, cardStaysInAccount, cardStepOpen, earliestStartFor, isUuid, keptStartBookable, LIMITS, PASSED_OVER, payByAtYes, readLengths, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, takenUntil, touches } from "./rules";
+import { AFTER_CALL_MINUTES, answerDeadline, CARD_CONSENT_VERSION, PAY_AFTER_CARD_VERSION, cardStaysInAccount, cardStepOpen, earliestStartFor, isUuid, keptStartBookable, LIMITS, PASSED_OVER, payByAtYes, readLengths, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, takenUntil, touches, TIME_TAKEN } from "./rules";
 import { ownDaysOf } from "./own-days";
 // (The two files name each other; neither uses the other while it is being loaded.)
 import { keptForProposal, proposalChosen } from "./proposals";
@@ -1175,15 +1175,43 @@ async function endWaiting(
 }
 
 /**
- * Every other waiting request for this host that a call taking this time (its break included)
- * gets in the way of, or that would run into it with its own break, can no longer be accepted.
- * They end with "the host accepted another request". Used when a host accepts a request, and
- * when a host adds time to a call that is under way.
+ * The waiting requests of this host that a booked call of hers gets in the way of: a call she takes as a host (with
+ * the break after it), or one she booked for herself as a customer (with the time kept free after it). Asked of the
+ * rows that hold her time: one of hers that belongs to a call and touches the request's time or the break after it.
  *
- * With the reason PASSED_OVER.ownCall it is used for the *customer* of a call that was just fixed:
- * if that person is a host too, the requests to her that her own call (and the time kept free
- * after it) makes impossible end at once, and their customers are told only that she is no longer
- * free (plans/42). For a person nobody has asked for a call it finds nothing.
+ * Such a request does not end by itself (plans/135-a-clashing-request-stays.md): it stays on her list without
+ * "Accept", and she proposes another time or declines. If the call goes away, the request can be accepted again.
+ */
+function timeTaken() {
+  // The request's own columns are written out with their table: inside the inner question a bare "id" or
+  // "starts_at" would be read as the inner rows' own.
+  const request = (column: string) => sql.raw(`"bookings"."${column}"`);
+  return sql`exists (
+    select 1 from ${schema.busyEntries} taken
+    join ${schema.bookings} theirs on theirs.id = taken.booking_id
+    where taken.user_id = ${request("host_id")}
+      and taken.booking_id <> ${request("id")}
+      and theirs.stage = 'accepted'
+      and tstzrange(taken.starts_at, taken.ends_at, '[)') && tstzrange(${request("starts_at")}, ${request("ends_at")} + make_interval(mins => ${request("break_minutes")}), '[)')
+  )`;
+}
+
+/** Which of these waiting requests can no longer be accepted, because a call of their host has taken the time (`timeTaken`). */
+export async function requestsWithTimeTaken(bookingIds: string[], tx: Pick<Tx, "select"> = db): Promise<Set<string>> {
+  if (bookingIds.length === 0) return new Set();
+  const rows = await tx.select({ id: schema.bookings.id }).from(schema.bookings).where(and(inArray(schema.bookings.id, bookingIds), eq(schema.bookings.stage, "waiting"), timeTaken()));
+  return new Set(rows.map((row) => row.id));
+}
+
+/**
+ * A call has just taken this time (its break included). A waiting request for a call right now that it gets in the
+ * way of ends at once: it lives for two minutes, nobody can propose another time for it, and its customer is waiting
+ * on a screen for the answer. Its customer reads that the host is no longer available.
+ *
+ * A booked request is left alone (plans/135-a-clashing-request-stays.md): it loses only "Accept" (`timeTaken`).
+ *
+ * With the reason PASSED_OVER.ownCall it is used for the *customer* of a call that was just fixed, who may be a
+ * host too (plans/42): the requests for a call right now that her own call makes impossible.
  */
 export async function endRequestsInTheWay(
   tx: Tx,
@@ -1193,11 +1221,12 @@ export async function endRequestsInTheWay(
     tx,
     and(
       eq(schema.bookings.hostId, input.hostId),
+      eq(schema.bookings.source, "now"),
       ne(schema.bookings.id, input.exceptBookingId),
       sql`tstzrange(${schema.bookings.startsAt}, ${schema.bookings.endsAt} + make_interval(mins => ${schema.bookings.breakMinutes}), '[)') && tstzrange(${input.from.toISOString()}::timestamptz, ${input.until.toISOString()}::timestamptz, '[)')`,
     ),
     "passed_over",
-    input.reason ?? PASSED_OVER.anotherRequest,
+    input.reason ?? PASSED_OVER.taken,
     input.now,
   );
 }
@@ -1232,16 +1261,18 @@ export async function decline(input: { bookingId: string; hostId: string; now: D
     const mine = and(eq(schema.bookings.id, input.bookingId), eq(schema.bookings.hostId, input.hostId));
     const [asked] = await tx.select({ stage: schema.bookings.stage, source: schema.bookings.source, respondBy: schema.bookings.respondBy }).from(schema.bookings).where(mine).for("update");
     if (asked?.stage === "waiting" && asked.source !== "now" && asked.respondBy && asked.respondBy <= input.now) throw new BookingError(ANSWER_TIME_PASSED);
-    return endWaiting(tx, mine, "declined", DECLINED_BY_HOST, input.now);
+    // Declined while a call of hers has its time (plans/135): the customer reads that she is no longer available, not a "no".
+    const taken = asked?.stage === "waiting" && asked.source !== "now" && (await requestsWithTimeTaken([input.bookingId], tx)).has(input.bookingId);
+    return endWaiting(tx, mine, "declined", taken ? TIME_TAKEN : DECLINED_BY_HOST, input.now);
   });
   if (ended.length === 0) throw new BookingError("This request is no longer waiting for an answer.");
 }
 
 /**
  * The host says yes. In one step: the request becomes a call (with its
- * payment, for a paid call), the host is now taken for that time, and every
- * other waiting request that the call or its break gets in the way of ends
- * with "the host accepted another request".
+ * payment, for a paid call), and the host is now taken for that time. Another
+ * waiting request that the call or its break gets in the way of stays, without
+ * "Accept" (plans/135-a-clashing-request-stays.md); only one for a call right now ends.
  *
  * `live` is set by the addresses that people's browsers and phones call: see `finishCardStep`.
  */
@@ -1489,7 +1520,10 @@ export async function endUnanswered(now: Date, /** For the check scripts: only t
   for (const { hostId } of hosts) {
     ended += await db.transaction(async (tx) => {
       await lockCalendars(tx, [hostId]);
-      const ranOut = await endWaiting(tx, and(eq(schema.bookings.hostId, hostId), overdue), "ran_out", NOT_ANSWERED, now);
+      // First the booked requests she could no longer have accepted, because a call of hers took the time
+      // (plans/135): their customers read that she is no longer available, not that she did not answer.
+      const taken = await endWaiting(tx, and(eq(schema.bookings.hostId, hostId), overdue, ne(schema.bookings.source, "now"), timeTaken()), "ran_out", TIME_TAKEN, now);
+      const ranOut = [...taken, ...(await endWaiting(tx, and(eq(schema.bookings.hostId, hostId), overdue), "ran_out", NOT_ANSWERED, now))];
       const instant = ranOut.filter((booking) => booking.source === "now");
       if (instant.length === 0) return ranOut.length;
       const [calendar] = await tx.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));

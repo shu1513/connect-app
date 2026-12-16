@@ -642,6 +642,12 @@ export type AppAnswer = {
   propose: { label: string; start: string; zone: string; send: string; hint: string } | null;
   /** In the place of Accept, for a host who has not passed the identity check; null otherwise. */
   idNeeded: AppIdNeeded | null;
+  /**
+   * In the place of Accept on a request whose time a call of hers has taken (plans/135-a-clashing-request-stays.md):
+   * "You are no longer free at this time." `accept` is then null; declining and another time are offered as always.
+   * Not sent by a server from before 16 December 2026.
+   */
+  taken?: string | null;
 };
 
 /**

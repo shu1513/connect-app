@@ -25,6 +25,8 @@ import { HostIdNeeded } from "@/components/host-id-needed";
 import { hostIdStand, identityState } from "@/lib/safety/identity";
 import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
 import { conversationsOn } from "@/lib/safety/switches";
+import { requestsWithTimeTaken } from "@/lib/booking/bookings";
+import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 
 export const metadata: Metadata = { title: "Request for a call" };
 
@@ -44,6 +46,7 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
   const canWrite = booking.stage === "accepted" && booking.callId !== null && (await conversationsOn());
   // A host who has not passed the identity check cannot accept yet (plans/82-id-check-before-the-first-call.md).
   const idStand = role === "host" && booking.stage === "waiting" ? hostIdStand(await identityState(user.id)) : "passed";
+  const timeTaken = role === "host" && booking.stage === "waiting" && booking.source !== "now" && (await requestsWithTimeTaken([booking.id])).has(booking.id);
 
   // The card form, for a paid request that has not been sent yet.
   // Past the card step's time the request is over, also in the moments before the helper has ended it: no card form then.
@@ -197,12 +200,23 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
       )}
       {role === "host" && booking.stage === "waiting" && (
         <div className={`${idStand === "passed" ? "mt-6" : "mt-2"} flex gap-3 text-sm`}>
-          <form action={acceptAction}>
-            <input type="hidden" name="id" value={booking.id} />
-            <button type="submit" disabled={idStand !== "passed"} className="rounded bg-blue-600 px-4 py-2 font-medium text-white disabled:opacity-40">
-              Accept
-            </button>
-          </form>
+          {/* A call of hers has taken this time: no Accept (plans/135-a-clashing-request-stays.md). */}
+          {timeTaken ? (
+            <p className="flex flex-wrap items-center gap-x-3 opacity-80" data-time-taken>
+              {WAITING_WORDS.taken}
+              {/* The form for another time is on her list of requests. */}
+              <Link href="/host/requests" className="underline underline-offset-2">
+                {WAITING_WORDS.propose}
+              </Link>
+            </p>
+          ) : (
+            <form action={acceptAction}>
+              <input type="hidden" name="id" value={booking.id} />
+              <button type="submit" disabled={idStand !== "passed"} className="rounded bg-blue-600 px-4 py-2 font-medium text-white disabled:opacity-40">
+                Accept
+              </button>
+            </form>
+          )}
           <form action={declineAction}>
             <input type="hidden" name="id" value={booking.id} />
             <button type="submit" className="rounded border border-neutral-500 px-4 py-2">

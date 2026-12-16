@@ -124,7 +124,6 @@ export function RequestGroup({ group, requests, availableNowOn, frame = true, on
       <Heading>{localTime(group.startsAt)}</Heading>
       {group.many ? <Words soft>{group.many}</Words> : null}
       {/* Accept ends the other requests for this time at once: so propose first, accept last (choice O3). */}
-      {group.proposeFirst ? <Words soft>{group.proposeFirst}</Words> : null}
       {group.requests.map((request) => (
         <View key={request.id} style={[styles.one, { borderTopColor: colors.line }]}>
           <Pressable accessibilityRole="link" accessibilityLabel={`${request.name}, ${lineOf(request)}. Open this request.`} onPress={leave(() => router.push({ pathname: "/bookings/[id]", params: { id: request.id } }))} style={styles.open}>
@@ -150,6 +149,8 @@ export function RequestGroup({ group, requests, availableNowOn, frame = true, on
             <>
               {/* In the place of Accept, for a host who has not passed the identity check (plans/82, part 2). */}
               {request.answer.idNeeded ? <IdNeeded needed={request.answer.idNeeded} main before={onLeave} /> : null}
+              {/* A call of hers has taken this time: the request stays, without Accept (plans/135). */}
+              {request.answer.taken ? <Words>{request.answer.taken}</Words> : null}
               <View style={styles.buttons}>
                 {request.answer.accept !== null ? (
                   <View style={styles.button}>

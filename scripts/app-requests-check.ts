@@ -344,11 +344,12 @@ async function main() {
       const accepted = await row(annAsk.id);
       // The page itself says "You accepted. The call is booked."; the notice beside it adds only what that does not say
       // (plans/61: the two together said "accepted" twice).
-      check("the host accepts: the call is booked, and the answer is the request's page as it stands, with the notice that the others were told", done.status === 200 && page.stage === "accepted" && page.stageWords === "You accepted. The call is booked." && page.notice === "Anyone else who asked for that time has been told." && page.host?.answer === null && page.call?.id === accepted.callId && page.hearBy === null, done.text.slice(0, 160));
+      // No notice beside it: nobody else is told anything at her yes (plans/135-a-clashing-request-stays.md).
+      check("the host accepts: the call is booked, and the answer is the request's page as it stands, with no notice about anyone else", done.status === 200 && page.stage === "accepted" && page.stageWords === "You accepted. The call is booked." && page.notice === null && page.host?.answer === null && page.call?.id === accepted.callId && page.hearBy === null, done.text.slice(0, 160));
       const [call] = await db.select().from(schema.calls).where(eq(schema.calls.id, accepted.callId!));
       const passed = await row(benAsk.id);
-      check("the call is made, both are taken for it, and the other person who asked for that time is told", call?.hostId === hana.id && call.customerId === ann.id && call.startsAt.getTime() === sameTime.getTime() && call.billing === "host" && (await busyOf(hana.id)).some((b) => b.bookingId === annAsk.id) && (await busyOf(ann.id)).some((b) => b.bookingId === annAsk.id) && passed.stage === "passed_over" && (await busyOf(ben.id)).length === 0);
-      check("with the emails", (await emailsTo(ann.email, "accepted your request")) === 1 && (await emailsTo(hana.email, `You accepted a call with ${ann.name}`)) === 1 && (await emailsTo(ben.email, hana.displayName)) >= 2);
+      check("the call is made, both are taken for it, and the other person's request for that time stays (plans/135)", call?.hostId === hana.id && call.customerId === ann.id && call.startsAt.getTime() === sameTime.getTime() && call.billing === "host" && (await busyOf(hana.id)).some((b) => b.bookingId === annAsk.id) && (await busyOf(ann.id)).some((b) => b.bookingId === annAsk.id) && passed.stage === "waiting" && (await busyOf(ben.id)).length === 1);
+      check("with the emails, and none to the other person about it", (await emailsTo(ann.email, "accepted your request")) === 1 && (await emailsTo(hana.email, `You accepted a call with ${ann.name}`)) === 1 && (await emailsTo(ben.email, "another request")) === 0 && (await emailsTo(ben.email, "no longer")) === 0);
       // The very same through the website's own function, for another host with the same two requests.
       const twin = await asHost(await person("twin"), "twin", `Twin Host ${RUN}`);
       const twinTime = (await timesOf(twin.id))[6];
@@ -361,14 +362,32 @@ async function main() {
         return entry.endsAt.getTime() - entry.startsAt.getTime();
       };
       check(
-        "it is the same call, the same busy time and the same passed-over request as the website's own function makes",
+        "it is the same call, the same busy time and the same request left waiting as the website's own function makes",
         twinCall.billing === call.billing && twinCall.pricePer15Cents === call.pricePer15Cents && twinCall.endsAt.getTime() - twinCall.startsAt.getTime() === call.endsAt.getTime() - call.startsAt.getTime() && length(await busyOf(twin.id), first.id) === length(await busyOf(hana.id), annAsk.id) && length(await busyOf(dee.id), first.id) === length(await busyOf(ann.id), annAsk.id) && (await row(second.id)).stage === passed.stage && (await row(second.id)).endedReason === passed.endedReason && (await row(first.id)).payBy === accepted.payBy,
       );
       check("and the same emails", (await emailsTo(dee.email, "accepted your request")) === 1 && (await emailsTo(eve.email, twin.displayName)) === (await emailsTo(ben.email, hana.displayName)));
 
       const twice = await step(annAsk.id, "accept", hana.jar);
-      check("answered a second time, it is no longer waiting, whichever answer comes second", sentence(twice) === "This request is no longer waiting for an answer." && sentence(await step(annAsk.id, "decline", hana.jar)) === "This request is no longer waiting for an answer." && sentence(await step(benAsk.id, "accept", hana.jar)) === "This request is no longer waiting for an answer." && (await row(annAsk.id)).stage === "accepted");
-      check("the page then shows what really happened", (await requestPage(benAsk.id, hana.jar)).body?.stageWords === "You accepted another request for that time." && (await requestPage(annAsk.id, hana.jar)).body?.stage === "accepted");
+      check("answered a second time, it is no longer waiting, whichever answer comes second", sentence(twice) === "This request is no longer waiting for an answer." && sentence(await step(annAsk.id, "decline", hana.jar)) === "This request is no longer waiting for an answer." && (await row(annAsk.id)).stage === "accepted");
+      // The other request for that time (plans/135-a-clashing-request-stays.md): it stays, without Accept.
+      const bensForHer = (await requestPage(benAsk.id, hana.jar)).body?.host?.answer;
+      const inList = (await list(hana.jar)).body?.groups.flatMap((group) => group.requests).find((one) => one.id === benAsk.id)?.answer;
+      check(
+        "the other request stays on her list and its own screen: no Accept, 'You are no longer free at this time.', and still 'Decline' and 'Propose another time'",
+        bensForHer?.accept === null && bensForHer.taken === "You are no longer free at this time." && bensForHer.decline === "Decline" && bensForHer.propose !== null && inList?.accept === null && inList.taken === bensForHer.taken && inList.propose !== null && (await requestPage(annAsk.id, hana.jar)).body?.stage === "accepted",
+        JSON.stringify(bensForHer)?.slice(0, 200),
+      );
+      check("a press on Accept that still arrives is refused in a sentence, and it stays waiting", /cannot be accepted/.test(sentence(await step(benAsk.id, "accept", hana.jar))) && (await row(benAsk.id)).stage === "waiting", sentence(await step(benAsk.id, "accept", hana.jar)));
+      // What its customer reads, in the sentence his screen is given (he is not signed in to the app in this script).
+      const { stageWords } = await import("../src/lib/booking/request-words");
+      check("its customer still reads that it waits", stageWords(await row(benAsk.id), "customer") === "Sent. Waiting for the host's answer.");
+      const bensEnd = (await step(benAsk.id, "decline", hana.jar)).json as AppBooking;
+      const bensOwn = { stageWords: stageWords(await row(benAsk.id), "customer") };
+      check(
+        "she declines it: she reads that she declined, he reads only that she is no longer available at that time, on his screen and in his email",
+        bensEnd.stageWords === "You declined this request." && bensOwn.stageWords === "The host is no longer available at that time." && (await emailsTo(ben.email, "is no longer available at that time")) === 1 && (await emailsTo(ben.email, "could not take your request")) === 0 && (await emailsTo(ben.email, "another request")) === 0 && (await busyOf(ben.id)).length === 0,
+        `${bensEnd.stageWords} / ${bensOwn.stageWords}`,
+      );
 
       // After the time to answer.
       await db.update(schema.bookings).set({ respondBy: new Date(Date.now() - MINUTE) }).where(eq(schema.bookings.id, cyAsk.id));

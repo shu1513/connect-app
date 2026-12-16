@@ -20029,3 +20029,38 @@ times staying on screen while the phone is offline (as on every screen).
 **The second reviewer (CodeRabbit)** had used up its free reviews for the hour and did not read
 this part; I read the three new server addresses again myself in its place and found nothing
 more.
+
+## A request for a time that got taken stays (plan 135; 15 December 2026)
+
+**What the founder asked for.** When several people ask Maya for one time and she accepts one,
+the others should not end by themselves: they lose only "Accept", and she proposes another
+time or declines. And no customer should ever be told "accepted another request": "makes Bob
+feel that he is insignificant". If she declines, something like "Maya is no longer available
+at that time" (`plans/135-a-clashing-request-stays.md`).
+
+**What changed.** Nothing ends a booked request by itself any more when its host's time gets
+taken, whichever way it got taken (accepting, a kept time booked, a member's booking, a moved
+call, a longer call, a call of her own as a customer). Such a request shows "You are no longer
+free at this time." in place of "Accept", on the website and in the apps. Declined or left to
+run out in that state, its customer reads "… is no longer available at that time", on the
+screen and by email. A request for a call right now still ends at once, with a reason that
+says no more than "the host is no longer available". The sentence "accepted another request"
+is gone from every customer's screen and email.
+
+**Decisions that are mine (Fable's).** The same rule for the five other ways her time gets
+taken; "no longer available" also when the request runs out; the exception for a call right
+now; the host's line.
+
+**What gets worse.** If she does nothing, Bob learns that the time is gone only when his
+request runs out (up to a day), where he learned it within a second before.
+
+**Not built, and why.** A reminder of its own for such a request (the usual one covers it);
+hiding "Accept" because of a kept time or a request of her own (she can undo both).
+
+**The reviewer's read (Astra, of the plan).** Taken: a neutral reason on a call-now request,
+no "Choose one." where none can be chosen, a way to "Propose another time" on the request's
+own page. Not taken: one email already waiting at the moment of going live; the host's limit
+of 100 waiting requests.
+
+**Tried.** The check scripts named in the plan, on a private test database; a look in a
+browser and on the iPhone simulator.

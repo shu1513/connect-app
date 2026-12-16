@@ -458,6 +458,8 @@ function OneRequest({ id }: { id: string }) {
               {/* Without "Accept", only declining is offered (a host whose own account is paused can still decline). */}
               {/* A host who has not passed the identity check gets the way to it in Accept's place (plans/82, part 2). */}
               {answer.idNeeded ? <IdNeeded needed={answer.idNeeded} main /> : null}
+              {/* A call of hers has taken this time: the request stays, without Accept (plans/135). */}
+              {answer.taken ? <Words>{answer.taken}</Words> : null}
               {answer.accept !== null ? <Button label={answer.accept} busy={busy === "accept"} disabled={busy !== null} onPress={() => askBeforeAccepting(answer, watch(), () => void act("accept"))} /> : null}
               <Button label={answer.decline} kind="plain" busy={busy === "decline"} disabled={busy !== null} onPress={() => void act("decline")} />
               {/* Another time for this person: their request ends at once, and the new time is kept for them (plans/69-home-page-in-order.md, decision 4). */}

@@ -15,8 +15,11 @@ export const WAITING_WORDS = {
   /** Offer this person a different time instead (plans/69-home-page-in-order.md, decision 4). Not on a request for a call right now. */
   propose: "Propose another time",
   proposeSend: "Propose this time",
-  /** Beside the buttons when several people asked for one time: Accept ends the other requests at once. */
-  proposeFirst: "Accepting one ends the others. To offer someone a different time, propose it before you accept.",
+  /**
+   * In place of "Accept" on a request whose time a call of hers has taken (plans/135-a-clashing-request-stays.md):
+   * such a request no longer ends by itself. She proposes another time or declines.
+   */
+  taken: "You are no longer free at this time.",
   /** The form showed another time zone than her calendar has now (she changed it meanwhile): the typed time would be read as another hour. */
   proposeZoneChanged: "Your calendar's time zone has changed since this page was opened. Nothing was proposed. Check the time and propose it again.",
   /** The press never reached the server, or its answer never came: the time may have been proposed all the same. */
@@ -40,8 +43,7 @@ export const WAITING_WORDS = {
   noteSave: "Save",
   noteSaved: "Saved.",
   noteNotSaved: "Nothing was saved. What you typed is still in the box.",
-  accepted: "Accepted. The call is booked, and anyone else who asked for that time has been told.",
-  /** For the phone app, whose screen says "You accepted. The call is booked." itself: only what that does not say (plans/61-walk-findings.md). */
-  acceptedOthersTold: "Anyone else who asked for that time has been told.",
+  // Nobody else is told anything at her yes: a request for the same time stays on her list (plans/135).
+  accepted: "Accepted. The call is booked.",
   declined: "Declined. The customer has been told.",
 } as const;
