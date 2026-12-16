@@ -19002,4 +19002,7 @@ Escape key keep the call, "Cancel the call" cancels it as the host and the $15.0
 in the member's month; the phone app's door hands out the same sentence; at the month's end the
 member's own page reads "is being paid back to your card. Maya cancelled the booking." and,
 once Stripe's test side has sent it, "paid back to your card on …. Maya cancelled the booking.",
-and his email says the same. Not tried: the apps on a phone. CodeRabbit: see the pull request.
+and his email says the same. Not tried: the apps on a phone.
+
+**CodeRabbit** answered that its review limit was reached (shu1513/connect-app#415). The builder
+read the whole change line by line in its place and found nothing more to change.
