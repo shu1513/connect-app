@@ -18,7 +18,7 @@ import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 
 import { randomUUID } from "node:crypto";
-import { and, eq, inArray, like, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, like, or, sql } from "drizzle-orm";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 import { refusalWhileDisputed, whileDisputed } from "./stopped-customer";
@@ -501,7 +501,9 @@ async function main() {
       await runBookingJobs(new Date(slot.getTime() - 10 * HOUR));
       const cleaned = await reload(booking.id);
       const card = await stripe().paymentMethods.retrieve(savedCard);
-      check("once the call is cancelled, the saved card is removed from Stripe", cleaned.stripePaymentMethodId === null && card.customer === null);
+      // The card was typed under the wording that says it is kept (plans/121-saved-cards.md): it is one of her cards now, and stays at Stripe.
+      const inHerCards = (await db.select().from(schema.savedCards).where(and(eq(schema.savedCards.stripePaymentMethodId, savedCard), isNull(schema.savedCards.removedAt)))).length === 1;
+      check("once the call is cancelled, the booking forgets the card; the card stays in her cards and at Stripe", cleaned.stripePaymentMethodId === null && card.customer !== null && inHerCards, `${card.customer}`);
     }
 
     // ----------------------------------------------------------------------

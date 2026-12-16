@@ -20254,3 +20254,24 @@ of 100 waiting requests.
 
 **Tried.** The check scripts named in the plan, on a private test database; a look in a
 browser and on the iPhone simulator.
+
+## Three tests still expected a kept card to be gone from Stripe (16 December 2026)
+
+**What was wrong.** Seven lines in three check scripts (`booking-check`, `extend-check`,
+`verified-check`) failed on main. They expected a card to be removed from Stripe once its call
+was over or its request had ended.
+
+**The cause.** Not a fault in the app. Since saved cards (`plans/121-saved-cards.md`) a card
+typed when a call is asked for is one of the customer's cards, as the button's words tell
+them. The booking forgets it after the call, and the card stays in "Your cards" and at Stripe
+until the customer removes it. The three scripts were not brought up to date then;
+`saved-cards-check` already checks the new rule.
+
+**What changed.** Only the three scripts. They now expect: the booking forgets the card, and
+the card is in the customer's cards and at Stripe. A card typed in by hand to pay for one call
+is still removed after it, and the scripts still check that. In `extend-check`, the story of a
+booking under the earlier wording ("for this booking only") takes the card out of the
+customer's cards first, since under that wording it never got there.
+
+**Tried.** All three scripts pass on a private copy of the test database, with Stripe's test
+side. Not read by Astra: test lines only.
