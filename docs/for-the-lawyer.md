@@ -4754,7 +4754,11 @@ Ben is a customer and has connected his Instagram account "ben.bakes". Anna is a
   person she keeps a time for, and a coming call on her home page and calendar.
 - **How Ben is told.** The sentence above his photo reads "Hosts you ask for a call see your
   photo and your connected accounts beside your name, and so do hosts you follow." It stands
-  there before he connects an account. He is not asked to tick anything.
+  there before he connects an account. He is not asked to tick anything. **Since 16 December
+  2026 the sentence stands on the website only.** The founder took it off the phone apps'
+  "Your photo" screen to shorten it. An account can be connected only on the website, so Ben
+  still reads the sentence before he connects; in the app he can see and unlink his accounts
+  but reads nothing there about who sees them.
 - **The documents.** New drafts dated 17 December 2026. Privacy Policy: the short version and
   sections 2.1, 2.3, 3 and 4.1. Terms of Service: section 14. Host Agreement: sections 12.5 and
   15.1, and one new sentence in 15.2: "This holds for a social account they connected: seeing

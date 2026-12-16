@@ -115,8 +115,8 @@ describe("a host's social media accounts, as the website and the app both say th
     expect(all).not.toMatch(/\bcode\b|\bbio\b|description|I've done it|Check now|Account name|\bX\b/);
     expect(ACCOUNT_WORDS.removed).toBe("That account is no longer on your profile.");
     // The opposite of "Connect your Instagram" (plans/137-disconnect-an-account.md): never "Remove", which could be read as the photo's or the whole account's.
-    expect(ACCOUNT_WORDS.remove).toBe("Disconnect");
-    expect(ACCOUNT_WORDS.disconnectAsk("Instagram")).toBe("Disconnect Instagram?");
+    expect(ACCOUNT_WORDS.remove).toBe("Unlink");
+    expect(ACCOUNT_WORDS.disconnectAsk("Instagram")).toBe("Unlink Instagram?");
     expect(ACCOUNT_WORDS.photoWentToo).toBe("Your photo came from that account, so it was removed too.");
     expect(ACCOUNT_WORDS.confirmed).toBe("Confirmed. It is shown on your page.");
     expect(ACCOUNT_WORDS.none).toBe("Connecting an account is not possible at the moment. Please try again later, or write to us.");
@@ -124,8 +124,9 @@ describe("a host's social media accounts, as the website and the app both say th
 
   it("the phone apps are not sent to a button they do not have, and an account a person confirmed says that it does not count", () => {
     expect(ACCOUNT_WORDS.intro).toContain("with a button below");
-    expect(ACCOUNT_WORDS.introApp).not.toContain("below");
-    expect(ACCOUNT_WORDS.introApp).toContain(`on ${APP_NAME}'s website`);
+    // One line in the apps (the founder, 16 December 2026: "this is way too much text").
+    expect(ACCOUNT_WORDS.introApp).toBe(`You connect an account on ${APP_NAME}'s website, under "Hosting".`);
+    expect(readFileSync("src/lib/app-door/hosting.ts", "utf8")).toContain("elsewhere: [],");
     expect(ACCOUNT_WORDS.confirmedByHand).toContain("does not count toward your page going live");
     expect(ACCOUNT_WORDS.confirmedByHand).not.toContain("code");
     expect(readFileSync("src/lib/app-door/hosting.ts", "utf8")).toContain("ACCOUNT_WORDS.introApp");
@@ -137,11 +138,10 @@ describe("a host's social media accounts, as the website and the app both say th
     expect(slideWords("sign_in", "YouTube", "anna", false)).toContain("not possible at the moment");
   });
 
-  it("tell a host with a personal Instagram account how to switch, under the button and in the app", () => {
+  it("tell a host with a personal Instagram account how to switch, under the button", () => {
     expect(ACCOUNT_WORDS.instagramKind).toContain("Instagram lets only Creator and Business accounts sign in to other services.");
     expect(ACCOUNT_WORDS.instagramKind).toContain("You keep your followers, your posts and your name.");
     expect(readFileSync("src/app/host/page.tsx", "utf8")).toContain("{ACCOUNT_WORDS.instagramKind}");
-    expect(readFileSync("src/lib/app-door/hosting.ts", "utf8")).toContain("ACCOUNT_WORDS.instagramKind");
   });
 
   it("the website's section has the three buttons and no form for a name", () => {

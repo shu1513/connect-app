@@ -63,8 +63,8 @@ describe("the server's answer for the Hosting screens", () => {
     // "Use as my heading": the sentence under the heading and the button's label are words or nothing.
     expect(isHosting(hosting({ profile, accounts: { ...accounts, list: [{ ...accounts.list[0], heading: "This account is your heading." }, { ...accounts.list[0], id: "a2", asHeading: "Use as my heading" }] } }))).toBe(true);
     expect(isHosting({ ...hosting({ profile }), accounts: { ...accounts, list: [{ ...accounts.list[0], asHeading: true }] } })).toBe(false);
-    // The question before "Disconnect" (plans/137): words, or missing from a server from before it.
-    expect(isHosting(hosting({ profile, accounts: { ...accounts, list: [{ ...accounts.list[0], remove: "Disconnect", ask: "Disconnect Instagram?" }] } }))).toBe(true);
+    // The question before "Unlink" (plans/137): words, or missing from a server from before it.
+    expect(isHosting(hosting({ profile, accounts: { ...accounts, list: [{ ...accounts.list[0], remove: "Unlink", ask: "Unlink Instagram?" }] } }))).toBe(true);
     expect(isHosting({ ...hosting({ profile }), accounts: { ...accounts, list: [{ ...accounts.list[0], ask: null }] } })).toBe(false);
     // An answer from a server from before the heading choice has neither field, and is still taken.
     expect(isHosting({ ...hosting({ profile }), accounts: { ...accounts, list: [{ id: "a1", name: "Instagram: @hana", lines: [["Confirmed."]], remove: "Remove" }] } })).toBe(true);
@@ -177,9 +177,9 @@ describe("a host's photo", () => {
     expect(isHosting(hosting({ profile, photo: { ...photo, youtube: "Use my YouTube photo", tiktok: null } }))).toBe(true);
     expect(isHosting(hosting({ profile, photo: { ...photo, youtube: null, tiktok: "Use my TikTok photo" } }))).toBe(true);
     for (const wrong of [{ youtube: 1 }, { tiktok: ["x"] }, { youtube: {} }]) expect(isHosting({ ...hosting({ profile }), photo: { ...photo, ...wrong } })).toBe(false);
-    // The connected accounts of someone with no host profile, each with "Disconnect" (plans/137): a whole list, an
+    // The connected accounts of someone with no host profile, each with "Unlink" (plans/137): a whole list, an
     // empty one, or none from a server from before it. A line that is not whole closes the answer.
-    const one = { id: "s1", name: "Instagram @ben", disconnect: "Disconnect", ask: "Disconnect Instagram?" };
+    const one = { id: "s1", name: "Instagram @ben", disconnect: "Unlink", ask: "Unlink Instagram?" };
     expect(isHosting(hosting({ profile, photo: { ...photo, accounts: [one] } }))).toBe(true);
     expect(isHosting(hosting({ profile, photo: { ...photo, accounts: [] } }))).toBe(true);
     for (const wrong of [null, "x", [{ ...one, ask: undefined }], [{ ...one, id: 1 }], [null]]) expect(isHosting({ ...hosting({ profile }), photo: { ...photo, accounts: wrong } })).toBe(false);

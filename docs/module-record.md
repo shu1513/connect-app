@@ -20599,6 +20599,36 @@ Back inside the site, a change that only waits is still sent when the page goes,
 refusal the page already tells her to copy what she typed. After the fixes: types, lint, 2,407
 website tests and the browser try (now with "Message" pressed over an unsaved change) all pass.
 
+## "Unlink", small text in place of buttons, less text on two app screens (plan 137, later the same day; 16 December 2026)
+
+**What changed for a person.** The word beside a connected account is "Unlink" (it read
+"Disconnect" for a few hours), on the website and in the apps, and the apps ask "Unlink
+Instagram?". In the apps "Unlink" and the photo's "Remove" are small grey underlined text, not
+buttons. On "Your photo" in the apps there is no sentence above the photo; the line beside the
+photo reads "From TikTok @ben.bakes." with no date and stands to the right of the photo with
+"Remove" under it. A host's accounts screen in the apps starts with one line in place of a
+paragraph and up to four more lines. On the website the line beside the photo has no date
+either. All of it from the founder's words on seeing pictures; they are in the plan.
+
+**What stays, on purpose.** The website still says above a customer's photo who sees the photo
+and the connected accounts: that sentence is the notice the lawyer is asked about
+(`docs/for-the-lawyer.md`, section 82), and an account is connected only on the website.
+
+**Where it is.** `QuietLink` in `mobile/src/ui/pieces.tsx`, used in
+`mobile/src/ui/photo-screen.tsx` and `mobile/src/app/hosting/accounts.tsx`. Words:
+`ACCOUNT_WORDS` in `src/lib/profiles/hosting-words.ts`. What the apps are sent: `photoOf` and
+`accountsOf` in `src/lib/app-door/hosting.ts`. The website's line: `src/components/photo-part.tsx`.
+
+**Checks.** Types, style check and tests of the website (2,399) and of the app (464), and the
+app's bundles for iPhone and Android. Against a test website on a private database:
+`scripts/app-account-check.ts` (88), `scripts/app-hosting-check.ts` (123) and
+`scripts/photo-check.ts` (365), each "All checks passed." Looked at on the iPhone simulator as a
+customer and as a host, and on the Android test phone as a customer; "Unlink" pressed in each
+place, the question read, answered "Not now". Not looked at: the website's page in a browser
+(its change is one word and one line without a date), and the host's screen on Android.
+
+**No CodeRabbit and no Astra:** a change of words and of how two screens are drawn.
+
 ## A person's box and the notes page: the phone apps (plan 139, part 3; 16 December 2026)
 
 **What changed for a person.** In the apps, "People you have talked to" has the same box as the
