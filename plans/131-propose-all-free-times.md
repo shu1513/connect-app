@@ -352,6 +352,33 @@ Astra called the design sound and found eleven points. Nine are taken, two are n
   that half hour does not exist, it becomes 3:00 to 3:30 AM. A host adding a call in the middle
   of that one night is too rare to build for.
 
+## The second reviewer's read of part 1's code (CodeRabbit, 15 December 2026)
+
+Seven points, all taken, each with a line in the unit tests or in the real check.
+
+1. *The end of an added time was rounded down to a quarter of an hour.* A call can be 65
+   minutes long. Maya taps 10:00 and gets 10:00 to 11:05; rounded to 11:00, it no longer held
+   the call and was dropped. Now only the beginning moves to a quarter of an hour (a call
+   starts on one); the end stays where she put it.
+2. *A typed end was rounded up.* "10:00 to 11:40" became 11:45, so Sam could have chosen a call
+   that ran past what Maya typed. A typed time is now kept to the minute.
+3. *A time marked too soon, or past the last day she can be booked, looked added and was then
+   quietly left out.* The form now cuts a new time to what can really be chosen, and if nothing
+   long enough is left it is not added and she reads why.
+4. *A time chosen close to now stayed on hold for the full half hour of the card step,* even
+   after its start could no longer be booked. The hold now also ends at that moment.
+5. *"None of these work" or "Take back" in the last minute of the 24 hours might never have
+   been sent,* because the email and the phone notice stopped being worth sending when the
+   proposal ended. They are now worth sending for a day from the answer.
+6. *The green hours on Maya's form showed her time off as open.* They now leave it out, as a
+   proposal does.
+7. *The real check left its Stripe test customers behind if a story stopped half way.* It now
+   looks them up when it tidies up.
+
+After these: one look in the browser. "10:00 to 11:40" was added as typed and stored to the
+minute; a time already past and one shorter than the call were refused with a sentence; a drag
+with the mouse still added two hours.
+
 ## How it is tried
 
 - Unit tests for the rules: time limits, what may be offered, when a hold still reaches.

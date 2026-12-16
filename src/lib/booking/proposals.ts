@@ -24,7 +24,7 @@ import { whenFor } from "./emails";
 import { KEPT_WORDS } from "./kept-words";
 import { earliestProposedStart, insideStretches, PROPOSAL, proposalAnswerBy, startsInside, type Stretch, tidyStretches } from "./proposal-rules";
 import { PROPOSAL_WORDS } from "./proposal-words";
-import { isUuid, LIMITS, takenUntil, touches } from "./rules";
+import { isUuid, keptBookableUntil, LIMITS, takenUntil, touches } from "./rules";
 import { hoursAsStretches, isOpenStart, openStarts } from "./slots";
 import { WAITING_WORDS } from "./waiting-words";
 
@@ -192,7 +192,8 @@ export async function proposedStartOffered(reader: Reader, proposal: TimeProposa
  * longer be answered by this person or does not offer that start any more. Whether the kept time can be booked is
  * then asked by the one rule for that, like every kept time (`keptTimeToBook`).
  *
- * The kept time lasts as long as a card step does, and never past the proposal's own end: someone who chooses a
+ * The kept time lasts as long as a card step does, and never past the proposal's own end or the last moment a
+ * kept time with this start can be booked: someone who chooses a
  * time, begins typing a card and walks away holds her time for half an hour, not for a day. The proposal stays
  * open, so they can choose again.
  */
@@ -200,7 +201,7 @@ export async function keptForProposal(tx: Tx, input: { proposalId: string; custo
   const proposal = await proposalToChoose(tx, input);
   if (!proposal || !(await proposedStartOffered(tx, proposal, input.offer, input.startsAt, input.now))) return null;
   await tx.update(schema.keptTimes).set({ endedAt: input.now, endedHow: "removed" }).where(and(eq(schema.keptTimes.proposalId, proposal.id), isNull(schema.keptTimes.endedAt)));
-  const [kept] = await tx.insert(schema.keptTimes).values({ hostId: proposal.hostId, customerId: proposal.customerId, startsAt: input.startsAt, lengthMinutes: proposal.lengthMinutes, expiresAt: new Date(Math.min(proposal.expiresAt.getTime(), input.now.getTime() + LIMITS.cardStepMinutes * MINUTE)), proposalId: proposal.id }).returning();
+  const [kept] = await tx.insert(schema.keptTimes).values({ hostId: proposal.hostId, customerId: proposal.customerId, startsAt: input.startsAt, lengthMinutes: proposal.lengthMinutes, expiresAt: new Date(Math.min(proposal.expiresAt.getTime(), input.now.getTime() + LIMITS.cardStepMinutes * MINUTE, keptBookableUntil({ startsAt: input.startsAt }).getTime())), proposalId: proposal.id }).returning();
   return kept;
 }
 
@@ -243,10 +244,12 @@ export async function endProposal(input: { proposalId: string; personId: string;
       subject: input.how === "none" ? PROPOSAL_WORDS.noneSubject(other) : PROPOSAL_WORDS.takenBackSubject(other),
       text: input.how === "none" ? PROPOSAL_WORDS.noneText(other) : PROPOSAL_WORDS.takenBackText(other),
       path: toId === ended.hostId ? "/host/requests" : `/h/${host.handle}`,
-      emailExpiresAt: ended.expiresAt,
+      // Worth telling for a day from the answer itself, not until the proposal's own end: an answer given in its
+      // last minute would otherwise never be sent.
+      emailExpiresAt: new Date(now.getTime() + DAY),
     });
     // On the phone too, for the answer "None of these work" (rule 12). Taking back needs none: the first notice goes quiet by itself.
-    if (told && input.how === "none") await queueConnectWrote(tx, { to: toId, key, cause: "proposal_none", aboutId: ended.id, expiresAt: ended.expiresAt });
+    if (told && input.how === "none") await queueConnectWrote(tx, { to: toId, key, cause: "proposal_none", aboutId: ended.id, expiresAt: new Date(now.getTime() + DAY) });
   });
 }
 
@@ -313,6 +316,13 @@ export async function openHoursAhead(hostId: string, now: Date): Promise<{ open:
   if (!offer) return { open: [], latest: now.toISOString() };
   const input = slotInput(offer, [], offer.lengths[0] ?? 15, now);
   const latest = latestFor(offer, now);
-  const open = hoursAsStretches({ timeZone: input.timeZone, weekly: input.weekly, dates: input.dates, now, days: offer.horizonWeeks * 7 + 1 }).filter((one) => one.end > now && one.start < latest);
+  // Her hours without her time off: what is green is what a proposal really holds.
+  let open = hoursAsStretches({ timeZone: input.timeZone, weekly: input.weekly, dates: input.dates, now, days: offer.horizonWeeks * 7 + 1 }).filter((one) => one.end > now && one.start < latest);
+  for (const off of input.timeOff) {
+    open = open.flatMap((one) => {
+      if (off.end <= one.start || off.start >= one.end) return [one];
+      return [...(off.start > one.start ? [{ start: one.start, end: off.start }] : []), ...(off.end < one.end ? [{ start: off.end, end: one.end }] : [])];
+    });
+  }
   return { open: open.map((one) => ({ startsAt: one.start.toISOString(), endsAt: one.end.toISOString() })), latest: latest.toISOString() };
 }

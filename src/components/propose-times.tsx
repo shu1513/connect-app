@@ -122,7 +122,10 @@ export function ProposeTimes({
 
   const latestDay = useMemo(() => dayOf(new Date(latest), timeZone), [latest, timeZone]);
   const asked = useMemo(() => ({ day: dayOf(new Date(askedFor), timeZone), minute: minuteOfDay(new Date(askedFor), timeZone) }), [askedFor, timeZone]);
-  const canMark = (day: string) => day >= today && day <= latestDay;
+  // The first and the last moment an added time can hold, as a day and a minute of it on her calendar's clock.
+  const earliestAt = useMemo(() => ({ day: dayOf(new Date(week.earliest), timeZone), minute: Math.ceil(minuteOfDay(new Date(week.earliest), timeZone) / HOURS_GRID.stepMinutes) * HOURS_GRID.stepMinutes }), [week.earliest, timeZone]);
+  const latestMinute = useMemo(() => minuteOfDay(new Date(latest), timeZone), [latest, timeZone]);
+  const canMark = (day: string) => day >= earliestAt.day && day <= latestDay;
   const drawn = wide !== null && opened;
   const opensAtHour = Math.max(0, Math.floor(asked.minute / 60) - 1);
   useLayoutEffect(() => {
@@ -134,10 +137,21 @@ export function ProposeTimes({
   const first = columns === 3 && wanted < today ? today : wanted;
   const days = drawn ? daysInView(first, columns, weekStart()) : [];
 
-  const put = (one: Marked) => {
-    if (one.to - one.from < HOURS_GRID.stepMinutes) return;
+  /**
+   * One more time goes onto the calendar, cut to what can really be chosen: not before the earliest start, not past
+   * the last moment she can be booked. What is then too short for the call is not added, and she reads why: the
+   * list under the calendar never shows a time the person would not get.
+   */
+  const put = (one: Marked): boolean => {
+    const from = one.day === earliestAt.day ? Math.max(one.from, earliestAt.minute) : one.from;
+    const to = one.day === latestDay ? Math.min(one.to, latestMinute) : one.to;
+    if (!canMark(one.day) || !(to - from >= minutes)) {
+      setAnswer(PROPOSAL_WORDS.typedWrong(minutes));
+      return false;
+    }
     setAnswer(null);
-    setMarked((all) => withMarked(all, one));
+    setMarked((all) => withMarked(all, { day: one.day, from, to }));
+    return true;
   };
   const columnAt = (clientX: number): { day: string; top: number } | null => {
     const all = [...(grid.current?.querySelectorAll<HTMLElement>("[data-mark-column]") ?? [])];
@@ -184,10 +198,10 @@ export function ProposeTimes({
   /** The typed time goes onto the calendar like a marked one. An end of 00:00 is the day's end. */
   const addTyped = () => {
     const minuteOf = (clock: string) => (/^\d\d:\d\d$/.test(clock) ? Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3)) : NaN);
-    const from = snapped(minuteOf(typed.from));
-    const to = minuteOf(typed.to) === 0 ? 1440 : snapped(minuteOf(typed.to));
-    if (!canMark(typed.day) || !(to - from >= minutes)) return setAnswer(PROPOSAL_WORDS.typedWrong(minutes));
-    put({ day: typed.day, from, to });
+    // As typed, to the minute: an end of 11:40 offers no call that runs to 11:45. (A call begins on a quarter of an hour; the server sees to that.)
+    const from = minuteOf(typed.from);
+    const to = minuteOf(typed.to) === 0 ? 1440 : minuteOf(typed.to);
+    if (!put({ day: typed.day, from, to })) return;
     // The calendar goes to it: its day, and its hour in the window.
     setShown(typed.day);
     if (hoursWindow.current) hoursWindow.current.scrollTop = Math.max(0, Math.floor(from / 60) - 1) * HOUR;

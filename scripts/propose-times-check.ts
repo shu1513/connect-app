@@ -257,6 +257,33 @@ async function main() {
     check("the next free start can still be chosen", (await ask(sam, maya.id, { startsAt: at(6, 21), proposal: proposal.id })).booking.stage === "accepted");
   });
 
+  journey("A start close to now, an answer in the last minute, and time off", async () => {
+    const maya = await host({ price: 1000 });
+    const sam = await person("sam");
+    await db.insert(schema.appPhones).values({ userId: maya.id, sessionId: `proposecheck-${RUN}`, address: `ExponentPushToken[proposecheck-${RUN}-${maya.id}]`, platform: "ios" });
+    const first = await ask(sam, maya.id, { startsAt: at(5, 9) });
+    await stripe().setupIntents.confirm(first.booking.stripeSetupIntentId!, { payment_method: "pm_card_visa", return_url: "https://example.com/return" });
+    const request = await B.finishCardStep({ bookingId: first.booking.id, customerId: sam.id, now });
+    // An extra time that begins a quarter of an hour from now (her own offer may be nearer than her usual notice).
+    const soon = new Date(Math.ceil((now.getTime() + 11 * MIN) / (15 * MIN)) * 15 * MIN);
+    const zoned = (moment: Date) => Temporal.Instant.fromEpochMilliseconds(moment.getTime()).toZonedDateTimeISO(ZONE).toPlainDateTime().toString().slice(0, 16);
+    const proposal = await propose(maya, request.id, [{ start: zoned(soon), end: zoned(plus(soon, 60)) }]);
+    check("a start a quarter of an hour away can be chosen", await offered(proposal.id, soon));
+    await ask(sam, maya.id, { startsAt: soon, proposal: proposal.id });
+    const [held] = (await keptOf(proposal.id)).filter((k) => k.endedAt === null);
+    check("its hold ends when that start can no longer be booked (10 minutes before it), not half an hour on", held?.expiresAt !== null && held.expiresAt!.getTime() === Math.min(plus(soon, -10).getTime(), plus(now, 30).getTime()) && held.expiresAt! < plus(now, 30));
+
+    const late = plus(now, 24 * 60 - 1);
+    await P.endProposal({ proposalId: proposal.id, personId: sam.id, how: "none", now: late });
+    const mail = await email(`proposal:${proposal.id}:none`);
+    const [phone] = await db.select().from(schema.phoneNotices).where(eq(schema.phoneNotices.eventKey, `proposal:${proposal.id}:none`));
+    check("'None of these work' in the last minute is still worth sending for a day: by email and on her phone", mail?.expiresAt?.getTime() === plus(late, 24 * 60).getTime() && phone?.expiresAt?.getTime() === plus(late, 24 * 60).getTime());
+
+    await db.insert(schema.timeOff).values({ hostId: maya.id, startsAt: at(3, 0), endsAt: at(4, 0) });
+    const green = (await P.openHoursAhead(maya.id, now)).open;
+    check("the green hours on her form leave her time off out, as a proposal does", !green.some((one) => new Date(one.startsAt) < at(4, 0) && new Date(one.endsAt) > at(3, 0)) && green.some((one) => new Date(one.startsAt).getTime() === at(4, 9).getTime()));
+  });
+
   const stripeCustomers: string[] = [];
   journey("A paid host: the chosen time is booked when the card is saved", async () => {
     const maya = await host({ price: 1000 });
@@ -282,7 +309,6 @@ async function main() {
     check("and the proposal has been answered", (await proposalRow(proposal.id)).endedHow === "chosen");
     const [payment] = await db.select().from(schema.payments).where(eq(schema.payments.callId, booked.callId!));
     check("the call has its payment for the price of the day she was booked: $20.00, not yet held (it is days away)", payment?.bookedCents === 2000 && payment.status === "awaiting_payment");
-    for (const row of await db.select().from(schema.stripeCustomers).where(like(schema.stripeCustomers.userId, `pt-${RUN}-%`))) stripeCustomers.push(row.stripeCustomerId);
   });
 
   const before = await switches();
@@ -299,6 +325,8 @@ async function main() {
   } finally {
     if (before.requestsOff) await setSwitches({ requestsOff: true });
     // What this run made at Stripe's test area. (The database is a private one and is thrown away.)
+    // (Looked up here, so that a journey that stopped half way leaves nothing behind either.)
+    for (const row of await db.select().from(schema.stripeCustomers).where(like(schema.stripeCustomers.userId, `pt-${RUN}-%`))) stripeCustomers.push(row.stripeCustomerId);
     for (const id of stripeCustomers) await stripe().customers.del(id).catch(() => undefined);
   }
 

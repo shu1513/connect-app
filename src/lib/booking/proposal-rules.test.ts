@@ -65,9 +65,25 @@ describe("the stretches as they are stored", () => {
     expect(tidy).toEqual([{ startsAt: at("2027-01-04T10:15:00Z"), endsAt: at("2027-01-04T11:00:00Z") }]);
   });
 
-  it("edges move to whole quarters of an hour, inwards", () => {
+  it("a stretch begins on the next whole quarter of an hour; its end stays where she put it", () => {
     const tidy = tidyStretches([{ startsAt: at("2027-01-05T09:07:00Z"), endsAt: at("2027-01-05T10:22:00Z") }], limits);
-    expect(tidy).toEqual([{ startsAt: at("2027-01-05T09:15:00Z"), endsAt: at("2027-01-05T10:15:00Z") }]);
+    expect(tidy).toEqual([{ startsAt: at("2027-01-05T09:15:00Z"), endsAt: at("2027-01-05T10:22:00Z") }]);
+  });
+
+  it("a call of 65 minutes fits a stretch of 65 minutes, and not one a minute shorter", () => {
+    const long = { ...limits, lengthMinutes: 65 };
+    const fits = tidyStretches([{ startsAt: at("2027-01-05T10:00:00Z"), endsAt: at("2027-01-05T11:05:00Z") }], long);
+    expect(fits).toEqual([{ startsAt: at("2027-01-05T10:00:00Z"), endsAt: at("2027-01-05T11:05:00Z") }]);
+    expect(startsInside(fits, 65, at("2027-01-01T00:00:00Z"))).toEqual([at("2027-01-05T10:00:00Z")]);
+    expect(tidyStretches([{ startsAt: at("2027-01-05T10:00:00Z"), endsAt: at("2027-01-05T11:04:00Z") }], long)).toEqual([]);
+  });
+
+  it("an end typed as 11:40 offers no call that would run past it", () => {
+    const tidy = tidyStretches([{ startsAt: at("2027-01-05T10:00:00Z"), endsAt: at("2027-01-05T11:40:00Z") }], limits);
+    const starts = startsInside(tidy, limits.lengthMinutes, at("2027-01-01T00:00:00Z"));
+    expect(starts.every((start) => start.getTime() + limits.lengthMinutes * 60_000 <= at("2027-01-05T11:40:00Z").getTime())).toBe(true);
+    expect(insideStretches(at("2027-01-05T11:15:00Z"), 30, tidy)).toBe(false);
+    expect(insideStretches(at("2027-01-05T11:00:00Z"), 30, tidy)).toBe(true);
   });
 
   it("a stretch that is not a time, or runs backwards, is left out", () => {

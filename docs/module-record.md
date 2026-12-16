@@ -19674,3 +19674,12 @@ long. Instead, maybe just 'Maya proposes another time for your 30 minutes call:'
 calendar of the proposed times. No stars next to the times." So the message to the person is
 one line and the day to choose by; their page begins with that line and the calendar; and the
 times the host added carry no star. The real check and both pictures were made again.
+
+**CodeRabbit's read, the same night.** Seven points (two it called major), all taken: the end
+of an added time is no longer rounded down (a 65-minute call fits 10:00 to 11:05) and a typed
+end is no longer rounded up (11:40 stays 11:40); the form cuts a new time to what can be chosen
+and says so when nothing is left; a time chosen close to now is held only until it can no
+longer be booked; "None of these work" and "Take back" are worth sending for a day from the
+answer; the green hours leave time off out; the real check tidies its Stripe test customers
+even after a failed story. Types and ESLint clean, 2,367 unit tests, the real check (seven
+stories now) passes on the private database, and one more look in the browser.

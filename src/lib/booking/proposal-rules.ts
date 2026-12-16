@@ -42,7 +42,9 @@ export function earliestProposedStart(now: Date): Date {
 /**
  * The stretches as they are stored: each cut to what can still be chosen (not before `earliest`, not after `latest`),
  * stretches that touch joined into one, and whatever is then too short for the call left out. In order of time.
- * The edges are moved to whole quarters of an hour, inwards.
+ * A stretch begins on a whole quarter of an hour (moved later to the next one), since a call starts on one; its end
+ * stays where she put it. A call can be 65 minutes long: a stretch from 10:00 to 11:05 holds exactly one, and
+ * rounding its end to 11:00 would lose it.
  */
 export function tidyStretches(stretches: Stretch[], input: { lengthMinutes: number; earliest: Date; latest: Date }): Stretch[] {
   const step = PROPOSAL.stepMinutes * MINUTE;
@@ -50,7 +52,7 @@ export function tidyStretches(stretches: Stretch[], input: { lengthMinutes: numb
     .filter((one) => !Number.isNaN(one.startsAt.getTime()) && !Number.isNaN(one.endsAt.getTime()))
     .map((one) => ({
       from: Math.ceil(Math.max(one.startsAt.getTime(), input.earliest.getTime()) / step) * step,
-      to: Math.floor(Math.min(one.endsAt.getTime(), input.latest.getTime()) / step) * step,
+      to: Math.min(one.endsAt.getTime(), input.latest.getTime()),
     }))
     .filter((one) => one.to > one.from)
     .sort((a, b) => a.from - b.from);
