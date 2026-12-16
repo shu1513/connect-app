@@ -84,11 +84,41 @@ Maya's member price of today, if that is lower). A new month starts today." His 
 while he is paused, and the email about the pause, say the same. This holds for an offer of
 less time from a cut in hours too: it is the same offer.
 
-Not changed, and for the founder to know: after any other pause that the host makes ("Pause
-after this month", or "Take it back and pause them after this month") a member still
-resumes at her price of that day, as plan 55 left it. So a host who wants to raise one
-member's price can still pause him herself and raise her price. Whether that should change
-is a separate decision.
+**Every pause the member did not cause (the founder, 15 December 2026).** The first build
+left a way around: Maya pauses Sam herself ("Pause after this month"), raises her price, and
+Sam can only come back at the new price. Fable said so and recommended keeping his price
+there too; the founder: "Yes, keep it there too".
+
+Built the same day. The rule now goes by who caused the pause. After a pause the member did
+not cause, they resume with her membership's time of that day, at the lower of their own
+price and her member price of that day. These pauses are:
+
+- her offer of less time was not taken (as above);
+- she paused them ("Pause after this month", or "Take it back and pause them after this
+  month", or a pause at once of a member whose month had not started);
+- she switched her membership off;
+- her hours had no room left for them at a renewal;
+- memberships were not being renewed (the founder's own switch).
+
+The founder's yes was for a pause the host makes herself. Counting the last three with it is
+Fable's reading: the second and third follow from the host's own acts and would be the same
+way around for all her members at once; the last is nobody's choice but Connect's, and it
+makes the rule one sentence: "you keep your price after every pause you did not cause."
+
+After a pause the member caused, nothing changes: they cancelled, or their payment, their
+bank's hold or their card step did not go through. They get her membership as it is that
+day, her price included. Whether these should keep the price too is asked of the founder.
+
+After a pause with an account, or while the host was not taking calls, nothing changes
+either (plan 55): the time they had, at the lower of the two prices.
+
+Example: Cleo and Dan both pay $9.00 per 15 minutes. Maya pauses Cleo; Dan cancels his own
+membership. Maya raises her member price to $10.00. Cleo resumes at $9.00, $72.00 a month
+for 2 hours. Dan resumes at $10.00, $80.00 a month.
+
+Not built: nothing tells Maya, where she pauses a member or raises her price, that a paused
+member comes back at the price they had. Her pages say only "they can resume when there is
+room". The Host Agreement does not say it either (lawyer's file, section 84).
 
 ## Three questions only the founder can answer
 

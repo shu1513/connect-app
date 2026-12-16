@@ -2,9 +2,10 @@
 
 27 November 2026.
 
-(15 December 2026: a second case keeps the member's own price, a pause that came from the
-host's offer of less time. There the time is her membership's time of that day. See
-`plans/134-offer-less-time-to-one-member.md`, "The price on resuming".)
+(15 December 2026: the member's own price is also kept after every other pause the member
+did not cause: the host's offer of less time, her own pause, her membership switched off, no
+room in her hours, memberships not being renewed. There the time is her membership's time of
+that day. See `plans/134-offer-less-time-to-one-member.md`, "The price on resuming".)
 
 ## Why
 
