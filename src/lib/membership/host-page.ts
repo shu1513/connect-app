@@ -189,7 +189,7 @@ export async function gatherHostMembership(input: { hostId: string; regularPrice
     room: offer?.on || members.length > 0 ? { hoursMinutes: hours, promisedMinutes: promised, placesLeft: offer?.on ? roomFor : null } : null,
     cannotOffer,
     idNeeded: idStand === "passed" ? null : idStand,
-    form: !cannotOffer && (open || offer) ? { on: offer?.on ?? true, price: ((offer?.pricePer15Cents ?? regular ?? MEMBERSHIP.minPricePer15Cents) / 100).toFixed(2), minutes: offer?.includedMinutes ?? 120 } : null,
+    form: !cannotOffer && (open || offer) ? { on: offer?.on ?? true, price: ((offer?.pricePer15Cents ?? regular ?? MEMBERSHIP.minPricePer15Cents) / 100).toFixed(2), minutes: offer?.includedMinutes ?? MEMBERSHIP.startMinutes } : null,
     memberHours: keepsMemberHours ? { weeklyMinutes: memberBlocks.reduce((sum, block) => sum + block.endMinute - block.startMinute, 0) } : null,
     invitations: invitations.length,
     // The member list is for a host who has, or has had, a membership: with memberships on for every host, someone who has not set one up yet is not shown an empty list.

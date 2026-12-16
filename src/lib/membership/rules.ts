@@ -37,6 +37,8 @@ export const MEMBERSHIP = {
   minMinutes: 30,
   maxMinutes: 100 * 60,
   stepMinutes: 30,
+  /** The time the form shows first to a host who has no membership yet: 1 hour a month. */
+  startMinutes: 60,
   /**
    * The most one month may cost: $400,000. That is 100 hours at $1,000 per 15 minutes, the most a month could
    * ever cost before one host could be given a higher top price (plans/48). Kept, so that a higher price makes
