@@ -22,11 +22,13 @@ pause Sam.
    ends, they are paused when it ends." She presses "Yes, offer".
 2. **Sam is asked.** Sam gets an email and sees the box he would also see after a cut in hours:
 
-   > Maya offers you 2 hours a month instead of 4 hours, at your same price. You would pay
-   > $60.00 a month instead of $120.00, from your next month on 14 February. Answer before
-   > then. The month you paid for does not change either way.
+   > **Maya offers you less time**
+   > 2 hours a month for $60.00, instead of 4 hours for $120.00. It would start with your
+   > next month, on Feb 14, 2027. This month does not change.
+   > With "No thanks" or no answer before then, your membership pauses when this month ends.
 
-   with "Accept 2 hours a month" and "No thanks".
+   with "Accept 2 hours a month" and "No thanks". (This is the shorter wording the founder
+   asked for after seeing the first picture, below.)
 3. **Sam accepts.** Nothing is charged or given back that day. He keeps his 4 hours until 14
    February. From then on his months have 2 hours and cost $60.00.
 4. **Sam says "No thanks", or does not answer.** He keeps the month he paid for and is paused
@@ -44,6 +46,19 @@ nothing changes: less time is offered only when a cut in hours forces it.
 well for this same customer. how about the minimum time is the normal hours amount of the
 regular membership? what do you think?" Fable said yes and named the three points below. The
 founder: "go ahead with the plan flow".
+
+**After the first pictures (15 December 2026).** On Sam's box: "this again is a lot of text
+and not worded in the most clear way", and "do you really need to say the exact time of 12:28
+AM when he would start the new pay? that is weird". So the box is three short sentences
+under its title, and the pages write the day without the hour, on the website and in the
+phone apps. Fable gave the box for MORE time (plan 133) the same wording, so the two read
+alike; the founder did not ask for that one. The emails still give the hour, because the
+answer must arrive before that moment. The founder also asked whether the host knows that a
+"no" pauses the member: yes, the sentence stands with her list and "Yes, offer".
+
+Dropped from Sam's box: "at your same price", "Answer before then", "The smaller time
+stays", and that the pause "cannot be taken back by Maya; you can resume later when there is
+room". In the phone app the question before "No thanks" still says "Maya cannot undo that."
 
 ## Three questions only the founder can answer
 

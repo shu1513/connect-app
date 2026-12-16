@@ -20130,3 +20130,40 @@ in line and then "All checks passed."
 No look on a phone or a simulator: the screen needs a new app build. Astra did not read part
 2: it is one address and one list on the pattern of "Offer more time", which Astra read.
 
+## The offer boxes for less and more time: shorter, and the day without the hour (15 December 2026)
+
+**What the founder said**, on the picture of Sam's box for less time: "this again is a lot of
+text and not worded in the most clear way", and "do you really need to say the exact time of
+12:28 AM when he would start the new pay? that is weird".
+
+**What changed.** Sam's box read: "Maya offers you 2 hours a month instead of 4 hours, at
+your same price. You would pay $60.00 a month instead of $120.00, from your next month on Jan
+16, 12:28 AM EST. Answer before then. The month you paid for does not change either way. The
+smaller time stays. With "No thanks", or no answer, your membership is paused when this month
+ends, and that cannot be taken back by Maya; you can resume later when there is room." It now
+reads, under the title "Maya offers you less time": "2 hours a month for $60.00, instead of 4
+hours for $120.00. It would start with your next month, on Jan 16, 2027. This month does not
+change." and, in grey, "With "No thanks" or no answer before then, your membership pauses
+when this month ends." The box for more time reads the same way and ends "Nothing changes
+unless you accept." Both show the day without the hour, on the website (`Parts` with
+`dateOnly` on the member's page) and in the phone apps (`Sentence` with `day`). The phone
+app's two questions for less time have a short sentence each: "2 hours a month for $60.00,
+from your next month." and "Your membership pauses when this month ends. Maya cannot undo
+that."
+
+**Fable's choices.** The box for more time was changed too, unasked, so the two read alike.
+The emails keep the hour. The website's box no longer says that Maya cannot undo the pause;
+the app's question before "No thanks" does.
+
+**Checks, on the private database `influencer_app_p134_check`.** Types and ESLint clean;
+2,384 unit tests. `membership-more-time-check`, `membership-journey-check` and
+`app-membership-check`: "All checks passed." Two pictures of the boxes were taken from the
+running app and sent to the founder.
+
+**Reviews.** Astra did not read this change: it is sentences and how a date is drawn.
+CodeRabbit had reached its review limit on pull request 430 (plan 134's phone apps part);
+Fable read that change itself before merging it, so no review by CodeRabbit stands behind it.
+
+**Not tried.** No look on a phone: the apps show the day without the hour only after a new
+app build; until then a phone shows the new sentences with the hour.
+
