@@ -567,6 +567,34 @@ decides which cards stay in a customer's account (plan 121), so it was left alon
 the clock is read before the step waits for its turn, so a press seconds before a limit can
 count a few seconds after it. Nothing depends on those seconds.
 
+**CodeRabbit's read (pull request 424, 16 December 2026).** Eight line points and five wider
+ones. Taken:
+
+- A card form Sam starts in the very moment the call moves: the hold it makes is now cancelled
+  and he is asked to start again, so a hold can never be placed by the old time.
+- A hold that works, and the call moves in the same moment: the helper no longer writes "the
+  card failed" for the new time.
+- The card reminder, the phone's "your card needs your attention", and an "is booked for"
+  email that had not gone out yet: none of them is sent about a time the call no longer has.
+- A member whose host has hidden her page now sees her open hours in green on the form.
+- A time that was taken while Sam looked at it now says "That time is no longer free" with no
+  button under it.
+- A time zone changed in another tab: the form loads again on the new clock.
+
+Not taken, with the reason:
+
+- *An old helper beside the new website.* The helper is a program of its own at Render. If
+  only the website is deployed, the old helper does not know a moved call. So both are
+  deployed one right after the other: the website first (it changes the database), then the
+  helper. Written into the record.
+- *Bookings from before the card terms of November 2026* (their saved card is removed early):
+  only test bookings are that old.
+- *The move fails after an unfinished card form was cancelled:* Sam opens the card form again;
+  nothing was held.
+- *A hold that Stripe says was already charged when it is let go:* the app does not charge a
+  call before it happens. If it ever does, the letting go stays open and the helper's log
+  says so every pass, for a person to look at.
+
 Also found while reading for the review: a card form that Sam has open and has not finished,
 when the call moves more than 2 days ahead, is now cancelled at Stripe, so the open page
 cannot place a hold that would run out before the call.

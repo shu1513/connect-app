@@ -177,12 +177,13 @@ async function actionInFlight(paymentId: string): Promise<boolean> {
  * card can come when that time is over, or the call no longer stands: then nothing is sent. "Please confirm your
  * card" would be wrong beside "your call was cancelled".
  */
-async function noteHoldFailed(bookingId: string, now: Date): Promise<void> {
+async function noteHoldFailed(bookingId: string, moves: number, now: Date): Promise<void> {
   await db.transaction(async (tx) => {
     const [booking] = await tx
       .update(schema.bookings)
       .set({ holdFailedAt: now })
-      .where(and(eq(schema.bookings.id, bookingId), isNull(schema.bookings.holdFailedAt)))
+      // (`moves`: only for the time the try was made for. A call that moved since has its own try ahead: plans/131, part 2.)
+      .where(and(eq(schema.bookings.id, bookingId), isNull(schema.bookings.holdFailedAt), eq(schema.bookings.moves, moves)))
       .returning();
     if (booking && booking.stage === "accepted" && booking.payBy && booking.payBy > now) await queueBookingEmails(tx, booking, "card_problem");
   });
@@ -253,7 +254,7 @@ export async function tryHoldOnce(found: { booking: Booking; call: Call; payment
       log(`hold placed for booking ${booking.id}`);
       return "held";
     }
-    await noteHoldFailed(booking.id, now);
+    await noteHoldFailed(booking.id, booking.moves, now);
     log(`the saved card did not work for booking ${booking.id}; the customer was told`);
     return "not_held";
   } catch (error) {
@@ -297,7 +298,7 @@ async function noteUnsettledTries(now: Date): Promise<void> {
     // cancelled. (A try that was itself refused for that reason is not among these: its claim was taken back.)
     if (!(await mayStillAct(call.hostId, call.customerId))) continue;
     const synced = await syncHold(payment.id, now).catch(() => null);
-    if (synced && synced.status === "awaiting_payment") await noteHoldFailed(booking.id, now);
+    if (synced && synced.status === "awaiting_payment") await noteHoldFailed(booking.id, booking.moves, now);
   }
 }
 
@@ -332,7 +333,8 @@ async function remindAboutCards(now: Date): Promise<void> {
       const written = await db.transaction(async (tx) => {
         // Under the booking's lock, and only if it still stands: never a reminder beside a cancellation.
         const [current] = await tx.select().from(schema.bookings).where(eq(schema.bookings.id, booking.id)).for("update");
-        if (!current || current.stage !== "accepted") return false;
+        // Nor for a call that moved since it was read: its card is tried again for the new time first.
+        if (!current || current.stage !== "accepted" || current.moves !== booking.moves) return false;
         // The customer may have paid in the moment since Stripe was asked.
         const [paying] = await tx.select({ status: schema.payments.status }).from(schema.payments).where(eq(schema.payments.id, payment.id));
         if (paying?.status !== "awaiting_payment") return false;

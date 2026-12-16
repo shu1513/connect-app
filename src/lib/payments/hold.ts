@@ -175,8 +175,10 @@ async function holdIntentFor(input: {
   // answering, cancel what we just made, so no hold is ever left behind unnoticed.
   const saved = await db.transaction(async (tx) => {
     const locked = await lockPayment(tx, payment.id);
-    const [current] = await tx.select({ cancelledAt: schema.calls.cancelledAt }).from(schema.calls).where(eq(schema.calls.id, call.id));
-    const open = locked.status === "awaiting_payment" && !current?.cancelledAt;
+    const [current] = await tx.select({ cancelledAt: schema.calls.cancelledAt, startsAt: schema.calls.startsAt }).from(schema.calls).where(eq(schema.calls.id, call.id));
+    // Nor if the call moved to another time meanwhile (plans/131, part 2): whether a card may be confirmed was
+    // judged above by the time it stood at, and a hold placed now could run out before the new time.
+    const open = locked.status === "awaiting_payment" && !current?.cancelledAt && current?.startsAt.getTime() === call.startsAt.getTime();
     if (locked.stripePaymentIntentId === intent.id) {
       // A second request for the same hold (a double click, two tabs, the automatic try) got here
       // first and Stripe gave both the same one. It belongs to this payment: never cancel it from here.

@@ -31,6 +31,8 @@ export async function proposeForCallNow(sent: { id: string; zone: string; otherN
   try {
     proposalId = (await proposeForCall({ callId: id, personId: user.id, stretches: Array.isArray(sent?.stretches) ? sent.stretches : [], zone: String(sent?.zone ?? ""), now: new Date() })).id;
   } catch (error) {
+    // His time zone changed in another tab: the page is loaded again on the new clock, so the next try can work.
+    if (error instanceof CalendarError && error.message === MOVE_WORDS.zoneChanged) redirect(withNotice(`/calls/${id}/move`, error.message));
     return { refused: problem(error) };
   }
   redirect(sentTo(proposalId, String(sent?.otherName ?? "they").slice(0, 80)));

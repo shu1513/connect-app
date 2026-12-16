@@ -19845,9 +19845,23 @@ reminder or card email written for the old time, proposals of a cancelled call, 
 usual times. Not taken: a typed card that can stay saved after two failed cards with a far move
 between them (point 9), and reading the clock again after waiting for locks (point 12).
 
+**CodeRabbit's read (pull request 424).** Thirteen points; nine taken, four not, each written
+in the plan. Taken: a card form started in the very moment of a move (`holdIntentFor` cancels
+the hold it made), a helper that would write "the card failed" for the new time
+(`noteHoldFailed` names the move it tried for), a card reminder, a phone alert and an "is
+booked for" email about the old time, a member's green hours for a host with a hidden page, a
+taken time shown without a button, and a time zone changed in another tab.
+
+**When this goes onto the live site.** The helper (`creatorblvd-helper`) is a program of its
+own at Render. Press "Manual Deploy" for the website first (that step changes the database),
+then for the helper right after it. An old helper beside the new website does not know a moved
+call: it could send a reminder with the old time, or close a payment whose hold was being let
+go for a move.
+
 **Checks, all on the private database `influencer_app_move_check`.** Types and ESLint clean;
 2,374 unit tests. `scripts/move-call-check.ts` (new: twelve stories with Stripe's test side) and
-`scripts/propose-times-check.ts` pass, also after Astra's fixes. `scripts/booking-check.ts`
+`scripts/propose-times-check.ts` pass, also after Astra's and CodeRabbit's fixes, and the story
+was played once more with the real buttons after them. `scripts/booking-check.ts`
 fails one check, "once the call is cancelled, the saved card is removed from Stripe"; main
 fails the same check on the same database, so it is not from this change (probably since saved
 cards stay in an account, plan 121; the check was not updated). In a hidden Chrome the whole

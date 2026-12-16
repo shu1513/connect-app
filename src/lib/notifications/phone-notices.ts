@@ -211,6 +211,8 @@ async function stillSo(row: Pick<PhoneNotice, "kind" | "userId" | "aboutId" | "v
       if (booking.payAfter) return (await owedPaymentOf(booking.callId))?.status === "awaiting_payment";
       if (booking.source !== "customer") return false;
       if (!booking.payBy || booking.payBy <= now) return false;
+      // About a time the call no longer has (plans/131, part 2): the card is tried again for the new time first.
+      if (booking.moves !== movesInKey(row.eventKey)) return false;
       const [call] = await db.select().from(schema.calls).where(eq(schema.calls.id, booking.callId));
       if (!call || call.cancelledAt || call.safetyEndedAt) return false;
       return (await ownPaymentOf(booking.callId))?.status === "awaiting_payment";

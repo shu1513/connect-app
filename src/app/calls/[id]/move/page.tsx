@@ -31,11 +31,11 @@ export default async function MoveCallPage(props: PageProps<"/calls/[id]/move">)
   if (!form) notFound();
   const notice = readNotice(`/calls/${id}/move`, await props.searchParams);
   const { call, role, otherName, zone } = form;
-  const open = form.offer ? await openHoursAhead(call.hostId, now) : { open: [], latest: now.toISOString() };
+  const open = form.offer ? await openHoursAhead(call.hostId, now, form.offer) : { open: [], latest: now.toISOString() };
   // What the person is taken for: her own week for the host; his calls and requests for the customer.
   const week =
     role === "host"
-      ? await keepWeekFor(call.hostId, now)
+      ? await keepWeekFor(call.hostId, now, form.offer)
       : { taken: form.customerTaken.map((one) => ({ startsAt: one.start.toISOString(), endsAt: one.end.toISOString() })), earliest: earliestProposedStart(now).toISOString(), latest: form.latest.toISOString(), breakMinutes: 0, lead: null };
 
   return (

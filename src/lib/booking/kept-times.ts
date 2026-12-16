@@ -103,8 +103,8 @@ export type KeepWeek = {
  * "Keep this time". The earliest start is the first whole minute the rule allows (`keptStartBookable`): 10 minutes
  * from now, for a paid and a free call alike (plans/101-booking-on-short-notice.md, rule 6).
  */
-export async function keepWeekFor(hostId: string, now: Date): Promise<KeepWeek> {
-  const [offer, taken] = await Promise.all([offerOf(hostId), takenAsHost(db, hostId, now)]);
+export async function keepWeekFor(hostId: string, now: Date, known?: Offer | null): Promise<KeepWeek> {
+  const [offer, taken] = await Promise.all([known !== undefined ? known : offerOf(hostId), takenAsHost(db, hostId, now)]);
   const minute = 60_000;
   const cutOff = now.getTime() + (offer ? KEPT_LEAD_MINUTES * minute : 0);
   const earliest = Math.ceil(cutOff / minute) * minute;

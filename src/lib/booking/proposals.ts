@@ -372,8 +372,9 @@ export async function proposalPage(personId: string, proposalId: string, now: Da
  * What the calendar of "Propose another time" shows a host besides what she is taken for: her open hours for the
  * days ahead, as stretches of time. A hint for her eye; they are part of every proposal she sends whatever is drawn.
  */
-export async function openHoursAhead(hostId: string, now: Date): Promise<{ open: Array<{ startsAt: string; endsAt: string }>; latest: string }> {
-  const offer = await offerOf(hostId);
+export async function openHoursAhead(hostId: string, now: Date, known?: Offer | null): Promise<{ open: Array<{ startsAt: string; endsAt: string }>; latest: string }> {
+  // (`known`: the offer as its caller may see it, a member's say, whose host has hidden her page.)
+  const offer = known !== undefined ? known : await offerOf(hostId);
   if (!offer) return { open: [], latest: now.toISOString() };
   const input = slotInput(offer, [], offer.lengths[0] ?? 15, now);
   const latest = latestFor(offer, now);

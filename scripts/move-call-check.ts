@@ -177,6 +177,8 @@ async function main() {
     const call = await callRow(callId);
     const booking = await bookingOf(callId);
     check("choosing moves the call: 8:00 pm to 8:30 pm, six days ahead", same(moved.from, at(5, 9)) && same(call.startsAt, at(6, 20)) && same(call.endsAt, at(6, 20, 30)) && !moved.holdLetGo);
+    const bookedEmail = await delivered(sam, `accepted:${bookingId}:customer`);
+    check("an 'is booked for' email that had not gone out yet is not sent with the old time after the move", bookedEmail.startsWith("failed") && bookedEmail.includes("moved"), bookedEmail);
     check("it is the same call and the same booking, moved once", booking.id === bookingId && same(booking.startsAt, at(6, 20)) && same(booking.endsAt, at(6, 20, 30)) && booking.moves === 1 && booking.stage === "accepted");
     const hers = await busy(bookingId, maya.id);
     const his = await busy(bookingId, sam.id);

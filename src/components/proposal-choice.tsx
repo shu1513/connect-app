@@ -69,7 +69,12 @@ export function ProposalChoice({ page, base, start, on, now }: { page: Found; ba
             goOn={PROPOSAL_WORDS.chooseSend}
             box={{
               start,
-              node: !start ? null : page.about === "call" ? (
+              node: !start ? null : page.about === "call" && !page.starts.some((one) => one.startsAt.getTime() === new Date(start).getTime()) ? (
+                // Taken meanwhile: said here, with no button to press for it.
+                <p className="mt-4 rounded-xl border border-neutral-400 p-4" role="alert" data-request-box="gone">
+                  {MOVE_WORDS.startGone}
+                </p>
+              ) : page.about === "call" ? (
                 // A booked call: no card step and no words to agree to again. One line and the one button.
                 <form action={chooseMovedTimeAction} className="mt-4 rounded-xl border border-neutral-400 p-4" data-request-box="move">
                   <input type="hidden" name="id" value={proposal.id} />

@@ -182,6 +182,13 @@ async function noLongerWanted(email: typeof schema.emailOutbox.$inferSelect): Pr
   if (monthReminder) return membershipReminderProblem(monthReminder[1], email.subject, email.body);
   // The email about a card that did not work, and its reminder, say "confirm your card before the cut-off": wrong once
   // the money is held or the call is cancelled (which can be minutes after the email was written: plans/101, rule 3).
+  // "Your call is booked for ..." that could not be sent yet, and the call has moved since: it names the old time,
+  // and both people were told the new one when it moved (plans/131, part 2).
+  const booked = key.match(/^(?:accepted|member_booked):([^:]+):(?:customer|host)$/);
+  if (booked) {
+    const [found] = await db.select({ moves: schema.bookings.moves }).from(schema.bookings).where(eq(schema.bookings.id, booked[1]));
+    if (found && found.moves > 0) return "the call has moved to another time since";
+  }
   // (A call that was moved writes these once more for its new time, with ":m1" and so on at the key's end: plans/131, part 2.)
   const cardReminder = key.match(/^card_(?:reminder|problem):([^:]+):customer(?::m\d+)?$/);
   if (cardReminder) {
