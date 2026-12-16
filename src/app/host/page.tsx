@@ -61,7 +61,7 @@ import {
   startPayoutSetup,
 } from "./actions";
 import { ShareLink } from "@/components/copy-link";
-import { HostPhotoPart } from "@/components/host-photo-part";
+import { PhotoPart } from "@/components/photo-part";
 import { saidAtPhoto } from "@/lib/profiles/photo-address";
 import { SitePage } from "@/components/site-page";
 import { Earnings } from "./earnings";
@@ -134,9 +134,11 @@ export default async function HostPage(props: PageProps<"/host">) {
     </>
   );
   const hostAgreementTick = agreementTick(hostAgreements);
-  const socials = profile
-    ? await db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, user.id)).orderBy(schema.socialAccounts.network)
-    : [];
+  const ownAccounts = await db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, user.id)).orderBy(schema.socialAccounts.network);
+  const socials = profile ? ownAccounts : [];
+  // Someone who connected an account as a customer, for their photo, and now applies: a host's accounts are public
+  // (plans/129-customers-connect-accounts.md).
+  const connectedBefore = !profile && ownAccounts.some(countsForLive);
   const field = "mt-1 w-full rounded border border-neutral-400 bg-transparent px-3 py-2";
   const smallButton = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
   const now = new Date();
@@ -173,7 +175,8 @@ export default async function HostPage(props: PageProps<"/host">) {
   // The host's saved languages by name; none for a host who has not chosen yet (plans/34-host-languages.md).
   const savedLanguages = profile ? languageNames(profile.languages) : [];
   // One confirmed account is what the page needs to go live (plans/62-stand-in-hosts.md, decision 25).
-  const proven = socials.some(countsForLive);
+  // (Counted over every account she has, so that someone who connected one as a customer is not told to connect one.)
+  const proven = ownAccounts.some(countsForLive);
   // With two or more such accounts she can pick which one is her heading (plans/62-stand-in-hosts.md, "Heading choice").
   const heading = headingChoice(socials);
   // Her new videos as posts (plans/103-new-videos-as-posts.md): the networks the founder switched on, her slides, and a source that could not be read for days.
@@ -311,6 +314,7 @@ export default async function HostPage(props: PageProps<"/host">) {
         {!profile ? (
           <>
             <p className="mt-2 text-sm opacity-70">{HOSTING_WORDS.applyIntro}</p>
+            {connectedBefore && <p className="mt-2 text-sm" data-apply-connected>{HOSTING_WORDS.applyConnected}</p>}
             <form action={createProfile} className="mt-3 max-w-md space-y-3">
               <label className="block text-sm">
                 Display name (what people see)
@@ -621,7 +625,7 @@ export default async function HostPage(props: PageProps<"/host">) {
       {profile && (
         <section id="photo" className="mt-10 scroll-mt-4">
           <h2 className="text-lg font-semibold">Your photo</h2>
-          <HostPhotoPart userId={user.id} name={profile.displayName} back="host" said={photoSaid} />
+          <PhotoPart userId={user.id} name={profile.displayName} back="host" said={photoSaid} host />
         </section>
       )}
 

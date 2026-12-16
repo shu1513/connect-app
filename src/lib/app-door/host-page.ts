@@ -20,7 +20,7 @@ import { timeWords } from "@/lib/membership/rules";
 import { formatMoney } from "@/lib/payments/access";
 
 import { gatherHostPage, hostPageAddress, hostProfileFor } from "@/lib/profiles/host-page";
-import { ASK_WORDS, askTitle, callWords, hostHeading, lengthChoice, membershipLinkWords, membershipStateWords, notTakingWords, priceWords } from "@/lib/profiles/host-page-words";
+import { accountFirstHeading, ASK_WORDS, askTitle, callWords, hostHeading, lengthChoice, membershipLinkWords, membershipStateWords, notTakingWords, priceWords, typedHeading } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
 import { hostsToExplore, searchHosts } from "@/lib/profiles/search";
 import { EXPLORE_TITLE, SEARCH, searchTerms } from "@/lib/profiles/search-rules";
@@ -59,6 +59,8 @@ export async function searchFor(viewer: { id: string } | null, q: unknown, switc
       handle: host.handle,
       name: host.displayName,
       heading: hostHeading(host.displayName, host.socials[0]),
+      // For the short rows while someone types: what the typed words found leads (heading.ts, typedHeading).
+      matched: typedHeading(host.displayName, host.socials, typed),
       about: host.about,
       price: host.pricePer15Cents === 0 ? "Free calls" : `${formatMoney(host.pricePer15Cents)} per 15 minutes`,
       languages: languageNames(host.languages),
@@ -126,8 +128,9 @@ export async function hostPageFor(viewer: { id: string } | null, handle: string,
   return {
     handle: profile.handle,
     name: profile.displayName,
-    // Her confirmed account as the big line (the one proven first), with its own address; her typed name alone on a page that shows no accounts.
-    heading: { ...hostHeading(profile.displayName, profile.socials[0]), url: profile.socials[0]?.url ?? null },
+    // Only read by an app installed before 15 December 2026, which makes the big line a link to `url`: so it stays her
+    // confirmed account (the one proven first), with her typed name below. Today's app shows `name` and `socials`.
+    heading: { ...accountFirstHeading(profile.displayName, profile.socials[0]), url: profile.socials[0]?.url ?? null },
     about: profile.about,
     photoId: profile.photoId,
     languages: page.languages,

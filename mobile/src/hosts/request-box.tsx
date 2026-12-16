@@ -323,10 +323,10 @@ export function RequestBox({ handle, time, kept, whole = false, onBack }: { hand
     <View style={styles.all}>
       {whole ? (
         <>
-          <BookingHeading heading={summary.heading} />
           <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.text }]}>
             {summary.title}
           </Text>
+          <BookingHeading heading={summary.heading} />
           <Words>
             <Text style={styles.bold}>{localSpan(summary.startsAt, summary.minutes)}</Text> ({summary.minutes}{"\u00a0"}minutes)
           </Words>

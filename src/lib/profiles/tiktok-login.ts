@@ -45,6 +45,11 @@ export async function finishTikTokLogin(input: {
   /** The person logged in to Connect right now. */
   userId: string;
   now: Date;
+  /**
+   * For someone with no host profile, who connected from the photo part of the Account page: nothing is said when
+   * the account was connected (plans/129-customers-connect-accounts.md). They see it there, with its button.
+   */
+  quiet?: boolean;
   /** Only the check script passes this, to pretend TikTok's side. */
   accountFor?: TikTokLookup;
 }): Promise<string> {
@@ -72,7 +77,7 @@ export async function finishTikTokLogin(input: {
   }
   try {
     const { nameKey } = await confirmSocialByLogin({ userId: input.userId, network: "tiktok", accountId: found.openId, username: found.username, now: input.now });
-    return `TikTok @${nameKey} is confirmed.`;
+    return input.quiet ? "" : `TikTok @${nameKey} is confirmed.`;
   } catch (error) {
     if (error instanceof ProfileError) return error.message;
     console.error("[tiktok] the confirmed account could not be saved");

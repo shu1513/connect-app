@@ -1,5 +1,5 @@
 {
-  "id": "31dc4cfa-e6b4-4534-80fb-579305e528c9",
+  "id": "b519f555-37ae-4fa7-beb5-e8f2110e488e",
   "prevId": "d2125e2a-7715-4edc-9b68-f3a50bcf4bca",
   "version": "7",
   "dialect": "postgresql",
@@ -6011,7 +6011,7 @@
       "checkConstraints": {
         "host_photo_tries_network": {
           "name": "host_photo_tries_network",
-          "value": "\"host_photo_tries\".\"network\" in ('instagram', 'tiktok', 'upload')"
+          "value": "\"host_photo_tries\".\"network\" in ('instagram', 'tiktok', 'youtube', 'upload')"
         },
         "host_photo_tries_entry": {
           "name": "host_photo_tries_entry",
@@ -6212,7 +6212,7 @@
       "checkConstraints": {
         "host_photos_network": {
           "name": "host_photos_network",
-          "value": "\"host_photos\".\"network\" in ('instagram', 'tiktok', 'upload')"
+          "value": "\"host_photos\".\"network\" in ('instagram', 'tiktok', 'youtube', 'upload')"
         },
         "host_photos_source": {
           "name": "host_photos_source",
@@ -7952,12 +7952,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "stopped_at": {
-          "name": "stopped_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         },
         "created_at": {
           "name": "created_at",

@@ -18945,6 +18945,261 @@ phone and computer width, shown to the founder. Not tried: the apps on a phone. 
 CodeRabbit: the founder left it to the builder, and this is a change of layout on one page with
 no rule, money or access in it; the builder read the whole change.
 
+## Customers connect their accounts, and a photo from YouTube: the website (plan 129, part 1; 15 December 2026)
+
+The founder (15 December 2026), after the host's photo part went onto the Account page: "if a
+person linked his instagram or youtube or tiktok, in the settings where he changes his picture by
+uploading the picture, should he also be able to use a picture from his instagram or youtube or
+tiktok right there where he uploads his picture?" and then "I think customers should be able to
+connect too." Plan: `plans/129-customers-connect-accounts.md`. This changes one rule of plan 106
+(only hosts connect). Part 2, the phone apps, is the next pull request.
+
+**Asked of the founder, not answered:** is a customer's connected account used only for the
+photo, or do hosts also see the customer's account name? Built as he said to assume: only for the
+photo, shown to nobody.
+
+**What was built (website).**
+
+- Ben, a customer, sees on his Account page under "Your photo", beside "Upload a photo", a button
+  for each network whose sign-in is set up: "Connect your Instagram / TikTok / YouTube". He signs
+  in there and is back on his Account page. Nothing is said when it worked. The button now reads
+  "Use my … photo", and a small line names the account with "Remove".
+- "Use my YouTube photo" for anyone with a connected channel, hosts and customers. It shows only
+  while "Connect your YouTube" is switched on and a new key, `YOUTUBE_API_KEY`, is set.
+- Every such picture goes through the same automatic check, limits and refusals as before. Who
+  sees a customer's photo did not change.
+- One photo part for everyone: `src/components/photo-part.tsx` (it was `host-photo-part.tsx`). The
+  Account page's own copy of the customer's part is gone.
+- A new draft of the Privacy Policy (16 December 2026).
+
+**The founder's points:** customers can connect too; the photo from a connected account is
+offered where the photo is uploaded; by signing in, never a pasted code; every picture is
+checked; as few words as possible; a customer's account is shown to nobody until he says
+otherwise.
+
+**Choices that are Fable's, not asked of the founder.**
+
+1. The connect buttons stand inside "Your photo", not in a part of their own.
+2. Two presses: connecting does not take the photo by itself (it would use one of the five tries
+   and send a picture to the checking services unasked).
+3. An account belongs to one person: one a customer has connected cannot be connected by a host,
+   and the other way round. The sentence now says "another person", not "another host".
+4. A customer who becomes a host: the accounts he connected are shown on his page and his page
+   goes live when he applies. The form tells him so first. His videos are not shown as posts
+   until he moves the slide or signs in again.
+5. A customer's connect opens no video posts, and he cannot choose a heading.
+6. Removing a connected account says nothing, unless the photo came from it: then "Your photo
+   came from that account, so it was removed too."
+7. A host connects on her Hosting page, as before; her Account page has no connect buttons.
+8. The YouTube photo is read with a key of Connect's own by the channel's lasting number. A
+   channel proven long ago with a code has no number and gets the button after one sign-in.
+9. A used-up allowance at Google is not written down as a fault of ours; a refused key is, on the
+   founder's page "People", under its own line.
+10. Staff can take a connected account off a customer (the founder's page "People", "Accounts
+    connected by people who do not host"), so that an account's real owner is never locked out.
+    The customer is emailed.
+
+**Astra** read the plan ("ready with changes") and then the code ("not ready", nine points). Six
+were taken and three left, each with its reason in the plan ("Astra's read of the code").
+
+**CodeRabbit** read pull request 417 and made four minor points. Three were taken: "Remove" beside
+a connected account no longer says "Nothing was changed" after the account was in fact removed;
+someone who becomes a host while a sign-in is under way lands on the Hosting page, where the
+account is listed; and each of the three return addresses now has a check for a signed-in person
+with no host profile. One was left: a clash between the database change and a photo being saved
+in the same instant, which loses nothing (the plan has the reason). The checks and the real press
+ran again afterwards.
+
+**Not built, and why.** In the plan's table. In short: connecting from inside the phone apps
+(needs the apps' identities at Apple and Google, plan 45 part 14b); hosts seeing a customer's
+account name (the open question); taking the photo in the same press as connecting; fetching a
+newer picture by itself or deleting a YouTube picture after 30 days (with the lawyer, section 78).
+
+**What the founder has to do.** For the YouTube photo: make an API key at Google restricted to
+"YouTube Data API v3" and set it at Render as `YOUTUBE_API_KEY` (the plan has the clicks). Nothing
+shows to anyone until a sign-in is set up: Instagram waits for Meta, TikTok for TikTok, YouTube
+for the founder's steps at Google (plan 104).
+
+**Checks.** `npx tsc --noEmit` and ESLint clean; all unit tests. On a private database with the
+app running: `scripts/photo-check.ts` (its new journey 15), `accounts-check.ts`,
+`youtube-sign-in-check.ts`, `posts-check.ts`, all pass. A real try in the browser as a customer:
+the Account page with no account, with a connected channel, after "Remove"; one real press with a
+made-up key, which Google really refused (the right sentence, and the founder's warning written);
+one press with Google's answer stood in for and the rest real: the picture fetched from Google's
+picture server and passed by the real checking service. Not tried: the sign-ins themselves at
+Meta, TikTok and Google as a customer (not set up here, and each needs a person's password), and
+a real answer from YouTube's service with a real key (there is none yet).
+
+## A host is told before she cancels a member's call (15 December 2026)
+
+Plan: `plans/130-host-warned-before-cancelling-a-members-call.md`.
+
+**What the founder said.** "so does the host know about this? maybe before the host cancel's a
+member's reservation we tell the host with a pop up?", then "Yes, the warning", and while it was
+being built: "instead of marked 'came back because of the host', maybe marked 'refunded because
+Maya canceled the booking'".
+
+**What was built, website and phone apps.**
+
+- A host who presses "Cancel this call" on a member's call gets a box first: "Sam gets this time
+  back. If Sam has time left when the month ends on Friday, January 15, up to $15.00 can go
+  back to Sam's card, and you are not paid for that part.", with "Cancel the call" and "Keep it". Nothing is
+  cancelled before "Cancel the call" (`src/app/calls/[id]/cancel-button.tsx`,
+  `hostCancelMemberWords` in `src/lib/call-page/words.ts`, `hostMemberCancel` in
+  `src/lib/call-page/gather.ts`).
+- The phone apps are handed the same sentence as the words of their cancel button and of the
+  question they already ask (`src/lib/app-door/calls.ts`). No new app build is needed.
+- The amount that goes back to the member's card at the month's end now reads "$15.00 paid back
+  to your card on …. Maya cancelled the booking." on his membership page and in his email, when
+  all of it came from calls she cancelled herself (`onlyHostCancels`, `monthEndReason`,
+  `payBackReasonFor` in `src/lib/membership/rules.ts`; `closeAtEnd` in `months.ts`). Otherwise
+  the older sentence stays. The reason is stored as "The host cancelled the booking."; her name
+  is put in when he reads it.
+- No money rule changed.
+
+**Choices that are Claude's.** The sentence; "up to" and "has time left" (the member's other time
+is used first, so he can book again and still have this amount left over); the box only for a
+host on a member's call; on the website the line above the button is left out for her, since the
+box says it; the day in her own time zone; the straight-to-card sentence when he can no longer
+book from the month; the plain refund sentence only when the app is sure; "Maya cancelled the
+booking." without "Refunded because" in front (the founder's words), since the line before it
+already says "paid back", "is being paid back" or "could not be sent yet"; "cancelled" with two
+l's, as everywhere in the app.
+
+**Not built.** "Propose another time" for a booked call (put to the founder, a plan of its own).
+The apps show the sentence above the button and again in their question, as they do for every
+call. Stripe keeps its card fee on a refund (about 2.9%); Connect carries it, as before.
+
+**Astra (GPT-6.3 Astra, one round).** Five points, none about how much money moves. Taken:
+"Refunded" was also said of a refund that could not be sent yet; her name was stored where
+wiping an account does not reach; "goes back" promised a refund in one rare case where none
+comes ("can go back" now). Not taken: the box for a call in a month frozen by a dispute (nothing
+moves there), and telling a declined request for more time apart (the older sentence is used
+and is true). The list with reasons is at the end of the plan.
+
+**Checks.** Unit tests for the sentences, the day in the host's zone, and when the plain refund
+sentence may be said. `scripts/member-calls-check.ts` journeys 4 and 5 on a private
+database, each with a new line: after a real cancellation by the host the month-end line says
+the host cancelled the booking and the member's email names her; where she was only absent from
+a call it does not. A real look in a hidden Chrome on the same database, at computer and phone
+width, run again after Astra's points: the box opens, says the sentence, "Keep it" and the
+Escape key keep the call, "Cancel the call" cancels it as the host and the $15.00 is free again
+in the member's month; the phone app's door hands out the same sentence; at the month's end the
+member's own page reads "is being paid back to your card. Maya cancelled the booking." and,
+once Stripe's test side has sent it, "paid back to your card on …. Maya cancelled the booking.",
+and his email says the same. Not tried: the apps on a phone.
+
+**CodeRabbit** answered that its review limit was reached (shu1513/connect-app#415). The builder
+read the whole change line by line in its place and found nothing more to change.
+
+## Her name first on cards, link previews and booking pages; the search list leads with what was typed (15 December 2026)
+
+The founder (15 December 2026), after her own page got her name first (#413): "yes name first for
+host cards and shared-link preview. for search results though I think if someone types in the
+handle, then maybe lead with handle? with the picture of the host also in the search list
+results? so if someone searches '@mayacooks', the search result would list maya's little photo
+(in small version that fits the drop down bar of the search) as well as '@mayacooks' next to it."
+No plan of its own. This changes decision 28 of `plans/62-stand-in-hosts.md` (the account as the
+big line) and choice A of `plans/71-link-preview.md`; both plans carry a note.
+
+**What was built, website and phone apps.**
+
+- **One helper, turned round.** `hostHeading` (`src/lib/profiles/heading.ts`) now gives her typed
+  name as the big line and her first account below it: "Maya", then "YouTube @mayacooks". Her
+  first account is the one she picked as her heading on the Hosting page, otherwise the one she
+  proved first, as before. Everything that used it follows: the cards of "Hosts to explore", of the
+  search's results and of "Suggested hosts", and the phone apps' cards, which draw whatever the
+  server sends.
+- **The shared link.** The picture shows her name large and the account under it. The title of
+  the card, and of the browser tab, reads "Maya (YouTube @mayacooks)". The description is as it
+  was ("Book a video call with Maya. $20.00 per 15 minutes."). The short code in the picture's
+  address changed for every host, so no chat app keeps showing a picture in the old order.
+- **The list under the search box.** A new rule, `leadingAccount` (`search-rules.ts`), decides
+  what leads each row; `typedHeading` writes the two lines. Sam types "@mayacooks": the row reads
+  "YouTube @mayacooks", with "Maya" small under it. Sam types "Maya": the row reads "Maya", with
+  "YouTube @mayacooks" small under it. The small photo stays on every row. In the phone apps the
+  same two lines travel in a new part of the answer, `matched`, beside the old `heading`.
+- **The platform is always there.** An account is written "YouTube @mayacooks" in every place
+  and never "@mayacooks" alone, so that someone who copied a name and a photo cannot pass for the
+  account. Her Connect handle is still never written as "@handle".
+
+**Choices that are Claude's** (the founder said to decide these and say so).
+
+- *When a handle leads in the list.* An account leads when the typed words found it and either
+  began with "@", or fit the account better than her name. "mayaco" is the start of "mayacooks"
+  and no part of "Maya", so the account leads. "may" is the start of both, so her name leads, as
+  it does everywhere else. Of several accounts that fit, the best fit leads; that can be an
+  account that is not her first one. Found only by her Connect handle, her name leads.
+- *The browser tab* says the same as the card's title: "Maya (YouTube @mayacooks) — Creator
+  Blvd". The account stays in the title, and is not moved down into the description, because some
+  chat apps show the title alone, and a typed name alone could be anyone's.
+- *The pages where a customer calls now, books a kept time or books as a member.* Their title
+  already says her name ("Call Maya now"). Name first there would have written "Maya" twice, one
+  line above the other. So the account alone stands small right under the title, and the name is
+  not repeated (the founder, 13 December 2026: nobody should have to read extra text). Before, the
+  two lines stood above the title. The same in the phone apps. On "This time starts too soon",
+  which names nobody and books nothing, the account line is left out.
+- *On a card the account line sits close under her name* (8 pixels closer than the name's own
+  44-pixel press area would leave it), as the founder asked for her own page.
+- *A name the link picture's font cannot draw* (Korean, an emoji) is left out of the picture as
+  before; her account then moves up into the big line.
+- The mark in the page for the small line is now `data-host-account` (it was
+  `data-host-typed-name`).
+
+**Apps that are already installed** keep working: no part of an answer was renamed or removed.
+They show her name first on cards without an update, because they draw the two lines as sent.
+Three things wait for the next app update: the rows while typing lead with the name until then
+(the old app does not read `matched`); the booking screens show her name and her account above
+the title until then; and a host's own page in an app from before #413 still shows the account
+as its big line, on purpose, because that old screen makes the big line a link to the account
+(`accountFirstHeading`, used only there).
+
+**Not changed.** The full card on the search's results page still lists all her accounts lower
+down ("YouTube: @mayacooks · Instagram: @maya.at.home"), so her first account is on that card
+twice, as it was before. Which hosts a search finds, and their order, are untouched.
+
+**Astra's check (GPT-6.3 Astra, high effort, 15 December 2026; one round).** It found no
+regression: who a search finds and in which order are unchanged, and installed apps stay
+compatible. Five points; the builder took four.
+
+- *Taken: a display name typed as "@mayacooks".* A host could type a handle as her name, and
+  with her name now the big line it would stand there without a network, like an account
+  nobody confirmed. A display name with "@" in it is now refused when a host saves her profile,
+  on the website and in the apps (`NAME_NO_AT` in `profiles.ts`): 'Your display name cannot
+  contain "@". Your social media accounts are shown with it once you connect them.' This is a
+  new small rule, and Claude's; hosts who already have such a name keep it until they next save.
+- *Taken: two hosts of one name were the same link to a screen reader.* The link on a card now
+  reads out her name with her account ("Maya (YouTube @mayacooks)").
+- *Taken: words that were no longer true.* A host with two accounts read "This account is your
+  heading: the big line people see…". It now reads "This account is your heading: it stands
+  under your name wherever people find or book you, and first on your page." The comments say
+  "her first account: the one she picked, otherwise the one she proved first".
+- *Taken: no check looked at the page that books a kept time.* `scripts/home-check.ts` now does.
+- *Not taken: a new app talking to an older server would show her name twice on a booking
+  screen.* The server is always updated before the apps, and the two lines cannot be told apart
+  safely by their look.
+
+**Checks.** `npx tsc --noEmit` and ESLint clean; 2,309 unit tests (11 new ones for the search
+list's rule and the two lines; one old test of picture squeezing ran out of its 5 seconds while
+this Mac was busy with the check scripts, and passes when run alone); the apps' lint, types and 439 tests. On a private database
+(`influencer_app_namefirst_check`) with the app running, each with its lines about the heading
+brought up to date: `home-check` (with new lines for the list under the search box and for the
+kept-time page), `suggestions-check`, `app-hosts-check`, `app-home-check`, `app-now-check`,
+`app-membership-check`, `app-booking-check`, `app-hosting-check`, `link-preview-check` and
+`phone-size-check` all pass; the ones the review edits touch were run again after them.
+`accounts-check` passed its first 199 checks, the changed ones among them, and then stopped
+where it needs a seeded admin account, which that private database does not have. Real pictures
+at phone width of made-up hosts, shown to the founder: the list after "@mayacooks" and after
+"Maya", a card of each kind, the link picture, and the top of "Call Maya now". Not tried: the
+phone apps on a phone or simulator.
+
+**After the pull request (shu1513/connect-app#414).** The automatic security check on the
+commit found one gap in the new rule about "@": a wide "＠", as some phone keyboards type it,
+was not refused. The name is now read in its plain form first, so "＠" and "﹫" are refused too;
+`accounts-check` tries both. CodeRabbit answered that its review limit was reached, so the
+builder read the whole change line by line in its place, as the standing rule says, and found
+nothing further to change.
+
 ## A refund that can never be paid (15 December 2026)
 
 Found while fixing the point above, reported to the founder, who said to fix it.
@@ -18969,7 +19224,7 @@ sends the refund back.
 - A tip's or contribution's line is then "failed" (`applyRefundOutcome`,
   `src/lib/contributions/refund.ts`). The books never counted it, so nothing else changes.
 - A member's pay-back stays "owed", because the month still holds the money as "to be paid
-  back", and gets a mark `stopped_at` (migration 0123; `stopForGood`,
+  back", and gets a mark `stopped_at` (migration 0124; `stopForGood`,
   `src/lib/membership/payback.ts`). A marked line is never sent again. This is also what now
   happens to a pay-back that Stripe confirmed and that failed later; before, that one was owed
   again and tried for ever too.
@@ -19183,7 +19438,7 @@ bank sent the refund back.
   `src/lib/disputes/owed-by-hand-rules.ts`). Every other line closes with a note as before.
 - `closeOwedByHand` then closes the pay-back in the membership in the same database step
   (`closeStoppedByHand`, `src/lib/membership/payback.ts`): the month is locked, the line is
-  "done" with the new mark `by_hand` ("paid" or "not_owed", migration 0124), the $10.00 moves
+  "done" with the new mark `by_hand` ("paid" or "not_owed", migration 0125), the $10.00 moves
   from "to be paid back" to "paid back" (`payBackClosedByHand`, `src/lib/membership/months.ts`)
   and `finishIfSettled` finishes the month if nothing else is open. A payment by hand gets a
   line in the month's books with no Stripe number and the founder's note.
@@ -19256,7 +19511,7 @@ could collect what was paid back by hand. Six points:
   paid". The reason is left out there. Not taken: new wording for the host's take-back notice
   after "Nothing is owed" (it says Connect gave the member the money back). The usual reason
   nothing is owed is that the member has the money; where that is not so the founder settles
-  that take-back by hand. It is in the plan and in the lawyer file (section 79).
+  that take-back by hand. It is in the plan and in the lawyer file (section 81).
 - **Taken: what a bank is told.** With only a payment by hand, the evidence said "Nothing of it
   has been refunded." It says "... refunded to the card."
 - Not taken: the member's page reads the month and its lines in two steps, so for a moment in

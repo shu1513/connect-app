@@ -387,7 +387,10 @@ and the founder can change any of it.
     name below it ("Mia"). With several proven accounts, the one proven first is the heading
     and the others stay listed below. The Connect handle is no longer shown as "@handle" in
     these places; where a host needs it, it reads "Your Connect address: /h/mia-cooks". The
-    name on the video stays the typed name. Four details:
+    name on the video stays the typed name. **Changed on 15 December 2026 (the founder): her
+    typed name is now the big line and the account stands below it, always with its network;
+    in the list under the search box an account that was typed leads. See "Her name first on
+    cards, link previews and booking pages" in `docs/module-record.md`.** Four details:
     - *Where it links to.* On the host's own page the heading is a link to that account. On a
       card (search, suggestions) it leads to her Connect page, as the name does today, so a fan
       can still book from the card.

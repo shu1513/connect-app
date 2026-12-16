@@ -18,7 +18,7 @@ const isLengths = (value: unknown): boolean => isListOf(value, (length) => typeo
 const isNumberOrNull = (value: unknown): boolean => value === null || typeof value === "number";
 /** "Kept for you until …": words, and the moment the phone writes in its own time zone. */
 const isUntil = (value: unknown): boolean => Array.isArray(value) && value.length > 0 && value.every((part) => isText(part) || (isThing(part) && isMoment(part.time)));
-/** A host's heading: the big line, and the typed name below it or nothing (plans/62-stand-in-hosts.md, decision 28). */
+/** A host's heading: the big line (her name), and her first account below it or nothing. */
 export const isHeading = (value: unknown): boolean => isThing(value) && isText(value.main) && value.main !== "" && isTextOrNull(value.below);
 
 /** Whether an answer really is a search result, with the parts the screen reads. */
@@ -29,7 +29,8 @@ export function isSearch(data: unknown): data is AppSearch {
   if (explore !== undefined && explore !== null && !(isThing(explore) && isText(explore.title) && isText(explore.available) && isListOf(explore.hosts, (host) => isText(host.handle) && isText(host.name) && isHeading(host.heading) && isText(host.price) && isRating(host.rating) && isTextOrNull(host.photoId) && typeof host.availableNow === "boolean"))) return false;
   return isListOf(
     data.hosts,
-    (host) => isText(host.handle) && isText(host.name) && isHeading(host.heading) && isText(host.about) && isText(host.price) && Array.isArray(host.languages) && host.languages.every(isText) && isListOf(host.socials, (social) => isText(social.label) && isText(social.name)) && isRating(host.rating) && isTextOrNull(host.photoId),
+    // (`matched`, the two lines of a row while someone types, came on 15 December 2026: a server from before sends none.)
+    (host) => isText(host.handle) && isText(host.name) && isHeading(host.heading) && (host.matched === undefined || isHeading(host.matched)) && isText(host.about) && isText(host.price) && Array.isArray(host.languages) && host.languages.every(isText) && isListOf(host.socials, (social) => isText(social.label) && isText(social.name)) && isRating(host.rating) && isTextOrNull(host.photoId),
   );
 }
 

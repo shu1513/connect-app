@@ -5,8 +5,8 @@ const youtube = { label: "YouTube", name: "mayacooks" };
 const maya = { displayName: "Maya", pricePer15Cents: 2000, socials: [youtube] };
 
 describe("the card's title and description (plans/71, choices A and B)", () => {
-  it("names the confirmed account first and the typed name after it", () => {
-    expect(previewTitle(maya)).toBe("YouTube @mayacooks (Maya)");
+  it("names her typed name first and the confirmed account after it (the founder, 15 December 2026)", () => {
+    expect(previewTitle(maya)).toBe("Maya (YouTube @mayacooks)");
     expect(previewDescription(maya)).toBe("Book a video call with Maya. $20.00 per 15 minutes.");
   });
 
@@ -16,7 +16,7 @@ describe("the card's title and description (plans/71, choices A and B)", () => {
   });
 
   it("keeps a name in any script: the chat app writes that text itself", () => {
-    expect(previewTitle({ ...maya, displayName: "마야" })).toBe("YouTube @mayacooks (마야)");
+    expect(previewTitle({ ...maya, displayName: "마야" })).toBe("마야 (YouTube @mayacooks)");
     expect(previewDescription({ ...maya, displayName: "마야" })).toBe("Book a video call with 마야. $20.00 per 15 minutes.");
   });
 
@@ -40,15 +40,15 @@ describe("what the picture can draw (choice H)", () => {
 });
 
 describe("the picture's lines (choices D, G and H)", () => {
-  it("are the account, the name, the price and the line with her name", () => {
-    expect(previewLines(maya)).toEqual({ letter: "M", main: "YouTube @mayacooks", below: "Maya", price: "$20.00 per 15 minutes", call: "Book a video call with Maya." });
+  it("are the name, the account, the price and the line with her name", () => {
+    expect(previewLines(maya)).toEqual({ letter: "M", main: "Maya", below: "YouTube @mayacooks", price: "$20.00 per 15 minutes", call: "Book a video call with Maya." });
   });
 
   it("are the name as the big line for a host with no confirmed account", () => {
     expect(previewLines({ ...maya, socials: [] })).toEqual({ letter: "M", main: "Maya", below: null, price: "$20.00 per 15 minutes", call: "Book a video call with Maya." });
   });
 
-  it("leave out a name that cannot be drawn, and its first letter too", () => {
+  it("leave out a name that cannot be drawn, and its first letter too: her account is then the big line", () => {
     expect(previewLines({ ...maya, displayName: "마야" })).toEqual({ letter: null, main: "YouTube @mayacooks", below: null, price: "$20.00 per 15 minutes", call: "Book a video call." });
     expect(previewLines({ ...maya, displayName: "마야", socials: [] })).toMatchObject({ letter: null, main: null, below: null, call: "Book a video call." });
   });
@@ -58,7 +58,7 @@ describe("the picture's lines (choices D, G and H)", () => {
   });
 
   it("draw an accent that was typed as a letter and a separate mark", () => {
-    expect(previewLines({ ...maya, displayName: "José" })).toMatchObject({ letter: "J", below: "José", call: "Book a video call with José." });
+    expect(previewLines({ ...maya, displayName: "José" })).toMatchObject({ letter: "J", main: "José", below: "YouTube @mayacooks", call: "Book a video call with José." });
   });
 
   it("never hold a text that cannot be drawn", () => {

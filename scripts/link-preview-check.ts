@@ -195,7 +195,7 @@ async function main() {
 
     console.log("\n1. Maya's page, as each app's reader names itself");
     const maya = await host("maya", `Maya ${RUN}`, { photo: true });
-    const title = `YouTube @${maya.account} (${maya.displayName})`;
+    const title = `${maya.displayName} (YouTube @${maya.account})`;
     const description = `Book a video call with ${maya.displayName}. $20.00 per 15 minutes.`;
     const publicAddress = `${PUBLIC}/h/${maya.handle}`;
     let pictureAddress = "";
@@ -329,7 +329,7 @@ async function main() {
       const reply = await page(one.handle, { agent: READERS.Facebook });
       const tags = tagsOf(headOf(reply.text));
       const picture = await isCardPicture(await pictureAt(tags.get("og:image") ?? `/h/${one.handle}/preview`));
-      check(`${label}: the text under the picture still has the full name, and the running app makes the picture`, tags.get("og:title") === `YouTube @${one.account} (${one.displayName})` && tags.get("og:description") === `Book a video call with ${one.displayName}. $20.00 per 15 minutes.` && picture.ok, { title: tags.get("og:title"), picture: picture.seen });
+      check(`${label}: the text under the picture still has the full name, and the running app makes the picture`, tags.get("og:title") === `${one.displayName} (YouTube @${one.account})` && tags.get("og:description") === `Book a video call with ${one.displayName}. $20.00 per 15 minutes.` && picture.ok, { title: tags.get("og:title"), picture: picture.seen });
     }
 
     console.log("\n9. Maya changes her price");

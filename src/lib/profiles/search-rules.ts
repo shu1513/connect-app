@@ -26,13 +26,18 @@ export type SearchTerms = {
   key: string;
 };
 
-/** Cleans what was typed, or null when it is too short to search for. */
-export function searchTerms(typed: string): SearchTerms | null {
-  const text = typed
+/** What was typed in small letters, with nothing invisible in it and no space around it. A leading "@" is still there. */
+function tidy(typed: string): string {
+  return typed
     .normalize("NFKC")
     .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, " ")
     .trim()
-    .toLowerCase()
+    .toLowerCase();
+}
+
+/** Cleans what was typed, or null when it is too short to search for. */
+export function searchTerms(typed: string): SearchTerms | null {
+  const text = tidy(typed)
     .replace(/^@+/, "")
     .replace(/\s+/g, " ")
     .trim()
@@ -81,6 +86,39 @@ export function matchRank(host: Searchable, terms: SearchTerms): 0 | 1 | 2 | 3 {
     return 2;
   }
   return 3;
+}
+
+/**
+ * How well one name fits what was typed: 0 the same, 1 the same once underscores and spaces are ignored, 2 it
+ * starts with it, 3 it contains it, 4 not at all. `loosely`: whether the form without underscores counts too. The
+ * search itself (search.ts) reads an account's name that way, and a typed name only as it is written.
+ */
+function fit(name: string, terms: SearchTerms, loosely: boolean): 0 | 1 | 2 | 3 | 4 {
+  const loose = loosely && keyUsable(terms);
+  const key = looseName(name);
+  if (name === terms.text) return 0;
+  if (loose && key === terms.key) return 1;
+  if (name.startsWith(terms.text) || (loose && key.startsWith(terms.key))) return 2;
+  if (name.includes(terms.text) || (loose && key.includes(terms.key))) return 3;
+  return 4;
+}
+
+/**
+ * Which of a host's accounts leads her line in the list under the search box, as its place in `socials`; or null
+ * when her typed name leads (the founder, 15 December 2026). An account leads when the typed words found it and
+ * - they began with "@": someone who types "@miacooks" is looking for an account; or
+ * - they fit the account better than her name: "miaco" is the start of "miacooks" and no part of "Mia".
+ * When they fit both equally ("mia"), her name leads, as it does everywhere else. Of several accounts that fit,
+ * the best fit leads, and of equal ones the one that stands first. Her Connect handle never leads: it is no
+ * account, and is never written as "@handle" (plans/62-stand-in-hosts.md, decision 28).
+ */
+export function leadingAccount(host: { displayName: string; socials: string[] }, typed: string): number | null {
+  const terms = searchTerms(typed);
+  if (!terms) return null;
+  const fits: number[] = host.socials.map((name) => fit(name.toLowerCase(), terms, true));
+  const best = Math.min(4, ...fits);
+  if (best === 4) return null;
+  return tidy(typed).startsWith("@") || best < fit(host.displayName.toLowerCase(), terms, false) ? fits.indexOf(best) : null;
 }
 
 /** The results in their fixed order (best match first, then by name and handle), cut to the number shown. */

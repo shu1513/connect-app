@@ -317,7 +317,7 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n5b. The heading: a host's confirmed account as the big line (plans/62, part 3)");
+    console.log("\n5b. The heading: a host's name as the big line, her confirmed account below it (15 December 2026; plans/62, part 3)");
     {
       // Two hosts who typed the very same name. Olga proved a YouTube account; her namesake an Instagram account first and a TikTok account later.
       const twin = await host("twin", online.displayName);
@@ -327,16 +327,29 @@ async function main() {
       const found = await page(`/search?q=${encodeURIComponent(online.displayName)}`);
       const cardOf = (handle: string) => found.html.match(new RegExp(`<li[^>]*data-found-host="${handle}"[\\s\\S]*?</li>`))?.[0] ?? "";
       const headingOf = (handle: string) => cardOf(handle).match(/<a[^>]*data-host-heading[^>]*>([^<]*)</)?.[1] ?? "";
-      const belowOf = (handle: string) => cardOf(handle).match(/data-host-typed-name[^>]*>([^<]*)</)?.[1] ?? null;
-      check("the search finds both hosts who typed the same name, and each card's big line is her own confirmed account, which leads to her Connect page", headingOf(online.handle) === `YouTube @hcolga${RUN}` && headingOf(twin.handle) === `Instagram @hctwin${RUN}` && cardOf(online.handle).includes(`href="/h/${online.handle}"`), `${headingOf(online.handle)} | ${headingOf(twin.handle)}`);
-      check("the name each typed sits below it, and the account proven later is listed, not made the heading", belowOf(online.handle) === online.displayName && belowOf(twin.handle) === online.displayName && words(cardOf(twin.handle)).includes(`TikTok: @hctwinlater${RUN}`));
+      const belowOf = (handle: string) => cardOf(handle).match(/data-host-account[^>]*>([^<]*)</)?.[1] ?? null;
+      check("the search finds both hosts who typed the same name, and each card's big line is that name, which leads to her Connect page", headingOf(online.handle) === online.displayName && headingOf(twin.handle) === online.displayName && cardOf(online.handle).includes(`href="/h/${online.handle}"`), `${headingOf(online.handle)} | ${headingOf(twin.handle)}`);
+      check("they are told apart by the line below it, each her own confirmed account; the account proven later is listed, not put there", belowOf(online.handle) === `YouTube @hcolga${RUN}` && belowOf(twin.handle) === `Instagram @hctwin${RUN}` && words(cardOf(twin.handle)).includes(`TikTok: @hctwinlater${RUN}`), `${belowOf(online.handle)} | ${belowOf(twin.handle)}`);
       check("no card shows a Connect handle as \"@handle\"", !found.html.includes(`@${online.handle}`) && !found.html.includes(`@${twin.handle}`));
+      // The list under the search box while someone types (the founder, 15 December 2026): what the typed words found leads.
+      type Line = { handle: string; name: string; main: string; below: string | null; photoId: string | null };
+      const listed = async (typed: string) => ((await (await fetch(`${BASE}/api/search?q=${encodeURIComponent(typed)}`)).json()) as { hosts: Line[] }).hosts;
+      const lineOf = async (typed: string, handle: string) => (await listed(typed)).find((line) => line.handle === handle);
+      const byName = await listed(online.displayName);
+      check("the list under the search box, for her name: her name leads, and her first confirmed account stands below it", byName.find((line) => line.handle === online.handle)?.main === online.displayName && byName.find((line) => line.handle === online.handle)?.below === `YouTube @hcolga${RUN}` && byName.find((line) => line.handle === twin.handle)?.below === `Instagram @hctwin${RUN}`, JSON.stringify(byName));
+      const byHandle = await lineOf(`@hcolga${RUN}`, online.handle);
+      check("for \"@\" and her account's name: the account leads, with its network, and her name stands below it", byHandle?.main === `YouTube @hcolga${RUN}` && byHandle.below === online.displayName, JSON.stringify(byHandle));
+      const byLater = await lineOf(`hctwinlater${RUN}`, twin.handle);
+      check("for an account that is not her first, typed without \"@\": that very account leads", byLater?.main === `TikTok @hctwinlater${RUN}` && byLater.below === online.displayName, JSON.stringify(byLater));
+      const byConnect = await lineOf(`@${twin.handle}`, twin.handle);
+      check("for her Connect handle: her name leads, and the handle is nowhere written as \"@handle\"", byConnect?.main === online.displayName && byConnect.below === `Instagram @hctwin${RUN}` && !JSON.stringify(byConnect).includes(`@${twin.handle}`), JSON.stringify(byConnect));
+      check("every line carries the keys the box reads, and an account never stands without its network", [...byName, byHandle, byLater, byConnect].every((line) => line !== undefined && Object.keys(line).sort().join(",") === "below,handle,main,name,photoId" && [line.main, line.below].every((text) => text === null || !text.includes("@") || /^(YouTube|Instagram|TikTok) @/.test(text))));
       const noAccount = await page(`/search?q=${encodeURIComponent(anna.displayName)}`);
       const annaCard = noAccount.html.match(new RegExp(`<li[^>]*data-found-host="${anna.handle}"[\\s\\S]*?</li>`))?.[0] ?? "";
-      check("a host with no confirmed account keeps the name she typed as the big line, with nothing below it", annaCard.match(/data-host-heading[^>]*>([^<]*)</)?.[1] === anna.displayName && !annaCard.includes("data-host-typed-name"));
+      check("a host with no confirmed account keeps the name she typed as the big line, with nothing below it", annaCard.match(/data-host-heading[^>]*>([^<]*)</)?.[1] === anna.displayName && !annaCard.includes("data-host-account"));
       // Her own page: her name is the heading, and the account stands right below it, as a link to the account itself.
       const own = await page(`/h/${online.handle}`);
-      check("on her own page her name is the heading, the account right below it leads to the account itself, and the page's title is as before", new RegExp(`data-host-heading[^>]*>${online.displayName}<`).test(own.html) && new RegExp(`data-socials[^>]*><li[^>]*><a [^>]*href="https://example.test/youtube/hcolga${RUN}"[^>]*>YouTube @hcolga${RUN}</a>`).test(own.html) && !own.html.includes("data-host-typed-name") && own.html.includes(`<title>YouTube @hcolga${RUN} (${online.displayName})`) && !own.html.includes(`@${online.handle}`));
+      check("on her own page her name is the heading, the account right below it leads to the account itself, and the page's title has her name first too", new RegExp(`data-host-heading[^>]*>${online.displayName}<`).test(own.html) && new RegExp(`data-socials[^>]*><li[^>]*><a [^>]*href="https://example.test/youtube/hcolga${RUN}"[^>]*>YouTube @hcolga${RUN}</a>`).test(own.html) && own.html.includes(`<title>${online.displayName} (YouTube @hcolga${RUN})`) && !own.html.includes(`@${online.handle}`));
       // The lists of hosts a person already follows keep the typed name (the plan's open point 2a).
       const followedNow = (await page("/", cust.jar)).html.match(/<section[^>]*data-followed-hosts[\s\S]*?<\/section>/)?.[0] ?? "";
       check("the list of hosts a person already follows keeps the typed name", followedNow.includes(online.displayName) && !followedNow.includes(`hcolga${RUN}`));
@@ -881,7 +894,11 @@ async function main() {
           const [passed] = await db.insert(schema.identityChecks).values({ userId: guest.id, stripeSessionId: `vs_homecheck_${randomUUID()}`, status: "verified", adult: true, checkedAt: now }).returning({ id: schema.identityChecks.id });
           const [{ handle }] = await db.select({ handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, firstTimer.id));
           const link = `/h/${handle}/book?kept=${keptTime.id}`;
+          // For these two lines she has a confirmed account: it stands right under the page's title, which says her name (15 December 2026).
+          await db.insert(schema.socialAccounts).values({ userId: firstTimer.id, network: "youtube", nameTyped: `hckept${RUN}`, nameKey: `hckept${RUN}`, url: `https://example.test/youtube/hckept${RUN}`, code: "check", codeExpiresAt: new Date(Date.now() + DAY), claimedAt: now, confirmedAt: now });
           const openLink = await page(link, guest.jar);
+          await db.delete(schema.socialAccounts).where(eq(schema.socialAccounts.userId, firstTimer.id));
+          check("the page that books a kept time shows her confirmed account right under its title, and does not write her name a second time", new RegExp(`</h1><p[^>]*data-host-account[^>]*>YouTube @hckept${RUN}</p>`).test(openLink.html) && !openLink.html.includes("data-host-heading"), openLink.html.match(/<h1[\s\S]{0,300}/)?.[0] ?? "");
           check("while the proposal is open, its link offers the customer the booking of that very time", openLink.html.includes('data-request-box="ok"') && words(openLink.html).includes("Book this call") && words(openLink.html).includes("kept for you") && !words(openLink.html).includes("That time is no longer open"), words(openLink.html).slice(0, 200));
           // The box on her page says until when a proposed time is kept (plans/69, part 6: the same sentence the phone apps are sent).
           const hostPage = await page(`/h/${handle}`, guest.jar);

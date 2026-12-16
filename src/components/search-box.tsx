@@ -149,7 +149,7 @@ export function SearchBox({
               <HostPhoto photoId={host.photoId} name={host.name} small />
               <span className="min-w-0">
                 <span className="block truncate font-bold">{host.main}</span>
-                {/* The same two lines as a result on the search page (plans/62-stand-in-hosts.md, decision 28). */}
+                {/* The server's two lines: what the typed words found leads, an account always with its network (heading.ts, typedHeading). */}
                 {host.below && <span className="block truncate text-[#57534e]">{host.below}</span>}
               </span>
             </li>

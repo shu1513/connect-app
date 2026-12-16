@@ -1,6 +1,8 @@
 /**
- * Where Meta sends a host back after "Connect your Instagram". This address is registered with
- * Meta. Whatever happens, the host ends on the Hosting page with a message.
+ * Where Meta sends a person back after "Connect your Instagram". This address is registered with
+ * Meta. Whatever happens, a host ends on the Hosting page with a message. Someone with no host
+ * profile ends in the photo part of the Account page, where they connect, with a sentence only
+ * when something went wrong (plans/129-customers-connect-accounts.md).
  */
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -8,6 +10,8 @@ import type { NextRequest } from "next/server";
 import { withNotice } from "@/lib/notice";
 import { INSTAGRAM_COOKIE, INSTAGRAM_COOKIE_PATH, instagramSettings } from "@/lib/profiles/instagram";
 import { finishInstagramLogin } from "@/lib/profiles/instagram-login";
+import { photoAddress } from "@/lib/profiles/photo-address";
+import { isHost } from "@/lib/profiles/profiles";
 import { requireUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -20,8 +24,9 @@ export async function GET(request: NextRequest) {
   // the person who started, and goes through the same rules again as they stand then.)
   jar.delete({ name: INSTAGRAM_COOKIE, path: INSTAGRAM_COOKIE_PATH });
 
-  // Someone who is not logged in is sent to log in, and has to start again from the Hosting page.
-  const user = await requireUser("/host");
+  // Someone who is not logged in is sent to log in, and has to start again: from the Account page, which everyone has.
+  const user = await requireUser("/account");
+  const host = await isHost(user.id);
   const query = request.nextUrl.searchParams;
   const notice = await finishInstagramLogin({
     settings: instagramSettings(),
@@ -31,6 +36,9 @@ export async function GET(request: NextRequest) {
     note,
     userId: user.id,
     now: new Date(),
+    quiet: !host,
   });
-  redirect(`${withNotice("/host", notice)}#social`);
+  // Where to is decided afterwards: someone who became a host while Meta was answering finds the account in the list
+  // on the Hosting page (the Account page of a host has no such list).
+  redirect(host || (await isHost(user.id)) ? `${withNotice("/host", notice)}#social` : photoAddress("/account", notice));
 }

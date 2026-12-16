@@ -319,6 +319,7 @@ async function main() {
       check("a blocked handle is refused", await refused(profiles.createHostProfile(host.id, { ...details, handle: "admin" })));
       check("a blocked handle with underscores is refused", await refused(profiles.createHostProfile(host.id, { ...details, handle: "sup_port" })));
       check("a handle with other alphabets is refused", await refused(profiles.createHostProfile(host.id, { ...details, handle: "jаne_doe" })));
+      check("a display name with \"@\" in it is refused in the form's own sentence: it would read like an account nobody confirmed", (await refusedWith(profiles.createHostProfile(host.id, { ...details, handle, displayName: "@famousperson" }), 'cannot contain "@"')) && (await refusedWith(profiles.createHostProfile(host.id, { ...details, handle, displayName: "＠famousperson" }), 'cannot contain "@"')));
       check("a price under $1 is refused", await refused(profiles.createHostProfile(host.id, { ...details, handle, pricePer15Cents: 99 })));
       check("so is a price of zero: a host cannot offer free calls", await refusedWith(profiles.createHostProfile(host.id, { ...details, handle, pricePer15Cents: 0 }), "at least $1.00"));
       // Where a host can be based: only the countries Connect can pay in (plans/27-hosts-abroad.md). Never guessed.
@@ -407,7 +408,7 @@ async function main() {
       check("a new display name changes nothing: the page stays approved and public", renamed.status === 200 && afterRename.status === "approved", `${renamed.status} ${afterRename.status}`);
       check(
         "its heading is the new name, with the confirmed account right below it as a link, and the Connect handle is nowhere shown as \"@handle\"",
-        /data-host-heading[^>]*>A Famous Person</.test(renamed.text) && new RegExp(`data-socials[^>]*><li[^>]*><a [^>]*href="https://example.test/youtube/chk-yt-${RUN}"[^>]*>YouTube @chk-yt-${RUN}</a>`).test(renamed.text) && renamed.text.includes(`<title>YouTube @chk-yt-${RUN} (A Famous Person)`) && !renamed.text.includes(`@${handle}`),
+        /data-host-heading[^>]*>A Famous Person</.test(renamed.text) && new RegExp(`data-socials[^>]*><li[^>]*><a [^>]*href="https://example.test/youtube/chk-yt-${RUN}"[^>]*>YouTube @chk-yt-${RUN}</a>`).test(renamed.text) && renamed.text.includes(`<title>A Famous Person (YouTube @chk-yt-${RUN})`) && !renamed.text.includes(`@${handle}`),
       );
       const stale = profiles.decideProfile({ userId: host.id, decision: "approved", by: host.id, seen: { displayName: "Check Host", about: "A new about text." } });
       check("an approval that names the old name (an admin page left open) is still refused", await refused(stale));
@@ -435,7 +436,7 @@ async function main() {
         (await db.select().from(schema.socialAccounts).where(and(eq(schema.socialAccounts.userId, userId), eq(schema.socialAccounts.network, "tiktok"))))[0];
       // What the return from TikTok's sign-in calls, with the account TikTok named.
       const signIn = (userId: string, accountId: string, username: string) => profiles.confirmSocialByLogin({ userId, network: "tiktok", accountId, username });
-      const TAKEN = "already confirmed for another host";
+      const TAKEN = "already confirmed for another person";
 
       const gone = ["addSocialName", "socialNameReady", "markSocialNameReady", "confirmSocialName", "rejectSocialName"];
       check("the code way is gone: nothing takes a typed name, and nothing checks or confirms a code", gone.every((one) => !(one in profiles)));
@@ -647,12 +648,12 @@ async function main() {
       const max = await newHost("max");
       const byName = await signIn(max.id, says(account(open("max"), `kim2.${tag}`)));
       const byNumber = await signIn(max.id, says(account(open("kim-2"), `brand.new.${tag}`)));
-      check("a name or a number that is confirmed for another host is refused, and nothing is saved for this host", byName.includes("already confirmed for another host") && byNumber.includes("already confirmed for another host") && (await entryOf(max.id)) === undefined, `${byName} | ${byNumber}`);
+      check("a name or a number that is confirmed for another host is refused, and nothing is saved for this host", byName.includes("already confirmed for another person") && byNumber.includes("already confirmed for another person") && (await entryOf(max.id)) === undefined, `${byName} | ${byNumber}`);
 
       const ned = await newHost("ned");
       const oli = await newHost("oli");
       const both = await Promise.all([signIn(ned.id, says(account(open("same"), `same.${tag}`))), signIn(oli.id, says(account(open("same"), `same.${tag}`)))]);
-      check("two hosts connect the same account at the same moment: one gets it, the other is told it is taken", both.filter((m) => m.includes("is confirmed")).length === 1 && both.filter((m) => m.includes("already confirmed for another host")).length === 1 && (await confirmedOf(ned.id)).length + (await confirmedOf(oli.id)).length === 1, both.join(" | "));
+      check("two hosts connect the same account at the same moment: one gets it, the other is told it is taken", both.filter((m) => m.includes("is confirmed")).length === 1 && both.filter((m) => m.includes("already confirmed for another person")).length === 1 && (await confirmedOf(ned.id)).length + (await confirmedOf(oli.id)).length === 1, both.join(" | "));
 
       // A replacement at the same moment as a removal, and as an approval: the approved host always keeps one.
       const kimNow = await entryOf(kim.id);
@@ -679,7 +680,10 @@ async function main() {
       });
       await db.update(schema.user).set({ closedAt: null }).where(eq(schema.user.id, pia.id));
       const noProfile = await newPerson("quin");
-      check("an account paused or closed while TikTok was answering, or a person with no host profile: nothing is saved", pausedMeanwhile.includes("cannot do this at the moment") && closedMeanwhile.includes("cannot do this at the moment") && (await entryOf(pia.id)) === undefined && (await signIn(noProfile.id, says(account(open("quin"), `quin.${tag}`)))) === "Fill in your host profile first." && (await entryOf(noProfile.id)) === undefined);
+      check("an account paused or closed while TikTok was answering: nothing is saved", pausedMeanwhile.includes("cannot do this at the moment") && closedMeanwhile.includes("cannot do this at the moment") && (await entryOf(pia.id)) === undefined);
+      // Since plans/129-customers-connect-accounts.md a person with no host profile connects an account too.
+      const asCustomer = await signIn(noProfile.id, says(account(open("quin"), `quin.${tag}`)));
+      check("a person with no host profile connects an account as a host does: it is confirmed for them", asCustomer === `TikTok @quin.${tag} is confirmed.` && Boolean((await entryOf(noProfile.id))?.confirmedAt), asCustomer);
 
       // The founder's warning: only when TikTok refuses our own keys or permissions.
       const before = await refusedRows(pia.id);
@@ -701,11 +705,17 @@ async function main() {
       const noteRemoved = (reply: Reply) =>
         reply.setCookies.some((line) => line.startsWith(`${tiktok.TIKTOK_COOKIE}=;`) && /;\s*path=\/api\/social\/tiktok(;|$)/i.test(line) && (/;\s*max-age=0(;|$)/i.test(line) || /;\s*expires=thu, 01 jan 1970/i.test(line)));
       const visitor = await send(returnAddress, { jar: new Map([[tiktok.TIKTOK_COOKIE, "a-note-from-before"]]) });
-      check("the return address without being logged in: the note is removed, and the person is sent to log in and then to the Hosting page", noteRemoved(visitor) && (visitor.location ?? "").includes("/login?next=%2Fhost"), `${visitor.location} | ${visitor.setCookies.join(" || ").slice(0, 160)}`);
+      check("the return address without being logged in: the note is removed, and the person is sent to log in and then to the Account page", noteRemoved(visitor) && (visitor.location ?? "").includes("/login?next=%2Faccount"), `${visitor.location} | ${visitor.setCookies.join(" || ").slice(0, 160)}`);
       sam.jar.set(tiktok.TIKTOK_COOKIE, "a-note-from-before");
       const reply = await send(returnAddress, { jar: sam.jar });
       const landed = decodeURIComponent(reply.location ?? "");
       check("logged in, with a note that is not ours: the note is removed, back on the Hosting page with a plain message, nothing saved", noteRemoved(reply) && landed.includes("/host?notice=") && (landed.includes(tiktokLogin.TIKTOK_OFF) || landed.includes("TikTok was not connected")) && (await entryOf(sam.id)) === undefined, `${landed.slice(0, 110)} | ${reply.setCookies.join(" || ").slice(0, 160)}`);
+      // The same as someone with no host profile: back on the Account page, in the photo part.
+      const quinBefore = JSON.stringify(await entryOf(noProfile.id));
+      noProfile.jar.set(tiktok.TIKTOK_COOKIE, "a-note-from-before");
+      const customerReply = await send(returnAddress, { jar: noProfile.jar });
+      const customerLanded = decodeURIComponent(customerReply.location ?? "");
+      check("logged in with no host profile, with a note that is not ours: the note is removed, back in the photo part of the Account page, nothing changed", noteRemoved(customerReply) && customerLanded.includes("/account?notice=") && customerLanded.endsWith("#photo") && (customerLanded.includes(tiktokLogin.TIKTOK_OFF) || customerLanded.includes("TikTok was not connected")) && JSON.stringify(await entryOf(noProfile.id)) === quinBefore, `${customerLanded.slice(0, 110)} | ${customerReply.setCookies.join(" || ").slice(0, 160)}`);
     }
 
     // ----------------------------------------------------------------------
@@ -833,17 +843,17 @@ async function main() {
       const afterByName = await proofOf(noa.id);
       const byNumber = await signIn(noa.id, says(shared([3, name("brand.new")])));
       const afterByNumber = await proofOf(noa.id);
-      check("a name or a number that is confirmed for another host is refused, and after each refusal the host's own entry is exactly as it was", byName.includes("already confirmed for another host") && byNumber.includes("already confirmed for another host") && afterByName === noaOwn && afterByNumber === noaOwn, `${byName} | ${byNumber}`);
+      check("a name or a number that is confirmed for another host is refused, and after each refusal the host's own entry is exactly as it was", byName.includes("already confirmed for another person") && byNumber.includes("already confirmed for another person") && afterByName === noaOwn && afterByNumber === noaOwn, `${byName} | ${byNumber}`);
       const pickedIsHers = await signIn(noa.id, says(shared([21, name("noa")], [22, name("free")])));
       check("with several shared, the name on her page picks her own account", pickedIsHers === `Instagram @${name("noa")} is confirmed.` && (await entryOf(noa.id)).providerAccountId === num(21), pickedIsHers);
       // The same for an entry that is already confirmed: a refusal leaves the old proof whole.
       const kaiProof = await proofOf(kai.id);
       const kaiRefused = await signIn(kai.id, says(shared([21, name("noa")])));
-      check("a confirmed host who shares an account that belongs to another host keeps their own confirmed account, untouched", kaiRefused.includes("already confirmed for another host") && (await proofOf(kai.id)) === kaiProof, kaiRefused);
+      check("a confirmed host who shares an account that belongs to another host keeps their own confirmed account, untouched", kaiRefused.includes("already confirmed for another person") && (await proofOf(kai.id)) === kaiProof, kaiRefused);
       const pat = await newHost("pat");
       const quy = await newHost("quy");
       const both = await Promise.all([signIn(pat.id, says(shared([30, name("same")]))), signIn(quy.id, says(shared([30, name("same")])))]);
-      check("two hosts connect the same account at the same moment: one gets it, the other is told it is taken", both.filter((m) => m.includes("is confirmed")).length === 1 && both.filter((m) => m.includes("already confirmed for another host")).length === 1 && (await confirmedOf(pat.id)).length + (await confirmedOf(quy.id)).length === 1, both.join(" | "));
+      check("two hosts connect the same account at the same moment: one gets it, the other is told it is taken", both.filter((m) => m.includes("is confirmed")).length === 1 && both.filter((m) => m.includes("already confirmed for another person")).length === 1 && (await confirmedOf(pat.id)).length + (await confirmedOf(quy.id)).length === 1, both.join(" | "));
 
       // The entry changes while Meta is answering: the choice is made on the entry as it is when it is saved.
       await freshLimits(); // this section signs up many people
@@ -894,7 +904,10 @@ async function main() {
       });
       await db.update(schema.user).set({ closedAt: null }).where(eq(schema.user.id, uma.id));
       const noProfile = await newPerson("val");
-      check("an account paused or closed while Meta was answering, or a person with no host profile: nothing is saved", pausedMeanwhile.includes("cannot do this at the moment") && closedMeanwhile.includes("cannot do this at the moment") && (await entryOf(uma.id)) === undefined && (await signIn(noProfile.id, says(shared([51, name("val")])))) === "Fill in your host profile first." && (await entryOf(noProfile.id)) === undefined);
+      check("an account paused or closed while Meta was answering: nothing is saved", pausedMeanwhile.includes("cannot do this at the moment") && closedMeanwhile.includes("cannot do this at the moment") && (await entryOf(uma.id)) === undefined);
+      // Since plans/129-customers-connect-accounts.md a person with no host profile connects an account too.
+      const asCustomer = await signIn(noProfile.id, says(shared([51, name("val")])));
+      check("a person with no host profile connects an account as a host does: it is confirmed for them", asCustomer === `Instagram @${name("val")} is confirmed.` && Boolean((await entryOf(noProfile.id))?.confirmedAt), asCustomer);
 
       // The founder's warning.
       const before = await signInRows(uma.id);
@@ -917,7 +930,7 @@ async function main() {
       const noteRemoved = (reply: Reply) =>
         reply.setCookies.some((line) => line.startsWith(`${instagram.INSTAGRAM_COOKIE}=;`) && /;\s*path=\/api\/social\/instagram(;|$)/i.test(line) && (/;\s*max-age=0(;|$)/i.test(line) || /;\s*expires=thu, 01 jan 1970/i.test(line)));
       const visitor = await send(returnAddress, { jar: new Map([[instagram.INSTAGRAM_COOKIE, "a-note-from-before"]]) });
-      check("the return address without being logged in: the note is removed, and the person is sent to log in and then to the Hosting page", noteRemoved(visitor) && (visitor.location ?? "").includes("/login?next=%2Fhost"), `${visitor.location} | ${visitor.setCookies.join(" || ").slice(0, 160)}`);
+      check("the return address without being logged in: the note is removed, and the person is sent to log in and then to the Account page", noteRemoved(visitor) && (visitor.location ?? "").includes("/login?next=%2Faccount"), `${visitor.location} | ${visitor.setCookies.join(" || ").slice(0, 160)}`);
       // (The app the script talks to has the sign-in switched on or off by its own settings file; the message tells which check ran.)
       const on = instagram.instagramSignInOn();
       const umaBefore = await proofOf(uma.id);
@@ -925,6 +938,12 @@ async function main() {
       const reply = await send(returnAddress, { jar: uma.jar });
       const landed = decodeURIComponent(reply.location ?? "");
       check(`logged in, with a note that is not ours (the sign-in is ${on ? "on: the note is refused" : "off"}): the note is removed, back on the Hosting page with a plain message, and the entry is exactly as it was`, noteRemoved(reply) && landed.includes("/host?notice=") && landed.includes(on ? "Instagram was not connected" : instagramLogin.INSTAGRAM_OFF) && (await proofOf(uma.id)) === umaBefore, `${landed.slice(0, 110)} | ${reply.setCookies.join(" || ").slice(0, 160)}`);
+      // The same as someone with no host profile: back on the Account page, in the photo part.
+      const valBefore = JSON.stringify(await entryOf(noProfile.id));
+      noProfile.jar.set(instagram.INSTAGRAM_COOKIE, "a-note-from-before");
+      const customerReply = await send(returnAddress, { jar: noProfile.jar });
+      const customerLanded = decodeURIComponent(customerReply.location ?? "");
+      check("logged in with no host profile, with a note that is not ours: the note is removed, back in the photo part of the Account page, nothing changed", noteRemoved(customerReply) && customerLanded.includes("/account?notice=") && customerLanded.endsWith("#photo") && customerLanded.includes(on ? "Instagram was not connected" : instagramLogin.INSTAGRAM_OFF) && JSON.stringify(await entryOf(noProfile.id)) === valBefore, `${customerLanded.slice(0, 110)} | ${customerReply.setCookies.join(" || ").slice(0, 160)}`);
       // The Hosting page (plans/106-sign-in-only.md): no code and no field for a name; a button for each network whose sign-in is on.
       const wes = await newHost("wes");
       const hosting = await send("/host", { jar: wes.jar });

@@ -1,6 +1,6 @@
 {
-  "id": "0bb8e70e-4cf2-4e12-9691-110eb143df3b",
-  "prevId": "31dc4cfa-e6b4-4534-80fb-579305e528c9",
+  "id": "f0da0ca9-5a1b-4b86-bef6-032ae6b79a68",
+  "prevId": "b519f555-37ae-4fa7-beb5-e8f2110e488e",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6011,7 +6011,7 @@
       "checkConstraints": {
         "host_photo_tries_network": {
           "name": "host_photo_tries_network",
-          "value": "\"host_photo_tries\".\"network\" in ('instagram', 'tiktok', 'upload')"
+          "value": "\"host_photo_tries\".\"network\" in ('instagram', 'tiktok', 'youtube', 'upload')"
         },
         "host_photo_tries_entry": {
           "name": "host_photo_tries_entry",
@@ -6212,7 +6212,7 @@
       "checkConstraints": {
         "host_photos_network": {
           "name": "host_photos_network",
-          "value": "\"host_photos\".\"network\" in ('instagram', 'tiktok', 'upload')"
+          "value": "\"host_photos\".\"network\" in ('instagram', 'tiktok', 'youtube', 'upload')"
         },
         "host_photos_source": {
           "name": "host_photos_source",
@@ -7959,12 +7959,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "by_hand": {
-          "name": "by_hand",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -8054,10 +8048,6 @@
         "membership_refunds_status": {
           "name": "membership_refunds_status",
           "value": "\"membership_refunds\".\"status\" in ('owed', 'at_stripe', 'done')"
-        },
-        "membership_refunds_by_hand": {
-          "name": "membership_refunds_by_hand",
-          "value": "\"membership_refunds\".\"by_hand\" is null or (\"membership_refunds\".\"by_hand\" in ('paid', 'not_owed') and \"membership_refunds\".\"status\" = 'done' and \"membership_refunds\".\"stopped_at\" is not null and \"membership_refunds\".\"stripe_refund_id\" is null)"
         },
         "membership_refunds_amount": {
           "name": "membership_refunds_amount",

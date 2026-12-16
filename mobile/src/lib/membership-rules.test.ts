@@ -243,7 +243,7 @@ describe("what Stripe's sheet is handed for a month", () => {
 describe("what a member reads before booking from their membership", () => {
   const summary: AppMemberBook = {
     kind: "ok",
-    heading: { main: "Instagram @mayamakes", below: "Maya" },
+    heading: { main: "Maya", below: "Instagram @mayamakes" },
     title: "Book a call with Maya",
     startsAt: "2026-12-02T10:00:00.000Z",
     minutes: 30,
