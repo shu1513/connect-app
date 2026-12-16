@@ -267,7 +267,6 @@ function OneHostPage({ handle }: { handle: string }) {
         {paused && !page.own ? <Notice>{PAUSED_HERE}</Notice> : null}
         {problem ? <Notice>{problem}</Notice> : null}
         {notice ? <Notice>{notice}</Notice> : null}
-        {page.own ? <Words soft>This is your own page, as others see it.</Words> : null}
 
         {/* A time she keeps for the person looking: at the top, each with its own button. Booked there, never from the lists below. */}
         {page.kept ? (

@@ -1,6 +1,6 @@
 import { introMessage, introPage, isHostingIntro, isIntro } from "./intro-rules";
 
-const intro = { videoKey: "abcdefghijk", picture: "/h/anna/intro-picture?v=abcdefghijk", play: "Play Anna's intro video", note: "This video is played by YouTube.", cannotPlay: null };
+const intro = { videoKey: "abcdefghijk", picture: "/h/anna/intro-picture?v=abcdefghijk", play: "Play Anna's intro video", cannotPlay: null };
 
 describe("the intro video on a host's page", () => {
   it("takes the server's answer", () => {

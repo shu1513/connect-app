@@ -17,13 +17,14 @@ const VIDEO = /^[A-Za-z0-9_-]{11}$/;
 export const INTRO = {
   /** A video that was to start by itself and has not within this time after its player was ready: the picture comes back, with its play button. */
   startWithinMs: 6_000,
-  /** And a player that is not ready within this time after her page opened: the same. */
-  readyWithinMs: 8_000,
+  /** And a player that is not ready within this time after her page opened: the same. (Long, because the first player after the app
+   *  starts needs several seconds on a slow phone, and the video's picture fills the box meanwhile.) */
+  readyWithinMs: 15_000,
 } as const;
 
 /** The intro video on a host's page. Its picture is always the path of her own handle and this video: no other address is ever asked for it. */
 export function isIntro(value: unknown, handle: string): value is AppIntroVideo {
-  return isThing(value) && isText(value.videoKey) && VIDEO.test(value.videoKey) && value.picture === `/h/${handle}/intro-picture?v=${value.videoKey}` && isText(value.play) && isText(value.note) && isTextOrNull(value.cannotPlay);
+  return isThing(value) && isText(value.videoKey) && VIDEO.test(value.videoKey) && value.picture === `/h/${handle}/intro-picture?v=${value.videoKey}` && isText(value.play) && isTextOrNull(value.cannotPlay);
 }
 
 /** The part "Your intro video" on her accounts screen. */

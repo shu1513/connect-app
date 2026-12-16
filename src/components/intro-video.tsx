@@ -224,7 +224,6 @@ export function IntroVideo({ videoKey, pictureSrc, name, own }: { videoKey: stri
           </button>
         )}
       </div>
-      <p className="mt-1 text-xs opacity-70">{INTRO_WORDS.cookies}</p>
     </div>
   );
 }

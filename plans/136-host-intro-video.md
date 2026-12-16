@@ -107,8 +107,9 @@ decided; everything else is mine (Fable's) and can be changed with one word.
    therefore occur upon page load". The founder takes that risk for now; it is question 1 of
    the lawyer file's section 85. If the lawyer says no for Europe, the simplest change is: a
    visitor whose device is set to a European time zone sees the still picture and presses
-   play. One short line stands under the video, as under her posts today: "This video is
-   played by YouTube. YouTube sets its own cookies."
+   play. One short line stood under the video at first, as under her posts: "This video is
+   played by YouTube. YouTube sets its own cookies." The founder had it removed on
+   16 December 2026 (see "Fewer words" at the end).
 9. **Hosts with only Instagram or TikTok are invited to connect a YouTube channel (founder).**
    The part "Your intro video" on the Hosting page says so and holds the button "Connect your
    YouTube". Connect plays no Instagram or TikTok video and stores no video itself. A host
@@ -323,8 +324,9 @@ does not let it start, the video's still picture stands there with a play button
 plays it with sound. When the video ends, the player is taken away and the picture with its
 play button is back. When YouTube says the video cannot be played, the whole box goes; only
 Anna herself, on her own page, reads "Your intro video cannot be played. Choose another one
-on your Hosting page." Under the box stands one line: "This video is played by YouTube.
-YouTube sets its own cookies."
+on your Hosting page." (Under the box stood one line at first: "This video is played by
+YouTube. YouTube sets its own cookies." The founder had it removed the same day; see "Fewer
+words" at the end.)
 
 **The sentences a host can be told when she saves** (all in `src/lib/intro/words.ts`): saved;
 not a YouTube link; not found or private; not from her channel; "Allow embedding" is off at
@@ -536,8 +538,7 @@ purpose), and one import was moved into its place. Nothing else was found.
 Android phone. Right under her photo, name and accounts stands her video. It starts by
 itself, without sound; the player's own button turns the sound on. When it ends, the player
 is taken away and the video's picture with a play button stands there; a press plays it
-again, with sound. Under the box is the one line "This video is played by YouTube. YouTube
-sets its own cookies." If YouTube says the video cannot be played, the box goes; only Anna
+again, with sound. If YouTube says the video cannot be played, the box goes; only Anna
 herself reads 'Your intro video cannot be played. Choose another one under "Hosting", "Your
 accounts".'
 
@@ -566,8 +567,9 @@ played". An app installed before this part shows no video until it is updated.
   its box.
 - **A video that was to start by itself and has not within six seconds** gives way to the
   picture with its play button, as on the website. The six seconds run from the moment
-  YouTube's player is ready (a player that is not ready eight seconds after her page opened
-  gives way too). At first they ran from the moment her page opened; on the iPhone simulator
+  YouTube's player is ready (a player that is not ready fifteen seconds after her page opened
+  gives way too; at first eight, which the first player after the app's start did not always
+  make on the iPhone simulator). At first they ran from the moment her page opened; on the iPhone simulator
   the video once needed six seconds to start and was cut off, so that was changed.
 
 - **The video's picture fills the box until YouTube's player is there.** Without it the
@@ -622,5 +624,26 @@ the picture with its button at the end, and a press that plays with sound.
 **No read by CodeRabbit for part 3.** It answered again that its limit of reviews was
 reached (16 December 2026), so Fable read the whole change line by line. One thing was found
 and mended: after a press on play, a player that never got ready left the picture standing
-without its play button; it now gets its button back after eight seconds.
+without its play button; it now gets its button back after the same wait as above.
+
+## Fewer words (the founder, 16 December 2026)
+
+After seeing the video on the phone, the founder wrote: remove the unnecessary text "This
+video is played by YouTube. YouTube sets its own cookies." and "This is your own page, as
+others see it."
+
+- **The line under the video is gone,** on the website and in both apps. Nothing on a host's
+  page now says that YouTube plays the video or that YouTube sets cookies; YouTube's own
+  player shows its name. The line was the only notice of that kind beside the video, so the
+  lawyer file's section 85 now asks question 1 without it and says that it was removed.
+- **"This is your own page, as others see it." is gone** from a host's own page in the apps
+  (the website never had it).
+- The line under a host's posts ("Playing loads YouTube's player. YouTube sets its own
+  cookies.", plan 103) was not named and stays.
+
+In the same change the app's wait for YouTube's player to get ready went from eight to
+fifteen seconds (Fable's number; see part 3).
+
+Tried: the website's and the apps' checks, `scripts/app-intro-video-check.ts`, and a look at
+the page on the test website and on the iPhone simulator.
 
