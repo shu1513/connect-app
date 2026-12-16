@@ -4631,6 +4631,14 @@ moves. The price and the length stay.
    the time he picks he sees the usual box again, with the amount, the card and the card
    terms, and presses "Book this call". Whether that fresh agreement is enough, given that the
    price is Maya's price on the day he picks, which may differ from the day he first asked.
+6. (Added 15 December 2026, the founder's wish for fewer words.) For a time picked out of
+   Maya's proposal, the box shows one sentence before the button: "Nothing is charged now.
+   $50.00 is held on your card 48 hours before the call starts … You will be charged after the
+   call." (and the cancelling rule, where she has one). The sentence "Your call is booked as
+   soon as your card is saved. Maya has already said yes to this time, so there is no waiting
+   for an answer." is no longer in view: it is under "Full details", one press away, with the
+   other points. Whether a sentence that says the press books the call at once may stand
+   folded, when the button itself reads "Book this call".
 
 ## 80. A refund that can never reach the card is paid by hand (new, 15 December 2026; found by the read of the whole code; fixing it approved by the founder; built)
 

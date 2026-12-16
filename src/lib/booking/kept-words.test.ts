@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 // The sentences write money with a helper whose file also reads the database: these tests need no database.
 vi.mock("@/db", () => ({ db: {}, schema: {} }));
 
-import { BOOK_WORDS, bookPoints, type Part } from "./book-words";
+import { BOOK_WORDS, bookPoints, pointsInView, type Part } from "./book-words";
 import { KEPT_WORDS } from "./kept-words";
 import { REQUEST_WORDS, stageWords } from "./request-words";
 
@@ -34,8 +34,20 @@ describe("the booking page's sentences for a time the host kept (plans/56, decis
     expect(words).not.toContain("by keeping this time");
     expect(words).toContain("This time is not kept for you yet. Until your call is booked, someone else may take it.");
     expect(words).toContain("Your call is booked as soon as your card is saved. Maria has already said yes to this time, so there is no waiting for an answer.");
-    // The points stand where a kept time's stand, so the same ones are in view.
+    // The points stand where a kept time's stand.
     expect(bookPoints({ ...input, totalCents: 4000, kept: true, proposed: true })).toHaveLength(bookPoints({ ...input, totalCents: 4000, kept: true }).length);
+  });
+
+  it("of a time out of a proposal only the money and the cancelling rule are in view; the rest is under \"Full details\" (the founder, 15 December 2026)", () => {
+    const points = bookPoints({ ...input, totalCents: 4000, kept: true, proposed: true });
+    const inView = pointsInView({ totalCents: 4000, hostToo: false, kept: true, proposed: true, freeCancelMinutes: 1440 }).map((at) => text([points[at]]));
+    expect(inView).toHaveLength(2);
+    expect(inView[0]).toContain("Nothing is charged now. $40.00 is held on your card");
+    expect(inView.join("\n")).not.toContain("Your call is booked as soon as");
+    // A time she keeps for one person still says it in view.
+    expect(text([bookPoints({ ...input, totalCents: 4000, kept: true })[pointsInView({ totalCents: 4000, hostToo: false, kept: true, freeCancelMinutes: 1440 })[0]]])).toContain("Your call is booked as soon as your card is saved.");
+    // A free call out of a proposal: its one line is the cancelling rule.
+    expect(pointsInView({ totalCents: 0, hostToo: false, kept: true, proposed: true, freeCancelMinutes: 1440 })).toEqual([2]);
   });
 
   it("a paid kept time promises no answer later, no other people and no taking back: it is booked when the card is saved", () => {

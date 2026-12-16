@@ -19683,3 +19683,18 @@ longer be booked; "None of these work" and "Take back" are worth sending for a d
 answer; the green hours leave time off out; the real check tidies its Stripe test customers
 even after a failed story. Types and ESLint clean, 2,367 unit tests, the real check (seven
 stories now) passes on the private database, and one more look in the browser.
+
+**The times inside the message (the founder, the same night; its own pull request).** "the
+message instead has the whole 'Maya proposes another time for your 30-minute call' along with
+the calendar and everything ... so no extra clicking or extra screen jump"; "make it
+user-friendly. see if Astra can also independently make it user-friendly. you are the final
+judge." The proposal's message on the Messages page now holds her calendar, the box and "None
+of these work" (`src/components/proposal-choice.tsx`, shared with the proposal's own page);
+once it is over it is one line ("You booked …" with a link to the call). The grey line under
+"Messages" is gone. After a press on a time the box is brought into view (`slot-picker.tsx`, so
+on a host's page too). On the picture the founder also took the box's title and its first
+sentence out for a proposal ("I think we can remove those parts too"); the sentence is under
+"Full details". Astra gave its own design first: the same shape; its shorter sentences and two
+small points were taken, two were not (in the plan). Tried in a hidden browser at phone and
+computer width as Sam: two proposals on one page, a time pressed in each, one booked through
+the button, the other answered "None of these work".

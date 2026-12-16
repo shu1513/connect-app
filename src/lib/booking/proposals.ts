@@ -10,7 +10,7 @@
  * becomes a kept time in the step that sends the request (`keptForProposal`, called by `askForCall`), and everything
  * after that is the kept time's own, tried code: the card, the words the person agrees to, the call.
  */
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, desc, eq, gt, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { KeptTime, TimeProposal } from "@/db/schema";
 import { tell } from "@/lib/messages/messages";
@@ -276,6 +276,8 @@ export type ProposalPage =
       otherName: string;
       /** "open", or how it is over: a time was chosen, none worked, it was taken back, or the time to answer ran out. */
       state: "open" | "chosen" | "none" | "taken_back" | "ran_out";
+      /** Once a time was chosen: the call that came of it, with its start. */
+      chosen: { bookingId: string; startsAt: Date } | null;
       /** For the one who chooses, while it is open and she can be booked: every start that can be chosen now. */
       starts: Array<{ startsAt: Date; extra: boolean }>;
       /** What she offers, for the one who chooses while it is open; null when she cannot be booked (any more). */
@@ -283,6 +285,21 @@ export type ProposalPage =
     };
 
 /** What the page of one proposal shows to the person looking. It decides nothing that choosing a time does not decide again. */
+/**
+ * The proposal a message on the Messages page is about, read from the message's key ("proposal:<id>:sent", as
+ * `proposeTimes` writes it), or null for every other message. That message shows the times themselves (the founder,
+ * 15 December 2026: "so no extra clicking or extra screen jump").
+ */
+/** The Messages page, opened at the message of this proposal. */
+export function messagesPathOf(proposalId: string): string {
+  return `/messages?proposal=${encodeURIComponent(proposalId)}`;
+}
+
+export function proposalOfMessage(key: string): string | null {
+  const id = /^proposal:(.+):sent$/.exec(key)?.[1];
+  return id && isUuid(id) ? id : null;
+}
+
 export async function proposalPage(personId: string, proposalId: string, now: Date): Promise<ProposalPage> {
   if (!isUuid(proposalId)) return { kind: "none" };
   const [proposal] = await db.select().from(schema.timeProposals).where(eq(schema.timeProposals.id, proposalId));
@@ -295,6 +312,17 @@ export async function proposalPage(personId: string, proposalId: string, now: Da
   const over = proposal.endedHow === "chosen" || proposal.endedHow === "none" || proposal.endedHow === "taken_back" ? proposal.endedHow : proposal.endedAt !== null || proposal.expiresAt <= now ? "ran_out" : null;
   const offer = over === null && role === "chooser" ? await offerOf(proposal.hostId) : null;
   const mine = offer ? await proposalToChoose(db, { proposalId: proposal.id, customerId: personId, offer, now }) : null;
+  // The call a chosen time became: the request that was sent for the proposal's kept time and went through.
+  const [chosen] =
+    over === "chosen"
+      ? await db
+          .select({ bookingId: schema.bookings.id, startsAt: schema.bookings.startsAt })
+          .from(schema.bookings)
+          .innerJoin(schema.keptTimes, eq(schema.bookings.keptTimeId, schema.keptTimes.id))
+          .where(and(eq(schema.keptTimes.proposalId, proposal.id), eq(schema.keptTimes.endedHow, "booked")))
+          .orderBy(desc(schema.bookings.createdAt))
+          .limit(1)
+      : [];
   return {
     kind: "found",
     proposal,
@@ -302,6 +330,7 @@ export async function proposalPage(personId: string, proposalId: string, now: Da
     host,
     otherName: personId === proposal.hostId ? customer.name : host.displayName,
     state: over ?? "open",
+    chosen: chosen ?? null,
     starts: mine && offer ? await proposedStarts(db, mine, offer, now) : [],
     offer: mine ? offer : null,
   };

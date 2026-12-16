@@ -379,6 +379,52 @@ After these: one look in the browser. "10:00 to 11:40" was added as typed and st
 minute; a time already past and one shorter than the call were refused with a sentence; a drag
 with the mouse still added two hours.
 
+## The times inside the message (the founder, 15 December 2026, night; built)
+
+After part 1 the founder looked at the Messages page: "instead of having a link of 'Open' in the
+messages (also remove the grey text 'What Creator Blvd has written to you. Each message is also
+emailed to you.'), the message instead has the whole 'Maya proposes another time for your
+30-minute call' along with the calendar and everything ... so no extra clicking or extra screen
+jump." Then: "yes build the calendar inside messages now. make it user-friendly. see if Astra
+can also independently make it user-friendly. you are the final judge."
+
+What is built:
+
+- The message that tells Sam about Maya's proposal holds the times itself: "Choose by" and the
+  day, her calendar, the box that books the chosen time, and "None of these work". No "Open".
+- Once it is over, the message is one line: "You booked Dec 16, 9:00 AM – 9:30 AM EST." with a
+  link "See your call"; or "You said none of these times work. Nothing was booked."; or that
+  Maya took the times back; or that the time to choose has passed.
+- The grey line under the page's title is gone.
+- On a phone the box stands under the times, below the edge of the screen. After a press on a
+  time the page moves just far enough to show the box, with the chosen time still in view. (The
+  same now happens on a host's own page: it is the same calendar.)
+- "None of these work" pressed inside the message comes back to that message.
+- Looking at the picture of the box, the founder took two more things out ("I think we can
+  remove those parts too"): its title "What happens when you book this time" and the sentence
+  "Your call is booked as soon as your card is saved. Maya has already said yes to this time,
+  so there is no waiting for an answer." For a time out of a proposal the box now begins with
+  the money line. The sentence is still there under "Full details". A time a host keeps for
+  one person (plan 56) is unchanged.
+
+Astra was asked for its own design before it saw mine. The two agreed on nearly everything. From
+Astra's I took: the shorter sentences for a proposal that is over ("You booked …", "You said
+none of these times work"), a link to Maya's page when none of her times is free any more, and
+bringing the box into view. Not taken: a line with the call's time at the top of the box (the
+chosen time is in view right above it) and an outline around the chosen time.
+
+Mine, not asked for by the founder:
+
+- The email's link still opens the proposal's own page, not the Messages page. One press either
+  way; the own page also works when the message is older than the 50 the Messages page shows,
+  and it is where someone lands after logging in. (Astra recommended the same.)
+- The proposal's own page stays, for that link and for the host.
+- With two open proposals on the page, pressing a time in one clears the time chosen in the
+  other.
+
+Not built: the phone apps (part 3 of this plan; the apps have no Messages page yet, plan 45
+part 17b).
+
 ## How it is tried
 
 - Unit tests for the rules: time limits, what may be offered, when a hold still reaches.

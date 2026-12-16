@@ -48,11 +48,14 @@ export const PROPOSAL_WORDS = {
   none: "None of these work",
   noneDone: "Answered: none of the times work. Nothing was booked.",
   hostPage: (hostName: string) => `${hostName}'s page`,
+  /** After a time was chosen: these words, the call's time after them, and a link to the call. */
+  chose: "You booked ",
+  seeCall: "See your call",
   /** How a proposal that can no longer be answered reads, for the one who would have chosen. */
   over: {
     chosen: "A time was chosen, and the call is booked.",
-    none: "You answered that none of the times work. Nothing was booked.",
-    taken_back: (other: string) => `${other} took the proposal back. Nothing was booked.`,
+    none: "You said none of these times work. Nothing was booked.",
+    taken_back: (other: string) => `${other} took back the proposed times. Nothing was booked.`,
     ran_out: "The time to choose has passed. Nothing was booked.",
   },
   /** The same proposal, for the one who sent it. */

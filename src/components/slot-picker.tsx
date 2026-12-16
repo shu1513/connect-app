@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { warm } from "@/components/warm-ui";
 import { weekStartFrom } from "@/lib/home/calendar";
@@ -58,6 +58,17 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box }:
   const router = useRouter();
   // The time the page was last asked to draw a box for (at first, the one in the address).
   const going = useRef(box?.start ?? null);
+  // The box of a time that was just pressed is brought into view when it arrives: on a phone it stands under the
+  // times, below the screen's edge, and a press that seems to do nothing is a dead end. Just far enough to show it
+  // (the times stay in view above it where they fit), and only after a press: a page opened with a time stays put.
+  const boxPlace = useRef<HTMLDivElement>(null);
+  const pressed = useRef<string | null>(null);
+  const boxStart = box?.start ?? null;
+  useEffect(() => {
+    if (boxStart === null || pressed.current !== boxStart) return;
+    pressed.current = null;
+    boxPlace.current?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [boxStart]);
   // Before the browser has said its time zone no calendar can be drawn. The box for the time in the address is in
   // the page all the same, as the server sent it: a page opened with a time shows its request at once.
   if (!zone)
@@ -90,6 +101,7 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box }:
   const leftOver = box && box.start !== null && !starts.includes(box.start) && chosenTime === null && (picked ?? box.start) === box.start;
   const pick = (iso: string) => {
     setPicked(iso);
+    pressed.current = iso;
     // The page stays where it is: only the box under the times is drawn anew, for this time.
     // (Asked for whenever the time changes from the one asked for last, not from the one drawn: pressing A, B and A
     // again quickly must end with A's box, not wait for ever under A for the box of B.)
@@ -199,7 +211,7 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box }:
                 {chosenTime ? `${timeName(chosenTime)} chosen. ${box ? "The request is under the times." : `${goOn} is under the times.`}` : ""}
               </p>
               {box && leftOver && box.node}
-              {box && chosenTime && (chosenTime === box.start ? box.node : <p className="mt-4 text-sm opacity-70">One moment…</p>)}
+              {box && chosenTime && (chosenTime === box.start ? <div ref={boxPlace}>{box.node}</div> : <p className="mt-4 text-sm opacity-70">One moment…</p>)}
               {!box && chosenTime && (
                 <p className="mt-4">
                   <Link href={`${hrefBase}&start=${encodeURIComponent(chosenTime)}`} className={`${warm.button} ${warm.reserve}`} aria-label={`${goOn}: ${chosenName}, ${timeName(chosenTime)}`} data-reserve>

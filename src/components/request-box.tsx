@@ -84,7 +84,8 @@ export async function RequestBox({ profile, asked, here, now }: { profile: { use
   const points = bookPoints({ hostName: profile.displayName, totalCents: total, freeCancelMinutes: offer.freeCancelMinutes, answerBy: page.answerBy, payBy: page.payBy, cancelPassed: page.cancelPassed, hostToo: page.hostToo, kept: forKept, proposed: page.proposalId !== null });
   // One line is in view (the founder, 14 December 2026; a kept time has two); the others are in the box too, folded under
   // "Full details" (plans/75-easier-to-use.md, choices V and W). Every point is there once, in its own words.
-  const inView = pointsInView({ totalCents: total, hostToo: page.hostToo, kept: forKept, freeCancelMinutes: offer.freeCancelMinutes, cancelPassed: page.cancelPassed });
+  const proposed = page.proposalId !== null;
+  const inView = pointsInView({ totalCents: total, hostToo: page.hostToo, kept: forKept, proposed, freeCancelMinutes: offer.freeCancelMinutes, cancelPassed: page.cancelPassed });
   const folded = points.filter((_, at) => !inView.includes(at));
   // Whether she offers calls as a business or as a private person: under "Full details" too, after the points.
   const seller = await sellerLine(profile.userId, profile.displayName);
@@ -94,8 +95,9 @@ export async function RequestBox({ profile, asked, here, now }: { profile: { use
 
   return (
     <section className={box} data-request-box="ok">
-      <h3 className="font-semibold">{forKept ? BOOK_WORDS.keptPointsTitle : BOOK_WORDS.pointsTitle(profile.displayName)}</h3>
-      <div className="mt-2 space-y-1" data-points="view">
+      {/* No title over a time out of a proposal (the founder, 15 December 2026): the message it stands in is its title. */}
+      {!proposed && <h3 className="font-semibold">{forKept ? BOOK_WORDS.keptPointsTitle : BOOK_WORDS.pointsTitle(profile.displayName)}</h3>}
+      <div className={proposed ? "space-y-1" : "mt-2 space-y-1"} data-points="view">
         {points
           .filter((_, at) => inView.includes(at))
           .map((point, index) => (

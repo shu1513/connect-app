@@ -148,6 +148,9 @@ async function main() {
     check("so nothing more can be chosen from it", (await refusal(ask(sam, maya.id, { startsAt: at(7, 9), proposal: proposal.id }))) === NOT_OPEN);
     const page = await P.proposalPage(maya.id, proposal.id, now);
     check("her page of it says a time was chosen", page.kind === "found" && page.role === "sender" && page.state === "chosen");
+    const sams = await P.proposalPage(sam.id, proposal.id, now);
+    check("his message of it names the call that came of it: 8:30 pm, and the request that was booked", sams.kind === "found" && sams.role === "chooser" && sams.chosen?.bookingId === chosen.id && sams.chosen.startsAt.getTime() === at(6, 20, 30).getTime());
+    check("the message that holds the times is found by its key, and no other message is", P.proposalOfMessage(told.key) === proposal.id && P.proposalOfMessage(`proposal:${proposal.id}:none`) === null && P.proposalOfMessage("proposal:nonsense:sent") === null);
     check("she is taken for the call and her break now", (await B.takenAsHost(db, maya.id, now)).some((t) => t.start.getTime() === at(6, 20, 30).getTime() && t.end.getTime() === plus(at(6, 20, 30), 35).getTime()));
 
     // Closing an account deletes requests that never became a call (profiles/wiping.ts): the first request is one.
