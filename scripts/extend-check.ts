@@ -70,6 +70,8 @@ async function main() {
   };
   const callOf = async (id: string) => (await db.select().from(schema.calls).where(eq(schema.calls.id, id)))[0];
   const bookingOf = async (callId: string) => (await db.select().from(schema.bookings).where(eq(schema.bookings.callId, callId)))[0];
+  /** The card is in someone's cards (plans/121-saved-cards.md): such a card is not a card of one booking, and stays at Stripe after the call. */
+  const inCards = async (card: string) => (await db.select().from(schema.savedCards).where(and(eq(schema.savedCards.stripePaymentMethodId, card), isNull(schema.savedCards.removedAt)))).length === 1;
   const busyOf = async (callId: string, userId: string) => {
     const booking = await bookingOf(callId);
     return (await db.select().from(schema.busyEntries).where(and(eq(schema.busyEntries.bookingId, booking.id), eq(schema.busyEntries.userId, userId))))[0];
@@ -452,7 +454,8 @@ async function main() {
       check("the usual fee applies to each: $1.28 and 82 cents", chargedOwn.originalFeeCents === 128 && chargedExtra.originalFeeCents === 82 && chargedExtra.originalHostShareCents === 985, `${chargedOwn.originalFeeCents} ${chargedExtra.originalFeeCents}`);
       await runBookingJobs(new Date(longer.endsAt.getTime() + 3 * MINUTE));
       const card = await stripe().paymentMethods.retrieve(savedCard!);
-      check("once the call is over, the saved card is removed from Stripe", (await bookingOf(callId)).stripePaymentMethodId === null && card.customer === null);
+      // The card was typed under the wording that says it is kept (plans/121-saved-cards.md): it is one of his cards now, not a card of this call only.
+      check("once the call is over, the booking forgets the card; the card stays in his cards and at Stripe", (await bookingOf(callId)).stripePaymentMethodId === null && card.customer !== null && (await inCards(savedCard!)), `${card.customer}`);
       void bookingId;
 
       // Refunds name their payment.
@@ -614,8 +617,10 @@ async function main() {
       await runBookingJobs(new Date((await callOf(callId)).endsAt.getTime() + 3 * MINUTE));
       const after = await bookingOf(callId);
       const [typedCard, firstCard, typedLine, firstLine] = [await stripe().paymentMethods.retrieve(typed), await stripe().paymentMethods.retrieve(first), await lineOf(typed), await lineOf(first)];
-      check("once the call is over, both cards are removed from Stripe", typedCard.customer === null && firstCard.customer === null, `${typedCard.customer} ${firstCard.customer}`);
-      check("the booking names no card any more, and both stay remembered as a booking's, now removed", after.stripePaymentMethodId === null && after.stripeSetupIntentId === null && typedLine != null && typedLine.removedAt !== null && firstLine != null && firstLine.removedAt !== null);
+      // The card typed in by hand to pay is a card of this call only, and goes. The one saved when the call was asked
+      // for is one of his cards since plans/121-saved-cards.md, and stays.
+      check("once the call is over, the card typed in by hand is removed from Stripe; the one saved with the request stays in his cards and at Stripe", typedCard.customer === null && firstCard.customer !== null && (await inCards(first)), `${typedCard.customer} ${firstCard.customer}`);
+      check("the booking names no card any more; both stay remembered as a booking's, and only the typed one as removed", after.stripePaymentMethodId === null && after.stripeSetupIntentId === null && typedLine != null && typedLine.removedAt !== null && firstLine != null && firstLine.removedAt === null);
       check("the two holds are untouched by that", (await own()).status === "held" && (await extra()).status === "held");
       await db.update(schema.callExtensions).set({ status: "ran_out" }).where(eq(schema.callExtensions.id, asked.extensionId));
       await X.closeFinishedExtensions(new Date((await callOf(callId)).endsAt.getTime() + 3 * MINUTE));
@@ -625,6 +630,9 @@ async function main() {
       const old = await person("p5");
       const made5 = await instantCall(hana, old, slot(16), 2000);
       await db.update(schema.bookings).set({ cardConsentVersion: "2026-11-a" }).where(eq(schema.bookings.id, made5.bookingId));
+      // Under that wording a card never joined anyone's cards (plans/121-saved-cards.md). This one did, only because
+      // the script made the booking under today's wording first: so it is taken out of his cards again here.
+      await db.delete(schema.savedCards).where(eq(schema.savedCards.userId, old.id));
       await runBookingJobs(made5.acceptedAt);
       check("a booking made under the earlier wording loses its saved card once the money is held, as its customer was told", (await bookingOf(made5.callId)).stripePaymentMethodId === null);
       check("so more time cannot be added to that call", await refusedWith(ask(made5.callId, old, 5, 80), "was not saved"));
@@ -687,7 +695,7 @@ async function main() {
       await syncHold((await own()).id, new Date());
       const typed = (await intentOf(await own())).payment_method as string;
       check("with a different card typed in, the money is held on that card, on the same hold", (await own()).status === "held" && (await own()).stripePaymentIntentId === after.id && typed !== saved);
-      check("and that card is written down as the booking's, as before; the saved one stays kept at Stripe until the call is over", (await bookingOf(callId)).stripePaymentMethodId === typed && Boolean((await stripe().paymentMethods.retrieve(saved)).customer));
+      check("and that card is written down as the booking's, as before; the saved one stays kept at Stripe", (await bookingOf(callId)).stripePaymentMethodId === typed && Boolean((await stripe().paymentMethods.retrieve(saved)).customer));
       const held = await startPaymentFor(cust, callId, new Date());
       check("once the money is held, nothing more is offered", "alreadyHeld" in held);
 
@@ -700,7 +708,8 @@ async function main() {
       await runBookingJobs(new Date((await callOf(callId)).endsAt.getTime() + 3 * MINUTE));
       check("the first call is over: its booking names no card any more, and the card its customer's other booking still names stays at Stripe", (await bookingOf(callId)).stripePaymentMethodId === null && Boolean((await stripe().paymentMethods.retrieve(typed)).customer) && (await bookingOf(second.callId)).stripePaymentMethodId === typed);
       await runBookingJobs(new Date((await callOf(second.callId)).endsAt.getTime() + 3 * MINUTE));
-      check("once the other call is over too, the card is removed from Stripe, with that booking's own", (await stripe().paymentMethods.retrieve(typed)).customer === null && (await stripe().paymentMethods.retrieve(othersOwn)).customer === null && (await bookingOf(second.callId)).stripePaymentMethodId === null);
+      // (That booking's own card was saved with its request: it is one of his cards, and stays, plans/121-saved-cards.md.)
+      check("once the other call is over too, the typed card is removed from Stripe; that booking's own stays in his cards", (await stripe().paymentMethods.retrieve(typed)).customer === null && Boolean((await stripe().paymentMethods.retrieve(othersOwn)).customer) && (await inCards(othersOwn)) && (await bookingOf(second.callId)).stripePaymentMethodId === null);
       await releasePayment({ paymentId: (await ownPaymentOf(second.callId))!.id, note: "Released by the check." });
       // (The card this check swapped in by hand is on no record of the booking any more, so the clean-up cannot know
       // it. A real saved card is found through the booking's card set-up at Stripe: journey 9 checks that.)

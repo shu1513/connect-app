@@ -15,7 +15,7 @@ import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 
 import { randomUUID } from "node:crypto";
-import { and, eq, inArray, like, or } from "drizzle-orm";
+import { and, eq, inArray, isNull, like, or } from "drizzle-orm";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 import { APP_NAME } from "../src/lib/home/app-name";
@@ -198,10 +198,14 @@ async function main() {
       check("a request already waiting stays", (await reload(catBooking)).stage === "waiting");
       const ended = await enterCard(deeBooking, dee.id);
       check("a request still at the card step ends there, with the reason, and never reaches the host", ended.stage === "ran_out" && (ended.endedReason ?? "").includes(ID_WORDS) && ended.requestedAt === null);
-      check("the card's reference is kept so the helper can remove it", ended.stripePaymentMethodId !== null);
+      check("the card's reference is kept on the request until the helper has been by", ended.stripePaymentMethodId !== null);
       await runBookingJobs(now);
       const card = await stripe().paymentMethods.retrieve(ended.stripePaymentMethodId!);
-      check("the helper removes that card at Stripe", card.customer === null && (await reload(deeBooking)).stripeSetupIntentId === null);
+      // She was told the card is saved when she pressed the button, so it is one of her cards whatever became of the
+      // request (plans/121-saved-cards.md): the request forgets it, and it stays at Stripe.
+      const inHerCards = (await db.select().from(schema.savedCards).where(and(eq(schema.savedCards.stripePaymentMethodId, ended.stripePaymentMethodId!), isNull(schema.savedCards.removedAt)))).length === 1;
+      const forgotten = await reload(deeBooking);
+      check("the helper makes the request forget the card; the card stays in her cards and at Stripe", card.customer !== null && inHerCards && forgotten.stripeSetupIntentId === null && forgotten.stripePaymentMethodId === null, `${card.customer} ${inHerCards}`);
       const { callId } = await B.accept({ bookingId: catBooking, hostId: hana.id, now });
       check("the waiting request can still be accepted", Boolean(callId) && (await reload(catBooking)).stage === "accepted");
       check("but the same customer cannot send a new one", await refusedWith(askHana(cat), ID_WORDS));
