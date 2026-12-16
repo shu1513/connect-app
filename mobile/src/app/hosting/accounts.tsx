@@ -6,7 +6,7 @@ import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { isHosting } from "@/lib/hosting-rules";
 import { useOpening } from "@/lib/opening";
-import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
+import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, QuietLink, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 import { useColors } from "@/ui/theme";
 
@@ -87,7 +87,7 @@ export default function HostAccountsScreen() {
   // One step at a time, and none for a paused account: the other buttons say so by not being there to press.
   const off = busy !== null || Boolean(page.paused);
   const intro = accounts.introVideo ?? null;
-  // "Disconnect Instagram?", with the account under it. (A server from before plans/137 sends no question: the button's word is asked then.)
+  // "Unlink Instagram?", with the account under it. (A server from before plans/137 sends no question: the button's word is asked then.)
   const remove = (one: AppHostingAccount) =>
     Alert.alert(one.ask ?? `${one.remove}?`, one.name, [
       { text: "Not now", style: "cancel" },
@@ -131,7 +131,8 @@ export default function HostAccountsScreen() {
             </View>
           ) : null}
           {one.asHeading ? <Button label={one.asHeading} busy={busy === `heading:${one.id}`} disabled={off} onPress={() => void step(`heading:${one.id}`, `/api/app/hosting/accounts/${one.id}/heading`, {})} /> : null}
-          <Button label={one.remove} kind="plain" busy={busy === `remove:${one.id}`} disabled={off} onPress={() => remove(one)} />
+          {/* "Unlink" as small underlined words, not a button: taking away is the quiet thing in her account's box. */}
+          <QuietLink label={one.remove} says={`${one.remove} ${one.name}`} busy={busy === `remove:${one.id}`} disabled={off} onPress={() => remove(one)} />
         </Card>
       ))}
 

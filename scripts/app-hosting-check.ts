@@ -338,10 +338,10 @@ async function main() {
       check("someone with no profile has no accounts part", (await read(lia)).accounts === null);
       const none = (await read(hana)).accounts;
       // Which sign-ins are on is read from this script's own settings, which are the running app's.
-      const elsewhere = [...(instagramSignInOn() ? [ACCOUNT_WORDS.instagramOnWebsite, ACCOUNT_WORDS.instagramKind] : []), ...(tiktokSignInOn() ? [ACCOUNT_WORDS.tiktokOnWebsite] : []), ...(youtubeSignInOn() ? [ACCOUNT_WORDS.youtubeOnWebsite] : [])];
-      check("a host with no account yet: an empty list, the introduction, and one account per network", none?.list.length === 0 && none.intro === ACCOUNT_WORDS.introApp && !none.intro.includes("button below") && none.hint === ACCOUNT_WORDS.onePer);
+      const anyOn = instagramSignInOn() || tiktokSignInOn() || youtubeSignInOn();
+      check("a host with no account yet: an empty list, the introduction, and one account per network", none?.list.length === 0 && none.intro === (anyOn ? ACCOUNT_WORDS.introApp : ACCOUNT_WORDS.none) && none.elsewhere.length === 0 && none.hint === ACCOUNT_WORDS.onePer);
       check("an app from before this change still gets its card for adding, with no network to choose and no letter to type, so that it can read the answer", none?.add?.networks.length === 0 && none.add.nameMost === 0 && none.add.network === ACCOUNT_WORDS.onWebsiteOnly && none.add.name === "" && none.add.hint === ACCOUNT_WORDS.onePer && none.add.button === ACCOUNT_WORDS.title);
-      check("the app says where an account is connected: on the website, for each sign-in that is on (or that it is not possible now)", JSON.stringify(none?.elsewhere) === JSON.stringify(elsewhere.length > 0 ? elsewhere : [ACCOUNT_WORDS.none]), JSON.stringify(none?.elsewhere));
+      check("the app says in one line where an account is connected (on the website), or that it is not possible now, and no line more", none?.intro === (anyOn ? ACCOUNT_WORDS.introApp : "Connecting an account is not possible at the moment. Please try again later, or write to us.") && ACCOUNT_WORDS.introApp.endsWith('website, under "Hosting".') && JSON.stringify(none?.elsewhere) === "[]", JSON.stringify({ intro: none?.intro, elsewhere: none?.elsewhere }));
       check("nothing takes a typed name any more: the request an older app sends is not answered, and nothing is written", (await account(hana, "", { network: "instagram", name: `h${RUN}` })).status !== 200 && (await rowsOf(hana)).length === 0);
       // She connects her TikTok account by signing in there, on the website (what the return from the sign-in calls).
       const ttName = `h.${RUN}`;

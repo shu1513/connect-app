@@ -280,9 +280,11 @@ export const ACCOUNT_WORDS = {
     "People find you by these names, and each one shows that you run that account. You connect an account by signing in at Instagram, TikTok or YouTube with a button below: there is nothing to type and nothing to paste, and we never see your password. Your page needs at least one connected account before it can go live. Connected accounts are shown on your page.",
   /** Said in place of the buttons while none of the three sign-ins is set up. */
   none: "Connecting an account is not possible at the moment. Please try again later, or write to us.",
-  /** The same sentences for the phone apps, where there is no button: connecting is done on the website. */
-  introApp:
-    `People find you by these names, and each one shows that you run that account. You connect an account on ${APP_NAME}'s website, under "Hosting", by signing in at Instagram, TikTok or YouTube: there is nothing to type and nothing to paste, and we never see your password. Your page needs at least one connected account before it can go live. Connected accounts are shown on your page.`,
+  /**
+   * The one line of the phone apps' screen, where there is no button: connecting is done on the website. (It was the
+   * whole paragraph above with four more lines under it; the founder, 16 December 2026: "this is way too much text".)
+   */
+  introApp: `You connect an account on ${APP_NAME}'s website, under "Hosting".`,
   confirmed: "Confirmed. It is shown on your page.",
   /** A YouTube channel with no public video (plans/136-host-intro-video.md, rule 12). It still counts for her page being live. */
   confirmedNotShown: "Confirmed. Shown on your page once the channel has a public video.",
@@ -292,11 +294,12 @@ export const ACCOUNT_WORDS = {
   confirmedByHand: "Confirmed. It is shown on your page. It does not count toward your page going live: for that, connect an Instagram, TikTok or YouTube account by signing in.",
   /**
    * The button that takes a connected account away again, for a host and for anyone else
-   * (plans/137-disconnect-an-account.md): the opposite of "Connect your …". (The key keeps its old name: the apps look for it.)
+   * (plans/137-disconnect-an-account.md). "Unlink" is the founder's word (16 December 2026); it read "Disconnect"
+   * for a few hours, and "Remove" before. (The key keeps its old name: the apps look for it.)
    */
-  remove: "Disconnect",
-  /** What the phone app asks before it does so, naming the network: "Disconnect Instagram?". */
-  disconnectAsk: (network: string) => `Disconnect ${network}?`,
+  remove: "Unlink",
+  /** What the phone app asks before it does so, naming the network: "Unlink Instagram?". */
+  disconnectAsk: (network: string) => `Unlink ${network}?`,
   /** Said to someone with no host profile whose photo came from the account that is now gone (plans/29). */
   photoWentToo: "Your photo came from that account, so it was removed too.",
   /** Only for a host with two or more accounts (plans/62-stand-in-hosts.md, "Heading choice"). */
@@ -314,12 +317,8 @@ export const ACCOUNT_WORDS = {
   connectInstagram: "Connect your Instagram",
   connectInstagramWords:
     "You sign in at Meta and share the account with us. On Meta's first screen you can choose \"Continue with Instagram\" and use your Instagram name and password: you need no Facebook account and no Facebook Page. Meta will then ask you to pick a business portfolio and the account to share; share only the one for your page. Meta's screen says we can \"access profile and posts\"; we read the account's number and name and nothing else. We never see your password.",
-  /** Meta's rule, and the way round it: said under the Instagram button, and by the app. */
+  /** Meta's rule, and the way round it: said under the Instagram button, on the website. */
   instagramKind:
     "Instagram lets only Creator and Business accounts sign in to other services. If yours is a personal account, you can switch it for free in about a minute: in the Instagram app, open your settings, then \"Account type and tools\", then \"Switch to professional account\", and choose \"Creator\". You keep your followers, your posts and your name.",
-  // Said by the phone app, where the website has a button that leads to the network (part 14b brings those).
-  tiktokOnWebsite: `A TikTok account is confirmed by signing in at TikTok. That is done on ${APP_NAME}'s website for now, under "Hosting".`,
-  youtubeOnWebsite: `A YouTube channel is confirmed by signing in at Google. That is done on ${APP_NAME}'s website for now, under "Hosting".`,
-  instagramOnWebsite: `An Instagram account is confirmed by signing in at Meta. That is done on ${APP_NAME}'s website for now, under "Hosting".`,
   needsProfile: "You do not have a host profile yet.",
 } as const;
