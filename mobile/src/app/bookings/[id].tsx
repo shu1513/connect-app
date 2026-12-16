@@ -16,7 +16,7 @@ import { blockSent } from "@/lib/requests-fresh";
 import { WriteTo } from "@/messages/write-to";
 import { Asker, askBeforeAccepting } from "@/requests/asker";
 import { IdNeeded } from "@/requests/id-needed";
-import { NoteBox } from "@/requests/note-box";
+import { NotePage } from "@/requests/note-page";
 import { Propose } from "@/requests/propose";
 import { BackLink, Button, Card, Heading, KeepsPlace, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
@@ -473,7 +473,7 @@ function OneRequest({ id }: { id: string }) {
           ) : null}
         </Card>
       ) : null}
-      {host?.note ? <NoteBox path={path} note={{ ...host.note, text: noteRead.text }} reading={noteRead.count} onSettled={() => {
+      {host?.note ? <NotePage path={path} note={{ ...host.note, text: noteRead.text }} onRefused={() => {
             noteDue.current = true;
             void look(false, true);
           }}

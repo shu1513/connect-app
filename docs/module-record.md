@@ -20598,3 +20598,59 @@ browser's Back button leaves a page whose save was refused. Next.js gives no sup
 Back inside the site, a change that only waits is still sent when the page goes, and after a
 refusal the page already tells her to copy what she typed. After the fixes: types, lint, 2,407
 website tests and the browser try (now with "Message" pressed over an unsaved change) all pass.
+
+## A person's box and the notes page: the phone apps (plan 139, part 3; 16 December 2026)
+
+**What changed for a person.** In the apps, "People you have talked to" has the same box as the
+website: the person's photo (or their initials), their name, the names of their connected accounts,
+then "Message" and the round pencil button, the word "Member" with "Manage membership", and "Past
+calls (3)", which opens the calls one by one ("Dec 10, 2026 · 30 minutes"). The pencil opens the
+notes inside the box: one page, no "Save". It says "Saving…" and "Saved" by itself, an empty page
+says "Write a note…", and a page with text has the grey "Add a note…" under it. The screen after a
+call and a request's screen have the page open; after a call a touch writes that call's day for her
+to type under, and a bare day line is never saved. "Notes with a date" is gone from the apps too.
+
+**Where it is.** The server sends the new things in new keys, so an app installed before keeps
+working: `photoId`, `accounts`, `message` and `pastCalls` for each person
+(`src/lib/app-door/people.ts`), and `callAt` with a call's results (`src/lib/app-door/results.ts`);
+the older keys (`calls`, `write`, the note's "Save" words, `datedNotes`) keep their values. The
+page itself is `mobile/src/requests/note-page.tsx` (`NotePage`, `NotePencil`), used by
+`mobile/src/app/contacts.tsx`, `results.tsx` and `bookings/[id].tsx`; `note-box.tsx` and
+`dated-notes.tsx` are removed from the app. The words and the date-line rules moved to
+`src/lib/home/note-page.ts`, a file both the website and the apps read
+(`src/lib/people/note-rules.ts` hands them on), so the two cannot drift apart.
+
+**How the page saves in the apps.** As on the website: a moment after the last key, when she leaves
+the field, when the notes are folded shut, when the app goes to the background and when the screen
+is left; one save at a time, each one only over the note the page last knew. With no connection the
+text stays and the next change tries again. Any other refusal stops the page, shows the server's
+sentence and a button "Show the note as it is stored now". One thing is the phone's own: a text
+field does not grow by itself when the app writes a line into it, so the page measures a copy of
+the text that is not seen and makes the field that tall.
+
+**Checks.** Types, style check and tests of the website (2,407) and of the app (464); the app
+bundles for iPhone (`expo export`); `scripts/app-people-check.ts`, with new checks for the new
+keys, passes against a private database. A real try on the iPhone simulator with a test host:
+the box with photo, accounts, "Message", pencil, "Member" and "Past calls"; typing a note, "Saving…",
+"Saved", the dot, and the note in the database; folding shut and open; "Add a note…"; after a call
+the day line written, shown and saved with the text under it; the request's screen; a note changed
+behind the app's back refused with the typed text kept, and the stored note shown on the button.
+
+**Not done, and why.** Not looked at on an Android phone: only the iPhone simulator was free. After
+a refused save the apps still read the server's older sentence ("Nothing was saved… reload the
+page"), which an app from before with its "Save" button shares; it is left until those apps are
+gone. People see none of this until a new build of the apps is in their hands.
+
+**Astra's read of part 3's code (one round, five points, one taken).** Nothing found in who is
+handed a photo, account names or past calls, in what an older app receives, or in what the shared
+file reads. Taken: a change that could not be sent because Connect was not reachable now opens
+notes that were folded shut, so the notice is seen (tried on the simulator with the server stopped:
+the notes open with the notice, and the next change after the server is back is saved). Not taken,
+each because nothing is lost or overwritten and the fix would be more than the case is worth: a
+refusal that arrives after she already left the screen (the same as the browser's Back on the
+website); a second try by itself after an unreachable save (the notice now shows, and the next
+change, leaving the screen or the app going to the back tries again); "Show the note as it is
+stored now" pressed in the half second before the screen has read itself again (it then shows the
+older note, and the next save is refused again); and taking a newer note in by itself when the
+list is read again while a clean page is open (a reading can be older than a save that crossed it;
+the worst case today is one refused save and the button that shows the stored note).

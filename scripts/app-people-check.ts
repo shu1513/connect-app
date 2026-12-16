@@ -322,7 +322,19 @@ async function main() {
     const benForMaya = personOn(mayas, ben.name);
     const mayaForBen = personOn(bens, maya.displayName);
     check("the list has its title, no line under it and nothing else around the people", keys(mayas) === "intro,none,people,said,title" && mayas?.title === CONTACTS_WORDS.title && mayas.intro === null && mayas.none === null && mayas.said === null);
-    check("each person is sent with exactly these parts", mayas !== null && mayas.people.length > 0 && mayas.people.every((one) => keys(one) === "calls,datedNotes,invite,key,manage,membership,name,note,page,write"), mayas?.people.map(keys).join(" | "));
+    check("each person is sent with exactly these parts", mayas !== null && mayas.people.length > 0 && mayas.people.every((one) => keys(one) === "accounts,calls,datedNotes,invite,key,manage,membership,message,name,note,page,pastCalls,photoId,write"), mayas?.people.map(keys).join(" | "));
+    // A person's box (plans/139, part 3): the photo and account names a host is handed, "Message", and the past calls
+    // one by one. The older parts ("calls", "write", the note's Save words) stay as they were, for an app from before.
+    check(
+      "Ben's box for Maya has \"Past calls (2)\" with the two calls that count, the last one first, each \"15 minutes\"; no photo and no account names, as he has none",
+      benForMaya?.pastCalls?.label === CONTACTS_WORDS.pastCalls(2) && benForMaya.pastCalls.lines.length === 2 && benForMaya.pastCalls.lines[0].at === lastWithBen.startsAt.toISOString() && benForMaya.pastCalls.lines.every((line) => line.length === "15 minutes") && benForMaya.photoId === null && JSON.stringify(benForMaya.accounts) === "[]",
+      JSON.stringify([benForMaya?.pastCalls, benForMaya?.photoId, benForMaya?.accounts]),
+    );
+    check(
+      "\"Message\" comes exactly where \"Write to Ben\" does, and says who it is for; Ben, who was her customer, gets neither for Maya",
+      (benForMaya?.message === null) === (benForMaya?.write === null) && (benForMaya?.message == null || (benForMaya.message.label === "Message" && benForMaya.message.says.includes(ben.name))) && mayaForBen?.message === null && mayaForBen.write === null && mayaForBen.pastCalls?.label === CONTACTS_WORDS.pastCalls(2),
+      JSON.stringify([benForMaya?.message, benForMaya?.write, mayaForBen?.message]),
+    );
     check("Maya sees Ben by his own name (that he is a host too is his to tell), most recent first", benForMaya !== null && mayas?.people[0]?.name === ben.name && !mayas.people.some((one) => one.name === ben.displayName), mayas?.people.map((one) => one.name).join(" | "));
     check("with \"2 calls\" and the exact moment of the last one: the test call and the call only he joined are not counted", words(benForMaya?.calls) === `2 calls, the last on [${lastWithBen.startsAt.toISOString()}]`, words(benForMaya?.calls));
     check("Ben sees Maya by her host name, with the same two calls", words(mayaForBen?.calls) === `2 calls, the last on [${lastWithBen.startsAt.toISOString()}]`, words(mayaForBen?.calls));

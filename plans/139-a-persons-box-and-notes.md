@@ -131,3 +131,11 @@ same rule (`handedTo` sets her own pause aside on purpose); the two lists stay a
   then nothing new with a date can be written; what exists stays on the calendar.
 - **A note for each call.** See "Mine": one page per person does what was asked for with less.
 - **Bold or coloured date lines.** The note is plain text, as today; a date line is a line of it.
+- **Asking before the browser's Back button** leaves a page whose save was refused (CodeRabbit, part
+  2). Next.js gives no supported way to stop Back inside the site; the page already says to copy
+  what was typed.
+- **A look on an Android phone** (part 3). Only the iPhone simulator was tried; the app's code is the
+  same for both.
+- **New words in the apps after a refused save** (part 3). The server's sentence there ("Nothing was
+  saved… reload the page") is shared with apps from before that still have "Save"; it stays until
+  those are gone.

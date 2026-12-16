@@ -14,6 +14,7 @@
  * step can only ever reach someone on the asker's own list.
  */
 import "server-only";
+import { lengthWords } from "@/lib/booking/rules";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { followEmailsOf } from "@/lib/follows/emails";
@@ -23,6 +24,7 @@ import { invitingFor } from "@/lib/membership/access";
 import { contactsOf, NOTE_MAX, type Contact } from "@/lib/people/contacts";
 import { comingDatedNotes } from "@/lib/people/dated-notes";
 import { appEmailNote, CONTACTS_WORDS, FOLLOWING_WORDS, HOUR_NAMES, membershipStanding, NAMELESS } from "@/lib/people/people-words";
+import { accountsForHost, openPhotosOf, photosForHost } from "@/lib/profiles/photo";
 import { mayActWith } from "@/lib/safety/may-act";
 import { memberRowsByPerson, shownName } from "./host-membership";
 import { datedNotesPart } from "./dated-notes";
@@ -78,7 +80,15 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
   // Her members' rows, as her own membership screen is sent them, for "Manage membership" (plans/138, part 2). Read only when she has someone beyond an invitation.
   const customers = new Map(contacts.filter((contact) => contact.wasMyCustomer).map((contact) => [contact.userId, contact.name]));
   const rows = inviting && [...inviting.byCustomer.values()].some((link) => link.status !== "invited") ? await memberRowsByPerson(person, position, now, (customerId) => customers.get(customerId) ?? null) : new Map<string, AppHostMember>();
-  // Her notes with a date that are not yet past, about the people who were her customers: where the website's page has its small form.
+  // Whose photo and connected accounts the asker is handed, as on the website's page (plans/139, rule 1). A customer's:
+  // by the rule of the photo's own address. Someone who was their host: the photo of their page while it is open to everyone.
+  const customerIds = [...customers.keys()];
+  const [customerPhotos, accounts, hostPhotos] = await Promise.all([
+    photosForHost(person.id, customerIds),
+    accountsForHost(person.id, customerIds),
+    openPhotosOf(contacts.filter((contact) => contact.hostHandle !== null).map((contact) => contact.userId)),
+  ]);
+  // Her notes with a date that are not yet past, about the people who were her customers: an app from before plans/139 still has the small form for them.
   const datedNotes = await comingDatedNotes(person.id, contacts.filter((contact) => contact.wasMyCustomer).map((contact) => contact.userId), now);
   return {
     title: CONTACTS_WORDS.title,
@@ -105,6 +115,10 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
       return {
         key: contactKey(person.id, contact.userId),
         name: shown.name,
+        photoId: hostPhotos.get(contact.userId) ?? customerPhotos.get(contact.userId) ?? null,
+        accounts: accounts.get(contact.userId) ?? [],
+        message: write && contact.wasMyCustomer ? { label: CONVERSATION_WORDS.message, says: CONVERSATION_WORDS.messageTo(shown.inWords) } : null,
+        pastCalls: { label: CONTACTS_WORDS.pastCalls(contact.calls), lines: contact.pastCalls.map((call) => ({ at: call.startsAt.toISOString(), length: lengthWords(call.minutes) })) },
         calls: [`${CONTACTS_WORDS.calls(contact.calls)} `, { time: contact.lastCallAt.toISOString() }],
         page: contact.hostHandle ? { handle: contact.hostHandle, label: CONTACTS_WORDS.theirPage } : null,
         membership,

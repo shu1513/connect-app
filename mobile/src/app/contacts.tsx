@@ -1,29 +1,32 @@
 import { router, useFocusEffect } from "expo-router";
-import { Fragment, useCallback, useRef, useState } from "react";
-import { AppState } from "react-native";
+import { useCallback, useRef, useState } from "react";
+import { AppState, StyleSheet, View } from "react-native";
 import type { AppContacts } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, whereNext, type Answer } from "@/lib/api-rules";
 import { useWatch } from "@/lib/here";
+import { dateOnly } from "@/lib/home-rules";
 import { useOpening } from "@/lib/opening";
 import { isContacts } from "@/lib/people-rules";
 import { MemberRow } from "@/memberships/member-row";
 import { useMemberSteps } from "@/memberships/member-steps";
 import { WriteTo } from "@/messages/write-to";
-import { DatedNotes } from "@/requests/dated-notes";
-import { NoteBox } from "@/requests/note-box";
-import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Title, Words } from "@/ui/pieces";
+import { Asker } from "@/requests/asker";
+import { NotePage, NotePencil } from "@/requests/note-page";
+import { BackLink, Button, Card, Loading, Notice, Page, Problem, TextLink, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 
 const NOT_KNOWN = "We could not tell whether that was done. Look at what the screen shows now before you try again.";
 
 /**
  * "People you have talked to" (plans/45-phone-apps/17-contacts-and-following.md): everyone this
- * person has had a call with, as on the website's page. Under someone who was their host: the way
- * to that host's page, to book again. A host has more under someone who was her customer: how the
- * person stands with her membership, with "Invite" or "Take the invitation back" where the server
- * offers one, "Manage membership" for a member, which opens their row in place (plans/138, part 2), "Write to …"
- * while messages are in the app, and her private note, which opens in place.
+ * person has had a call with, as on the website's page. Each box starts with the person's photo, name and
+ * connected accounts, where this person is handed them, and ends with "Past calls", which folds open
+ * (plans/139-a-persons-box-and-notes.md, part 3). Under someone who was their host: the way to that host's page,
+ * to book again. A host has more under someone who was her customer: "Message" while messages are in the app,
+ * and beside it the pencil that opens her private notes in place, a page that saves by itself; how the person
+ * stands with her membership, with "Invite" or "Take the invitation back" where the server offers one, and
+ * "Manage membership" for a member, which opens their row in place (plans/138, part 2).
  *
  * Who is on the list, what may be done with each person and every sentence are the server's. A
  * person is named back to the server by the mark the list sent for them; the app is never sent
@@ -36,10 +39,14 @@ export default function ContactsScreen() {
   const [said, setSaid] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [pulling, setPulling] = useState(false);
-  /** Counts the plain readings of the list: a note box looks at each new one once (requests/note-box.tsx). */
-  const [reading, setReading] = useState(0);
-  /** The people whose note box is open. */
+  /** The people whose notes are open. */
   const [notes, setNotes] = useState<string[]>([]);
+  /** The people whose notes were opened since the list came on the screen: their page stays, folded shut, with what was typed in it. */
+  const [made, setMade] = useState<string[]>([]);
+  /** Whether a note is stored about a person, where her notes page has said so since the list was read. */
+  const [noted, setNoted] = useState<Record<string, boolean>>({});
+  /** The people whose "Past calls" are open. */
+  const [calls, setCalls] = useState<string[]>([]);
   /** The people whose "Manage membership" is open. */
   const [managing, setManaging] = useState<string[]>([]);
   /** Whose box the sentence about a step with a member stands in; null for a sentence that stands at the top. */
@@ -87,7 +94,6 @@ export default function ContactsScreen() {
       setPage(answer.data);
       setProblem(null);
       setUnsure(false);
-      setReading((count) => count + 1);
     } else if (!answer.ok && answer.code !== "unreachable") {
       // The server no longer takes this person for who they were: nothing of the list stays on the screen.
       refusals.current++;
@@ -209,42 +215,80 @@ export default function ContactsScreen() {
           {page.people.map((one) => {
             const noteOpen = notes.includes(one.key);
             const manageOpen = managing.includes(one.key);
+            const callsOpen = calls.includes(one.key);
+            // "Message"; a server from before plans/139 sends "Write to Ben" alone.
+            const message = one.message ? one.message.label : typeof one.write === "string" && one.write !== "" ? one.write : null;
+            const openNotes = () => {
+              setMade((was) => (was.includes(one.key) ? was : [...was, one.key]));
+              setNotes((was) => (was.includes(one.key) ? was : [...was, one.key]));
+            };
             return (
-              <Fragment key={one.key}>
-                <Card>
-                  <Heading>{one.name}</Heading>
-                  <Sentence parts={one.calls} soft />
-                  {one.page ? <TextLink label={one.page.label} onPress={() => router.push({ pathname: "/h/[handle]", params: { handle: one.page!.handle } })} /> : null}
-                  {/* What became of a step with this member, in their own box. */}
-                  {said && saidAt === one.key ? <Notice>{said}</Notice> : null}
-                  {one.membership ? <Sentence parts={one.membership.words} /> : null}
-                  {one.membership?.takeBack ? (
-                    <Button
-                      label={one.membership.takeBack.label}
-                      kind="plain"
-                      busy={busy === `take-back:${one.key}`}
-                      disabled={!idle}
-                      // The mark of the invitation this button was shown for goes back with the press: a later invitation is never taken back by it.
-                      onPress={() => void step(one.key, "take-back", { invitation: one.membership!.takeBack!.invitation })}
+              <Card key={one.key}>
+                <Asker name={one.name} photoId={one.photoId ?? null} accounts={one.accounts} rating={null} ratingWords={null} idConfirmed={false} />
+                {/* A server from before plans/139 sends no past calls: its one line about them stays. */}
+                {one.pastCalls ? null : <Sentence parts={one.calls} soft />}
+                {one.page ? <TextLink label={one.page.label} onPress={() => router.push({ pathname: "/h/[handle]", params: { handle: one.page!.handle } })} /> : null}
+                {/* "Message", for a host beside someone who was her customer, only where the server offers it; and the pencil that opens her notes about them. */}
+                {message || one.note ? (
+                  <View style={styles.row}>
+                    {message ? (
+                      <View style={styles.grow}>
+                        <WriteTo label={message} says={one.message?.says} contact={one.key} />
+                      </View>
+                    ) : null}
+                    {one.note ? <NotePencil label={one.note.title} open={noteOpen} hasNote={noted[one.key] ?? Boolean(one.note.text)} onPress={() => (noteOpen ? setNotes(notes.filter((key) => key !== one.key)) : openNotes())} /> : null}
+                  </View>
+                ) : null}
+                {/* Her private notes about this person, in place. Made on the first opening and then only folded shut, so what she typed stays. */}
+                {one.note && made.includes(one.key) ? (
+                  <View style={noteOpen ? null : styles.away}>
+                    <NotePage
+                      path={`/api/app/contacts/${one.key}`}
+                      note={one.note}
+                      shut={!noteOpen}
+                      onStored={(has) => setNoted((was) => ({ ...was, [one.key]: has }))}
+                      // A change that could not be sent is said in the page too, so a page folded shut opens.
+                      onUnsent={openNotes}
+                      // A refusal is shown in the page, so the page opens; the list is read again, which also finds the newer note.
+                      onRefused={(answer) => {
+                        if (shutOut(answer)) return;
+                        openNotes();
+                        void read();
+                      }}
                     />
-                  ) : null}
-                  {/* "Manage membership": the member's row as on her membership screen, in place. Only where the server sends one. */}
-                  {one.manage ? <TextLink label={manageOpen ? one.manage.close : one.manage.button} onPress={() => setManaging(manageOpen ? managing.filter((key) => key !== one.key) : [...managing, one.key])} /> : null}
-                  {one.manage && manageOpen ? (
-                    <Card tight>
-                      <MemberRow row={one.manage.row} steps={steps} off={!idle} />
-                    </Card>
-                  ) : null}
-                  {one.invite ? <Button label={one.invite} kind="plain" busy={busy === `invite:${one.key}`} disabled={!idle} onPress={() => void step(one.key, "invite", {})} /> : null}
-                  {/* "Write to …": for a host beside someone who was her customer, only where the server offers it. */}
-                  {typeof one.write === "string" && one.write !== "" ? <WriteTo label={one.write} contact={one.key} /> : null}
-                  {one.note ? <TextLink label={noteOpen ? "Close your notes" : "Your notes"} onPress={() => setNotes(noteOpen ? notes.filter((key) => key !== one.key) : [...notes, one.key])} /> : null}
-                </Card>
-                {/* Her private note about this person, in place: the same box as on a request and after a call. */}
-                {one.note && noteOpen ? <NoteBox path={`/api/app/contacts/${one.key}`} note={one.note} reading={reading} onSettled={(answer) => (shutOut(answer) ? undefined : void read())} /> : null}
-                {/* And her notes with a date about them, under it (plans/69-home-page-in-order.md, decision 3). */}
-                {one.datedNotes && noteOpen ? <DatedNotes path={`/api/app/contacts/${one.key}`} notes={one.datedNotes} onSettled={(answer) => (shutOut(answer) ? undefined : void read())} /> : null}
-              </Fragment>
+                  </View>
+                ) : null}
+                {/* What became of a step with this member, in their own box. */}
+                {said && saidAt === one.key ? <Notice>{said}</Notice> : null}
+                {one.membership ? <Sentence parts={one.membership.words} /> : null}
+                {one.membership?.takeBack ? (
+                  <Button
+                    label={one.membership.takeBack.label}
+                    kind="plain"
+                    busy={busy === `take-back:${one.key}`}
+                    disabled={!idle}
+                    // The mark of the invitation this button was shown for goes back with the press: a later invitation is never taken back by it.
+                    onPress={() => void step(one.key, "take-back", { invitation: one.membership!.takeBack!.invitation })}
+                  />
+                ) : null}
+                {/* "Manage membership": the member's row as on her membership screen, in place. Only where the server sends one. */}
+                {one.manage ? <TextLink label={manageOpen ? one.manage.close : one.manage.button} onPress={() => setManaging(manageOpen ? managing.filter((key) => key !== one.key) : [...managing, one.key])} /> : null}
+                {one.manage && manageOpen ? (
+                  <Card tight>
+                    <MemberRow row={one.manage.row} steps={steps} off={!idle} />
+                  </Card>
+                ) : null}
+                {one.invite ? <Button label={one.invite} kind="plain" busy={busy === `invite:${one.key}`} disabled={!idle} onPress={() => void step(one.key, "invite", {})} /> : null}
+                {/* "Past calls (3)": each call's day and length, the newest first. */}
+                {one.pastCalls ? <TextLink label={`${callsOpen ? "▾" : "▸"} ${one.pastCalls.label}`} onPress={() => setCalls(callsOpen ? calls.filter((key) => key !== one.key) : [...calls, one.key])} /> : null}
+                {one.pastCalls && callsOpen
+                  ? one.pastCalls.lines.map((line, at) => (
+                      <Words key={at} soft>
+                        {dateOnly(line.at)} · {line.length}
+                      </Words>
+                    ))
+                  : null}
+              </Card>
             );
           })}
         </>
@@ -256,3 +300,9 @@ export default function ContactsScreen() {
     </Page>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center", gap: 12 },
+  grow: { flex: 1, gap: 8 },
+  away: { display: "none" },
+});

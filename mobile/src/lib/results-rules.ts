@@ -53,6 +53,8 @@ export function isResults(data: unknown): data is AppResults {
   if (note !== null && !(isThing(note) && said(note.title) && said(note.hint) && (note.text === null || isText(note.text)) && typeof note.max === "number" && note.max > 0 && said(note.save) && said(note.notSaved))) return false;
   // Her notes with a date stand beside the notepad: with it, or not at all.
   if (note === null ? data.datedNotes !== null : !isDatedNotes(data.datedNotes)) return false;
+  // The call's start, for the date line in her notes (plans/139; an older server sends none): a moment, or the answer is not read.
+  if (data.callAt !== undefined && (typeof data.callAt !== "string" || Number.isNaN(Date.parse(data.callAt)))) return false;
   // Inviting the customer to her membership (plans/124): the host's only. A server from before it sends none.
   const { invite } = data;
   if (!(invite === undefined || invite === null || (isThing(invite) && ((invite.kind === "invite" && said(invite.button)) || (invite.kind === "invited" && isSentence(invite.words)))))) return false;

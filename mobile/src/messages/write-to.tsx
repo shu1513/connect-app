@@ -16,7 +16,7 @@ import { Button, Notice } from "@/ui/pieces";
  * A refusal makes nothing and is said in the server's sentence. A screen shows this only where
  * the server offered it.
  */
-export function WriteTo({ label, ...from }: { label: string } & ({ callId: string } | { contact: string })) {
+export function WriteTo({ label, says, ...from }: { label: string; /** What a screen reader hears in place of a short label: "Message Sam Carter" for "Message". */ says?: string } & ({ callId: string } | { contact: string })) {
   const { refresh: askOpening } = useOpening();
   const watch = useWatch();
   const [busy, setBusy] = useState(false);
@@ -46,7 +46,7 @@ export function WriteTo({ label, ...from }: { label: string } & ({ callId: strin
   return (
     <>
       {said ? <Notice>{said}</Notice> : null}
-      <Button label={label} kind="plain" busy={busy} onPress={() => void open()} />
+      <Button label={label} says={says} kind="plain" busy={busy} onPress={() => void open()} />
     </>
   );
 }

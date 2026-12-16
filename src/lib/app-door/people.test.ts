@@ -6,6 +6,8 @@ vi.mock("@/db", () => ({ db: {}, schema: {} }));
 
 vi.mock("@/lib/follows/follows", () => ({ followedHosts: vi.fn() }));
 vi.mock("@/lib/safety/may-act", () => ({ mayActWith: vi.fn() }));
+// The photos and account names on a person's box are read from the database: not part of what is tried here.
+vi.mock("@/lib/profiles/photo", () => ({ accountsForHost: vi.fn(), openPhotosOf: vi.fn(), photosForHost: vi.fn() }));
 
 import { followedHosts, type FollowedHost } from "@/lib/follows/follows";
 import { mayActWith } from "@/lib/safety/may-act";

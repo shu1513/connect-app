@@ -56,6 +56,13 @@ describe("people you have talked to, in the app", () => {
     expect(isContacts(contacts({ people: [], none: "Nobody yet. People appear here after a call you were both in." }))).toBe(true);
     expect(isContacts(contacts({ said: "Invited. They have 24 hours to join.", people: [person({ invite: null, membership: { words: ["Invited to your membership. The invitation is open until ", { time: "2026-12-01T18:00:00.000Z" }, "."], takeBack: { label: "Take the invitation back", invitation: "mark-of-that-invitation" } } })] }))).toBe(true);
     expect(isContacts(contacts({ people: [person({ invite: null, membership: { words: ["Member"], takeBack: null }, note: { ...note, text: null } })] }))).toBe(true);
+    // The box of plans/139: a photo, accounts, "Message" and past calls. An older server sends none of them.
+    const box = { photoId: "photo-1", accounts: [{ label: "YouTube", name: "bencooks", url: "https://www.youtube.com/@bencooks" }], message: { label: "Message", says: "Message Ben" }, pastCalls: { label: "Past calls (2)", lines: [{ at: "2026-11-28T18:00:00.000Z", length: "30 minutes" }, { at: "2026-11-12T18:00:00.000Z", length: "15 minutes" }] } };
+    expect(isContacts(contacts({ people: [person(box)] }))).toBe(true);
+    expect(isContacts(contacts({ people: [person({ ...box, photoId: null, accounts: [], message: null })] }))).toBe(true);
+    for (const broken of [{ photoId: 3 }, { accounts: "none" }, { message: { label: "Message" } }, { pastCalls: { label: "", lines: [] } }, { pastCalls: { label: "Past calls (1)", lines: [{ at: "not a moment", length: "30 minutes" }] } }, { pastCalls: { label: "Past calls (1)", lines: [{ at: "2026-11-28T18:00:00.000Z", length: "" }] } }]) {
+      expect(isContacts(contacts({ people: [{ ...person(), ...broken } as AppContact] }))).toBe(false);
+    }
     // A member with "Manage membership", and an answer of an older server, which sends no such part.
     expect(isContacts(contacts({ people: [person({ invite: null, membership: { words: ["Member"], takeBack: null }, manage })] }))).toBe(true);
     expect(isContacts(contacts({ people: [{ ...person(), manage: undefined } as unknown as AppContact] }))).toBe(true);

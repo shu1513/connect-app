@@ -14,8 +14,7 @@ import { useStarsSoon } from "@/lib/stars-soon";
 import { Stars, type OpenStars } from "@/results/stars";
 import { isBlocked } from "@/lib/room-rules";
 import { WriteTo } from "@/messages/write-to";
-import { DatedNotes } from "@/requests/dated-notes";
-import { NoteBox } from "@/requests/note-box";
+import { NotePage } from "@/requests/note-page";
 import { RefundBox } from "@/results/refund-box";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
@@ -48,8 +47,6 @@ function Results({ id }: { id: string }) {
   const [page, setPage] = useState<AppResults | null>(null);
   /** What the results say about a refund: asked of its own address, beside the page. */
   const [refund, setRefund] = useState<AppRefund | null>(null);
-  /** How many readings of the page have come in: what the note box goes by. */
-  const [reads, setReads] = useState(0);
   const [problem, setProblem] = useState<string | null>(null);
   const [gone, setGone] = useState(id === "");
   const [pulling, setPulling] = useState(false);
@@ -70,7 +67,6 @@ function Results({ id }: { id: string }) {
     if (mine !== newest.current) return;
     if (answer.ok && isResults(answer.data) && answer.data.id === id) {
       setPage(answer.data);
-      setReads((count) => count + 1);
       setGone(false);
       if (about.ok && isRefund(about.data) && about.data.id === id) {
         setRefund(about.data);
@@ -116,7 +112,7 @@ function Results({ id }: { id: string }) {
   }
 
   /**
-   * After a step of the notepad or of the notes with a date. A refusal that says "this person may not be here" (the
+   * After a refused save of her notes. A refusal that says "this person may not be here" (the
    * sign-in ran out, "18 and terms" is to do again, this copy is too old) takes the page, with her private notes, off
    * the screen at once, as on "People you have talked to": it must not wait for a reading that may not get through.
    * Anything else reads the page again.
@@ -242,9 +238,8 @@ function Results({ id }: { id: string }) {
         </Card>
       ) : null}
 
-      {page.note ? <NoteBox path={path} note={page.note} reading={reads} onSettled={afterNote} /> : null}
-      {/* Her notes with a date about this customer, under the notepad as on the website (plans/69-home-page-in-order.md, decision 3). */}
-      {page.datedNotes ? <DatedNotes path={path} notes={page.datedNotes} onSettled={afterNote} /> : null}
+      {/* Her notes about this customer, open: a touch writes this call's day on a new line to type under (plans/139, rule 7). */}
+      {page.note ? <NotePage path={path} note={page.note} callAt={page.callAt} onRefused={afterNote} /> : null}
 
       {follow ? (
         <Card>
