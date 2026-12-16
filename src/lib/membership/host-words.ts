@@ -107,6 +107,15 @@ export const HOST_WORDS = {
   offered: (offeredMinutes: number) => `You offered them ${timeWords(offeredMinutes)} a month instead. They have not answered yet.`,
   takeBackKeep: "Take the offer back and keep them at their time",
   takeBackPause: "Take it back and pause them after this month",
+  // ---- An offer of more time to one member (plans/133).
+  moreButton: "Offer more time",
+  moreLabel: "Time a month",
+  moreChoice: (minutes: number, monthlyCents: number) => `${timeWords(minutes)}, ${formatMoney(monthlyCents)} a month`,
+  moreSend: "Offer",
+  moreWhat: "They pay the new amount from their next month, if they accept.",
+  moreNoRoom: "Your open hours have no room for more time. Add hours first.",
+  moreOffered: (offeredMinutes: number, minutesNow: number) => `You offered them ${timeWords(offeredMinutes)} a month instead of ${timeWords(minutesNow)}. They have not answered yet.`,
+  moreTakeBack: "Cancel offer",
   pauseAfterMonth: "Pause after this month",
   /** The same button for a member whose month is still to be paid: the open payment is cancelled, and they are paused at once. */
   pauseNow: "Pause now",
@@ -184,6 +193,8 @@ export const HOST_WORDS = {
   tickFirst: "Tick \"End it for good\" first. Ending cannot be undone; only a new invitation brings a member back.",
   tookBackKept: "The offer was taken back. They go on with the time they had. They were told by email.",
   tookBackPaused: "The offer was taken back. They are paused when this month ends. They were told by email.",
+  moreSent: "Offered. They were told by email. Nothing changes unless they accept.",
+  moreTookBack: "The offer was cancelled. They were told by email.",
   wrong: "Something went wrong. Nothing was changed. Please try again.",
 } as const;
 
@@ -219,6 +230,7 @@ export const HOST_APP_WORDS = {
   pauseAfterMonth: "They keep the month they paid for and are paused when it ends.",
   /** Where the member has an offer of less time they have not answered: the pause closes it for good. */
   pauseClosesOffer: "This also takes back the smaller time you offered them, and \"Undo\" does not bring that offer back.",
+  pauseClosesMore: "This also cancels your offer of more time, and \"Undo\" does not bring that offer back.",
 
   // ---- What a host is told after a step.
   pausedNow: "They are paused now.",

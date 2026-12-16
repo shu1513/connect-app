@@ -2173,24 +2173,24 @@ async function main() {
     const actions = uses.filter((file) => file.text.startsWith("\"use server\""));
     // Each action that calls the membership code (not the page's older actions, such as saving a private note): a money function by
     // its own name, as Contacts does, or one of the host's steps, each of which calls its one money function (checked below).
-    const hostChanges = /\b(invite|takeBackInvitation|saveOffer|stopRenewal|undoStop|endByHost|takeBackLessTime|saveMembership|pauseMember|undoPause|endMember|takeBackOffer)\(/;
+    const hostChanges = /\b(invite|takeBackInvitation|saveOffer|stopRenewal|undoStop|endByHost|takeBackLessTime|saveMembership|pauseMember|undoPause|endMember|takeBackOffer|offerMore|takeBackMore)\(/;
     const hostActions = actions.filter((file) => hostsOwn.includes(file.path));
     const unasked = hostActions.flatMap((file) => actionsOf(file).filter((action) => hostChanges.test(action) && !action.includes("const user = await requireActiveUser();")).map((action) => `${file.path}: ${action.split("(")[0]}`));
     const guarded = hostActions.flatMap((file) => actionsOf(file).filter((action) => hostChanges.test(action))).length;
-    check("each of the host's actions asks who is signed in, and uses that person as the host", hostActions.length === 2 && guarded === 7 && unasked.length === 0 && hostActions.every((file) => !/formData\.get\("hostId"\)/.test(file.text)), { actions: hostActions.map((file) => file.path), unasked });
-    // Five of those seven go through a step of her membership's own (host-steps.ts). The check above used to see the money function's
+    check("each of the host's actions asks who is signed in, and uses that person as the host", hostActions.length === 2 && guarded === 9 && unasked.length === 0 && hostActions.every((file) => !/formData\.get\("hostId"\)/.test(file.text)), { actions: hostActions.map((file) => file.path), unasked });
+    // Seven of those nine go through a step of her membership's own (host-steps.ts; the last two are plan 133's offer of more time). The check above used to see the money function's
     // name inside the action itself; it is one file further on now, so it is looked for there: each step calls its one money function.
     const hostSteps = readFileSync("src/lib/membership/host-steps.ts", "utf8").split(/^export async function /m).slice(1);
-    const stepCalls: Record<string, RegExp> = { saveMembership: /\bsaveOffer\(/, pauseMember: /\bstopRenewal\(/, undoPause: /\bundoStop\(/, endMember: /\bendByHost\(/, takeBackOffer: /\btakeBackLessTime\(/ };
+    const stepCalls: Record<string, RegExp> = { saveMembership: /\bsaveOffer\(/, pauseMember: /\bstopRenewal\(/, undoPause: /\bundoStop\(/, endMember: /\bendByHost\(/, takeBackOffer: /\btakeBackLessTime\(/, offerMore: /\bofferMoreTime\(/, takeBackMore: /\btakeBackMoreTime\(/ };
     const stepsAstray = Object.entries(stepCalls).filter(([name, call]) => !hostSteps.some((step) => step.startsWith(`${name}(`) && call.test(step))).map(([name]) => name);
-    check("each of the host's five steps calls its one money function", hostSteps.length === 5 && stepsAstray.length === 0, { steps: hostSteps.map((step) => step.split("(")[0]), stepsAstray });
+    check("each of the host's seven steps calls its one money function", hostSteps.length === 7 && stepsAstray.length === 0, { steps: hostSteps.map((step) => step.split("(")[0]), stepsAstray });
     // A member's actions: joining, resuming and paying ask who is signed in; the buttons of a membership go through one
     // gate that also checks the membership is this person's own.
     const memberActions = actions.filter((file) => membersOwn.includes(file.path));
-    const memberChanges = /\b(join|resume|payNow|payCurrentMonth|cancelAtMonthEnd|cancelNowShown|keepMembership|acceptOffer|declineOffer)\(/;
+    const memberChanges = /\b(join|resume|payNow|payCurrentMonth|cancelAtMonthEnd|cancelNowShown|keepMembership|acceptOffer|declineOffer|acceptMore|declineMore)\(/;
     const loose = memberActions.flatMap((file) => actionsOf(file).filter((action) => memberChanges.test(action) && !action.includes("const user = await requireActiveUser();") && !action.includes("await mine(formData);")).map((action) => `${file.path}: ${action.split("(")[0]}`));
     const gate = memberActions.find((file) => file.path.endsWith("memberships/[id]/actions.ts"))?.text.match(/async function mine\([\s\S]*?\n}/)?.[0] ?? "";
-    check("each of the member's actions asks who is signed in, and the membership's buttons check it is that person's own", memberActions.length === 2 && memberActions.flatMap((file) => actionsOf(file).filter((action) => memberChanges.test(action))).length === 8 && loose.length === 0 && gate.includes("await requireUser()") && gate.includes("membershipFor(user.id") && memberActions.every((file) => !/formData\.get\("(customerId|memberId|userId)"\)/.test(file.text)), { loose, gate: gate.slice(0, 120) });
+    check("each of the member's actions asks who is signed in, and the membership's buttons check it is that person's own", memberActions.length === 2 && memberActions.flatMap((file) => actionsOf(file).filter((action) => memberChanges.test(action))).length === 10 && loose.length === 0 && gate.includes("await requireUser()") && gate.includes("membershipFor(user.id") && memberActions.every((file) => !/formData\.get\("(customerId|memberId|userId)"\)/.test(file.text)), { loose, gate: gate.slice(0, 120) });
     // "Starting is an action; loading is only reading": nothing that is drawn or fetched on opening a page may make or change a payment.
     // (Recording what Stripe shows, `syncMonth`, can start a membership too: it belongs to the one address the card form posts to, never to a page.)
     const isRoute = (file: { path: string }) => file.path.endsWith("/route.ts");

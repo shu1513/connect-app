@@ -14,8 +14,10 @@ import type { Tx } from "@/lib/payments/operations";
 import { retireCard } from "./cards";
 import { ACCOUNT_PAUSE, queueEndedEmail, queuePausedEmail } from "./emails";
 import { isCurrent, lockMembership, type LockedMonth } from "./locks";
+import { NO_MORE_OFFER } from "./rules";
 
-const noOffer = { offerId: null, offerMonthId: null, offeredMinutes: null, offeredAt: null } as const;
+/** No open offer, of less time or of more (plans/133): a pause and an ending close both. */
+const noOffer = { offerId: null, offerMonthId: null, offeredMinutes: null, offeredAt: null, ...NO_MORE_OFFER } as const;
 
 /**
  * Pauses a membership: no current month, no stops left, no open offer, and its card is used for

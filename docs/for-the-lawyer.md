@@ -4794,7 +4794,7 @@ Ben is a customer and has connected his Instagram account "ben.bakes". Anna is a
    the app and lose the request. This is a convenience, not a protection. Does it matter that
    the same host sees the link elsewhere?
 
-## 83. A host offers one member more time, so the monthly amount rises (new, plan 133, 15 December 2026; asked for by the founder; a plan only, not built)
+## 83. A host offers one member more time, so the monthly amount rises (new, plan 133, 15 December 2026; asked for by the founder; the website part built 15 December 2026, the phone apps not yet)
 
 Maya is a host, Sam her member: 2 hours a month for $60.00. Plan 133
 (`plans/133-offer-more-time-to-one-member.md`) lets Maya offer Sam 4 hours a month at his same
@@ -4806,7 +4806,8 @@ or does not answer, nothing changes.
 Questions:
 1. Sam agreed, when he joined, to be charged $60.00 a month on his saved card. Before he
    accepts he reads: "From 14 January you pay $120.00 a month for 4 hours with Maya, on the
-   card ending 4242", and presses "Accept". Is that press enough for the higher monthly
+   card saved for this membership. Nothing is charged today.", and presses "Yes, accept" (the
+   card's last digits are not shown). Is that press enough for the higher monthly
    charge, or must he tick the membership sentences again as at joining, or give the card
    again?
 2. A new member can cancel within 14 days and get back what he has not used (section 21 and
@@ -4822,3 +4823,26 @@ Questions:
    first bigger charge?
 4. Do the Payment Terms and the Host Agreement need a sentence that a host can offer a member
    more time, that it takes effect only if the member accepts, and only from the next month?
+
+## 84. A host offers a member less time without cutting her hours (new, plan 134, 15 December 2026; asked for by the founder; a plan only, nothing built)
+
+Maya's membership is 2 hours a month. Sam, her member, accepted 4 hours a month (section 83).
+Plan 134 (`plans/134-offer-less-time-to-one-member.md`) lets Maya offer Sam less time again,
+at any time and for any reason, but never less than her membership's own time (2 hours). It
+is the offer of less time that exists today after a cut in hours: Sam can accept, and then
+his next month has the smaller time and costs less; if he says "No thanks" or does not answer
+before his month ends, his membership is paused when it ends. The month he paid for does not
+change either way.
+
+Questions:
+1. Today a host can put this choice to a member only when she cuts her weekly hours and her
+   members no longer fit. With plan 134 she can do it whenever she likes, to a member who has
+   more than her membership's time. Is "accept less, or be paused when your month ends" fair
+   to the member in that case, or must a "No thanks" leave him as he is?
+2. The Payment Terms (10.8) say: "If the host can no longer offer the time, they may offer
+   you less time at the same price for each 15 minutes". The Host Agreement speaks of cutting
+   hours in the same place. Do both need a sentence for an offer of less time made for
+   another reason, and must members accept the changed Payment Terms before a host can use it?
+3. A host could offer a member more time and, a month later, less, more than once. Nothing
+   limits how often. Is a limit needed?
+

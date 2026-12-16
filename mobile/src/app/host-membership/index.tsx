@@ -17,7 +17,7 @@ import { Sentence } from "@/ui/sentence";
 const PATH = "/api/app/host/membership";
 
 /** A host's steps with one member. Each is answered with her membership as it stands afterwards. */
-type Step = "pause" | "undo-pause" | "end" | "take-back-offer";
+type Step = "pause" | "undo-pause" | "end" | "take-back-offer" | "offer-more" | "cancel-more";
 
 /**
  * A host's own membership and her members (plans/45-phone-apps/13b-a-hosts-memberships.md): how
@@ -49,6 +49,8 @@ export default function HostMembershipScreen() {
   const [pulling, setPulling] = useState(false);
   /** What she has typed into the form, and what the server's form stood at when she began (host-membership-rules.ts, formKey). */
   const [typed, setTyped] = useState<Typed | null>(null);
+  /** "Offer more time" is open for this member, with the time chosen in its list. */
+  const [offering, setOffering] = useState<{ id: string; minutes: number } | null>(null);
   const typedFor = useRef<string | null>(null);
   /** Only the answer to the newest reading is used; a step takes a number as it begins. */
   const newest = useRef(0);
@@ -275,6 +277,23 @@ export default function HostMembershipScreen() {
                   <Button label={row.offer.keep} kind="plain" busy={at("take-back-keep", row)} disabled={!idle} onPress={() => void act("take-back-offer", row, { offer: row.offer!.offerId, keep: true }, "take-back-keep")} />
                   <Button label={row.offer.pause} kind="plain" busy={at("take-back-pause", row)} disabled={!idle} onPress={() => void act("take-back-offer", row, { offer: row.offer!.offerId, keep: false }, "take-back-pause")} />
                 </>
+              ) : null}
+              {/* The offer of more time (an older server sends neither part): hers to cancel, or to make from the list of times her hours have room for. */}
+              {row.more ? <Button label={row.more.cancel} kind="plain" busy={at("cancel-more", row)} disabled={!idle} onPress={() => void act("cancel-more", row, { offer: row.more!.offerId })} /> : null}
+              {row.offerMore && offering?.id !== row.id ? <Button label={row.offerMore.button} kind="plain" disabled={!idle} onPress={() => setOffering({ id: row.id, minutes: row.offerMore!.choices[0]?.value ?? 0 })} /> : null}
+              {row.offerMore && offering?.id === row.id ? (
+                row.offerMore.none ? (
+                  <Words soft>{row.offerMore.none}</Words>
+                ) : (
+                  <>
+                    <Words>{row.offerMore.label}</Words>
+                    {row.offerMore.choices.map((one) => (
+                      <Tick key={one.value} label={one.words} checked={offering.minutes === one.value} onChange={() => setOffering({ id: row.id, minutes: one.value })} />
+                    ))}
+                    <Button label={row.offerMore.send} busy={at("offer-more", row)} disabled={!idle} onPress={() => void act("offer-more", row, { minutes: offering.minutes })} />
+                    <Words soft>{row.offerMore.what}</Words>
+                  </>
+                )
               ) : null}
               {row.pause ? <Button label={row.pause.button} kind="plain" busy={at("pause", row)} disabled={!idle} onPress={() => pause(row)} /> : null}
               {row.end ? <Button label={row.end.button} kind="danger" busy={at("end", row)} disabled={!idle} onPress={() => confirm(row.end!.sure, () => void act("end", row, { sure: true }))} /> : null}

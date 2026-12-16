@@ -8,7 +8,7 @@ import { HOST_WORDS } from "@/lib/membership/host-words";
 import { MEMBERSHIP, timeWords } from "@/lib/membership/rules";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
 import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
-import { endMemberAction, pauseMemberAction, takeBackOfferAction, undoPauseAction } from "./membership-actions";
+import { endMemberAction, pauseMemberAction, takeBackOfferAction, undoPauseAction, offerMoreAction, takeBackMoreAction } from "./membership-actions";
 
 const field = "mt-1 rounded border border-neutral-400 bg-transparent px-3 py-2";
 const smallButton = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
@@ -212,6 +212,40 @@ function Member({ member }: { member: HostMember }) {
             </form>
           </div>
         </div>
+      )}
+
+      {member.moreOffer && (
+        <form action={takeBackMoreAction} className="mt-2" data-more-offered>
+          <input type="hidden" name="membershipId" value={membership.id} />
+          <input type="hidden" name="offerId" value={member.moreOffer.id} />
+          <p>{HOST_WORDS.moreOffered(member.moreOffer.minutes, member.moreOffer.minutesNow)}</p>
+          <button type="submit" className={`mt-2 ${smallButton}`}>
+            {HOST_WORDS.moreTakeBack}
+          </button>
+        </form>
+      )}
+      {member.moreTimes && (
+        <details className="mt-2" data-offer-more>
+          <summary className="cursor-pointer underline underline-offset-2">{HOST_WORDS.moreButton}</summary>
+          {member.moreTimes.length === 0 ? (
+            <p className="mt-2">{HOST_WORDS.moreNoRoom}</p>
+          ) : (
+            <form action={offerMoreAction} className="mt-2 flex flex-wrap items-center gap-2">
+              <input type="hidden" name="membershipId" value={membership.id} />
+              <select name="minutes" aria-label={HOST_WORDS.moreLabel} defaultValue={member.moreTimes[0].minutes} className="min-h-11 rounded border border-neutral-500 bg-transparent px-2 py-1.5">
+                {member.moreTimes.map((choice) => (
+                  <option key={choice.minutes} value={choice.minutes}>
+                    {HOST_WORDS.moreChoice(choice.minutes, choice.monthlyCents)}
+                  </option>
+                ))}
+              </select>
+              <button type="submit" className={smallButton}>
+                {HOST_WORDS.moreSend}
+              </button>
+              <span className="opacity-70">{HOST_WORDS.moreWhat}</span>
+            </form>
+          )}
+        </details>
       )}
 
       <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-neutral-400/40 pt-3">

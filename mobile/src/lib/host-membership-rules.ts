@@ -38,6 +38,15 @@ function isMemberRow(row: unknown): row is AppHostMember {
   }
   if (undo !== null && !(isThing(undo) && isLabel(undo.button) && isTextOrNull(undo.small) && typeof undo.stopped === "string" && !Number.isNaN(Date.parse(undo.stopped)))) return false;
   if (offer !== null && !(isThing(offer) && isLabel(offer.offerId) && isLabel(offer.keep) && isLabel(offer.pause))) return false;
+  // The offer of more time (an older server sends neither part).
+  const { more, offerMore } = row;
+  if (more !== undefined && more !== null && !(isThing(more) && isId(more.offerId) && isLabel(more.cancel))) return false;
+  if (offerMore !== undefined && offerMore !== null) {
+    if (!isThing(offerMore) || !isLabel(offerMore.button) || !isLabel(offerMore.label) || !isLabel(offerMore.send) || !isText(offerMore.what) || !isTextOrNull(offerMore.none)) return false;
+    if (!Array.isArray(offerMore.choices) || !offerMore.choices.every((one) => isThing(one) && isWhole(one.value) && isLabel(one.words))) return false;
+    // Either a list to choose from, or the sentence that says why there is none.
+    if (offerMore.choices.length === 0 && offerMore.none === null) return false;
+  }
   // "End membership" cannot be undone: it never comes without its question.
   return end === null || (isThing(end) && isLabel(end.button) && isSure(end.sure));
 }

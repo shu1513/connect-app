@@ -49,19 +49,20 @@ export function pauseFor(member: HostMember): AppHostPauseFor | null {
  * asks: the two never differ.
  *
  * "Pause now" always asks: it cancels a payment, and the host cannot take it back. "Pause after
- * this month" asks only where the member has an offer of less time they have not answered: the
- * pause closes that offer, and "Undo" does not bring it back.
+ * this month" asks only where the member has an offer they have not answered, of less time or of
+ * more: the pause closes that offer, and "Undo" does not bring it back.
  */
 export function pauseSureFor(member: HostMember): AppSure | null {
   if (!pauseFor(member)) return null;
   const name: AppPart = { bold: shownName(member.name) ?? HOST_WORDS.aMember };
-  const closesOffer = member.offer ? ` ${HOST_APP_WORDS.pauseClosesOffer}` : "";
+  // (An open offer of more time is closed by a pause too, plans/133.)
+  const closesOffer = member.offer ? ` ${HOST_APP_WORDS.pauseClosesOffer}` : member.moreOffer ? ` ${HOST_APP_WORDS.pauseClosesMore}` : "";
   if (member.pause === "now") {
     // The website's own sentence about the payment that is open, as the row says it.
     const open = member.membership.status === "unpaid" ? HOST_WORDS.unpaid : HOST_WORDS.beingTaken;
     return sure(HOST_APP_WORDS.surePauseNowTitle, [name, `. ${open} ${HOST_APP_WORDS.pauseNowStands}${closesOffer}`], HOST_WORDS.pauseNow);
   }
-  return member.offer ? sure(HOST_APP_WORDS.surePauseTitle, [name, `. ${HOST_APP_WORDS.pauseAfterMonth}${closesOffer}`], HOST_WORDS.pauseAfterMonth) : null;
+  return member.offer || member.moreOffer ? sure(HOST_APP_WORDS.surePauseTitle, [name, `. ${HOST_APP_WORDS.pauseAfterMonth}${closesOffer}`], HOST_WORDS.pauseAfterMonth) : null;
 }
 
 /** The question before "End membership", always: it cannot be undone. It names the member, so that the "yes" is for that row and no other. */
@@ -89,6 +90,7 @@ function rowFor(member: HostMember, may: { stop: boolean; sell: boolean }): AppH
   if (started && member.saidNo) lines.push([HOST_WORDS.saidNo]);
   if (member.undo) lines.push([HOST_WORDS.youPaused]);
   if (member.offer) lines.push([HOST_WORDS.offered(member.offer.minutes)]);
+  if (member.moreOffer) lines.push([HOST_WORDS.moreOffered(member.moreOffer.minutes, member.moreOffer.minutesNow)]);
 
   const pausing = may.stop ? pauseFor(member) : null;
   return {
@@ -100,6 +102,13 @@ function rowFor(member: HostMember, may: { stop: boolean; sell: boolean }): AppH
     pause: pausing ? { ...pausing, button: pausing.effect === "now" ? HOST_WORDS.pauseNow : HOST_WORDS.pauseAfterMonth, sure: pauseSureFor(member) } : null,
     undo: may.sell && member.undo && member.membership.hostStoppedAt ? { button: HOST_WORDS.undo, small: member.undo.otherStop ? HOST_WORDS.undoOtherStop : null, stopped: member.membership.hostStoppedAt.toISOString() } : null,
     offer: may.sell && member.offer ? { offerId: member.offer.id, keep: HOST_WORDS.takeBackKeep, pause: HOST_WORDS.takeBackPause } : null,
+    // The offer of more time (plans/133). Cancelling it changes nothing for anyone, so it is there wherever she may pause;
+    // offering sets what a member would pay, so only where the apps offer memberships.
+    more: may.stop && member.moreOffer ? { offerId: member.moreOffer.id, cancel: HOST_WORDS.moreTakeBack } : null,
+    offerMore:
+      may.sell && member.moreTimes
+        ? { button: HOST_WORDS.moreButton, label: HOST_WORDS.moreLabel, choices: member.moreTimes.map((one) => ({ value: one.minutes, words: HOST_WORDS.moreChoice(one.minutes, one.monthlyCents) })), send: HOST_WORDS.moreSend, what: HOST_WORDS.moreWhat, none: member.moreTimes.length === 0 ? HOST_WORDS.moreNoRoom : null }
+        : null,
     end: may.stop ? { button: HOST_WORDS.end, sure: endSureFor(member) } : null,
   };
 }

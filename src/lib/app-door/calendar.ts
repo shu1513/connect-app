@@ -62,7 +62,7 @@ import { paymentTermsFor } from "@/lib/payments/pay-way";
 import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, firstLength, HORIZON_CHOICES_WEEKS, isUuid, LENGTH_CHOICES_MINUTES, lengthRange, lengthWords, NOTICE_CHOICES_MINUTES, OLD_NOTICE_CHOICES_HOURS, readLengths, SHORTEST_NOTICE_MINUTES } from "@/lib/booking/rules";
 import { isCalendarZone, todayIn } from "@/lib/booking/slots";
 import { weekdayOfDay } from "@/lib/home/hours-draft";
-import { hostMinutes } from "@/lib/membership/room";
+import { cutTouchesSomeone, hostMinutes } from "@/lib/membership/room";
 import { timeZones, zoneList } from "@/lib/time-zones";
 import { markFor } from "./mark";
 import { mayInApp } from "./rules";
@@ -381,7 +381,7 @@ export async function changeHoursFor(person: Host, position: AppMemberships, sen
     if (!shrinks) throw new CalendarError(CUT_WORDS.notShorter);
     return { ask: await cutAnswer(person.id, cutChange(removed, change.add), cut) };
   }
-  if (shrinks && (cut.needed > cut.hoursAfter || cut.invitationsTakenBack.length > 0)) {
+  if (shrinks && cutTouchesSomeone(cut)) {
     if (!full || !removed) throw new CalendarError(CALENDAR_WORDS.touchesMembers);
     return { ask: await cutAnswer(person.id, cutChange(removed, change.add), cut) };
   }

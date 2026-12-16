@@ -9,7 +9,7 @@ import { syncMonth } from "@/lib/membership/charge";
 import { MOVED_ON, NotFinishedYet } from "@/lib/membership/fourteen-days";
 import { join, resume } from "@/lib/membership/join";
 import { gatherMembership } from "@/lib/membership/member-page";
-import { acceptOffer, cancelAtMonthEnd, cancelNowShown, cancelWithin14DaysShown, declineOffer, keepMembership, payCurrentMonth } from "@/lib/membership/member-steps";
+import { acceptMore, acceptOffer, cancelAtMonthEnd, cancelNowShown, cancelWithin14DaysShown, declineMore, declineOffer, keepMembership, payCurrentMonth } from "@/lib/membership/member-steps";
 import { MEMBER_WORDS } from "@/lib/membership/member-words";
 import { MembershipError } from "@/lib/membership/rules";
 import { stripePublishableKey } from "@/lib/payments/stripe";
@@ -32,6 +32,9 @@ const STEPS: Record<string, { rule: MembershipStep; active: boolean }> = {
   keep: { rule: "keep", active: true },
   "accept-offer": { rule: "accept_offer", active: true },
   "decline-offer": { rule: "decline_offer", active: false },
+  // A host's offer of more time (plans/133): accepting is new terms that are paid for; "No thanks" changes nothing.
+  "accept-more": { rule: "accept_offer", active: true },
+  "decline-more": { rule: "decline_offer", active: false },
 };
 
 /**
@@ -59,6 +62,8 @@ function notKnown(): Response {
  *   POST …/[id]/keep           "Keep my membership"
  *   POST …/[id]/accept-offer   { offer, sure? }: accept a host's offer of less time
  *   POST …/[id]/decline-offer  { offer, sure? }: "No thanks"
+ *   POST …/[id]/accept-more    { offer, amount, sure? }: accept a host's offer of more time, for the monthly amount shown
+ *   POST …/[id]/decline-more   { offer }: "No thanks" to it; nothing changes, so nothing is asked
  *
  * Before anything else each asks the one rule whether the apps may do this step as the switch
  * stands, and is refused with "switched_off" if not: the app hides what would be refused, but
@@ -196,6 +201,16 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/members
     // sentence for the case.)
     if (step === "cancel-14-days" && sent.sure !== true) return refuse("not_valid", MOVED_ON);
   }
+  // Accepting more time is a bigger promise to pay: never without its question, which says the amount and the day.
+  // Where there is none (the offer is no longer open as the membership stands), the press is from an old screen.
+  if (step === "accept-more") {
+    const question = sureFor(found, "accept-more");
+    if (!question) return refuse("not_valid", MOVED_ON);
+    if (sent.sure !== true) {
+      const body: AppMembershipAsk = { ask: question };
+      return answer(body);
+    }
+  }
 
   try {
     if (step === "cancel") return page(await cancelAtMonthEnd({ membership, memberId: me.id, now }));
@@ -223,7 +238,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/members
       }
       return page(notice);
     }
-    if (step === "keep") return page(await keepMembership({ membership, memberId: me.id, fromApp: true, now }));
+    // "Keep" carries the amount its button stood for (plans/133); an app from before that sends none.
+    if (step === "keep") return page(await keepMembership({ membership, memberId: me.id, shownCents: typeof sent.amount === "number" ? sent.amount : undefined, fromApp: true, now }));
+    // The amount the question showed goes to the money function, which agrees to no more than that.
+    if (step === "accept-more") return page(await acceptMore({ membership, memberId: me.id, offerId: text(sent.offer), shownCents: typeof sent.amount === "number" ? sent.amount : Number.NaN, fromApp: true, now }));
+    if (step === "decline-more") return page(await declineMore({ membership, memberId: me.id, offerId: text(sent.offer), now }));
     if (step === "accept-offer") return page(await acceptOffer({ membership, memberId: me.id, offerId: text(sent.offer), fromApp: true, now }));
     return page(await declineOffer({ membership, memberId: me.id, offerId: text(sent.offer), now }));
   } catch (error) {

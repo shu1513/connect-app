@@ -3,7 +3,7 @@ import { endSureFor, hostMemberFor, hostMembershipFor, pauseFor, pauseSureFor } 
 import { mayInApp, type MembershipStep } from "@/lib/app-door/rules";
 import { switchesForApps } from "@/lib/app-door/start";
 import type { AppHostAsk } from "@/lib/app-door/types";
-import { endMember, pauseMember, takeBackOffer, undoPause } from "@/lib/membership/host-steps";
+import { endMember, pauseMember, takeBackOffer, undoPause, offerMore, takeBackMore } from "@/lib/membership/host-steps";
 import { HOST_APP_WORDS } from "@/lib/membership/host-words";
 import { MembershipError, MembershipNotFound } from "@/lib/membership/rules";
 
@@ -18,6 +18,9 @@ const STEPS: Record<string, MembershipStep> = {
   end: "host_stop",
   "undo-pause": "host_sell",
   "take-back-offer": "host_sell",
+  // The offer of more time (plans/133): offering sets what a member would pay; cancelling it changes nothing for anyone.
+  "offer-more": "host_sell",
+  "cancel-more": "host_stop",
 };
 
 /**
@@ -39,6 +42,8 @@ function notKnown(): Response {
  *   POST …/[id]/end              { sure? }: "End membership"
  *   POST …/[id]/take-back-offer  { offer, keep }: take back an offer of less time, keeping the member at their
  *                                time (keep: true) or pausing them after this month (keep: false)
+ *   POST …/[id]/offer-more       { minutes }: offer this member more time a month, one of the times her row listed
+ *   POST …/[id]/cancel-more      { offer }: "Cancel offer", for her open offer of more time
  *
  * All are for an account that is not paused. Before anything is read each asks the one rule
  * whether the apps may do this step as the switch stands, and is refused with "switched_off" if
@@ -110,6 +115,13 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/host/me
       const stopped = typeof sent.stopped === "string" && !Number.isNaN(Date.parse(sent.stopped)) ? new Date(sent.stopped) : null;
       if (stopped === null) return refuse("not_valid", HOST_APP_WORDS.movedOn);
       notice = await undoPause({ membershipId, hostId: me.id, shownStopAt: stopped, forApp: true, now });
+    } else if (step === "offer-more") {
+      // The time is one of the row's list; anything else is refused by the money function in its own sentence.
+      notice = await offerMore({ membershipId, hostId: me.id, minutes: typeof sent.minutes === "number" ? sent.minutes : Number.NaN, now });
+    } else if (step === "cancel-more") {
+      // "Cancel offer" is for the offer the row showed: a press that names none is held to nothing, and refused.
+      if (typeof sent.offer !== "string" || sent.offer.trim() === "") return refuse("not_valid", HOST_APP_WORDS.movedOn);
+      notice = await takeBackMore({ membershipId, hostId: me.id, offerId: sent.offer, now });
     } else {
       // Which offer, and which of the two ways, said outright: a missing value is never read as "pause them".
       if (typeof sent.offer !== "string" || sent.offer.trim() === "" || typeof sent.keep !== "boolean") return refuse("not_valid", HOST_APP_WORDS.chooseHow);

@@ -53,7 +53,8 @@ export function isMembership(data: unknown): data is AppMembership {
   const { book, renewal, keep, cancel, offer, pay, check, join, resume, receipts } = data;
   if (book !== null && !(isThing(book) && isLabel(book.label) && isText(book.handle) && /^[A-Za-z0-9_-]+$/.test(book.handle))) return false;
   if (renewal !== null && !(isThing(renewal) && isText(renewal.title) && isSentences(renewal.lines))) return false;
-  if (keep !== null && !(isThing(keep) && isLabel(keep.button) && isSentence(keep.words))) return false;
+  // (`amount` goes back with the press; an older server sends none.)
+  if (keep !== null && !(isThing(keep) && isLabel(keep.button) && isSentence(keep.words) && (keep.amount === undefined || isWhole(keep.amount)))) return false;
   if (cancel !== null) {
     if (!isThing(cancel) || !isLabel(cancel.title) || !isTextOrNull(cancel.intro)) return false;
     const { atEnd, now, fourteen } = cancel;
@@ -69,6 +70,14 @@ export function isMembership(data: unknown): data is AppMembership {
     if (!isThing(offer) || !isText(offer.title) || !isSentence(offer.words) || !isText(offer.small) || !isId(offer.offerId)) return false;
     // Neither answer to an offer can be taken back: each comes with its question.
     for (const answer of [offer.accept, offer.decline]) if (answer !== null && !(isThing(answer) && isLabel(answer.button) && isSure(answer.sure))) return false;
+  }
+  // A host's offer of more time (an older server sends none). Accepting is a bigger promise to pay: it never comes
+  // without its question, nor without the amount it is for. "No thanks" changes nothing and asks nothing.
+  const bigger = data.more;
+  if (bigger !== undefined && bigger !== null) {
+    if (!isThing(bigger) || !isText(bigger.title) || !isSentence(bigger.words) || !isId(bigger.offerId) || !isWhole(bigger.amount)) return false;
+    if (bigger.accept !== null && !(isThing(bigger.accept) && isLabel(bigger.accept.button) && isSure(bigger.accept.sure))) return false;
+    if (bigger.decline !== null && !(isThing(bigger.decline) && isLabel(bigger.decline.button))) return false;
   }
   if (pay !== null && !(isThing(pay) && isTextOrNull(pay.title) && isSentences(pay.lines) && isText(pay.small) && isLabel(pay.button) && isId(pay.month) && isText(pay.givenUp) && isText(pay.failed) && isText(pay.notConfirmed) && isLabel(pay.checkAgain))) return false;
   if (check !== null && !(isThing(check) && isLabel(check.button) && isId(check.month))) return false;

@@ -144,21 +144,23 @@ export const CUT_WORDS = {
   title: "Fewer hours: what happens to your members",
   heading: "Choose for each member",
   allFit: "Everyone still fits. You can keep them all.",
-  notAllFit:
-    'To start with, your newest members are set to "pause" until the others fit. Change it as you like. The change is saved only when the members you keep, with the smaller times you offer, fit in the new hours.',
+  notAllFit: 'Your newest members start on "Pause". Change it as you like. The members you keep must fit in your new hours.',
+  /** Said in place of the choices when every member still fits (the step is there only for an invitation or an offer that is taken back). */
+  nothingForMembers: "All your members still fit. Nothing changes for them.",
   noMembers: "No member would get a next month, so there is nothing to choose.",
   keep: "Keep",
   less: "Offer less time:",
   lessTail: "a month, at their price",
   pauseNow: "Pause now",
   pauseLater: "Pause after this month",
-  openPayment: "Their payment for the next month is still open. Pausing them cancels that payment and pauses them at once.",
+  openPayment: "Their next payment is still open. Pausing cancels it and pauses them at once.",
   after: [
-    "A member you pause is told by email, keeps the month they paid for, and is paused when it ends. (One whose payment is still open has no month to keep: they are paused at once.) They can resume as soon as there is room.",
-    'A member you offer less time gets an email with two buttons, to accept or to say "No thanks". With "No thanks", or no answer before their month ends, they are paused when it ends. A "No thanks" cannot be undone by you.',
-    "You can undo a pause you chose, or take an unanswered offer back, in your member list for as long as that member's month runs, if there is room.",
+    "Pause: they are told by email and keep the month they paid for. They can resume when there is room.",
+    'Offer less time: they get an email to accept or say "No thanks". With "No thanks" or no answer, they are paused when their month ends. You cannot undo a "No thanks".',
+    "You can undo a pause or cancel an unanswered offer in your member list, while their month runs and there is room.",
   ],
   save: "Save the new hours and these choices",
+  savePlain: "Save the new hours",
   cancel: "Do not change anything",
   notShorter: 'This change does not make your week shorter, so there is nothing to choose for your members. Nothing was changed. You can make it on "Available hours".',
 } as const;
@@ -168,11 +170,13 @@ export const cutChange = (removed: { weekday: number; startMinute: number; endMi
 /** The same line for a whole set saved in one step (plans/94): each stretch of her usual week that goes, and each that comes. A stretch she changed is one of each. */
 export const cutSetChange = (removed: Array<{ weekday: number; startMinute: number; endMinute: number }>, added: Array<{ weekday: number; startMinute: number; endMinute: number }>) =>
   `The change to your usual week: ${[...removed.map((hours) => `${hoursLine(hours)} is removed`), ...added.map((hours) => `${hoursLine(hours)} is added`)].join("; ")}.`;
-export const cutNeeded = (needed: number, hoursAfter: number) => `Your members need ${timeWords(needed)} a month from their next payment on. With these hours you offer ${timeWords(hoursAfter)}.`;
+export const cutNeeded = (needed: number, hoursAfter: number) => `Your members need ${timeWords(needed)} a month. Your new hours give ${timeWords(hoursAfter)}.`;
 export const cutOwed = (owed: number) =>
-  `This month you still owe ${timeWords(owed)}. Months that have already started go on whatever you choose here, so for a while you may owe more than your new hours hold. Nobody loses anything in the middle of a month they paid for.`;
+  `Months already paid for do not change: this month you still owe ${timeWords(owed)}.`;
 export const cutInvitations = (count: number, names: string) =>
-  `${people(count, "open invitation no longer fits and is", "open invitations no longer fit and are")} taken back${names ? `: ${names}` : ""}. They are told. Invitations give way before members.`;
-export const cutLeaving = (count: number) => `${people(count, "member whose renewal is already stopped is", "members whose renewal is already stopped are")} leaving anyway and need no choice.`;
+  `${people(count, "open invitation no longer fits and", "open invitations no longer fit and")} would be taken back${names ? `: ${names}` : ""}. They would be told.`;
+/** Offers of more time that no longer fit (plans/133). Nothing else about those members changes. "Would be": nothing is cancelled until she saves (the founder, 15 December 2026). */
+export const cutMoreOffers = (count: number, names: string) => `${people(count, "offer of more time no longer fits and", "offers of more time no longer fit and")} would be cancelled${names ? `: ${names}` : ""}.`;
+export const cutLeaving = (count: number) => `${people(count, "member is already leaving and needs", "members are already leaving and need")} no choice.`;
 export const cutMember = (name: string, minutes: number) => `${name}: ${timeWords(minutes)} a month`;
-export const cutOpenOffer = (minutes: number) => `Has an open offer of ${timeWords(minutes)} a month from an earlier cut. "Keep" leaves them with that offer; "pause" takes it back.`;
+export const cutOpenOffer = (minutes: number) => `Has an open offer of ${timeWords(minutes)} a month. "Keep" leaves it open. "Pause" cancels it.`;

@@ -21,7 +21,7 @@ import { hostForMember, membershipFor, type HostForMember } from "./access";
 import { memberBookingView, memberCallCents, memberOpenTimes, type MemberBookingView } from "./book";
 import { ownFourteenDays, type OwnFourteenDays } from "./fourteen-days";
 import { offerOfHost } from "./offers";
-import { holdTiming, isFrozen, minutesCovered, monthTotalCents, payBackReasonFor, resumeTerms, timeWords } from "./rules";
+import { holdTiming, isFrozen, minutesCovered, monthTotalCents, payBackReasonFor, resumeTerms, timeWords, moreTimeOpen } from "./rules";
 
 /** The one moment a held month's page and receipt name: until then "Cancel now" is offered, and the money is taken right after it. */
 export const lastFreeMoment = (month: Pick<MembershipMonth, "authorisedAt" | "holdExpiresAt" | "takeAt">): Date | null =>
@@ -120,6 +120,8 @@ export type MembershipPage = {
   nextCents: number;
   ownMinutes: number;
   ownPricePer15Cents: number;
+  /** The host's offer of MORE time that can still be answered (plans/133): its id, the bigger time, what a month would then cost, and the day it would start (the end of this month). */
+  more: { offerId: string; minutes: number; monthlyCents: number; from: Date } | null;
   running: RunningFacts | null;
   /**
    * "Cancel within 14 days" for a month that has started (fourteen-days.ts, ownFourteenDays): whether the member's
@@ -149,6 +151,7 @@ export async function gatherMembership(viewerId: string, membershipId: string, n
   const offerOn = Boolean(hostOffer?.on);
   const running = membership.status === "active" && started ? runningFacts({ membership, month: started, hostCanBook: host?.canBook ?? false, hostHandle: host?.handle ?? null, open, offerOn, now }) : null;
   const hostName = host?.displayName ?? profile?.displayName ?? "your host";
+  const moreMinutes = moreTimeOpen(membership, current, now);
   return {
     membership,
     months,
@@ -164,6 +167,7 @@ export async function gatherMembership(viewerId: string, membershipId: string, n
     nextCents: monthTotalCents(ownPricePer15Cents, ownMinutes),
     ownMinutes,
     ownPricePer15Cents,
+    more: moreMinutes !== null && membership.moreOfferId && current?.endsAt ? { offerId: membership.moreOfferId, minutes: moreMinutes, monthlyCents: monthTotalCents(ownPricePer15Cents, moreMinutes), from: current.endsAt } : null,
     running,
     // A new membership in its first 14 days can be cancelled at once by its member (plans/46, part 3c).
     fourteen: running ? await ownFourteenDays(membership, now) : null,

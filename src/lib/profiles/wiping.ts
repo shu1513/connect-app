@@ -165,7 +165,7 @@ async function fileOf(reader: Reader, userId: string): Promise<PersonFile> {
   file(await reader.select({ id: s.membershipInvitations.inviteId, membershipId: s.membershipInvitations.membershipId }).from(s.membershipInvitations).where(inArray(s.membershipInvitations.membershipId, membershipIds)), (invitation) => `membership:${invitation.membershipId}`);
   file(await reader.select({ id: s.membershipAgreements.id, membershipId: s.membershipAgreements.membershipId }).from(s.membershipAgreements).where(inArray(s.membershipAgreements.membershipId, membershipIds)), (agreement) => `membership:${agreement.membershipId}`);
   file(await reader.select({ id: s.membershipRefunds.id, monthId: s.membershipRefunds.monthId }).from(s.membershipRefunds).where(inArray(s.membershipRefunds.monthId, monthIds)), (refund) => aboutMonth.get(refund.monthId));
-  for (const membership of memberships) for (const number of [membership.inviteId, membership.offerId]) if (number) filed.push({ number, about: `membership:${membership.id}` });
+  for (const membership of memberships) for (const number of [membership.inviteId, membership.offerId, membership.moreOfferId]) if (number) filed.push({ number, about: `membership:${membership.id}` });
   file(contributions, (contribution) => `contribution:${contribution.id}`);
   file(contributionPayments, (payment) => `gift:${payment.id}`);
   file(await reader.select({ id: s.contributionRefunds.id, contributionPaymentId: s.contributionRefunds.contributionPaymentId }).from(s.contributionRefunds).where(inArray(s.contributionRefunds.contributionPaymentId, contributionPaymentIds)), (refund) => aboutContributionPayment.get(refund.contributionPaymentId));

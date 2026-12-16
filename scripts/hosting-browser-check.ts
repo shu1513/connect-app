@@ -359,7 +359,7 @@ async function main() {
     await press("[data-hours-save]");
     await there("[data-hours-cut]");
     const step = await wordsOf("[data-hours-cut]");
-    check("removing her only hours while she has a member does not save: the step for her members is shown on the same page", step.includes("Fewer hours: what happens to your members") && step.includes(`The change to your usual week: ${weekdayName(weekday)}, 9:00 AM to 1:00 PM is removed.`) && step.includes("Your members need 2 hours a month from their next payment on.") && step.includes(`${NAME}: 2 hours a month`) && (await week()) === `${weekday}:540-780`, step.slice(0, 300));
+    check("removing her only hours while she has a member does not save: the step for her members is shown on the same page", step.includes("Fewer hours: what happens to your members") && step.includes(`The change to your usual week: ${weekdayName(weekday)}, 9:00 AM to 1:00 PM is removed.`) && step.includes("Your members need 2 hours a month. Your new hours give") && step.includes(`${NAME}: 2 hours a month`) && (await week()) === `${weekday}:540-780`, step.slice(0, 300));
     await press("[data-hours-cut-cancel]");
     check('"Do not change anything" brings her back to her calendar, with what she painted still there and still unsaved', (await gone("[data-hours-cut]")) && (await inPage<boolean>(`document.querySelector("[data-hours-unsaved]") !== null && document.querySelector('[data-hours-column="${inTwoWeeks}"] [data-hours-block]') === null`)) && (await week()) === `${weekday}:540-780`);
     await press("[data-hours-save]");

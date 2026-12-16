@@ -864,12 +864,13 @@ function MemberStep({
       <p className="mt-3">{ask.change}</p>
       <ul className="mt-3 list-disc space-y-2 pl-5">
         {ask.lines.map((line, index) => (
-          <li key={index}>{index === 0 ? <strong>{line}</strong> : line}</li>
+          <li key={index}>{index === 0 && !ask.plain ? <strong>{line}</strong> : line}</li>
         ))}
       </ul>
-      <h3 className="mt-5 font-semibold">{ask.heading}</h3>
-      <p className="mt-1 opacity-70">{ask.intro}</p>
-      {ask.none ? (
+      {/* Every member still fits: nothing to choose, and each is sent back as kept. */}
+      {!ask.plain && <h3 className="mt-5 font-semibold">{ask.heading}</h3>}
+      {!ask.plain && <p className="mt-1 opacity-70">{ask.intro}</p>}
+      {ask.plain ? null : ask.none ? (
         <p className="mt-3">{ask.none}</p>
       ) : (
         <ul className="mt-3 space-y-3">
@@ -910,11 +911,13 @@ function MemberStep({
           })}
         </ul>
       )}
-      <ul className="mt-4 list-disc space-y-1 pl-5 opacity-80">
-        {ask.after.map((line) => (
-          <li key={line}>{line}</li>
-        ))}
-      </ul>
+      {!ask.plain && (
+        <ul className="mt-4 list-disc space-y-1 pl-5 opacity-80">
+          {ask.after.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      )}
       <SaidLine said={said} />
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <button type="button" className="rounded bg-blue-600 px-4 py-2 font-medium text-white" disabled={pending} onClick={onSave} data-hours-cut-save>

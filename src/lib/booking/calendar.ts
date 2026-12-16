@@ -13,12 +13,12 @@ import { hasBlockFrom, isCalendarZone, todayIn } from "./slots";
 import { randomUUID } from "node:crypto";
 import type { Membership } from "@/db/schema";
 import { giveUpInStep, letHoldGo } from "@/lib/membership/charge";
-import { queueLessTimeOfferEmail, queueLessTimeOutcomeEmail, queueRenewalStoppedEmail } from "@/lib/membership/emails";
+import { queueLessTimeOfferEmail, queueLessTimeOutcomeEmail, queueMoreTimeOutcomeEmail, queueRenewalStoppedEmail } from "@/lib/membership/emails";
 import { endInvitation } from "@/lib/membership/join";
 import { lockCalendar, lockMembership, lockMonth } from "@/lib/membership/locks";
-import { hostMinutes, workOutCut, type Cut } from "@/lib/membership/room";
+import { cutTouchesSomeone, hostMinutes, workOutCut, type Cut } from "@/lib/membership/room";
 import { sql } from "drizzle-orm";
-import { lessTimeProblem, timeWords } from "@/lib/membership/rules";
+import { lessTimeProblem, NO_MORE_OFFER, timeWords } from "@/lib/membership/rules";
 import type { Tx } from "@/lib/payments/operations";
 import { membershipsOnFor } from "@/lib/safety/switches";
 
@@ -182,22 +182,35 @@ export async function changeWeeklyHours(
       return [];
     }
     const cut = await workOutCut(tx, userId, now);
-    if (!choices && options.unseen && (cut.needed > cut.hoursAfter || cut.invitationsTakenBack.length > 0)) throw new CalendarError(options.unseen);
+    if (!choices && options.unseen && cutTouchesSomeone(cut)) throw new CalendarError(options.unseen);
     if (cut.needed > cut.hoursAfter && !choices) {
       // Thrown inside the step, so the hours stay as they were.
       throw new CalendarError(`Your members' time would no longer fit: for their next months they need ${timeWords(cut.needed)} a month, and these hours would offer ${timeWords(cut.hoursAfter)}. Choose for each member whether to keep them, offer less time or pause them after this month.`);
     }
-    return choices ? saveCut(tx, userId, cut, choices, now) : takeBackInvitations(tx, cut, now);
+    return choices ? saveCut(tx, userId, cut, choices, now) : takeBackWhatNoLongerFits(tx, cut, now);
   });
   for (const monthId of letGo) {
     await letHoldGo(monthId, now).catch((error) => console.error(`[membership] could not let go of month ${monthId} yet; the helper will retry`, error));
   }
 }
 
-/** Invitations that no longer fit beside what the host owes are taken back. Returns nothing to let go. */
-async function takeBackInvitations(tx: Tx, cut: Cut, now: Date): Promise<string[]> {
-  for (const id of [...cut.invitationsTakenBack].sort()) await endInvitation(tx, await lockMembership(tx, id), "taken_back", now);
+/**
+ * Invitations that no longer fit beside what the host owes are taken back, and so are offers of more time that no
+ * longer fit (plans/133). Every membership is locked first, in one order. Returns nothing to let go.
+ */
+async function takeBackWhatNoLongerFits(tx: Tx, cut: Cut, now: Date): Promise<string[]> {
+  const locked = new Map<string, Membership>();
+  for (const id of [...new Set([...cut.invitationsTakenBack, ...cut.moreOffersTakenBack])].sort()) locked.set(id, await lockMembership(tx, id));
+  for (const id of cut.moreOffersTakenBack) await takeBackMoreOffer(tx, locked.get(id)!, now);
+  for (const id of cut.invitationsTakenBack) await endInvitation(tx, locked.get(id)!, "taken_back", now);
   return [];
+}
+
+/** One offer of more time is taken back because the host's hours no longer hold it: nothing else about the membership changes, and the member is told. */
+async function takeBackMoreOffer(tx: Tx, membership: Membership, now: Date): Promise<void> {
+  if (!membership.moreOfferId || membership.status === "paused" || membership.status === "ended") return;
+  await tx.update(schema.memberships).set({ ...NO_MORE_OFFER, updatedAt: now }).where(eq(schema.memberships.id, membership.id));
+  await queueMoreTimeOutcomeEmail(tx, membership, { offerId: membership.moreOfferId, outcome: "taken_back", offeredMinutes: membership.moreOfferMinutes ?? 0 });
 }
 
 /** Saves the host's choices for her members with the cut, in the same step. Returns the months whose open payment must be cancelled after it. */
@@ -242,18 +255,22 @@ async function saveCut(tx: Tx, userId: string, cut: Cut, choices: { mark: string
         if (await giveUpInStep(tx, { membership, month }, "given_up", now, "host")) letGo.push(month.id);
         continue;
       }
-      // Pausing takes an open offer back.
-      await tx.update(schema.memberships).set({ hostStoppedAt: now, pausedReason: null, offerId: null, offerMonthId: null, offeredMinutes: null, offeredAt: null, updatedAt: now }).where(eq(schema.memberships.id, membership.id));
+      // Pausing takes an open offer back, of less time and of more time alike.
+      await tx.update(schema.memberships).set({ hostStoppedAt: now, pausedReason: null, offerId: null, offerMonthId: null, offeredMinutes: null, offeredAt: null, ...NO_MORE_OFFER, updatedAt: now }).where(eq(schema.memberships.id, membership.id));
       if (membership.offerId && membership.offeredMinutes) await queueLessTimeOutcomeEmail(tx, membership, { offerId: membership.offerId, outcome: "taken_back_paused", offeredMinutes: membership.offeredMinutes });
       else if (month?.endsAt) await queueRenewalStoppedEmail(tx, membership, "host", month.endsAt, now);
     } else if (choice.choice === "less") {
       // An offer must still be answerable: the member has until their month ends, strictly before it.
       if (!month?.endsAt || month.endsAt <= now || (month.status !== "running" && month.status !== "held")) throw new CalendarError("This member's month has just ended, so less time can no longer be offered for it. Please look at the page again.");
       const offerId = randomUUID();
-      await tx.update(schema.memberships).set({ offerId, offerMonthId: month.id, offeredMinutes: choice.minutes!, offeredAt: now, updatedAt: now }).where(eq(schema.memberships.id, membership.id));
+      // (The two offers are never open together: an offer of more time gives way to this one.)
+      await tx.update(schema.memberships).set({ offerId, offerMonthId: month.id, offeredMinutes: choice.minutes!, offeredAt: now, ...NO_MORE_OFFER, updatedAt: now }).where(eq(schema.memberships.id, membership.id));
       await queueLessTimeOfferEmail(tx, membership, { offerId, offeredMinutes: choice.minutes!, minutesNow: member.minutes, pricePer15Cents: membership.ownPricePer15Cents ?? 0, answerBy: month.endsAt });
     }
   }
+  // An offer of more time that no longer fits is taken back for a member she keeps as they are. (A pause, and an
+  // offer of less time, have taken it back above.)
+  for (const id of cut.moreOffersTakenBack) if (chosen.get(id)?.choice === "keep") await takeBackMoreOffer(tx, locked.get(id)!, now);
   for (const id of cut.invitationsTakenBack) await endInvitation(tx, locked.get(id)!, "taken_back", now);
   return letGo;
 }
@@ -366,7 +383,7 @@ export async function saveHours(userId: string, sent: HoursSet, choices?: { mark
       const cut = await workOutCut(tx, userId, now);
       if (choices) return saveCut(tx, userId, cut, choices, now);
       // Thrown inside the step, so nothing of the set stays: she is shown her members, and any invitation that would go, first.
-      if (cut.needed > cut.hoursAfter || cut.invitationsTakenBack.length > 0) throw new NothingSaved(cut);
+      if (cutTouchesSomeone(cut)) throw new NothingSaved(cut);
       return [];
     });
   } catch (error) {

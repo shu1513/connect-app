@@ -36,7 +36,7 @@ import { recordAdminAction } from "@/lib/safety/audit";
 import { cancelUpcomingMemberCalls, cleanUpEnding } from "./ending";
 import { lockPeople } from "./join";
 import { lockCalendar, lockMembership, lockMonth } from "./locks";
-import { MembershipError } from "./rules";
+import { MembershipError, NO_MORE_OFFER } from "./rules";
 import { endMembership } from "./state";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
@@ -308,7 +308,8 @@ async function decide(tx: Tx, input: { membershipId: string; by: Canceller; show
   if (!onRecord) {
     [recorded] = await tx
       .update(schema.memberships)
-      .set({ fourteenAskedAt: at, fourteenMonthId: month.id, fourteenAdminId: who.as === "founder" ? who.adminId : null, fourteenRequestDay: who.as === "founder" ? who.requestDay : null, updatedAt: at })
+      // (An offer of more time closes with the request: it could no longer be accepted, and must not keep room in her hours. plans/133.)
+      .set({ fourteenAskedAt: at, fourteenMonthId: month.id, fourteenAdminId: who.as === "founder" ? who.adminId : null, fourteenRequestDay: who.as === "founder" ? who.requestDay : null, ...NO_MORE_OFFER, updatedAt: at })
       .where(eq(schema.memberships.id, membership.id))
       .returning();
   }
