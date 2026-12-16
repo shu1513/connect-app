@@ -36,6 +36,7 @@ import { named } from "./people";
 import { acceptNeeds, answerFor, calendarZoneOf } from "./requests";
 import { mayInApp } from "./rules";
 import type { AppBooking, AppBookSummary, AppSwitches } from "./types";
+import { requestsWithTimeTaken } from "@/lib/booking/bookings";
 
 /** How often the app asks again about a request that waits for the host's answer, or for a month's payment. */
 const WAITING_REFRESH_SECONDS = 20;
@@ -195,7 +196,7 @@ async function hostPart(found: RequestPage, paused: boolean): Promise<NonNullabl
     // request is not refused (it only tidies up), so she is still offered that. For a call asked for "now" she is
     // offered nothing: it is answered on "Available now", which a paused account cannot use, and whose list no
     // longer has the request. Proposing another time is refused to a paused host too, so it is not offered either.
-    answer: booking.stage !== "waiting" || (paused && booking.source === "now") ? null : { ...answerFor(booking, await calendarZoneOf(booking.hostId), paused ? null : await acceptNeeds(booking.hostId)), ...(paused ? { accept: null, propose: null } : {}) },
+    answer: booking.stage !== "waiting" || (paused && booking.source === "now") ? null : { ...answerFor(booking, await calendarZoneOf(booking.hostId), paused ? null : await acceptNeeds(booking.hostId), booking.source !== "now" && (await requestsWithTimeTaken([booking.id])).has(booking.id)), ...(paused ? { accept: null, propose: null, taken: null } : {}) },
   };
 }
 

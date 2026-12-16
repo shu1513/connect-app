@@ -334,6 +334,11 @@ describe("a request's page for its host, and her list", () => {
     // Where several people asked for one time, the line "propose before you accept" comes with it; the part itself is always there.
     expect(isRequests({ ...requests, groups: [{ startsAt: "2026-11-21T17:00:00.000Z", many: "2 people asked for this time. Choose one.", proposeFirst: "Accepting one ends the others.", requests: [one, one] }] })).toBe(true);
     expect(isRequests({ ...requests, groups: [{ startsAt: "2026-11-21T17:00:00.000Z", many: null, requests: [one] }] })).toBe(false);
+    // A request whose time a call of hers has taken (plans/135): no Accept, and a line in its place. A server from before sends no such part.
+    const taken = (value: unknown) => ({ ...requests, groups: [{ ...requests.groups[0], requests: [{ ...one, answer: { ...one.answer, accept: null, taken: value } }] }] });
+    expect(isRequests(taken("You are no longer free at this time."))).toBe(true);
+    expect(isRequests(taken(null))).toBe(true);
+    expect(isRequests(taken(7))).toBe(false);
     expect(isRequests({ ...requests, groups: [{ startsAt: "soon", many: null, proposeFirst: null, requests: [one] }] })).toBe(false);
     expect(isRequests({ ...requests, groups: [{ startsAt: "2026-11-21T17:00:00.000Z", many: null, proposeFirst: null, requests: [{ ...one, id: "../start" }] }] })).toBe(false);
     expect(isRequests({ ...requests, groups: [{ startsAt: "2026-11-21T17:00:00.000Z", many: null, proposeFirst: null, requests: [{ ...one, kind: "else" }] }] })).toBe(false);

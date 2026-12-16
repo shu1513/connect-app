@@ -630,7 +630,8 @@ async function main() {
       const list = withRequests.html.slice(withRequests.html.indexOf('data-request-list="home"'));
       check("the requests are on the home page, each with Accept and Decline that come back to it", [...sameTime, fromRegular].every((b) => list.includes(`data-request="${b.id}"`)) && count(list, 'name="from" value="home"') === 6 && count(list, ">Accept</button>") === 3 && count(list, ">Decline</button>") === 3, `${count(list, 'name="from" value="home"')} return fields`);
       // (plans/69, choice O3: Accept ends the other requests for a time at once, so she proposes first and accepts last.)
-      check("where two people asked for one time, and only there, a line says to propose another time before accepting", count(list, "data-propose-first") === 1 && words(list).includes("To offer someone a different time, propose it before you accept."));
+      // That line is gone (plans/135-a-clashing-request-stays.md): accepting one no longer ends the others.
+      check("where two people asked for one time, no line says any more that accepting one ends the others", count(list, "data-propose-first") === 0 && !words(list).includes("Accepting one ends the others"));
       check("people who asked for the same time sit together", words(list).includes("2 people asked for this time. Choose one."));
       // (plans/100: the regular has had two calls with her that count; the two who share a time have had none.)
       check("a request from someone she has talked with says how often, and only that one does", count(list, "data-calls-before=") === 1 && list.slice(list.indexOf(`data-request="${fromRegular.id}"`)).includes('data-calls-before="2"') && words(list).includes("2 calls before, the last on"), `${count(list, "data-calls-before=")} lines`);
@@ -695,7 +696,8 @@ async function main() {
         calls.push(accepted.callId);
         const afterAccept = await hostHome();
         const [other] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, sameTime[1].id));
-        check("Accept books the call, which is on her calendar's list, and ends the other request for that time", listed(afterAccept, accepted.callId) && !afterAccept.includes(`data-request="${sameTime[0].id}"`) && !afterAccept.includes(`data-request="${sameTime[1].id}"`) && other.stage === "passed_over", other.stage);
+        // The other request stays, without Accept (plans/135-a-clashing-request-stays.md).
+        check("Accept books the call, which is on her calendar's list; the other request for that time stays, with a line in place of Accept", listed(afterAccept, accepted.callId) && !afterAccept.includes(`data-request="${sameTime[0].id}"`) && afterAccept.includes(`data-request="${sameTime[1].id}"`) && afterAccept.includes(`data-time-taken="${sameTime[1].id}"`) && afterAccept.includes("You are no longer free at this time.") && other.stage === "waiting", other.stage);
       }
 
       // A host whose profile waits for approval again still has hosting to do.
@@ -886,7 +888,7 @@ async function main() {
           for (const [path, from] of [["/", "home"], ["/host/requests", "requests"]] as const) {
             const html = (await page(path, firstTimer.jar)).html;
             const form = html.slice(html.indexOf(`data-propose-fold="${booked.id}"`), html.indexOf("</form>", html.indexOf(`data-propose="${booked.id}"`)));
-            check(`"Propose another time" is on a waiting request (${path}), with a day and time in her calendar's time zone and the way back to this page; not on a request for a call right now`, html.includes(`data-request="${rightNow.id}"`) && !html.includes(`data-propose="${rightNow.id}"`) && !html.includes(`data-propose-fold="${rightNow.id}"`) && html.includes(`data-propose="${booked.id}"`) && words(form).includes("Propose another time") && words(form).includes("Start (America/New York)") && form.includes('type="datetime-local"') && form.includes(`name="id" value="${booked.id}"`) && form.includes(`name="from" value="${from}"`) && form.includes('name="zone" value="America/New_York"'), words(form).slice(0, 200));
+            check(`"Propose another time" is on a waiting request (${path}), with the calendar of plan 131 in her calendar's time zone and the way back to this page; not on a request for a call right now`, html.includes(`data-request="${rightNow.id}"`) && !html.includes(`data-propose="${rightNow.id}"`) && !html.includes(`data-propose-fold="${rightNow.id}"`) && html.includes(`data-propose="${booked.id}"`) && words(form).includes("Propose another time") && words(form).includes("Times are in your calendar's time zone, America/New York.") && form.includes(`name="id" value="${booked.id}"`) && form.includes(`name="from" value="${from}"`) && form.includes('name="zone" value="America/New_York"'), words(form).slice(0, 200));
           }
           // The link in the customer's message, opened as the customer, while the proposal is open and after it has expired.
           // (For that she must be bookable, and he past the identity check a free call needs: both only for these lines.)

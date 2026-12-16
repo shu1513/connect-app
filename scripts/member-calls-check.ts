@@ -435,12 +435,14 @@ async function main() {
     check("its payment is money set aside in the month: held, $15.00, no hold end, no PaymentIntent", payment.kind === "member_call" && payment.status === "held" && payment.bookedCents === 1500 && payment.holdExpiresAt === null && payment.stripePaymentIntentId === null && payment.monthId === m.monthId && payment.feeFixedCents === 0);
     check("the call counts the host's time, at the member price", call.billing === "host" && call.pricePer15Cents === 750);
     check("$15.00 went from free to set aside", (await places(m.monthId)) === "4500/1500/0/0/0/0", await places(m.monthId));
-    check("the other person's waiting request for that time has ended, with its email", (await bookingById(waiting.booking.id)).stage === "passed_over" && /accepted another request/.test(await emailText(stranger.email, "accepted another request")), (await bookingById(waiting.booking.id)).stage);
+    // Nothing ends by itself (plans/135-a-clashing-request-stays.md): the request stays on her list, without Accept.
+    const { requestsWithTimeTaken } = await import("../src/lib/booking/bookings");
+    check("the other person's waiting request for that time stays, without Accept, and nothing is sent about it", (await bookingById(waiting.booking.id)).stage === "waiting" && (await requestsWithTimeTaken([waiting.booking.id])).has(waiting.booking.id) && (await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, stranger.email), like(schema.emailOutbox.subject, "%another request%")))).length === 0, (await bookingById(waiting.booking.id)).stage);
     check("both people are told it is booked", /uses 30 minutes of your membership/.test(await emailText(m.member.email, "is booked")) && /confirmed at once/.test(await emailText(host.email, "booked a call with you")));
     const ownEnded = await bookingById(toTheMember.id);
     check(
-      "a request to the member herself, as a host, for that time ends too, and its customer is told only that she is no longer free",
-      ownEnded.stage === "passed_over" && ownEnded.endedReason === "the host is no longer free at that time" && /is no longer free at that time/.test(await emailText(asker.email, "is no longer free")) && (await db.select().from(schema.busyEntries).where(eq(schema.busyEntries.bookingId, toTheMember.id))).length === 0,
+      "a request to the member herself, as a host, for that time stays too, without Accept, and its customer is told nothing",
+      ownEnded.stage === "waiting" && (await requestsWithTimeTaken([toTheMember.id])).has(toTheMember.id) && (await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, asker.email), like(schema.emailOutbox.subject, "%no longer%")))).length === 0,
       `${ownEnded.stage} ${ownEnded.endedReason}`,
     );
     const again = await book(m, forPublic[0], { key });

@@ -5,7 +5,8 @@ vi.mock("@/db", () => ({ db: {}, schema: {} }));
 
 import { BOOK_WORDS, bookPoints, pointsInView, type Part } from "./book-words";
 import { KEPT_WORDS } from "./kept-words";
-import { REQUEST_WORDS, stageWords } from "./request-words";
+import { endedWords, REQUEST_WORDS, stageWords } from "./request-words";
+import { requestWords } from "@/lib/home/words";
 
 const text = (points: Part[][]) =>
   points.map((point) => point.map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : "[a moment]")).join("")).join("\n");
@@ -133,7 +134,37 @@ describe("a request that ended because the host proposed another time (plans/69,
   it("says so to both people, and never that another request was accepted", () => {
     expect(stageWords(ended, "customer")).toBe("The host proposed another time.");
     expect(stageWords(ended, "host")).toBe("You proposed another time.");
-    expect(stageWords({ ...ended, endedReason: "the host accepted another request" }, "customer")).toBe("The host accepted another request for that time.");
+  });
+});
+
+describe("a request whose time the host can no longer do (plans/135-a-clashing-request-stays.md)", () => {
+  const asked = { source: "customer", totalCents: 2000, lengthMinutes: 30 };
+  const taken = "the host is no longer available at that time";
+  const said = "The host is no longer available at that time.";
+
+  it("the customer never reads that another request was accepted, however it ended", () => {
+    // One that ended by itself in the past, before this plan.
+    expect(stageWords({ ...asked, stage: "passed_over", endedReason: "the host accepted another request" }, "customer")).toBe(said);
+    expect(stageWords({ ...asked, stage: "passed_over", endedReason: "the host is no longer free at that time" }, "customer")).toBe(said);
+    // She declined it, or left it unanswered, while a call of hers had the time.
+    expect(stageWords({ ...asked, stage: "declined", endedReason: taken }, "customer")).toBe(said);
+    expect(stageWords({ ...asked, stage: "ran_out", endedReason: taken }, "customer")).toBe(said);
+    expect(endedWords({ ...asked, stage: "ran_out", endedReason: taken }, "customer")).toBeNull();
+    // A request for a call right now has no "that time".
+    expect(stageWords({ ...asked, source: "now", stage: "passed_over", endedReason: "the host accepted another request" }, "customer")).toBe("The host is no longer available.");
+    for (const stage of ["declined", "passed_over", "ran_out"]) for (const endedReason of [taken, "the host accepted another request", "declined by the host", "not answered in time"]) expect(stageWords({ ...asked, stage, endedReason }, "customer")).not.toMatch(/another request/);
+  });
+
+  it("the host reads what she did", () => {
+    expect(stageWords({ ...asked, stage: "declined", endedReason: taken }, "host")).toBe("You declined this request.");
+    expect(stageWords({ ...asked, stage: "ran_out", endedReason: taken }, "host")).toBe("This request ended because it was not answered in time.");
+  });
+
+  it("the home page's line says the same", () => {
+    expect(requestWords({ source: "customer", stage: "passed_over", endedReason: "the host accepted another request" })).toBe(taken);
+    expect(requestWords({ source: "customer", stage: "declined", endedReason: taken })).toBe(taken);
+    expect(requestWords({ source: "customer", stage: "ran_out", endedReason: taken })).toBe(taken);
+    expect(requestWords({ source: "customer", stage: "declined", endedReason: "declined by the host" })).toBe("the host could not take it");
   });
 
   it("the one message names the old time, the new time, its length and until when it is kept", () => {

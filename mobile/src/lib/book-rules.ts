@@ -155,7 +155,7 @@ export function isIdNeeded(value: unknown): boolean {
 
 /** How a host answers a waiting request: the buttons, the question to ask before accepting, and where a call asked for "now" is answered. Without `accept`, only declining is offered. */
 function isAnswer(answer: unknown): boolean {
-  if (!isThing(answer) || !(answer.kind === "booked" || answer.kind === "now") || !isTextOrNull(answer.accept) || !isText(answer.decline) || !isSentence(answer.sure) || !isText(answer.yes) || !isText(answer.no) || !isTextOrNull(answer.elsewhere) || !isIdNeeded(answer.idNeeded)) return false;
+  if (!isThing(answer) || !(answer.kind === "booked" || answer.kind === "now") || !isTextOrNull(answer.accept) || !isText(answer.decline) || !isSentence(answer.sure) || !isText(answer.yes) || !isText(answer.no) || !isTextOrNull(answer.elsewhere) || !isIdNeeded(answer.idNeeded) || !(answer.taken === undefined || isTextOrNull(answer.taken))) return false;
   // "Propose another time": the form is only drawn with all of its words, and with the time zone that goes back with it.
   const propose = answer.propose;
   return propose === null || (isThing(propose) && [propose.label, propose.start, propose.zone, propose.send, propose.hint].every((words) => isText(words) && words !== ""));

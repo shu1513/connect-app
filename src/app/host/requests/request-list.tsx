@@ -9,7 +9,7 @@ import { ProposeTimes } from "@/components/propose-times";
 import { Rating } from "@/components/rating";
 import { SlotStrip } from "@/components/slot-strip";
 import { db, schema } from "@/db";
-import { openKeptTimesOf } from "@/lib/booking/bookings";
+import { openKeptTimesOf, requestsWithTimeTaken } from "@/lib/booking/bookings";
 import { keepWeekFor } from "@/lib/booking/kept-times";
 import { openHoursAhead } from "@/lib/booking/proposals";
 import { SLOT_STRIP } from "@/lib/booking/slot-strip";
@@ -141,6 +141,8 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
   // A host who has not passed the identity check can be asked, and can decline, but cannot accept or propose yet
   // (plans/82-id-check-before-the-first-call.md): the line and the way to the check stand where Accept would be.
   const idStand = hostIdStand(await identityState(hostId));
+  // The requests a call of hers has taken the time of (plans/135): they stay on the list, without Accept.
+  const timeTaken = await requestsWithTimeTaken(drawn.map(({ booking }) => booking.id));
   // The calendar of "Propose another time" (plans/102): asked for once, and only when a request here can be given
   // another time. Its numbers are the list a proposal is itself checked against; a hint for her eye.
   const proposing = calendar !== undefined && idStand === "passed" && drawn.some(({ booking }) => booking.source !== "now");
@@ -155,13 +157,9 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
           <div className="min-w-0 md:flex-1">
           <p className="font-medium">
             <LocalTime iso={start} />
-            {rows.length > 1 && <span className="ml-2 text-sm font-normal opacity-70">{WAITING_WORDS.many(rows.length)}</span>}
+            {/* Not where a call of hers has that time: then none of them can be chosen (plans/135). */}
+            {rows.length > 1 && !rows.some(({ booking }) => timeTaken.has(booking.id)) && <span className="ml-2 text-sm font-normal opacity-70">{WAITING_WORDS.many(rows.length)}</span>}
           </p>
-          {rows.length > 1 && (
-            <p className="mt-1 text-sm opacity-70" data-propose-first>
-              {WAITING_WORDS.proposeFirst}
-            </p>
-          )}
           <ul className="mt-2 divide-y divide-[#e7e5e4]">
             {rows.map(({ booking, customerName }) => {
               const them = about.get(booking.id)!;
@@ -210,13 +208,20 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
                 </div>
                 {/* The three answers side by side. The third only unfolds its form, which stands under the whole row. */}
                 <div className="flex flex-wrap items-start gap-3" data-answers>
-                  <form action={acceptAction}>
-                    <input type="hidden" name="id" value={booking.id} />
-                    <input type="hidden" name="from" value={from} />
-                    <button type="submit" disabled={idStand !== "passed"} className="min-h-11 rounded bg-blue-600 px-4 py-1.5 font-medium text-white disabled:opacity-40">
-                      {WAITING_WORDS.accept}
-                    </button>
-                  </form>
+                  {/* A call of hers has taken this time: the request stays, without Accept (plans/135-a-clashing-request-stays.md). */}
+                  {timeTaken.has(booking.id) ? (
+                    <p className="flex min-h-11 items-center opacity-80" data-time-taken={booking.id}>
+                      {WAITING_WORDS.taken}
+                    </p>
+                  ) : (
+                    <form action={acceptAction}>
+                      <input type="hidden" name="id" value={booking.id} />
+                      <input type="hidden" name="from" value={from} />
+                      <button type="submit" disabled={idStand !== "passed"} className="min-h-11 rounded bg-blue-600 px-4 py-1.5 font-medium text-white disabled:opacity-40">
+                        {WAITING_WORDS.accept}
+                      </button>
+                    </form>
+                  )}
                   <form action={declineAction}>
                     <input type="hidden" name="id" value={booking.id} />
                     <input type="hidden" name="from" value={from} />

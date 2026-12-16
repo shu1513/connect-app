@@ -275,7 +275,7 @@ describe("what a member reads before booking from their membership's time", () =
   it("says that a first booking takes a month's held money, and only then", () => {
     expect(points(6000, false)[1]).toBe("This is your first booking of this month, so the $60.00 that is held on your card is *taken now*, before the call is booked. After that, \"Cancel now\" is no longer possible for this month.");
     expect(points(null, false).some((point) => point.includes("taken now"))).toBe(false);
-    expect(points(null, true).at(-1)).toBe("*You are a host too:* nobody can book you during this call, and requests to you for that time end.");
+    expect(points(null, true).at(-1)).toBe("*You are a host too:* nobody can book you during this call, and you can no longer accept requests for that time.");
   });
 });
 

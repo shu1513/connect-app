@@ -5,7 +5,7 @@
 import { formatMoney } from "@/lib/payments/access";
 import { perMinuteCents } from "./now-rules";
 import { payAfterPrice } from "./now-words";
-import { PASSED_OVER } from "./rules";
+import { PASSED_OVER, TIME_TAKEN } from "./rules";
 
 const STAGE_FOR_CUSTOMER: Record<string, string> = {
   // The card step has no sentence of its own (the founder, 14 December 2026): "Your card" and the button say it. The
@@ -14,7 +14,8 @@ const STAGE_FOR_CUSTOMER: Record<string, string> = {
   waiting: "Sent. Waiting for the host's answer.",
   accepted: "Accepted. Your call is booked.",
   declined: "The host could not take this request.",
-  passed_over: "The host accepted another request for that time.",
+  // Never "the host accepted another request" (the founder, 15 December 2026; plans/135-a-clashing-request-stays.md).
+  passed_over: "The host is no longer available at that time.",
   ran_out: "This request ended without an answer.",
   taken_back: "You cancelled this request.",
   cancelled: "This call was cancelled.",
@@ -41,7 +42,9 @@ const STAGE_FOR_HOST: Record<string, string> = {
 };
 
 /** A request that ended because a call the host booked for herself took its time (plans/42). The customer is not told why she is not free. */
-const OWN_CALL_FOR_CUSTOMER = "The host is no longer free at that time.";
+const OWN_CALL_FOR_CUSTOMER = STAGE_FOR_CUSTOMER.passed_over;
+/** The same for a request for a call right now, which has no "that time". */
+const NOW_PASSED_FOR_CUSTOMER = "The host is no longer available.";
 const OWN_CALL_FOR_HOST = "A call you booked yourself took this time.";
 
 /** A request that ended because the host proposed another time to its customer (plans/69-home-page-in-order.md, choice P): no other request was accepted. */
@@ -88,6 +91,9 @@ const ENDED_FOR_HOST = "This request has ended.";
 
 /** Where the request stands, in one sentence, for the one of its two people who is looking. Empty at the card step, which has no sentence. */
 export function stageWords(booking: Told, role: "host" | "customer"): string {
+  // Her time was taken when she declined, or when the time to answer ran out (plans/135): the customer is told that, and no more.
+  if (role === "customer" && booking.endedReason === TIME_TAKEN) return STAGE_FOR_CUSTOMER.passed_over;
+  if (role === "customer" && booking.stage === "passed_over" && booking.source === "now") return NOW_PASSED_FOR_CUSTOMER;
   if (booking.stage === "passed_over" && booking.endedReason === PASSED_OVER.ownCall) return role === "host" ? OWN_CALL_FOR_HOST : OWN_CALL_FOR_CUSTOMER;
   if (booking.stage === "passed_over" && booking.endedReason === PASSED_OVER.proposed) return role === "host" ? PROPOSED_FOR_HOST : PROPOSED_FOR_CUSTOMER;
   if (role === "host" && booking.source !== "member" && booking.stage === "ran_out" && booking.endedReason === COULD_NOT_GO_AHEAD) return ENDED_FOR_HOST;
@@ -99,7 +105,7 @@ export function stageWords(booking: Told, role: "host" | "customer"): string {
 
 /** Why a request that never reached an answer ended, for its customer; null when there is nothing to add. */
 export function endedWords(booking: Told, role: "host" | "customer"): string | null {
-  if (role !== "customer" || booking.stage !== "ran_out" || !booking.endedReason) return null;
+  if (role !== "customer" || booking.stage !== "ran_out" || !booking.endedReason || booking.endedReason === TIME_TAKEN) return null;
   return booking.source === "member" ? `${booking.endedReason} No membership time was used for it.` : `Reason: ${booking.endedReason.replace(/\.$/, "")}.`;
 }
 

@@ -339,11 +339,14 @@ async function main() {
       const more = await ask(third, cust8, 10, 80);
       await answer(more.extensionId, third, fred, true, 40);
       const [passed] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, inTheWay.id));
-      check("a waiting request of someone else for those minutes ends, as when the host accepts any call", passed.stage === "passed_over" && (await db.select().from(schema.busyEntries).where(eq(schema.busyEntries.bookingId, inTheWay.id))).length === 0);
+      // Nothing ends by itself (plans/135-a-clashing-request-stays.md): both stay, without Accept.
+      const { requestsWithTimeTaken } = await import("../src/lib/booking/bookings");
+      const noAccept = await requestsWithTimeTaken([inTheWay.id, toTheCustomer.id]);
+      check("a waiting request of someone else for those minutes stays, without Accept, as when the host accepts any call", passed.stage === "waiting" && noAccept.has(inTheWay.id));
       const [own] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, toTheCustomer.id));
       check(
-        "a request to the customer herself, as a host, for those minutes ends too, and is told only that she is no longer free",
-        own.stage === "passed_over" && own.endedReason === "the host is no longer free at that time" && passed.endedReason === "the host accepted another request" && (await db.select().from(schema.busyEntries).where(eq(schema.busyEntries.bookingId, toTheCustomer.id))).length === 0,
+        "a request to the customer herself, as a host, for those minutes stays too, without Accept",
+        own.stage === "waiting" && noAccept.has(toTheCustomer.id),
         `${own.stage} ${own.endedReason}`,
       );
     }

@@ -44,7 +44,7 @@ async function main() {
   const { queueBookingEmails } = await import("../src/lib/booking/emails");
   const { deliverEmails } = await import("../src/lib/notifications/delivery");
   const { endBookingsOfSuspendedHost } = await import("../src/lib/booking/moderation");
-  const { answerDeadline, payByAtYes, LIMITS, PASSED_OVER } = await import("../src/lib/booking/rules");
+  const { answerDeadline, payByAtYes, LIMITS, TIME_TAKEN } = await import("../src/lib/booking/rules");
   const { startHold, syncHold } = await import("../src/lib/payments/hold");
   const { MoneyError } = await import("../src/lib/payments/operations");
   const { cancelCall } = await import("../src/lib/payments/cancel");
@@ -176,12 +176,47 @@ async function main() {
 
       await B.accept({ bookingId: asked[1].booking.id, hostId: host.id, now });
       const stages = await Promise.all([asked[0], asked[2], overlapping, clear].map((r) => reload(r.booking.id).then((x) => x.stage)));
-      check("the other two for that time are told at once that another request was accepted", stages[0] === "passed_over" && stages[1] === "passed_over", stages.join(" "));
-      check("so is a request for another length that the call gets in the way of", stages[2] === "passed_over", stages[2]);
+      // Nothing ends by itself any more (plans/135-a-clashing-request-stays.md): the host proposes another time or declines.
+      check("the other two for that time stay: nothing ends by itself", stages[0] === "waiting" && stages[1] === "waiting", stages.join(" "));
+      check("so does a request for another length that the call gets in the way of", stages[2] === "waiting", stages[2]);
       check("a request for a time that is still possible keeps waiting", stages[3] === "waiting", stages[3]);
-      check("the people passed over are free again and are told by email", (await busyOf(a.id)).length === 0 && (await emailsTo(a.email, "accepted another request")) === 1);
+      const noAccept = await B.requestsWithTimeTaken([...asked, overlapping, clear].map((r) => r.booking.id));
+      check(
+        "the three she can no longer take have no Accept; the one for a later time has, and the one she accepted is no request any more",
+        noAccept.size === 3 && noAccept.has(asked[0].booking.id) && noAccept.has(asked[2].booking.id) && noAccept.has(overlapping.booking.id),
+        [...noAccept].join(" "),
+      );
+      check("nobody else is told anything, and they still hold their own time", (await busyOf(a.id)).length === 1 && (await emailsTo(a.email, "another request")) === 0 && (await emailsTo(a.email, "no longer available")) === 0);
       check("the one chosen is taken, and so is the host", (await busyOf(b.id)).length === 1 && (await busyOf(host.id)).length === 1);
-      check("someone passed over can ask for another time straight away", (await ask(a, host.id, later)).booking.stage === "waiting");
+      const late = await B.accept({ bookingId: asked[0].booking.id, hostId: host.id, now }).then(() => null, (e: unknown) => e as Error);
+      check("a press on Accept that still arrives is refused, and nothing changes", late instanceof BookingError && (await reload(asked[0].booking.id)).stage === "waiting" && (await busyOf(host.id)).length === 1, late?.message);
+
+      // She declines one of them: its customer is told that she is no longer available, never that someone else was chosen.
+      await B.decline({ bookingId: asked[0].booking.id, hostId: host.id, now });
+      const declined = await reload(asked[0].booking.id);
+      check(
+        "declined while her time is taken: the customer reads that she is no longer available at that time, not a no, and never 'another request'",
+        declined.stage === "declined" && declined.endedReason === TIME_TAKEN && (await emailsTo(a.email, "is no longer available at that time")) === 1 && (await emailsTo(a.email, "could not take your request")) === 0 && (await emailsTo(a.email, "another request")) === 0 && (await busyOf(a.id)).length === 0,
+        `${declined.stage} ${declined.endedReason}`,
+      );
+      check("that person can ask for another time straight away", (await ask(a, host.id, later)).booking.stage === "waiting");
+      // A plain decline, of a request she could have accepted, reads as before.
+      const plain = await ask(c, host.id, open.find((t) => t.getTime() >= later.getTime() + 35 * MINUTE)!);
+      await B.decline({ bookingId: plain.booking.id, hostId: host.id, now });
+      check("a request she could have taken is declined as before", (await reload(plain.booking.id)).endedReason === "declined by the host" && (await emailsTo(c.email, "could not take your request")) === 1);
+
+      // She leaves the others alone: they run out at their time to answer.
+      const until = (await reload(asked[2].booking.id)).respondBy!;
+      await B.endUnanswered(new Date(until.getTime() + 1000), host.id);
+      const [left, leftShort, leftClear] = await Promise.all([asked[2], overlapping, clear].map((r) => reload(r.booking.id)));
+      check(
+        "left unanswered while her time was taken: 'no longer available at that time', not 'was not answered in time'",
+        left.stage === "ran_out" && left.endedReason === TIME_TAKEN && leftShort.stage === "ran_out" && leftShort.endedReason === TIME_TAKEN && (await emailsTo(c.email, "is no longer available at that time")) === 1 && (await emailsTo(c.email, "not answered in time")) === 0 && (await emailsTo(d.email, "is no longer available at that time")) === 1,
+        `${left.stage} ${left.endedReason} / ${leftShort.stage} ${leftShort.endedReason}`,
+      );
+      check("a request she could have taken and did not answer reads as before", leftClear.stage === "ran_out" && leftClear.endedReason === "not answered in time" && (await emailsTo(e.email, "not answered in time")) === 1, `${leftClear.stage} ${leftClear.endedReason}`);
+      // Only this run's people: an older email in a much-used test database is not this run's (CodeRabbit).
+      check("no email of all these says that another request was accepted", (await db.select().from(schema.emailOutbox).where(and(like(schema.emailOutbox.to, `bookcheck-${RUN}-%`), like(schema.emailOutbox.subject, "%another request%")))).length === 0 && (await db.select().from(schema.emailOutbox).where(and(like(schema.emailOutbox.to, `bookcheck-${RUN}-%`), like(schema.emailOutbox.body, "%accepted another request%")))).length === 0);
 
       console.log("   …the host presses accept on two requests that overlap, at the same moment");
       const host2 = await freeHost("host2b");
@@ -192,7 +227,7 @@ async function main() {
       const calls = await db.select().from(schema.calls).where(eq(schema.calls.hostId, host2.id));
       check("exactly one becomes a call", results.filter((r) => r.status === "fulfilled").length === 1 && calls.length === 1, `${results.map((r) => r.status).join(" ")} ${calls.length}`);
       const after = await Promise.all(two.map((r) => reload(r.booking.id).then((x) => x.stage)));
-      check("the other is passed over, not left hanging", after.sort().join() === "accepted,passed_over", after.join(" "));
+      check("the other stays, for her to answer herself", after.sort().join() === "accepted,waiting", after.join(" "));
     }
 
     // ----------------------------------------------------------------------
@@ -294,16 +329,15 @@ async function main() {
       // The other host accepts: her own call is fixed.
       await B.accept({ bookingId: own.booking.id, hostId: other.id, now });
       const [r1, r2, r3] = await Promise.all([inTheCall, atTheEnd, twoAfter].map((r) => reload(r.booking.id)));
+      // Nothing ends by itself (plans/135): the two she can no longer take lose their Accept, and nobody is told.
+      const ownTaken = await B.requestsWithTimeTaken([r1.id, r2.id, r3.id]);
       check(
-        "when her own call is fixed, the requests it makes impossible end at once: the one inside it and the one for the minute it ends",
-        r1.stage === "passed_over" && r2.stage === "passed_over" && r1.endedReason === PASSED_OVER.ownCall && r2.endedReason === PASSED_OVER.ownCall,
-        `${r1.stage} ${r2.stage} ${r1.endedReason}`,
+        "when her own call is fixed, the requests it makes impossible stay, without Accept: the one inside it and the one for the minute it ends",
+        r1.stage === "waiting" && r2.stage === "waiting" && ownTaken.has(r1.id) && ownTaken.has(r2.id),
+        `${r1.stage} ${r2.stage} ${[...ownTaken].length}`,
       );
-      check("the one for two minutes after it stays", r3.stage === "waiting", r3.stage);
-      check(
-        "those customers are free again and are told only that she is no longer free",
-        (await busyOf(p1.id)).length === 0 && (await busyOf(p2.id)).length === 0 && (await emailsTo(p1.email, "is no longer free at that time")) === 1 && (await emailsTo(p2.email, "is no longer free at that time")) === 1 && (await emailsTo(p1.email, "accepted another request")) === 0,
-      );
+      check("the one for two minutes after it stays, and can still be accepted", r3.stage === "waiting" && !ownTaken.has(r3.id), r3.stage);
+      check("those customers are told nothing", (await busyOf(p1.id)).length === 1 && (await emailsTo(p1.email, "no longer")) === 0 && (await emailsTo(p2.email, "no longer")) === 0 && (await emailsTo(p1.email, "another request")) === 0);
 
       // What her page offers now, with her usual hours.
       await openFrom(dual.id, 0);

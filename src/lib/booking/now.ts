@@ -21,6 +21,7 @@ import { block } from "@/lib/safety/blocks";
 import { mayActWith } from "@/lib/safety/may-act";
 import { bookedSoon, isAvailableNow, NO_END, NOW, startedHere } from "./now-rules";
 import { NOW_WORDS } from "./now-words";
+import { PASSED_OVER } from "./rules";
 import { EMAILS, followEmailsOn } from "@/lib/follows/rules";
 
 /**
@@ -272,7 +273,9 @@ export async function liveForCustomer(bookingId: string, customerId: string) {
     .from(schema.bookings)
     .where(and(eq(schema.bookings.id, bookingId), eq(schema.bookings.customerId, customerId), inArray(schema.bookings.source, ["now"])));
   if (!booking) return null;
-  return { stage: booking.stage, callId: booking.callId, respondBy: booking.respondBy?.toISOString() ?? null, endedReason: booking.endedReason };
+  // A request that ended the old way, before plan 135: the reason is handed out in today's words, never "accepted another request".
+  const endedReason = booking.endedReason === PASSED_OVER.anotherRequest ? PASSED_OVER.taken : booking.endedReason;
+  return { stage: booking.stage, callId: booking.callId, respondBy: booking.respondBy?.toISOString() ?? null, endedReason };
 }
 
 export type NowAnswer = "accept" | "decline" | "block";

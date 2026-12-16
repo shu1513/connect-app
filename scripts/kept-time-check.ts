@@ -331,7 +331,8 @@ async function main() {
     const ended = await keptRow(kept.id);
     check("the kept time has ended as booked", ended.endedHow === "booked" && ended.endedAt !== null);
     const others = [await booking(older.booking.id), await booking(older2.booking.id)];
-    check("the older requests for that time end at once, and their people are told", others.every((b) => b.stage === "passed_over" && b.endedReason === PASSED_OVER.anotherRequest) && Boolean(await email(`passed_over:${older.booking.id}:customer`)), others.map((b) => b.stage));
+    // Nothing ends by itself (plans/135-a-clashing-request-stays.md): they stay on her list, without Accept, and nobody is told.
+    check("the older requests for that time stay, without Accept, and their people are told nothing", others.every((b) => b.stage === "waiting") && (await B.requestsWithTimeTaken(others.map((b) => b.id))).size === 2 && !(await email(`passed_over:${older.booking.id}:customer`)), others.map((b) => b.stage));
     const toPerson = await email(`accepted:${made.id}:customer`);
     const toHost = await email(`accepted:${made.id}:host`);
     check("the person is told the call is booked, without \"accepted your request\"", toPerson?.subject === `Your call with ${offer.displayName} is booked` && toPerson.to === anna.email, toPerson?.subject);

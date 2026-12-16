@@ -219,7 +219,8 @@ async function main() {
       const { callId } = await B.accept({ bookingId: booking.id, hostId: host.id, now: acceptedAt });
       const call = await callOf(callId);
       const ownEnded = await reload(toTheCustomer.id);
-      check("a request to the customer herself, as a host, for those minutes ends when her call now is accepted", ownEnded.stage === "passed_over" && ownEnded.endedReason === "the host is no longer free at that time" && (await busyOf(asker.id)).length === 0, `${ownEnded.stage} ${ownEnded.endedReason}`);
+      // A booked request no longer ends by itself (plans/135-a-clashing-request-stays.md): it stays, without Accept.
+      check("a request to the customer herself, as a host, for those minutes stays when her call now is accepted, without Accept", ownEnded.stage === "waiting" && (await B.requestsWithTimeTaken([toTheCustomer.id, later.id])).has(toTheCustomer.id) && !(await B.requestsWithTimeTaken([later.id])).has(later.id), `${ownEnded.stage} ${ownEnded.endedReason}`);
       check("a request to her for after the real call and its 2 minutes stays: the times of the accepted call count, not the ones kept while it waited", (await reload(later.id)).stage === "waiting", (await reload(later.id)).stage);
       check("accepting times the call 60 seconds from that moment", call.startsAt.getTime() === acceptedAt.getTime() + 60 * 1000 && call.endsAt.getTime() === call.startsAt.getTime() + 30 * MINUTE);
       check("an instant call charges the time together, and can be cancelled free until it starts", call.billing === "together" && call.freeCancelMinutes === 0);

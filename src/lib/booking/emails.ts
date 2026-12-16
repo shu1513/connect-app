@@ -9,7 +9,7 @@ import type { Booking } from "@/db/schema";
 import { queueEmail } from "@/lib/email";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { HOLD_NOT_CHARGE } from "./request-words";
-import { cardStaysInAccount, movedKeyPart, PASSED_OVER } from "./rules";
+import { cardStaysInAccount, movedKeyPart, TIME_TAKEN } from "./rules";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
 
@@ -276,6 +276,13 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
     return;
   }
 
+  /** The one email for a request whose time the host can no longer do, however it ended. */
+  const noLongerAvailable = () =>
+    toCustomer(`${hostShown} is no longer available at that time`, [
+      `Your request for a ${length} call on ${whenC} cannot go ahead, because ${hostShown} is no longer available at that time. ${nothingKept}`,
+      "You are welcome to ask for a different time.",
+    ]);
+
   switch (event) {
     case "sent":
       await toCustomer(`Your request to ${hostShown} was sent`, [
@@ -301,6 +308,11 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
       break;
     }
     case "declined":
+      // Her time was taken when she declined (plans/135): he is told only that.
+      if (booking.endedReason === TIME_TAKEN) {
+        await noLongerAvailable();
+        break;
+      }
       await toCustomer(`${hostShown} could not take your request`, [
         `Your request for a ${length} call on ${whenC} was declined. ${nothingKept}`,
         // A "no" is a no to that time, not to the person (plans/101-booking-on-short-notice.md, rule 10).
@@ -308,20 +320,16 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
       ]);
       break;
     case "passed_over":
-      // The host took another request, or (plans/42) a call she booked for herself took the time. Of the second the customer is told only that she is no longer free.
-      if (booking.endedReason === PASSED_OVER.ownCall) {
-        await toCustomer(`${hostShown} is no longer free at that time`, [
-          `Your request for a ${length} call on ${whenC} cannot go ahead, because ${hostShown} is no longer free at that time. ${nothingKept}`,
-          "You are welcome to ask for a different time.",
-        ]);
-        break;
-      }
-      await toCustomer(`${hostShown} accepted another request for that time`, [
-        `Your request for a ${length} call on ${whenC} cannot go ahead, because ${hostShown} accepted another request that takes that time. ${nothingKept}`,
-        "You are welcome to ask for a different time.",
-      ]);
+      // Whatever took her time, the customer is told only that she is no longer available. Never that another
+      // request was accepted (the founder, 15 December 2026; plans/135-a-clashing-request-stays.md).
+      await noLongerAvailable();
       break;
     case "ran_out":
+      // She left it unanswered while her time was taken (plans/135): not "did not answer in time".
+      if (booking.endedReason === TIME_TAKEN) {
+        await noLongerAvailable();
+        break;
+      }
       await toCustomer(`Your request to ${hostShown} was not answered in time`, [
         `${hostShown} did not answer your request for a ${length} call on ${whenC} in time, so it has ended. ${nothingKept}`,
         "You are welcome to ask again.",

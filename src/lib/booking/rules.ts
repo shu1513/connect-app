@@ -51,10 +51,21 @@ export const BREAK_CHOICES_MINUTES = [AFTER_CALL_MINUTES, 5, 10, 15, 30] as cons
  * customer, and such a request is left out of the count of their requests of the last 24 hours.
  */
 export const PASSED_OVER = {
+  /** No longer written (plans/135-a-clashing-request-stays.md): it stands on requests that ended before 16 December 2026. */
   anotherRequest: "the host accepted another request",
+  /** A request for a call right now that ended because she took another call. The reason itself travels to that customer's waiting screen, so it says no more than this. */
+  taken: "the host is no longer available",
   ownCall: "the host is no longer free at that time",
   proposed: "the host proposed another time",
 } as const;
+
+/**
+ * Written on a booked request that its host declined, or left without an answer, while a call of hers had taken
+ * its time (plans/135-a-clashing-request-stays.md). Such a request no longer ends by itself: it stays on her list
+ * without "Accept", for her to propose another time or to decline. Its customer reads only that she is no longer
+ * available at that time; never that another request was accepted.
+ */
+export const TIME_TAKEN = "the host is no longer available at that time";
 
 export const LIMITS = {
   /** Requests a customer may have waiting with one host, and in total. */
