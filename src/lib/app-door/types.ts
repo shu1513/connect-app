@@ -980,9 +980,11 @@ export type AppWaitingOne = {
 
 /**
  * A connected account of a customer or follower, as a host is shown it (plans/132-hosts-see-a-customers-accounts.md):
- * the network's name, the account's name, and the link to the account.
+ * the network's name, the account's name, and the link to the account. `url` is null where the app is to say the
+ * words without a link: in a request to call right now, wherever it is listed. Leaving the app for the account's
+ * page would switch "Available now" off, and the request with it.
  */
-export type AppShownAccount = { label: string; name: string; url: string };
+export type AppShownAccount = { label: string; name: string; url: string | null };
 
 /** One request for a call right now, as the host's "Available now" screen shows it (plans/45-phone-apps/11-available-now.md, decision 6). */
 export type AppNowRequest = {

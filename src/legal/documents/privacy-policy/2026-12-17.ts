@@ -207,7 +207,7 @@ brackets.
 | Keep the date a host last used their account, remind the host of earnings that wait, and send them after 90 days without a sign of life | To perform our contract with you (the Host Agreement, section 7.7) |
 | Suggest hosts to you, using who follows whom, availability and ratings | Our legitimate interest in helping you find hosts. You can hide any suggestion, and you can object (section 9) |
 | Count visits to host pages (section 2.2) | Our legitimate interest in showing hosts how their page is doing |
-| Show a host the people who follow them: the name, the photo if there is one, the day the follow began, and the follower's own host page while it is open to everyone | Our legitimate interest, and the host's, in a host knowing their audience. You can unfollow at any time, and you can object (section 9) |
+| Show a host the people who follow them: the name, the photo if there is one, the social accounts the follower connected, the day the follow began, and the follower's own host page while it is open to everyone | Our legitimate interest, and the host's, in a host knowing their audience. You can unfollow at any time, and you can object (section 9) |
 | Email you about hosts you follow | Your consent, given for each host; you can withdraw it at any time |
 | Send reminders before calls | Our legitimate interest; you can switch them off |
 | Keep the service secure: login records, limits on repeated attempts, fraud checks | Our legitimate interest in security; legal obligation |

@@ -1796,6 +1796,11 @@ async function main() {
     const againNow = await asks(asker.id, who.id, { source: "now", respondBy: new Date(Date.now() + 2 * MIN) });
     const liveWithAccount = (await (await fetch(`${BASE}/api/host/now`, { headers: { cookie: cookieOf(who.jar) } })).json()) as { requests?: Array<{ id: string; accounts?: Array<{ label: string; name: string }> }> };
     check("the live list of requests to call right now carries it beside the name", JSON.stringify(liveWithAccount.requests?.find((one) => one.id === againNow.id)?.accounts?.map((one) => `${one.label} @${one.name}`)) === JSON.stringify([`Instagram @${askerName}`]) && !JSON.stringify(liveWithAccount).includes(askerNumber), JSON.stringify(liveWithAccount).slice(0, 400));
+    // A request to call right now, wherever it is listed: the words, with no link (opening it from the phone app
+    // would switch "Available now" off; the website says it the same way).
+    const listWithNow = await page2("/host/requests", who.jar);
+    const nowPage = await page2(`/bookings/${againNow.id}`, who.jar);
+    check("on the list of requests and on its own page, a request to call right now names the account without a link; the booked request keeps its link", listWithNow.html.split(`Instagram @${askerName}`).length - 1 >= 2 && listWithNow.html.split(link).length - 1 === 1 && nowPage.html.includes(`Instagram @${askerName}`) && !nowPage.html.includes(link), `${listWithNow.html.split(`Instagram @${askerName}`).length - 1} names, ${listWithNow.html.split(link).length - 1} links`);
     await db.insert(schema.blocks).values({ blockerId: asker.id, blockedId: who.id });
     const accountAfterBlock = await page2(`/bookings/${request.id}`, who.jar);
     check("the customer blocks the host: her page of the old request no longer names the account", accountAfterBlock.status === 200 && !accountAfterBlock.html.includes("data-customer-accounts") && !accountAfterBlock.html.includes(askerName));
@@ -2301,7 +2306,6 @@ async function main() {
     const { liveForHost } = await import("../src/lib/booking/now");
     const { followersOf } = await import("../src/lib/follows/followers");
     const { customerDetailsFor } = await import("../src/lib/home/customer-details");
-    const { keepCardFor } = await import("../src/lib/booking/kept-times");
     const admin = await theAdmin();
     const ben = await person("customer");
     const benName = `ben.${made}.${TAG}`;
@@ -2346,8 +2350,7 @@ async function main() {
     const booked = await asks(ben.id, anna.id, { stage: "accepted", withCall: true });
     const details = await customerDetailsFor(anna.id, [{ id: booked.callId!, hostId: anna.id, customerId: ben.id }], new Date());
     check("the details of a coming call carry them", JSON.stringify(details.get(booked.callId!)?.accounts) === shown, details.get(booked.callId!));
-    const keep = await keepCardFor(anna.id, ben.id, "America/Los_Angeles", new Date());
-    check("the card of someone she keeps a time for carries them, when there is a card", keep === null || JSON.stringify(keep.accounts) === shown, keep);
+    // (The card of someone she keeps a time for needs a finished call both joined: it is read in app-calendar-check.)
 
     // Blocked either way, paused, and back.
     await db.insert(schema.blocks).values({ blockerId: ben.id, blockedId: anna.id });

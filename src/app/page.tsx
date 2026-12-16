@@ -9,6 +9,7 @@ import { CustomerDetailsLines } from "@/components/customer-details";
 import { DiaryPicture } from "@/components/diary-picture";
 import { HomeFeed } from "@/components/home-feed";
 import { HostCard } from "@/components/host-card";
+import { CustomerAccounts } from "@/components/customer-accounts";
 import { HostPhoto } from "@/components/host-photo";
 import { LocalTime } from "@/components/local-time";
 import { RefreshEvery } from "@/components/refresh-every";
@@ -272,6 +273,7 @@ export default async function HomePage(props: PageProps<"/">) {
               <HostPhoto photoId={card.listed.photoId} name={card.listed.name} />
               <div className="min-w-0">
                 <p className="text-xl font-extrabold">{card.listed.name}</p>
+                <CustomerAccounts accounts={card.listed.accounts} />
                 <p className="text-sm text-[#57534e]">
                   <LocalTime iso={card.listed.startsAt} /> · {card.listed.minutes} minutes
                 </p>

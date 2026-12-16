@@ -61,8 +61,8 @@ export function CallRow({ call, withTimeOnly = false, plain = false, alone = fal
         <Text style={[styles.rowTitle, { color: colors.text }]}>
           {withTimeOnly ? timeOnly(call.startsAt) : localTime(call.startsAt)} · {call.name}
         </Text>
-        {/* The customer's connected accounts, for a call she hosts that is not over (plans/132): under the name, as beside a request. */}
-        {!plain ? <Accounts accounts={call.accounts} /> : null}
+        {/* The customer's connected accounts, for a call she hosts that is not over (plans/132): under the name, as beside a request, wherever the photo is. */}
+        <Accounts accounts={call.accounts} />
         <Text style={[styles.small, { color: colors.soft }]}>{facts}</Text>
         {call.earned ? (
           <Text style={[styles.small, styles.bold, { color: colors.text }]}>

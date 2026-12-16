@@ -466,7 +466,7 @@ const HOSTS_SEE_ACCOUNTS_PRIVACY: DocumentVersion = {
   addedOn: "2026-12-15",
   draft: true,
   summary:
-    "The short version and sections 2.1, 2.3 and 4.1: if you do not host, the name of a social account you connected is now shown, with a link to it, to the hosts you ask for a call and the hosts you follow. It is shown to no other user, and it stops being shown when you remove the account.",
+    "The short version and sections 2.1, 2.3, 3 and 4.1: if you do not host, the name of a social account you connected is now shown, with a link to it, to the hosts you ask for a call and the hosts you follow. It is shown to no other user, and it stops being shown when you remove the account.",
 };
 /** The same change in the Terms of Service: section 14 names what a host you ask for a call sees. */
 const HOSTS_SEE_ACCOUNTS_TERMS: DocumentVersion = {

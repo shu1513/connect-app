@@ -69,7 +69,8 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
           {requestTitle(booking, role, otherName)}
         </h1>
       </div>
-      {role === "host" && <CustomerAccounts accounts={customerAccounts} className="mt-1" />}
+      {/* Words without a link for a request to call right now, as in its own box. */}
+      {role === "host" && <CustomerAccounts accounts={customerAccounts} plain={booking.source === "now"} className="mt-1" />}
       {/* The host, as the way to her page: her picture and name under the title (plans/120, decision 28, the founder). */}
       {role === "customer" && hostHandle && otherName && hostPageOpen && (
         <Link href={`/h/${hostHandle}`} data-host-link className="mt-3 inline-flex min-h-11 items-center gap-3 font-medium underline underline-offset-2">

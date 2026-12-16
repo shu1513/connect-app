@@ -61,7 +61,8 @@ export async function nowFor(host: { id: string }, place: string | null, now: Da
         id: request.id,
         name: request.customerName,
         photoId: request.photoId,
-        accounts: request.accounts,
+        // Words without a link (see `AppShownAccount`).
+        accounts: request.accounts.map((one) => ({ ...one, url: null })),
         line: request.payAfter ? NOW_WORDS.payAfterRequest(formatMoney(request.pricePer15Cents)) : `${request.lengthMinutes} minutes, free`,
         rating: request.rating ? { average: request.rating.average, count: request.rating.count } : null,
         ratingWords: request.rating ? null : WAITING_WORDS.newCustomer,

@@ -49,7 +49,8 @@ Ben is a customer and has connected his Instagram account "ben.bakes". Anna is a
 3. **Where:** wherever the host is shown that person's photo (the six places above). Nowhere
    else. Being on a host's list is not proof: a host who was blocked learns nothing, not even
    whether the person has an account. A link everywhere, except in a request to call right now
-   (plain words, on the website and in the apps).
+   (plain words, on the website and in the apps, wherever that request is listed; for the apps
+   the server sends such an account with no address).
 4. **The person is told** in the sentence above their photo, on the website and in the apps
    (the apps take the sentence from the server). Someone whose photo was removed and locked has
    no such sentence; if they still have an account connected they read "Hosts you ask for a call
@@ -143,6 +144,32 @@ points. All eight were real and are taken.
    the call itself.
 8. Two existing checks pinned the old values. Taken: brought up to date.
 
+## Astra's read of the code
+
+Astra 6.3 read the finished change and answered "not ready", with eight points. It found no
+fault with older apps or older servers, and no new way for an account to reach someone the rule
+does not allow, beyond point 1.
+
+1. The app's kept-time card kept showing an account the customer had since removed, even after
+   the calendar was read again. Taken: the chosen person's card is asked for anew with the
+   calendar (`mobile/src/app/hosting/calendar.tsx`).
+2. A "call now" request also stands on the ordinary list of requests and on its own page, with
+   a link. Taken: the server sends such an account to the apps with no address
+   (`AppShownAccount.url` is null) and the app says it in words; the website does the same from
+   the request's kind. Checked through the running website and the apps' answers.
+3. The "next call" card on the website and in the app showed the photo without the accounts,
+   and the app hid them in some rows. Taken.
+4. If this goes live before 17 December, hosts could see an account while the policy in force
+   does not say so. Not a change to the code: no customer can connect an account on the live
+   site today. Put to the founder and the lawyer.
+5. The Privacy Policy's table in section 3 left the accounts out of what a host sees of a
+   follower. Taken.
+6. The lawyer file and the record still said the founder's answer was pending. They were not
+   written yet; done (section 82, and the record's section for this plan).
+7. The kept-time check in `photo-check.ts` passed with no card at all. Taken: removed there, and
+   checked in `app-calendar-check.ts`, where a real card exists.
+8. A check's sentence said "five parts" and tested six. Taken.
+
 ## How it is checked
 
 - `scripts/photo-check.ts`, a new journey (17): Ben connects an account. Anna, whom he asked for
@@ -151,15 +178,19 @@ points. All eight were real and are taken.
   after a block either way or a pause nobody is, and again afterwards; several people are
   answered for at once; after "Remove" and after a closed account nobody is; never the
   network's number, never a code-confirmed or only typed account. The followers list, a "call
-  now" request, a coming call and the kept-time card carry it.
+  now" request and a coming call carry it.
 - The same script's journey through the running website (13): the host's page of a request and
   her list of requests name the account with its link; the live "call now" list carries it; a
   block takes it off the page; the customer's Account page says the new sentence, and the short
   one once the photo is locked.
 - `scripts/app-account-check.ts`: the sentence the apps are sent, before connecting, with an
   account, and with a locked photo.
-- `scripts/app-requests-check.ts`, `app-now-check.ts`, `app-people-check.ts`,
-  `follow-check.ts`, `verified-check.ts`: the new field in each answer's exact list of fields.
+- `scripts/app-requests-check.ts`: a request to call right now carries the account with no
+  address, on the list and on its page; a booked request of the same person carries it.
+- `scripts/app-calendar-check.ts`: the kept-time card carries the account, never its number.
+- `scripts/app-now-check.ts`, `app-people-check.ts`, `follow-check.ts`, `verified-check.ts`: the
+  new field in each answer's exact list of fields. (`verified-check.ts` was not run: it needs a
+  Stripe test payout account the private database does not have.)
 - Unit tests: the words, the app's reading of the list (`shown-accounts.test.ts`), the three
   agreements' newest versions.
 - A look in the browser as a host: the request list, the request's page, the followers page,

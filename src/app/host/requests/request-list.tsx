@@ -181,7 +181,8 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
                     )}
                     {them.idConfirmed && <span className="text-green-700"> · {WAITING_WORDS.idConfirmed}</span>}
                   </p>
-                  <CustomerAccounts accounts={them.accounts} />
+                  {/* Words without a link for a request to call right now, as in its own box. */}
+                  <CustomerAccounts accounts={them.accounts} plain={booking.source === "now"} />
                   {them.callsBefore > 0 && (
                     <p className="opacity-70" data-calls-before={them.callsBefore}>
                       {callsBeforeWords(them.callsBefore)}

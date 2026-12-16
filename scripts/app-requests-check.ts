@@ -414,6 +414,18 @@ async function main() {
       const onList = everyRequest((await list(hana.jar)).body).find((request) => request.id === instant.id);
       const instantPage = (await requestPage(instant.id, hana.jar)).body;
       check("a call asked for right now is on the list as that kind, and its page says where it is answered", onList?.kind === "now" && onList.answer.elsewhere === 'A request for a call right now is answered in the box that pops up while "Available now" is on.' && instantPage?.host?.answer?.kind === "now" && instantPage.host.answer.elsewhere === 'A request for a call right now is answered in the box that pops up while "Available now" is on.');
+      // The account its customer connected (plans/132): said in words, with no address to open. Leaving the app for
+      // it would switch "Available now" off. A booked request of the same person carries the address.
+      await db.insert(schema.socialAccounts).values({ userId: eve.id, network: "instagram", nameTyped: `eve.${RUN}`, nameKey: `eve.${RUN}`, url: `https://example.test/instagram/eve.${RUN}`, code: `connect-${RUN}`, codeExpiresAt: new Date(Date.now() + 24 * 60 * MINUTE), confirmedAt: now, providerAccountId: `number-${RUN}` });
+      const [bookedToo] = await db.insert(schema.bookings).values({ hostId: hana.id, customerId: eve.id, startsAt: new Date(Date.now() + 5 * 24 * 60 * MINUTE), endsAt: new Date(Date.now() + (5 * 24 * 60 + 30) * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, note: "", stage: "waiting", source: "customer", requestKey: randomUUID(), requestedAt: now, respondBy: new Date(Date.now() + 24 * 60 * MINUTE) }).returning();
+      const withAccounts = everyRequest((await list(hana.jar)).body);
+      const words = JSON.stringify([{ label: "Instagram", name: `eve.${RUN}`, url: null }]);
+      const linked = JSON.stringify([{ label: "Instagram", name: `eve.${RUN}`, url: `https://example.test/instagram/eve.${RUN}` }]);
+      const pageAccounts = async (id: string) => JSON.stringify((await requestPage(id, hana.jar)).body?.host?.accounts);
+      const listed = (id: string) => JSON.stringify(withAccounts.find((request) => request.id === id)?.accounts);
+      check("a request to call right now names the customer's connected account without an address, on the list and on its page; a booked request carries the address; never the network's number", listed(instant.id) === words && (await pageAccounts(instant.id)) === words && listed(bookedToo.id) === linked && (await pageAccounts(bookedToo.id)) === linked && !JSON.stringify(withAccounts).includes(`number-${RUN}`), `${listed(instant.id)} ${listed(bookedToo.id)}`);
+      await db.delete(schema.bookings).where(eq(schema.bookings.id, bookedToo.id));
+      await db.delete(schema.socialAccounts).where(eq(schema.socialAccounts.userId, eve.id));
       // A host whose own account is paused is offered nothing for it: "Available now" is not hers to use while
       // paused, and its list no longer has the request. (For a booked request she is still offered declining.)
       await db.update(schema.user).set({ pausedAt: now }).where(eq(schema.user.id, hana.id));
@@ -515,6 +527,7 @@ async function main() {
     if (callIds.length) await db.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, callIds));
     if (callIds.length) await db.delete(schema.calls).where(inArray(schema.calls.id, callIds));
     await db.delete(schema.hostNotes).where(or(inArray(schema.hostNotes.hostId, ids), inArray(schema.hostNotes.customerId, ids)));
+    await db.delete(schema.socialAccounts).where(inArray(schema.socialAccounts.userId, ids));
     await db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids));
     await db.delete(schema.blocks).where(or(inArray(schema.blocks.blockerId, ids), inArray(schema.blocks.blockedId, ids)));
     await db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids));

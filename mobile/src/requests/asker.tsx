@@ -13,7 +13,7 @@ import { type, useColors } from "@/ui/theme";
  * server. A request whose two people may no longer act (an account closed or paused, or a block
  * between them) is not on a list at all, and its own page names nobody.
  */
-export function Asker({ name, photoId, accounts, plainAccounts = false, rating, ratingWords: none, idConfirmed, line }: { name: string; photoId: string | null; /** The accounts they connected, as the server sent them (see `Accounts`). */ accounts?: unknown; plainAccounts?: boolean; rating: { average: number; count: number } | null; ratingWords: string | null; idConfirmed: boolean; line?: string }) {
+export function Asker({ name, photoId, accounts, rating, ratingWords: none, idConfirmed, line }: { name: string; photoId: string | null; /** The accounts they connected, as the server sent them (see `Accounts`). */ accounts?: unknown; rating: { average: number; count: number } | null; ratingWords: string | null; idConfirmed: boolean; line?: string }) {
   const colors = useColors();
   const rated = rating || none ? ratingWords(rating, none ?? "") : null;
   return (
@@ -21,7 +21,7 @@ export function Asker({ name, photoId, accounts, plainAccounts = false, rating, 
       <Photo photoId={photoId} name={name} small />
       <View style={styles.words}>
         <Text style={[styles.name, { color: colors.text }]}>{name}</Text>
-        <Accounts accounts={accounts} plain={plainAccounts} />
+        <Accounts accounts={accounts} />
         {line ? <Text style={[styles.small, { color: colors.text }]}>{line}</Text> : null}
         {rated ? <Text style={[styles.small, { color: colors.soft }]}>{rated}</Text> : null}
         {idConfirmed ? <Text style={[styles.small, { color: colors.good }]}>ID confirmed</Text> : null}
@@ -36,20 +36,20 @@ export function Asker({ name, photoId, accounts, plainAccounts = false, rating, 
  * "@name", one under the other, each leading to that account, as on a host's page. The server decides who is handed
  * them, by the rule of the photo; nothing is drawn for someone with none.
  *
- * `plain`: the words without the link, for a request to call right now. Leaving the app for the account's page
- * would switch "Available now" off, and the request with it.
+ * An account the server sent without an address is said in words, with no link: a request to call right now.
+ * Leaving the app for the account's page would switch "Available now" off, and the request with it.
  */
-export function Accounts({ accounts, plain = false }: { accounts: unknown; plain?: boolean }) {
+export function Accounts({ accounts }: { accounts: unknown }) {
   const colors = useColors();
   return (
     <>
-      {shownAccounts(accounts).map((account) =>
-        plain ? (
+      {shownAccounts(accounts).map(({ url, ...account }) =>
+        url === null ? (
           <Text key={`${account.label}:${account.name}`} style={[styles.small, { color: colors.text }]}>
             {account.label} @{account.name}
           </Text>
         ) : (
-          <Pressable key={`${account.label}:${account.name}`} accessibilityRole="link" accessibilityLabel={`${account.label} @${account.name}`} onPress={() => void Linking.openURL(account.url).catch(() => {})} style={styles.account}>
+          <Pressable key={`${account.label}:${account.name}`} accessibilityRole="link" accessibilityLabel={`${account.label} @${account.name}`} onPress={() => void Linking.openURL(url).catch(() => {})} style={styles.account}>
             <Text style={[styles.small, { color: colors.text, textDecorationLine: "underline", textDecorationColor: colors.accent }]}>
               {account.label} @{account.name}
             </Text>
