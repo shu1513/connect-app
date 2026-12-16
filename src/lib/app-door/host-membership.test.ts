@@ -103,6 +103,12 @@ describe("a host's membership for the phone app, in 'on'", () => {
     expect(plain(answerIn("on", page([member({ moreOffer: { id: OFFER, minutes: 240, minutesNow: 120 } })])).members!.rows[0].pause!.sure!.words)).toBe(`Ben Carter. ${HOST_APP_WORDS.pauseAfterMonth} ${HOST_APP_WORDS.pauseClosesMore}`);
     // Offering sets what a member would pay: not where the apps only let memberships be used. Cancelling her offer stays.
     expect(answerIn("use_only", page([member({ moreTimes: [{ minutes: 240, monthlyCents: 12000 }] })])).members!.rows[0].offerMore).toBeNull();
+    // "Offer less time" (plans/134), for a member who has more than her membership's time: the smaller times, the biggest first.
+    const less = [{ minutes: 180, monthlyCents: 9000 }, { minutes: 120, monthlyCents: 6000 }];
+    expect(answerIn("on", page([member({ lessTimes: less })])).members!.rows[0].offerLess).toEqual({ button: "Offer less time", label: "Time a month", choices: [{ value: 180, words: "3 hours, $90.00 a month" }, { value: 120, words: "2 hours, $60.00 a month" }], send: "Yes, offer", what: HOST_WORDS.lessWhat });
+    // A member with her membership's time has no such button; and a "no" pauses for good, so not where the apps only let memberships be used.
+    expect(answerIn("on", page([member()])).members!.rows[0].offerLess).toBeNull();
+    expect(answerIn("use_only", page([member({ lessTimes: less })])).members!.rows[0].offerLess).toBeNull();
     expect(answerIn("use_only", page([member({ moreOffer: { id: OFFER, minutes: 240, minutesNow: 120 } })])).members!.rows[0].more).toEqual({ offerId: OFFER, cancel: "Cancel offer" });
     expect(answer.members?.small).toBe(HOST_WORDS.whatTheButtonsDo);
   });

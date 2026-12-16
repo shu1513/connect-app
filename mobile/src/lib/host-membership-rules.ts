@@ -47,6 +47,12 @@ function isMemberRow(row: unknown): row is AppHostMember {
     // Either a list to choose from, or the sentence that says why there is none.
     if (offerMore.choices.length === 0 && offerMore.none === null) return false;
   }
+  // "Offer less time" (an older server sends no such part). It never comes without a time to choose.
+  const { offerLess } = row;
+  if (offerLess !== undefined && offerLess !== null) {
+    if (!isThing(offerLess) || !isLabel(offerLess.button) || !isLabel(offerLess.label) || !isLabel(offerLess.send) || !isLabel(offerLess.what)) return false;
+    if (!Array.isArray(offerLess.choices) || offerLess.choices.length === 0 || !offerLess.choices.every((one) => isThing(one) && isWhole(one.value) && isLabel(one.words))) return false;
+  }
   // "End membership" cannot be undone: it never comes without its question.
   return end === null || (isThing(end) && isLabel(end.button) && isSure(end.sure));
 }
