@@ -167,7 +167,7 @@ function Member({ member }: { member: HostMember }) {
 /**
  * One member's row without the name: where they stand, and the buttons the rulebook gives the host for them. It is
  * drawn in "Your members" here, and inside a person's box on "People you have talked to"
- * (plans/137-manage-membership-on-the-people-list.md): the same piece, so the two can never show different buttons.
+ * (plans/138-manage-membership-on-the-people-list.md): the same piece, so the two can never show different buttons.
  * `person`: on the people list, whom the row stands beside. Every form then carries their id, and its action sends
  * the browser back to that person's box there (membership-actions.ts, `backTo`) and not to Hosting. The question before
  * "End membership" names them as the box does: someone who was her host too is listed there by their host name.

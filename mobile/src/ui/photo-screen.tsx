@@ -3,7 +3,7 @@ import { useFocusEffect } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import * as WebBrowser from "expo-web-browser";
 import { useCallback, useRef, useState } from "react";
-import { Alert, AppState, Platform } from "react-native";
+import { Alert, AppState, Platform, View } from "react-native";
 import type { AppHostingDone, AppHostingPhoto, AppPhotoTikTokDone } from "../../../src/lib/app-door/types";
 import { ask, askWithFile } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
@@ -53,7 +53,8 @@ const ASK_AGAIN_TIMES = 30;
 
 /**
  * A person's photo: from the phone's own pictures or its camera, from a connected Instagram,
- * YouTube or TikTok account where the server offers that, updated, removed. (TikTok's picture
+ * YouTube or TikTok account where the server offers that, updated, removed; and, for someone with no host profile,
+ * the accounts they have connected, each with "Disconnect". (TikTok's picture
  * needs a sign-in at TikTok each time: its page is opened in the phone's browser sheet, and what
  * became of the try is asked of the server once the person is back in the app.) One screen for two people: a host
  * (plans/45-phone-apps/14-becoming-a-host.md, third piece) and someone with no host profile
@@ -66,7 +67,7 @@ const ASK_AGAIN_TIMES = 30;
  * sentence what became of the try. Before the first photo is sent, or taken from an account,
  * the app asks once: the server's words on who looks at it, and why.
  */
-export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null for an answer that is not whole. Must be the same function each time the screen is drawn. */ pick: (data: unknown) => PhotoShown | null; to: { upload: string; remove: string; instagram: string | null; youtube?: string | null; /** Where a sign-in at TikTok is started, and where its try is asked about afterwards. */ tiktok?: { start: string; done: string } | null }; onBack: () => void }) {
+export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null for an answer that is not whole. Must be the same function each time the screen is drawn. */ pick: (data: unknown) => PhotoShown | null; to: { upload: string; remove: string; instagram: string | null; youtube?: string | null; /** Where a sign-in at TikTok is started, and where its try is asked about afterwards. */ tiktok?: { start: string; done: string } | null; /** Where "Disconnect" beside a connected account is sent, on the screen that has it (the Account's). */ disconnect?: (id: string) => string }; onBack: () => void }) {
   const { refresh: askOpening } = useOpening();
   const me = useStart()?.me ?? null;
   const watch = useWatch();
@@ -286,6 +287,29 @@ export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null
       { text: photo.remove ?? "Remove", style: "destructive", onPress: () => void step("remove", photo, false, async () => sent(await ask<AppHostingDone>(to.remove, { body: {} }))) },
     ]);
 
+  // The accounts someone with no host profile has connected, each with "Disconnect" (plans/137-disconnect-an-account.md).
+  // Asked first, with the server's question ("Disconnect Instagram?") and the account under it. A photo taken from
+  // that account goes with it, which the server then says; otherwise it says nothing, and the account's line is gone.
+  // Still there beside a locked photo, as on the website.
+  const toDisconnect = to.disconnect;
+  const disconnect = (one: { id: string; name: string; disconnect: string; ask: string }, address: string) =>
+    Alert.alert(one.ask, one.name, [
+      { text: "Not now", style: "cancel" },
+      { text: one.disconnect, style: "destructive", onPress: () => void step(`disconnect:${one.id}`, photo, false, async () => sent(await ask<AppHostingDone>(address, { body: {} }))) },
+    ]);
+  const connected = photo.accounts ?? [];
+  const accounts =
+    toDisconnect && connected.length > 0 ? (
+      <Card>
+        {connected.map((one) => (
+          <View key={one.id} style={{ gap: 4 }}>
+            <Words>{one.name}</Words>
+            <Button label={one.disconnect} says={`${one.disconnect} ${one.name}`} kind="plain" busy={busy === `disconnect:${one.id}`} disabled={off} onPress={() => disconnect(one, toDisconnect(one.id))} />
+          </View>
+        ))}
+      </Card>
+    ) : null;
+
   return (
     <Page said={said}>
       <BackLink onBack={onBack} />
@@ -298,6 +322,7 @@ export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null
           <Words>{photo.locked}</Words>
           {/* Still said with the photo locked: who sees the accounts the person has connected (plans/132). */}
           {photo.intro ? <Words soft>{photo.intro}</Words> : null}
+          {accounts}
         </>
       ) : (
         <>
@@ -323,6 +348,7 @@ export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null
           ))}
           {photo.remove ? <Button label={photo.remove} kind="plain" busy={busy === "remove"} disabled={off} onPress={remove} /> : null}
           {photo.after ? <Words soft>{photo.after}</Words> : null}
+          {accounts}
         </>
       )}
     </Page>

@@ -2181,6 +2181,13 @@ export type AppHostingPhoto = {
   remove: string | null;
   after: string | null;
   elsewhere: string[];
+  /**
+   * The accounts someone with no host profile has connected, each with "Disconnect"
+   * (plans/137-disconnect-an-account.md): the account as the website writes it ("Instagram @ben"), the button's
+   * word, and the question asked before it is done ("Disconnect Instagram?"). Empty for a host (hers are on her
+   * accounts screen) and for a paused account. Missing from a server from before that plan.
+   */
+  accounts?: Array<{ id: string; name: string; disconnect: string; ask: string }>;
 };
 /**
  * The answer to "Use my TikTok photo" from the app: TikTok's own sign-in page for the app to open, with the id of
@@ -2194,7 +2201,10 @@ export type AppHostingAccount = {
   id: string;
   name: string;
   lines: AppPart[][];
+  /** The button's word: "Disconnect" (plans/137-disconnect-an-account.md; the key keeps the name installed apps know). */
   remove: string;
+  /** The question asked before it is done: "Disconnect Instagram?". Missing from a server from before plans/137. */
+  ask?: string;
   /** Said under the account that is her heading now. Null for every account while fewer than two of hers count. */
   heading: string | null;
   /** The label of "Use as my heading", or null where there is no such button: an account that does not count, the heading itself, or nothing to choose. */

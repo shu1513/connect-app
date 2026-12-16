@@ -290,7 +290,15 @@ export const ACCOUNT_WORDS = {
   onWebsiteOnly: `An account is connected on ${APP_NAME}'s website, under "Hosting", by signing in at the network. Nothing is typed here any more.`,
   /** An account from the days of the code that a person at Connect confirmed by reading it: shown, and it does not count (plans/62, decision 25). */
   confirmedByHand: "Confirmed. It is shown on your page. It does not count toward your page going live: for that, connect an Instagram, TikTok or YouTube account by signing in.",
-  remove: "Remove",
+  /**
+   * The button that takes a connected account away again, for a host and for anyone else
+   * (plans/137-disconnect-an-account.md): the opposite of "Connect your …". (The key keeps its old name: the apps look for it.)
+   */
+  remove: "Disconnect",
+  /** What the phone app asks before it does so, naming the network: "Disconnect Instagram?". */
+  disconnectAsk: (network: string) => `Disconnect ${network}?`,
+  /** Said to someone with no host profile whose photo came from the account that is now gone (plans/29). */
+  photoWentToo: "Your photo came from that account, so it was removed too.",
   /** Only for a host with two or more accounts (plans/62-stand-in-hosts.md, "Heading choice"). */
   asHeading: "Use as my heading",
   isHeading: "This account is your heading: it stands under your name wherever people find or book you, and first on your page.",

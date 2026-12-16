@@ -148,6 +148,7 @@ export const APP_OPERATIONS: AppOperation[] = [
   change("account/[step]", "app-account-check"),
   change("account/photo", "app-account-check"),
   change("account/photo/remove", "app-account-check"),
+  change("account/accounts/[id]/disconnect", "app-account-check"),
 
   // Deleting one's own account (behind the founder's switch, born off).
   read("account/delete", "delete-rules:isDeleteAccount"),

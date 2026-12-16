@@ -1,4 +1,4 @@
-# Plan 137: "Manage membership" on "People you have talked to"
+# Plan 138: "Manage membership" on "People you have talked to"
 
 The founder, 16 December 2026. On "People you have talked to" a member only has the line "A member
 of yours.". Everything a host can do about that membership ("Offer more time", "Offer less time",
