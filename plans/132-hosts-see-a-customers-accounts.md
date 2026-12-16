@@ -1,6 +1,7 @@
 # Plan 132: hosts see a customer's connected accounts
 
-**Status:** written 16 December 2026 by Fable, from the code on `main` after pull request 418.
+**Status:** written and built on 15 December 2026 by Fable, from the code on `main` after pull
+request 418 (pull request 420 merged in while it was built). Website and phone apps in one change.
 
 ## What the founder asked for
 
@@ -25,8 +26,12 @@ Ben is a customer and has connected his Instagram account "ben.bakes". Anna is a
 - If Ben has connected several accounts, they stand one under the other, as on a host's page.
 - Nobody else sees it: not other customers, not the search, no public page.
 - Ben is told in the one sentence above his photo. It read "Hosts you ask for a call see your
-  photo beside your name, and so do hosts you follow." It now reads: **"Hosts you ask for a call
-  see your photo and your connected accounts beside your name, and so do hosts you follow."**
+  photo beside your name, and so do hosts you follow." Once he can connect an account, or has
+  connected one, it reads: **"Hosts you ask for a call see your photo and your connected
+  accounts beside your name, and so do hosts you follow."**
+- One place is different: a request to call **right now**. There Anna reads "Instagram
+  @ben.bakes" as plain words, not as a link. She has two minutes to answer, and in the phone app
+  leaving for Instagram would switch her "Available now" off and lose the request.
 - If Ben does not want an account shown, he removes it ("Remove" beside the account). A photo
   taken from it goes with it, as before.
 
@@ -36,17 +41,28 @@ Ben is a customer and has connected his Instagram account "ben.bakes". Anna is a
    host is shown a person's connected accounts only if that person really asked her for a call,
    or follows her; the person's account is open and not paused; and neither has blocked the
    other. One function decides for the photo and for the accounts, so the two cannot differ.
-2. **Which accounts:** every account the person has connected by signing in (confirmed), in the
-   order they were proven. The network's name, the account's name, and the link to it, exactly
-   as on a host's page. Never the network's number for the account.
+2. **Which accounts:** every account the person has connected by signing in, in the order they
+   were proven. "By signing in" means the row holds the network's own number for the account;
+   an account confirmed long ago with a pasted code, or only typed, is not shown. The network's
+   name, the account's name, and the link to it, exactly as on a host's page. Never the
+   network's number itself.
 3. **Where:** wherever the host is shown that person's photo (the six places above). Nowhere
    else. Being on a host's list is not proof: a host who was blocked learns nothing, not even
-   whether the person has an account.
+   whether the person has an account. A link everywhere, except in a request to call right now
+   (plain words, on the website and in the apps).
 4. **The person is told** in the sentence above their photo, on the website and in the apps
-   (the apps take the sentence from the server).
-5. **The Privacy Policy** gets a new draft version (17 December 2026): a connected account of
-   someone who does not host is shown to the hosts they ask for a call and the hosts they
-   follow, and to no other user.
+   (the apps take the sentence from the server). Someone whose photo was removed and locked has
+   no such sentence; if they still have an account connected they read "Hosts you ask for a call
+   see your connected accounts beside your name, and so do hosts you follow." The pages that
+   explain following ("Hosts you follow", the box after a call) name the accounts too.
+5. **The agreements** get new draft versions dated 17 December 2026. The Privacy Policy: a
+   connected account of someone who does not host is shown to the hosts they ask for a call and
+   the hosts they follow, and to no other user. The Terms of Service (section 14) and the Host
+   Agreement (sections 12.5 and 15.1) list the accounts among what a host sees; the Host
+   Agreement's 15.2 adds that seeing an account's name is not an invitation to write to the
+   person there. A new version of the Terms asks everyone to accept once more when they next
+   open Connect, and hosts accept the new Host Agreement with one button, as with every
+   earlier version.
 6. **No choice per account.** All connected accounts are shown or, removed, none.
 
 ## Whose decision each point is
@@ -61,6 +77,9 @@ Fable's, not put to the founder:
 3. All connected accounts are shown; there is no switch per account.
 4. The new sentence above the photo.
 5. Also in the details of a coming call and on the list of followers, not only on a request.
+6. Plain words, not a link, in a request to call right now (Astra's point 1).
+7. Only accounts connected by signing in, not ones confirmed with a code long ago.
+8. The sentence added to the Host Agreement's 15.2, and that all three agreements change.
 
 ## How it is built
 
@@ -83,29 +102,68 @@ host's accounts (the network and "@name", a link that opens in a new tab). It is
 customer's name in each place.
 
 **Apps.** The server's answers for the app (`src/lib/app-door/…`) gain `accounts` beside
-`photoId`. The app's `Asker` piece (the photo, the name, the rating) draws them under the name,
-as the app's host page draws a host's accounts. The app reads `accounts` as "a list or
-missing", so today's app works with an older server, and an installed app ignores it.
+`photoId`. The app's `Asker` piece (the photo, the name, the rating) draws them under the name
+with a new piece `Accounts`, as the app's host page draws a host's accounts; a coming call's row
+uses the same piece. The app reads `accounts` through `shownAccounts` (`mobile/src/lib/`), which
+takes "a list or missing" and opens only `https` addresses, so today's app works with an older
+server, and an installed app ignores the new field.
 
-**Words.** `PHOTO_WORDS.whoSees` changes (rule 4).
+The details of a coming call travel on through `listedCall` (`home/list-calls.ts`) and `callFor`
+(`app-door/home.ts`), so the call's row on the home page and calendar carries `accounts` too.
 
-**Privacy Policy.** `src/legal/documents/privacy-policy/2026-12-17.ts`, a draft after a draft.
+**Words.** `PHOTO_WORDS.whoSeesWithAccounts` and `whoSeesAccounts` are new (rule 4);
+`people-words.ts` and `results-words.ts` name the accounts; the founder's People page no longer
+says "shown to no other user".
+
+**Agreements.** `2026-12-17.ts` under `privacy-policy`, `terms-of-service` and `host-agreement`
+in `src/legal/documents/`, each a draft after a draft, registered in `versions.ts` and
+`registry.ts`.
 
 **Lawyer.** Section 78 of `docs/for-the-lawyer.md` is brought up to date and its question 6 and
 the new point (a customer's account shown to hosts) are put.
 
 No change to the database.
 
+## Astra's read of the plan
+
+Astra 6.3 read the plan before anything was built and answered "ready with changes", with eight
+points. All eight were real and are taken.
+
+1. Opening Ben's account from a "call now" request in the app would send the app to the
+   background, which ends Anna's "Available now" and the waiting request
+   (`mobile/src/lib/now.tsx`). Taken: plain words there (rule 3).
+2. "Confirmed" is not always "connected by signing in": old rows were confirmed with a code.
+   Taken: only rows with the network's number (rule 2).
+3. The founder's People page said "shown to no other user". Taken: reworded.
+4. A person whose photo is locked reads no "who sees" sentence, yet hosts would see the
+   accounts. Taken: the short sentence of rule 4, on the website and in the apps.
+5. Other pages explain what a followed host sees. Taken: they name the accounts.
+6. The Terms of Service and the Host Agreement list what a host sees. Taken: rule 5.
+7. A coming call's details in the app are not drawn by `Asker`. Taken: `accounts` travels with
+   the call itself.
+8. Two existing checks pinned the old values. Taken: brought up to date.
+
 ## How it is checked
 
-- `scripts/photo-check.ts`: a new journey. Ben connects an account. Anna, whom he asked for a
-  call, is handed it; a host he follows is handed it; a host he never asked is not; after a
-  block either way, a pause or a closed account, nobody is; after "Remove" nobody is; the
-  network's number is never in the answer.
-- `scripts/app-account-check.ts`, `app-hosting-check.ts`, and the request and follower checks
-  that exist: the new field on each answer.
-- Unit tests: the words, the app's reading of the list, the Privacy Policy's newest version.
-- A look in the browser as Anna: a request from Ben with the account under his name.
+- `scripts/photo-check.ts`, a new journey (17): Ben connects an account. Anna, whom he asked for
+  a call, is handed it by network, name and link; a host he follows is, and no longer after he
+  unfollows; a host he never asked is not; a request left at the card step does not count;
+  after a block either way or a pause nobody is, and again afterwards; several people are
+  answered for at once; after "Remove" and after a closed account nobody is; never the
+  network's number, never a code-confirmed or only typed account. The followers list, a "call
+  now" request, a coming call and the kept-time card carry it.
+- The same script's journey through the running website (13): the host's page of a request and
+  her list of requests name the account with its link; the live "call now" list carries it; a
+  block takes it off the page; the customer's Account page says the new sentence, and the short
+  one once the photo is locked.
+- `scripts/app-account-check.ts`: the sentence the apps are sent, before connecting, with an
+  account, and with a locked photo.
+- `scripts/app-requests-check.ts`, `app-now-check.ts`, `app-people-check.ts`,
+  `follow-check.ts`, `verified-check.ts`: the new field in each answer's exact list of fields.
+- Unit tests: the words, the app's reading of the list (`shown-accounts.test.ts`), the three
+  agreements' newest versions.
+- A look in the browser as a host: the request list, the request's page, the followers page,
+  the home page's request box and its list of calls.
 - A look on the Android test phone: the same in the app.
 
 ## What is not built, and why (kept up to date)
@@ -115,3 +173,6 @@ No change to the database.
 | A switch per account ("show this one, hide that one") | Fable's choice 3. To hide an account the person removes it. |
 | Showing the account to every host, or in the search | The founder said hosts see the name; Fable read that as the hosts who deal with the person, by the photo's rule. |
 | A look on the iPhone | The simulator cannot be started until Xcode is opened once on this Mac (plan 129). |
+| Telling people who connected an account under the earlier words by email | Nobody is believed to have: no sign-in for customers is switched on on the live site. The new Terms ask everyone to accept once more, and its summary says what changed. Put to the lawyer (section 78). |
+| Keeping a host "Available now" when she opens a customer's account from the app | Leaving the app ends "Available now" today, whatever she leaves for (a host's own account link does the same). In a request to call right now the name is plain words for that reason; elsewhere opening it is her own choice. |
+| The accounts in the room of a call, or after a call is over | A host is shown a customer's photo before and around a call, not in the finished call's results; the accounts follow the photo. |
