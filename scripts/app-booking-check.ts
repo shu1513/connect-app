@@ -316,7 +316,7 @@ async function main() {
         const other = await summary(twin.handle, (await openTimes(twin.handle, cust.jar))[6], cust.jar);
         const a = one.body?.kind === "ok" ? one.body : null;
         const b = other.body?.kind === "ok" ? other.body : null;
-        check("two hosts who typed the same name: the same title, and told apart by the heading, each her own confirmed account (the one proven first) with the typed name below", a !== null && b !== null && a.title === b.title && a.heading.main === `YouTube @abnoor${RUN}` && b.heading.main === `Instagram @abtwin${RUN}` && a.heading.below === noor.displayName && b.heading.below === noor.displayName, JSON.stringify([a?.heading, b?.heading]));
+        check("two hosts who typed the same name: the same title, and told apart by the heading, the typed name with each her own confirmed account (the one proven first) below", a !== null && b !== null && a.title === b.title && a.heading.below === `YouTube @abnoor${RUN}` && b.heading.below === `Instagram @abtwin${RUN}` && a.heading.main === noor.displayName && b.heading.main === noor.displayName, JSON.stringify([a?.heading, b?.heading]));
         // (The website has no page of its own for an ordinary time any more: the request's box stands on her page, under its heading.)
         await db.update(schema.hostProfiles).set({ status: "suspended" }).where(eq(schema.hostProfiles.userId, twin.id));
         await db.delete(schema.socialAccounts).where(inArray(schema.socialAccounts.userId, [noor.id, twin.id]));

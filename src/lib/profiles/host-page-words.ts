@@ -84,6 +84,6 @@ export function membershipLinkWords(status: "joining" | "unpaid" | "paused" | "a
           : "See your membership";
 }
 
-// The heading of a host wherever a customer chooses or books (plans/62-stand-in-hosts.md, decision 28) is plain
+// The heading of a host wherever a customer chooses or books (her name, and her first account below it) is plain
 // words with nothing of the server in it: it lives in heading.ts, and is handed on here with the page's other words.
-export { connectAddress, headingInOneLine, hostHeading, type HostHeading } from "./heading";
+export { accountFirstHeading, connectAddress, headingInOneLine, hostHeading, typedHeading, type HostHeading } from "./heading";

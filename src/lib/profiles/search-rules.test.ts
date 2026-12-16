@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { containsPattern, dailyDraw, drawDay, exploreOrder, keyUsable, matchRank, orderResults, SEARCH, searchTerms } from "./search-rules";
+import { containsPattern, dailyDraw, drawDay, exploreOrder, keyUsable, leadingAccount, matchRank, orderResults, SEARCH, searchTerms } from "./search-rules";
 
 const hana = { displayName: "Hana Host", handle: "hana_host", handleKey: "hanahost", socials: ["hana.live", "hana_h"] };
 
@@ -87,5 +87,39 @@ describe('the daily draw of "Hosts to explore" (plans/75-easier-to-use.md, part 
     expect(exploreOrder(drawn, drawn.slice(10, 20))).toEqual(drawn.slice(10, 16));
     expect(exploreOrder(["a", "b"], ["b"])).toEqual(["b", "a"]);
     expect(exploreOrder([], [])).toEqual([]);
+  });
+});
+
+describe("what leads a host's line under the search box (the founder, 15 December 2026)", () => {
+  const maya = { displayName: "Maya", socials: ["mayacooks", "maya_at_home"] };
+  it("an account, when the typed words began with @ and found one", () => {
+    expect(leadingAccount(maya, "@mayacooks")).toBe(0);
+    expect(leadingAccount(maya, " @MAYA_AT ")).toBe(1);
+    // "@maya" fits both accounts equally: the one that stands first.
+    expect(leadingAccount(maya, "@maya")).toBe(0);
+    // A full-width "＠" from a phone keyboard counts as "@".
+    expect(leadingAccount(maya, "＠mayacooks")).toBe(0);
+  });
+  it("an account, when the words fit it better than her name", () => {
+    expect(leadingAccount(maya, "mayacooks")).toBe(0);
+    expect(leadingAccount(maya, "mayac")).toBe(0);
+    expect(leadingAccount(maya, "home")).toBe(1);
+    // Underscores and spaces are ignored for an account, as in the search itself.
+    expect(leadingAccount(maya, "maya at home")).toBe(1);
+    expect(leadingAccount({ displayName: "Maya", socials: ["cooks", "maya"] }, "maya_")).toBe(1);
+  });
+  it("her name, when the words fit it as well as an account or better", () => {
+    expect(leadingAccount(maya, "Maya")).toBeNull();
+    expect(leadingAccount(maya, "may")).toBeNull();
+    expect(leadingAccount({ displayName: "Maya", socials: ["maya"] }, "maya")).toBeNull();
+  });
+  it("her name, when no account was found: by her name or her Connect handle alone, or with no account at all", () => {
+    expect(leadingAccount({ displayName: "Zed", socials: ["mayacooks"] }, "zed")).toBeNull();
+    expect(leadingAccount(maya, "@maya-k")).toBeNull();
+    expect(leadingAccount({ displayName: "Maya", socials: [] }, "@maya")).toBeNull();
+  });
+  it("her name for words too short to search with", () => {
+    expect(leadingAccount(maya, "@")).toBeNull();
+    expect(leadingAccount(maya, "@m")).toBeNull();
   });
 });

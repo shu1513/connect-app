@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
-import type { AppExploreHost, AppFoundHost, AppSearch } from "../../../src/lib/app-door/types";
+import type { AppExploreHost, AppFoundHost, AppHeading, AppSearch } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { ratingWords } from "@/lib/home-rules";
@@ -147,26 +147,32 @@ function open(host: { handle: string }) {
   router.push({ pathname: "/h/[handle]", params: { handle: host.handle } });
 }
 
-const labelOf = (host: Pick<AppFoundHost, "heading">) => (host.heading.below ? `${host.heading.main}, ${host.heading.below}` : host.heading.main);
+const labelOf = (host: { heading: AppHeading }) => (host.heading.below ? `${host.heading.main}, ${host.heading.below}` : host.heading.main);
 
-/** A host while someone types: her photo and the two lines of her heading, as in the website's list. */
+/**
+ * A host while someone types: her photo and two lines, as in the website's list. What the typed words found
+ * leads (the founder, 15 December 2026): for "@mayacooks" her account "YouTube @mayacooks" with her name below,
+ * for "Maya" her name with her first account below. The server decides which (`matched`); an account always
+ * comes with its network.
+ */
 function Row({ host, first }: { host: AppFoundHost; first: boolean }) {
   const colors = useColors();
+  const lines = host.matched ?? host.heading;
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={labelOf(host)}
+      accessibilityLabel={labelOf({ heading: lines })}
       onPress={() => open(host)}
       style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.notice : undefined, borderColor: colors.line, borderTopWidth: first ? 0 : StyleSheet.hairlineWidth }]}
     >
       <Photo photoId={host.photoId} name={host.name} small />
       <View style={styles.words}>
         <Text style={[styles.rowName, { color: colors.text }]} numberOfLines={1}>
-          {host.heading.main}
+          {lines.main}
         </Text>
-        {host.heading.below ? (
+        {lines.below ? (
           <Text style={[styles.small, { color: colors.soft }]} numberOfLines={1}>
-            {host.heading.below}
+            {lines.below}
           </Text>
         ) : null}
       </View>
@@ -187,7 +193,7 @@ function Card({ host }: { host: AppFoundHost }) {
       <View style={styles.top}>
         <Photo photoId={host.photoId} name={host.name} small />
         <View style={styles.words}>
-          {/* Her confirmed account is the big line; the name she typed sits below it (plans/62-stand-in-hosts.md, decision 28). */}
+          {/* Her name is the big line; the account she proved first sits below it (the founder, 15 December 2026). */}
           <Text style={[styles.name, { color: colors.text }]}>{host.heading.main}</Text>
           {host.heading.below ? <Text style={[styles.small, { color: colors.soft }]}>{host.heading.below}</Text> : null}
         </View>

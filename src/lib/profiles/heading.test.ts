@@ -1,28 +1,59 @@
 import { describe, expect, it } from "vitest";
-import { connectAddress, headingChoice, headingInOneLine, hostHeading } from "./heading";
+import { accountFirstHeading, connectAddress, headingChoice, headingInOneLine, hostHeading, typedHeading } from "./heading";
 import { APP_NAME } from "@/lib/home/app-name";
 
-describe("a host's heading (plans/62-stand-in-hosts.md, decision 28)", () => {
-  it("the confirmed account is the big line, and the typed name sits below it", () => {
-    expect(hostHeading("Mia", { label: "YouTube", name: "miacooks" })).toEqual({ main: "YouTube @miacooks", below: "Mia" });
+describe("a host's heading: her name first (the founder, 15 December 2026)", () => {
+  it("the typed name is the big line, and the confirmed account sits below it, with its network", () => {
+    expect(hostHeading("Mia", { label: "YouTube", name: "miacooks" })).toEqual({ main: "Mia", below: "YouTube @miacooks" });
   });
-  it("two hosts who typed the same name are told apart by it", () => {
+  it("two hosts who typed the same name are told apart by the account below it (plans/62-stand-in-hosts.md, decision 28)", () => {
     const one = hostHeading("Mia", { label: "YouTube", name: "miacooks" });
     const other = hostHeading("Mia", { label: "Instagram", name: "mia.sings" });
-    expect(one.below).toBe(other.below);
-    expect(one.main).not.toBe(other.main);
+    expect(one.main).toBe(other.main);
+    expect(one.below).not.toBe(other.below);
   });
   it("with no account to show (a page hidden from the public, opened by a member), the typed name stands alone", () => {
     expect(hostHeading("Mia", null)).toEqual({ main: "Mia", below: null });
     expect(hostHeading("Mia", undefined)).toEqual({ main: "Mia", below: null });
   });
   it("in one line, for a page's title", () => {
-    expect(headingInOneLine({ main: "YouTube @miacooks", below: "Mia" })).toBe("YouTube @miacooks (Mia)");
+    expect(headingInOneLine(hostHeading("Mia", { label: "YouTube", name: "miacooks" }))).toBe("Mia (YouTube @miacooks)");
     expect(headingInOneLine({ main: "Mia", below: null })).toBe("Mia");
+  });
+  it("the other way round only for a host's page in an app from before: there the big line is a link to the account", () => {
+    expect(accountFirstHeading("Mia", { label: "YouTube", name: "miacooks" })).toEqual({ main: "YouTube @miacooks", below: "Mia" });
+    expect(accountFirstHeading("Mia", null)).toEqual({ main: "Mia", below: null });
   });
   it("a host is told her Connect handle as an address, never as \"@handle\"", () => {
     expect(connectAddress("mia_cooks")).toBe(`Your ${APP_NAME} address: /h/mia_cooks`);
     expect(connectAddress("mia_cooks")).not.toContain("@");
+  });
+});
+
+describe("a host's two lines in the list under the search box (the founder, 15 December 2026)", () => {
+  const youtube = { label: "YouTube", name: "mayacooks" };
+  const instagram = { label: "Instagram", name: "maya.at.home" };
+  it("a typed handle leads with that account and its network, her name below it", () => {
+    expect(typedHeading("Maya", [youtube], "@mayacooks")).toEqual({ main: "YouTube @mayacooks", below: "Maya" });
+    expect(typedHeading("Maya", [youtube], "mayaco")).toEqual({ main: "YouTube @mayacooks", below: "Maya" });
+  });
+  it("a typed name leads with her name, her first account below it", () => {
+    expect(typedHeading("Maya", [youtube, instagram], "Maya")).toEqual({ main: "Maya", below: "YouTube @mayacooks" });
+    expect(typedHeading("Maya", [youtube, instagram], "may")).toEqual({ main: "Maya", below: "YouTube @mayacooks" });
+  });
+  it("the account that was found leads, also when it is not her first one", () => {
+    expect(typedHeading("Maya", [youtube, instagram], "@maya.at")).toEqual({ main: "Instagram @maya.at.home", below: "Maya" });
+    expect(typedHeading("Maya", [youtube, instagram], "home")).toEqual({ main: "Instagram @maya.at.home", below: "Maya" });
+  });
+  it("an account is never written without its network", () => {
+    for (const typed of ["@mayacooks", "mayacooks", "Maya", "@maya", "cooks", "home"]) {
+      const lines = typedHeading("Maya", [youtube, instagram], typed);
+      for (const line of [lines.main, lines.below]) expect(line === "Maya" || /^(YouTube|Instagram) @/.test(line ?? ""), `${typed}: ${line}`).toBe(true);
+    }
+  });
+  it("with no account to show, or found by her Connect handle alone, her name leads", () => {
+    expect(typedHeading("Maya", [], "@maya")).toEqual({ main: "Maya", below: null });
+    expect(typedHeading("Maya", [youtube], "@maya-k")).toEqual({ main: "Maya", below: "YouTube @mayacooks" });
   });
 });
 

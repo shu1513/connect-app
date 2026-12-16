@@ -319,6 +319,7 @@ async function main() {
       check("a blocked handle is refused", await refused(profiles.createHostProfile(host.id, { ...details, handle: "admin" })));
       check("a blocked handle with underscores is refused", await refused(profiles.createHostProfile(host.id, { ...details, handle: "sup_port" })));
       check("a handle with other alphabets is refused", await refused(profiles.createHostProfile(host.id, { ...details, handle: "jаne_doe" })));
+      check("a display name with \"@\" in it is refused in the form's own sentence: it would read like an account nobody confirmed", (await refusedWith(profiles.createHostProfile(host.id, { ...details, handle, displayName: "@famousperson" }), 'cannot contain "@"')) && (await refusedWith(profiles.createHostProfile(host.id, { ...details, handle, displayName: "＠famousperson" }), 'cannot contain "@"')));
       check("a price under $1 is refused", await refused(profiles.createHostProfile(host.id, { ...details, handle, pricePer15Cents: 99 })));
       check("so is a price of zero: a host cannot offer free calls", await refusedWith(profiles.createHostProfile(host.id, { ...details, handle, pricePer15Cents: 0 }), "at least $1.00"));
       // Where a host can be based: only the countries Connect can pay in (plans/27-hosts-abroad.md). Never guessed.
@@ -407,7 +408,7 @@ async function main() {
       check("a new display name changes nothing: the page stays approved and public", renamed.status === 200 && afterRename.status === "approved", `${renamed.status} ${afterRename.status}`);
       check(
         "its heading is the new name, with the confirmed account right below it as a link, and the Connect handle is nowhere shown as \"@handle\"",
-        /data-host-heading[^>]*>A Famous Person</.test(renamed.text) && new RegExp(`data-socials[^>]*><li[^>]*><a [^>]*href="https://example.test/youtube/chk-yt-${RUN}"[^>]*>YouTube @chk-yt-${RUN}</a>`).test(renamed.text) && renamed.text.includes(`<title>YouTube @chk-yt-${RUN} (A Famous Person)`) && !renamed.text.includes(`@${handle}`),
+        /data-host-heading[^>]*>A Famous Person</.test(renamed.text) && new RegExp(`data-socials[^>]*><li[^>]*><a [^>]*href="https://example.test/youtube/chk-yt-${RUN}"[^>]*>YouTube @chk-yt-${RUN}</a>`).test(renamed.text) && renamed.text.includes(`<title>A Famous Person (YouTube @chk-yt-${RUN})`) && !renamed.text.includes(`@${handle}`),
       );
       const stale = profiles.decideProfile({ userId: host.id, decision: "approved", by: host.id, seen: { displayName: "Check Host", about: "A new about text." } });
       check("an approval that names the old name (an admin page left open) is still refused", await refused(stale));

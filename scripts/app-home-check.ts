@@ -538,7 +538,7 @@ async function main() {
         await makeSuggestions(looker.id, new Date(), [one.id, two.id]);
         const row = (await home(looker.jar)).body?.suggested?.hosts ?? [];
         const headingOf = (handle: string) => row.find((h) => h.handle === handle)?.heading;
-        check("two suggested hosts who typed the same name are told apart: each heading is her own confirmed account, the one proven first, with the typed name below", row.length === 2 && headingOf(one.handle)?.main === `YouTube @aht1${RUN}` && headingOf(two.handle)?.main === `Instagram @aht2${RUN}` && row.every((h) => h.heading.below === `Twin ${RUN}` && h.name === `Twin ${RUN}`), JSON.stringify(row.map((h) => h.heading)));
+        check("two suggested hosts who typed the same name are told apart: under the typed name each has her own confirmed account, the one proven first", row.length === 2 && headingOf(one.handle)?.below === `YouTube @aht1${RUN}` && headingOf(two.handle)?.below === `Instagram @aht2${RUN}` && row.every((h) => h.heading.main === `Twin ${RUN}` && h.name === `Twin ${RUN}`), JSON.stringify(row.map((h) => h.heading)));
         // The hosts a person already follows keep the typed name (the plan's open point 2a).
         await db.insert(schema.follows).values({ followerId: looker.id, hostId: one.id, how: "self" });
         const followed = (await home(looker.jar)).body?.followed.hosts ?? [];

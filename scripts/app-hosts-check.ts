@@ -224,7 +224,7 @@ async function main() {
       const mayaCard = cards.find((card) => card.handle === maya.handle);
       check('with nothing typed the answer carries "Hosts to explore": up to six cards, no found hosts and no hint', nothing.reply.status === 200 && nothing.body?.searched === false && nothing.body.hosts.length === 0 && nothing.body.hint === null && nothing.body.explore?.title === "Hosts to explore" && nothing.body.explore.available === "Available now" && cards.length >= 1 && cards.length <= 6, `${nothing.reply.status}, ${cards.length} cards`);
       check("a card is the short form: no about text, no languages, no social accounts, and no account id", cards.every((card) => Object.keys(card).sort().join(",") === "availableNow,handle,heading,name,photoId,price,rating") && !nothing.reply.text.includes(maya.id) && !nothing.reply.text.includes("I make things by hand."), Object.keys(cards[0] ?? {}).sort().join(","));
-      check("Maya, who is available now, is in it and marked so, with her heading, photo and price", mayaCard?.availableNow === true && mayaCard.heading.main === `Instagram @maya${RUN}` && mayaCard.heading.below === maya.displayName && mayaCard.photoId === mayaPhoto && mayaCard.price === "Free calls" && mayaCard.name === maya.displayName, JSON.stringify(mayaCard));
+      check("Maya, who is available now, is in it and marked so, with her heading, photo and price", mayaCard?.availableNow === true && mayaCard.heading.main === maya.displayName && mayaCard.heading.below === `Instagram @maya${RUN}` && mayaCard.photoId === mayaPhoto && mayaCard.price === "Free calls" && mayaCard.name === maya.displayName, JSON.stringify(mayaCard));
       check("everyone available now stands before everyone who is not", cards.every((card, at) => at === 0 || !card.availableNow || cards[at - 1].availableNow), cards.map((card) => card.availableNow).join(","));
       check("one letter typed carries no such part at all", one.body !== null && !("explore" in one.body));
       const none = await search(`nobody${RUN}xyz`);
@@ -235,9 +235,13 @@ async function main() {
       check("a typed search answers exactly the parts it did before, with no hosts to explore", Object.keys(byName.body ?? {}).sort().join(",") === "hint,hosts,more,searched,typed", Object.keys(byName.body ?? {}).sort().join(","));
       check("she is found by her confirmed social media name, and never by one she only claimed", (await search(`maya${RUN}`)).body?.hosts.some((h) => h.handle === maya.handle) === true && (await search(`unproven${RUN}`)).body?.hosts.length === 0);
       check("a result shows the confirmed account and not the other", found?.socials.length === 1 && found.socials[0].name === `maya${RUN}` && !byName.reply.text.includes(`unproven${RUN}`), JSON.stringify(found?.socials));
-      check("a result is what a search result shows, and no account id", found !== undefined && Object.keys(found).sort().join(",") === "about,handle,heading,languages,name,photoId,price,rating,socials" && found.photoId === mayaPhoto && found.price === "Free calls" && found.about === "I make things by hand.");
-      // plans/62-stand-in-hosts.md, decision 28: the confirmed account is the big line, the typed name sits below it.
-      check("its heading is her confirmed account, with the name she typed below it", found?.heading.main === `Instagram @maya${RUN}` && found.heading.below === maya.displayName, JSON.stringify(found?.heading));
+      check("a result is what a search result shows, and no account id", found !== undefined && Object.keys(found).sort().join(",") === "about,handle,heading,languages,matched,name,photoId,price,rating,socials" && found.photoId === mayaPhoto && found.price === "Free calls" && found.about === "I make things by hand.");
+      // The founder, 15 December 2026: the typed name is the big line, her confirmed account sits below it.
+      check("its heading is the name she typed, with her confirmed account below it", found?.heading.main === maya.displayName && found.heading.below === `Instagram @maya${RUN}`, JSON.stringify(found?.heading));
+      // The short rows while someone types lead with what the typed words found (`matched`).
+      const byHandle = (await search(`@maya${RUN}`)).body?.hosts.find((h) => h.handle === maya.handle);
+      check("found by her name, a row's two lines are the same: her name, then her account", found?.matched?.main === maya.displayName && found.matched.below === `Instagram @maya${RUN}`, JSON.stringify(found?.matched));
+      check("found by \"@\" and her account's name, a row leads with that account and its network, her name below; the card's heading stays name first", byHandle?.matched?.main === `Instagram @maya${RUN}` && byHandle.matched.below === maya.displayName && byHandle.heading.main === maya.displayName, JSON.stringify(byHandle?.matched));
       // Two hosts who typed the very same name: told apart by the heading. And an account proven later does not take the heading.
       const twin = await asHost(await person("twin"), "twin", maya.displayName);
       await db.insert(schema.socialAccounts).values([
@@ -245,8 +249,10 @@ async function main() {
         { userId: maya.id, network: "youtube", nameTyped: `@mayalater${RUN}`, nameKey: `mayalater${RUN}`, url: `https://www.youtube.com/@mayalater${RUN}`, code: "check", codeExpiresAt: new Date(Date.now() + DAY), claimedAt: now, confirmedAt: new Date(now.getTime() + 60_000) },
       ]);
       const twins = (await search(maya.displayName)).body?.hosts.filter((h) => h.name === maya.displayName) ?? [];
-      const headings = twins.map((h) => h.heading.main).sort().join(" | ");
-      check("two hosts who typed the same name are told apart by their headings, and an account proven later does not take a heading", twins.length === 2 && headings === `Instagram @maya${RUN} | YouTube @twin${RUN}` && twins.every((h) => h.heading.below === maya.displayName), headings);
+      const headings = twins.map((h) => h.heading.below).sort().join(" | ");
+      check("two hosts who typed the same name are told apart by the account under it, and an account proven later does not take that place", twins.length === 2 && headings === `Instagram @maya${RUN} | YouTube @twin${RUN}` && twins.every((h) => h.heading.main === maya.displayName), headings);
+      const later = (await search(`@mayalater${RUN}`)).body?.hosts.find((h) => h.handle === maya.handle);
+      check("found by an account that is not her first, a row leads with that very account; the Connect handle is never \"@handle\"", later?.matched?.main === `YouTube @mayalater${RUN}` && later.matched.below === maya.displayName && later.heading.below === `Instagram @maya${RUN}` && !JSON.stringify(later).includes(`@${maya.handle}`), JSON.stringify(later?.matched));
       await db.delete(schema.socialAccounts).where(and(eq(schema.socialAccounts.userId, maya.id), eq(schema.socialAccounts.network, "youtube")));
       await db.update(schema.hostProfiles).set({ status: "suspended" }).where(eq(schema.hostProfiles.userId, twin.id));
       check("by her Connect handle too, with or without the @", (await search(maya.handle)).body?.hosts.some((h) => h.handle === maya.handle) === true && (await search(`@${maya.handle}`)).body?.hosts.some((h) => h.handle === maya.handle) === true);
