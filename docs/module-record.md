@@ -20435,6 +20435,8 @@ address), `src/lib/profiles/hosting-words.ts` (the words), `src/lib/app-door/hos
 taken (a customer with a locked photo could not reach the button in the app; a missing check
 for an approved host's last account) and one was not (a list gone stale while the account was
 replaced on the website: the website's own button behaves the same). They are in the plan.
+CodeRabbit was at its limit ("Next included review available in 45 minutes"), so I read the
+whole change myself, line by line, in its place, and found nothing more to change.
 
 **Checks.** Types, style check and unit tests of the website and of the app; the app's bundle
 for Android; on the private database `influencer_app_p137_check` with the website running on
