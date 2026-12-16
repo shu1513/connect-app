@@ -4721,9 +4721,13 @@ Questions:
 2. A new member can cancel within 14 days and get back what he has not used (section 21 and
    the Payment Terms). Does accepting more time start a new 14-day right, for the whole
    membership or for the extra time, and from which day (the day he accepts, or the day the
-   first bigger month starts)? As planned there is none; the first 72 hours of every month,
-   in which the amount is only held and he can cancel at no charge, stay.
-3. Must Sam be reminded of the higher amount shortly before the first bigger charge, beside
-   the reminder every member already gets a few days before a month ends?
+   first bigger month starts)? As planned there is none. What stays is the start of every
+   month, in which the amount is only held and he can cancel at no charge until it is taken
+   (after 72 hours at the latest, or earlier when he books a call from that month).
+3. Sam gets an email when he accepts, with the new amount and the day of the first bigger
+   charge. Every member also gets a reminder a few days before a month ends, with the amount
+   as it stands that day. If Sam accepts after that reminder went out, the reminder named
+   the old amount. Must he be reminded once more of the higher amount shortly before the
+   first bigger charge?
 4. Do the Payment Terms and the Host Agreement need a sentence that a host can offer a member
    more time, that it takes effect only if the member accepts, and only from the next month?
