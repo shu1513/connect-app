@@ -19199,3 +19199,46 @@ was not refused. The name is now read in its plain form first, so "＠" and "﹫
 `accounts-check` tries both. CodeRabbit answered that its review limit was reached, so the
 builder read the whole change line by line in its place, as the standing rule says, and found
 nothing further to change.
+
+## "Propose another time" with every time that works: a host answers a request (plan 131, part 1; 15 December 2026)
+
+**What the founder asked for.** "instead of picking one time, how about a calendar where the
+person enters all his available time like how people select their available time now. for
+hosts, the host's existing time is automatically available (unchangeable) and she can add
+additional time if she wants". And later: "2 hours for both is fine, build it carefully with
+the build flow". The plan is `plans/131-propose-all-free-times.md`; this is its first of three
+parts, on the website.
+
+**What changed.** Maya is a host, Sam a customer. On a waiting request, "Propose another time"
+now opens a week of Maya's calendar. Her open hours are green and always part of what she
+offers; she drags (or taps, on a phone) to add extra times for Sam only, each listed under the
+calendar with "Remove", and presses "Send to Sam". Sam's request ends, as it did before, and he
+gets one message with a link. His page shows Maya's calendar with every time he can choose: her
+open times, and her extra times marked with a star. He presses a time, sees the usual box (time,
+price, his card) and presses "Book this call"; the call is booked at once. Or he presses "None
+of these work". Maya sees "Times you proposed" on her requests page and can take one back.
+
+**How it is built.** A proposal is one line in `time_proposals`, its extra times lines in
+`time_proposal_stretches` (migration `0126`). Nothing is kept free while Sam decides. When he
+presses a time, `askForCall` makes that one start a kept time (plan 56) inside its locked step
+(`keptForProposal` in `src/lib/booking/proposals.ts`), and the rest is the kept time's own
+path: card, consent box, hold, call. No money code is new. The rules with numbers are in
+`src/lib/booking/proposal-rules.ts`, every sentence in `src/lib/booking/proposal-words.ts`. The
+old one-time form (`src/components/propose-time.tsx`) is gone from the website; its server step
+stays for phone apps built before this.
+
+**Choices of mine** (also in the plan): the call is booked at Maya's price on the day Sam picks,
+as today's proposed time is; the time Sam first asked for is never offered back; a proposal
+with nothing to choose from is refused; no message when the 24 hours run out (nothing is left
+hanging: the request has ended and nothing is held).
+
+**Checks.** `npx tsc --noEmit` and ESLint clean; 2,341 unit tests (24 new, for the rules in
+`proposal-rules.ts`). `scripts/propose-times-check.ts`, new, on a private database
+(`influencer_app_propose_check`) with Stripe's test side: six stories, all passing. Among them:
+Maya proposes her hours and an evening, Sam picks the evening and the call is booked; the time
+he asked for is not offered back; "None of these work", "Take back" and the 24 hours running
+out; Bob takes an offered time first, and it is gone for Sam; a paid host, where the call is
+booked when Sam's card is saved, at $20.00. Real pictures at computer and phone width, shown to
+the founder: Maya's calendar with a dragged and a tapped extra time, Sam's message, his page
+with a time chosen, and the booked call (pressed for real, with Stripe's test card). Not tried:
+the phone apps, which this part does not change.

@@ -145,13 +145,17 @@ Take a call of 30 minutes for $50.00, booked for Friday at 3:00 PM.
 9. **The length never changes.** Only the start.
 10. **One proposal at a time for one call.** A new one replaces the old one of the same person.
     The person who sent it can take it back while nobody has chosen.
-11. **At most 3 proposals per person for one call**, so nobody is written to without end.
+11. *(Dropped, 15 December 2026.)* The first plan had "at most 3 proposals per person for one
+    call". The reviewer called it more than is needed, and it is: a request can be answered
+    with a proposal only once, and for a booked call rule 10 already allows one open proposal
+    at a time.
 12. **Everyone is told once per step**, by email and on the phone: a proposal came; a time was
     chosen (both, with the old and the new time); "None of these work"; the time to answer ran
     out.
 13. **A call that moved is the same call.** Same page, same room, same note from Sam, same
     price, same cancelling rule. Reminders go by the new time.
-14. **A booked call never ends because of a proposal.** Only "Cancel this call" cancels.
+14. **A proposal itself never ends a booked call.** A call still ends the usual ways while a
+    proposal is open: "Cancel this call", and a card that failed and was not fixed in time.
 15. **Maya's cancel box gets a second way out.** Today it has "Cancel the call" and "Keep it"
     (plan 130). It gets "Propose another time" between the two, on every booked call of hers,
     not only a member's.
@@ -173,9 +177,12 @@ shortest notice.
 - Sam sees Maya's open hours under his own marking, so he can see where the two meet.
 - Every point under "The money and the card hold". The founder asked how it would work; this
   is my answer.
-- A request keeps Sam's price and card when he picks one of Maya's times. (Today a proposed
-  time is booked afresh at Maya's price of that day.)
-- 3 proposals per person; a proposal with no extra times is allowed.
+- When Sam picks one of Maya's times after a request, the call is booked afresh at Maya's
+  price of that day, with the card saved in Sam's account, exactly as today's one proposed
+  time is. (The first plan said the request would keep its price and card. See "Part 1 as
+  built" for why not.)
+- A proposal with no extra times is allowed. The time Sam first asked for is never offered
+  back to him.
 - "Propose another time" in the cancel box for every booked call of a host.
 - The button names: "Send to Sam", "Choose this time", "None of these work".
 
@@ -203,37 +210,98 @@ shortest notice.
 
 Three parts, each its own pull request, each with the website and the server first.
 
-**Part 1: a host's answer to a request, website.**
-- A small table for the extra times of a proposal: whose proposal, for which request or call,
-  start and end, and the proposal's time limit.
-- A request gets a new state, "the host proposed other times". In that state it no longer
-  counts as waiting for Maya and no longer stands in anyone's calendar. Picking a time sets its
-  start and runs the step that today makes a call when a host accepts (`acceptInStep` in
-  `src/lib/booking/bookings.ts`).
-- Maya's screen: the calendar of "Available hours" (plan 94) with her open hours locked, and
-  dragging for the extra times. It replaces the one-time calendar of plan 102
-  (`src/components/propose-time.tsx`).
-- Sam's screen: the booking calendar of plan 122 with the extra times added, and "None of these
-  work".
-- The helper that ends what was not answered in time.
-- The old one-time step stays for phone apps built before this: one time is a proposal with one
-  extra time.
+**Part 1: a host's answer to a request, website. Built (see "Part 1 as built" below).**
+- Two small tables: one line per proposal (who, for which request, how long the call is, the
+  time limit, how it ended), and one line per extra time.
+- Maya's screen: a week of her calendar with her open hours in green, which cannot be changed
+  there, and dragging (a tap on a phone) for the extra times. It replaces the one-time calendar
+  of plan 102.
+- Sam's screen: the booking calendar of plan 122 with the extra times added and marked with a
+  star, and "None of these work".
+- The old one-time step stays untouched for phone apps built before this.
 
-**Part 2: moving a booked call, website.**
+**Part 2: moving a booked call, website. Not built yet.** The reviewer's read of this plan
+(below) changed this part most. What it now has to do:
 - "Propose another time" on the call's page for both, and in the host's cancel box
   (`src/app/calls/[id]/cancel-button.tsx`).
 - Sam's marking screen and Maya's choosing screen.
-- The move itself, in one step with both calendars locked: the call's start and end change, and
-  with them everything that remembers the old time (the request's own copy of the time, the
-  time limit for the hold, the mark that the hold was tried). The first job of this part is a
-  list of every place that reads a call's start, so none is missed.
-- The hold: kept if it still reaches (`holdCoversCall` in `src/lib/payments/rules.ts`), else let
-  go, and placed again by the usual helper.
-- A member's call: only inside the month (`memberOpenTimes` in `src/lib/membership/book.ts`
-  already knows that limit).
+- The move itself, in one step, with the locks taken in the order the rest of the app takes
+  them (calendars, the member's month, the call, its payment, its request). Everything is
+  looked at again under the locks: the call's time, the proposal, the state of the money. A
+  move is refused while a payment step has an unknown outcome.
+- What moves with the call: the call's start and end; the request's own copy of the time; the
+  payment's own copy of the time (without it a moved call would count as "nobody came" and the
+  room would stay shut); and both people's lines in the table that stops two calls at one time,
+  each with its break. Requests that now clash with the new time end, as when a call is booked.
+- The hold. Kept only if the new start is within the usual 2 days and the hold really lasts at
+  least 2 days past the new start. Otherwise it is let go by a step of its own, "let go because
+  the call moved", which puts the payment back to "nothing held yet" so the usual helper can
+  hold again 2 days before the new start. (Today's "let go" closes a payment for good and allows
+  no second hold; using it would leave the moved call unpaid.) A hold is never stretched.
+- A card that already failed must be fixed before the call can be moved. For a call moved close
+  to its start, the time Sam has to fix a card counts from the moment the time was chosen.
+- Reminders and card messages are keyed by call and kind today, so one sent for the old time
+  would block the one for the new time. Their keys get the new time in them.
+- A member's call: only inside the same month, its minutes already set aside stay as they are.
+  The member's own booking rule cannot be reused as it is (it would see the call itself as
+  "busy" and the month as used up); only its month-end comparison is.
+- The waiting room, on the website and in the apps, assumes a call's end only moves later. It
+  has to load again when the booked time changes.
 
 **Part 3: the phone apps.** The same screens. In the apps a calendar is tapped, not dragged, and
 shows three days, as every calendar there does.
+
+## Part 1 as built (15 December 2026)
+
+**How choosing books the call.** When Sam presses a time, the server makes that one start "a
+time Maya keeps for Sam" (plan 56) in the same locked step, and from there everything is the
+tried path of a kept time: the box that names the time, the price and the card, the hold, the
+call. So nothing new had to be written for money in this part. Two things follow, and both
+differ from the first plan:
+
+- The call is booked at Maya's price of that day, with the card saved in Sam's account (or a
+  card he types). That is what today's one proposed time does too.
+- A request gets no new state. It ends when Maya proposes, as it does today.
+
+**What Maya sees after sending.** Her requests page lists "Times you proposed" with the day
+Sam can choose until, and a page for each where she can press "Take back".
+
+**Which times Sam can choose.** Maya's open times as her calendar has them when he looks (with
+her usual shortest notice), plus every quarter of an hour inside her extra times from which the
+whole call fits (from 10 minutes ahead). Left out: the time he first asked for, any time Maya
+has meanwhile been booked for or keeps for someone, and any time Sam himself has a call.
+Nothing is kept for Sam until he chooses; if someone else takes a time first, it is gone from
+his page, and a press on an old page answers "That time is no longer open."
+
+**Maya cannot send an empty proposal.** If she has no open time left besides the one Sam asked
+for and adds nothing long enough, she reads why and the request stays as it was.
+
+**Not built in part 1, and why.**
+- *An email or phone alert when the 24 hours run out without a choice.* Sam's request has
+  already ended and nothing is held, so nothing is left hanging. Maya's list simply no longer
+  shows it. Part 2 needs the alert (a booked call stays as it was), and it is built there.
+- *The phone apps.* They still show the old single proposed time when a host uses an app, and
+  the new message opens "Creator Blvd has written to you" there. Part 3.
+- *Sam marking times.* A customer proposes only for a booked call: part 2.
+
+## The reviewer's read of this plan (Astra, 15 December 2026)
+
+Astra read the plan against the code before anything was built. Its verdict: the idea holds,
+and moving the same call (rule 13) is right; the money part of moving a booked call had real
+gaps. All of those are in part 2 above. Point by point:
+
+- *Taken, part 2:* today's "let go of a hold" closes the payment for good; the payment has its
+  own copy of the call's time; races with the hold helper and with cancelling; when a hold may
+  be kept; the table that stops two calls at one time; a card that already failed; reminder
+  keys; a member's call; the waiting room.
+- *Taken, part 1:* the time Sam asked for is never offered back; one rule for which starts can
+  be chosen; a proposal needs at least one time to choose; the old app step is left alone; the
+  cap of 3 proposals is dropped.
+- *Not taken:* "do not use kept times for the new feature". I do use them, for one chosen
+  start at the moment it is chosen, because that path already shows Sam the right time, price
+  and card and is tried. Astra's worry was a kept time blocking Maya's week; that cannot
+  happen, since nothing is kept until Sam presses a time.
+- *For the lawyer:* a request answered with other times, added to section 79.
 
 ## How it is tried
 

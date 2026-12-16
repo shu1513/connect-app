@@ -4598,7 +4598,7 @@ own copy as his photo. He can remove the account again; a photo taken from it go
    that list was "used for your photo only". Whether keeping it with a report fits that promise
    (the policy's section on reports says what is kept).
 
-## 79. A booked call moved to another time (new, plan 131, 15 December 2026; asked for by the founder; a plan only, nothing built)
+## 79. A booked call moved to another time (new, plan 131, 15 December 2026; asked for by the founder; part 1 built, moving a booked call not yet)
 
 Maya is a host, Sam a customer. Plan 131 (`plans/131-propose-all-free-times.md`) lets either of
 them propose other times for a call that is already booked; the other picks one, and the call
@@ -4616,3 +4616,8 @@ moves. The price and the length stay.
 4. When a held call moves far ahead, the customer's bank may for a few days show the old amount
    as pending and later the new hold. Only one is ever taken. Whether the message to the
    customer about that is enough.
+5. (Added with part 1, built 15 December 2026.) Sam asked for one time; Maya answered with
+   other times; Sam picks one. His first request has ended and nothing was held for it. For
+   the time he picks he sees the usual box again, with the amount, the card and the card
+   terms, and presses "Book this call". Whether that fresh agreement is enough, given that the
+   price is Maya's price on the day he picks, which may differ from the day he first asked.
