@@ -503,6 +503,30 @@ async function main() {
     const benBack = await resumeAs(ben, { pricePer15Cents: 700, includedMinutes: 120 });
     const benMonth3 = await M(benBack.monthId);
     check("Ben, whose price she had lowered to $7.00, comes back at $7.00: $56.00 for 2 hours", benMonth3.includedMinutes === 120 && benMonth3.pricePer15Cents === 700 && benMonth3.totalCents === 5600, `${benMonth3.includedMinutes} ${benMonth3.pricePer15Cents} ${benMonth3.totalCents}`);
+
+    // ----------------------------------------------------------------------
+    console.log("\n14. A pause the host makes herself keeps the price too; a pause the member chose does not (the founder, 15 December 2026)");
+    const cleo = await memberOf(maya, "Cleo");
+    const dan = await memberOf(maya, "Dan");
+    for (const one of [cleo, dan]) await C.takeNow(one.monthId, new Date());
+    check("Cleo and Dan join at her $9.00, and their months run", (await MS(cleo.membershipId)).ownPricePer15Cents === 900 && (await MS(dan.membershipId)).ownPricePer15Cents === 900 && (await M(cleo.monthId)).status === "running" && (await M(dan.monthId)).status === "running", `${(await M(cleo.monthId)).status} ${(await M(dan.monthId)).status}`);
+    await E.stopRenewal({ membershipId: cleo.membershipId, by: "host", actorId: maya.id, now: new Date() });
+    await E.stopRenewal({ membershipId: dan.membershipId, by: "member", actorId: dan.person.id, now: new Date() });
+    for (const one of [cleo, dan]) await closeMonth(one.monthId, (await M(one.monthId)).endsAt!);
+    check("Maya pauses Cleo after her month; Dan cancels his own: both are paused when the month ends, each with its reason", (await MS(cleo.membershipId)).status === "paused" && (await MS(cleo.membershipId)).pausedReason === "host" && (await MS(dan.membershipId)).status === "paused" && (await MS(dan.membershipId)).pausedReason === "member", `${(await MS(cleo.membershipId)).pausedReason} ${(await MS(dan.membershipId)).pausedReason}`);
+    const raisedAgain = await press(maya, "/host/membership?on=1&price=10.00&minutes=120", "Save this change");
+    const [hersNow] = await db.select().from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, maya.id));
+    check("she raises her member price to $10.00", raisedAgain.found && hersNow.pricePer15Cents === 1000, noticeOf(raisedAgain));
+    const cleoResume = await page(`/h/${handle}/membership`, cleo.person);
+    check("Cleo's resume page: at the price she had, $72.00 a month, not $80.00", cleoResume.words.includes("at the price you had") && cleoResume.words.includes("$72.00 a month for 2 hours") && cleoResume.words.includes("Your member price is $9.00") && !cleoResume.words.includes("$80.00 a month"), cleoResume.words.slice(300, 1100));
+    const danResume = await page(`/h/${handle}/membership`, dan.person);
+    check("Dan's resume page: like joining again, $80.00 a month", danResume.words.includes("Resuming is like joining again") && danResume.words.includes("$80.00 a month for 2 hours") && !danResume.words.includes("$72.00"), danResume.words.slice(300, 1100));
+    const resumeNow = (who: { person: Person; membershipId: string }, shown: { pricePer15Cents: number; includedMinutes: number }) => J.resume({ customerId: who.person.id, membershipId: who.membershipId, requestId: randomUUID(), agreed: true, wordingVersion: WORDING, offerVersion: hersNow.version, shown, now: new Date() });
+    const cleoMonth = await M((await resumeNow(cleo, { pricePer15Cents: 900, includedMinutes: 120 })).monthId);
+    check("Cleo resumes at her $9.00: $72.00 for 2 hours", cleoMonth.pricePer15Cents === 900 && cleoMonth.totalCents === 7200 && cleoMonth.includedMinutes === 120, `${cleoMonth.pricePer15Cents} ${cleoMonth.totalCents}`);
+    const danOld = await refusal(resumeNow(dan, { pricePer15Cents: 900, includedMinutes: 120 }));
+    const danMonth = await M((await resumeNow(dan, { pricePer15Cents: 1000, includedMinutes: 120 })).monthId);
+    check("Dan cannot resume at his old $9.00; he resumes at her $10.00: $80.00", /has changed since this page was opened/.test(danOld) && danMonth.pricePer15Cents === 1000 && danMonth.totalCents === 8000, `${danOld} ${danMonth.pricePer15Cents}`);
   } finally {
     await setSwitches({ memberships: atStart.memberships, membershipsHosts: atStart.membershipsHosts });
     await wipe();

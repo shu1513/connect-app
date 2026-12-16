@@ -21,7 +21,7 @@ import { APP_NAME } from "@/lib/home/app-name";
 import { formatMoney } from "@/lib/payments/access";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import type { OwnFourteenDays } from "./fourteen-days";
-import { ACCOUNT_PAUSE, HOST_CALLS_PAUSE, isFrozen, timeWords } from "./rules";
+import { ACCOUNT_PAUSE, HOST_CALLS_PAUSE, isFrozen, keepsOwnPrice, timeWords } from "./rules";
 
 const time = (at: Date): Part => ({ time: at.toISOString() });
 const bold = (words: string): Part => ({ bold: words });
@@ -219,8 +219,8 @@ export const MEMBER_WORDS = {
   pausedResuming: (reason: string | null, hostName: string) =>
     reason === ACCOUNT_PAUSE || reason === HOST_CALLS_PAUSE
       ? `When you resume you come back with the time you had, at the price you had (or at ${hostName}'s member price of that day, if that is lower): you tick the box, enter a card, and a new month starts.`
-      : reason === "offer"
-        ? // A pause that came from the host's offer of less time keeps the member's price (plans/134).
+      : keepsOwnPrice(reason)
+        ? // A pause the member did not cause keeps the member's price (plans/134).
           `When you resume you get ${hostName}'s membership time of that day, at the price you had (or at ${hostName}'s member price of that day, if that is lower): you tick the box, enter a card, and a new month starts.`
         : `Resuming is like joining again: you get ${hostName}'s membership as it is then, tick the box, enter a card, and a new month starts.`,
   resumeButton: "Resume membership",
@@ -355,7 +355,7 @@ export const MEMBER_WORDS = {
   resumeKept: (hostName: string, reason: string | null = ACCOUNT_PAUSE) =>
     `Your membership was paused because ${reason === HOST_CALLS_PAUSE ? `${hostName} was not taking calls` : "one of the two accounts was paused"}, so you come back as you were: with the time you had, at the price you had (or at ${hostName}'s member price of today, if that is lower). A new month starts today.`,
   resumeAnew: (hostName: string) => `Resuming is like joining again: you get ${hostName}'s membership as it is now, and a new month starts today.`,
-  // After a pause that came from the host's offer of less time (plans/134): her time of today, the member's own price.
+  // After a pause the member did not cause (plans/134): her time of today, the member's own price.
   resumeOwnPrice: (hostName: string) => `You come back with ${hostName}'s membership time of today, at the price you had (or at ${hostName}'s member price of today, if that is lower). A new month starts today.`,
   resumeSmall: (hostName: string) => `The next page asks for your card. Nothing is held before that. Resuming needs room in ${hostName}'s hours; if there is none right now, you are told and nothing changes.`,
 

@@ -480,8 +480,8 @@ lost; a month whose dispute was won is not frozen.
 - **Which price a new month gets:** the time the member agreed to, at the lower of two prices:
   the member's own, and the membership's member price at that moment. When a member resumes
   after a pause, it is the host's membership as it is then, price and time, agreed to again.
-  (Two exceptions keep the member's own price: a pause with an account, plans/55, and a pause
-  that came from the host's offer of less time, plans/134.)
+  (The member's own price is kept after every pause the member did not cause: plans/55 and
+  plans/134, "The price on resuming".)
 - **No month starts** without room for it (see "Room for members"). At a renewal without room
   nothing is charged and the membership is paused. Room is kept for a payment while it is being
   tried. When a hold comes back from Stripe it is checked once more: if the host's hours or the

@@ -188,6 +188,14 @@ describe("the price and the time a member comes back with", () => {
     expect(resumeTerms({ pausedReason: "payment", ownPricePer15Cents: 750, ownMinutes: 120 }, offer)).toEqual({ pricePer15Cents: 900, includedMinutes: 60, kept: false });
     expect(resumeTerms({ pausedReason: null, ownPricePer15Cents: 750, ownMinutes: 120 }, offer)).toEqual({ pricePer15Cents: 900, includedMinutes: 60, kept: false });
   });
+  it("after every pause the member did not cause: her time of today, at the price they had", () => {
+    for (const pausedReason of ["offer", "host", "offer_off", "no_room", "switch"]) {
+      expect(resumeTerms({ pausedReason, ownPricePer15Cents: 750, ownMinutes: 240 }, offer)).toEqual({ pricePer15Cents: 750, includedMinutes: 60, kept: false, ownPrice: true });
+    }
+    for (const pausedReason of ["cancel_now", "member", "payment", "hold_lost", "card_step", null]) {
+      expect(resumeTerms({ pausedReason, ownPricePer15Cents: 750, ownMinutes: 240 }, offer)).toEqual({ pricePer15Cents: 900, includedMinutes: 60, kept: false });
+    }
+  });
   it("after a pause that came from her offer of less time: her time of today, at the price they had, though the host has raised hers", () => {
     expect(resumeTerms({ pausedReason: "offer", ownPricePer15Cents: 750, ownMinutes: 240 }, offer)).toEqual({ pricePer15Cents: 750, includedMinutes: 60, kept: false, ownPrice: true });
     // Her price of today, where that is the lower one.

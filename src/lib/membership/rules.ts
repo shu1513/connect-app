@@ -133,11 +133,22 @@ export const ENDED_BY_DISPUTE = "the member's bank disputed a membership payment
  * back as a renewal would have left them: with the time they had, at the lower of two prices,
  * their own and the host's member price now. `kept` says that this exception applies.
  *
- * A second exception (the founder, 15 December 2026; plans/134): a pause that came from the host's
- * offer of less time (a "No thanks", or no answer). The member comes back with her membership's
- * time as it is that day, but at the lower of the same two prices: a host must not be able to
- * raise a member's price by offering less time and waiting for the "no". `ownPrice` says so.
+ * A second exception (the founder, 15 December 2026; plans/134): every other pause the member did
+ * not cause (`keepsOwnPrice`). The member comes back with her membership's time as it is that day,
+ * but at the lower of the same two prices: a host must not be able to raise a member's price by
+ * pausing them, in whatever way, and raising hers. `ownPrice` says so.
  */
+/**
+ * The pauses a member did not cause, by the reason written at the pause (PAUSED_WHY): the host's
+ * offer of less time was not taken, she paused them, she switched her membership off, her hours had
+ * no room left, or memberships were not being renewed. After these the member keeps their price.
+ * Not here: they cancelled, or their payment or card step did not go through.
+ */
+const NOT_THE_MEMBERS_PAUSE = new Set(["offer", "host", "offer_off", "no_room", "switch"]);
+export function keepsOwnPrice(pausedReason: string | null): boolean {
+  return pausedReason !== null && NOT_THE_MEMBERS_PAUSE.has(pausedReason);
+}
+
 export function resumeTerms(
   membership: { pausedReason: string | null; ownPricePer15Cents: number | null; ownMinutes: number | null },
   offer: { pricePer15Cents: number; includedMinutes: number },
@@ -145,7 +156,7 @@ export function resumeTerms(
   if ((membership.pausedReason === ACCOUNT_PAUSE || membership.pausedReason === HOST_CALLS_PAUSE) && membership.ownPricePer15Cents && membership.ownMinutes) {
     return { pricePer15Cents: Math.min(membership.ownPricePer15Cents, offer.pricePer15Cents), includedMinutes: membership.ownMinutes, kept: true };
   }
-  if (membership.pausedReason === "offer" && membership.ownPricePer15Cents) {
+  if (keepsOwnPrice(membership.pausedReason) && membership.ownPricePer15Cents) {
     return { pricePer15Cents: Math.min(membership.ownPricePer15Cents, offer.pricePer15Cents), includedMinutes: offer.includedMinutes, kept: false, ownPrice: true };
   }
   return { pricePer15Cents: offer.pricePer15Cents, includedMinutes: offer.includedMinutes, kept: false };

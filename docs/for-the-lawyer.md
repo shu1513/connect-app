@@ -1048,8 +1048,8 @@ Questions:
 - **The price after such a pause** (plan 55, 27 November 2026). A member who resumes after a
   pause with an account comes back with the time they had, at the price they had, or at the
   host's member price of that day if that is lower. After any other pause they get the host's
-  membership as it is then (one more exception since 15 December 2026: a pause that came from
-  the host's offer of less time keeps the member's price, section 84). The Payment Terms (10.11, and wherever they say what resuming
+  membership as it is then (changed on 15 December 2026: the member's price is kept after
+  every pause the member did not cause, section 84). The Payment Terms (10.11, and wherever they say what resuming
   gives) should say both. A host who raised her price is held to the old one for these members:
   must the Host Agreement say so?
 - **A sentence of the membership agreement that is not always true.** "If [host] lowers the
@@ -4838,10 +4838,13 @@ change either way.
 The Payment Terms and the Host Agreement were not changed for it: they still describe only an
 offer of less time after a cut in hours (question 2).
 
-Since the same day (the founder's decision): a member whose membership was paused after such
-an offer, by his "No thanks" or by no answer, resumes at the price he had, or at the host's
-member price of that day if that is lower, with her membership's time of that day. After
-other pauses made by the host he still resumes at her price of that day (question 4).
+Since the same day (the founder's decisions): a member whose membership was paused without
+his doing resumes at the price he had, or at the host's member price of that day if that is
+lower, with her membership's time of that day. That is so after an offer of less time he
+did not take, after the host paused him, after she switched her membership off, when her
+hours had no room for him, and when Connect was not renewing memberships. After a pause he
+caused (he cancelled, or his payment did not go through) he gets her membership as it is
+that day, her price included (question 4).
 
 Questions:
 1. Before plan 134 a host could put this choice to a member only when she cut her weekly hours
@@ -4856,8 +4859,9 @@ Questions:
    another reason, and must members accept the changed Payment Terms before a host can use it?
 3. A host could offer a member more time and, a month later, less, more than once. Nothing
    limits how often. Is a limit needed?
-4. A host can still pause a member herself ("Pause after this month"), raise her member
-   price, and the member can then only resume at the new price. Is that acceptable, or must
-   a member keep his price after every pause he did not choose? Do the Payment Terms say
-   clearly enough which price a resuming member gets in each case?
+4. Do the Payment Terms say clearly enough which price a resuming member gets in each case?
+   They were not changed. And the host is held to a paused member's old price, possibly for
+   a long time (a paused membership has no end date): must the Host Agreement say so, and
+   should her pages tell her where she pauses a member or raises her price? Today they do
+   not.
 

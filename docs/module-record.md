@@ -20276,3 +20276,38 @@ customer's cards first, since under that wording it never got there.
 **Tried.** All three scripts pass on a private copy of the test database, with Stripe's test
 side. Not read by Astra: test lines only. CodeRabbit was at its hourly limit (pull request
 434), so Fable read the change itself: nothing found.
+
+## Resuming at the price they had: after every pause the member did not cause (plan 134; 15 December 2026)
+
+**What the founder decided.** After #433 one way around was left: Maya pauses Sam herself,
+raises her price, and Sam can only come back at the new one. Fable asked; the founder: "Yes,
+keep it there too".
+
+**What it does.** Cleo and Dan both pay $9.00 per 15 minutes. Maya pauses Cleo ("Pause
+after this month"); Dan cancels his own membership. Maya raises her member price to $10.00.
+Cleo resumes at $9.00: $72.00 a month for 2 hours. Dan resumes at $10.00: $80.00.
+
+**How it is built.** `resumeTerms` (`src/lib/membership/rules.ts`) now asks `keepsOwnPrice`:
+the reason written at the pause is one of "offer", "host", "offer_off", "no_room", "switch".
+The paused page's line and the pause email use the same question.
+
+**Fable's choices.** The founder's yes was for a pause the host makes herself. Counted with
+it: her membership switched off, no room left in her hours, and memberships not being
+renewed. The plan says why. Not changed: a pause the member caused (cancelled, payment,
+bank's hold, card step) still gives her price of that day.
+
+**Not built.** Nothing tells the host that a paused member comes back at the price they
+had; the Host Agreement and the Payment Terms were not changed (lawyer's file, section 84,
+question 4).
+
+**Checks, on the private database `influencer_app_p134_check` with the app running on it.**
+Types and ESLint clean; 2,389 unit tests (each reason has its point).
+`membership-more-time-check`: "All checks passed." (83 points; journey 14 is new).
+`app-membership-check` and `membership-journey-check`: "All checks passed."
+`membership-check`: only the same four points fail that were already out of date on main.
+
+**Reviews.** Astra did not read this change: it is a longer list in one rule, with its own
+real check. CodeRabbit had reached its review limit on the pull request (#435), so Fable
+read the change again itself, line by line, and checked each reason against the place that
+writes it (`earlierStop`, `whyNoRenewal`, `stopRenewal`). Nothing found.
+
