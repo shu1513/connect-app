@@ -31,12 +31,15 @@ export function IntroVideo({ intro }: { intro: AppIntroVideo }) {
 
   // A video that was to start by itself and has not: the picture comes back, with its play button. The wait for the
   // start begins when the player is ready, so that a slow connection is not taken for a video that will not start;
-  // a player that never gets ready has its own, longer wait.
+  // a player that never gets ready has its own, longer wait, after a press too (the window is not seen until the
+  // player is ready, so the picture would otherwise stand there without its button).
   useEffect(() => {
-    if (mode !== "auto") return;
+    if (mode !== "auto" && mode !== "pressed") return;
+    // After a press, a player that is ready is left alone: its own button plays the video.
+    if (mode === "pressed" && ready) return;
     const wait = setTimeout(
       () => {
-        if (!started.current) setMode((now) => (now === "auto" ? "picture" : now));
+        if (!ready || !started.current) setMode("picture");
       },
       ready ? INTRO.startWithinMs : INTRO.readyWithinMs,
     );

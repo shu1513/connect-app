@@ -619,3 +619,8 @@ After these changes the app's tests, the server check and the bundle were run ag
 both phones were looked at again: the picture while the player loads, the start by itself,
 the picture with its button at the end, and a press that plays with sound.
 
+**No read by CodeRabbit for part 3.** It answered again that its limit of reviews was
+reached (16 December 2026), so Fable read the whole change line by line. One thing was found
+and mended: after a press on play, a player that never got ready left the picture standing
+without its play button; it now gets its button back after eight seconds.
+
