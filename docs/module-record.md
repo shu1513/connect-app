@@ -20413,3 +20413,41 @@ yet" ends nothing, the box's "End membership" ends it. Not looked at on a phone.
 **Astra's read (one round).** Two points, both taken: the box's "End membership" does nothing for
 the first half second, so the second press of a double click on the red button is not a
 "yes" (tried in the hidden Chrome); one comment still named the old question.
+
+## "Disconnect" a connected account, in the phone apps too (plan 137; 16 December 2026)
+
+**What changed for a person.** A customer can take a connected Instagram, TikTok or YouTube
+account away in the phone apps, on "Your photo": each account has a button "Disconnect", and
+the app asks "Disconnect Instagram?" first. Until now only the website could do that for a
+customer. The word is "Disconnect" everywhere now, for a host too (website and apps); it read
+"Remove". The founder found "Remove this account?" confusing and proposed "Unlink instagram?";
+asked which word, the founder said "do what you think is the best, for the mobile app too".
+"Disconnect" is my choice: the opposite of "Connect your Instagram". The full description, and
+whose decision each point is, is in `plans/137-disconnect-an-account.md`.
+
+**Where it is.** `src/lib/profiles/disconnect.ts` (the one step, for the website's Account page
+and the app), `src/app/api/app/account/accounts/[id]/disconnect/route.ts` (the app's new
+address), `src/lib/profiles/hosting-words.ts` (the words), `src/lib/app-door/hosting.ts` and
+`account.ts` (the list sent to the app, and the way to the photo screen beside a locked photo),
+`mobile/src/ui/photo-screen.tsx` and `mobile/src/app/hosting/accounts.tsx`.
+
+**What the reviewers found.** Astra (GPT-6.3 Astra, high effort) gave three points; two were
+taken (a customer with a locked photo could not reach the button in the app; a missing check
+for an approved host's last account) and one was not (a list gone stale while the account was
+replaced on the website: the website's own button behaves the same). They are in the plan.
+CodeRabbit was at its limit ("Next included review available in 45 minutes"), so I read the
+whole change myself, line by line, in its place, and found nothing more to change.
+
+**Checks.** Types, style check and unit tests of the website and of the app; the app's bundle
+for Android; on the private database `influencer_app_p137_check` with the website running on
+it: `app-account-check` (88, with the new address), `app-hosting-check` (123),
+`app-sweep-check` (80) and `photo-check` (365), each "All checks passed."; a look on the iPhone
+simulator as a customer with two accounts (the list, the question, an account gone with
+nothing said, and the account the photo came from gone with its sentence); the website's
+Account page read for the same person. `accounts-check` has two checks about "Use as my
+heading" that fail, the same two on `main` without this change, and it stops at its last part
+on a database with no admin; nothing of this change is in them.
+
+**Not checked.** The Android test phone (the same code as the iPhone's screen). The host's new
+question in the app ("Disconnect TikTok?" on her accounts screen) was not looked at on a
+phone; the server's answer for it is checked by `app-hosting-check`.

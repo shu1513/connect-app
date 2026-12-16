@@ -38,7 +38,8 @@ function isAccounts(value: unknown): boolean {
   if (!isThing(value) || !isText(value.title) || !isText(value.intro) || !isTexts(value.elsewhere) || !Array.isArray(value.list) || !(value.hint === undefined || isText(value.hint))) return false;
   // The part "Your intro video" (plans/136, part 3): a server from before it sends none.
   if (value.introVideo !== undefined && value.introVideo !== null && !isHostingIntro(value.introVideo)) return false;
-  return value.list.every((one) => isThing(one) && isText(one.id) && isText(one.name) && isSentences(one.lines) && isText(one.remove) && isTextOrAbsent(one.heading) && isTextOrAbsent(one.asHeading) && (one.videos === undefined || one.videos === null || isVideosSlide(one.videos)));
+  // (`ask`, the question before "Disconnect", came with plans/137: a server from before it sends none.)
+  return value.list.every((one) => isThing(one) && isText(one.id) && isText(one.name) && isSentences(one.lines) && isText(one.remove) && (one.ask === undefined || isText(one.ask)) && isTextOrAbsent(one.heading) && isTextOrAbsent(one.asHeading) && (one.videos === undefined || one.videos === null || isVideosSlide(one.videos)));
 }
 
 /** A person's photo, as an answer carries it: a host's on the Hosting screens, and that of someone with no host profile on the Account screen. */
@@ -49,6 +50,9 @@ export function isPhoto(value: unknown): value is AppHostingPhoto {
   if (upload !== null && !(isThing(upload) && isText(upload.label) && isText(upload.fromPictures) && isText(upload.fromCamera))) return false;
   // (`youtube` and `tiktok` are missing from a server from before plans/129, whose answer must still be taken.)
   const newer = (button: unknown) => button === undefined || isTextOrNull(button);
+  // (The connected accounts of someone with no host profile came with plans/137: a server from before it sends none.)
+  const { accounts } = value;
+  if (accounts !== undefined && !(Array.isArray(accounts) && accounts.every((one) => isThing(one) && isText(one.id) && isText(one.name) && isText(one.disconnect) && isText(one.ask)))) return false;
   return isTextOrNull(value.instagram) && newer(value.youtube) && newer(value.tiktok) && isTextOrNull(value.remove) && isTextOrNull(value.after) && isTexts(value.elsewhere);
 }
 

@@ -114,6 +114,10 @@ describe("a host's social media accounts, as the website and the app both say th
     const all = Object.values(ACCOUNT_WORDS).join(" ");
     expect(all).not.toMatch(/\bcode\b|\bbio\b|description|I've done it|Check now|Account name|\bX\b/);
     expect(ACCOUNT_WORDS.removed).toBe("That account is no longer on your profile.");
+    // The opposite of "Connect your Instagram" (plans/137-disconnect-an-account.md): never "Remove", which could be read as the photo's or the whole account's.
+    expect(ACCOUNT_WORDS.remove).toBe("Disconnect");
+    expect(ACCOUNT_WORDS.disconnectAsk("Instagram")).toBe("Disconnect Instagram?");
+    expect(ACCOUNT_WORDS.photoWentToo).toBe("Your photo came from that account, so it was removed too.");
     expect(ACCOUNT_WORDS.confirmed).toBe("Confirmed. It is shown on your page.");
     expect(ACCOUNT_WORDS.none).toBe("Connecting an account is not possible at the moment. Please try again later, or write to us.");
   });
