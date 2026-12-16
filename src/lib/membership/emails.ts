@@ -387,7 +387,8 @@ export async function queueLowerPriceEmail(tx: Writer, membership: Membership, i
       (input.openMonthCents !== null
         ? `The month whose payment is open now keeps its amount of ${money(input.openMonthCents)}. From the month after it you pay ${monthly(input.toPricePer15Cents)} a month`
         : `From your next month you pay ${monthly(input.toPricePer15Cents)} a month instead of ${monthly(input.fromPricePer15Cents)}`) +
-      `, for the same ${timeWords(input.minutes)}. The month you have already paid for does not change. You do not have to do anything.\n\n${memberPage(membership)}\n`,
+      // (With an offer of less time still open, "do nothing" would pause them: they must answer it, plans/134.)
+      `, for the same ${timeWords(input.minutes)}. The month you have already paid for does not change. ${membership.offerId ? `${hostName}'s offer of less time still needs your answer.` : "You do not have to do anything."}\n\n${memberPage(membership)}\n`,
   });
 }
 
@@ -398,7 +399,7 @@ export async function queueLowerPriceEmail(tx: Writer, membership: Membership, i
  */
 const offerKey = (membership: Pick<Membership, "id">, offerId: string): string => `${membership.id}:${offerId}`;
 
-/** The host cuts her hours and offers this member less time instead of a pause. */
+/** The host offers this member less time instead of a pause: in the step of a cut in hours, or with her own button (plans/134). */
 export async function queueLessTimeOfferEmail(tx: Writer, membership: Membership, input: { offerId: string; offeredMinutes: number; minutesNow: number; pricePer15Cents: number; answerBy: Date }): Promise<void> {
   const found = await peopleOf(tx, membership);
   if (!found) return;
@@ -409,9 +410,9 @@ export async function queueLessTimeOfferEmail(tx: Writer, membership: Membership
     key: `membership-offer:${offerKey(membership, input.offerId)}`,
     subject: `${hostName} offers you less time instead of a pause`,
     text:
-      `Hi ${member.name},\n\n${hostName} is cutting the hours. ${hostName} offers you ${timeWords(input.offeredMinutes)} a month instead of ${timeWords(input.minutesNow)}, at your same price. You would pay ${monthly(input.offeredMinutes)} a month instead of ${monthly(input.minutesNow)}, from your next month on ${whenFor(member, input.answerBy)}. Answer before then.\n\n` +
+      `Hi ${member.name},\n\n${hostName} offers you ${timeWords(input.offeredMinutes)} a month instead of ${timeWords(input.minutesNow)}, at your same price. You would pay ${monthly(input.offeredMinutes)} a month instead of ${monthly(input.minutesNow)}, from your next month on ${whenFor(member, input.answerBy)}. Answer before then.\n\n` +
       `If you say no, or do not answer in time, your membership is paused when this month ends. The month you paid for stays as it is either way.\n\n` +
-      `The smaller time stays, also if ${hostName} adds hours again later.\n\n${memberPage(membership)}?offer=${input.offerId}\n`,
+      `The smaller time stays.\n\n${memberPage(membership)}?offer=${input.offerId}\n`,
   });
   // Without an answer the membership pauses when the month ends: once for each offer, until its time to answer is over.
   if (told) await needsYouNotice(tx, membership, { key: `membership-offer:${offerKey(membership, input.offerId)}`, variant: `offer:${input.offerId}`, expiresAt: input.answerBy });

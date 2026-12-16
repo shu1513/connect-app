@@ -1,6 +1,7 @@
 # Plan 134: A host offers less time to a member who has more than her membership's time
 
-A plan only. Nothing is built. It builds on plan 133 ("Offer more time").
+Part 1 (the rules and the website) is built, 15 December 2026. Part 2, the phone apps, is not
+built yet. It builds on plan 133 ("Offer more time").
 
 ## For the founder: what this is
 
@@ -165,6 +166,15 @@ No new field in the database and no migration.
   example).
 - The real check: new points in `scripts/membership-more-time-check.ts` (offer less after an
   accepted more; the lowest time; refusals; accept; "No thanks" pauses; no answer pauses).
+
+Built as planned. Two small things were added while building: offering less also clears an
+offer of more time that ran out and was still written on the member's record (the database
+allows only one of the two at a time), and her list starts on the smallest step down (3 hours
+30 minutes for a member with 4 hours), so a careless press takes away the least.
+
+Not built: a separate question page before "Yes, offer". The list, the sentence about the
+pause and the button "Yes, offer" open together under "Offer less time", so she reads the
+sentence before she can send; a second page would only add a press.
 
 ### Part 2: the phone apps
 

@@ -26,7 +26,7 @@ const plain = (parts: AppPart[]) => parts.map((part) => (typeof part === "string
 /** Ben, a member whose paid month runs and renews. */
 function member(over: Partial<HostMember> = {}, row: Partial<Membership> = {}): HostMember {
   const membership = { id: ID, hostId: MAYAS_ACCOUNT, customerId: BENS_ACCOUNT, status: "active", currentMonthId: MONTH, since, ownMinutes: 120, ownPricePer15Cents: 750, memberStoppedAt: null, hostStoppedAt: null, offerStoppedAt: null, pausedReason: null, ...row } as unknown as Membership;
-  return { membership, name: "Ben Carter", paused: false, pausedWithAccount: false, started: { id: MONTH, endsAt } as unknown as MembershipMonth, minutesLeft: 90, renewal: "renews", openPayment: false, saidNo: false, pause: "after_month", undo: null, offer: null, moreOffer: null, moreTimes: null, ...over };
+  return { membership, name: "Ben Carter", paused: false, pausedWithAccount: false, started: { id: MONTH, endsAt } as unknown as MembershipMonth, minutesLeft: 90, renewal: "renews", openPayment: false, saidNo: false, pause: "after_month", undo: null, offer: null, moreOffer: null, moreTimes: null, lessTimes: null, ...over };
 }
 
 const offer = { hostId: MAYAS_ACCOUNT, on: true, pricePer15Cents: 750, includedMinutes: 120, version: 1 } as unknown as MembershipOffer;

@@ -8,7 +8,7 @@ import { HOST_WORDS } from "@/lib/membership/host-words";
 import { MEMBERSHIP, timeWords } from "@/lib/membership/rules";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
 import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
-import { endMemberAction, pauseMemberAction, takeBackOfferAction, undoPauseAction, offerMoreAction, takeBackMoreAction } from "./membership-actions";
+import { endMemberAction, pauseMemberAction, takeBackOfferAction, undoPauseAction, offerLessAction, offerMoreAction, takeBackMoreAction } from "./membership-actions";
 
 const field = "mt-1 rounded border border-neutral-400 bg-transparent px-3 py-2";
 const smallButton = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
@@ -223,6 +223,25 @@ function Member({ member }: { member: HostMember }) {
             {HOST_WORDS.moreTakeBack}
           </button>
         </form>
+      )}
+      {member.lessTimes && (
+        <details className="mt-2" data-offer-less>
+          <summary className="cursor-pointer underline underline-offset-2">{HOST_WORDS.lessButton}</summary>
+          <form action={offerLessAction} className="mt-2 flex flex-wrap items-center gap-2">
+            <input type="hidden" name="membershipId" value={membership.id} />
+            <select name="minutes" aria-label={HOST_WORDS.lessButton} defaultValue={member.lessTimes[0].minutes} className="min-h-11 rounded border border-neutral-500 bg-transparent px-2 py-1.5">
+              {member.lessTimes.map((choice) => (
+                <option key={choice.minutes} value={choice.minutes}>
+                  {HOST_WORDS.moreChoice(choice.minutes, choice.monthlyCents)}
+                </option>
+              ))}
+            </select>
+            <button type="submit" className={smallButton}>
+              {HOST_WORDS.lessSend}
+            </button>
+            <span className="opacity-70">{HOST_WORDS.lessWhat}</span>
+          </form>
+        </details>
       )}
       {member.moreTimes && (
         <details className="mt-2" data-offer-more>

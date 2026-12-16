@@ -95,7 +95,7 @@ describe("the sentences of a member's own membership, word for word as the websi
   });
 
   it("an offer of less time", () => {
-    expect(plain(MEMBER_WORDS.offer("Maya", 60, 120, 3000, 6000, later))).toBe(`Maya is cutting their hours. They offer you 1 hour a month instead of 2 hours, at your same price. You would pay $30.00 a month instead of $60.00, from your next month on ${L}. Answer before then. The month you paid for does not change either way.`);
+    expect(plain(MEMBER_WORDS.offer("Maya", 60, 120, 3000, 6000, later))).toBe(`Maya offers you 1 hour a month instead of 2 hours, at your same price. You would pay $30.00 a month instead of $60.00, from your next month on ${L}. Answer before then. The month you paid for does not change either way.`);
     expect(MEMBER_WORDS.offerAccept(60)).toBe("Accept 1 hour a month");
     expect(MEMBER_WORDS.offerDecline).toBe("No thanks");
   });

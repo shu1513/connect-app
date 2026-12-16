@@ -233,12 +233,12 @@ export const MEMBER_WORDS = {
   offerLinkOver: "The offer of less time that this link was for is no longer open: it was answered, taken back, or its time ran out. This page shows how your membership stands now.",
   offerTitle: (hostName: string) => `${hostName} offers you less time`,
   offer: (hostName: string, offeredMinutes: number, ownMinutes: number, offeredCents: number, nextCents: number, endsAt: Date): Part[] => [
-    `${hostName} is cutting their hours. They offer you ${timeWords(offeredMinutes)} a month instead of ${timeWords(ownMinutes)}, at your same price. You would pay ${formatMoney(offeredCents)} a month instead of ${formatMoney(nextCents)}, from your next month on `,
+    `${hostName} offers you ${timeWords(offeredMinutes)} a month instead of ${timeWords(ownMinutes)}, at your same price. You would pay ${formatMoney(offeredCents)} a month instead of ${formatMoney(nextCents)}, from your next month on `,
     time(endsAt),
     ". Answer before then. The month you paid for does not change either way.",
   ],
   offerSmall: (hostName: string) =>
-    `The smaller time stays, also if ${hostName} adds hours again later. With "No thanks", or no answer, your membership is paused when this month ends, and that cannot be taken back by ${hostName}; you can resume later when there is room.`,
+    `The smaller time stays. With "No thanks", or no answer, your membership is paused when this month ends, and that cannot be taken back by ${hostName}; you can resume later when there is room.`,
   offerAccept: (offeredMinutes: number) => `Accept ${timeWords(offeredMinutes)} a month`,
   offerDecline: "No thanks",
 

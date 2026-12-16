@@ -108,6 +108,11 @@ export const HOST_WORDS = {
   takeBackKeep: "Take the offer back and keep them at their time",
   takeBackPause: "Take it back and pause them after this month",
   // ---- An offer of more time to one member (plans/133).
+  // Her own "Offer less time", for a member who has more than her membership's time (plans/134).
+  lessButton: "Offer less time",
+  lessSend: "Yes, offer",
+  lessWhat: "If they say no, or do not answer before their month ends, they are paused when it ends.",
+  lessSent: "Offered. They were told by email.",
   moreButton: "Offer more time",
   moreLabel: "Time a month",
   moreChoice: (minutes: number, monthlyCents: number) => `${timeWords(minutes)}, ${formatMoney(monthlyCents)} a month`,
