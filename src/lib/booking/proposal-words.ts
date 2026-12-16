@@ -95,6 +95,8 @@ export const MOVE_WORDS = {
   mineSee: "See it",
   theirs: (other: string) => `${other} proposes another time for this call.`,
   theirsChoose: "Choose a time",
+  /** In the apps, on the request its host answered with other times (part 3): the way to the times. */
+  theirsRequest: (hostName: string) => `${hostName} proposes another time.`,
 
   // --- The page on which a person proposes
   title: (other: string) => `Propose another time for your call with ${other}`,

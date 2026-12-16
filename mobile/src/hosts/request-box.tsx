@@ -37,7 +37,7 @@ type Sent = { body: Record<string, unknown>; typed: boolean };
  * `whole`: on a screen without the calendar (a time the host keeps for this person), the box also names the
  * host, the time and the price.
  */
-export function RequestBox({ handle, time, kept, whole = false, onBack }: { handle: string; time: { start: string; length: number } | null; kept: string | null; whole?: boolean; onBack?: () => void }) {
+export function RequestBox({ handle, time, kept, proposal = null, whole = false, onBack }: { handle: string; time: { start: string; length: number } | null; kept: string | null; /** A start chosen out of a proposal of other times (plans/131, part 3): the proposal says how long the call is, and the press books it at once. */ proposal?: { id: string; start: string } | null; whole?: boolean; onBack?: () => void }) {
   const colors = useColors();
   const { refresh: askOpening, opening } = useOpening();
   const me = opening.kind === "ready" ? (opening.start.me?.id ?? null) : null;
@@ -80,11 +80,11 @@ export function RequestBox({ handle, time, kept, whole = false, onBack }: { hand
     // While a sending is unsettled, or done, the summary is not read again: what was sent stays as it is.
     if (frozen.current) return;
     const mine = ++newest.current;
-    if (!handle || (!time && !kept)) {
+    if (!handle || (!time && !kept && !proposal)) {
       setGone(true);
       return;
     }
-    const answer = await ask<AppBookSummary>(kept ? `${path}?kept=${kept}` : `${path}?length=${time!.length}&start=${encodeURIComponent(time!.start)}`);
+    const answer = await ask<AppBookSummary>(kept ? `${path}?kept=${kept}` : proposal ? `${path}?proposal=${proposal.id}&start=${encodeURIComponent(proposal.start)}` : `${path}?length=${time!.length}&start=${encodeURIComponent(time!.start)}`);
     if (mine !== newest.current || frozen.current) return;
     if (answer.ok && isBookSummary(answer.data) && answer.data.kind !== "now") {
       if (answer.data.kind === "ok") {
@@ -110,7 +110,7 @@ export function RequestBox({ handle, time, kept, whole = false, onBack }: { hand
       setGone(false);
       setProblem(answer.ok ? UNREACHABLE : answer.message);
     }
-  }, [handle, time, kept, path, askOpening]);
+  }, [handle, time, kept, proposal, path, askOpening]);
 
   // Read when the screen comes to the front: also on coming back from the ID check, or from a request's own screen.
   useFocusEffect(
@@ -265,7 +265,7 @@ export function RequestBox({ handle, time, kept, whole = false, onBack }: { hand
     const paid = ok.cardTerms !== null;
     // Pressing the button under the card's words is the yes, for exactly these words.
     const yes = paid ? { cardTerms: true, cardTermsVersion: ok.cardTermsVersion, ...(typed ? {} : { savedCardId: chosen }) } : {};
-    return { body: { start: ok.startsAt, length: ok.minutes, note, requestKey: key.current, ...yes, seen: ok.seen, ...(ok.kept ? { kept: ok.kept } : {}) }, typed: paid && typed };
+    return { body: { start: ok.startsAt, length: ok.minutes, note, requestKey: key.current, ...yes, seen: ok.seen, ...(ok.kept ? { kept: ok.kept } : {}), ...(typeof ok.proposal === "string" ? { proposal: ok.proposal } : {}) }, typed: paid && typed };
   }
 
   if (made) {
@@ -350,7 +350,8 @@ export function RequestBox({ handle, time, kept, whole = false, onBack }: { hand
       {detailsOpen ? points.folded.map((point, index) => <Sentence key={index} parts={point} lead="• " />) : null}
       {detailsOpen && summary.seller ? <Words soft>{summary.seller}</Words> : null}
 
-      <Field label={summary.note.label} value={note} onChangeText={write} editable={!fixed} maxLength={summary.note.max} multiline numberOfLines={3} textAlignVertical="top" />
+      {/* Not for a time out of a proposal: the first request carried the message (the founder, 15 December 2026). */}
+      {typeof summary.proposal === "string" ? null : <Field label={summary.note.label} value={note} onChangeText={write} editable={!fixed} maxLength={summary.note.max} multiline numberOfLines={3} textAlignVertical="top" />}
 
       {card ? (
         <>

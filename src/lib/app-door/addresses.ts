@@ -62,6 +62,11 @@ export const APP_OPERATIONS: AppOperation[] = [
   read("calls", "call-rules:isCalls"),
   read("calls/[id]", "call-rules:isCallPage"),
   change("calls/[id]/[step]", "app-calls-check"),
+  // "Propose another time" with every time that works (plans/131, part 3): the form for a booked call, and a proposal's own screen.
+  read("calls/[id]/move", "proposal-rules:isMoveForm"),
+  change("calls/[id]/move", "app-proposals-check"),
+  read("proposals/[id]", "proposal-rules:isProposal"),
+  change("proposals/[id]/[step]", "app-proposals-check"),
   read("calls/[id]/room", "room-rules:isRoom"),
   read("calls/[id]/live", "room-rules:isLive"),
   change("calls/[id]/quality", "app-during-check"),

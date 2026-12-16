@@ -26,7 +26,8 @@ export const KEPT_WORDS = {
   gridHow: "Press a time on the calendar to put the call there. With a mouse you can drag it to another time or day. Or type the day and time under the calendar.",
   /** The same in the phone apps, where a drag scrolls the screen. */
   gridHowPhone: "Tap a time on the calendar to put the call there, or choose the day and time under the calendar.",
-  keyTaken: "You are taken",
+  // ("You are taken" read oddly: the founder, 15 December 2026.)
+  keyTaken: "Busy",
   keyShut: "Too soon, or too far ahead",
   keyBlock: "The time you are choosing",
   /** On the calendar of "Propose another time" (plans/102): the times of requests that still wait for her answer. */

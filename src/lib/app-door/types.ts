@@ -277,6 +277,13 @@ export type AppCallPage = {
    */
   cancel: { words: string; button: string; shown: "free" | "late_charge"; yes: string; no: string } | null;
   /**
+   * "Propose another time" for this booked call (plans/131-propose-all-free-times.md, parts 2 and 3). `propose`: the
+   * button to the form, while the call can still be moved. `theirs`: the other person proposed times, and this one
+   * chooses on the proposal's screen. `mine`: this person proposed, and the other can choose until `until`. Absent
+   * from a server before this, and for a call that is over or cancelled.
+   */
+  move?: { propose: { label: string } | null; theirs: { words: string; label: string; proposal: string } | null; mine: { words: string; until: string; label: string; proposal: string } | null };
+  /**
    * For a call that is over (run to its end, or ended with "End call now"): the way to the screen with "Report",
    * "Block" and "Neither" (plans/51-end-call-now.md). Null for a call that is not over, and for a cancelled one.
    */
@@ -655,7 +662,104 @@ export type AppProposeWeek = {
   asked: Array<{ startsAt: string; endsAt: string }>;
   /** What the outlines are, for the key under the calendar. */
   askedKey: string;
+  /**
+   * The form with every time that works (plans/131, part 3): her open hours, which are part of what she sends, and
+   * what she can add. An app that knows it shows this form and sends POST /api/app/bookings/[id]/propose-times;
+   * absent where she has no open calendar to show, and from a server before it (the one-time form is then used).
+   */
+  times?: AppProposeTimes;
 };
+
+/**
+ * The calendar on which a person marks times for "Propose another time" in the app (plans/131, part 3): three days
+ * across, tapped. `open` is drawn green: for a host her own open hours, which are part of every proposal she sends;
+ * for a customer the host's open hours, as a hint for where the two may meet. `taken` is what the person is taken
+ * for. Nothing can be marked before `earliest` or after `latest`. Every moment is an instant; the days and hours
+ * are read on the clock of `timeZone`, which goes back with the times that are sent.
+ */
+export type AppProposeTimes = {
+  timeZone: string;
+  /** Today's date on that clock ("2026-12-16"). */
+  today: string;
+  /** How long the call is: a marked time is at least this long. */
+  minutes: number;
+  /** The moment the calendar opens on: the time that was asked for, or the call's time as it is now. */
+  opensOn: string;
+  taken: Array<{ startsAt: string; endsAt: string }>;
+  open: Array<{ startsAt: string; endsAt: string }>;
+  earliest: string;
+  latest: string;
+  words: {
+    /** What is green, and on which clock the times are. */
+    included: string;
+    /** How to mark: a tap marks an hour. */
+    how: string;
+    keyOpen: string;
+    keyExtra: string;
+    /** Under the calendar while nothing is marked. */
+    noExtra: string;
+    remove: string;
+    /** Said before sending: what sending does. */
+    hint: string;
+    /** A tap, or a typed time, where nothing long enough can be marked. */
+    tooShort: string;
+    /** The same by typing, for someone who cannot see the calendar and for an exact time: a day, a start and an end. */
+    typed: { legend: string; day: string; from: string; to: string; add: string };
+    send: string;
+  };
+};
+
+/**
+ * The form of "Propose another time" for a booked call (GET /api/app/calls/[id]/move; plans/131, part 3), for
+ * either of the call's two people. `refused`: why this call cannot be moved (any more), with no calendar. The times
+ * go to POST /api/app/calls/[id]/move as { zone, stretches: [{ start: "2026-12-18T18:00", end: "2026-12-18T20:00" }] },
+ * each read on the clock of `times.timeZone`, which is sent back as `zone`.
+ */
+export type AppMoveForm = {
+  title: string;
+  /** "The call is now at " and the call's time. */
+  nowAt: { words: string; startsAt: string; minutes: number };
+  /** "It stays there until Sam chooses one of your times. Sam can choose until " and that moment. Null when refused. */
+  until: { words: string; at: string } | null;
+  refused: string | null;
+  times: AppProposeTimes | null;
+  back: string;
+};
+/** (The sentence for "sent" names the other person, so the server says it.) */
+/** The times were sent: the proposal's own screen follows, with this sentence. */
+export type AppMoveSent = { proposal: string; notice: string };
+
+/**
+ * One proposal of other times (GET /api/app/proposals/[id]; plans/131, part 3), for the one who chooses and for the
+ * one who sent it. It answers a request (a chosen time is then booked like any call: the app opens the booking box
+ * with `book`) or would move a booked call (`move`: one line and one button; POST /api/app/proposals/[id]/choose
+ * { start }). "None of these work" is POST .../none, "Take back" is POST .../take-back. Each answers with the
+ * proposal as it stands afterwards.
+ */
+export type AppProposal = {
+  id: string;
+  about: "request" | "call";
+  role: "sender" | "chooser";
+  state: "open" | "chosen" | "none" | "taken_back" | "ran_out" | "replaced";
+  title: string;
+  minutes: number;
+  /** The sentences above the times, in order. A line with `at` has that moment written after its words (a call's time with its end when `minutes` is given), then `after`. */
+  lines: AppTimedLine[];
+  /** Every start that can be chosen now, in order. Empty for the sender, and once it is over. */
+  starts: string[];
+  /** What is said in place of the times when there are none to choose. */
+  noStarts: string | null;
+  /** A booked call: the box under a chosen time. */
+  move: { line: string; same: string; button: string } | null;
+  /** A request: the host whose booking box takes the chosen time. */
+  book: { handle: string } | null;
+  none: { button: string } | null;
+  takeBack: { button: string } | null;
+  /** Where it leads from here: the call, the request that became a call, or the host's page. */
+  link: { label: string; call?: string; booking?: string; handle?: string } | null;
+  notice: string | null;
+};
+export type AppTimedLine = { words: string; at?: string; minutes?: number; after?: string };
 
 /**
  * The answer of GET /api/app/hosts/[handle]/book: what a customer reads before asking a host for
@@ -678,6 +782,8 @@ export type AppBookSummary =
       kind: "ok";
       /** For a time the host keeps for this person: its id, which goes back with the request. Null for any other time. */
       kept: string | null;
+      /** A proposal of other times this start was chosen out of (plans/131): it goes back with the request as `proposal`, and the call is booked at once. */
+      proposal?: string | null;
       /** The host's heading. Its account line stands under the title, so that two hosts with the same typed name can be told apart at the last step. */
       heading: AppHeading;
       title: string;
@@ -872,6 +978,8 @@ export type AppBooking = {
   /** While the request can still change by itself: how often the app asks again. */
   refreshSeconds: number | null;
   /** What was just done, in the answer to a step ("Your request was taken back…"); null otherwise. */
+  /** For the customer of a request that its host answered with other times (plans/131): the way to choose one, while that is open. */
+  chooseTime?: { proposal: string; words: string; label: string } | null;
   notice: string | null;
 };
 
@@ -1060,13 +1168,15 @@ export type AppNowAnswered = { callId: string | null; notice: string | null; blo
 /** The answer of GET /api/app/requests: the requests a host has to answer, grouped by the time asked for, the newest request first (plans/69, choice E). */
 export type AppRequests = {
   title: string;
-  /** The lines under the title. */
+  /** The lines under the title: none since 15 December 2026 (an app built before draws whatever comes). */
   intro: string[];
   /** What to say when nothing waits; null when something does. */
   empty: string | null;
   groups: Array<{ startsAt: string; /** "3 people asked for this time. Choose one." */ many: string | null; /** Where several people asked for one time: "propose before you accept" (plans/69, choice O3). Null otherwise. */ proposeFirst: string | null; requests: AppWaitingOne[] }>;
   /** How often the app asks again while the list is in front. */
   refreshSeconds: number;
+  /** "Times you proposed" (plans/131): the proposals she sent that still wait for the person's choice. Each opens its own screen. Absent from a server before it. */
+  proposed?: { title: string; rows: Array<{ id: string; words: string; until: string; open: string }> };
 };
 
 /**
@@ -1903,7 +2013,9 @@ export type AppNoticeOpened =
   /** A host's page. */
   | { screen: "host"; handle: string }
   /** A new message: the conversation's own screen, which asks the server itself. */
-  | { screen: "conversation"; id: string };
+  | { screen: "conversation"; id: string }
+  /** Times that were proposed (plans/131): the proposal's own screen, which says how it stands. */
+  | { screen: "proposal"; id: string };
 
 /**
  * Hosting, from the phone app (plans/45-phone-apps/14-becoming-a-host.md): applying to host, the

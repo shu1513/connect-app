@@ -6,7 +6,8 @@
  * It only runs on a private database made for it (its name must end in "_check"), which is thrown away afterwards:
  * it makes its own people and deletes nothing in the database. What it made at Stripe it deletes again.
  *
- * Usage: DATABASE_URL=postgres://…/influencer_app_move_check npx tsx scripts/move-call-check.ts
+ * Usage: DATABASE_URL=postgres://…/influencer_app_move_check npx tsx --conditions=react-server scripts/move-call-check.ts
+ * (`--conditions=react-server`: one story reads what the phone apps are sent, and those files are the website's own.)
  */
 import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
@@ -259,6 +260,50 @@ async function main() {
     check("his message of them says they can no longer be chosen", afterCancel.kind === "found" && afterCancel.state === "replaced");
     const noneNow = await P.endProposal({ proposalId: last.id, personId: sam.id, how: "none", now }).then(() => "answered", (error: unknown) => (error instanceof CalendarError ? "refused" : Promise.reject(error)));
     check("and 'None of these work' no longer tells her that the call stays", noneNow === "refused" && (await message(`proposal:${last.id}:none`)) === undefined, noneNow);
+  });
+
+  journey("The phone apps: the same call is moved through the app's own answers", async () => {
+    const A = await import("../src/lib/app-door/proposals");
+    const maya = await host();
+    const sam = await person("sam");
+    const bob = await person("bob");
+    const { callId } = await bookedCall(sam, maya, at(5, 9));
+    const [{ hostName }] = await db.select({ hostName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, maya.id));
+
+    // What the call's screen says about moving it (the screen itself is asked for in scripts/app-proposals-check.ts).
+    const onScreen = async (who: Person, other: string) => A.moveForCallPage((await callRow(callId))!, who.id, null, other, now);
+
+    // Each of the two has the button; nothing is proposed yet.
+    const before = await onScreen(sam, hostName);
+    check("the call's screen offers 'Propose another time' and names no proposal", before.propose?.label === MOVE_WORDS.button && before.theirs === null && before.mine === null);
+
+    // The form: his own clock, the host's open hours in green, what he is taken for, and from when to when he can mark.
+    const form = (await A.moveFormForApp(sam.id, callId, now))!;
+    check("his form names the call's time as it is and until when the other one can choose", form.refused === null && form.nowAt.startsAt === at(5, 9).toISOString() && form.nowAt.minutes === 30 && form.until !== null);
+    check("its calendar runs on his clock, with her open hours and the call's length", form.times !== null && form.times.timeZone === ZONE && form.times.minutes === 30 && form.times.open.length > 0 && form.times.words.keyOpen === MOVE_WORDS.keyOpen(hostName));
+    check("his own call does not stand in his way on it", !form.times!.taken.some((one) => one.startsAt === at(5, 9).toISOString()));
+    const hers = (await A.moveFormForApp(maya.id, callId, now))!;
+    check("her form says her open hours are already included", hers.times !== null && hers.times.words.keyOpen === PROPOSAL_WORDS.keyOpen && hers.times.words.send === PROPOSAL_WORDS.send(sam.name));
+    check("somebody else is sent no form", (await A.moveFormForApp(bob.id, callId, now)) === null);
+
+    // She proposes; both screens say so, and his proposal screen has the times and the box's words.
+    const proposal = await propose(maya, callId, evening(6));
+    const sams = await onScreen(sam, hostName);
+    const mayas = await onScreen(maya, sam.name);
+    check("his call screen says she proposes and leads to the proposal", sams.theirs?.proposal === proposal.id && sams.theirs.words === MOVE_WORDS.theirs(hostName));
+    check("her call screen says until when he can choose", mayas.mine?.proposal === proposal.id && mayas.mine.until === proposal.expiresAt.toISOString());
+    const choosing = (await A.proposalForApp(sam.id, proposal.id, now))!;
+    check("his proposal screen: the call as it is, the day to choose by, the times, the box and 'None of these work'", choosing.role === "chooser" && choosing.state === "open" && choosing.about === "call" && choosing.lines.length === 2 && choosing.lines[0].at === at(5, 9).toISOString() && choosing.starts.includes(at(6, 20).toISOString()) && choosing.move?.button === PROPOSAL_WORDS.chooseSend && choosing.book === null && choosing.none !== null && choosing.takeBack === null);
+    const sent = (await A.proposalForApp(maya.id, proposal.id, now))!;
+    check("her proposal screen: no times to press, and 'Take back'", sent.role === "sender" && sent.starts.length === 0 && sent.move === null && sent.none === null && sent.takeBack?.button === PROPOSAL_WORDS.takeBack && sent.link?.call === callId);
+    check("somebody else is sent no proposal", (await A.proposalForApp(bob.id, proposal.id, now)) === null);
+
+    // He chooses: both screens say where the call is now.
+    await choose(sam, proposal.id, at(6, 20));
+    const chosen = (await A.proposalForApp(sam.id, proposal.id, now))!;
+    check("after the choice his screen says the call moved, with its new time, and leads to the call", chosen.state === "chosen" && chosen.starts.length === 0 && chosen.move === null && chosen.none === null && chosen.lines.length === 1 && chosen.lines[0].words === MOVE_WORDS.chose && chosen.lines[0].at === at(6, 20).toISOString() && chosen.link?.call === callId);
+    const after = await onScreen(sam, hostName);
+    check("and the call's screen names no open proposal any more", after.theirs === null && after.mine === null && same((await callRow(callId))?.startsAt, at(6, 20)));
   });
 
   journey("The break the call was booked with still counts, though she made her break shorter since", async () => {

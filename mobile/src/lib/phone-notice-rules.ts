@@ -103,7 +103,7 @@ export function noticeIdOf(data: unknown): string | null {
   return isUuid(id) ? id.toLowerCase() : null;
 }
 
-const WITH_ID = ["booking", "call", "results", "membership", "owed", "conversation"];
+const WITH_ID = ["booking", "call", "results", "membership", "owed", "conversation", "proposal"];
 const isHandle = (value: unknown): value is string => typeof value === "string" && /^[A-Za-z0-9_-]{1,60}$/.test(value);
 
 /** Whether the server's answer about a touched notification is whole. Anything else is treated as "leads nowhere". */
@@ -123,7 +123,7 @@ export function isNoticeOpened(value: unknown): value is AppNoticeOpened {
 /** Where the server's answer leads in the app: a screen that asks the server itself, or one sentence to show. */
 export type Leads =
   | { to: "/now" | "/requests" }
-  | { to: "/bookings/[id]" | "/calls/[id]" | "/memberships/[id]" | "/hosting/owed/[id]" | "/hosting/disputes/[id]" | "/conversations/[id]"; id: string }
+  | { to: "/bookings/[id]" | "/calls/[id]" | "/memberships/[id]" | "/hosting/owed/[id]" | "/hosting/disputes/[id]" | "/conversations/[id]" | "/proposals/[id]"; id: string }
   | { to: "/results"; call: string }
   | { to: "/h/[handle]"; handle: string }
   | { to: "/book/[handle]"; handle: string; kept: string }
@@ -158,6 +158,9 @@ export function leadsTo(opened: AppNoticeOpened): Leads {
     case "conversation":
       // A new message: the conversation's own screen, which asks the server itself.
       return { to: "/conversations/[id]", id: opened.id };
+    case "proposal":
+      // Times that were proposed (plans/131): the proposal's own screen, which says how it stands.
+      return { to: "/proposals/[id]", id: opened.id };
   }
 }
 
