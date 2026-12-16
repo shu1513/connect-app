@@ -641,8 +641,8 @@ async function main() {
     // The step's own words, as the page and the app are both sent them.
     const step = await cutAnswer(host.id, "", cut);
     const stepWords = [...step.lines, ...step.members.map((member) => `${member.words} ${member.less?.label ?? ""}`)].join(" ");
-    check("the step says what her members need and what she would offer, and lists every member with the three choices", stepWords.includes("Your members need 10 hours a month from their next payment on. With these hours you offer 4 hours.") && [alice, bob.person, carol.person, dave.person, erin.person].every((p) => stepWords.includes(p.name)) && stepWords.includes("Offer less time"), stepWords.slice(0, 500));
-    check("and it names the open invitation that would be taken back", stepWords.includes(`1 open invitation no longer fits and is taken back: ${frank.name}.`));
+    check("the step says what her members need and what she would offer, and lists every member with the three choices", stepWords.includes("Your members need 10 hours a month. Your new hours give 4 hours.") && [alice, bob.person, carol.person, dave.person, erin.person].every((p) => stepWords.includes(p.name)) && stepWords.includes("Offer less time"), stepWords.slice(0, 500));
+    check("and it names the open invitation that would be taken back", stepWords.includes(`1 open invitation no longer fits and would be taken back: ${frank.name}.`));
     const notHerHours = await hoursSave(otherHost.id, { remove: [monday.id] });
     check("another host who sends the same change is refused: the hours are not hers, and she is shown nothing", notHerHours.ask === null && notHerHours.said !== "saved" && (await mondayThere()), notHerHours.said);
     const everyone = [aliceId, bob.membershipId, carol.membershipId, dave.membershipId, erin.membershipId];

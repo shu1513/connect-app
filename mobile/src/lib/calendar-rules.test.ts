@@ -51,6 +51,7 @@ const cut: AppCalendarCut = {
   title: "Fewer hours",
   change: "The change: Monday, 9:00 AM to 10:00 AM is removed.",
   lines: ["Your members need 2 hours a month."],
+  plain: false,
   heading: "Choose for each member",
   intro: "Everyone still fits.",
   none: null,

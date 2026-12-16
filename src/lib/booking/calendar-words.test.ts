@@ -112,7 +112,7 @@ describe("a host's calendar, as the website and the app both say it", () => {
     // One function makes them (`cutAnswer`), from these words; the page's calendar and the app's door both call it.
     const answer = readFileSync("src/lib/booking/cut-answer.ts", "utf8");
     for (const key of ["title", "heading", "allFit", "notAllFit", "noMembers", "keep", "less", "lessTail", "pauseNow", "pauseLater", "openPayment", "after", "save", "cancel"]) expect(answer, key).toContain(`CUT_WORDS.${key}`);
-    expect(Object.keys(CUT_WORDS).sort()).toEqual(["after", "allFit", "cancel", "heading", "keep", "less", "lessTail", "noMembers", "notAllFit", "notShorter", "openPayment", "pauseLater", "pauseNow", "save", "title"]);
+    expect(Object.keys(CUT_WORDS).sort()).toEqual(["after", "allFit", "cancel", "heading", "keep", "less", "lessTail", "noMembers", "notAllFit", "notShorter", "nothingForMembers", "openPayment", "pauseLater", "pauseNow", "save", "savePlain", "title"]);
     // A whole set saved in one step: the page and the app's door both call the one helper that words it.
     expect(answer).toContain("cutAnswer(hostId, cutSetChange(");
     expect(readFileSync("src/app/host/calendar/actions.ts", "utf8")).toContain("cutAnswerForSet(user.id, set, answer.ask)");
@@ -128,13 +128,13 @@ describe("a host's calendar, as the website and the app both say it", () => {
     expect(cutSetChange([{ weekday: 1, startMinute: 540, endMinute: 720 }], [{ weekday: 1, startMinute: 600, endMinute: 720 }, { weekday: 2, startMinute: 600, endMinute: 660 }])).toBe(
       "The change to your usual week: Monday, 9:00 AM to 12:00 PM is removed; Monday, 10:00 AM to 12:00 PM is added; Tuesday, 10:00 AM to 11:00 AM is added.",
     );
-    expect(cutNeeded(120, 60)).toBe("Your members need 2 hours a month from their next payment on. With these hours you offer 1 hour.");
-    expect(cutOwed(90)).toContain("This month you still owe 1 hour 30 minutes. Months that have already started go on whatever you choose here");
-    expect(cutInvitations(1, "Ben")).toBe("1 open invitation no longer fits and is taken back: Ben. They are told. Invitations give way before members.");
-    expect(cutInvitations(2, "")).toBe("2 open invitations no longer fit and are taken back. They are told. Invitations give way before members.");
-    expect(cutLeaving(1)).toBe("1 member whose renewal is already stopped is leaving anyway and need no choice.");
+    expect(cutNeeded(120, 60)).toBe("Your members need 2 hours a month. Your new hours give 1 hour.");
+    expect(cutOwed(90)).toBe("Months already paid for do not change: this month you still owe 1 hour 30 minutes.");
+    expect(cutInvitations(1, "Ben")).toBe("1 open invitation no longer fits and would be taken back: Ben. They would be told.");
+    expect(cutInvitations(2, "")).toBe("2 open invitations no longer fit and would be taken back. They would be told.");
+    expect(cutLeaving(1)).toBe("1 member is already leaving and needs no choice.");
     expect(cutMember("Ben", 60)).toBe("Ben: 1 hour a month");
-    expect(cutOpenOffer(30)).toBe('Has an open offer of 30 minutes a month from an earlier cut. "Keep" leaves them with that offer; "pause" takes it back.');
+    expect(cutOpenOffer(30)).toBe('Has an open offer of 30 minutes a month. "Keep" leaves it open. "Pause" cancels it.');
   });
 
   it("says nothing about a project, a contribution, a diary or a tip", () => {

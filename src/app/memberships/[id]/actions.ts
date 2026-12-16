@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { membershipFor } from "@/lib/membership/access";
-import { acceptOffer, cancelAtMonthEnd, cancelNowShown, cancelWithin14DaysShown, declineOffer, keepMembership } from "@/lib/membership/member-steps";
+import { acceptMore, acceptOffer, cancelAtMonthEnd, cancelNowShown, cancelWithin14DaysShown, declineMore, declineOffer, keepMembership } from "@/lib/membership/member-steps";
 import { MEMBER_WORDS } from "@/lib/membership/member-words";
 import { MembershipError } from "@/lib/membership/rules";
 import { withNotice } from "@/lib/notice";
@@ -81,7 +81,10 @@ export async function keepAction(formData: FormData) {
   const { userId, membership, page } = await mine(formData);
   let notice: string;
   try {
-    notice = await keepMembership({ membership, memberId: userId, now: new Date() });
+    // With the amount of the next month that the button showed: never more than that is agreed to (plans/133). A form
+    // without one is treated as a button from before that rule.
+    const amount = formData.get("amount");
+    notice = await keepMembership({ membership, memberId: userId, shownCents: amount === null ? undefined : Number(amount), now: new Date() });
   } catch (error) {
     notice = problem(error);
   }
@@ -106,6 +109,30 @@ export async function declineOfferAction(formData: FormData) {
   let notice: string;
   try {
     notice = await declineOffer({ membership, memberId: userId, offerId: String(formData.get("offer") ?? ""), now: new Date() });
+  } catch (error) {
+    notice = problem(error);
+  }
+  redirect(withNotice(page, notice));
+}
+
+/** The member accepts the bigger time the host offered (plans/133). The button carries the offer's own id and the monthly amount it showed. */
+export async function acceptMoreAction(formData: FormData) {
+  const { userId, membership, page } = await mine(formData);
+  let notice: string;
+  try {
+    notice = await acceptMore({ membership, memberId: userId, offerId: String(formData.get("offer") ?? ""), shownCents: Number(formData.get("amount")), now: new Date() });
+  } catch (error) {
+    notice = problem(error);
+  }
+  redirect(withNotice(page, notice));
+}
+
+/** "No thanks" to more time: nothing changes. */
+export async function declineMoreAction(formData: FormData) {
+  const { userId, membership, page } = await mine(formData);
+  let notice: string;
+  try {
+    notice = await declineMore({ membership, memberId: userId, offerId: String(formData.get("offer") ?? ""), now: new Date() });
   } catch (error) {
     notice = problem(error);
   }

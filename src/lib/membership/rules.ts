@@ -371,3 +371,48 @@ export function lessTimeProblem(input: { offeredMinutes: number; minutesNow: num
   if (input.shortestCallMinutes && offeredMinutes < input.shortestCallMinutes) return `Your shortest call is ${input.shortestCallMinutes} minutes, so offer at least ${input.shortestCallMinutes} minutes.`;
   return null;
 }
+
+// ---------------------------------------------------------------------------
+// An offer of more time (plans/133-offer-more-time-to-one-member.md)
+// ---------------------------------------------------------------------------
+
+/** The fields of an open offer of more time, emptied. */
+export const NO_MORE_OFFER = { moreOfferId: null, moreOfferMonthId: null, moreOfferMinutes: null, moreOfferedAt: null } as const;
+
+/**
+ * What is wrong with a bigger time offered to a member, or null: more than the time their next month would have, in
+ * half hours, at most 100 hours, no dearer than a month may be, and never less than her shortest call.
+ */
+export function moreTimeProblem(input: { offeredMinutes: number; minutesNow: number; pricePer15Cents: number; /** The shortest call she offers. */ shortestCallMinutes?: number | null }): string | null {
+  const { offeredMinutes, minutesNow } = input;
+  if (!Number.isInteger(offeredMinutes) || offeredMinutes % MEMBERSHIP.stepMinutes !== 0 || offeredMinutes > MEMBERSHIP.maxMinutes) return "Choose the time from the list: up to 100 hours, in steps of 30 minutes.";
+  if (offeredMinutes <= minutesNow) return "The time you offer must be more than the member has now.";
+  if (monthTotalCents(input.pricePer15Cents, offeredMinutes) > MEMBERSHIP.maxMonthCents) return `A month can cost up to ${moneyText(MEMBERSHIP.maxMonthCents)}. Choose less time.`;
+  if (input.shortestCallMinutes && offeredMinutes < input.shortestCallMinutes) return `Your shortest call is ${input.shortestCallMinutes} minutes, so offer at least ${input.shortestCallMinutes} minutes.`;
+  return null;
+}
+
+/**
+ * The bigger time of an offer of more time that can still be answered, or null. It can be answered only while the
+ * month it was made in is the membership's current one, has started (running, or held) and has not ended: so an
+ * offer whose fields were left standing by anything is never counted, shown or accepted. `month` is the membership's
+ * current month.
+ */
+export function moreTimeOpen(
+  membership: { status: string; currentMonthId: string | null; moreOfferId: string | null; moreOfferMonthId: string | null; moreOfferMinutes: number | null },
+  month: { id: string; status: string; endsAt: Date | null } | null,
+  now: Date,
+): number | null {
+  if (membership.status !== "active" || !membership.moreOfferId || !membership.moreOfferMinutes || !membership.currentMonthId) return null;
+  if (!month || month.id !== membership.currentMonthId || membership.moreOfferMonthId !== month.id) return null;
+  if ((month.status !== "running" && month.status !== "held") || !month.endsAt || month.endsAt <= now) return null;
+  return membership.moreOfferMinutes;
+}
+
+/**
+ * How much of a host's hours one member holds now, in minutes: the largest of this month's time, the agreed time of
+ * the next month (they differ once the member has accepted more or less time), and an offer of more time that is
+ * still open. This is the count that decides whether there is room for a NEW promise. Who keeps a place at a
+ * renewal is another count, of agreed time alone (`placesKept`).
+ */
+export const minutesHeld = (input: { monthMinutes: number | null; ownMinutes: number | null; moreOpen: number | null }): number => Math.max(input.monthMinutes ?? 0, input.ownMinutes ?? 0, input.moreOpen ?? 0);

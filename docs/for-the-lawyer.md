@@ -4794,7 +4794,7 @@ Ben is a customer and has connected his Instagram account "ben.bakes". Anna is a
    the app and lose the request. This is a convenience, not a protection. Does it matter that
    the same host sees the link elsewhere?
 
-## 83. A host offers one member more time, so the monthly amount rises (new, plan 133, 15 December 2026; asked for by the founder; a plan only, not built)
+## 83. A host offers one member more time, so the monthly amount rises (new, plan 133, 15 December 2026; asked for by the founder; the website part built 15 December 2026, the phone apps not yet)
 
 Maya is a host, Sam her member: 2 hours a month for $60.00. Plan 133
 (`plans/133-offer-more-time-to-one-member.md`) lets Maya offer Sam 4 hours a month at his same
@@ -4806,7 +4806,8 @@ or does not answer, nothing changes.
 Questions:
 1. Sam agreed, when he joined, to be charged $60.00 a month on his saved card. Before he
    accepts he reads: "From 14 January you pay $120.00 a month for 4 hours with Maya, on the
-   card ending 4242", and presses "Accept". Is that press enough for the higher monthly
+   card saved for this membership. Nothing is charged today.", and presses "Yes, accept" (the
+   card's last digits are not shown). Is that press enough for the higher monthly
    charge, or must he tick the membership sentences again as at joining, or give the card
    again?
 2. A new member can cancel within 14 days and get back what he has not used (section 21 and

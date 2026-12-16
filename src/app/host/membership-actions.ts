@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { endMember, pauseMember, saveMembership, takeBackOffer, undoPause } from "@/lib/membership/host-steps";
+import { endMember, offerMore, pauseMember, saveMembership, takeBackMore, takeBackOffer, undoPause } from "@/lib/membership/host-steps";
 import { HOST_WORDS } from "@/lib/membership/host-words";
 import { MembershipError } from "@/lib/membership/rules";
 import { withNotice } from "@/lib/notice";
@@ -91,6 +91,30 @@ export async function takeBackOfferAction(formData: FormData) {
   let notice: string;
   try {
     notice = await takeBackOffer({ membershipId: String(formData.get("membershipId") ?? ""), hostId: user.id, offerId: String(formData.get("offerId") ?? ""), keep: formData.get("keep") === "1", now: new Date() });
+  } catch (error) {
+    notice = problem(error);
+  }
+  redirect(toPart(notice));
+}
+
+/** "Offer more time" to one member (plans/133): the time comes from the list the row showed, and the library checks it again. */
+export async function offerMoreAction(formData: FormData) {
+  const user = await requireActiveUser();
+  let notice: string;
+  try {
+    notice = await offerMore({ membershipId: String(formData.get("membershipId") ?? ""), hostId: user.id, minutes: Number(formData.get("minutes")), now: new Date() });
+  } catch (error) {
+    notice = problem(error);
+  }
+  redirect(toPart(notice));
+}
+
+/** "Take the offer back": her offer of more time, by the id the button was shown for. */
+export async function takeBackMoreAction(formData: FormData) {
+  const user = await requireActiveUser();
+  let notice: string;
+  try {
+    notice = await takeBackMore({ membershipId: String(formData.get("membershipId") ?? ""), hostId: user.id, offerId: String(formData.get("offerId") ?? ""), now: new Date() });
   } catch (error) {
     notice = problem(error);
   }

@@ -19871,3 +19871,75 @@ story was played with the real buttons at a phone's width and a computer's width
 the website for the calendar). Two people pressing in the very same moment were not played;
 those cases are covered by the locks and by the checks of an old look described above.
 
+## Offer more time to one member, part 1: the rules, the money and the website (plan 133; 15 December 2026)
+
+**What the founder asked.** "should we have an option for the host to increase the time of this
+individual member for his membership?", then "do the plan flow" and "Yes, build it" to three
+answers: the extra time starts with the member's next month, it is at the member's own price,
+and only the host can start it. While it was built the founder added: "Maya should be able to
+offer anytime she wants to" (the plan had waited for the month's payment to be taken); a cut in
+hours that an open offer no longer fits should go ahead and end the offer (the plan had refused
+the cut); "Cancel offer" in place of "Take the offer back"; and that the explanations in the
+box for a cut in hours "can be confusing" and are "a bit long".
+
+**What it does.** In her member list, Maya sees "Offer more time" beside a member whose month
+has started. She picks a time from the ones her hours have room for, each with its monthly
+amount at that member's own price. Sam gets an email and sees the offer on his membership page:
+"Accept 4 hours a month" (which asks once more, with the amount and the day it starts) and "No
+thanks". Nothing is charged when he accepts; a new agreement is written in the same step, and
+his next month has the bigger time and amount. "No thanks", no answer, or Maya's "Cancel offer"
+change nothing for him. The time she offered is kept free in her hours while the offer is open.
+
+**Fable's choices.**
+
+1. Sam must accept, and the button carries the monthly amount he was shown: he never agrees to
+   more than that. "Keep my membership" carries its amount too.
+2. An offer that was not accepted never costs any member a place at a renewal.
+3. A cut in hours that an offer no longer fits shows the box Maya knows from cutting hours,
+   with one line naming the offer, and cancels the offer when she saves. No extra button.
+4. When every member still fits, that box now shows no choices at all: it says what is
+   cancelled, "All your members still fit. Nothing changes for them.", and "Save the new
+   hours". Where members do not fit, its sentences are shorter and say the same rules.
+5. The sentence before accepting says "on the card saved for this membership": no card digits
+   are kept for a membership's card.
+6. No limit on how often she may offer, no home-page or phone notice, and no email when an
+   offer simply runs out with the month. These are in the plan's "Not built".
+
+**For the lawyer.** Section 83 of `docs/for-the-lawyer.md`: whether one more press with the
+amount and the day is enough agreement for a bigger monthly amount, and the 14-day right after
+a change of terms.
+
+**Astra** (GPT-6.3 Astra, effort high) read the plan twice before the build (in the plan) and
+the code once: "ready with changes", eight points, seven taken. The page said nothing about the
+bigger amount where "Keep my membership" stood beside a pause of Maya's; accepting did not ask
+again whether the time is still at least her shortest call; a cut could cancel an offer that
+still fits, for a member whose month is bigger than their next one; a "Cancel within 14 days"
+on record left an offer open that could not be accepted; an amount that is no number passed
+"Keep my membership"; the box said she owes this month what a member only gets next month;
+four sentences of the plans no longer matched the code. Not taken: a helper that nothing calls
+(`removeWeeklyHours`) saves a cut without the box.
+
+**Checks, all on the private database `influencer_app_p133_check`, after the last change.**
+Types and ESLint clean; 2,374 unit tests. `membership-more-time-check` (new: 47 points through
+the running website with a Stripe test card and a moved clock) passes, and so do
+`membership-journey-check`, `app-calendar-check`, `app-host-membership-check` and
+`app-membership-check`. `member-calls-check` passes (its journey 12, "Cancel within 14 days",
+was run again once the test admin was there). `membership-check` passes but for four points
+that were out of date before this change and are left as they are: it expects "$5.00" as the
+lowest price (it is $1.00 since #368), the old subject of the invitation email, and, twice, a
+list of files that does not yet know the invitation after a call (plan 124). Its count of a
+host's steps was brought up to seven, and its two lists of actions now name the four new
+buttons. Seven pictures of the real pages were taken with a hidden browser and looked at.
+
+**Not run, not tried.** The phone apps (their bundles, tests and a look on a phone): part 2
+builds their screens; this change only lets the apps' box for a cut in hours hide its choices
+when every member still fits. `hosting-browser-check` (one quoted sentence was updated). A
+real card charged the bigger amount a month later.
+
+**CodeRabbit** was asked for a full review of pull request 425 and answered that its review
+limit was reached ("next included review will be available in 36 minutes"). As agreed for
+that case, Fable read the change itself: the four money steps (who is locked, what is refused,
+what is written), the one reading behind all counts of a host's room against the old ones, and
+the box for a cut in hours on the website and in the app. One sentence was changed ("Cancel
+that offer first."). No review by CodeRabbit stands behind this change.
+

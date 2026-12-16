@@ -252,10 +252,11 @@ export default function HostCalendarScreen() {
         {shown.lines.map((line) => (
           <Words key={line}>• {line}</Words>
         ))}
-        <Heading>{shown.heading}</Heading>
-        <Words soft>{shown.intro}</Words>
-        {shown.none ? <Words>{shown.none}</Words> : null}
-        {shown.members.map((member) => {
+        {/* Every member still fits: the lines say everything, nothing to choose, and each is sent back as kept. */}
+        {shown.plain ? null : <Heading>{shown.heading}</Heading>}
+        {shown.plain ? null : <Words soft>{shown.intro}</Words>}
+        {!shown.plain && shown.none ? <Words>{shown.none}</Words> : null}
+        {(shown.plain ? [] : shown.members).map((member) => {
           const chosen = picks[member.membershipId];
           return (
             <Card key={member.membershipId}>
@@ -276,7 +277,7 @@ export default function HostCalendarScreen() {
             </Card>
           );
         })}
-        {shown.after.map((line) => (
+        {(shown.plain ? [] : shown.after).map((line) => (
           <Words key={line} soft>
             • {line}
           </Words>

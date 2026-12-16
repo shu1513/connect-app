@@ -2453,6 +2453,16 @@ export const memberships = pgTable(
     offerMonthId: uuid("offer_month_id"),
     offeredMinutes: integer("offered_minutes"),
     offeredAt: timestamp("offered_at", { withTimezone: true }),
+    /**
+     * The open offer of MORE time (plans/133-offer-more-time-to-one-member.md). Fields of its own on purpose: an
+     * offer of less time that is not answered pauses the member, and this one changes nothing. It is open only
+     * while the month it was made in is the current one and has not ended (membership/rules.ts, moreTimeOpen),
+     * whatever these fields still say. The two offers are never open together.
+     */
+    moreOfferId: uuid("more_offer_id"),
+    moreOfferMonthId: uuid("more_offer_month_id"),
+    moreOfferMinutes: integer("more_offer_minutes"),
+    moreOfferedAt: timestamp("more_offered_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -2463,7 +2473,8 @@ export const memberships = pgTable(
     index("memberships_host_status_idx").on(t.hostId, t.status),
     check("memberships_status", sql`${t.status} in ('invited', 'joining', 'active', 'unpaid', 'paused', 'ended')`),
     // The request on record is whole or not there: a moment with its month, and the founder's two fields together.
-    check("memberships_fourteen_request", sql`(${t.fourteenAskedAt} is null) = (${t.fourteenMonthId} is null) and (${t.fourteenAdminId} is null) = (${t.fourteenRequestDay} is null) and (${t.fourteenAdminId} is null or ${t.fourteenAskedAt} is not null)`),
+    check("memberships_one_offer", sql`${t.offerId} is null or ${t.moreOfferId} is null`),
+    check("memberships_fourteen_request",sql`(${t.fourteenAskedAt} is null) = (${t.fourteenMonthId} is null) and (${t.fourteenAdminId} is null) = (${t.fourteenRequestDay} is null) and (${t.fourteenAdminId} is null or ${t.fourteenAskedAt} is not null)`),
   ],
 );
 
@@ -2499,7 +2510,7 @@ export const membershipAgreements = pgTable(
       .references(() => memberships.id),
     /** Made when the form was shown, so the same press twice makes one agreement. */
     requestId: uuid("request_id").notNull().unique(),
-    /** joined, resumed, less_time or price_lowered. */
+    /** joined, resumed, less_time, more_time or price_lowered. */
     kind: text("kind").notNull(),
     offerVersion: integer("offer_version").notNull(),
     pricePer15Cents: integer("price_per_15_cents").notNull(),
@@ -2511,7 +2522,7 @@ export const membershipAgreements = pgTable(
   },
   (t) => [
     index("membership_agreements_membership_idx").on(t.membershipId),
-    check("membership_agreements_kind", sql`${t.kind} in ('joined', 'resumed', 'less_time', 'price_lowered')`),
+    check("membership_agreements_kind", sql`${t.kind} in ('joined', 'resumed', 'less_time', 'more_time', 'price_lowered')`),
   ],
 );
 
