@@ -469,6 +469,16 @@ export const socialAccounts = pgTable(
      * first account that was confirmed automatically (`FIRST_PROVEN` in profiles.ts).
      */
     isHeading: boolean("is_heading").notNull().default(false),
+    /**
+     * Only for a YouTube channel (plans/136-host-intro-video.md, rule 12): whether its public list held at least
+     * one video at the last look. A host's YouTube name is shown to other people only while this is not "no":
+     * a channel opened for one unlisted intro video would lead to an empty page. Empty for a channel that has
+     * not been looked at yet and was connected before this rule (its name stays), "no" from the moment a channel
+     * is newly connected until a look finds a video. It never decides whether her page can be live.
+     */
+    hasPublicVideo: boolean("has_public_video"),
+    /** When the next look at the channel's public list is due. Empty: now. */
+    publicVideoLookAt: timestamp("public_video_look_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

@@ -20334,3 +20334,22 @@ player's address. `scripts/intro-video-check.ts` on the private database
 **Not tried.** A real "Save" answered by Google: there is no `YOUTUBE_API_KEY` on this Mac or
 on the live site yet. Until the founder makes the key, the part says "Not open yet."
 
+## A host's YouTube name only with a public video (plan 136, part 2; 16 December 2026)
+
+**What changed for a person.** A host's YouTube name is shown to other people only when her
+channel has at least one public video: on her page, as her heading, in the search, on cards,
+on the booking pages and in what the server tells the phone apps. A channel opened for one
+unlisted intro video is not named, because a tap would lead to an empty channel. The account
+still counts for her page being live. On her Hosting page she reads "Confirmed. Shown on your
+page once the channel has a public video."
+
+**Where it is.** Two new columns on `social_accounts` (migration 0130).
+`src/lib/profiles/public-video.ts` looks at the channel's free public list, at connecting and
+about once a day (a round in `worker/closer.ts`). One rule, `SHOWN_TO_OTHERS` in
+`src/lib/profiles/profiles.ts`, is used by the three places that read a host's accounts for
+other people: `publicProfile`, the search (`search.ts`) and the suggested hosts' cards
+(`suggestions.ts`).
+
+**Checks.** Types and ESLint clean; the unit tests pass; `scripts/youtube-name-check.ts` on the
+private database `influencer_app_p136_check`: "All checks passed."
+

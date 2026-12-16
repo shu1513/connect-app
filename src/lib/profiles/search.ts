@@ -18,7 +18,7 @@ import { averagesFor } from "@/lib/ratings/ratings";
 import { photosOf } from "./photo";
 import type { ShownAverage } from "@/lib/ratings/rules";
 import { containsPattern, dailyDraw, drawDay, exploreOrder, keyUsable, orderResults, SEARCH, searchTerms } from "./search-rules";
-import { FIRST_PROVEN } from "./profiles";
+import { FIRST_PROVEN, SHOWN_TO_OTHERS, shownToOthersAs } from "./profiles";
 import { isNetwork, NETWORKS, type Network } from "./social";
 
 export type SearchResult = {
@@ -71,7 +71,7 @@ async function cardDetails(ids: string[], now: Date) {
     db
       .select({ userId: schema.socialAccounts.userId, network: schema.socialAccounts.network, nameKey: schema.socialAccounts.nameKey })
       .from(schema.socialAccounts)
-      .where(and(inArray(schema.socialAccounts.userId, ids), isNotNull(schema.socialAccounts.confirmedAt)))
+      .where(and(inArray(schema.socialAccounts.userId, ids), isNotNull(schema.socialAccounts.confirmedAt), SHOWN_TO_OTHERS))
       .orderBy(...FIRST_PROVEN),
     averagesFor(ids, "host", now),
     photosOf(ids),
@@ -92,9 +92,9 @@ async function cardDetails(ids: string[], now: Date) {
   };
 }
 
-/** "This host has a confirmed social account whose name fits." `s` is that account inside the condition. */
+/** "This host has a confirmed social account, one that is shown, whose name fits." `s` is that account inside the condition. */
 function confirmedSocial(fits: SQL): SQL {
-  return sql`exists (select 1 from ${schema.socialAccounts} s where s.user_id = ${hostId} and s.confirmed_at is not null and ${fits})`;
+  return sql`exists (select 1 from ${schema.socialAccounts} s where s.user_id = ${hostId} and s.confirmed_at is not null and ${shownToOthersAs("s")} and ${fits})`;
 }
 
 export async function searchHosts(typed: string, viewerId: string | null, now: Date): Promise<SearchResult[]> {

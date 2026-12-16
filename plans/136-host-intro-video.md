@@ -446,3 +446,52 @@ end with one of her own videos or none; she presses the button again):
 - A save that was still waiting for YouTube when she pressed "Remove" in another tab puts
   that video on her page (Astra's point above, again).
 
+## Part 2 as built: her YouTube name only with a public video (16 December 2026)
+
+**What a person sees.** Take Anna, with Instagram and a YouTube channel that holds only one
+unlisted intro video. Her page shows "Instagram @anna" and no YouTube name. The search does
+not find her by the YouTube name, and her cards, the booking pages and the picture of a shared
+link show her Instagram name under hers. The day she publishes a public video, the YouTube
+name appears by itself within a day. On her own Hosting page the account reads "Confirmed.
+Shown on your page once the channel has a public video." in place of "Confirmed. It is shown
+on your page." The phone apps show the same, because all these words and lists come from the
+server; no new app is needed for this part.
+
+**How Connect knows.** It reads the channel's public list at YouTube, the free one her posts
+are read from: right when she connects the channel, and then about once a day (the helper
+looks at up to five channels a minute). A list with a video means "shown"; an empty list, or
+a channel YouTube no longer knows, means "not shown". When the look cannot be made, nothing
+changes and it is made again in an hour. The look does not depend on her slide for posts or
+on the founder's switch for posts.
+
+**Choices made while building (Fable's).**
+
+- **A channel connected before this rule keeps its name until its first look** (the plan's
+  rule). In practice that is a few minutes after this part goes live, because every channel's
+  first look is due at once.
+- **A newly connected channel starts as "not shown".** The look right at connecting makes a
+  channel with videos shown in the same moment.
+- **A channel whose name is not shown cannot be her heading.** If Anna had picked it with
+  "Use as my heading", her next account is the heading while the channel is empty, and the
+  channel is the heading again when it has a video.
+- **Bea, whose only account is an empty YouTube channel, has a live page that shows no
+  account.** The plan's rule: the account still counts for her page being live. This is the
+  open point told to the founder.
+- **Only hosts' channels are looked at.** A customer's connected account (plans 129 and 132)
+  is shown to the hosts they ask or follow as before.
+
+**What is not built, and why.**
+
+- **No message to Anna when the name appears or goes.** She reads it on her Hosting page.
+- **No faster look for an empty channel.** Once a day is the plan's rule; a second sign-in
+  at Google ("Connect your YouTube" again) looks at once.
+
+**How it was tried.** `scripts/youtube-name-check.ts` on the private database
+`influencer_app_p136_check`, with YouTube pretended: "All checks passed." It plays a channel
+from before the rule, an empty first look (page, heading, search, card), a video a day later,
+a look that fails, a channel that is gone, a host whose only account is an empty channel,
+connecting a new, the same and another channel, and the helper's round (hosts only, five at a
+time, "too often"). **Not tried:** the look against the real
+YouTube from this part (the same reading has run for posts against the real YouTube since
+8 December 2026).
+

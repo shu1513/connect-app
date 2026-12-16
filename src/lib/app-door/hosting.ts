@@ -32,7 +32,7 @@ import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { ownPhotoState } from "@/lib/profiles/photo";
 import { PHOTO_WORDS } from "@/lib/profiles/photo-words";
 import { HOST_LANGUAGES, languageNames, MAX_LANGUAGES } from "@/lib/profiles/languages";
-import { ABOUT_MAX, countsForLive, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
+import { ABOUT_MAX, countsForLive, isShownToOthers, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { tiktokSignInOn } from "@/lib/profiles/tiktok";
 import { youtubeSignInOn } from "@/lib/profiles/youtube";
@@ -263,7 +263,8 @@ function accountsOf(socials: SocialAccount[], videoSlides: Map<string, AppVideos
   const youtubeOn = youtubeSignInOn();
   const elsewhere = [...(instagramOn ? [ACCOUNT_WORDS.instagramOnWebsite, ACCOUNT_WORDS.instagramKind] : []), ...(tiktokOn ? [ACCOUNT_WORDS.tiktokOnWebsite] : []), ...(youtubeOn ? [ACCOUNT_WORDS.youtubeOnWebsite] : [])];
   // With two or more accounts, she can pick which one is her heading (plans/62-stand-in-hosts.md, "Heading choice").
-  const heading = headingChoice(socials);
+  // (A YouTube channel whose name is not shown cannot be the heading: plans/136-host-intro-video.md, rule 12.)
+  const heading = headingChoice(socials.filter(isShownToOthers));
   return {
     title: ACCOUNT_WORDS.title,
     intro: ACCOUNT_WORDS.introApp,
@@ -274,7 +275,7 @@ function accountsOf(socials: SocialAccount[], videoSlides: Map<string, AppVideos
       .map((social) => ({
         id: social.id,
         name: `${isNetwork(social.network) ? NETWORKS[social.network].label : social.network}: @${social.nameKey}`,
-        lines: [[countsForLive(social) ? ACCOUNT_WORDS.confirmed : ACCOUNT_WORDS.confirmedByHand]],
+        lines: [[!isShownToOthers(social) ? ACCOUNT_WORDS.confirmedNotShown : countsForLive(social) ? ACCOUNT_WORDS.confirmed : ACCOUNT_WORDS.confirmedByHand]],
         code: null,
         ready: null,
         remove: ACCOUNT_WORDS.remove,
