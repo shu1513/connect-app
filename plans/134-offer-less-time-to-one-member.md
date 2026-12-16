@@ -204,6 +204,14 @@ Not taken, and why:
   who offers at least her membership's time and then, within that month, sets her shortest
   call above it. Left as it is; Maya can cancel her offer.
 
+**What CodeRabbit found (pull request 428).** Three points. Taken: when Maya lowers her price
+in the few minutes after Sam's month has ended with his offer unanswered, he gets no email
+about the price (he is paused within minutes and told so then; the email would have called
+the offer open). Not taken: no shortest time to answer (the same point as above, the
+founder's to decide), and that Maya could make her shortest call longer in the very instant
+Sam accepts (the check on accepting is for the usual order of things; two changes in the same
+fraction of a second are not held apart).
+
 ### Part 2: the phone apps
 
 Maya's member list in the apps gets the same button under the rule "host_sell" (as cancelling

@@ -217,7 +217,10 @@ async function lowerPrices(tx: Tx, lowered: OfferChange["lowered"], offerVersion
     const [last] = await tx.select({ number: sql<number>`coalesce(max(${schema.membershipMonths.number}), 0)::int` }).from(schema.membershipMonths).where(eq(schema.membershipMonths.membershipId, member.id));
     // No new agreement is needed (the one the member ticked allows a lower price for the same time); this line says from which month it applies.
     await tx.insert(schema.membershipAgreements).values({ membershipId: member.id, requestId: randomUUID(), kind: "price_lowered", offerVersion, pricePer15Cents: change.toPricePer15Cents, minutes: change.minutes, firstMonthNumber: last.number + 1, at: now });
-    const [open] = member.currentMonthId ? await tx.select({ status: schema.membershipMonths.status, totalCents: schema.membershipMonths.totalCents }).from(schema.membershipMonths).where(eq(schema.membershipMonths.id, member.currentMonthId)) : [];
+    const [open] = member.currentMonthId ? await tx.select({ status: schema.membershipMonths.status, totalCents: schema.membershipMonths.totalCents, endsAt: schema.membershipMonths.endsAt }).from(schema.membershipMonths).where(eq(schema.membershipMonths.id, member.currentMonthId)) : [];
+    // An offer of less time whose month has just ended without an answer: this member is paused within minutes, and is
+    // told so then. An email that calls the offer open, or promises a next month, would be wrong.
+    if (member.offerId && open?.endsAt && open.endsAt <= now) continue;
     // A month whose payment is still open keeps the amount it was written down with, whatever the member's price was in between.
     await queueLowerPriceEmail(tx, member, { fromPricePer15Cents: change.fromPricePer15Cents, toPricePer15Cents: change.toPricePer15Cents, minutes: change.minutes, offerVersion, openMonthCents: open?.status === "to_pay" ? open.totalCents : null });
   }

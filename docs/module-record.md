@@ -20040,7 +20040,16 @@ to decide, and a lawyer's question), and "Accept" staying on the page when her s
 has grown past the offered time. One round. The real check and the unit tests were run again
 after these two changes and pass.
 
+**CodeRabbit (pull request 428).** It read the change this time. Three points, all minor.
+Taken: no lowered-price email to a member whose offer has just run out with his month (one
+line in `offers.ts`). Not taken, with the reasons in the plan: no shortest time to answer
+(the founder's to decide), and a change of her shortest call in the very instant he accepts.
+`app-membership-check` quoted a sentence this change removed ("They offer you 1 hour a
+month"); it is brought in line and passes. The real check and the unit tests were run again
+after these changes.
+
 **Not run, not tried.** A real month charged the smaller amount by Stripe on its own day (the
-month's end is played with a later clock, as in every membership check). The phone apps:
-part 2.
+month's end is played with a later clock, as in every membership check). The one line taken
+from CodeRabbit has no check of its own: the few minutes between a month's end and its
+closing are not played. The phone apps: part 2.
 
