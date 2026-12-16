@@ -21,13 +21,10 @@ import { unblockAction } from "../report/actions";
 import { timeZones } from "@/lib/time-zones";
 import { followEmailsOf } from "@/lib/follows/emails";
 import { followEmailsOn } from "@/lib/follows/rules";
-import { ownPhotoState } from "@/lib/profiles/photo";
 import { saidAtPhoto } from "@/lib/profiles/photo-address";
-import { PHOTO_WORDS } from "@/lib/profiles/photo-words";
 import { ACCOUNT_LIMITS, ACCOUNT_WORDS } from "@/lib/account/account-words";
-import { HostPhoto } from "@/components/host-photo";
-import { HostPhotoPart, PhotoSaid } from "@/components/host-photo-part";
-import { removeOwnPhoto, saveAccount, saveFollowEmails, saveReminders, stopFacebookSignIn } from "./actions";
+import { PhotoPart } from "@/components/photo-part";
+import { saveAccount, saveFollowEmails, saveReminders, stopFacebookSignIn } from "./actions";
 import { facebookSignInConfigured, googleSignInConfigured } from "@/lib/auth";
 import { FACEBOOK, FACEBOOK_WORDS, facebookSwitchProblem, hasAnotherWayIn } from "@/lib/facebook-sign-in";
 import { signInWaysOf } from "@/lib/facebook-sign-in-store";
@@ -112,9 +109,9 @@ export default async function AccountPage(props: PageProps<"/account">) {
       ? (await db.select({ id: schema.hostProfiles.userId, name: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, memberships.map((membership) => membership.hostId)))).map((row) => [row.id, row.name])
       : [],
   );
-  // "Your photo" (plans/35). A host has here what her Hosting page has, to the letter (the founder, 15 December 2026).
+  // "Your photo" (plans/35, plans/129): one part for everyone. A host has here what her Hosting page has, to the letter
+  // (the founder, 15 December 2026); someone with no host profile also connects an account in it.
   const [hostProfile] = await db.select({ userId: schema.hostProfiles.userId, displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
-  const photoState = await ownPhotoState(user.id);
   const deletion = (await switches()).accountDeletion;
   const field = "mt-1 w-full rounded border border-neutral-400 bg-transparent px-3 py-2";
 
@@ -147,48 +144,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
 
       <section id="photo" className="mt-10 scroll-mt-4" data-account-photo>
         <h2 className="text-lg font-semibold">Your photo</h2>
-        {hostProfile ? (
-          <HostPhotoPart userId={user.id} name={hostProfile.displayName} back="account" said={photoSaid} />
-        ) : photoState.locked ? (
-          <>
-            <PhotoSaid said={photoSaid} />
-            <p className="mt-2 text-sm">{PHOTO_WORDS.locked}</p>
-          </>
-        ) : (
-          <>
-            <p className="mt-2 text-sm opacity-70">{PHOTO_WORDS.whoSees}</p>
-            <PhotoSaid said={photoSaid} />
-            <div className="mt-3 flex items-center gap-4">
-              <HostPhoto photoId={photoState.photo?.id ?? null} name={user.name} />
-              <p className="text-sm">
-                {photoState.photo ? (
-                  <>
-                    Uploaded <LocalTime iso={photoState.photo.takenAt.toISOString()} />.
-                  </>
-                ) : (
-                  "You have no photo yet. Hosts see this letter."
-                )}
-              </p>
-              {photoState.photo && (
-                <form action={removeOwnPhoto}>
-                  <button type="submit" className="text-sm underline underline-offset-2">
-                    Remove
-                  </button>
-                </form>
-              )}
-            </div>
-            {/* A plain form to an address of its own: a picture does not fit into the app's ordinary forms. */}
-            <form method="post" action="/photo" encType="multipart/form-data" className="mt-4 text-sm" data-photo-upload>
-              <label className="block">
-                {photoState.photo ? "Upload another picture" : "Upload a picture"} (JPEG, PNG or WebP, up to 10 MB)
-                <input name="picture" type="file" accept="image/jpeg,image/png,image/webp" required className="mt-1 block w-full" />
-              </label>
-              <button type="submit" className="mt-2 rounded border border-neutral-500 px-3 py-1.5">
-                Upload a photo
-              </button>
-            </form>
-          </>
-        )}
+        <PhotoPart userId={user.id} name={hostProfile?.displayName ?? user.name} back="account" said={photoSaid} host={Boolean(hostProfile)} />
       </section>
 
       <section className="mt-10">

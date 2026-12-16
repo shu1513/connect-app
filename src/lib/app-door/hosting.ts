@@ -148,7 +148,8 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
         }
       : null,
     form: {
-      intro: HOSTING_WORDS.applyIntro,
+      // Someone who connected an account as a customer reads that it will be public (plans/129-customers-connect-accounts.md).
+      intro: !profile && socials.some(countsForLive) ? `${HOSTING_WORDS.applyIntro} ${HOSTING_WORDS.applyConnected}` : HOSTING_WORDS.applyIntro,
       tick: HOSTING_WORDS.agreementTick,
       forGood: HOSTING_WORDS.handleForGood,
       name: { min: NAME_MIN, max: NAME_MAX, hint: HOSTING_WORDS.displayNameHint, start: profile ? profile.displayName : person.name },

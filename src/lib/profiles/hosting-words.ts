@@ -27,6 +27,11 @@ export const HOSTING_WORDS = {
 
   // The forms.
   applyIntro: `Fill this in to become a host. Your page goes live by itself once you have proven one Instagram, TikTok or YouTube account. Nobody at ${APP_NAME} has to approve it. Before you accept your first call, you confirm who you are with a photo of your ID and a selfie.`,
+  /**
+   * Added to the sentence above for someone who connected an account as a customer, for their photo
+   * (plans/129-customers-connect-accounts.md): until now it was shown to nobody, and a host's accounts are public.
+   */
+  applyConnected: "The accounts you have connected and your photo will be shown on your page.",
   handleHint: "3 to 30 letters, numbers and underscores. Choose carefully: only support can change it later.",
   countryHint:
     "For now, hosts can only be paid in these countries. Choose carefully: your payout account is opened for this country. Until your first request or booking you can change it at once; after that a change needs a new payout account at Stripe. Outside the United States: your price and your earnings are in US dollars, and Stripe pays you in your own money at its exchange rate of that moment.",
@@ -47,6 +52,8 @@ export const HOSTING_WORDS = {
 
   // What each step answers with.
   applied: "Your host profile is saved. Your page goes live by itself once you have proven one Instagram, TikTok or YouTube account.",
+  /** In place of the sentence above for someone who had connected an account before: their page is live already. */
+  appliedLive: "Your host profile is saved.",
   saved: "Your host profile was saved.",
   boxSaved: "Thank you. That is saved.",
   nowHidden: "Your profile is now hidden. Calls already booked still happen.",

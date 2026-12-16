@@ -3,14 +3,15 @@ import { describe, expect, it } from "vitest";
 import { PHOTO_WORDS } from "./photo-words";
 import { APP_NAME } from "@/lib/home/app-name";
 
-// A host's photo part, which the Hosting page and the Account page both show. It writes the app's name as {APP_NAME}; its sentences are compared with the name written out.
-const page = readFileSync("src/components/host-photo-part.tsx", "utf8").replaceAll("${APP_NAME}", APP_NAME).replaceAll("{APP_NAME}", APP_NAME);
+// The photo part, which the Hosting page and the Account page both show, to a host and to someone with no host profile
+// (plans/129). It writes the app's name as {APP_NAME}; its sentences are compared with the name written out.
+const page = readFileSync("src/components/photo-part.tsx", "utf8").replaceAll("${APP_NAME}", APP_NAME).replaceAll("{APP_NAME}", APP_NAME);
 
 describe("a host's photo, as the website and the app both say it", () => {
   it("the sentences are the ones the website's page, its upload address and its buttons use", () => {
     // The website's page sets a moment of time into some of these and writes them in pieces; the pieces are looked
     // for in its source, so a rewording there is noticed here.
-    for (const piece of [PHOTO_WORDS.locked, PHOTO_WORDS.useInstagram, PHOTO_WORDS.uploadFirst, PHOTO_WORDS.uploadAnother, PHOTO_WORDS.uploadKinds]) expect(page).toContain(piece);
+    for (const piece of [PHOTO_WORDS.locked, PHOTO_WORDS.useInstagram, PHOTO_WORDS.useTikTok, PHOTO_WORDS.useYouTube, PHOTO_WORDS.uploadFirst, PHOTO_WORDS.uploadAnother, PHOTO_WORDS.uploadKinds]) expect(page).toContain(piece);
     const upload = readFileSync("src/app/photo/route.ts", "utf8");
     for (const piece of [PHOTO_WORDS.tooLarge, PHOTO_WORDS.choosePicture, PHOTO_WORDS.unreadable, PHOTO_WORDS.chooseOne, PHOTO_WORDS.wentWrong]) expect(upload).toContain(piece);
     const actions = readFileSync("src/app/host/actions.ts", "utf8");
@@ -34,19 +35,33 @@ describe("a host's photo, as the website and the app both say it", () => {
     expect(PHOTO_WORDS.consent).toContain("without your name");
   });
 
-  it("the photo of someone with no host profile: the Account page's sentences, to the letter, and read from here by that page", () => {
+  it("the photo of someone with no host profile: the same part as a host's, with its own sentences, to the letter (plans/129)", () => {
     expect(PHOTO_WORDS.whoSees).toBe("Hosts you ask for a call see your photo beside your name, and so do hosts you follow.");
     const account = readFileSync("src/app/account/page.tsx", "utf8");
-    for (const piece of ["{PHOTO_WORDS.whoSees}", "{PHOTO_WORDS.locked}"]) expect(account).toContain(piece);
-    // A host has there what her Hosting page has: the one part both pages show, each saying which page it stands on.
-    expect(account).toContain('<HostPhotoPart userId={user.id} name={hostProfile.displayName} back="account" said={photoSaid} />');
-    expect(readFileSync("src/app/host/page.tsx", "utf8")).toContain('<HostPhotoPart userId={user.id} name={profile.displayName} back="host" said={photoSaid} />');
-    for (const piece of [PHOTO_WORDS.uploadFirst, PHOTO_WORDS.uploadAnother, PHOTO_WORDS.uploadKinds, PHOTO_WORDS.remove]) expect(account).toContain(piece);
+    // One part for everyone: the Account page says whether the person is a host, the Hosting page is a host's.
+    expect(account).toContain('<PhotoPart userId={user.id} name={hostProfile?.displayName ?? user.name} back="account" said={photoSaid} host={Boolean(hostProfile)} />');
+    expect(readFileSync("src/app/host/page.tsx", "utf8")).toContain('<PhotoPart userId={user.id} name={profile.displayName} back="host" said={photoSaid} host />');
+    // Who sees it is said to someone with no host profile only (a host's photo is on her public page).
+    expect(page).toContain("{!host && <p className=\"mt-2 text-sm opacity-70\">{PHOTO_WORDS.whoSees}</p>}");
+    expect(page).toContain('`You have no photo yet. ${host ? "Your page shows" : "Hosts see"} this letter.`');
+    for (const piece of [PHOTO_WORDS.uploadFirst, PHOTO_WORDS.uploadAnother, PHOTO_WORDS.uploadKinds, PHOTO_WORDS.remove]) expect(page).toContain(piece);
     const actions = readFileSync("src/app/account/actions.ts", "utf8");
     for (const piece of [PHOTO_WORDS.removed, PHOTO_WORDS.noneToRemove, PHOTO_WORDS.wentWrong]) expect(actions).toContain(piece);
     // What only the app says, where the website shows a letter beside its own sentence.
     expect(PHOTO_WORDS.noneForHosts).toBe("You have no photo yet. Hosts see the first letter of your name.");
-    expect(account).toContain("You have no photo yet. Hosts see this letter.");
+  });
+
+  it("someone with no host profile connects an account in the photo part, and a host does not (plans/129)", () => {
+    // The three buttons carry the words of the Hosting page's buttons, and only stand there for someone who is no host.
+    for (const piece of ["ACCOUNT_WORDS.connectInstagram", "ACCOUNT_WORDS.connectTikTok", "ACCOUNT_WORDS.connectYouTube"]) expect(page).toContain(piece);
+    expect(page).toContain("const connect = host\n    ? []");
+    expect(page).toContain("const connected = host ? [] :");
+    // A network that cannot give a photo right now is not offered: connecting it would lead nowhere.
+    expect(page).toContain("].filter((one) => one.on && !confirmed(one.network));");
+    // A connected account can be taken away again, also beside a photo that was removed and reported.
+    expect(page.split("{accounts}").length).toBe(3);
+    // Removing it says something only when the photo went with it.
+    expect(readFileSync("src/app/account/actions.ts", "utf8")).toContain('"Your photo came from that account, so it was removed too."');
   });
 
   it("says nothing about a project, a contribution, a diary or a tip", () => {
