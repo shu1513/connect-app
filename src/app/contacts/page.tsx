@@ -11,7 +11,7 @@ import { readNotice } from "@/lib/notice";
 import { contactsOf, NOTE_MAX } from "@/lib/people/contacts";
 import { comingDatedNotes } from "@/lib/people/dated-notes";
 import { DATED_NOTE } from "@/lib/people/note-rules";
-import { CONTACTS_WORDS, membershipStanding } from "@/lib/people/people-words";
+import { CONTACTS_WORDS, membershipStanding, personPlace } from "@/lib/people/people-words";
 import { requireUser } from "@/lib/session";
 import { conversationsOn } from "@/lib/safety/switches";
 import { SitePage } from "@/components/site-page";
@@ -26,7 +26,7 @@ export const dynamic = "force-dynamic";
 export default async function ContactsPage(props: PageProps<"/contacts">) {
   const user = await requireUser("/contacts");
   const params = await props.searchParams;
-  const notice = readNotice("/contacts", params);
+  const topNotice = readNotice("/contacts", params);
   const now = new Date();
   const contacts = await contactsOf(user.id, now);
   // For a host: who she can invite to her membership, and where each invitation or membership stands. Only her own.
@@ -34,8 +34,12 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
   // Her members' rows, as "Your members" on Hosting has them, for "Manage membership" (plans/137). Read only when she has someone beyond an invitation.
   const memberRows = [...inviting.byCustomer.values()].some((link) => link.status !== "invited") ? await hostMembersByPerson(user.id, now) : new Map<string, HostMember>();
   // After a press in "Manage membership": whose box the sentence belongs in, and whose part is open (plans/137, rule 4).
-  // The address only names the person; anyone who was not her customer is ignored, and the sentence stands at the top as ever.
-  const here = typeof params.at === "string" && contacts.some((contact) => contact.userId === params.at && contact.wasMyCustomer) ? params.at : null;
+  // The address only names the person; anyone who was not her customer is ignored. The sentence is shown there only if
+  // it was signed for that very box: one made for the top, or for another person, is not shown in it.
+  const at = typeof params.at === "string" && contacts.some((contact) => contact.userId === params.at && contact.wasMyCustomer) ? params.at : null;
+  const boxNotice = at === null ? null : readNotice(`/contacts${personPlace(at)}`, params);
+  const here = boxNotice === null ? null : at;
+  const notice = boxNotice ?? topNotice;
   // A host's notes with a date about each customer (plans/69, decision 3): the ones that are not yet past.
   const datedNotes = await comingDatedNotes(
     user.id,
@@ -131,7 +135,7 @@ function Membership(props: { link: MembershipRow | null; canInvite: boolean; cus
           <details className="mt-2" open={props.open} data-manage-membership>
             <summary className="cursor-pointer underline underline-offset-2">{CONTACTS_WORDS.manage}</summary>
             <div className="mt-2 rounded border border-neutral-400 p-3">
-              <MemberDetails member={props.member} person={props.customerId} />
+              <MemberDetails member={props.member} person={{ id: props.customerId, name: props.name }} />
             </div>
           </details>
         )}

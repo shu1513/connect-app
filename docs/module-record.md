@@ -20434,3 +20434,12 @@ two new lines, on a private database: "All checks passed."; in a hidden Chrome a
 width: the part is closed at first, a person who is no member has none, "Offer" in the part
 comes back to the person's box with the sentence in it, "End membership" asks and then ends,
 and a press on Hosting still comes back to Hosting. Part 2 (the phone apps) is not built yet.
+
+**Astra's read (one round, five points).** Taken: the sentence after a press is now signed for the
+one person's box, so a link cannot move "The membership has ended…" into another person's box
+(`personPlace`, with a line in the check script); the question before "End membership" names the
+person as the box does (someone who was her host too is listed by their host name); rule 3 of
+the plan says "on her list of people". Not taken, because both are how "End membership" on
+Hosting has always behaved and this change does not touch them: pressed for someone whose first
+card step ran out while the question was open, it takes the invitation back; and for someone at
+the first card step the answer says "They were told by email." though no email goes out.

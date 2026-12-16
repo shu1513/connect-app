@@ -24,14 +24,15 @@ what happened ("Offered. They were told by email. …") stands in Sam's box, and
    the same reading (`gatherHostMembership`). The two places cannot show different buttons.
 2. **Nothing new can be done.** Every button posts to the action it posts to on Hosting. Each
    action asks the library again who is signed in and whether it may be done, as before.
-3. **Who has the part.** Everyone who has a row in "Your members" on Hosting: a member, a paused
-   member, someone at the card step ("is joining": only "End membership"). Not someone who is only
+3. **Who has the part.** Everyone on her list of people who has a row in "Your members" on Hosting:
+   a member, a paused member, someone at the card step ("is joining": only "End membership"). Not someone who is only
    invited: "Take the invitation back" is there already.
 4. **Where the browser goes after a press.** A form on the people list carries the person it
    stands beside. The action sends the browser to `/contacts?at=<person>` with the signed sentence,
    and to that person's box (`#person-<person>`). `at` only chooses in which of her own boxes the
    sentence is drawn and which part is open; a value that is no person on her list is ignored and
-   the sentence stands at the top, as today. A form without it goes back to Hosting, as today.
+   the sentence stands at the top, as today. A form without it goes back to Hosting, as today. The sentence is signed for
+   that one box: a link cannot move it into another person's box.
 5. **"Your members" on Hosting stays as it is.** It is the one place to see all members at once.
 6. **A host who cannot be read as having members** (memberships never opened for her, no row) has
    no part, and the page asks nothing more of the database than today.

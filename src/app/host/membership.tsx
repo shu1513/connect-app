@@ -168,12 +168,13 @@ function Member({ member }: { member: HostMember }) {
  * One member's row without the name: where they stand, and the buttons the rulebook gives the host for them. It is
  * drawn in "Your members" here, and inside a person's box on "People you have talked to"
  * (plans/137-manage-membership-on-the-people-list.md): the same piece, so the two can never show different buttons.
- * `person`: on the people list, whom the row stands beside. Every form then carries it, and its action sends the
- * browser back to that person's box there (membership-actions.ts, `backTo`) and not to Hosting.
+ * `person`: on the people list, whom the row stands beside. Every form then carries their id, and its action sends
+ * the browser back to that person's box there (membership-actions.ts, `backTo`) and not to Hosting. The question before
+ * "End membership" names them as the box does: someone who was her host too is listed there by their host name.
  */
-export function MemberDetails({ member, person = null }: { member: HostMember; person?: string | null }) {
+export function MemberDetails({ member, person = null }: { member: HostMember; person?: { id: string; name: string } | null }) {
   const { membership, paused, started } = member;
-  const from = person === null ? null : <input type="hidden" name="person" value={person} />;
+  const from = person === null ? null : <input type="hidden" name="person" value={person.id} />;
 
   return (
     <>
@@ -303,7 +304,7 @@ export function MemberDetails({ member, person = null }: { member: HostMember; p
         <form action={endMemberAction} className="flex flex-wrap items-center gap-2">
           <input type="hidden" name="membershipId" value={membership.id} />
           {from}
-          <EndMemberButton label={HOST_WORDS.end} sure={{ title: HOST_WORDS.endAskTitle(member.name), words: HOST_WORDS.endAsk, yes: HOST_WORDS.end, no: HOST_WORDS.endAskNo }} />
+          <EndMemberButton label={HOST_WORDS.end} sure={{ title: HOST_WORDS.endAskTitle(person?.name ?? member.name), words: HOST_WORDS.endAsk, yes: HOST_WORDS.end, no: HOST_WORDS.endAskNo }} />
         </form>
       </div>
     </>

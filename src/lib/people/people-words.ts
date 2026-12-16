@@ -35,6 +35,12 @@ export const CONTACTS_WORDS = {
   seeInvitations: "See them, or take one back",
 } as const;
 
+/**
+ * Where on "People you have talked to" a sentence belongs that was made for one person's box (plans/137, rule 4):
+ * what `withNotice` signs it for and `readNotice` asks for again, so that it can be shown in that box only.
+ */
+export const personPlace = (personId: string): string => `#person-${personId}`;
+
 /** What a membership row must hold for the line about it to be chosen. */
 type Link = { id: string; status: string; inviteId: string | null; inviteExpiresAt: Date | null };
 

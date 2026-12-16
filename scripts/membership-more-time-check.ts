@@ -339,6 +339,9 @@ async function main() {
     check("\"Manage membership\" on the people list holds Sam's row, and \"Offer\" there comes back to his box on that list", people.words.includes("Manage membership") && fromPeople.found && fromPeople.location.startsWith(`/contacts?at=${sam.person.id}&notice=`) && fromPeople.location.endsWith(`#person-${sam.person.id}`) && /Offered\./.test(noticeOf(fromPeople)) && (await MS(sam.membershipId)).moreOfferMinutes === 240, fromPeople.location);
     const onHosting = await press(maya, "/host", "Cancel offer", {}, { where: ofMember(sam.membershipId) });
     check("the sentence is shown on the people list, and a press on Hosting still comes back to Hosting", (await page(fromPeople.location.replace(/#.*$/, ""), maya)).words.includes("Offered. They were told by email.") && onHosting.location.startsWith("/host?notice=") && (await MS(sam.membershipId)).moreOfferId === null, onHosting.location);
+    // The sentence was signed for Sam's box: the same link with Ben named, or with nobody named, shows it nowhere.
+    const made = fromPeople.location.replace(/#.*$/, "");
+    check("a link cannot move that sentence into Ben's box, or to the top of the list", !(await page(made.replace(`at=${sam.person.id}`, `at=${ben.person.id}`), maya)).words.includes("Offered. They were told by email.") && !(await page(made.replace(`at=${sam.person.id}&`, ""), maya)).words.includes("Offered. They were told by email."));
 
     // ----------------------------------------------------------------------
     console.log("\n5. She cuts her hours while an offer is open");
