@@ -4861,3 +4861,52 @@ Questions:
    a member keep his price after every pause he did not choose? Do the Payment Terms say
    clearly enough which price a resuming member gets in each case?
 
+
+## 85. An introduction video at the top of a host's page, which starts by itself (new, plan 136, 15 December 2026; asked for by the founder; a plan only, nothing is built)
+
+**What is planned.** A host can paste the link of one YouTube video from her own connected
+channel (`plans/136-host-intro-video.md`). It is shown right under her photo, name and accounts
+on her public page, in YouTube's own player, and starts by itself without sound. The video
+may be public or unlisted. Connect keeps only the video's number. Connect does not look at
+the video (as for her posts, section 58). When the video ends, Connect takes the player away
+and shows the video's picture, so that YouTube's suggested videos never show. The phone apps
+show the same. A host with only Instagram or TikTok is invited to connect a YouTube channel
+for it. Separately, a host's YouTube account name is shown on Connect only when the channel
+has at least one public video.
+
+**How this differs from her posts (section 56, question 3).** A post's player is loaded only
+after the person pressed play. This player is loaded when the page opens. YouTube's own page
+for site builders says of a video that starts by itself: "playback data collection and
+sharing will therefore occur upon page load". Connect uses YouTube's "privacy-enhanced"
+player (`youtube-nocookie.com`), of which YouTube says only that the view is not used to
+personalise what that person is shown.
+
+**Not decided yet by the founder:** whether the video starts by itself everywhere, everywhere
+except for visitors whose device is set to a European time zone (they would press play, as
+for posts), or nowhere until question 1 is answered.
+
+**The questions.**
+
+1. May YouTube's player be loaded and started without a press for a visitor in the United
+   Kingdom or the European Union, with one line under it ("This video is played by YouTube.
+   YouTube sets its own cookies.")? If not: is a press on play enough there, as asked for
+   posts? Is the device's time zone a good enough way to tell who is in Europe, given that it
+   misses a visitor whose device is set to another zone and the far-away parts of EU
+   countries? Do other places (for example California, Quebec, Brazil) need the same care?
+2. What must the Privacy Policy say about a host's page that loads YouTube's player when it
+   opens (YouTube then learns the visitor's internet address and that Connect showed the
+   video)?
+3. YouTube's rules for sites that show its player say the player must not be changed in ways
+   its pages do not describe, and nothing may be laid over it. Connect lays nothing over it,
+   but removes the player the moment the video has ended and shows the video's picture with
+   a play button, so that YouTube's suggestions are never seen. Is that within the rules?
+4. An unlisted video is one its owner chose not to list publicly at YouTube. By pasting its
+   link she puts it at the top of a public page. Is her pasting the link enough of a yes, or
+   does the screen or the Host Agreement need a sentence?
+5. Connect itself places this one video at the top of the page, and does not look at it.
+   Does that change what Connect answers for, compared with her posts (section 58)? What
+   exists: anyone signed in can report her page, and staff can remove the video. The
+   questions about music, pictures and other people in her videos (section 56, question 8)
+   hold here too.
+6. The video starts by itself beside the buttons that sell a call with her. Do YouTube's
+   terms allow that (section 56, question 9, asked there for a player started by a press)?
