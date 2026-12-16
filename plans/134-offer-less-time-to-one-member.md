@@ -80,8 +80,9 @@ is paused. Maya raises her member price to $9.00. Sam resumes with 2 hours at $7
 is $60.00 a month, not $72.00. The rule is one more case in `resumeTerms`
 (`src/lib/membership/rules.ts`); the resume page and the resuming step both use it, and the
 page says "You come back with Maya's membership time of today, at the price you had (or at
-Maya's member price of today, if that is lower). A new month starts today." This holds for
-an offer of less time from a cut in hours too: it is the same offer.
+Maya's member price of today, if that is lower). A new month starts today." His own page
+while he is paused, and the email about the pause, say the same. This holds for an offer of
+less time from a cut in hours too: it is the same offer.
 
 Not changed, and for the founder to know: after any other pause that the host makes ("Pause
 after this month", or "Take it back and pause them after this month") a member still

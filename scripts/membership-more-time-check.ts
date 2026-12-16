@@ -488,6 +488,10 @@ async function main() {
     const raised = await press(maya, "/host/membership?on=1&price=9.00&minutes=120", "Save this change");
     const [hers] = await db.select().from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, maya.id));
     check("she raises her member price to $9.00; the paused members' own prices stay", raised.found && hers.pricePer15Cents === 900 && (await MS(sam.membershipId)).ownPricePer15Cents === 750 && (await MS(ben.membershipId)).ownPricePer15Cents === 700, noticeOf(raised));
+    const pausedPage = await page(`/memberships/${sam.membershipId}`, sam.person);
+    check("Sam's own page says of resuming: her time of that day, at the price he had", pausedPage.words.includes("When you resume you get") && pausedPage.words.includes("at the price you had"), pausedPage.words.slice(0, 700));
+    const benPaused = await emailTo(ben.person.email, "is paused");
+    check("Ben's email about the pause says the same: at the price he had", Boolean(benPaused?.body.includes("membership time as it is then, at the price you had")), benPaused?.body.slice(0, 600));
     const resumePage = await page(`/h/${handle}/membership`, sam.person);
     check("Sam's resume page says he comes back at the price he had, and shows $60.00 a month, not $72.00", resumePage.words.includes("at the price you had") && resumePage.words.includes("$60.00") && !resumePage.words.includes("$72.00"), resumePage.words.slice(0, 700));
     const resumeAs = (who: { person: Person; membershipId: string }, shown: { pricePer15Cents: number; includedMinutes: number }) => J.resume({ customerId: who.person.id, membershipId: who.membershipId, requestId: randomUUID(), agreed: true, wordingVersion: WORDING, offerVersion: hers.version, shown, now: new Date() });

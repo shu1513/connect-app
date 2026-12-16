@@ -162,7 +162,7 @@ export default async function MembershipJoinPage(props: PageProps<"/h/[handle]/m
   // Only a card step is shown while the host's page is closed to this person.
   if (!host) notFound();
 
-  // Paused: resuming is joining again without an invitation, on the host's membership as it is now. What they come
+  // Paused: resuming is joining again without an invitation, on the host's membership as it is now (two kinds of pause keep the member's price). What they come
   // back with is worked out where the phone app's address works it out too (src/lib/membership/member-page.ts).
   const { offer, open, terms } = await resumeView(host, mine);
   return (

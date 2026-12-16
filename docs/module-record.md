@@ -20192,7 +20192,9 @@ resuming step refuses a page that showed another price.
 
 **How it is built.** One more case in `resumeTerms` (`src/lib/membership/rules.ts`), which
 the resume page, the phone apps' answer and the resuming step all use; one new sentence
-(`resumeOwnPrice`).
+(`resumeOwnPrice`). Two places that still told such a member "you get Maya's membership as
+it is then" say the new rule too: the line under "Paused" on his membership page
+(`pausedResuming`) and the email about the pause.
 
 **Fable's choices.** The time on coming back is her membership's time of that day (as the
 box tells the member), not the time he had. It holds for an offer of less time from a cut
@@ -20205,12 +20207,16 @@ decide.
 
 **Checks, on the private database `influencer_app_p134_check` with the app running on it.**
 Types and ESLint clean; 2,385 unit tests (new points for the rule and the sentence).
-`membership-more-time-check`: "All checks passed." (74 points; journey 13 is new: she
-raises her price, Sam's resume page shows $60.00, he resumes at $7.50, a page that showed
-Ben $9.00 is refused, Ben resumes at his $7.00). `membership-check`: only the same four
+`membership-more-time-check`: "All checks passed." (76 points; journey 13 is new: she
+raises her price, Sam's own page and Ben's pause email name the price he had, Sam's resume
+page shows $60.00, he resumes at $7.50, a page that showed Ben $9.00 is refused, Ben
+resumes at his $7.00). Run again after Fable's own reading added the two sentences. `membership-check`: only the same four
 points fail that were already out of date on main; its journeys about resuming after other
 pauses pass.
 
 **Reviews.** Astra did not read this change: it is one case in one rule, with its own
-real check.
+real check. Fable read it again itself and found the two sentences above, and checked that
+a resume which is begun and not finished keeps the reason of the pause
+(`settleAfterGivenUp`), so the member's price is still kept at the next try. CodeRabbit had reached
+its review limit on the pull request (#433), so Fable's reading stands in for it.
 

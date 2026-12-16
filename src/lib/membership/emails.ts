@@ -135,7 +135,7 @@ export async function queuePausedEmail(tx: Writer, membership: Membership, reaso
     to: member.email,
     key: `${key}:member`,
     subject: `Your membership with ${hostName} is paused`,
-    text: `Hi ${member.name},\n\nYour membership with ${hostName} is paused, because ${why}.\n\n${reason === "cancel_now" ? "Nothing was charged for this month. If an amount was held on your card, the hold is let go; your bank may still show it for a few days. " : ""}Nothing is charged while it is paused, and you have no membership time. You can still book ${hostName} like any customer. When you resume, you get ${hostName}'s membership as it is then.\n\nYour membership: ${memberPage(membership)}\n`,
+    text: `Hi ${member.name},\n\nYour membership with ${hostName} is paused, because ${why}.\n\n${reason === "cancel_now" ? "Nothing was charged for this month. If an amount was held on your card, the hold is let go; your bank may still show it for a few days. " : ""}Nothing is charged while it is paused, and you have no membership time. You can still book ${hostName} like any customer. ${reason === "offer" ? `When you resume, you get ${hostName}'s membership time as it is then, at the price you had (or at ${hostName}'s member price of that day, if that is lower).` : `When you resume, you get ${hostName}'s membership as it is then.`}\n\nYour membership: ${memberPage(membership)}\n`,
   });
   await queueEmail(tx, {
     to: host.email,

@@ -219,7 +219,10 @@ export const MEMBER_WORDS = {
   pausedResuming: (reason: string | null, hostName: string) =>
     reason === ACCOUNT_PAUSE || reason === HOST_CALLS_PAUSE
       ? `When you resume you come back with the time you had, at the price you had (or at ${hostName}'s member price of that day, if that is lower): you tick the box, enter a card, and a new month starts.`
-      : `Resuming is like joining again: you get ${hostName}'s membership as it is then, tick the box, enter a card, and a new month starts.`,
+      : reason === "offer"
+        ? // A pause that came from the host's offer of less time keeps the member's price (plans/134).
+          `When you resume you get ${hostName}'s membership time of that day, at the price you had (or at ${hostName}'s member price of that day, if that is lower): you tick the box, enter a card, and a new month starts.`
+        : `Resuming is like joining again: you get ${hostName}'s membership as it is then, tick the box, enter a card, and a new month starts.`,
   resumeButton: "Resume membership",
   cannotResume: "It cannot be resumed at the moment.",
 
