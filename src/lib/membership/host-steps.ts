@@ -60,9 +60,9 @@ export async function undoPause(input: { membershipId: string; hostId: string; s
   return input.forApp ? HOST_APP_WORDS.undone : HOST_WORDS.undone;
 }
 
-/** "End membership": at once and for good. `sure` is the tick "End it for good": it is checked here too, not only in the browser. */
+/** "End membership": at once and for good. `sure` is the "yes" to the question "Are you sure you want to end …'s membership?": it is checked here too, not only in the browser. */
 export async function endMember(input: { membershipId: string; hostId: string; sure: boolean; memberOnly?: boolean; forApp?: boolean; now: Date }): Promise<string> {
-  if (!input.sure) throw new MembershipError(HOST_WORDS.tickFirst);
+  if (!input.sure) throw new MembershipError(HOST_WORDS.confirmFirst);
   await endByHost({ membershipId: input.membershipId, hostId: input.hostId, memberOnly: input.memberOnly, now: input.now });
   return input.forApp ? HOST_APP_WORDS.ended : HOST_WORDS.ended;
 }

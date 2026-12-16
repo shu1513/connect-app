@@ -110,7 +110,8 @@ describe("a host's membership for the phone app, in 'on'", () => {
     expect(answerIn("on", page([member()])).members!.rows[0].offerLess).toBeNull();
     expect(answerIn("use_only", page([member({ lessTimes: less })])).members!.rows[0].offerLess).toBeNull();
     expect(answerIn("use_only", page([member({ moreOffer: { id: OFFER, minutes: 240, minutesNow: 120 } })])).members!.rows[0].more).toEqual({ offerId: OFFER, cancel: "Cancel offer" });
-    expect(answer.members?.small).toBe(HOST_WORDS.whatTheButtonsDo);
+    // The sentence about what the two buttons do is gone (the founder, 16 December 2026); the key is still sent.
+    expect(answer.members?.small).toBeNull();
   });
 
   it("says a payout account that is not ready as what was last known", () => {
@@ -206,7 +207,7 @@ describe("what a host is never sent", () => {
       expect(sent, name).not.toContain("@");
       expect(answerIn("on", page([unpaid])).members?.rows[0].name).toBe("A member");
       expect(plain(pauseSureFor(unpaid)!.words)).toMatch(/^A member\. /);
-      expect(plain(endSureFor(unpaid).words)).toMatch(/^This member's membership ends at once/);
+      expect(endSureFor(unpaid).title).toBe("Are you sure you want to end this member's membership?");
     }
   });
 
@@ -249,7 +250,7 @@ describe("the questions a host is asked once more", () => {
   });
 
   it("\"End membership\" always asks, and its question names the member", () => {
-    expect(endSureFor(member())).toEqual({ title: "End this membership?", words: [HOST_APP_WORDS.sureEnd("Ben Carter")], yes: "End membership", no: "Not yet" });
+    expect(endSureFor(member())).toEqual({ title: "Are you sure you want to end Ben Carter's membership?", words: [HOST_WORDS.endAsk], yes: "End membership", no: "Not yet" });
     expect(answerIn("use_only", page([member()])).members?.rows[0].end).toEqual({ button: "End membership", sure: endSureFor(member()) });
   });
 });

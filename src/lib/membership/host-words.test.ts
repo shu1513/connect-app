@@ -118,14 +118,14 @@ describe("a member in her list, word for word as the website's page had it", () 
     expect(HOST_WORDS.takeBackPause).toBe("Take it back and pause them after this month");
   });
 
-  it("the buttons of a row, the tick, and the sentence that explains them", () => {
+  it("the buttons of a row, and the question before \"End membership\", which names the member", () => {
     expect(HOST_WORDS.pauseAfterMonth).toBe("Pause after this month");
     expect(HOST_WORDS.pauseNow).toBe("Pause now");
-    expect(HOST_WORDS.endSure).toBe("End it for good");
     expect(HOST_WORDS.end).toBe("End membership");
-    expect(HOST_WORDS.whatTheButtonsDo).toBe(
-      "\"Pause after this month\" stops the renewal: they keep the month they paid for and can resume when there is room. \"End membership\" ends it at once: their upcoming member calls are cancelled, the time they have not used is paid back to their card, and they can only come back with a new invitation.",
-    );
+    expect(HOST_WORDS.endAskTitle("Ben Carter")).toBe("Are you sure you want to end Ben Carter's membership?");
+    expect(HOST_WORDS.endAskTitle(null)).toBe("Are you sure you want to end this member's membership?");
+    expect(HOST_WORDS.endAsk).toBe("Their upcoming member calls would be cancelled, and their unused time paid back to their card. This cannot be undone.");
+    expect(HOST_WORDS.endAskNo).toBe("Not yet");
   });
 });
 
@@ -213,9 +213,9 @@ describe("what a host is told after each button, word for word as the website's 
     expect(HOST_WORDS.undone).toBe("Your pause was undone. They were told by email.");
   });
 
-  it("ending a membership, with and without the tick", () => {
+  it("ending a membership, with and without the \"yes\" of its question", () => {
     expect(HOST_WORDS.ended).toBe("The membership has ended. Their upcoming member calls are cancelled and the time they had not used is paid back to their card. They were told by email.");
-    expect(HOST_WORDS.tickFirst).toBe("Tick \"End it for good\" first. Ending cannot be undone; only a new invitation brings a member back.");
+    expect(HOST_WORDS.confirmFirst).toBe("Nothing was ended. Press \"End membership\" and answer the question first.");
   });
 
   it("taking an offer of less time back, both ways, and when something went wrong", () => {
@@ -238,10 +238,7 @@ describe("the phone app's own sentences for a host", () => {
     expect(HOST_APP_WORDS.payoutsLastKnown).toBe("Your payout account was not ready when it was last checked. It must be ready before you can offer a membership.");
   });
 
-  it("the questions: ending names the member, and pausing says what cannot be undone", () => {
-    expect(HOST_APP_WORDS.sureEndTitle).toBe("End this membership?");
-    expect(HOST_APP_WORDS.sureEnd("Ben Carter")).toBe("Ben Carter's membership ends at once: their upcoming member calls are cancelled, the time they have not used is paid back to their card, and they can only come back with a new invitation. This cannot be undone.");
-    expect(HOST_APP_WORDS.sureEnd(null)).toBe("This member's membership ends at once: their upcoming member calls are cancelled, the time they have not used is paid back to their card, and they can only come back with a new invitation. This cannot be undone.");
+  it("the questions: pausing says what cannot be undone", () => {
     expect(HOST_APP_WORDS.surePauseNowTitle).toBe("Pause now?");
     expect(HOST_APP_WORDS.pauseNowStands).toBe("You cannot undo this. They can resume by themselves when there is room.");
     expect(HOST_APP_WORDS.surePauseTitle).toBe("Pause after this month?");
@@ -270,7 +267,7 @@ describe("the phone app's own sentences for a host", () => {
   });
 
   it("none of them says what a host is never told: a bank, a dispute, which account, an address", () => {
-    const said: string[] = [...Object.values(HOST_APP_WORDS).flatMap((entry) => (typeof entry === "string" ? [entry] : [])), HOST_APP_WORDS.sureEnd("Ben"), HOST_APP_WORDS.sureEnd(null), HOST_APP_WORDS.priceTakenAs(750)];
+    const said: string[] = [...Object.values(HOST_APP_WORDS).flatMap((entry) => (typeof entry === "string" ? [entry] : [])), HOST_WORDS.endAskTitle("Ben"), HOST_WORDS.endAskTitle(null), HOST_WORDS.endAsk, HOST_APP_WORDS.priceTakenAs(750)];
     expect(said.length).toBeGreaterThan(18);
     for (const sentence of said) expect(sentence).not.toMatch(/bank|dispute|your account|their account|@|project|contribut|diary|\btips?\b|gift|website/i);
   });
