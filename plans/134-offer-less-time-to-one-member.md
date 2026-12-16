@@ -65,18 +65,30 @@ for "restart" (the button a paused member has is "Resume membership"), and "if t
 room" at the end, because resuming is refused while the host's hours are full. The "regular"
 time is her membership's time on the day the box is shown.
 
-**The price on resuming (asked by the founder the same day, not changed).** The founder
-asked: "if the customer restarts it, he gets the same old membership price yes? even if the
-host may increased her price". Today he does not. Since plan 55 a member who resumes gets
-the host's membership as it is on that day, her price included; only a pause caused by a
-paused account keeps the member's own price. So a host could offer less time, wait for the
-"no", raise her price, and the member could only come back at the new price. Whether a pause
-after an offer of less time should keep the member's own price is asked of the founder; it
-is not built.
+**The price on resuming (the founder, 15 December 2026).** The founder asked: "if the
+customer restarts it, he gets the same old membership price yes? even if the host may
+increased her price". Until then he did not: since plan 55 a member who resumes gets the
+host's membership as it is on that day, her price included; only a pause caused by a paused
+account kept the member's own price. So a host could offer less time, wait for the "no",
+raise her price, and the member could only come back at the new price. Fable said so and
+recommended the old price; the founder: "Yes, keep old price".
 
-Dropped from Sam's box: "at your same price", "Answer before then", "The smaller time
-stays", and that the pause "cannot be taken back by Maya; you can resume later when there is
-room". In the phone app the question before "No thanks" still says "Maya cannot undo that."
+Built the same day. A member whose pause came from an offer of less time (his "No thanks",
+or no answer) resumes with her membership's time of that day, at the lower of two prices:
+the one he had, and her member price of that day. Example: Sam had $7.50 per 15 minutes and
+is paused. Maya raises her member price to $9.00. Sam resumes with 2 hours at $7.50, which
+is $60.00 a month, not $72.00. The rule is one more case in `resumeTerms`
+(`src/lib/membership/rules.ts`); the resume page and the resuming step both use it, and the
+page says "You come back with Maya's membership time of today, at the price you had (or at
+Maya's member price of today, if that is lower). A new month starts today." His own page
+while he is paused, and the email about the pause, say the same. This holds for an offer of
+less time from a cut in hours too: it is the same offer.
+
+Not changed, and for the founder to know: after any other pause that the host makes ("Pause
+after this month", or "Take it back and pause them after this month") a member still
+resumes at her price of that day, as plan 55 left it. So a host who wants to raise one
+member's price can still pause him herself and raise her price. Whether that should change
+is a separate decision.
 
 ## Three questions only the founder can answer
 

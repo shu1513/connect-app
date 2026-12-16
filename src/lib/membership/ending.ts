@@ -324,7 +324,7 @@ export async function undoStop(input: { membershipId: string; by: "member" | "ho
     // the website since) is never undone by a screen that was left open.
     if (by === "host" && input.shownStopAt !== undefined && membership.hostStoppedAt?.getTime() !== input.shownStopAt.getTime()) throw new MembershipError(HOST_APP_WORDS.movedOn);
     // A member's "No thanks" to an offer of less time always stands (the founder's decision): the host cannot undo that
-    // pause. The member is paused when the month ends, and can resume later on her membership as it is then.
+    // pause. The member is paused when the month ends, and can resume later, at the price they had (rules.ts, resumeTerms).
     if (by === "host" && membership.pausedReason === "offer") {
       throw new MembershipError("This member said \"No thanks\" to the smaller time, and that stands. Their membership is paused when this month ends; they can resume it later.");
     }

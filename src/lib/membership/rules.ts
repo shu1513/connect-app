@@ -132,13 +132,21 @@ export const ENDED_BY_DISPUTE = "the member's bank disputed a membership payment
  * because one of the two accounts was paused. The member did not choose that pause, so they come
  * back as a renewal would have left them: with the time they had, at the lower of two prices,
  * their own and the host's member price now. `kept` says that this exception applies.
+ *
+ * A second exception (the founder, 15 December 2026; plans/134): a pause that came from the host's
+ * offer of less time (a "No thanks", or no answer). The member comes back with her membership's
+ * time as it is that day, but at the lower of the same two prices: a host must not be able to
+ * raise a member's price by offering less time and waiting for the "no". `ownPrice` says so.
  */
 export function resumeTerms(
   membership: { pausedReason: string | null; ownPricePer15Cents: number | null; ownMinutes: number | null },
   offer: { pricePer15Cents: number; includedMinutes: number },
-): { pricePer15Cents: number; includedMinutes: number; kept: boolean } {
+): { pricePer15Cents: number; includedMinutes: number; kept: boolean; ownPrice?: boolean } {
   if ((membership.pausedReason === ACCOUNT_PAUSE || membership.pausedReason === HOST_CALLS_PAUSE) && membership.ownPricePer15Cents && membership.ownMinutes) {
     return { pricePer15Cents: Math.min(membership.ownPricePer15Cents, offer.pricePer15Cents), includedMinutes: membership.ownMinutes, kept: true };
+  }
+  if (membership.pausedReason === "offer" && membership.ownPricePer15Cents) {
+    return { pricePer15Cents: Math.min(membership.ownPricePer15Cents, offer.pricePer15Cents), includedMinutes: offer.includedMinutes, kept: false, ownPrice: true };
   }
   return { pricePer15Cents: offer.pricePer15Cents, includedMinutes: offer.includedMinutes, kept: false };
 }

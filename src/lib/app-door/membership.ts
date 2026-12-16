@@ -297,7 +297,7 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
         else {
           resume = {
             title: MEMBER_WORDS.resumeTitle(hostName),
-            lines: [[terms.kept ? MEMBER_WORDS.resumeKept(hostName, membership.pausedReason) : MEMBER_WORDS.resumeAnew(hostName)]],
+            lines: [[terms.kept ? MEMBER_WORDS.resumeKept(hostName, membership.pausedReason) : terms.ownPrice ? MEMBER_WORDS.resumeOwnPrice(hostName) : MEMBER_WORDS.resumeAnew(hostName)]],
             ...agreement(hostName, host.pricePer15Cents, terms.pricePer15Cents, terms.includedMinutes),
             // What the screen showed beside the box: sent back as it is, and always checked (plans/55).
             offerVersion: offer.version,

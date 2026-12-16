@@ -188,6 +188,11 @@ describe("the price and the time a member comes back with", () => {
     expect(resumeTerms({ pausedReason: "payment", ownPricePer15Cents: 750, ownMinutes: 120 }, offer)).toEqual({ pricePer15Cents: 900, includedMinutes: 60, kept: false });
     expect(resumeTerms({ pausedReason: null, ownPricePer15Cents: 750, ownMinutes: 120 }, offer)).toEqual({ pricePer15Cents: 900, includedMinutes: 60, kept: false });
   });
+  it("after a pause that came from her offer of less time: her time of today, at the price they had, though the host has raised hers", () => {
+    expect(resumeTerms({ pausedReason: "offer", ownPricePer15Cents: 750, ownMinutes: 240 }, offer)).toEqual({ pricePer15Cents: 750, includedMinutes: 60, kept: false, ownPrice: true });
+    // Her price of today, where that is the lower one.
+    expect(resumeTerms({ pausedReason: "offer", ownPricePer15Cents: 950, ownMinutes: 240 }, offer)).toEqual({ pricePer15Cents: 900, includedMinutes: 60, kept: false, ownPrice: true });
+  });
   it("after a pause with an account: the time they had, at the price they had, though the host has raised hers", () => {
     expect(resumeTerms({ pausedReason: "account", ownPricePer15Cents: 750, ownMinutes: 120 }, offer)).toEqual({ pricePer15Cents: 750, includedMinutes: 120, kept: true });
     // The same after the host's hosting was stopped for missed calls (plans/99): the member did nothing.
