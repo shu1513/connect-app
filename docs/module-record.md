@@ -20025,3 +20025,7 @@ time off the quarter hour looked added but was dropped by the server; the "Sent.
 travelled in a link, where anyone could have written another; a late answer could replace a
 screen opened meanwhile. Not taken: a tap marking the hour it lands in (on purpose), and old
 times staying on screen while the phone is offline (as on every screen).
+
+**The second reviewer (CodeRabbit)** had used up its free reviews for the hour and did not read
+this part; I read the three new server addresses again myself in its place and found nothing
+more.

@@ -704,6 +704,11 @@ Not taken, with the reason:
 The reviewer found nothing in who may read or act on a proposal, the booking and moving checks,
 price, length, the card step, midnight, or what the app is allowed to import.
 
+**The second reviewer (CodeRabbit).** It had used up its free reviews for the hour when the
+pull request was opened, so it did not read part 3. In its place I (Fable) read the three new
+server addresses again line by line: each asks the same functions as the website's own steps,
+and a person who is not one of the two gets "not found". Nothing more was found.
+
 ## How it is tried
 
 - Unit tests for the rules: time limits, what may be offered, when a hold still reaches.
