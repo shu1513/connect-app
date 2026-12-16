@@ -7,6 +7,7 @@
  * The answers are built field by field. No account id travels, no card or Stripe detail, and
  * nothing about a customer beyond what the home page's own rules hand a host.
  */
+import { moveForCallPage } from "./proposals";
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -143,6 +144,8 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
             no: CALL_WORDS.cancelNo,
           }
         : null,
+    // "Propose another time", and a proposal that is open either way (plans/131, parts 2 and 3). Not once the call is over.
+    ...(!callOver && call.startsAt > now ? { move: await moveForCallPage(call, person.id, payment ?? null, page.otherName ?? (role === "host" ? "The customer" : "The host"), now) } : {}),
     // A call that is over, or was cancelled, leads to its results, as the website's page does.
     details: over ? { label: CALL_WORDS.details } : null,
     // Once the call is over, the two can still report or block each other: the screen that follows "End call now" does it.

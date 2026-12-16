@@ -202,6 +202,9 @@ const MOVES: Array<{ label: string; path: RegExp; kind: "clock" | "times" | "num
   { label: "asking Maya for a time", path: /^points\[1\]\[1\]\.time$/, kind: "clock" },
   // The week she can keep a time in (plans/97): its two ends are counted from the moment of the reading.
   { label: "hosting/calendar", path: /^kept\.week\.(earliest|latest)$/, kind: "clock" },
+  // The form for another time (plans/131): the other one has 24 hours from the moment of the reading, and the last
+  // day that can be marked is counted from it too.
+  { label: "the form for another time", path: /^(until\.at|times\.(earliest|latest))$/, kind: "clock" },
 ];
 /** Which of the named places this one is ("Maya: home > serverNow"), or nothing. */
 const moveOf = (place: string) => {
@@ -459,6 +462,9 @@ async function main() {
     const paidCall = await aCall(maya.id, ben.id, { startsIn: -30, length: 10, price: 2000 });
     await db.update(schema.payments).set({ status: "held", heldAt: paidCall.call.startsAt, holdExpiresAt: new Date(paidCall.call.endsAt.getTime() + 5 * DAY) }).where(eq(schema.payments.id, paidCall.paymentId!));
     const comingCall = await aCall(maya.id, ben.id, { startsIn: 3 * 24 * 60 });
+    // Maya proposed another time for it (plans/131): an evening four days on, open to Ben for a day.
+    const [proposal] = await db.insert(schema.timeProposals).values({ hostId: maya.id, customerId: ben.id, proposedBy: "host", callId: comingCall.call.id, lengthMinutes: 30, expiresAt: new Date(Date.now() + DAY) }).returning();
+    await db.insert(schema.timeProposalStretches).values({ proposalId: proposal.id, startsAt: new Date(Date.now() + 4 * DAY), endsAt: new Date(Date.now() + 4 * DAY + 2 * 60 * 60_000) });
     await aCall(hana.id, maya.id, { startsIn: -3 * 24 * 60 });
     const carasCall = await aCall(maya.id, cara.id, { startsIn: -5 * 24 * 60, price: 2000 });
     // Cara's payment was charged and Maya's share of it was sent; then Cara's bank took the money back (all pretended).
@@ -520,10 +526,13 @@ async function main() {
       get("hosts/[handle]/book", `hosts/${mayaPage.handle}/book?length=30&start=${encodeURIComponent(openTime)}`, "asking Maya for a time"),
       get("bookings/[id]", `bookings/${tipCall.bookingId}`, "Ben's request"),
       get("identity", "identity"),
+      get("cards", "cards", "your cards"),
       get("requests", "requests"),
       get("calls", "calls?kind=coming&page=1", "calls to come"),
       get("calls", "calls?kind=past&page=1", "past calls"),
       get("calls/[id]", `calls/${comingCall.call.id}`, "the call to come"),
+      get("calls/[id]/move", `calls/${comingCall.call.id}/move`, "the form for another time"),
+      get("proposals/[id]", `proposals/${proposal.id}`, "the times Maya proposed for it"),
       get("calls/[id]/room", `calls/${comingCall.call.id}/room`, "its room"),
       get("calls/[id]/live", `calls/${comingCall.call.id}/live`, "where it stands"),
       get("calls/[id]/ended", `calls/${tipCall.call.id}/ended`, "the screen after a call"),
@@ -813,6 +822,7 @@ async function main() {
       () => db.delete(schema.bookingCards).where(inArray(schema.bookingCards.bookingId, bookingIds)),
       () => db.delete(schema.bookings).where(inArray(schema.bookings.id, bookingIds)),
       () => db.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, callIds)),
+      () => db.delete(schema.timeProposals).where(inArray(schema.timeProposals.callId, callIds)),
       () => db.delete(schema.calls).where(inArray(schema.calls.id, callIds)),
       () => db.update(schema.memberships).set({ currentMonthId: null, agreementId: null, offerMonthId: null, fourteenAskedAt: null, fourteenMonthId: null }).where(inArray(schema.memberships.id, membershipIds)),
       () => db.delete(months).where(inArray(months.id, monthIds)),

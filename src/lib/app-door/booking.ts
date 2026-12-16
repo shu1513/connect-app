@@ -11,6 +11,8 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { gatherBookPage } from "@/lib/booking/book-page";
+import { PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
+import { proposalForRequest } from "./proposals";
 import { BOOK_WORDS, bookPoints, CARD_WORDS, cardTermsMore, cardTermsWords, CONFIRM_ID_FIRST, pointsInView, whatIsAskedFor } from "@/lib/booking/book-words";
 import { MAX_SAVED_CARDS } from "@/lib/booking/saved-card-rules";
 import { savedCardsOf } from "@/lib/booking/saved-cards";
@@ -46,10 +48,10 @@ const NOW_WAITING_REFRESH_SECONDS = 2;
  * What a customer reads before asking this host for this time, or null when there is no such page
  * for anyone to open. The same four outcomes as the website's page, by the same function.
  */
-export async function bookSummaryFor(person: { id: string }, handle: string, asked: { start: string | null; length: string | null; /** The id of a time the host keeps for this person: the start and the length are then the kept time's own. */ kept?: string | null }, now: Date): Promise<AppBookSummary | null> {
+export async function bookSummaryFor(person: { id: string }, handle: string, asked: { start: string | null; length: string | null; /** The id of a time the host keeps for this person: the start and the length are then the kept time's own. */ kept?: string | null; /** A proposal of other times the start was chosen out of (plans/131): the length is then the proposal's own. */ proposal?: string | null }, now: Date): Promise<AppBookSummary | null> {
   const profile = await publicProfile(handle);
   if (!profile) return null;
-  const page = await gatherBookPage(person, profile, { start: asked.start, length: asked.length, ...(typeof asked.kept === "string" ? { kept: asked.kept } : {}) }, now);
+  const page = await gatherBookPage(person, profile, typeof asked.kept === "string" ? { start: asked.start, length: asked.length, kept: asked.kept } : typeof asked.proposal === "string" ? { start: asked.start, length: undefined, proposal: asked.proposal } : { start: asked.start, length: asked.length }, now);
   const name = profile.displayName;
   // Only too close (plans/101-booking-on-short-notice.md, rule 9): the whole reason travels as the title of the
   // answer every app knows for a time that is gone, so an app installed before this change says it too.
@@ -59,18 +61,23 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
   if (page.kind === "confirm_id") return { kind: "confirm_id", title: CONFIRM_ID_FIRST.title, words: CONFIRM_ID_FIRST.words(page.reason, name), small: CONFIRM_ID_FIRST.small(name), button: CONFIRM_ID_FIRST.button };
   const { offer } = page;
   // A time she keeps for this person (plans/56): the sentences say what really happens, as on the website's page.
-  const forKept = page.keptTimeId !== null;
+  // So do they for a time out of a proposal (plans/131): choosing it books the call at once, as a kept time does.
+  const proposed = page.proposalId !== null;
+  const forKept = page.keptTimeId !== null || proposed;
   // The person is taken at that time by something of their own: said plainly, with nothing to send.
-  if (page.ownTaken) return { kind: "taken", title: BOOK_WORDS.keptTitle(name), words: BOOK_WORDS.keptOwnTaken, button: BOOK_WORDS.keptOwnTakenLink };
+  // (A time out of a proposal was not "kept" for the person: its screen is headed like any call with her.)
+  const title = forKept && !proposed ? BOOK_WORDS.keptTitle(name) : BOOK_WORDS.title(name);
+  if (page.ownTaken) return { kind: "taken", title, words: BOOK_WORDS.keptOwnTaken, button: BOOK_WORDS.keptOwnTakenLink };
   // The one button, as on the website (plans/122): pressing it under the card's words is the yes.
-  const button = forKept ? BOOK_WORDS.keptSend : BOOK_WORDS.send;
+  const button = proposed ? PROPOSAL_WORDS.chooseSend : forKept ? BOOK_WORDS.keptSend : BOOK_WORDS.send;
   // The person's cards that can be used, the one a new call uses on top (plans/121-saved-cards.md).
   const usable = page.paid ? (await savedCardsOf(person.id, now)).filter((card) => !card.expired) : [];
   return {
     kind: "ok",
     kept: page.keptTimeId,
+    ...(proposed ? { proposal: page.proposalId } : {}),
     heading: hostHeading(name, profile.socials[0]),
-    title: forKept ? BOOK_WORDS.keptTitle(name) : BOOK_WORDS.title(name),
+    title,
     startsAt: page.startsAt.toISOString(),
     minutes: page.minutes,
     hostTime: BOOK_WORDS.hostTime(name, page.hostZoneTime),
@@ -81,7 +88,7 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
     points: bookPoints({ hostName: name, totalCents: page.totalCents, freeCancelMinutes: offer.freeCancelMinutes, answerBy: page.answerBy, payBy: page.payBy, cancelPassed: page.cancelPassed, hostToo: page.hostToo, kept: forKept }),
     // Every point travels, as before; this says which of them are in view from the start (plans/75-easier-to-use.md,
     // choice V). An app that does not know it shows them all.
-    inView: pointsInView({ totalCents: page.totalCents, hostToo: page.hostToo, kept: forKept, freeCancelMinutes: offer.freeCancelMinutes, cancelPassed: page.cancelPassed }),
+    inView: pointsInView({ totalCents: page.totalCents, hostToo: page.hostToo, kept: forKept, proposed, freeCancelMinutes: offer.freeCancelMinutes, cancelPassed: page.cancelPassed }),
     note: { label: BOOK_WORDS.note(name), max: LIMITS.noteMax },
     // The whole wording in one piece, for an app built before the fold: there nothing of what the tick stands for is out of sight.
     cardTerms: page.paid ? `${cardTermsWords(page.totalCents, forKept)} ${cardTermsMore(page.totalCents, forKept)}` : null,
@@ -103,7 +110,8 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
           notSaved: REQUEST_WORDS.cardNotSaved,
         }
       : null,
-    idLine: page.idConfirmed ? BOOK_WORDS.idLine(name) : null,
+    // (Not for a time out of a proposal: it was said at the first request. The founder, 15 December 2026.)
+    idLine: page.idConfirmed && !proposed ? BOOK_WORDS.idLine(name) : null,
     button,
     // Made here, as the website's page makes it when it is shown: sent twice with it, a request counts once.
     // (A key for the app carries the moment it was made, and makes a request for half a day and no longer.)
@@ -298,6 +306,8 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
     finish: !withheld && mine && booking.source === "member" && booking.stage === "paying" && !person.paused && mayInApp(switches.memberships, "book_held") ? { words: MEMBER_BOOK_WORDS.paying, button: MEMBER_BOOK_WORDS.finish } : null,
     // (Past the card step's time the helper ends the request within moments: the page asks again until it has.)
     refreshSeconds: withheld ? null : asking ? NOW_WAITING_REFRESH_SECONDS : waiting || (mine && booking.stage === "paying") || tooLate ? WAITING_REFRESH_SECONDS : atCard ? CARD_REFRESH_SECONDS : null,
+    // His request was answered with other times (plans/131): the way to choose one, while that is open.
+    ...(mine && !withheld && booking.stage !== "waiting" && booking.stage !== "card" && !booking.callId ? { chooseTime: await proposalForRequest(booking.id, person.id, now) } : {}),
     notice,
   };
 }

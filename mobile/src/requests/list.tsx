@@ -67,7 +67,7 @@ export function useRequestList(askOpening: () => unknown) {
   }, []);
 
   /** Accept or decline one request, or propose another time for it (`sent`: the day and time, and the time zone the form named). Whatever the answer, the list is then read again. */
-  async function answer(request: AppWaitingOne, step: "accept" | "decline" | "propose", sent: Record<string, string> = {}) {
+  async function answer(request: AppWaitingOne, step: "accept" | "decline" | "propose", sent: Record<string, unknown> = {}) {
     if (acting.current) return;
     acting.current = true;
     // A reading that was still on its way no longer counts.
@@ -75,7 +75,8 @@ export function useRequestList(askOpening: () => unknown) {
     setAnswering(`${request.id} ${step}`);
     setSaid(null);
     setSaidAt(step === "propose" ? request.id : null);
-    const done = await ask<AppBooking>(`/api/app/bookings/${request.id}/${step}`, { body: sent });
+    // (The form with every time that works sends its times to a step of its own: plans/131, part 3.)
+    const done = await ask<AppBooking>(`/api/app/bookings/${request.id}/${step === "propose" && "stretches" in sent ? "propose-times" : step}`, { body: sent });
     if (done.ok && isBooking(done.data)) {
       setSaid(done.data.notice);
       setAnswered((before) => [...before, request.id]);

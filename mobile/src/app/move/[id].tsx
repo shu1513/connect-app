@@ -1,0 +1,98 @@
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useRef, useState } from "react";
+import type { AppMoveForm, AppMoveSent } from "../../../../src/lib/app-door/types";
+import { MarkTimes, type MarkedSent } from "@/hosting/mark-times";
+import { ask } from "@/lib/api";
+import { UNREACHABLE } from "@/lib/api-rules";
+import { localSpan, localTime } from "@/lib/home-rules";
+import { useOpening } from "@/lib/opening";
+import { isMoveForm, isMoveSent, proposalIdOf } from "@/lib/proposal-rules";
+import { BackLink, Loading, Notice, Page, Problem, TextLink, Title, Words } from "@/ui/pieces";
+
+/**
+ * "Propose another time" for a call that is already booked (plans/131-propose-all-free-times.md, part 3): the
+ * website's page /calls/[id]/move on a phone, for either of the call's two people. The host sees her own days: her
+ * open hours are part of what she offers, and she can add times. The customer sees the host's open hours in green,
+ * on his own clock, and marks when he is free.
+ *
+ * Nothing changes about the call here: it moves only when the other person chooses a time. The server decides what
+ * can be sent; once it is sent, the proposal's own screen follows, which says how it stands and can take it back.
+ */
+export default function MoveCallScreen() {
+  const { refresh: askOpening } = useOpening();
+  const params = useLocalSearchParams<{ id?: string | string[] }>();
+  // (A call's id has the same shape as a proposal's.)
+  const id = proposalIdOf(params.id);
+  const [form, setForm] = useState<AppMoveForm | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const newest = useRef(0);
+
+  const read = useCallback(async () => {
+    if (!id) return;
+    const mine = ++newest.current;
+    const answer = await ask<AppMoveForm>(`/api/app/calls/${id}/move`);
+    if (mine !== newest.current) return;
+    if (answer.ok && isMoveForm(answer.data)) {
+      setForm(answer.data);
+      setProblem(null);
+    } else if (!answer.ok && answer.code !== "unreachable") {
+      setForm(null);
+      setProblem(answer.message);
+      void askOpening();
+    } else {
+      setProblem(answer.ok ? UNREACHABLE : answer.message);
+    }
+  }, [id, askOpening]);
+
+  // Read when the screen comes to the front. Not while she is marking: the form keeps what was marked, and the
+  // server looks at every time again when it is sent.
+  useFocusEffect(
+    useCallback(() => {
+      void read();
+    }, [read]),
+  );
+
+  async function send(sent: MarkedSent) {
+    if (!id || busy) return;
+    setBusy(true);
+    setSaid(null);
+    const done = await ask<AppMoveSent>(`/api/app/calls/${id}/move`, { body: sent });
+    setBusy(false);
+    if (done.ok && isMoveSent(done.data)) {
+      // The proposal's own screen takes this one's place: "back" from there leads to the call, not to a form that was sent.
+      router.replace({ pathname: "/proposals/[id]", params: { id: done.data.proposal, said: done.data.notice } });
+      return;
+    }
+    setSaid(done.ok ? UNREACHABLE : done.message);
+    // Refused: the form is read again, so it shows what holds now (a time zone that changed starts it again, empty).
+    void read();
+  }
+
+  const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
+  if (!id) return <Problem words="This page could not be found." onBack={back} />;
+  if (!form) return problem ? <Problem words={problem} onRetry={() => void read()} onBack={back} /> : <Loading />;
+  return (
+    <Page>
+      <BackLink onBack={back} />
+      <Title>{form.title}</Title>
+      {problem ? <Notice>{problem}</Notice> : null}
+      <Words>
+        {form.nowAt.words}
+        {localSpan(form.nowAt.startsAt, form.nowAt.minutes)}.
+      </Words>
+      {form.refused ? <Words>{form.refused}</Words> : null}
+      {form.until ? (
+        <Words soft>
+          {form.until.words}
+          {localTime(form.until.at)}.
+        </Words>
+      ) : null}
+      {said ? <Notice>{said}</Notice> : null}
+      {/* The clock the calendar runs on is the form's key: a time marked under one time zone is never sent under another. */}
+      {form.times ? <MarkTimes key={form.times.timeZone} times={form.times} busy={busy} disabled={false} onSend={(sent) => void send(sent)} /> : null}
+      <TextLink label={form.back} onPress={back} />
+    </Page>
+  );
+}

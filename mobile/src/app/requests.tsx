@@ -1,10 +1,12 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { AppState } from "react-native";
+import { AppState, View } from "react-native";
+import { localTime } from "@/lib/home-rules";
+import { proposedOf } from "@/lib/proposal-rules";
 import { useOpening } from "@/lib/opening";
 import { blocksSent } from "@/lib/requests-fresh";
 import { RequestGroup, useRequestList } from "@/requests/list";
-import { BackLink, Loading, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
+import { BackLink, Card, Heading, Loading, Notice, Page, Problem, TextLink, Title, Words } from "@/ui/pieces";
 
 /**
  * The requests a host has to answer (plans/45-phone-apps/07-a-hosts-requests.md): the website's
@@ -56,6 +58,7 @@ export default function RequestsScreen() {
   }
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
+  const proposed = list ? proposedOf(list.proposed) : null;
   if (!list) return problem ? <Problem words={problem} onRetry={() => void load()} onBack={back} /> : <Loading />;
   return (
     <Page refreshing={pulling} onRefresh={() => void pull()}>
@@ -72,6 +75,21 @@ export default function RequestsScreen() {
       {list.groups.map((group) => (
         <RequestGroup key={group.startsAt} group={group} requests={requests} availableNowOn={availableNowOn} />
       ))}
+      {/* "Times you proposed" (plans/131, part 3): what she sent and the person has not answered yet. Each opens its own screen, where it can be taken back. */}
+      {proposed ? (
+        <Card>
+          <Heading>{proposed.title}</Heading>
+          {proposed.rows.map((row) => (
+            <View key={row.id} style={{ gap: 2 }}>
+              <Words>
+                {row.words}
+                {localTime(row.until)}.
+              </Words>
+              <TextLink label={row.open} onPress={() => router.push({ pathname: "/proposals/[id]", params: { id: row.id } })} />
+            </View>
+          ))}
+        </Card>
+      ) : null}
     </Page>
   );
 }
