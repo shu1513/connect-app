@@ -1,0 +1,60 @@
+/**
+ * Handing on a video's own picture (plans/103-new-videos-as-posts.md, choice C5): the network's
+ * picture of the video, fetched by Connect's server and handed on. The person's browser never
+ * talks to the network for it, and Connect keeps no copy: only this program's memory holds it,
+ * for an hour at most.
+ *
+ * Used for a post's picture and for the picture of a host's intro video
+ * (plans/136-host-intro-video.md). Which video it is, is the caller's to decide, from Connect's
+ * own lines; the address is built here from the video's number.
+ */
+import { fetchPicture } from "@/lib/profiles/photo-fetch";
+import { pictureAddresses, type PostNetwork } from "./rules";
+
+const HOUR_MS = 3_600_000;
+/** The most pictures held in memory at once. The oldest leaves first. */
+const HELD_MOST = 300;
+/** A video's picture is well under this. */
+const MAX_BYTES = 600 * 1024;
+
+const held = new Map<string, { bytes: Buffer; at: number }>();
+
+const isJpeg = (bytes: Buffer) => bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+
+export const noVideoPicture = () => new Response("Not found.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+
+export async function handOnVideoPicture(network: PostNetwork, itemKey: string): Promise<Response> {
+  const now = Date.now();
+  // Whatever has been held for an hour leaves first, whichever picture is asked for: nothing stays past its hour
+  // because nobody asked for it again.
+  for (const [key, one] of held) if (now - one.at >= HOUR_MS) held.delete(key);
+
+  const key = `${network}:${itemKey}`;
+  let picture = held.get(key);
+  if (!picture) {
+    for (const address of pictureAddresses(network, itemKey)) {
+      const bytes = await fetchPicture(new URL(address), { withinMs: 5_000, maxBytes: MAX_BYTES });
+      // Only a JPEG is handed on, and it is sent as one below.
+      if (bytes && isJpeg(bytes)) {
+        picture = { bytes, at: now };
+        break;
+      }
+    }
+    if (!picture) return noVideoPicture();
+    held.set(key, picture);
+    // A Map keeps the order things were put in: the first is the oldest.
+    while (held.size > HELD_MOST) held.delete(held.keys().next().value as string);
+  }
+
+  return new Response(new Uint8Array(picture.bytes), {
+    headers: {
+      "content-type": "image/jpeg",
+      "x-content-type-options": "nosniff",
+      "content-security-policy": "default-src 'none'; sandbox",
+      "content-disposition": "inline",
+      "content-length": String(picture.bytes.length),
+      // It is a video's own picture, which anyone with the video's link can see; a browser may keep it for what is left of its hour here.
+      "cache-control": `public, max-age=${Math.max(60, Math.floor((HOUR_MS - (now - picture.at)) / 1000))}`,
+    },
+  });
+}

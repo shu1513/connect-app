@@ -409,6 +409,19 @@ export const hostProfiles = pgTable("host_profiles", {
    * existed, until they next save their profile.
    */
   languages: text("languages").array().notNull().default(sql`'{}'::text[]`),
+  /**
+   * Her introduction video (plans/136-host-intro-video.md): the number of one YouTube video, shown at the top of
+   * her page. Empty: she has none. Written only by intro/intro.ts, after YouTube itself said the video belongs to
+   * the channel named beside it.
+   */
+  introVideoKey: text("intro_video_key"),
+  /**
+   * The lasting number of the YouTube channel that video belongs to: her connected channel at the moment she saved
+   * it. The video is shown only while her confirmed YouTube account still carries this very number, so a channel
+   * she disconnected, or replaced by another, takes the video off her page in the same step.
+   */
+  introVideoChannel: text("intro_video_channel"),
+  introVideoSetAt: timestamp("intro_video_set_at", { withTimezone: true }),
   /** When the host said where they are based. (The name is from the time when that could only be the United States.) */
   usConfirmedAt: timestamp("us_confirmed_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -2174,6 +2187,8 @@ export const bioChecks = pgTable(
      * "tiktok", "instagram_sign_in" and "youtube_sign_in": a sign-in at that
      * network that our own keys or set-up made fail (result "refused"), and "instagram_photo": a request for
      * a host's photo that Meta refused for the same reason (plans/29). Kept here for the founder's warning.
+     * "youtube_intro": a question to YouTube about a host's intro video (plans/136-host-intro-video.md): every one
+     * is written here, for the ten an hour, and one our own key made fail is "refused".
      * (Older rows: "instagram" or "youtube" for a look at a bio.)
      */
     network: text("network").notNull(),

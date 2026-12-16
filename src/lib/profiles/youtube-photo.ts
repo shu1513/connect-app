@@ -12,8 +12,8 @@ import { YOUTUBE_CHANNEL } from "@/lib/posts/rules";
 import { askNetwork, type PhotoAnswer, type PhotoReader } from "./bio-check";
 import { youtubeSignInOn } from "./youtube";
 
-/** Connect's own key for YouTube's public data. Null while it is not set. */
-function youtubeKey(): string | null {
+/** Connect's own key for YouTube's public data. Null while it is not set. (Also asked with about an intro video, intro/intro.ts.) */
+export function youtubeKey(): string | null {
   const key = process.env.YOUTUBE_API_KEY?.trim();
   return key && /^[\x21-\x7e]{10,200}$/.test(key) ? key : null;
 }

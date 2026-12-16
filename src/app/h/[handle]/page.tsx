@@ -28,6 +28,7 @@ import { getSignedIn, getUser } from "@/lib/session";
 import { SitePage } from "@/components/site-page";
 import { VisitSignal } from "@/components/visit-signal";
 import { VideoPosts } from "@/components/video-posts";
+import { IntroVideo } from "@/components/intro-video";
 import { POST_WORDS } from "@/lib/posts/words";
 import { setVideoHidden } from "./video-actions";
 import { switches } from "@/lib/safety/switches";
@@ -126,7 +127,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   // The time the person chose on her calendar stands in the address, as an exact moment; anything else there is no time at all.
   const startDate = typeof query.start === "string" ? new Date(query.start) : null;
   const askedStart = startDate && !Number.isNaN(startDate.getTime()) ? startDate.toISOString() : null;
-  const { offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, project, latestPost, mine, offerIdCheck, keptForViewer, videos } = await gatherHostPage(viewer, profile, query, { project: true, kept: true });
+  const { offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, project, latestPost, mine, offerIdCheck, keptForViewer, videos, introVideo } = await gatherHostPage(viewer, profile, query, { project: true, kept: true });
   // Whether the viewer has blocked her already: the "Block" link is then not shown again (plans/120, decision 29).
   const viewerBlocks = viewer && viewer.id !== profile.userId ? await hasBlocked(viewer.id, profile.userId) : false;
   // Counting visits (plans/72-page-visits.md): only while the founder's switch is on, the page is open to all, and
@@ -167,6 +168,11 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
           )}
         </div>
       </div>
+
+      {/* Her introduction video (plans/136-host-intro-video.md): right under her photo, name and accounts, before
+          everything else (the founder, 15 December 2026). It starts by itself, without sound. The picture's address
+          carries the video's number only so that a browser does not show the picture of a video she has replaced. */}
+      {introVideo && <IntroVideo key={introVideo} videoKey={introVideo} pictureSrc={`/h/${profile.handle}/intro-picture?v=${introVideo}`} name={profile.displayName} own={viewer?.id === profile.userId} />}
 
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3">

@@ -306,3 +306,143 @@ Not taken: *looking up "made for kids" again each time the video is shown.* The 
 up once, when she saves the video. A host turning her own intro into a children's video later
 is not a real case, and her posts have no such look at all. It is written under "not built",
 and the lawyer is asked whether one look is enough.
+
+## Part 1 as built: the website (16 December 2026)
+
+**What a host sees.** Her Hosting page has a new part, "Your intro video", right after "Social
+accounts". Anna, who has a YouTube channel connected, pastes the link of a video and presses
+"Save". Her page then shows the video right under her photo, name and accounts. Under the box
+on Hosting she reads "Your intro video is on your page.", with "See your page" and "Remove".
+Bea, who has only Instagram, reads there that the intro video comes from YouTube and gets the
+"Connect your YouTube" button (while connecting YouTube is not open: "Connecting YouTube is
+not open yet.").
+
+**What a visitor sees.** The video starts by itself, without sound, once more than half of
+its box is on the screen. Sound is turned on with the player's own button. Where a browser
+does not let it start, the video's still picture stands there with a play button; a press
+plays it with sound. When the video ends, the player is taken away and the picture with its
+play button is back. When YouTube says the video cannot be played, the whole box goes; only
+Anna herself, on her own page, reads "Your intro video cannot be played. Choose another one
+on your Hosting page." Under the box stands one line: "This video is played by YouTube.
+YouTube sets its own cookies."
+
+**The sentences a host can be told when she saves** (all in `src/lib/intro/words.ts`): saved;
+not a YouTube link; not found or private; not from her channel; "Allow embedding" is off at
+YouTube; marked "made for kids"; taken down by Connect before; tried too often; YouTube could
+not be asked.
+
+**Choices made while building (Fable's, each easy to change).**
+
+- **Ten saves an hour per host.** Each one asks Google once with Connect's key, which has a
+  daily allowance.
+- **The video goes with its channel, by a check at reading time.** The video's number is kept
+  together with the channel's lasting number it was saved for, and is shown only while her
+  connected YouTube account is still that channel. So it is off her page in the same step in
+  which she replaces or removes the channel, or staff take the channel off. One thing follows:
+  if she later connects that same channel again, the same video is back without saving it
+  again. Closing her account deletes the video's number.
+- **A video staff removed is never taken again.** Staff's "Remove" (on the founder's Reports
+  page, under "Hosts' intro videos") writes the video's number on the list that posts already
+  keep for videos taken down, and in the admins' record. She is not told. She can save
+  another video.
+- **She can save a video before her page is live.** It is shown from the moment her page is
+  open to everyone.
+- **A channel connected long ago by a code in the bio** has no lasting number at Connect. She
+  is asked to sign in at Google once ("Connect your YouTube").
+- **The words of the slide for her new videos** now read "Off. None of your new YouTube
+  videos are shown as posts on Creator Blvd.", so that they stay true beside an intro video
+  (rule 9).
+- **The founder's People page** gets a red line when Google refuses Connect's own key for
+  this question, as for the other keys.
+- **Without `YOUTUBE_API_KEY`** the part on Hosting says "Not open yet." and nothing can be
+  saved. That is the state of the live site today.
+
+**What is not built in part 1, and why.**
+
+- **Nothing for the phone apps** (part 3) and **nothing of rule 12** (part 2).
+- **No picture kept by Connect.** The still picture is YouTube's own, fetched by Connect's
+  server and handed on, held in memory for an hour at most, as for her posts.
+- **No second try and no fallback by the channel's @name** when Google does not answer: she
+  is told to try again later (CodeRabbit's point on the plan).
+
+**How it was tried.**
+
+- Unit tests (`src/lib/intro/rules.test.ts`): thirteen forms of link read, eighteen things
+  that are no such link refused; every reading of Google's answer, with a missing fact never
+  taken as fine; the player's address.
+- `scripts/intro-video-check.ts` on the private database `influencer_app_p136_check`, with
+  YouTube pretended: "All checks passed." It plays saving, each refusal, who is shown it (a
+  hidden page, a page not approved, a paused account, a block either way), a replaced and a
+  removed channel, a channel swapped while YouTube answers, "Remove", the ten an hour,
+  staff's "Remove", a refused key, a channel without a lasting number, and closing the
+  account.
+- A real browser on that database, with a real YouTube video: the part on Hosting for a host
+  with only Instagram and for one with a channel; the video starting by itself without
+  sound; the player gone at the end and the picture back; a press on play; a phone-sized
+  screen (the box is 343 by 200 there); "Remove"; a video number that does not exist (the box
+  goes, and only she reads the note).
+- A real "Save" with a made-up key: the request reached Google, Google refused the key, she
+  read "We could not ask YouTube right now. Nothing was changed. Please try again later.",
+  and the refusal was written down for the founder's red line.
+- **Not tried: a real "Save" that Google answers.** This Mac has no `YOUTUBE_API_KEY`. The
+  reading of Google's answer is tested against the shape Google documents, not against a
+  real answer. The first save on the live site, after the founder has made the key, is the
+  real test. Also not tried: Instagram's and TikTok's own browsers on a real phone.
+
+**Astra's read of part 1 (GPT-6.3 Astra, 16 December 2026): ten points, "not ready".** Fable
+decided which to take.
+
+Taken:
+
+- **A save could bring back a video staff had just removed.** Anna saves her video again;
+  while YouTube answers, staff remove it; the save then wrote it back. Now the list of videos
+  taken down is read again at the moment of writing.
+- **One video, taken down in one place, still showed in the other.** If Anna's intro video
+  was also one of her posts, staff's "Remove" left the post, and "Hide" on the post left the
+  intro. Now staff's "Remove" deletes the same video as a post, and an intro video that is on
+  the taken-down list is never shown.
+- **Staff's list ended after 50 videos.** It now holds 500. A page-by-page list is for the
+  day there are that many.
+- **The player is put away in YouTube's own way** each time its frame leaves the page.
+- Two checks in the check script proved less than they said; both are fixed, and the two
+  cases above have checks of their own.
+
+Not taken, and why:
+
+- **The still picture can be fetched by someone Anna blocked.** A block works for a
+  signed-in person; signed out, the same person sees her whole public page, video included.
+  The picture is YouTube's own picture of the video. Her posts' pictures work the same way.
+- **Two saves at the same moment in two tabs can end with the older one.** Both are her own
+  videos; she saves again.
+- **If YouTube's player script cannot load, a video started by a press plays without Connect
+  learning that it ended,** so YouTube's suggestions could show at its end. The other choice
+  was a play button that does nothing. This needs a browser that blocks one YouTube address
+  and not the other.
+- **A video that only ever loads and never plays keeps its player.** The visitor sees
+  YouTube's own waiting sign and its play button.
+- **A pop-up of Connect (an invitation, a call request) can lie over the playing video for a
+  moment.** YouTube's rule is about a site designing something over the player; stopping the
+  video for every pop-up is more mechanism than the case is worth. One more line for the
+  lawyer's question 3.
+- **A screen narrower than 232 pixels gives a player under 200 pixels wide.** No phone is
+  that narrow.
+
+**CodeRabbit's read of part 1 (16 December 2026): four small points.**
+
+Taken:
+
+- **The picture's address answered for whatever video she has now.** A page drawn with her
+  old video could be handed the new video's picture under the old address, and a browser
+  would keep it. The address now answers only for the video the page names.
+- **The wait for the start could take away a video that was already playing,** when
+  YouTube's player script came later than the video itself. The wait now begins when the page
+  can hear the player, and the player is asked once more before it is taken away.
+
+Not taken, and why (both need two tabs of her own Hosting page at the same moment, and both
+end with one of her own videos or none; she presses the button again):
+
+- "Remove" pressed in a tab that still shows the video she has replaced in another tab
+  removes the new one.
+- A save that was still waiting for YouTube when she pressed "Remove" in another tab puts
+  that video on her page (Astra's point above, again).
+

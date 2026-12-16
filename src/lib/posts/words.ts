@@ -25,7 +25,8 @@ export const POST_WORDS = {
   slide: (networkName: string) => `Show my new ${networkName} videos on ${APP_NAME}`,
   slideOn: (networkName: string) =>
     `On. Your new ${networkName} videos appear on your ${APP_NAME} page by themselves, and play in ${networkName}'s own player. Switch this off and they are removed from ${APP_NAME} at once.`,
-  slideOff: (networkName: string) => `Off. None of your ${networkName} videos are shown on ${APP_NAME}.`,
+  /** "As posts": her intro video is a thing of its own, with its own "Remove" (plans/136-host-intro-video.md, rule 9). */
+  slideOff: (networkName: string) => `Off. None of your new ${networkName} videos are shown as posts on ${APP_NAME}.`,
   /** Added to "Account confirmed" (the founder's decision of 8 December 2026: on from that moment, with a line telling her). */
   onFromNow: (networkName: string) => ` Your new ${networkName} videos will now appear on your ${APP_NAME} page by themselves. You can switch that off below, under the account.`,
   /** The same in the phone app, where the slide stands under the account as well (part 3). */

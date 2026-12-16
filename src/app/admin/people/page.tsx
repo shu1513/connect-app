@@ -9,6 +9,7 @@ import { hostCountryName } from "@/lib/profiles/countries";
 import { languageNames } from "@/lib/profiles/languages";
 import { photosForAdmin } from "@/lib/profiles/photo";
 import { removalState, type RemovalState } from "@/lib/profiles/wiping";
+import { YOUTUBE_INTRO } from "@/lib/intro/rules";
 import { countsForLive, INSTAGRAM_PHOTO, INSTAGRAM_SIGN_IN, refusedBioChecks, YOUTUBE_PHOTO, YOUTUBE_SIGN_IN } from "@/lib/profiles/profiles";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { KEPT_WORDS, refusedForStaff } from "@/lib/safety/id-claims";
@@ -140,6 +141,13 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
             Photos from YouTube have been failing: Google did not accept our own key (`YOUTUBE_API_KEY`), {count} {count === 1 ? "time" : "times"} in the last 24
             hours. At Google, look at the key and that &quot;YouTube Data API v3&quot; is switched on for its project. People are told to try again later; no photo
             is taken wrongly.
+          </p>
+        ) : network === YOUTUBE_INTRO ? (
+          // A question about a host's intro video (plans/136-host-intro-video.md).
+          <p key={network} role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm" data-youtube-intro-failing>
+            Saving an intro video has been failing: Google did not accept our own key (`YOUTUBE_API_KEY`), {count} {count === 1 ? "time" : "times"} in the last 24
+            hours. At Google, look at the key and that &quot;YouTube Data API v3&quot; is switched on for its project. Hosts are told to try again later; no
+            video is saved wrongly.
           </p>
         ) : network === INSTAGRAM_SIGN_IN ? (
           // A sign-in at Meta: its own words from start to end.

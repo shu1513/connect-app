@@ -38,6 +38,8 @@ import { isPostNetwork } from "@/lib/posts/rules";
 import { NETWORK_NAMES, slidesOf } from "@/lib/posts/views";
 import { POST_WORDS } from "@/lib/posts/words";
 import { VideosSlide } from "@/components/videos-slide";
+import { introVideoForHosting, introVideoOpen } from "@/lib/intro/intro";
+import { INTRO_WORDS } from "@/lib/intro/words";
 import { identityState } from "@/lib/safety/identity";
 import { requireUser } from "@/lib/session";
 import { CallsPauseBox } from "@/components/calls-pause-box";
@@ -50,6 +52,8 @@ import {
   connectInstagram,
   connectTikTok,
   connectYouTube,
+  removeIntro,
+  saveIntro,
   createProfile,
   removeSocial,
   pickHeading,
@@ -189,6 +193,9 @@ export default async function HostPage(props: PageProps<"/host">) {
   const youtubeOn = youtubeSignInOn();
   // Only a confirmed account is listed. (No other kind is made any more; one left from the days of a code in the bio is not shown.)
   const connected = socials.filter((social) => social.confirmedAt);
+  // Her introduction video (plans/136-host-intro-video.md): her YouTube channel, and the video while it is that channel's.
+  const intro = profile ? await introVideoForHosting(user.id) : null;
+  const introOpen = introVideoOpen();
   // The list's own words are the app's too (src/lib/profiles/hosting-words.ts); where a line leads is this page's.
   const stepHref = { profile: "#profile", identity: "/identity?next=%2Fhost", account: "#social", approval: undefined, payouts: "#paid", calendar: "/host/calendar" } as const;
   const steps = gettingStarted({ status: profile?.status ?? null, identityPassed: identity.passed, proven, paused: Boolean(user.paused), underage: identity.underage, paid, payoutsReady: settings.payoutsReady, hasHours: anyHours }).map((step) => ({
@@ -201,7 +208,7 @@ export default async function HostPage(props: PageProps<"/host">) {
   const jumps = [
     ...(identity.passed ? [] : [["identity", "Who you are"]]),
     ["profile", "Profile"],
-    ...(profile ? [["social", "Social accounts"], ["photo", "Photo"]] : []),
+    ...(profile ? [["social", "Social accounts"], ["intro", INTRO_WORDS.navigation], ["photo", "Photo"]] : []),
     ["paid", "Getting paid"],
     ["membership", "Membership"],
     ...(projectsOn ? [["project", "Project"]] : []),
@@ -619,6 +626,76 @@ export default async function HostPage(props: PageProps<"/host">) {
             </ul>
           )}
           <p className="mt-3 text-sm opacity-70">{ACCOUNT_WORDS.onePer}</p>
+        </section>
+      )}
+
+      {profile && intro && (
+        <section id="intro" className="mt-10 scroll-mt-4" data-intro-part>
+          <h2 className="text-lg font-semibold">{INTRO_WORDS.title}</h2>
+          <p className="mt-2 text-sm opacity-70">{INTRO_WORDS.about}</p>
+          {!intro.channel ? (
+            // A host with no YouTube channel, for example one with only Instagram or TikTok, is invited to connect one (the founder, 15 December 2026).
+            <>
+              <p className="mt-3 text-sm" data-intro-connect>
+                {INTRO_WORDS.connectFirst}
+              </p>
+              {youtubeOn ? (
+                <form action={connectYouTube} className="mt-3">
+                  <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white">
+                    {ACCOUNT_WORDS.connectYouTube}
+                  </button>
+                </form>
+              ) : (
+                <p className="mt-2 text-sm opacity-70" data-intro-connect-closed>
+                  {INTRO_WORDS.connectNotOpen}
+                </p>
+              )}
+            </>
+          ) : !introOpen ? (
+            <p className="mt-3 text-sm" data-intro-closed>
+              {INTRO_WORDS.notOpen}
+            </p>
+          ) : !intro.channel.hasNumber ? (
+            // A channel from the days of a code in the bio: Connect holds no lasting number for it, so she signs in once.
+            <>
+              <p className="mt-3 text-sm" data-intro-sign-in>
+                {INTRO_WORDS.outcome("needs_sign_in", intro.channel.nameKey)}
+              </p>
+              {youtubeOn ? (
+                <form action={connectYouTube} className="mt-3">
+                  <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white">
+                    {ACCOUNT_WORDS.connectYouTube}
+                  </button>
+                </form>
+              ) : (
+                <p className="mt-2 text-sm opacity-70">{INTRO_WORDS.connectNotOpen}</p>
+              )}
+            </>
+          ) : (
+            <form action={saveIntro} className="mt-3 text-sm" data-intro-form>
+              <label className="block">
+                {INTRO_WORDS.linkLabel}
+                <input type="text" name="link" required maxLength={300} inputMode="url" autoComplete="off" placeholder="https://youtu.be/…" className="mt-1 block w-full rounded border border-neutral-400 px-3 py-2" />
+              </label>
+              <p className="mt-1 opacity-70">{INTRO_WORDS.linkHint}</p>
+              <button type="submit" className="mt-3 rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white">
+                {INTRO_WORDS.save}
+              </button>
+            </form>
+          )}
+          {intro.videoKey && (
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm" data-intro-set>
+              <span>{INTRO_WORDS.isSet}</span>
+              <Link href={`/h/${profile.handle}`} className="underline underline-offset-2">
+                {INTRO_WORDS.seePage}
+              </Link>
+              <form action={removeIntro}>
+                <button type="submit" className="underline underline-offset-2" data-intro-remove>
+                  {INTRO_WORDS.remove}
+                </button>
+              </form>
+            </div>
+          )}
         </section>
       )}
 

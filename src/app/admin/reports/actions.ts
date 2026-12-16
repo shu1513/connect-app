@@ -16,6 +16,8 @@ import { turnAppMemberships } from "@/lib/membership/app-switch";
 import { setPageVisits, setSwitches } from "@/lib/safety/switches";
 import { POST_NETWORKS } from "@/lib/posts/rules";
 import { refusePost } from "@/lib/posts/sources";
+import { removeIntroVideoByStaff } from "@/lib/intro/intro";
+import { INTRO_WORDS } from "@/lib/intro/words";
 import { requireAdmin } from "@/lib/session";
 import { APP_NAME } from "@/lib/home/app-name";
 
@@ -194,6 +196,13 @@ export async function hideVideoPostAction(formData: FormData) {
   if (!gone) back("That post is no longer there. Nothing was changed.");
   await recordAdminAction({ adminId: admin.id, action: "video post hidden", targetUserId: gone.userId, detail: `${gone.network} ${gone.itemKey}` });
   back(`That video is no longer shown on ${APP_NAME}, and it will not be taken again.`);
+}
+
+/** "Remove" on a host's intro video (plans/136-host-intro-video.md, rule 10): off her page, never taken again, written in the admins' record. */
+export async function removeIntroVideoAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const gone = await removeIntroVideoByStaff({ hostUserId: String(formData.get("hostUserId") ?? ""), videoKey: String(formData.get("videoKey") ?? ""), by: admin.id });
+  back(gone ? INTRO_WORDS.staffRemoved : INTRO_WORDS.staffGone);
 }
 
 /**
