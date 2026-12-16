@@ -9,6 +9,7 @@ import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { clockWords, dayLong, HOURS_GRID } from "@/lib/home/hours-draft";
 import { startOfField } from "@/lib/home/keep-draft";
 import { AboutCustomer } from "./about-customer";
+import { CustomerAccounts } from "./customer-accounts";
 import { HostPhoto } from "./host-photo";
 import { hintOf, PickWeek } from "./pick-week";
 import { Rating } from "./rating";
@@ -139,6 +140,7 @@ export function KeepTime({
               <HostPhoto photoId={about.card.photoId} name={about.card.name} small />
               <div className="min-w-0">
                 <p className="font-semibold break-words">{about.card.name}</p>
+                <CustomerAccounts accounts={about.card.accounts} />
                 <p className="opacity-80">{about.card.line}</p>
                 <p>
                   <Rating shown={about.card.rating} newText={WAITING_WORDS.newCustomer} />

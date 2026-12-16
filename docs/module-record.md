@@ -19059,9 +19059,10 @@ not needed for it); the page "Return to the Creator Blvd app" and that it shows 
 sentence "You did not finish at TikTok. Nothing was changed."; the line for a customer with no
 account; that connecting an account stays on the website. None of these was put to the founder.
 
-**Still open with the founder:** whether a connected account of a customer is used only for the
-photo, or whether hosts also see the customer's account name. Built as: only for the photo, shown
-to no other user.
+**Was open with the founder:** whether a connected account of a customer is used only for the
+photo, or whether hosts also see the customer's account name. It was built as: only for the
+photo, shown to no other user. The founder answered the same day, "Hosts see the name": see
+"Hosts see a customer's connected accounts (plan 132)" further down.
 
 **Astra** read the apps part ("ready with changes", six points). Five were taken and one left;
 the plan has each ("Astra's read of the code, part 2").
@@ -19711,3 +19712,85 @@ same time pressed again, booked through the button, "None of these work").
 CodeRabbit's read of it: seven points, five taken and two not, with the reasons, in the plan.
 After them the checks and the walk in the browser were run again (also: the chosen time pressed
 again, three quick presses in one calendar, and a press in each of two calendars at once).
+
+## Hosts see a customer's connected accounts (plan 132; 15 December 2026)
+
+Plan: `plans/132-hosts-see-a-customers-accounts.md`. Website and phone apps in one change. No
+change to the database.
+
+**What the founder decided.** Plan 129 asked: is a customer's connected account used only for the
+photo, or do hosts also see the account's name? The founder pressed the answer "Hosts see the
+name" on 15 December 2026. That one sentence is the founder's. Everything else below is
+Fable's and was not put to the founder.
+
+**What it does.** Ben is a customer who connected his Instagram account "ben.bakes". Anna is a
+host he asked for a call. Anna now reads "Instagram @ben.bakes" under Ben's name, as a link to
+that account, wherever she sees his photo: her list of requests, the request's page, her list
+of followers, the card of someone she keeps a time for, and a coming call on her home page,
+its "next call" card and her calendar. In a request to call right now it is words without a
+link.
+
+**Fable's choices.**
+
+1. Who sees it is the photo's own rule (`handedTo` in `src/lib/profiles/photo.ts`): hosts Ben
+   really asked for a call and hosts he follows, while neither blocked the other and his
+   account is open and not paused. Not every host. One function, `accountsForHost`, sits beside
+   `photosForHost`, so the two cannot drift apart.
+2. Only accounts connected by signing in (the row holds the network's number), never one
+   confirmed with a code long ago. The number itself is never sent.
+3. A link, as on a host's page. No link in a request to call right now: in the phone app
+   leaving for Instagram would switch "Available now" off and lose the request. The server
+   decides this for the apps (it sends such an account with no address), and the website follows
+   the same rule from the request's kind.
+4. All connected accounts or none: no switch per account. To hide one, Ben removes it.
+5. The sentences: "Hosts you ask for a call see your photo and your connected accounts beside
+   your name, and so do hosts you follow." (said as soon as an account can be connected), and
+   for someone whose photo is locked but who has an account, the same without "your photo and".
+   The Following page and the box after a call name the accounts too. The founder's People page
+   no longer says "shown to no other user".
+6. New drafts dated 17 December 2026 of the Privacy Policy, the Terms of Service (section 14)
+   and the Host Agreement (12.5, 15.1, and a new sentence in 15.2 that seeing an account's name
+   is not an invitation to write to the person there). A new version of the Terms asks everyone
+   to accept once more when they next open Connect; hosts accept the Host Agreement with one
+   button.
+
+**For the founder to know.** Until customers can really sign in at a network on the live site,
+nobody has a connected account and nothing is shown. If that is switched on, it should be on or
+after 17 December 2026, the day the new drafts take effect (the lawyer's question 4 in section
+82 of `docs/for-the-lawyer.md`).
+
+**Astra** read the plan ("ready with changes", eight points, all taken; they are in the plan)
+and then the code ("not ready", eight points). Taken: a "call now" request also stands on the
+ordinary list of requests and on its own page, where it still had a link (now none, in all four
+places); the "next call" card on the website and in the app showed the photo without the
+accounts, and the app hid them in some rows; the app's kept-time card kept an account the
+customer had since removed (the card is now asked for anew with the calendar); one row of the
+Privacy Policy's table still left the accounts out; a check that could pass without testing
+anything (moved to `app-calendar-check.ts`, where a real card exists); a check's sentence that
+said "five parts" for six. Its point about the lawyer file and this record was this section,
+not yet written then. Its point about the day of going live is a matter of when the founder
+switches customers' sign-ins on, and is in the lawyer file.
+
+**CodeRabbit** was asked for a full review of pull request 422 and answered that its review
+limit was reached ("next included review available in 52 minutes"). As agreed for that case,
+Fable read the whole change itself instead: the rule and each place that carries the accounts
+(each asks `accountsForHost` with the same host and the same people as the photo beside it, and
+keeps the same "may anything be shown" test), the name shown (the one a host's page shows), the
+links (addresses the server built when the account was connected; the app opens only `https`),
+and that no email, report or public page carries an account. Nothing further was found. No
+review by CodeRabbit stands behind this change.
+
+**Checks, all on the private database `influencer_app_hostsee_check`.** Types and ESLint clean;
+2,368 unit tests; the app's types, lint and 445 tests; the app's bundles for iPhone and Android
+build. `photo-check` (a new journey 17 and additions to the journey through the running
+website), `app-requests-check`, `app-calendar-check`, `app-now-check`, `app-people-check`,
+`app-home-check`, `app-booking-check`, `app-account-check`, `follow-check` and `accounts-check`
+pass. A look in the browser as a host (requests, a request's page, followers, home) and on the
+Android test phone (requests, a request's screen, followers, the home list; a tap on the name
+opens the account in the phone's browser) showed the accounts under the name. Both looks were
+before Astra's second read; after its fixes the checks were run again, not the looks.
+
+**Not run, not tried.** `verified-check.ts` (its list of fields was updated; it needs a Stripe
+test payout account that the private database does not have). The iPhone (Xcode must be opened
+once on this Mac). The "next call" card with a real call about to start. Real sign-ins at Meta,
+TikTok and Google.

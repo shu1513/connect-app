@@ -70,6 +70,15 @@ export default function HostCalendarScreen() {
   /** The card of the person chosen there (plans/97): whose it is, and what the server said (null: nothing may be shown). Only the card of the person chosen now is ever drawn. */
   const [card, setCard] = useState<{ of: string; card: AppKeepCard["card"] } | null>(null);
   const cardAsked = useRef(0);
+  /** Whose card was last asked for and may be on the screen: read where the state itself cannot be. */
+  const cardOf = useRef<string | null>(null);
+  /** Asks for one person's card. Only the answer to the question asked last is kept: an earlier one that comes late (also about the same person) would put back what a later one took away. */
+  const askCard = useCallback(async (key: string) => {
+    const asked = ++cardAsked.current;
+    const answer = await ask<unknown>("/api/app/hosting/calendar/kept-about", { body: { person: key } });
+    const got = answer.ok ? keepCardOf(answer.data) : undefined;
+    if (got !== undefined && cardAsked.current === asked && cardOf.current === key) setCard({ of: key, card: got });
+  }, []);
   /** Only what she changed in "Your choices" and has not saved: everything else is always what the server last said. */
   const [changed, setChanged] = useState<Partial<ChoicesForm>>({});
   const [open, setOpen] = useState<string | null>(null);
@@ -93,6 +102,11 @@ export default function HostCalendarScreen() {
         const people = answer.data.kept.people;
         setKeeping((was) => (was.person === null || people.some((one) => one.key === was.person) ? was : { ...was, person: null }));
         setCard((was) => (was === null || people.some((one) => one.key === was.of) ? was : null));
+        // The card of the person still chosen is asked for anew with the calendar: what it shows of them (their
+        // photo, their connected accounts) is then never older than the screen around it.
+        const still = cardOf.current;
+        if (still !== null && people.some((one) => one.key === still)) void askCard(still);
+        else cardOf.current = null;
         setProblem(null);
         return true;
       }
@@ -103,7 +117,7 @@ export default function HostCalendarScreen() {
     const mine = once();
     newest.current = mine;
     return mine;
-  }, [askOpening]);
+  }, [askOpening, askCard]);
 
   useFocusEffect(
     useCallback(() => {
@@ -120,12 +134,9 @@ export default function HostCalendarScreen() {
     setKeeping((was) => ({ ...was, person: key }));
     setOpen(null);
     setCard(null);
-    const asked = ++cardAsked.current;
-    if (!withCard) return;
-    const answer = await ask<unknown>("/api/app/hosting/calendar/kept-about", { body: { person: key } });
-    const got = answer.ok ? keepCardOf(answer.data) : undefined;
-    // Only the answer to the question asked last is kept: an earlier one that comes late (also about the same person) would put back what a later one took away.
-    if (got !== undefined && cardAsked.current === asked) setCard({ of: key, card: got });
+    cardAsked.current++;
+    cardOf.current = withCard ? key : null;
+    if (withCard) await askCard(key);
   }
 
   /**
@@ -351,7 +362,7 @@ export default function HostCalendarScreen() {
             {shownCard ? (
               shownCard.card ? (
                 <Card>
-                  <Asker name={shownCard.card.name} photoId={shownCard.card.photoId} rating={shownCard.card.rating} ratingWords={shownCard.card.ratingWords} idConfirmed={shownCard.card.idConfirmed} line={shownCard.card.line} />
+                  <Asker name={shownCard.card.name} photoId={shownCard.card.photoId} accounts={shownCard.card.accounts} rating={shownCard.card.rating} ratingWords={shownCard.card.ratingWords} idConfirmed={shownCard.card.idConfirmed} line={shownCard.card.line} />
                   {shownCard.card.note ? (
                     <>
                       <Heading>{shownCard.card.note.title}</Heading>

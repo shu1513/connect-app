@@ -294,7 +294,11 @@ export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null
       {said ? <Notice>{said}</Notice> : null}
       {problem ? <Problem words={problem} onRetry={() => void read()} /> : null}
       {photo.locked ? (
-        <Words>{photo.locked}</Words>
+        <>
+          <Words>{photo.locked}</Words>
+          {/* Still said with the photo locked: who sees the accounts the person has connected (plans/132). */}
+          {photo.intro ? <Words soft>{photo.intro}</Words> : null}
+        </>
       ) : (
         <>
           {photo.intro ? <Words soft>{photo.intro}</Words> : null}

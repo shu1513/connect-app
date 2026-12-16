@@ -12,7 +12,7 @@ import { and, asc, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { accept, BookingError, bookingFor, decline, endInstantRequestsOfAbsentHosts, lockCalendars, offerOf, takenAsHost } from "./bookings";
 import { hostNotesAbout } from "@/lib/people/contacts";
-import { photosForHost } from "@/lib/profiles/photo";
+import { accountsForHost, photosForHost } from "@/lib/profiles/photo";
 import { averagesFor } from "@/lib/ratings/ratings";
 import { averageText } from "@/lib/ratings/rules";
 import { identityState, verifiedAmong } from "@/lib/safety/identity";
@@ -236,6 +236,8 @@ export async function liveForHost(hostId: string, now: Date, place: string | nul
   const notes = await hostNotesAbout(hostId, customers);
   // Their photos (plans/35): the ids only, and only of those this host is handed a photo of. The lookup asks the rule for each of them.
   const photoIds = await photosForHost(hostId, customers);
+  // Their connected accounts (plans/132), by the photo's own rule.
+  const accounts = await accountsForHost(hostId, customers);
   return {
     ...stateOf(calendar, now, place),
     requests: waiting.map(({ booking, customerName }) => ({
@@ -251,6 +253,8 @@ export async function liveForHost(hostId: string, now: Date, place: string | nul
       about: notes.get(booking.customerId) ?? null,
       /** The id of the customer's photo, or null. Not the picture: that comes from its own address. */
       photoId: photoIds.get(booking.customerId) ?? null,
+      /** The accounts the customer has connected, only if this host is handed them (as the photo). */
+      accounts: accounts.get(booking.customerId) ?? [],
       lengthMinutes: booking.lengthMinutes,
       totalCents: booking.totalCents,
       /** A call that is paid for afterwards (plans/85): it has no length and no total to show, only its price for 15 minutes. */
