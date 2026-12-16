@@ -19685,6 +19685,34 @@ answer; the green hours leave time off out; the real check tidies its Stripe tes
 even after a failed story. Types and ESLint clean, 2,367 unit tests, the real check (seven
 stories now) passes on the private database, and one more look in the browser.
 
+**The times inside the message (the founder, the same night; its own pull request).** "the
+message instead has the whole 'Maya proposes another time for your 30-minute call' along with
+the calendar and everything ... so no extra clicking or extra screen jump"; "make it
+user-friendly. see if Astra can also independently make it user-friendly. you are the final
+judge." The proposal's message on the Messages page now holds her calendar, the box and "None
+of these work" (`src/components/proposal-choice.tsx`, shared with the proposal's own page);
+once it is over it is one line ("You booked …" with a link to the call). The grey line under
+"Messages" is gone. After a press on a time the box is brought into view (`slot-picker.tsx`, so
+on a host's page too). On the picture the founder also took the box's title and its first
+sentence out for a proposal ("I think we can remove those parts too"); the sentence is under
+"Full details". Astra gave its own design first: the same shape; its shorter sentences and two
+small points were taken, two were not (in the plan). Tried in a hidden browser at phone and
+computer width as Sam: two proposals on one page, a time pressed in each, one booked through
+the button, the other answered "None of these work".
+
+On the next picture the founder asked to "remove all of that" from the box and to call the
+button "Choose new time". Built: the button reads "Choose this time", and the message field and
+the ID line are gone for a time out of a proposal. Kept, and said to the founder: the amount,
+the card and the two folds, because the press allows a hold and a charge; whether they may go
+too is question 6 (b) of section 79 in the lawyer's file. Astra's read of the code: six points,
+all taken (in the plan). After them: types and ESLint clean, the unit tests, the real check, and
+the walk in the browser again (two proposals, "Messages" in the menu with a time chosen, the
+same time pressed again, booked through the button, "None of these work").
+
+CodeRabbit's read of it: seven points, five taken and two not, with the reasons, in the plan.
+After them the checks and the walk in the browser were run again (also: the chosen time pressed
+again, three quick presses in one calendar, and a press in each of two calendars at once).
+
 ## Hosts see a customer's connected accounts (plan 132; 15 December 2026)
 
 Plan: `plans/132-hosts-see-a-customers-accounts.md`. Website and phone apps in one change. No

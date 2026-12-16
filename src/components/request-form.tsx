@@ -10,7 +10,8 @@ import { warm } from "@/components/warm-ui";
 import type { CardShown } from "@/lib/booking/saved-card-rules";
 
 type Words = {
-  note: string;
+  /** The line over the box for a message to the host, or null where no message is asked for (a time out of a proposal: plans/131). */
+  note: string | null;
   noteMax: number;
   button: string;
   idLine: string | null;
@@ -77,10 +78,12 @@ export function RequestForm({ asked, paid, cards, full, publishableKey, words }:
 
   const fields = (
     <>
-      <label className="mt-3 block">
-        {words.note}
-        <textarea name="note" rows={2} maxLength={words.noteMax} value={note} onChange={(event) => write(event.target.value)} className={`${warm.input} mt-1`} />
-      </label>
+      {words.note !== null && (
+        <label className="mt-3 block">
+          {words.note}
+          <textarea name="note" rows={2} maxLength={words.noteMax} value={note} onChange={(event) => write(event.target.value)} className={`${warm.input} mt-1`} />
+        </label>
+      )}
       {paid && (
         <fieldset className="mt-4" data-card>
           <legend className="font-medium">{words.card.title}</legend>

@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
+import { ProposalChoice } from "@/components/proposal-choice";
 import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 import { conversationsOf } from "@/lib/conversations/read";
 import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { messagesOf, MESSAGES_SHOWN, unreadCount } from "@/lib/messages/messages";
+import { messagesPathOf, proposalOfMessage, proposalPage } from "@/lib/booking/proposals";
+import { isUuid } from "@/lib/booking/rules";
+import { readNotice } from "@/lib/notice";
 import { requireUser } from "@/lib/session";
+import { IntoView } from "./into-view";
 import { MessagesShown } from "./shown";
 import { APP_NAME } from "@/lib/home/app-name";
 
@@ -20,10 +25,36 @@ export const dynamic = "force-dynamic";
  * shown only when they have one. Then what Connect has written to them (plans/47, decision 2):
  * each message there was also emailed, with the same words. Only the person themselves ever sees
  * this page's content.
+ *
+ * A message that says a host proposes other times holds those times itself (plans/131, the founder, 15 December
+ * 2026): her calendar, the box that books the chosen time, and "None of these work", with no page to open first.
+ * The address then names that proposal and the chosen time ("?proposal=<id>&start=<moment>").
  */
-export default async function MessagesPage() {
-  const user = await requireUser("/messages");
+export default async function MessagesPage(props: PageProps<"/messages">) {
+  const query = await props.searchParams;
+  // The proposal the address names, and the time chosen out of it. Someone who has to log in first comes back to both.
+  const asked = typeof query.proposal === "string" && isUuid(query.proposal) ? query.proposal : null;
+  const startDate = typeof query.start === "string" ? new Date(query.start) : null;
+  const askedStart = startDate && !Number.isNaN(startDate.getTime()) ? startDate.toISOString() : null;
+  const user = await requireUser(asked ? `${messagesPathOf(asked)}${askedStart ? `&start=${encodeURIComponent(askedStart)}` : ""}` : "/messages");
+  const now = new Date();
   const messages = await messagesOf(user.id);
+  // The proposals among the messages, for the person who chooses. (The one who sent it has no such message.)
+  const found = await Promise.all(
+    messages.map(async (message) => {
+      const id = proposalOfMessage(message.key);
+      // A proposal that cannot be read takes only its own times away: the message stays, with its words and its link.
+      const page = id
+        ? await proposalPage(user.id, id, now).catch((error: unknown) => {
+            console.error("[messages] a proposal could not be read", error);
+            return null;
+          })
+        : null;
+      return page?.kind === "found" && page.role === "chooser" ? ([message.id, page] as const) : null;
+    }),
+  );
+  const proposals = new Map(found.filter((one) => one !== null));
+  const notice = asked ? readNotice(`/messages#proposal-${asked}`, query) : null;
   // Nothing is written while the page is drawn. The messages count as read once the person's own browser says it has
   // shown them (shown.tsx); until their next page, the top bar and the "New" marks still show what was new on this visit.
   // Asked for whenever anything of theirs is unread, also when none of it is on this page (older than the page shows).
@@ -52,7 +83,7 @@ export default async function MessagesPage() {
           <h2 className="mt-8 text-lg font-semibold">{`From ${APP_NAME}`}</h2>
         </section>
       )}
-      <p className="mt-2 text-sm opacity-70">{`What ${APP_NAME} has written to you. Each message is also emailed to you.`}</p>
+      <IntoView />
       {anyNew && <MessagesShown shownIds={messages.map((message) => message.id)} />}
 
       {messages.length === 0 ? (
@@ -61,25 +92,40 @@ export default async function MessagesPage() {
         </p>
       ) : (
         <ul className="mt-6 space-y-4" data-messages>
-          {messages.map((message) => (
-            <li key={message.id} className="rounded border border-neutral-400 p-4 text-sm" data-message={message.readAt ? "read" : "new"}>
-              <p className="flex flex-wrap items-baseline gap-x-2">
-                <span className="font-semibold">{message.subject}</span>
-                {!message.readAt && <span className="rounded bg-blue-600 px-1.5 py-0.5 text-xs font-medium text-white">New</span>}
-              </p>
-              <p className="mt-0.5 opacity-70">
-                <LocalTime iso={message.createdAt.toISOString()} />
-              </p>
-              <p className="mt-3 whitespace-pre-line">{message.body}</p>
-              {message.path && (
-                <p className="mt-3">
-                  <Link href={message.path} className="inline-flex min-h-11 items-center underline underline-offset-2">
-                    Open
-                  </Link>
+          {messages.map((message) => {
+            const proposal = proposals.get(message.id);
+            const mine = proposal !== undefined && proposal.proposal.id === asked;
+            return (
+              <li key={message.id} id={proposal ? `proposal-${proposal.proposal.id}` : undefined} className="scroll-mt-20 rounded border border-neutral-400 p-4 text-sm" data-message={message.readAt ? "read" : "new"}>
+                <p className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="font-semibold">{message.subject}</span>
+                  {!message.readAt && <span className="rounded bg-blue-600 px-1.5 py-0.5 text-xs font-medium text-white">New</span>}
                 </p>
-              )}
-            </li>
-          ))}
+                <p className="mt-0.5 opacity-70">
+                  <LocalTime iso={message.createdAt.toISOString()} />
+                </p>
+                {proposal ? (
+                  <div className="mt-3" data-message-proposal={proposal.state}>
+                    {mine && notice && (
+                      <p role="status" className="mb-3 rounded border border-neutral-400 p-3">
+                        {notice}
+                      </p>
+                    )}
+                    <ProposalChoice page={proposal} base={messagesPathOf(proposal.proposal.id)} start={mine ? askedStart : null} on="messages" now={now} />
+                  </div>
+                ) : (
+                  <p className="mt-3 whitespace-pre-line">{message.body}</p>
+                )}
+                {!proposal && message.path && (
+                  <p className="mt-3">
+                    <Link href={message.path} className="inline-flex min-h-11 items-center underline underline-offset-2">
+                      Open
+                    </Link>
+                  </p>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
       {messages.length === MESSAGES_SHOWN && <p className="mt-6 text-sm opacity-70">These are your latest {MESSAGES_SHOWN} messages. Older ones were emailed to you.</p>}

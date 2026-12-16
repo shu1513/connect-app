@@ -4630,8 +4630,25 @@ moves. The price and the length stay.
 5. (Added with part 1, built 15 December 2026.) Sam asked for one time; Maya answered with
    other times; Sam picks one. His first request has ended and nothing was held for it. For
    the time he picks he sees the usual box again, with the amount, the card and the card
-   terms, and presses "Book this call". Whether that fresh agreement is enough, given that the
+   terms, and presses the button (see point 6 for its words). Whether that fresh agreement is enough, given that the
    price is Maya's price on the day he picks, which may differ from the day he first asked.
+6. (Added 15 December 2026, the founder's wish for fewer words.) For a time picked out of
+   Maya's proposal, the box shows one sentence before the button: "Nothing is charged now.
+   $50.00 is held on your card 48 hours before the call starts … You will be charged after the
+   call." (and the cancelling rule, where she has one). The sentence "Your call is booked as
+   soon as your card is saved. Maya has already said yes to this time, so there is no waiting
+   for an answer." is no longer in view: it is under "Full details", one press away, with the
+   other points. The button reads "Choose this time" (the founder's wish; it was "Book this
+   call"), and the card terms under "Card terms" name it by those words. The box no longer asks
+   for a message to Maya and no longer says that she sees his ID is confirmed (both were on his
+   first request). Two questions. (a) Whether "Choose this time" is clear enough for a press
+   that books the call and allows the hold and the charge, also where the law asks for a button
+   that names the duty to pay (United Kingdom, Europe), given that the amount stands right
+   above it. (b) The founder would like the box gone altogether: Sam presses a time and
+   "Choose this time", and sees no amount, card or terms again, because he agreed to all of it
+   for his first request to Maya (same host, same length; the price is the price of the day he
+   picks, which could differ). Not built. Whether that would be allowed, and if so under which
+   conditions (same price, same card, same terms version as his first request).
 
 ## 80. A refund that can never reach the card is paid by hand (new, 15 December 2026; found by the read of the whole code; fixing it approved by the founder; built)
 

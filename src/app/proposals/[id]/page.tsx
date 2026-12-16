@@ -2,15 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LocalTime } from "@/components/local-time";
-import { RequestBox } from "@/components/request-box";
+import { ProposalChoice } from "@/components/proposal-choice";
 import { SitePage } from "@/components/site-page";
-import { SlotPicker } from "@/components/slot-picker";
-import { warm } from "@/components/warm-ui";
 import { proposalPage, proposalPath } from "@/lib/booking/proposals";
 import { PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
 import { readNotice } from "@/lib/notice";
 import { requireUser } from "@/lib/session";
-import { noneOfTheseAction, takeBackProposalAction } from "./actions";
+import { takeBackProposalAction } from "./actions";
 
 export const metadata: Metadata = { title: "Proposed times" };
 
@@ -45,11 +43,15 @@ export default async function ProposalPage(props: PageProps<"/proposals/[id]">) 
         </p>
       )}
 
-      {state !== "open" ? (
+      {role === "chooser" ? (
+        <div className="mt-2">
+          <ProposalChoice page={page} base={`${here}?choose=1`} start={askedStart} on="page" now={now} />
+        </div>
+      ) : state !== "open" ? (
         <p className="mt-4" data-proposal-over={state}>
-          {role === "chooser" ? (state === "taken_back" ? PROPOSAL_WORDS.over.taken_back(otherName) : PROPOSAL_WORDS.over[state]) : state === "taken_back" ? PROPOSAL_WORDS.sentOver.taken_back : PROPOSAL_WORDS.sentOver[state](otherName)}
+          {state === "taken_back" ? PROPOSAL_WORDS.sentOver.taken_back : PROPOSAL_WORDS.sentOver[state](otherName)}
         </p>
-      ) : role === "sender" ? (
+      ) : (
         <>
           <p className="mt-4" data-proposal-open="sender">
             {PROPOSAL_WORDS.sentOpen(otherName)}
@@ -59,36 +61,6 @@ export default async function ProposalPage(props: PageProps<"/proposals/[id]">) 
             <input type="hidden" name="id" value={proposal.id} />
             <button type="submit" className="min-h-11 rounded border border-neutral-500 px-4 py-1.5">
               {PROPOSAL_WORDS.takeBack}
-            </button>
-          </form>
-        </>
-      ) : (
-        <>
-          <p className="mt-2 text-sm opacity-70" data-proposal-open="chooser">
-            {PROPOSAL_WORDS.chooseUntil}
-            <LocalTime iso={proposal.expiresAt.toISOString()} />.
-          </p>
-          {page.starts.length === 0 ? (
-            <p className="mt-4" data-proposal-starts="0">
-              {PROPOSAL_WORDS.noStarts(otherName)}
-            </p>
-          ) : (
-            <div className={warm.slots}>
-              <SlotPicker
-                starts={page.starts.map((one) => one.startsAt.toISOString())}
-                hrefBase={`${here}?choose=1`}
-                goOn={PROPOSAL_WORDS.chooseSend}
-                box={{
-                  start: askedStart,
-                  node: askedStart ? <RequestBox profile={host} asked={{ start: askedStart, proposal: proposal.id }} here={`${here}?choose=1&start=${encodeURIComponent(askedStart)}`} now={now} /> : null,
-                }}
-              />
-            </div>
-          )}
-          <form action={noneOfTheseAction} className="mt-8">
-            <input type="hidden" name="id" value={proposal.id} />
-            <button type="submit" className="min-h-11 rounded border border-neutral-500 px-4 py-1.5" data-proposal-none>
-              {PROPOSAL_WORDS.none}
             </button>
           </form>
         </>
