@@ -190,6 +190,14 @@ Three not taken, and why:
 - A new app with the website of before this plan would not show the old warning. The website
   goes live first, and no app is in a store yet.
 
+## CodeRabbit's read (15 December 2026)
+
+Two points. Taken: one check in `booking-check` looked at every email in the test database,
+where an old run's email could fail it; it now looks only at its own run's people. Not taken:
+in the minutes between the website going live and the helper going live, the old helper would
+end an overdue clashing request with "did not answer in time". The website goes live first and
+the helper right after, so this is a matter of minutes, and the sentence is not untrue.
+
 ## The reviewer's read of this plan (Astra, 15 December 2026)
 
 Eight points. The reviewer confirmed that the test of rule 2 covers the same cases as today's

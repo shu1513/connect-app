@@ -215,7 +215,8 @@ async function main() {
         `${left.stage} ${left.endedReason} / ${leftShort.stage} ${leftShort.endedReason}`,
       );
       check("a request she could have taken and did not answer reads as before", leftClear.stage === "ran_out" && leftClear.endedReason === "not answered in time" && (await emailsTo(e.email, "not answered in time")) === 1, `${leftClear.stage} ${leftClear.endedReason}`);
-      check("no email of all these says that another request was accepted", (await db.select().from(schema.emailOutbox).where(like(schema.emailOutbox.subject, "%another request%"))).length === 0 && (await db.select().from(schema.emailOutbox).where(like(schema.emailOutbox.body, "%accepted another request%"))).length === 0);
+      // Only this run's people: an older email in a much-used test database is not this run's (CodeRabbit).
+      check("no email of all these says that another request was accepted", (await db.select().from(schema.emailOutbox).where(and(like(schema.emailOutbox.to, `bookcheck-${RUN}-%`), like(schema.emailOutbox.subject, "%another request%")))).length === 0 && (await db.select().from(schema.emailOutbox).where(and(like(schema.emailOutbox.to, `bookcheck-${RUN}-%`), like(schema.emailOutbox.body, "%accepted another request%")))).length === 0);
 
       console.log("   …the host presses accept on two requests that overlap, at the same moment");
       const host2 = await freeHost("host2b");
