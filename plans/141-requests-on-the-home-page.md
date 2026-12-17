@@ -22,9 +22,13 @@ day is not in view, a small line under the calendar ("Your requests on other day
 ## After
 
 1. **A list on the home page.** "Your requests", over the calendar. One row for each request that
-   is still alive: the host's name, the day and time, how it stands ("Waiting for the host's
-   answer"), and the button "Cancel request". After a press she is still on the home page, which
-   says "Your request was cancelled. Nothing was held or charged."
+   is still alive: the host's name, the day and time, "Status: pending", and "Cancel request".
+   After a press she is still on the home page, which says "Your request was cancelled. Nothing
+   was held or charged."
+   The founder, 16 December 2026, on the first picture: "the cancel request button is way too big
+   - it is as if we are encouraging them to cancel", and "instead of 'waiting for the host's
+   answer' how about just 'Status:pending'". So "Cancel request" is small grey underlined text,
+   not a button, and a waiting request reads "Status: pending".
    **A small week beside each row** (the founder, 16 December 2026: "for hosts, we have Your
    requests where you have a mini calendar where you can see the time slot of the request on the
    mini calendar, how about using the same concept for customers"). The same small picture a host
@@ -56,6 +60,22 @@ day is not in view, a small line under the calendar ("Your requests on other day
 8. **The calendar** keeps the dashed block for a request on a day in view; its box gets "Cancel
    request" in place of "Open your request". The line "Your requests on other days" goes: the
    list holds them.
+
+## After a host accepts: what the customer sees today (the founder asked, 16 December 2026)
+
+The request leaves "Your requests". The call is then on "Your calendar", as a green block ("2:00
+Maya"), and nowhere else on the home page: there is no box of coming calls. The card for the next
+call at the top only appears shortly before a call.
+
+On a computer the calendar shows the whole week, so the block is in view. **On a phone the calendar
+shows three days.** A call booked for the day after those three is out of sight, and the calendar
+says "Nothing booked this week", which is not true. The customer has to press "›" to find it.
+(Pictures: `7-after-accept-computer.png` and `8-after-accept-phone.png`.)
+
+Proposed, not built, waiting for the founder: a box "Upcoming calls" over the calendar, built like
+"Your requests": one row for each call still to come, with the host's name, the day and time, and
+the way to the call's page. An accepted request then moves from one box to the other in plain
+sight. And "Nothing booked this week" would only be said when it is true.
 
 ## Parts
 

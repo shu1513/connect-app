@@ -348,14 +348,15 @@ export default async function HomePage(props: PageProps<"/">) {
                     <p>
                       <LocalTime iso={ask.startsAt} />
                     </p>
-                    {/* (The calendar writes these words after "Your request:"; here they stand alone, so they start with a capital.) */}
-                    <p className="text-[#57534e]">{ask.words.charAt(0).toUpperCase() + ask.words.slice(1)}</p>
+                    {/* "Status: pending" for a request that waits (the founder, 16 December 2026). Any other standing in its own words. */}
+                    <p className="text-[#57534e]">{ask.waiting ? "Status: pending" : ask.words.charAt(0).toUpperCase() + ask.words.slice(1)}</p>
                   </div>
                   {ask.waiting ? (
                     <form action={takeBackAction} className="shrink-0">
                       <input type="hidden" name="id" value={ask.id} />
                       <input type="hidden" name="from" value="home" />
-                      <button type="submit" className="min-h-11 rounded border border-neutral-500 px-3 py-1.5 text-sm">
+                      {/* Small grey text, not a button (the founder, 16 December 2026): a big button looks like an invitation to cancel. */}
+                      <button type="submit" className="min-h-11 text-sm text-[#78716c] underline underline-offset-2">
                         {REQUEST_WORDS.takeBack}
                       </button>
                     </form>
