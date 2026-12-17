@@ -22,7 +22,7 @@ describe("the account page, as the website and the app both say it", () => {
     expect([ACCOUNT_WORDS.passwordWrong, ACCOUNT_WORDS.passwordChanged]).toEqual(["Your current password is not right.", "Your password was changed. Your other devices have been signed out."]);
     expect(ACCOUNT_WORDS.noticesTitle).toBe("Notifications");
     expect(ACCOUNT_WORDS.notices).toBe("Emails about things that happen (an answer to a request, a cancellation, money, a report) are always sent. Reminders are up to you.");
-    expect([ACCOUNT_WORDS.reminders, ACCOUNT_WORDS.remindersSaved]).toEqual(["Email me reminders before my calls and about requests", "Your notification choice was saved."]);
+    expect([ACCOUNT_WORDS.reminders, ACCOUNT_WORDS.remindersSaved]).toEqual(["Email me a reminder before my calls", "Your notification choice was saved."]);
     expect([ACCOUNT_WORDS.blockedTitle, ACCOUNT_WORDS.blockedNone, ACCOUNT_WORDS.unblock, ACCOUNT_WORDS.unblocked]).toEqual(["People you have blocked", "Nobody. You can block someone from a request or a call's page.", "Unblock", "Unblocked. You can have calls with each other again."]);
     expect(ACCOUNT_WORDS.close("support@connect.example")).toBe("To close your account, write to support@connect.example.");
     expect(ACCOUNT_LIMITS).toEqual({ nameMin: 2, nameMax: 50, passwordMin: 12, passwordMax: 128 });

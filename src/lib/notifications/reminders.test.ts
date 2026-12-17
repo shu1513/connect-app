@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dueReminders, reminderExpiresAt } from "./reminder-rules";
+import { dueReminders, reminderCutFromEmail, reminderExpiresAt } from "./reminder-rules";
 
 const S = new Date("2026-11-10T20:00:00Z");
 const before = (hours: number, minutes = 0) => new Date(S.getTime() - hours * 3_600_000 - minutes * 60_000);
@@ -34,5 +34,23 @@ describe("until when a reminder is still worth sending", () => {
   it("\"the room is open\" is dropped 5 minutes after the start, however long the call is", () => {
     // It used to be kept until the call's end: hours late for a long call, and still saying the call "starts at".
     expect(reminderExpiresAt("open", S)).toEqual(new Date(S.getTime() + 5 * 60_000));
+  });
+});
+
+describe("which reminders are no longer sent by email (plans/140)", () => {
+  it("only \"In an hour\" still goes, also for a call that was moved", () => {
+    expect(reminderCutFromEmail("reminder:call-1:user-1:hour")).toBe(false);
+    expect(reminderCutFromEmail("reminder:call-1:user-1:hour:m2")).toBe(false);
+    expect(reminderCutFromEmail("reminder:call-1:user-1:day")).toBe(true);
+    expect(reminderCutFromEmail("reminder:call-1:user-1:day:m1")).toBe(true);
+    expect(reminderCutFromEmail("reminder:call-1:user-1:open")).toBe(true);
+  });
+  it("the host's reminder of a request that runs out is not sent", () => {
+    expect(reminderCutFromEmail("expiring:booking-1")).toBe(true);
+  });
+  it("no other email is touched", () => {
+    for (const key of ["accepted:booking-1:customer", "month-reminder:abc", "refund-request:abc:reminder", "card_reminder:booking-1:customer", "requests:host-1:1700000000000", ""]) {
+      expect(reminderCutFromEmail(key)).toBe(false);
+    }
   });
 });

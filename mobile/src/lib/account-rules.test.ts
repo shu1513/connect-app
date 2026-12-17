@@ -29,7 +29,7 @@ const account = (over: Partial<AppAccount> = {}): AppAccount => ({
   ratings: { title: "Your ratings", words: "After a call, each person rates the other.", lines: ["As a host: not enough ratings yet", "As a customer: ★ 4.6 from 5 ratings"] },
   identity: { title: "Your ID", confirmed: false, words: "Not confirmed. Confirm who you are with a photo of your ID and a selfie.", button: "Confirm who you are", small: "They never see your ID or the name on it." },
   password: { title: "Password", current: "Current password", next: "New password (at least 12 characters)", min: 12, max: 128, button: "Change password", wrong: "Your current password is not right.", changed: "Your password was changed. Your other devices have been signed out.", notKnown: "We could not tell whether your password was changed." },
-  notifications: { title: "Notifications", words: "Reminders are up to you.", reminders: { label: "Email me reminders before my calls and about requests", also: "This also controls call and request reminders on your phones.", on: true }, save: "Save" },
+  notifications: { title: "Notifications", words: "Reminders are up to you.", reminders: { label: "Email me a reminder before my calls", also: "This also controls call and request reminders on your phones.", on: true }, save: "Save" },
   blocked: { title: "People you have blocked", none: "Nobody. You can block someone from a request or a call's page.", list: [], unblock: "Unblock" },
   close: "To close your account, write to support@connect.example.",
   ...over,

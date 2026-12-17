@@ -55,7 +55,7 @@ export const ACCOUNT_WORDS = {
   // Notifications.
   noticesTitle: "Notifications",
   notices: "Emails about things that happen (an answer to a request, a cancellation, money, a report) are always sent. Reminders are up to you.",
-  reminders: "Email me reminders before my calls and about requests",
+  reminders: "Email me a reminder before my calls",
   remindersSaved: "Your notification choice was saved.",
   // Said by the phone app only: the same switch rules the reminders sent to a person's phones.
   remindersAlso: "This also controls call and request reminders on your phones.",

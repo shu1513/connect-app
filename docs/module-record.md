@@ -20688,3 +20688,40 @@ the worst case today is one refused save and the button that shows the stored no
 **CodeRabbit** was at its review limit when part 3 went up, so the change was read once more by
 hand instead (the people screen line by line, the checks of the server's answer, the two smaller
 screens); nothing to change was found.
+
+## Fewer emails about calls (plan 140; 16 December 2026)
+
+**Why.** The founder: "I don't want to annoy people with emails so I try to avoid sending emails
+as much as possible". The founder's list of what should send an email was: a new request (to the
+host), the host's yes or her proposal of another time (to the customer), and any problem with
+payments. I named what I would keep beyond that and what could go; the founder: "Yes, cut them".
+
+**What changed.** Seven emails are no longer sent: "Your request to … was sent" (customer), "You
+accepted a call with …" (host), "A request for a call runs out soon" (host), the three emails of a
+call now ("… wants a call with you now", "… is ready for your call now", "… could not take your
+call now"), and two of the three reminders before a call ("Tomorrow: …" and "Your room is open:
+…"). "In an hour: …" still goes. Everything else is sent as before. The notifications on people's
+phones are unchanged.
+
+**How.** Three of them are no longer written (`src/lib/booking/emails.ts`). The other four are
+still written to the outbox, because that row is the once-only record with which the phone's
+notification is written, and are stopped at sending (`cutFromEmail` in
+`src/lib/notifications/delivery.ts`; the plain rule for reminders is `reminderCutFromEmail` in
+`reminder-rules.ts`, with tests). Such a row ends "failed" with "no longer wanted: not sent by
+email (plans/140)", and the founder's "Emails" page leaves these rows out of "Failed in the last 7
+days". The switch on the Account page reads "Email me a reminder before my calls"; the apps read
+that label from the server.
+
+**Checks.** Types, style check and tests of the website (2,410). Against a private database with a
+local website: `scripts/notifications-check.ts` (new checks: "Tomorrow" and "runs out soon" are
+written and not sent, "In an hour" is sent to both), `scripts/app-requests-check.ts`,
+`scripts/app-booking-check.ts`, `scripts/app-account-check.ts` and `scripts/app-notices-check.ts`
+all pass. A throwaway script wrote real rows and sent them through a stand-in for Amazon: asking
+writes no email; a yes to a booked request emails the customer and not the host, and the
+customer's phone is told; a booked kept time still emails the host; for a call now the customer's
+row is written, his phone is told, and the email is not sent; a no to a booked request is sent.
+
+**Not done, and why.** `scripts/now-check.ts` was not run: it needs a test host with payouts set
+up at Stripe. What the cut leaves people without is written out in the plan ("What this leaves
+out"): above all a person without the phone app who is not looking at Connect when a call now is
+asked for or accepted. Two questions for the lawyer are in `docs/for-the-lawyer.md`, section 5.
