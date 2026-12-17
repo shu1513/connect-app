@@ -217,6 +217,12 @@ opens (the first counts requests, the second counts the proposed time too, as ru
 - An app built before this part shows no such rows (it does not know them); nothing else changes
   for it.
 
+## What the helper's read of part 3's code changed
+
+Three points, all about the check script (none about the app): its clean-up takes proposals away
+before calls, an answer must be a real list before a missing part counts, and the two titles are
+held against the number of requests listed. Taken.
+
 ## What the helper's read of this plan changed
 
 Eight points, all taken, in the shortest way: the message is not written through `tell()` and the

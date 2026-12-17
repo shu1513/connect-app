@@ -763,7 +763,9 @@ async function main() {
         const [toMove] = await db.insert(schema.timeProposals).values({ hostId: both.id, customerId: hostA.id, proposedBy: "customer", callId: hosted.id, lengthMinutes: 30, expiresAt: new Date(hosted.startsAt.getTime() - 60 * MINUTE) }).returning();
         const marked = new Date(Math.ceil((Date.now() + 3 * 24 * 60 * MINUTE) / (15 * MINUTE)) * 15 * MINUTE);
         await db.insert(schema.timeProposalStretches).values({ proposalId: toMove.id, startsAt: marked, endsAt: new Date(marked.getTime() + 120 * MINUTE) });
-        const listBefore = (await asApp("/api/app/requests", { jar: both.jar })).json as AppRequests;
+        const listReply = await asApp("/api/app/requests", { jar: both.jar });
+        const listBefore = listReply.json as AppRequests;
+        const waitingListed = listReply.status === 200 ? listBefore.groups.flatMap((group) => group.requests).length : NaN;
         const top = (await home(both.jar)).body;
         const own = top?.ownRequests?.choices ?? [];
         const keys = (one: object | undefined) => Object.keys(one ?? {}).sort().join(",");
@@ -776,13 +778,13 @@ async function main() {
         const forHost = top?.toAnswer.choices ?? [];
         check("as a host she is sent the times a customer proposed for her call, by the customer's name, and never the ones she has to choose as a customer", forHost.length === 1 && forHost[0].id === toMove.id && forHost[0].kind === "proposal" && forHost[0].name === hostA.name && forHost[0].button === "Choose a time", JSON.stringify(forHost));
         const number = (title: string | undefined) => Number(title?.match(/\((\d+)\)/)?.[1] ?? NaN);
-        check("her list of requests has it on top, with a title that counts it; the old title and sentence stay for apps built before", listBefore.withChoices?.choices.length === 1 && listBefore.withChoices.choices[0].id === toMove.id && number(listBefore.withChoices.title) === number(listBefore.title) + 1, `${listBefore.title} | ${listBefore.withChoices?.title}`);
+        check("her list of requests has it on top, with a title that counts it; the old title and sentence stay for apps built before", listReply.status === 200 && listBefore.withChoices?.choices.length === 1 && listBefore.withChoices.choices[0].id === toMove.id && number(listBefore.title) === waitingListed && number(listBefore.withChoices.title) === waitingListed + 1, `${waitingListed} | ${listBefore.title} | ${listBefore.withChoices?.title}`);
         // Over: the proposals are taken away and the kept time removed. Nothing is sent any more.
         await db.delete(schema.timeProposals).where(inArray(schema.timeProposals.id, [proposal.id, toMove.id]));
         await db.delete(schema.keptTimes).where(eq(schema.keptTimes.id, keptOpen.id));
         const gone = (await home(both.jar)).body;
-        const listAfter = (await asApp("/api/app/requests", { jar: both.jar })).json as AppRequests;
-        check("once nothing waits for her choice, no row is sent, and her list has no such part", gone?.ownRequests?.choices?.length === 0 && gone.toAnswer.choices?.length === 0 && listAfter.withChoices === undefined);
+        const listAfter = await asApp("/api/app/requests", { jar: both.jar });
+        check("once nothing waits for her choice, no row is sent, and her list has no such part", gone?.ownRequests?.choices?.length === 0 && gone.toAnswer.choices?.length === 0 && listAfter.status === 200 && Array.isArray((listAfter.json as AppRequests).groups) && (listAfter.json as AppRequests).withChoices === undefined);
         await db.delete(schema.bookings).where(eq(schema.bookings.callId, hosted.id));
         await db.delete(schema.calls).where(eq(schema.calls.id, hosted.id));
       }
@@ -1170,6 +1172,8 @@ async function main() {
     await db.delete(schema.admins).where(inArray(schema.admins.userId, ids));
     await db.delete(schema.suggestionShows).where(or(inArray(schema.suggestionShows.viewerId, ids), inArray(schema.suggestionShows.hostId, ids)));
     await db.delete(schema.suggestionDays).where(inArray(schema.suggestionDays.viewerId, ids));
+    // (A proposal for a booked call holds on to that call: it goes before the calls do.)
+    await db.delete(schema.timeProposals).where(or(inArray(schema.timeProposals.hostId, ids), inArray(schema.timeProposals.customerId, ids)));
     await db.delete(schema.bookings).where(or(inArray(schema.bookings.hostId, ids), inArray(schema.bookings.customerId, ids)));
     await db.delete(schema.keptTimes).where(or(inArray(schema.keptTimes.hostId, ids), inArray(schema.keptTimes.customerId, ids)));
     await db.delete(schema.hostDatedNotes).where(or(inArray(schema.hostDatedNotes.hostId, ids), inArray(schema.hostDatedNotes.customerId, ids)));
