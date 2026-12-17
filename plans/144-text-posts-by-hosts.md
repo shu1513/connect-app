@@ -1,0 +1,320 @@
+# Plan 144: hosts write short text posts
+
+**Status:** a plan only. Nothing is built, and the founder has decided nothing yet beyond wanting
+this plan. Written 17 December 2026 by Fable, from the code as it is on `main` (545ade78). Every
+point marked "mine" below was told to the founder in chat as a recommendation and has not been
+answered.
+
+## What the founder asked (17 December 2026)
+
+> "can host make text posts? like tweeter should they?"
+
+> "for the text, what if the host put an inappropriate link or say inappropriate things there, I
+> know that we have "report", but maybe we can have better ways"
+
+Then the founder asked how Twitter and Facebook do it, and asked for the plan.
+
+## Questions for the founder (each a yes or a no)
+
+1. **Links or no links.** Planned: no web address in a post at all, for the start. A post that
+   holds one is refused when she presses "Post". Yes?
+2. **The word filter.** Planned: the same mild filter as for messages. Slurs and crude words for
+   sex acts are refused; ordinary swearing goes through, also in a public post. Yes?
+3. **Three reports hide a post.** Planned: when 3 different people have reported a post, it is
+   hidden by itself until you look at it. Yes?
+4. **Two removed posts stop her posting.** Planned: when you have taken down a second post of
+   the same host, she cannot post any more until you let her again. Yes?
+5. **No changing a post.** Planned: a post cannot be changed after it is posted. She deletes it
+   and writes it again. Yes?
+6. **The ID check first.** New, from the code: since plan 82 a host's page goes live before her
+   ID check. Planned: only a host who has passed the ID check can post, so there is a known
+   person behind every post. Yes?
+7. **The numbers.** 500 characters a post, 3 posts in 24 hours. Yes, or other numbers?
+
+## For the founder: what this is
+
+Ana is a host. Ben is a customer who follows her.
+
+1. **Ana opens her own page.** Over her videos, in the section "New from Ana", is a box only she
+   sees: "Write a post". She types up to 500 characters of plain text and presses "Post".
+2. **The post is checked before it is saved.** A web address in it, or a word the filter
+   refuses, and it is not posted: she reads one sentence that says why, and her words stay in the
+   box so she can fix them. Nobody at Connect reads a post before it shows.
+3. **The post is on her page at once**, in "New from Ana", among her videos, the newest first.
+   Anyone who can see her page sees it, signed in or not.
+4. **Ben opens Connect.** Ana's post is in "New from your hosts" on his home page, among the
+   videos, by the same order rule: her photo and name, her words, the day, and the button "Call
+   now" or "Book a call". He gets no email and no notification about it.
+5. **Ben finds a post wrong.** He presses "Report" under it and says why, as for a video. The
+   report reaches the founder. When three different people have reported the same post, it is
+   hidden by itself until the founder has looked.
+6. **The founder decides** on the page "Reports and safety": "Show again" or "Take down". Ana
+   reads on her own page what became of the post. After a second post taken down she cannot post
+   until the founder lets her again.
+7. **Ana can delete a post** with "Delete", after a box that asks first. She cannot change one.
+8. **A host with no YouTube channel** has something in the feed for the first time. Today only
+   YouTube videos are posts.
+
+All of it on the website and in both phone apps.
+
+## How Twitter and Facebook do it
+
+Machines read every post before or just after it shows. Reports come second, and paid reviewers
+decide the hard cases. Links are allowed, but each one is checked against lists of bad sites.
+A post on the border is shown to fewer people, and strikes lead to limits on the account. They
+can allow links and open posting because thousands of people stand behind it. Connect has the
+founder. So this plan takes the cheap parts of their way (a check before the post shows, reports,
+strikes) and leaves out what needs many people (links, pictures, anything a person must judge
+before it shows).
+
+## Whose decision each point is
+
+**The founder's, from earlier (they bind this plan):**
+
+- F1. "posts and contents are what get people into the live calls" (8 December 2026): Connect
+  has posts and a feed.
+- F2. No members-only posts (8 December 2026). A post is for everyone.
+- F3. As few emails as possible (plan 140). This plan adds no email.
+- F4. Everything goes into the phone apps too.
+- F5. A button that takes something away for good asks first (plan 143).
+- F6. No over-engineering.
+
+**Mine (each can be changed; the questions above are the ones that matter most):**
+
+- M1. Hosts only. Plain text, up to 500 characters. No pictures. Line breaks are kept; a row of
+  empty lines becomes one.
+- M2. No web address in a post (question 1). It removes scam links, adult sites, and pulling
+  people off Connect to pay somewhere else. The rule also refuses an email address, since it
+  holds a site's name. It does not catch an address spelled out ("my site dot com") or an
+  @name: "Report" and "Take down" are for those.
+- M3. The message filter runs before a post is saved (question 2; see "Is the mild filter
+  enough?"). A refused post is not saved anywhere.
+- M4. "Report" under every post, for a signed-in person who is not the host, as on a video. A
+  report about a post blocks nobody, as today.
+- M5. Three different people's reports hide a post until the founder decides (question 3). If
+  the founder shows it again, later reports still reach the founder but never hide it again:
+  three people who dislike a host must not be able to silence her twice.
+- M6. At most 3 posts in 24 hours. A deleted post does not count, so fixing a typo costs her
+  nothing. The feed already shows at most 3 posts of one host among each 10.
+- M7. A second post taken down stops her posting until the founder presses "Let her post again"
+  (question 4). Nothing else of hers changes: her page, her calls and her videos go on.
+- M8. "Delete" with a box that asks first. No changing a post (question 5): a changed post would
+  have to be checked again, and reports would point at words that are gone.
+- M9. She cannot delete a post while it is hidden by reports and waits for the founder, nor one
+  the founder took down. Otherwise "Delete" would be the way round M7.
+- M10. Only a host who has passed the ID check can post (question 6).
+- M11. A post is shown wherever her videos are shown, by the same rules: on her page for
+  everyone, in her followers' feed for 30 days, to nobody she blocked or who blocked her, to
+  nobody while her account is paused, and deleted at once when her account is closed. Her page
+  shows her newest 30 text posts.
+- M12. She writes on her own page, on the website and in the apps: that is where she sees the
+  result and where "Delete" is.
+- M13. No email and no notification for a new post, to anyone.
+- M14. No replies, no likes, no reposts, no count of readers.
+- M15. One founder's switch, "Hosts can write text posts", born off. While it is off nobody can
+  write and no text post is shown anywhere; nothing is deleted. The server decides each time, so
+  the apps need no new copy to switch.
+- M16. Ana is told about a hidden or removed post by one line on her own page, not by an email.
+
+## The words on the screen
+
+(Where a sentence names Connect, the code puts the app's name, `APP_NAME`.)
+
+**The box, on her own page.** Title: "Write a post". In the empty field: "Tell your followers
+what is new." Under it: "Everyone can see a post. Up to 500 characters, no web addresses." and a
+count, "0 / 500". Button: "Post". After: "Posted. Your followers see it on their home page."
+
+**When it is not posted:**
+
+- Nothing written: "Write something first."
+- Too long: "A post can be up to 500 characters. This one has 512."
+- A web address: "Your post was not posted. Posts cannot hold web addresses. Please take it out
+  and post again."
+- A refused word: "Your post was not posted. It has words that Connect does not allow. Please
+  take them out and post again." (The sentence a message gets today, with "post".)
+- A fourth post: "You have posted 3 times in the last 24 hours. Please try again later."
+- Posting stopped: "You cannot post at the moment, because two of your posts were removed.
+  Write to us if you think this is a mistake." with the support address.
+- No ID check yet: the box is greyed, with today's line "Confirm who you are to use this." and
+  the button that starts the check, as for "Available now".
+
+**Under one of her own posts:** "Delete". The box: "Delete this post?", "It is removed for
+everyone and cannot be brought back.", "Delete" / "Keep it". After: "Your post was deleted."
+
+**On her own page, on a post that is not shown** (greyed, only she sees it):
+
+- Hidden by reports: "Not shown for now. Our team is looking at this post."
+- Taken down: "Removed by Connect because it broke the rules. Only you see this."
+
+**For everyone else:** the card holds her words and the day. Under it "Report". The form says
+today's sentence for a post, "Tell us what is wrong with this post. Only our team reads this.",
+and shows "Ana: " with her words. The thank-you is today's.
+
+**For the founder, on "Reports and safety",** a section "Hosts' text posts": the tick "Hosts can
+write text posts"; first the posts that wait ("Hidden after 3 reports"), each with "Show again"
+and "Take down"; then the newest 50 posts, each with "Take down"; then the hosts who cannot post,
+each with "Let her post again". A report about a post shows the words as they were, with "Take
+this post down". "Take down" can be undone with "Show again", so it has no box that asks first.
+Every one of these steps goes into the record of staff actions.
+
+## Is the mild filter enough?
+
+My view: yes, for the start. The founder's "I don't want to restrict people" was said about
+private messages, and a post is public, so this is question 2. What speaks for the mild filter:
+a host writes under her own name and face, has passed an ID check, and earns her money on that
+page; three reports hide a post within minutes of people seeing it; and a second word list only
+for posts is one more thing to keep right. What it does not do, said plainly: it lets "fuck" and
+words like "porn" through, it reads English only, and a digit in place of a letter ("5lut") gets
+past it. If real posts show that this is too little, the next step is a stricter list for posts
+(a few lines in `src/lib/conversations/filter.ts`), and after that the outside reading service
+(see "What is not built").
+
+## What could go wrong, and the answer
+
+- **A scam link, an adult site, "pay me on another site".** No web address is posted (M2).
+- **Slurs and crude words.** The filter (M3).
+- **Something the filter cannot know** (a lie about a person, an advertisement, a threat in clean
+  words). "Report", three reports hide (M5), the founder takes it down, two strikes (M7).
+- **Three friends report a host they dislike.** The post is hidden only until the founder looks,
+  and never twice (M5). A person can send 10 reports a day, as today.
+- **A flood.** Three a day (M6), three of one host in ten feed cards.
+- **A post that reads as an instruction or a button.** Shown as plain words, never as a link,
+  the way a video's title is.
+- **She deletes a post to escape a strike.** Not while it waits for the founder (M9). A post she
+  deletes before anyone reports it is simply gone, which is the outcome wanted.
+- **The founder is asleep.** A post with an urgent reason in its report already emails every
+  admin today. Other reports wait on the admin page. This plan adds no email (F3).
+
+## The phone stores
+
+Apple's rule 1.2 asks an app in which people publish things for four things. A filter: the word
+filter and the rule against web addresses, both before a post is saved. A way to report: "Report"
+under every post, on her page and in the feed. A way to block: "Block" on a host's page, which
+exists; after it Ben sees no post of hers anywhere. Action on reports: the founder's list, the
+hide after three reports, "Take down", and the stop after two. Google asks the same. One thing
+must change before the apps show text posts: the notes for Apple's reviewer in
+`plans/60-message-word-filter.md` say "There are no public posts".
+
+## The parts, in build order
+
+Each part is one pull request and goes through the build flow by itself. The switch stays off
+until the founder turns it.
+
+1. **The website: writing, showing on her page, deleting, the switch, "Take down".** Nothing can
+   be posted before the founder can remove it. Checked by: tests of the plain rules (length, the
+   list of sentences that are and are not a web address); a new script, `scripts/text-posts-check.ts`,
+   against a test database: switch off, switch on, each refusal, the fourth post, delete, a host
+   without the ID check, a paused host, a blocked reader, a closed account, "Take down" and
+   "Show again"; and a look in a real browser at the box, the count and the box before "Delete"
+   (the Escape key deletes nothing, a double click is not a yes).
+2. **The website: "Report", three reports hide, two strikes.** Checked by the same script: two
+   people do not hide a post and three do; one person twice counts once; a blocked person cannot
+   report; after "Show again" more reports do not hide; the second "Take down" stops her; "Let
+   her post again".
+3. **The website: the home feed.** Checked by `scripts/posts-check.ts`, extended: Ben sees Ana's
+   post among the videos in the right order, three of one host in ten across both kinds, nothing
+   older than 30 days, nothing after "Unfollow" or a block; the card leaves an open home page
+   within a minute of a delete or a hide.
+4. **The phone apps:** her page, the feed, "Report", writing and deleting. Checked by the tests
+   in `mobile/src/lib/post-rules.test.ts`, by `scripts/app-posts-check.ts` (which plays the two
+   new addresses), by `scripts/app-sweep-check.ts` with a text post in what it reads, and by a
+   look on the iPhone simulator and the Android test phone.
+
+## For the builder
+
+**The database, one migration (the next free number, 0131 today; not run on the shared test
+database without asking):**
+
+- A new table `text_posts`: `id`, `user_id` (the host), `words`, `state`, `created_at`,
+  `decided_by` and `decided_at` (staff), with an index on host and time. `state` is one of
+  `shown`; `waiting` (hidden by three reports); `cleared` (shown, the founder looked, reports no
+  longer hide it); `taken_down`.
+- `site_switches.text_posts`, yes or no, born no. One line each in `switches()` and
+  `setSwitches()` (`src/lib/safety/switches.ts`), as for the other switches.
+- `host_profiles.text_posts_stopped_at`, empty while she may post.
+
+Why a table of its own and not `network_posts`: that table's every line belongs to a source (a
+YouTube channel) and a video number, every reading of it asks whether the source is on, and the
+helper deletes lines it has not seen in a channel's list. A text post has none of that. The
+reports need no change: a report keeps the post's words in its `snapshot`, as it keeps a video's
+title today, and "three different people" is a count of `reporter_id` over the reports of one post.
+
+**Nothing of the projects' diary is reused** (`src/lib/projects/posts.ts`,
+`src/app/host/project/post-form.tsx`). It belongs to a project, has links, pictures and changing,
+and projects are switched off. Text posts are not tied to projects in any way.
+
+**The website:**
+
+- New `src/lib/posts/text-rules.ts`, plain logic with tests: the numbers, the reading of the
+  words (length by whole characters, as `cutWords` counts), and `hasWebAddress`. Simplest rule
+  that holds: "http://", "https://", "www.", or a name, a dot and a known ending (.com, .net,
+  .io, .me and so on, the list in one place). Not "any word, dot, word": that would refuse a
+  sentence with a missing space after its full stop.
+- New `src/lib/posts/text.ts`, the steps: write (the switch, an approved and open page, not
+  paused, the ID check as "Available now" asks it via `identityState` in
+  `src/lib/safety/identity.ts`, not stopped, the count of 24 hours under the host's lock, then
+  `hasWebAddress` and `hasNotAllowedWord`), delete, take down (counts her taken-down posts and
+  sets `text_posts_stopped_at` at two), show again, let her post again.
+- `src/lib/posts/views.ts`: `postsOfHost`, `openPost`, `feedFor` and `feedCards` read both
+  tables. `feedOrder` in `rules.ts` needs no change: it orders by post number, host and time.
+  A card becomes one of two kinds. The cookie line is said only where a video is in the list.
+- `src/lib/posts/words.ts`: the words above.
+- `src/components/video-posts.tsx` and `src/components/home-feed.tsx`: a text card. A new box
+  for writing, and the box before "Delete" built like `src/components/block-sure.tsx`.
+- `src/app/h/[handle]/page.tsx`: the section is drawn for her also when it is empty.
+- `src/lib/safety/reports.ts` (`reportedPersonFor`, and in `createReport` the count that sets
+  `waiting`, in the report's own step), `src/lib/safety/report-words.ts` (`isAboutAPost`),
+  `src/app/report/page.tsx`: a new place, `/report?textpost=<number>`.
+- `src/app/admin/reports/page.tsx` and `actions.ts`: the section, with `recordAdminAction`.
+- `src/lib/profiles/closing.ts`: her text posts are deleted beside `deleteSourcesInStep`.
+
+**The phone apps:**
+
+- Two new addresses under `/api/app`: one to post, one to delete. Both go into
+  `src/lib/app-door/addresses.ts` as changes played by `app-posts-check`, and
+  `scripts/app-sweep-check.ts` gets a text post into the host it reads.
+- `src/lib/app-door/posts.ts`, `types.ts`, `report.ts` (`APP_REPORT_PLACES`); in the apps
+  `mobile/src/posts/home-feed.tsx`, `host-videos.tsx`, a text card beside `video-card.tsx`, and
+  `mobile/src/lib/post-rules.ts`. The apps show the words the server sends.
+- **An older copy of the app must get no text post.** Its reader (`isFeed`, `isVideos`) accepts
+  only video cards and throws away the whole home answer when one card is something else. So the
+  server sends text posts only to a copy that is new enough, by the version the app names
+  (`client.version` in `src/lib/app-door/gate.ts`). That decides only what is sent, never what
+  a person may do.
+
+## What the automatic checks cannot test
+
+- Whether the mild filter is enough against what real hosts write.
+- Whether the rule against web addresses refuses honest sentences, and which spelled-out
+  addresses get past it.
+- Whether three reports is the right number while Connect has few people.
+- What Apple's and Google's reviewers say.
+- How a long post reads on a small real phone.
+
+## What is not built, and why (kept up to date)
+
+1. **Reading by an outside service.** The free service that checks project pictures today
+   (`src/lib/projects/checks/openai.ts`) can read text too. Not now: it sends a host's words to
+   another company, which needs a lawyer's look, and nobody knows yet whether the word filter is
+   too little. To be added only if real posts show that.
+2. **Links.** Question 1. Allowing them means checking each against lists of bad sites.
+3. **Pictures.** A picture must be checked before it shows; that is the projects' whole picture
+   machine. Not for a start.
+4. **Changing a post.** Question 5.
+5. **Replies, likes, reposts, counts.** Each reply is a new thing to filter and report, written
+   by customers, and none was asked for.
+6. **An email or notification to followers, to the host about a removed post, or to the founder
+   when a post hides itself.** F3. Ask before adding one.
+7. **A stricter word list for posts.** See "Is the mild filter enough?".
+8. **Old posts are not read again when the filter gets a new word.** The founder's list holds
+   the newest 50.
+9. **A way for Ana to object to a removed post** other than writing to support.
+10. **Counting deleted posts toward the three a day.** A deleted post is gone, so a host can
+    post, delete and post again more than three times a day. Only her followers' feed could
+    notice, and it shows three of hers in ten.
+11. **Phone numbers and @names in a post** are not refused.
+12. **Drafts, posts for a later time, posts only she sees.** Not asked for.
+
+## Points for the lawyer
+
+In `docs/for-the-lawyer.md`, section 90, with this plan.

@@ -5091,3 +5091,63 @@ among what is not promised. The Terms of Service say the same about how hosts ar
    more than is done seems the safer side for privacy, but section 12 of the Host Agreement and
    section 22.8 of the Terms tell hosts and people in Europe how hosts are ordered, and a part
    of that order is not in use now.
+
+## 90. Hosts write short text posts that everyone can read (new, plan 144, 17 December 2026; asked about by the founder; a plan only, nothing is built and nothing is decided)
+
+**What is planned.** The founder asked whether hosts should be able to write text posts, as on
+Twitter, and what to do about a host who posts "an inappropriate link" or says "inappropriate
+things" (`plans/144-text-posts-by-hosts.md`). The plan, which the founder has not yet answered:
+a host who has passed the ID check writes plain text of up to 500 characters, at most 3 posts
+in 24 hours. The post is shown on her page, which anyone on the internet can open without
+signing in, and in the home feed of the people who follow her. No pictures, no replies. A post
+with a web address in it, or with a word the message filter refuses, is not saved. Nobody at
+Connect reads a post before it shows. Every post has "Report". When three different people have
+reported a post it is hidden by itself, with no person looking, until the founder decides "Show
+again" or "Take down". After a second post taken down the host cannot post until the founder
+lets her again. She is told about a hidden or removed post by one line on her own page, not by
+an email, and can object only by writing to support. She can delete a post but not change it.
+
+**What exists.** Private messages between a host and a customer, with the same word filter,
+"Report" and "Block" (plan 49, plan 60). A host's YouTube videos shown as posts with their
+titles (plan 103, section 56 of this file). The Community Rules and the Terms, which every
+person accepts. None of the agreements speaks of text a host writes for everyone.
+
+**What is kept.** A post she deletes is deleted at once. A post the founder took down is kept,
+with its words, so that it can be counted and shown to her, until her account is closed. A
+report about a post keeps the post's words as they were on that day, as a report about a video
+keeps its title, also after the post is deleted.
+
+**Questions.**
+
+1. Public text written by hosts is new for Connect. Does it change which duties Connect has for
+   what its users publish, in the countries where hosts are: in the United States, in the United
+   Kingdom (the Online Safety Act's duties for a service where users publish to each other), and
+   in the EU (notice and action, a statement of reasons, a way to complain)?
+2. Is one line on her own page enough to tell a host that a post was removed or that she can no
+   longer post, or must she be given the reason in writing and a way to object that is more
+   than "write to us"?
+3. A post hides itself after three reports, and her posting stops after two removals, both
+   without a person deciding at that moment. Is that allowed, and must the agreements say so?
+4. Which documents need new words: what may not be posted, that Connect may remove a post and
+   stop a host's posting, and her permission for Connect to show her words on her page and in
+   feeds? The Host Agreement, the Terms, the Community Rules, or all three?
+5. How long may the words of a removed post, and the words kept with a report, be kept, and
+   what must the Privacy Policy say about them? A host who deletes her post may believe the
+   words are gone everywhere.
+6. A post can be read by anyone and found by search engines, and a host may write about another
+   person, for example a customer, by name. Should the Community Rules forbid writing about the
+   people she has calls with, and is anything else needed?
+7. A host may advertise in a post (a brand, her own goods). Should the rules say that marking
+   an advertisement as one is her duty?
+8. For the phone stores: is the mild word filter (ordinary swearing and words like "porn" go
+   through, English only) together with "Report", "Block" and the founder's "Take down" enough
+   as the filtering Apple's rule 1.2 and Google's policy ask for, now that the text is public?
+   The notes written for Apple's reviewer say "There are no public posts" and would have to
+   change.
+9. If a post holds something that the law says must be reported or preserved (a threat, or
+   words about the abuse of a child), does keeping the removed post's line meet that, and who
+   must be told?
+10. Not planned, only if it is built later: an outside service (the one that checks project
+    pictures today) would read every post before it shows. A host's words would then leave
+    Connect. What would the Privacy Policy have to say, and is a contract with that company
+    needed?
