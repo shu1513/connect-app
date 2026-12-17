@@ -33,6 +33,7 @@ export default function Forgot() {
       <Page title="Check your email">
         <Notice>If that address has an account, we have sent a link to choose a new password. It works for one hour.</Notice>
         <Words>Choose your new password on the page the link opens. Then come back here and sign in with it.</Words>
+        <Words soft>It can take a minute to arrive. Look in your spam or junk folder too.</Words>
         <Button label="Back to sign in" onPress={() => router.replace({ pathname: "/sign-in", params: { email: email.trim() } })} />
       </Page>
     );

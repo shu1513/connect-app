@@ -432,9 +432,10 @@ export function ForgotPasswordForm({ next = "/" }: { next?: string }) {
 
   if (done) {
     return (
-      <p role="status" className="mt-6 text-sm">
-        If that address has an account, we have sent a link to choose a new password. It works for one hour.
-      </p>
+      <div role="status" className="mt-6 text-sm">
+        <p>If that address has an account, we have sent a link to choose a new password. It works for one hour.</p>
+        <p className="mt-2 opacity-70">It can take a minute to arrive. Look in your spam or junk folder too.</p>
+      </div>
     );
   }
   return (
