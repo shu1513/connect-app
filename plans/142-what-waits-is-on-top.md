@@ -207,6 +207,32 @@ One point, taken. A time Ava chose from a proposal was never a row of its own: i
 the proposal's row, or as the request at its card step. With neither (she chose the last time
 and never got through the card step) nothing was left on her list. Now such a time has its own
 row, "Keeping ... for you" with "Book it".
+## Part 3 as built (the phone apps' rows)
+
+- **What the server sends** (`src/lib/app-door/choices.ts`, new): the rows of part 2, field by
+  field, in the website's words. On the home screen: `ownRequests.choices` and
+  `toAnswer.choices`. On a host's list of requests: `withChoices` (the rows, and a title that
+  counts them); the old `title` and `empty` stay as they were for apps built before.
+- **The link "Choose another time" is gone.** The app no longer draws it, and the server sends no
+  host to open under an ended request, so an app built before loses the link too. The link's
+  words are still sent: an installed app refuses the whole box without them.
+- **The apps** (`ChoiceRows` in `mobile/src/home/own-requests.tsx`): the rows on top of "Your
+  requests", of "Requests for you" (the box is drawn for such a row alone) and of the host's
+  requests screen. "Choose a time" opens the proposal's screen; "Book it" opens the kept time's
+  booking screen. A row that is not whole is left out (`choicesOf`), never the whole box.
+- An app built before this part shows no such rows (it does not know them); nothing else changes
+  for it.
+
+## What the helper's read of part 3's code changed
+
+Three points, all about the check script (none about the app): its clean-up takes proposals away
+before calls, an answer must be a real list before a missing part counts, and the two titles are
+held against the number of requests listed. Taken.
+
+## What CodeRabbit's read of part 3 changed (#465)
+
+One point, taken: if the rows on top cannot be read, a host's list of requests is still sent
+without them, rather than failing as a whole.
 
 ## What the helper's read of this plan changed
 

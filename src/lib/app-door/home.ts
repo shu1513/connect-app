@@ -8,6 +8,7 @@
  * that sits in a followed host's line, not a field added to a record later.
  */
 import "server-only";
+import { appChoices } from "./choices";
 import { feedForApp } from "./posts";
 import type { ListedCall } from "@/components/call-row";
 import { NOW_WORDS } from "@/lib/booking/now-words";
@@ -108,7 +109,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
     // Whether the next call is urgent is the server's yes or no, by its own clock: the card is on the screen only then (plans/69, decision 1).
     next: home.next ? { id: home.next.id, opensAt: roomOpensAt(home.next).toISOString(), notPaid: notPaidYet(home.paymentsOf.get(home.next.id) ?? []), urgent: home.urgent } : null,
     // The website's welcome line, for the same people: no call coming, no request alive either way, nobody followed (choice C).
-    noCall: !home.next && home.followed.length === 0 && home.ownAsks.length === 0 && home.toAnswer.length === 0 ? noCallWords(home.requests.length === 0, person.paused) : null,
+    noCall: !home.next && home.followed.length === 0 && home.ownAsks.length === 0 && home.toAnswer.length === 0 && home.ownChoices.length === 0 && home.hostChoices.length === 0 ? noCallWords(home.requests.length === 0, person.paused) : null,
     calendar: {
       // Drawn for whoever has something on it, as on the website: also a request of her own, a dated note or a kept time alone (choice F2).
       shown: home.hasCalls || home.toAnswer.length > 0 || home.ownAsks.length > 0 || home.hasNotes || home.keptTimes.length > 0,
@@ -154,12 +155,16 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
           // Carrying a member's booking on takes the month's money: offered as on the request's screen before (above).
           finish: mayFinish.has(ask.id) ? MEMBER_BOOK_WORDS.finish : null,
         })),
-      ended: home.ownEnded.map((ended) => ({ id: ended.id, name: ended.name, startsAt: ended.startsAt, words: ended.words.charAt(0).toUpperCase() + ended.words.slice(1), handle: ended.handle })),
+      // No host to open (plans/142): the link "Choose another time" is gone, and an app built before draws it only with one.
+      ended: home.ownEnded.map((ended) => ({ id: ended.id, name: ended.name, startsAt: ended.startsAt, words: ended.words.charAt(0).toUpperCase() + ended.words.slice(1), handle: null })),
+      // The link's words stay: an app built before refuses the whole box without them.
       chooseAnother: HOME_LIST_WORDS.chooseAnother,
+      choices: appChoices(home.ownChoices),
     },
     toAnswer: {
       count: home.toAnswer.length,
       times: times.length,
+      choices: appChoices(home.hostChoices),
       shown: listed
         .flatMap(([, rows]) => rows)
         .map(({ booking, customerName }) => ({
