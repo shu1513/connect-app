@@ -90,7 +90,7 @@ describe("where a call stands, and the end of a call", () => {
   it('the screen after "End call now" is read only with its lines and all three choices', () => {
     const screen = {
       title: "The call has ended",
-      lines: ["You ended this call for both of you. Nobody can come back in."],
+      lines: ["You ended this call for both of you."],
       what: "Is there anything else you want to do?",
       report: { label: "Report Maya", what: "Tell us what happened.", money: null },
       block: { label: "Block Maya", what: "Maya can no longer ask you for calls.", done: false, doneWords: "You have blocked Maya.", sure: "Maya can no longer ask you for calls.", yes: "Block", no: "Not now" },
