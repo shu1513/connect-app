@@ -8,6 +8,7 @@
  *   GET  /api/app/conversations/[id]                one conversation
  *   POST /api/app/conversations/[id]/send | shown | mute | block
  *   POST /api/app/conversations/alerts              a person's own switch for alerts
+ *   GET  /api/app/messages, POST /api/app/messages/shown   Connect's own messages about calls (plans/142, rule D)
  *   /api/app/report (a fourth place: a message), and POST /api/app/report/saved/[reference]/block
  *
  * What is real and what is pretended:
@@ -40,7 +41,7 @@ import http from "node:http";
 import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
-import type { AppBlocked, AppBooking, AppContacts, AppConversation, AppConversationCount, AppConversationOpened, AppConversations, AppMessageSent, AppReportForm, AppReportSent, AppResults, AppStart, Refusal } from "../src/lib/app-door/types";
+import type { AppBlocked, AppBooking, AppConnectMessages, AppContacts, AppConversation, AppConversationCount, AppConversationOpened, AppConversations, AppMessageSent, AppReportForm, AppReportSent, AppResults, AppStart, Refusal } from "../src/lib/app-door/types";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 import { APP_NAME } from "../src/lib/home/app-name";
@@ -448,12 +449,12 @@ async function main() {
       const onlyOpened = await conversation(cleo.id, olga.id);
       const list = await listOf(olga);
       const website = await conversationsOf(olga.id);
-      check("the list is whole, with these parts and no other", isConversations(list) && keysOf(list) === "alerts,list,none,reach,title" && list.list.every((one) => keysOf(one) === "at,id,name,new") && keysOf(list.alerts) === "label,on");
+      check("the list is whole, with these parts and no other", isConversations(list) && keysOf(list) === "alerts,connect,list,none,reach,title" && list.list.every((one) => keysOf(one) === "at,id,name,new") && keysOf(list.alerts) === "label,on" && keysOf(list.connect) === "label,new");
       check("those with something new come first, then the latest: the website's order", list.list.map((one) => one.id).join() === [hers, older, read].join() && list.list.map((one) => one.id).join() === website.map((one) => one.id).join());
       check("a customer sees her host under the host name, a host sees her customer under his own name", list.list.map((one) => one.name).join("|") === [dan.name, bea.displayName, alma.displayName].join("|") && !JSON.stringify(list).includes(bea.name) && !JSON.stringify(list).includes(alma.name));
       check("\"New\" stands only beside those with something new, and the time is the latest message's", list.list.map((one) => one.new).join() === "New,New," && list.list.every((one, index) => one.at === website[index].lastMessageAt.toISOString()));
       check("a conversation that was only opened is not listed", !list.list.some((one) => one.id === onlyOpened) && list.none === null && list.title === "Messages");
-      check("the number counts the conversations with something new, as the website's own count does", (await countOf(olga)) === 2 && (await newConversationCount(olga.id)) === 2 && keysOf((await get(olga, "/count")).json) === "count");
+      check("the number counts the conversations with something new, as the website's own count does", (await countOf(olga)) === 2 && (await newConversationCount(olga.id)) === 2 && keysOf((await get(olga, "/count")).json) === "connect,count");
       const empty = await listOf(nina);
       check("someone with no conversation reads the sentence for that, and the number is 0", empty.list.length === 0 && empty.none === "You have no conversations yet. You can write to someone from a call you have with them." && (await countOf(nina)) === 0);
       check("how to reach Connect stands under the list", list.reach === `To reach ${APP_NAME}, write to ${SUPPORT_EMAIL}.`);
@@ -887,7 +888,7 @@ async function main() {
       const contactsReply = await asApp("/api/app/contacts", { jar: hana.jar });
       const contacts = contactsReply.json as AppContacts;
       const entry = (name: string) => contacts.people.find((one) => one.name === name);
-      check("her Contacts list offers \"Write to\" beside each past customer, and not beside someone who was only her host", contactsReply.status === 200 && isContacts(contacts) && entry(kit.name)?.write === `Write to ${kit.name}` && entry(carl.name)?.write === `Write to ${carl.name}` && entry("A customer")?.write === "Write to this customer" && entry(ava.displayName)?.write === null && contacts.people.every((one) => keysOf(one) === "calls,datedNotes,invite,key,membership,name,note,page,write"));
+      check("her Contacts list offers \"Write to\" beside each past customer, and not beside someone who was only her host", contactsReply.status === 200 && isContacts(contacts) && entry(kit.name)?.write === `Write to ${kit.name}` && entry(carl.name)?.write === `Write to ${carl.name}` && entry("A customer")?.write === "Write to this customer" && entry(ava.displayName)?.write === null && contacts.people.every((one) => keysOf(one) === "accounts,calls,datedNotes,invite,key,manage,membership,message,name,note,page,pastCalls,photoId,write"));
       check("a customer's own list has none", ((await asApp("/api/app/contacts", { jar: cory.jar })).json as AppContacts).people.every((one) => one.write === null));
       const between = async (hostId: string, customerId: string) => db.select({ id: conversations.id }).from(conversations).where(and(eq(conversations.hostId, hostId), eq(conversations.customerId, customerId)));
       const fromContact = await post(hana, "", { contact: entry(kit.name)?.key });
@@ -914,6 +915,56 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
+    console.log("\n11b. Connect's own messages in the apps: only the kinds about a call (plans/142, rule D)");
+    {
+      const fromConnect = async (who: Person) => (await asApp("/api/app/messages", { jar: who.jar })).json as AppConnectMessages;
+      const counted = async (who: Person) => (await get(who, "/count")).json as AppConversationCount;
+      const entryOf = async (who: Person) => ((await get(who)).json as AppConversations).connect;
+      const empty = await fromConnect(cory);
+      check("someone with no message from Connect gets the sentence that says so, no number, and an entry without one", empty.title === `From ${APP_NAME}` && empty.list.length === 0 && typeof empty.none === "string" && empty.latest === null && (await counted(cory)).connect === 0 && JSON.stringify(await entryOf(cory)) === JSON.stringify({ label: `From ${APP_NAME}`, new: null }), JSON.stringify(empty));
+
+      const proposalId = randomUUID();
+      const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * MINUTE);
+      const [no, proposed, money, kits] = await db
+        .insert(schema.messages)
+        .values([
+          { userId: cory.id, subject: "Ines could not make Dec 22, 9:00 AM PST", body: "Ines could not make Dec 22, 9:00 AM PST. You are welcome to ask for another time.", path: null, key: `declined:${randomUUID()}:customer`, createdAt: at(30) },
+          { userId: cory.id, subject: "Ines proposes another time for your 30-minute call", body: "Choose by Dec 20, 9:00 AM PST.", path: `/proposals/${proposalId}`, key: `proposal:${proposalId}:sent`, createdAt: at(20) },
+          { userId: cory.id, subject: `About money ${RUN}`, body: `Money words ${RUN}.`, path: "/account", key: `takeback:appconv-${RUN}:host`, createdAt: at(10) },
+          { userId: nina.id, subject: "Ines could not make Dec 23, 9:00 AM PST", body: "Ines could not make Dec 23, 9:00 AM PST.", path: null, key: `declined:${randomUUID()}:customer`, createdAt: at(5) },
+        ])
+        .returning({ id: schema.messages.id });
+      const listed = await fromConnect(cory);
+      check("the two about a call are listed, newest first, each marked New; the one about money is not", listed.list.map((one) => one.id).join() === [proposed.id, no.id].join() && listed.list.every((one) => one.new === "New") && listed.none === null && !JSON.stringify(listed).includes(RUN), JSON.stringify(listed.list.map((one) => one.subject)));
+      check("a proposed time has a button to its screen; the \"no\" has none; nothing else travels with a message", JSON.stringify(listed.list[0].open) === JSON.stringify({ label: "Open", to: { kind: "proposal", id: proposalId } }) && listed.list[1].open === null && listed.list.every((one) => keysOf(one) === "at,id,new,open,subject,words"));
+      check("the number counts those two, beside the conversations' own number, and the entry says \"2 new\"", (await counted(cory)).connect === 2 && (await entryOf(cory))?.new === "2 new");
+
+      const shown = (who: Person | null, body: unknown) => asApp("/api/app/messages/shown", { jar: who?.jar, body });
+      const unread = async (ids: string[]) => (await db.select({ id: schema.messages.id }).from(schema.messages).where(and(inArray(schema.messages.id, ids), sql`${schema.messages.readAt} is null`))).length;
+      const notHis = await shown(cory, { ids: [money.id, kits.id] });
+      check("reporting the message about money, or someone else's message, as shown changes nothing", notHis.status === 200 && (await unread([money.id, kits.id, no.id, proposed.id])) === 4, `${notHis.status}`);
+      check("a list that is no list of messages is refused, and so is anyone not signed in", (await shown(cory, { ids: [] })).status === 400 && (await shown(cory, { ids: ["x"] })).status === 400 && (await shown(cory, {})).status === 400 && (await shown(null, { ids: [no.id] })).status === 401 && (await unread([no.id])) === 1);
+      const one = await shown(cory, { ids: [proposed.id] });
+      check("reporting one as shown marks that one alone, and answers with both numbers as they now stand", one.status === 200 && keysOf(one.json) === "connect,count" && (one.json as AppConversationCount).connect === 1 && (await unread([proposed.id])) === 0 && (await unread([no.id, money.id])) === 2);
+      const after = await fromConnect(cory);
+      check("it stays on the list, without its New mark; the entry says \"1 new\"", after.list.length === 2 && after.list[0].new === null && after.list[1].new === "New" && (await entryOf(cory))?.new === "1 new");
+
+      // The kinds are chosen before the latest fifty are taken: fifty newer messages about money push nothing out.
+      await db.insert(schema.messages).values(Array.from({ length: 50 }, (_, index) => ({ userId: cory.id, subject: `About money ${RUN}`, body: `Money words ${RUN}.`, path: "/account", key: `takeback:appconv-${RUN}-${index}:host` })));
+      const crowded = await fromConnect(cory);
+      check("fifty newer messages about money push none of them off the list", crowded.list.map((one) => one.id).join() === [proposed.id, no.id].join() && crowded.latest === null && (await counted(cory)).connect === 1);
+      check("someone else's list holds only their own", (await fromConnect(nina)).list.map((one) => one.id).join() === kits.id);
+
+      await setSwitches({ appConversations: false });
+      const off = await asApp("/api/app/messages", { jar: cory.jar });
+      const offShown = await shown(cory, { ids: [no.id] });
+      await setSwitches({ appConversations: true });
+      check("with messages off for the apps both addresses are refused, and nothing is marked", refusal(off) === "switched_off" && refusal(offShown) === "switched_off" && (await unread([no.id])) === 1);
+      // Cory's are taken away again: part 12 reads his numbers before and after a notice about a contribution.
+      await db.delete(schema.messages).where(or(inArray(schema.messages.id, [no.id, proposed.id, kits.id]), like(schema.messages.key, `takeback:appconv-${RUN}%`)));
+    }
+
+    // ----------------------------------------------------------------------
     console.log("\n12. The rule of the apps: nothing about a project, a contribution, a diary or a tip");
     {
       // The same people and the same messages, read before and after Cory gets an unread notice from Connect about a
@@ -922,14 +973,14 @@ async function main() {
       const projectName = `Garden Diary ${RUN}`;
       const tippedCall = await talked(ines.id, cory.id);
       const [project] = await db.insert(schema.projects).values({ hostId: ines.id, name: projectName, startedAt: new Date(Date.now() - 20 * DAY) }).returning({ id: schema.projects.id });
-      const read = async () => ({ list: await listOf(cory), count: await countOf(cory), one: await pageOf(cory, cInside), web: await topBarCount(cory.id) });
+      const read = async () => ({ list: await listOf(cory), count: await countOf(cory), connect: JSON.stringify([(await get(cory, "/count")).json, (await asApp("/api/app/messages", { jar: cory.jar })).json]), one: await pageOf(cory, cInside), web: await topBarCount(cory.id) });
       const beforeNotice = await read();
       await db.insert(schema.messages).values({ userId: cory.id, subject: `Your contribution to ${projectName}`, body: `Your monthly contribution of $5.00 to the project ${projectName} could not be taken.`, path: "/account", key: `appconv-${RUN}-notice` });
       await db.insert(schema.contributions).values({ projectId: project.id, hostId: ines.id, contributorId: cory.id, kind: "once", amountCents: 500, status: "running", requestKey: `appconv-${RUN}-once` });
       await db.insert(schema.contributions).values({ callId: tippedCall.callId, hostId: ines.id, contributorId: cory.id, kind: "tip", amountCents: 530, tipCents: 500, status: "running", requestKey: `appconv-${RUN}-tip` });
       const afterNotice = await read();
       check("the website's number for Cory went up by one: the notice from Connect counts there", afterNotice.web === beforeNotice.web + 1);
-      check("the app's number did not move, and the list and the time of each latest message are the same", afterNotice.count === beforeNotice.count && JSON.stringify(afterNotice.list) === JSON.stringify(beforeNotice.list));
+      check("the app's number did not move, and the list and the time of each latest message are the same", afterNotice.count === beforeNotice.count && afterNotice.connect === beforeNotice.connect && JSON.stringify(afterNotice.list) === JSON.stringify(beforeNotice.list));
       check("one conversation is the same too", JSON.stringify(afterNotice.one) === JSON.stringify(beforeNotice.one));
 
       // Every answer of the run, refusals too. Only what people wrote themselves is taken out (each message's own

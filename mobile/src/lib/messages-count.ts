@@ -1,7 +1,8 @@
 /**
  * The number on the place "Messages" at the bottom of the app
  * (plans/45-phone-apps/17b-messages-between-two-people.md, decision 2): in how many conversations
- * the other person wrote something this person has not been shown. It is the server's number;
+ * the other person wrote something this person has not been shown, and how many of Connect's own
+ * messages are new (plans/142, rule D). They are the server's numbers;
  * the app only keeps the latest answer above the screens, so the bottom bar can show it.
  *
  * It is asked when the app opens or comes to the front and when one of the five places comes in
@@ -11,7 +12,7 @@
 import { useSyncExternalStore } from "react";
 import type { AppConversationCount } from "../../../src/lib/app-door/types";
 import { ask } from "./api";
-import { isConversationCount } from "./conversation-rules";
+import { isConversationCount, messagesTotal } from "./conversation-rules";
 
 let count = 0;
 /** Every question gets a number; only the answer to the newest one is used. */
@@ -29,7 +30,7 @@ export async function askMessagesCount(): Promise<void> {
   const mine = ++newest;
   const answer = await ask<AppConversationCount>("/api/app/conversations/count");
   if (mine !== newest) return;
-  if (answer.ok && isConversationCount(answer.data)) set(answer.data.count);
+  if (answer.ok && isConversationCount(answer.data)) set(messagesTotal(answer.data));
   // Refused (signed out, messages off for the apps): no number. Not reached: the last one stays.
   else if (!answer.ok && answer.code !== "unreachable") set(0);
 }

@@ -18,6 +18,7 @@
  * website's Messages page) is never read here, and the number on the app's "Messages" counts
  * conversations only.
  */
+import { CONNECT_MESSAGES_WORDS, connectNewFor } from "./connect-messages";
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -57,18 +58,20 @@ export async function messagesRequest(request: Request): Promise<AppRequest | Re
 export async function conversationsFor(person: { id: string }): Promise<AppConversations> {
   const list = await conversationsOf(person.id);
   const [me] = await db.select({ alerts: schema.user.messageAlerts }).from(schema.user).where(eq(schema.user.id, person.id));
+  const connectNew = await connectNewFor(person);
   return {
     title: CONVERSATION_WORDS.messagesTitle,
     list: list.map((one) => ({ id: one.id, name: named(one.name, one.role === "host" ? "customer" : "host").name, at: one.lastMessageAt.toISOString(), new: one.hasNew ? CONVERSATION_WORDS.isNew : null })),
     none: list.length === 0 ? APP_CONVERSATION_WORDS.noConversations : null,
     alerts: { label: APP_CONVERSATION_WORDS.alerts, on: me?.alerts ?? true },
     reach: APP_CONVERSATION_WORDS.reach(SUPPORT_EMAIL),
+    connect: { label: CONNECT_MESSAGES_WORDS.title, new: connectNew > 0 ? CONNECT_MESSAGES_WORDS.newOnes(connectNew) : null },
   };
 }
 
 /** The number on the place "Messages": conversations with something new, and nothing else. */
 export async function conversationCountFor(person: { id: string }): Promise<AppConversationCount> {
-  return { count: await newConversationCount(person.id) };
+  return { count: await newConversationCount(person.id), connect: await connectNewFor(person) };
 }
 
 /** The person's own switch for alerts about new messages. Answers with the list as it now stands. */

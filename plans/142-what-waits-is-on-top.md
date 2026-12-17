@@ -223,6 +223,27 @@ Three points, all about the check script (none about the app): its clean-up take
 before calls, an answer must be a real list before a missing part counts, and the two titles are
 held against the number of requests listed. Taken.
 
+## Part 4 as built (Connect's messages in the phone apps)
+
+- **Which messages** (`APP_MESSAGE_KEYS` in `src/lib/app-door/connect-message-rules.ts`): only
+  the kinds that are always about a call: a request the host could not make, proposed times, and
+  a time kept for the person. Never a message about money. That one pattern is asked before the
+  latest 50 are taken, before counting, and before marking as shown
+  (`appMessagesOf`, `appUnreadCount`, `markShownInApp` in `src/lib/messages/messages.ts`).
+- **Two new addresses** behind the gate of the place "Messages": `GET /api/app/messages` (the
+  list) and `POST /api/app/messages/shown { ids }` (the app says which ones it showed; only the
+  person's own, only those kinds).
+- **The entry** "From Creator Blvd" on top of the apps' Messages place, with "2 new" while some
+  are new, and **its screen** (`mobile/src/app/connect-messages.tsx`): each message with its
+  subject, its day, its words, and "Open" where the app has a screen for it (a proposal, a kept
+  time, a call, a host's page, a host's requests).
+- **The number on "Messages"** adds Connect's new messages to the conversations with something
+  new. The server sends the two numbers apart (`count`, `connect`): an app built before reads
+  only `count`, so it never shows a number it cannot clear.
+- **The "Connect wrote" sentence stays true.** The screen that says "The message is in your
+  email, and on your Messages page on the website" opens only for kinds that are emailed. A
+  "no" to a request is no such notice: its own notice leads to the request.
+
 ## What the helper's read of this plan changed
 
 Eight points, all taken, in the shortest way: the message is not written through `tell()` and the

@@ -1,6 +1,6 @@
 import type { AppConversation, AppConversations, AppMessageSent, AppStart } from "../../../src/lib/app-door/types";
 import type { Answer } from "./api-rules";
-import { afterReport, afterSend, badgeWords, beginSend, boxLook, isConversation, isConversationCount, isConversationOpened, isConversations, isMessageSent, isPlace, messagePlace, messagePlaceText, messagesOn, NO_DRAFT, shownToReport, Turns, typed, type Draft } from "./conversation-rules";
+import { afterReport, afterSend, badgeWords, beginSend, boxLook, connectEntryOf, isConnectMessages, isConversation, isConversationCount, isConversationOpened, isConversations, isMessageSent, isPlace, messagePlace, messagePlaceText, messagesOn, messagesTotal, newToReport, NO_DRAFT, shownToReport, Turns, typed, type Draft, wayOf } from "./conversation-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const ID = "0b7e1d0e-6f6f-4b0e-9d2c-3a1f5c7e9a11";
@@ -352,5 +352,47 @@ describe("\"shown\", and where Done leads after a report", () => {
     expect(messagePlace(`${ID}/12`)).toEqual({ conversationId: ID, number: 12 });
     expect(messagePlace(`${ID.toUpperCase()}/12`)).toEqual({ conversationId: ID, number: 12 });
     for (const not of [`${ID}/0`, `${ID}/`, `${ID}/1x`, ID, "abc/1", `${ID}/1/2`, null, 5]) expect(messagePlace(not)).toBeNull();
+  });
+});
+
+describe("Connect's own messages (plans/142, rule D)", () => {
+  const message = (over: Record<string, unknown> = {}) => ({ id: ID, subject: "Hana proposes another time", words: "Choose by Dec 20.", at: "2026-12-17T08:00:00.000Z", new: "New", open: { label: "Open", to: { kind: "proposal", id: ID } }, ...over });
+  const list = (over: Record<string, unknown> = {}) => ({ title: `From ${APP_NAME}`, none: null, list: [message()], latest: null, ...over });
+
+  it("adds Connect's new messages to the number, and stays with the conversations' number against a server from before", () => {
+    expect(messagesTotal({ count: 2, connect: 3 })).toBe(5);
+    expect(messagesTotal({ count: 2 })).toBe(2);
+    for (const odd of [-1, 1.5, "3", null]) expect(messagesTotal({ count: 2, connect: odd } as never)).toBe(2);
+  });
+
+  it("draws the entry only when the server sent it whole", () => {
+    expect(connectEntryOf({ label: `From ${APP_NAME}`, new: "2 new" })).toEqual({ label: `From ${APP_NAME}`, new: "2 new" });
+    expect(connectEntryOf({ label: `From ${APP_NAME}`, new: null })).toEqual({ label: `From ${APP_NAME}`, new: null });
+    for (const none of [undefined, null, {}, { label: "", new: null }, { label: "x", new: 2 }]) expect(connectEntryOf(none)).toBeNull();
+  });
+
+  it("takes a whole list, an empty one only with its sentence, and nothing broken", () => {
+    expect(isConnectMessages(list())).toBe(true);
+    expect(isConnectMessages(list({ list: [], none: "You have no messages." }))).toBe(true);
+    expect(isConnectMessages(list({ list: [message({ open: null, new: null })] }))).toBe(true);
+    for (const broken of [null, {}, list({ list: [], none: null }), list({ title: "" }), list({ list: [message({ id: "../x" })] }), list({ list: [message({ at: "soon" })] }), list({ list: [message({ words: 3 })] }), list({ list: [message({ open: "x" })] })]) expect(isConnectMessages(broken)).toBe(false);
+  });
+
+  it("follows a button to a screen it knows, and draws none for one it does not", () => {
+    expect(wayOf({ label: "Open", to: { kind: "proposal", id: ID } })).toEqual({ kind: "proposal", id: ID });
+    expect(wayOf({ label: "Open", to: { kind: "kept", handle: "hana", id: ID } })).toEqual({ kind: "kept", handle: "hana", id: ID });
+    expect(wayOf({ label: "Open", to: { kind: "requests" } })).toEqual({ kind: "requests" });
+    for (const none of [null, { label: "Open", to: { kind: "later-screen" } }, { label: "Open", to: { kind: "call", id: "../x" } }, { label: "Open", to: { kind: "kept", id: ID } }, { label: "", to: { kind: "requests" } }]) expect(wayOf(none)).toBeNull();
+    // A list with a button for a screen of a later app is still a whole list.
+    expect(isConnectMessages(list({ list: [message({ open: { label: "Open", to: { kind: "later-screen" } } })] }))).toBe(true);
+  });
+
+  it("reports the new ones as shown only for a screen in front in an app in front, and each once", () => {
+    const page = list({ list: [message(), message({ id: "1b7e1d0e-6f6f-4b0e-9d2c-3a1f5c7e9a11", new: null })] }) as never;
+    expect(newToReport(page, { screen: true, app: true }, new Set())).toEqual([ID]);
+    expect(newToReport(page, { screen: false, app: true }, new Set())).toEqual([]);
+    expect(newToReport(page, { screen: true, app: false }, new Set())).toEqual([]);
+    expect(newToReport(page, { screen: true, app: true }, new Set([ID]))).toEqual([]);
+    expect(newToReport(null, { screen: true, app: true }, new Set())).toEqual([]);
   });
 });

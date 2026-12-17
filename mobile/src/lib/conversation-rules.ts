@@ -9,7 +9,7 @@
  * No rule about who may write is here, and no sentence about a conversation: the app shows what
  * the server says.
  */
-import type { AppConversation, AppConversationCount, AppConversationOpened, AppConversations, AppMessageSent, AppStart } from "../../../src/lib/app-door/types";
+import type { AppConnectMessages, AppConversation, AppConversationCount, AppConversationOpened, AppConversations, AppMessageSent, AppMessageWay, AppStart } from "../../../src/lib/app-door/types";
 import type { Answer } from "./api-rules";
 import { isId } from "./book-rules";
 
@@ -40,6 +40,45 @@ export function isConversations(value: unknown): value is AppConversations {
 
 export function isConversationCount(value: unknown): value is AppConversationCount {
   return isThing(value) && typeof value.count === "number" && Number.isInteger(value.count) && value.count >= 0;
+}
+
+/**
+ * The number on the place "Messages": the conversations with something new, and Connect's own new messages
+ * (plans/142, rule D). A server from before that plan sends no second number, and then it is the first alone.
+ */
+export function messagesTotal(counted: AppConversationCount): number {
+  const connect = (counted as { connect?: unknown }).connect;
+  return counted.count + (typeof connect === "number" && Number.isInteger(connect) && connect > 0 ? connect : 0);
+}
+
+/** The entry "From Creator Blvd" on the place "Messages", as the server sent it, or null: a server from before plans/142 sends none, and no entry is drawn. */
+export function connectEntryOf(value: unknown): { label: string; new: string | null } | null {
+  return isThing(value) && said(value.label) && isTextOrNull(value.new) ? { label: value.label, new: value.new || null } : null;
+}
+
+const isWay = (value: unknown): value is AppMessageWay =>
+  isThing(value) &&
+  ((value.kind === "proposal" && isId(value.id)) || (value.kind === "call" && isId(value.id)) || (value.kind === "kept" && isId(value.id) && said(value.handle)) || (value.kind === "host" && said(value.handle)) || value.kind === "requests");
+
+/** The screen a message's button leads to, or null: also for a screen this app does not know yet, and then the message is drawn without a button. */
+export function wayOf(open: unknown): AppMessageWay | null {
+  return isThing(open) && said(open.label) && isWay(open.to) ? open.to : null;
+}
+
+/** Whether the server's list "From Creator Blvd" is whole. (A button this app cannot follow does not break the list: `wayOf`.) */
+export function isConnectMessages(value: unknown): value is AppConnectMessages {
+  if (!isThing(value) || !said(value.title) || !isTextOrNull(value.none) || !isTextOrNull(value.latest) || !Array.isArray(value.list)) return false;
+  const whole = (one: unknown) => isThing(one) && isId(one.id) && isText(one.subject) && isText(one.words) && isMoment(one.at) && isTextOrNull(one.new) && (one.open === null || isThing(one.open));
+  return value.list.every(whole) && (value.list.length > 0 || said(value.none));
+}
+
+/**
+ * The new messages on the list that are to be reported as shown now: only while the screen is in front in an app in
+ * front, and each only once.
+ */
+export function newToReport(page: AppConnectMessages | null, front: { screen: boolean; app: boolean }, reported: ReadonlySet<string>): string[] {
+  if (!page || !front.screen || !front.app) return [];
+  return page.list.filter((one) => one.new !== null && !reported.has(one.id)).map((one) => one.id);
 }
 
 /** Whether the server's answer about one conversation is whole: every part the screen reads, and each button with everything it needs. */
