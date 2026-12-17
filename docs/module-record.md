@@ -21013,3 +21013,12 @@ time, and a customer's proposed times for a booked call). No code changed.
   the tab shows a number.
 
 Nothing looked or behaved differently from the iPhone simulator.
+
+## The app's home: no "You are a host" line (2026-12-17)
+
+The founder: "we don't need the text 'You are a host. Your page: …'; the host knows that he is
+a host." The line is gone from the app's home screen (`mobile/src/app/(tabs)/index.tsx`).
+"Share your link" under it stays. The website never had that sentence: it shows "Your page:
+/h/…" with the Share button, which is left as it is.
+
+Checked: the app's type check, style check and tests. Not looked at on a phone.

@@ -144,7 +144,7 @@ export default function HomePlace() {
       ) : null}
       {liftSaid ? <Notice>{liftSaid}</Notice> : null}
       {home.hosting?.callsPause ? <CallsPauseBox box={home.hosting.callsPause} busy={lifting} onPress={() => void takeCallsAgain()} /> : null}
-      {home.hosting?.page ? <Words soft>You are a host. Your page: /h/{home.hosting.page}</Words> : null}
+      {/* No line "You are a host. Your page: …" above it any more (the founder, 17 December 2026): a host knows that. */}
       {/* Her page's full address, into the phone's own share sheet (plans/70-open-times-calendar.md, choice R). */}
       {home.hosting?.shareUrl ? <Button label="Share your link" kind="plain" onPress={() => void Share.share({ message: home.hosting!.shareUrl! }).catch(() => {})} /> : null}
       {/* The visits to her page (plans/72-page-visits.md, part 2): the server's own lines, shown as they are. */}
