@@ -46,6 +46,9 @@ import { todaysSuggestions } from "@/lib/suggestions/suggestions";
  * time is over no card is asked for, as on the request's page (`over`); and one that did not go through was not
  * booked (nobody left it unanswered).
  */
+/** How many coming calls "Upcoming calls" on the home page shows (plans/141). */
+const UPCOMING_SHOWN = 5;
+
 export async function requestStanding(booking: { source: string; stage: string; endedReason: string | null; keptTimeId: string | null }, now: Date): Promise<{ words: string; over: boolean }> {
   if (booking.keptTimeId && booking.stage === "card") {
     const over = await keptTimeOver(booking.keptTimeId, now);
@@ -88,7 +91,8 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   const [soonest, hostedOne, nearby] = await Promise.all([
     // For the card of the next call: this person's soonest calls that are not over (rules.ts, `notOver`, said here to the
     // database). A few, not one: the first may be over a moment later, when the page is drawn.
-    db.select().from(schema.calls).where(and(mine, notOverYet)).orderBy(asc(schema.calls.startsAt), asc(schema.calls.endsAt)).limit(3),
+    // (One more than "Upcoming calls" shows, plans/141, to know whether some are left out.)
+    db.select().from(schema.calls).where(and(mine, notOverYet)).orderBy(asc(schema.calls.startsAt), asc(schema.calls.endsAt)).limit(UPCOMING_SHOWN + 1),
     // Whether this person hosts a call that is not over, wherever in time: one of the ways to have hosting to do.
     db.select({ id: schema.calls.id }).from(schema.calls).where(and(eq(schema.calls.hostId, user.id), notOverYet)).limit(1),
     // For the calendar: this person's calls that touch the days around the day asked for, also the ones that are over.
@@ -189,6 +193,8 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     around,
   );
   const next = nextCall(soonest, drawn);
+  // "Upcoming calls" (plans/141): this person's soonest calls that are not over, wherever the calendar is looking.
+  const upcoming = soonest.slice(0, UPCOMING_SHOWN).map((call) => listed.find((one) => one.id === call.id)!).filter((call) => !call.finished);
   const nextListed = next ? listed.find((call) => call.id === next.id)! : null;
   return {
     /** The moment the page was put together: what the countdown counts from, and by which a room counts as open. */
@@ -205,6 +211,9 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     soonest,
     next,
     nextListed,
+    /** The soonest calls that are not over, as the page draws them, for "Upcoming calls" (plans/141); `upcomingMore`: there are more than these. */
+    upcoming,
+    upcomingMore: soonest.length > UPCOMING_SHOWN,
     /** The next call is urgent: it starts within 15 minutes or is under way. Only then is its card on the page (plans/69, decision 1). */
     urgent: next ? urgent(next, drawn) : false,
     listed,

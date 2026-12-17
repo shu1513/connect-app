@@ -39,6 +39,7 @@ import { RequestList, requestBoxes, timesAskedFor } from "./host/requests/reques
 import { moreFeedAction } from "./posts/actions";
 import { takeBackAction } from "./bookings/[id]/actions";
 import { SlotStrip } from "@/components/slot-strip";
+import { CancelRequestLink } from "@/components/cancel-request-link";
 import { weeksOfOwnAsks } from "@/lib/booking/own-ask-weeks";
 import { REQUEST_WORDS } from "@/lib/booking/request-words";
 import { APP_NAME } from "@/lib/home/app-name";
@@ -148,7 +149,7 @@ export default async function HomePage(props: PageProps<"/">) {
   const query = await props.searchParams;
   const notice = readNotice("/", query);
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/home/gather.ts).
-  const { drawn, day, cut, earnedAllTimeCents, followerCount, hasCalls, next, nextListed, urgent, listed, asks, ownAsks, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
+  const { drawn, day, cut, earnedAllTimeCents, followerCount, hasCalls, next, nextListed, upcoming, upcomingMore, urgent, listed, asks, ownAsks, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
   // The card of the next call is only on the page while that call is urgent (plans/69, decision 1).
   const card = urgent && next && nextListed ? { call: next, listed: nextListed } : null;
   // The price of the next call is not held on the customer's card yet: nobody can enter, and the card says who waits for what.
@@ -334,6 +335,31 @@ export default async function HomePage(props: PageProps<"/">) {
         </section>
       )}
 
+      {/* The calls still to come (plans/141; the founder, 16 December 2026): the soonest few, wherever the calendar is looking. An accepted request moves here from "Your requests". */}
+      {upcoming.length > 0 && (
+        <section className={`${warm.card} mt-6`} data-upcoming-calls>
+          <h2 className={sectionTitle}>Upcoming calls</h2>
+          <ul className="mt-2">
+            {upcoming.map((call) => (
+              <li key={call.id} className="flex items-center gap-3 border-t border-[#e7e5e4] py-3 first:border-t-0" data-upcoming-call={call.id}>
+                <HostPhoto photoId={call.photoId} name={call.name} small />
+                <div className="min-w-0 flex-1 text-sm">
+                  <p className="text-base font-bold">{call.name}</p>
+                  <p>
+                    <LocalTime iso={call.startsAt} minutes={call.minutes} />
+                  </p>
+                  {call.hosting && <p className="text-[#57534e]">You host this call</p>}
+                </div>
+                <Link href={`/calls/${call.id}`} className={`${plainLink} shrink-0`}>
+                  Open
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {upcomingMore && <p className="mt-2 text-sm text-[#57534e]">More calls are on your calendar.</p>}
+        </section>
+      )}
+
       {/* The requests this person sent and that are still alive (plans/141): each with how it stands, and "Cancel request" right here. */}
       {ownAsks.length > 0 && (
         <section className={`${warm.card} mt-6`} data-own-requests>
@@ -355,10 +381,8 @@ export default async function HomePage(props: PageProps<"/">) {
                     <form action={takeBackAction} className="shrink-0">
                       <input type="hidden" name="id" value={ask.id} />
                       <input type="hidden" name="from" value="home" />
-                      {/* Small grey text, not a button (the founder, 16 December 2026): a big button looks like an invitation to cancel. */}
-                      <button type="submit" className="min-h-11 text-sm text-[#78716c] underline underline-offset-2">
-                        {REQUEST_WORDS.takeBack}
-                      </button>
+                      {/* Small grey text, not a button, and a question first (the founder, 16 December 2026). */}
+                      <CancelRequestLink label={REQUEST_WORDS.takeBack} sure={{ title: REQUEST_WORDS.takeBackAskTitle, words: REQUEST_WORDS.takeBackAsk(ask.name), yes: REQUEST_WORDS.takeBackYes, no: REQUEST_WORDS.takeBackNo }} />
                     </form>
                   ) : (
                     <Link href={`/bookings/${ask.id}`} className={`${plainLink} shrink-0`}>

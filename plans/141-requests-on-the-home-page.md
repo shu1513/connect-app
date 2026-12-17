@@ -72,10 +72,29 @@ shows three days.** A call booked for the day after those three is out of sight,
 says "Nothing booked this week", which is not true. The customer has to press "›" to find it.
 (Pictures: `7-after-accept-computer.png` and `8-after-accept-phone.png`.)
 
-Proposed, not built, waiting for the founder: a box "Upcoming calls" over the calendar, built like
-"Your requests": one row for each call still to come, with the host's name, the day and time, and
-the way to the call's page. An accepted request then moves from one box to the other in plain
-sight. And "Nothing booked this week" would only be said when it is true.
+**"Upcoming calls"** (the founder: "Yes, show me"; built on the branch for the picture). A box over
+"Your requests", built like it: one row for each call still to come, the soonest five, with the
+other person's photo and name, the day with start and end, and "Open" (the call's page). A call
+this person hosts says "You host this call". With more than five: "More calls are on your
+calendar." An accepted request then moves from one box to the other in plain sight.
+(Pictures: `9-upcoming-computer.png`, `10-upcoming-phone.png`.)
+
+Still to do in the real build: the calendar's "Nothing booked this week" must only be said when
+it is true. And the home page now reads six coming calls where it read three; the phone apps'
+home screen is sent the same list, so the apps' check must be run with it.
+
+**A question before a request is cancelled** (the founder, 16 December 2026: "we have the 'Are you
+sure what to to cancel this request with {host name}?' right? along with if they need to pay a
+cancelation fee"). Today the website cancels at once, with no question; the phone app asks once.
+In the list, "Cancel request" opens a box: "Cancel this request?", "Are you sure you want to
+cancel this request with Noor Haddad? Cancelling a request is free: nothing was held or charged.",
+"Cancel request" / "Keep it". There is never a fee for cancelling a request: nothing is held
+before the host accepts. A fee can only come with cancelling a booked call, and that is said on
+the call's page. (Picture: `11-cancel-question.png`.)
+
+**Requests on the big calendar** (the founder asked). They are there today and stay: a dashed
+block "Asked: Noor" at the time asked for, beside the green block of a booked call, with the key
+"You asked, not booked yet". (Picture: `12-calendar-with-request-and-call.png`.)
 
 ## Parts
 
