@@ -85,7 +85,7 @@ function outOfSight(box: HTMLElement): { earlier: HTMLElement[]; later: HTMLElem
  * taken out with that part, as the founder decided.)
  *
  * A request this person sent herself and that is still alive (plans/69-home-page-in-order.md,
- * choices F and F3) is a dashed block, "Asked: Maria"; its box says how it stands and has the
+ * choices F and F3) is a dashed block, "Request: Maria" (the founder, 16 December 2026; before: "Asked: Maria"); its box says how it stands and has the
  * link to its page, where "Finish booking" is. Such a request is also in the list view and in the
  * plain list, and one on a day that is not in view is named in a line under the calendar, so its
  * link is never out of sight.
@@ -604,7 +604,7 @@ export function CallsCalendar({
                             className={`absolute flex flex-col justify-start overflow-hidden rounded-md border border-dashed border-[#0f766e] bg-white ${sides} text-left text-[11px] leading-[12px] whitespace-nowrap text-[#134e4a] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]`}
                             style={place}
                           >
-                            {words(tall - 3, 12, <>Asked: {firstName(ask.name)}</>)}
+                            {words(tall - 3, 12, <>Request: {firstName(ask.name)}</>)}
                           </button>
                         );
                       }
@@ -676,7 +676,7 @@ export function CallsCalendar({
                 {looks.has("booked") && <Key look="bg-[#99f6e4]" words="You booked" />}
                 {looks.has("finished") && <Key look="bg-[#e7e5e4]" words="Finished" />}
                 {askSegments.length > 0 && <Key look="bg-[#c2410c]" words="Waiting for your answer" />}
-                {ownSegments.length > 0 && <Key look="border border-dashed border-[#0f766e] bg-white" words="You asked, not booked yet" />}
+                {ownSegments.length > 0 && <Key look="border border-dashed border-[#0f766e] bg-white" words="Your request, not booked yet" />}
                 {keptSegments.length > 0 && <Key look="border border-dotted border-[#9a3412] bg-[#fff7ed]" words="Kept for one person" />}
               </p>
             </>

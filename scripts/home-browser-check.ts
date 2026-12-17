@@ -227,7 +227,7 @@ async function main() {
     console.log("\n1. A wide window: her own requests in the calendar");
     await open(1280, weekOf(ownSoon));
     check("the calendar is drawn, seven days wide", (await inPage<string>("document.querySelector('[data-calendar-columns]').getAttribute('data-calendar-columns')")) === "7");
-    check('her own request is a dashed block that says "Asked: Carla"', plain(await htmlOf(own(ownSoon.id))) === "Asked: Carla" && (await inPage<string>(`getComputedStyle(document.querySelector('${own(ownSoon.id)}')).borderTopStyle`)) === "dashed", plain(await htmlOf(own(ownSoon.id))));
+    check('her own request is a dashed block that says "Request: Carla"', plain(await htmlOf(own(ownSoon.id))) === "Request: Carla" && (await inPage<string>(`getComputedStyle(document.querySelector('${own(ownSoon.id)}')).borderTopStyle`)) === "dashed", plain(await htmlOf(own(ownSoon.id))));
     await tap(own(ownSoon.id));
     const chosen = await htmlOf("[data-calendar-chosen]");
     check("a press opens a box that says whom she asked, how it stands, and has the link to the request", (await boxPlace()).inside && chosen.includes(`href="/bookings/${ownSoon.id}"`) && plain(chosen).includes("Carla Display") && plain(chosen).includes("Your request: waiting for the host's answer"), plain(chosen).slice(0, 140));

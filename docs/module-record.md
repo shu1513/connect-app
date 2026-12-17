@@ -20779,3 +20779,19 @@ A text change: tests (website 2,412, apps 465), types and style check pass; no C
 Astra. The apps show the times without seconds only after a new build; the words come from the
 server and change at once.
 
+
+## A customer's own request on the calendar reads "Request: Noor" (2026-12-16)
+
+The founder, on a picture of the dashed block "Asked: Noor": "I think this can be better. instead
+of 'Asked: {host name}', maybe 'Request: {host name}'".
+
+- The dashed block of a request a person sent themself reads "Request: Noor" (before: "Asked:
+  Noor"), on the website (`src/components/calls-calendar.tsx`) and in the phone apps
+  (`mobile/src/home/calendar.tsx`). It is the same word as "Your requests" and "Cancel request".
+- The key under the calendar reads "Your request, not booked yet" (before: "You asked, not booked
+  yet"). That line is mine, to match.
+- The earlier entries of this record that say "Asked: Maria" and "Asked: Carla" describe the
+  words of their day.
+
+A text change: tests, types and style check pass; no CodeRabbit and no Astra. The apps show the
+new words only after a new build.
