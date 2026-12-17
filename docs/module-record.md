@@ -20836,3 +20836,6 @@ share address, a notepad), on the main code as well. In a hidden browser: with a
 ahead a phone's calendar no longer says "Nothing booked this week"; a call-now row counts down;
 after the host's yes the person is on the call's page; after a no the row says "The host could not
 take it" with "Choose another time".
+The browser check's part about a host's empty week was changed to the new rule (no box while a
+call is coming) but could not be run: the script stops before it, as it does on the main code.
+Repairing that script's older checks is a job of its own.

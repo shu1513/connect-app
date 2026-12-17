@@ -188,6 +188,8 @@ export default async function HomePage(props: PageProps<"/">) {
   const twoColumns = followed.length > 0 || Boolean(suggested && suggested.hosts.length > 0);
   // The small week beside each of this person's own requests (plans/141): what they already have that week.
   const ownWeeks = await weeksOfOwnAsks(user.id, ownAsks.filter((ask) => !ask.answerBy).map((ask) => ask.startsAt));
+  // A call this person asked for right now waits for its answer: its row asks the server by itself, and nothing else reloads the page meanwhile.
+  const nowWaits = ownAsks.some((ask) => ask.answerBy);
   const sectionTitle = "text-lg font-bold";
   const plainLink = "inline-flex min-h-11 items-center underline underline-offset-2";
 
@@ -204,7 +206,7 @@ export default async function HomePage(props: PageProps<"/">) {
         seconds and takes the person into the call. A reload of the page in between could take the row away in the
         moment the host accepts, before the row has seen it. When the wait is over the row reloads the page itself.
       */}
-      {!ownAsks.some((ask) => ask.answerBy) && <RefreshEvery seconds={notHeld ? HOME.notHeldRefreshSeconds : FOLLOW.refreshSeconds} />}
+      {!nowWaits && <RefreshEvery seconds={notHeld ? HOME.notHeldRefreshSeconds : FOLLOW.refreshSeconds} />}
       {/* The greeting is in the top bar, on every page (plans/89-available-now-everywhere.md). This page's own heading is for a screen reader. */}
       <h1 className="sr-only">Home</h1>
 
@@ -512,7 +514,8 @@ export default async function HomePage(props: PageProps<"/">) {
       )}
 
       {/* Today's suggestions are made by the browser's own request, a moment after the page is there; drawing the page never writes. */}
-      {suggested && !suggested.made && <MakeSuggestions key={suggested.day} />}
+      {/* Not while a call asked for right now waits either: making them reloads the page (see the note at the top). They are made on the next look. */}
+      {suggested && !suggested.made && !nowWaits && <MakeSuggestions key={suggested.day} />}
       {suggested && <SuggestedHosts day={suggested.day} hosts={suggested.hosts} />}
 
       <p className="mt-8 flex flex-wrap gap-x-6 text-sm">

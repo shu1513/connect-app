@@ -75,7 +75,8 @@ when there is none.
 - **An answer that was a "no".** A request the host declined, did not answer in time, or whose
   time was taken stays in the list for 24 hours after it ended, with what happened in the words the
   app has today, and "Choose another time" (the host's page, when that page is open). Only a
-  request that had reached the host: one whose card was never saved, one Ava cancelled herself and
+  request that had reached the host (a call asked for right now whose host stopped being available
+  before answering is one of them): one whose card was never saved, one Ava cancelled herself and
   a member's booking that was not made are not listed. Nor is a request the host answered with
   another time (that proposal is in Messages, with its own buttons), nor one that ended because
   one of the two blocked the other: those leave the list without a word.
@@ -167,6 +168,16 @@ Eight points, all taken: the home page's own reload during a call-now wait; the 
 apps read; a proposed time and a block kept out of the 24-hour list; a member's "Finish booking"
 in the apps; the card row's words and the card step that may already be saved at Stripe; no end
 time for a call that is paid for afterwards; the apps' check script.
+
+## What the helper's read of part 1's code changed (Astra, 16 December 2026)
+
+Six points. Taken: the call-now row reloads the page when the person is no longer signed in as
+that customer; "Suggested hosts" are not made while a call-now row waits (making them reloads the
+page too); a call asked for right now whose host stopped being available is in the 24-hour list
+("Ended without an answer"); "Upcoming calls" counts after leaving out a call that has just ended;
+the browser check's part about a host's empty week. Not taken: a way to cancel without the page's
+script. "Cancel request" opens its question with the page's script, like "End membership" and the
+box before a call is cancelled; without it a press does nothing, and nothing is cancelled unasked.
 
 ## Which points are mine
 

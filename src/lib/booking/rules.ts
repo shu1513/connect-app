@@ -75,7 +75,8 @@ export const NO_SHOWN_MS = 24 * 60 * 60_000;
 
 /**
  * A request that got a "no" not long ago, for the list "Your requests" on the home page
- * (plans/141-requests-on-the-home-page.md): declined, not answered in time, or its time was taken. Only one that
+ * (plans/141-requests-on-the-home-page.md): declined, not answered in time, its time was taken, or (a call asked for
+ * right now) its host stopped being available. Only one that
  * had reached the host, and never a member's booking. Not one the host answered with another time (that proposal is
  * in Messages), nor one that ended for any other reason (a block, a card that was never saved, the customer's own
  * "Cancel request"): those leave the list without a word.
@@ -85,7 +86,8 @@ export function gotANo(booking: { requestedAt: Date | null; callId: string | nul
   if (booking.endedAt === null || booking.endedAt.getTime() <= now.getTime() - NO_SHOWN_MS) return false;
   if (booking.stage === "declined") return true;
   if (booking.stage === "passed_over") return booking.endedReason !== PASSED_OVER.proposed;
-  return booking.stage === "ran_out" && (booking.endedReason === NOT_ANSWERED || booking.endedReason === TIME_TAKEN);
+  // (`PASSED_OVER.taken`: a call asked for right now whose host stopped being available before answering.)
+  return booking.stage === "ran_out" && (booking.endedReason === NOT_ANSWERED || booking.endedReason === TIME_TAKEN || booking.endedReason === PASSED_OVER.taken);
 }
 
 export const LIMITS = {

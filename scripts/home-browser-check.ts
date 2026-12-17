@@ -41,7 +41,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { and, desc, eq, inArray, like, or } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, like, or } from "drizzle-orm";
 import { addDays, CALENDAR } from "../src/lib/home/calendar";
 import { dayOf } from "../src/lib/home/rules";
 import { TERMS_VERSION } from "../src/lib/terms";
@@ -686,6 +686,11 @@ async function main() {
     const seen = async () => `${await daysShown()} / hours ${(await gridHours()).join("-")} / shaded: ${(await shaded()) || "none"} / ${(await calendarWords()).slice(0, 160)}`;
 
     // Maria, a host with a link to share, in a week far ahead that holds nothing. (Still her cookies.)
+    await open(1280, `/?day=${dayOf(new Date(Date.now() + 100 * DAY), ZONE)}`);
+    // plans/141: while she has a call coming on another day, the empty days have the short grid without the box.
+    check('with a call coming on another day, the empty week has the short grid and no box: "Nothing booked this week" would not be true', (await gridHours()).join("-") === "9-17" && (await count("[data-calendar-empty]")) === 0 && !(await calendarWords()).includes("Nothing booked this week"), await seen());
+    // From here on she has no call coming: the calls she still had are cancelled, straight in the database.
+    await db.update(schema.calls).set({ cancelledAt: new Date() }).where(and(or(eq(schema.calls.hostId, maria.id), eq(schema.calls.customerId, maria.id)), isNull(schema.calls.cancelledAt), gt(schema.calls.endsAt, new Date())));
     await open(1280, `/?day=${dayOf(new Date(Date.now() + 100 * DAY), ZONE)}`);
     const hostBox = await textOf("[data-calendar-empty]");
     check('a host, in a week far ahead that holds nothing: the short grid with no shaded column, and the box says "Nothing booked this week" with "Share your link" and no "Find a host"', (await shortGrid(7)) && (await shaded()) === "" && hostBox === "Nothing booked this week Share your link" && (await count("[data-calendar-empty] [data-share-link]")) === 1 && (await count("[data-calendar-empty] a")) === 0, await seen());

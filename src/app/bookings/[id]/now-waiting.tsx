@@ -54,6 +54,12 @@ export function NowWaiting(props: { bookingId: string; respondBy: string; hostNa
             router.refresh();
             return;
           }
+        } else if (response.status === 401 || response.status === 404) {
+          // No longer signed in as this request's customer (signed out, or another account, in another tab): the page
+          // is asked for again, which shows whose it is now. Nothing more is asked from here.
+          stopped = true;
+          if (!left) router.refresh();
+          return;
         }
       } catch {
         // The next poll tries again.

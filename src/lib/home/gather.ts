@@ -201,10 +201,9 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   const next = nextCall(soonest, drawn);
   // "Upcoming calls" (plans/141): this person's soonest calls that are not over, wherever the calendar is looking.
   // `openEnded`: a call now that is paid for afterwards (plans/85) has no booked end, so none is shown for it.
-  const upcoming = soonest
-    .slice(0, UPCOMING_SHOWN)
-    .map((call) => ({ ...listed.find((one) => one.id === call.id)!, openEnded: (paymentsOf.get(call.id) ?? []).some((payment) => payment.payAfter) }))
-    .filter((call) => !call.finished);
+  // (One that ended in the moment between the read and now is left out first, so five are shown whenever five are left.)
+  const coming = soonest.map((call) => ({ ...listed.find((one) => one.id === call.id)!, openEnded: (paymentsOf.get(call.id) ?? []).some((payment) => payment.payAfter) })).filter((call) => !call.finished);
+  const upcoming = coming.slice(0, UPCOMING_SHOWN);
   const nextListed = next ? listed.find((call) => call.id === next.id)! : null;
   return {
     /** The moment the page was put together: what the countdown counts from, and by which a room counts as open. */
@@ -223,7 +222,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     nextListed,
     /** The soonest calls that are not over, as the page draws them, for "Upcoming calls" (plans/141); `upcomingMore`: there are more than these. */
     upcoming,
-    upcomingMore: soonest.length > UPCOMING_SHOWN,
+    upcomingMore: coming.length > UPCOMING_SHOWN,
     /** The next call is urgent: it starts within 15 minutes or is under way. Only then is its card on the page (plans/69, decision 1). */
     urgent: next ? urgent(next, drawn) : false,
     listed,

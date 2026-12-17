@@ -14,6 +14,8 @@ describe('a request that got a "no", for "Your requests" on the home page (plans
     expect(gotANo({ ...sent, stage: "ran_out", endedReason: TIME_TAKEN }, NOW)).toBe(true);
     expect(gotANo({ ...sent, stage: "passed_over", endedReason: PASSED_OVER.ownCall }, NOW)).toBe(true);
     expect(gotANo({ ...sent, source: "now", stage: "passed_over", endedReason: PASSED_OVER.taken }, NOW)).toBe(true);
+    // A call asked for right now whose host switched "available now" off, or was gone, before answering.
+    expect(gotANo({ ...sent, source: "now", stage: "ran_out", endedReason: "the host is no longer available" }, NOW)).toBe(true);
   });
 
   it("stays for 24 hours and no longer", () => {
