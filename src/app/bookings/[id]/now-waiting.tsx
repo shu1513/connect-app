@@ -81,7 +81,8 @@ export function NowWaiting(props: { bookingId: string; respondBy: string; hostNa
   if (props.plain) {
     return (
       <p aria-live="polite" data-now-waiting={props.bookingId}>
-        {NOW_WORDS.asking(props.hostName)} {waitWords}
+        {/* The row's first line is the host's name already, so "Asking …" is not said a second time. */}
+        {waitWords}
         {NOW_WORDS.whileWaiting("website")}
       </p>
     );

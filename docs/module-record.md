@@ -20795,3 +20795,44 @@ of 'Asked: {host name}', maybe 'Request: {host name}'".
 
 A text change: tests, types and style check pass; no CodeRabbit and no Astra. The apps show the
 new words only after a new build.
+
+## Plan 141, part 1: "Upcoming calls" and "Your requests" on the home page (2026-12-16)
+
+`plans/141-requests-on-the-home-page.md`. The founder: "on the customer's home page, there should
+be a list of call requests … and he can just interact with there in his home page", and, after the
+pictures, an "Upcoming calls" box, "Cancel request" as small text with a question first, and no
+status under a request that waits. This part is the website's home page. The request's own page
+(`/bookings/…`) is untouched: people still land on it after asking. Parts 2 and 3 follow.
+
+- **"Upcoming calls"** (`src/app/page.tsx`, from `gatherHome` in `src/lib/home/gather.ts`:
+  `upcoming`, `upcomingMore`): the soonest five calls that are not over, each with the other
+  person's photo and name, the day with start and end, and "Open". A call now that is paid for
+  afterwards shows only its start. The soonest calls are read six at a time where they were three.
+- **"Your requests"**: one row for each of the person's own requests that is alive (`ownAsks`, each
+  now with `stage` and, for a call now, `answerBy`). A request that waits: name, time, "Cancel
+  request" (`src/components/cancel-request-link.tsx`: small grey text; a box asks "Are you sure you
+  want to cancel this request with …? Cancelling a request is free: nothing was held or charged.").
+  A call asked for right now: the countdown of the old page (`NowWaiting`, drawn plain), which
+  takes the person into the call; while such a row waits, the home page does not reload itself.
+  A request at its card step: "Not finished yet" and "Finish" (the old page's card step). A
+  member's month that is being paid: "Finish booking" (`continueMemberAction`, which now comes
+  back to the home page when sent from it, as `takeBackAction` does).
+- **A "no" stays for 24 hours** (`gotANo` in `src/lib/booking/rules.ts`, with its tests; `ownEnded`):
+  declined, not answered, or the time was taken; with the words the app already has and "Choose
+  another time" when the host's page is open. Never a request that did not reach the host, a
+  member's booking, a request answered with another time, or one a block ended.
+- **A small week beside each row** on a computer (`src/lib/booking/own-ask-weeks.ts`, `SlotStrip`).
+- **The calendar** (`src/components/calls-calendar.tsx`): no link in a request's box or in its row
+  of the List view; the line "Your requests on other days" is gone; "Nothing booked this week" is
+  left out when a call is coming on a day that is not in view (`callComing`).
+- The phone apps are sent what they were sent, except that the soonest calls can be six.
+
+Checked for real, against a private database with a local website: `scripts/home-check.ts` (with
+new checks for every kind of row): all pass. `scripts/home-browser-check.ts`: the new checks pass
+(both requests in the list, the question, "Keep it", no link in the calendar); five older checks
+about "Propose another time" fail on the main code as well, and the script stops there, as it does
+on main. `scripts/app-home-check.ts`: its example now has six sooner calls; two checks fail (the
+share address, a notepad), on the main code as well. In a hidden browser: with a call six days
+ahead a phone's calendar no longer says "Nothing booked this week"; a call-now row counts down;
+after the host's yes the person is on the call's page; after a no the row says "The host could not
+take it" with "Choose another time".
