@@ -610,7 +610,7 @@ async function checkMayAskNow(tx: Tx, offer: Offer, booking: { id?: string; cust
   const toThisHost = eq(schema.bookings.hostId, offer.hostId);
   const lately = gt(schema.bookings.endedAt, new Date(now.getTime() - NOW.cooldownMinutes * 60_000));
   const declined = await count(mine, instant, toThisHost, eq(schema.bookings.stage, "declined"), eq(schema.bookings.endedReason, DECLINED_BY_HOST), lately);
-  if (declined > 0) throw new BookingError(`This host is not taking calls from you right now. You can ask again ${NOW.cooldownMinutes} minutes after they declined.`);
+  if (declined > 0) throw new BookingError(`This host cannot take your call right now. You can ask again ${NOW.cooldownMinutes} minutes after your last request ended.`);
   // The same wait after a request of theirs that she did not answer (plans/84-available-now-slide.md, decision 8).
   // Only their own unanswered request counts, not one that ended because she was slid off by someone else's.
   const unanswered = await count(mine, instant, toThisHost, eq(schema.bookings.stage, "ran_out"), eq(schema.bookings.endedReason, NOT_ANSWERED), lately);

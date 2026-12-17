@@ -435,7 +435,7 @@ async function main() {
       const declinedKey = await okNow(hana.handle, cust.jar);
       const toDecline = (await sendNow(hana.handle, declinedKey, cust.jar)).json as AppBookSent;
       await nowStep("decline", hana.jar, { id: toDecline.id });
-      await refusedWith("asked again within 15 minutes of a decline", async () => sendNow(hana.handle, await okNow(hana.handle, cust.jar), cust.jar), "You can ask again 15 minutes after they declined");
+      await refusedWith("asked again within 15 minutes of a decline", async () => sendNow(hana.handle, await okNow(hana.handle, cust.jar), cust.jar), "You can ask again 15 minutes after your last request ended");
       await db.update(schema.bookings).set({ endedAt: new Date(Date.now() - 16 * MINUTE) }).where(eq(schema.bookings.id, toDecline.id));
 
       // A key the app was told "no" for is used up: sent again, also once nothing stands in the way, it makes nothing.

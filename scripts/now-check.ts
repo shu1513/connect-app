@@ -281,7 +281,7 @@ async function main() {
       check("after the 15 minutes she can be asked again by that customer", declined.stage === "waiting");
       check("declining leaves her on: a \"no\" to one person is not a \"no\" to everyone", (await B.instantOffer(host.id, later)) !== null);
       check("declined: ended, customer free, told once", (await reload(declined.id)).stage === "declined" && (await busyOf(bea.id)).length === 0 && (await emailsTo(bea.email, "could not take your call now")).length === 2);
-      check("that customer cannot ask this host for a call now for 15 minutes", await refusedWith(askNow(bea, host.id, 15, later), "not taking calls from you"));
+      check("that customer cannot ask this host for a call now for 15 minutes", await refusedWith(askNow(bea, host.id, 15, later), "cannot take your call right now"));
       check("but another customer can", (await askNow(cal, host.id, 15, later)).booking.stage === "waiting");
       await db.update(schema.bookings).set({ endedAt: new Date(later.getTime() - 16 * MINUTE) }).where(eq(schema.bookings.id, declined.id));
       const { booking: again } = await askNow(bea, host.id, 15, later);

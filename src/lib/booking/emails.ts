@@ -270,12 +270,22 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
     return;
   }
 
-  /** The one email for a request whose time the host can no longer do, however it ended. */
+  /**
+   * A request for a later time that ended without a call (plans/142-what-waits-is-on-top.md, rule A): a message on
+   * the customer's Messages page, and no email. The email's row is still written, under the key it always had: it
+   * is the once-only record of what happened, and the notification for his phones is written with it. It is stopped
+   * at sending (`cutFromEmail` in notifications/delivery.ts), because a message stands under the same key. Not
+   * through `tell()` (lib/messages): that insists on the pair, and a repeat of this step for a request whose email
+   * was written before this change must not fail. The words never say "declined" (the founder, 16 December 2026).
+   */
+  const noInMessages = async (subject: string, words: string) => {
+    await toCustomer(subject, [words]);
+    if (customerTold) await tx.insert(schema.messages).values({ userId: customer.id, subject, body: words, key: `${event}:${booking.id}:customer` }).onConflictDoNothing();
+  };
+
+  /** The one message for a request whose time the host can no longer do, however it ended. */
   const noLongerAvailable = () =>
-    toCustomer(`${hostShown} is no longer available at that time`, [
-      `Your request for a ${length} call on ${whenC} cannot go ahead, because ${hostShown} is no longer available at that time. ${nothingKept}`,
-      "You are welcome to ask for a different time.",
-    ]);
+    noInMessages(`${hostShown} is no longer available at that time`, `Your request for ${whenC} cannot go ahead, because ${hostShown} is no longer available at that time. You are welcome to ask for a different time. ${nothingKept}`);
 
   switch (event) {
     case "sent":
@@ -304,11 +314,8 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
         await noLongerAvailable();
         break;
       }
-      await toCustomer(`${hostShown} could not take your request`, [
-        `Your request for a ${length} call on ${whenC} was declined. ${nothingKept}`,
-        // A "no" is a no to that time, not to the person (plans/101-booking-on-short-notice.md, rule 10).
-        "You are welcome to ask for another time.",
-      ]);
+      // A "no" is a no to that time, not to the person (plans/101-booking-on-short-notice.md, rule 10).
+      await noInMessages(`${hostShown} could not take your request`, `${hostShown} could not make ${whenC}. You are welcome to ask for another time. ${nothingKept}`);
       break;
     case "passed_over":
       // Whatever took her time, the customer is told only that she is no longer available. Never that another
@@ -321,10 +328,7 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
         await noLongerAvailable();
         break;
       }
-      await toCustomer(`Your request to ${hostShown} was not answered in time`, [
-        `${hostShown} did not answer your request for a ${length} call on ${whenC} in time, so it has ended. ${nothingKept}`,
-        "You are welcome to ask again.",
-      ]);
+      await noInMessages(`Your request to ${hostShown} was not answered in time`, `${hostShown} did not answer your request for ${whenC} in time, so it has ended. You are welcome to ask again. ${nothingKept}`);
       break;
     case "card_problem":
       await toCustomer(

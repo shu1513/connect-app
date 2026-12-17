@@ -119,8 +119,10 @@ Each part goes through the build flow by itself.
   fail for it. Only requests for a later time: a call asked for right now stays as plan 140 left
   it. No "Connect wrote" notification is added: the one about the answer is enough. No new table,
   no new column.
-- **The helper goes live before the website.** The helper is what sends emails, so it must know
-  to stop these before the website writes the first one.
+- **Which goes live first does not matter much.** The helper is what sends emails. It stops one
+  of these only when a message stands under the same key, so an email from before this change
+  still goes. If the website is live before the helper, the first few "no"s are a message and an
+  email (in the new, soft words) until the helper follows.
 - The link "Choose another time" must also go for people who have not updated their app: the
   server keeps sending the link's words (an installed app refuses the whole box without them)
   and sends no host to open, so the app draws no link.
@@ -132,6 +134,28 @@ Each part goes through the build flow by itself.
   host's list, and sent to the apps field by field (`src/lib/app-door/home.ts`).
 - Rule D: a door for the list (`/api/app/messages`) over `messagesOf` and `markShown`, and a
   screen in the apps.
+
+## Part 1 as built (the website's soft "no")
+
+- **The message** (`src/lib/booking/emails.ts`, `noInMessages`): for a request for a later time
+  that the host could not make, did not answer in time, or whose time is no longer open. Its
+  title is the email's old subject; its words are one or two sentences: "Maya Lopez could not make
+  Tuesday, December 22 at 9:00 AM PST. You are welcome to ask for another time. Nothing was held
+  or charged." (The middle sentence is plan 101's rule 10: a "no" is a no to that time, not to
+  the person.) It has no button.
+- **No email** (`cutFromEmail` in `src/lib/notifications/delivery.ts`): the email's row is still
+  written, and stopped at sending when a message stands under its key. The phone notification is
+  written with the row, as before.
+- **Words.** "was declined" is gone with the email. Asking a host for a call right now again,
+  within 15 minutes of a "no": "This host cannot take your call right now. You can ask again 15
+  minutes after your last request ended." (before: "… is not taking calls from you right now …
+  after they declined").
+- **The link** "Choose another time" is gone from the home page's row. (The apps: part 3.)
+- **Two sentences about emails:** the Messages page no longer says "Older ones were emailed to
+  you", and the Account page says "a request that was accepted" where it said "an answer to a
+  request for a booked call".
+- Not changed: a call asked for right now (plan 140 cut its emails; no message is written for
+  it), a member's booking that was not made (its own email), and the host's own words.
 
 ## What the helper's read of this plan changed
 

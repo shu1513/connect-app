@@ -20917,3 +20917,24 @@ said to keep the line; that is section 87 of `docs/for-the-lawyer.md`.
 Checked: type check and style check of the website and the apps, the website's and the apps'
 tests. `scripts/quality-member-real-check.ts` now expects no line in any position of the switch;
 it was not run (it needs the hidden member's program and a video server).
+
+## Plan 142, part 1: a "no" is a message from Connect, in soft words, and no email (2026-12-16)
+
+`plans/142-what-waits-is-on-top.md`, "Part 1 as built". The founder: no harsh words anywhere,
+never "declined" to a customer; a message, no email.
+
+- `src/lib/booking/emails.ts`: a request for a later time that ended without a call (the host
+  could not make it, did not answer in time, or the time is no longer open) writes a message on
+  the customer's Messages page beside the email's row.
+- `src/lib/notifications/delivery.ts`: that email is stopped at sending, known by the message
+  under its key. Nothing new in the database.
+- The sentence after a "no" to a call right now, the home page's row without "Choose another
+  time", and two sentences about emails (Messages page, Account page).
+
+Checked (part 1): type check, style check, 2,424 tests. Against a private database:
+`scripts/booking-check.ts` (new checks: the message, its soft words, the email stopped at
+sending; three of its checks were out of date since plan 140 and are put right),
+`scripts/now-check.ts`, `scripts/short-notice-check.ts` and `scripts/home-check.ts`: all pass.
+In a hidden browser, after the test host said no through the app's own step: the customer's row
+reads "The host could not take it" with no link, "Messages (1)" is in the bar, and the Messages
+page shows the message. `scripts/app-now-check.ts` (one sentence changed) was not run.

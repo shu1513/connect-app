@@ -128,7 +128,7 @@ export default async function MessagesPage(props: PageProps<"/messages">) {
           })}
         </ul>
       )}
-      {messages.length === MESSAGES_SHOWN && <p className="mt-6 text-sm opacity-70">These are your latest {MESSAGES_SHOWN} messages. Older ones were emailed to you.</p>}
+      {messages.length === MESSAGES_SHOWN && <p className="mt-6 text-sm opacity-70">These are your latest {MESSAGES_SHOWN} messages.</p>}
     </SitePage>
   );
 }
