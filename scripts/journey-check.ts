@@ -294,7 +294,8 @@ async function main() {
       check("the host's home page says a request is waiting", hostHome.words.includes("1 request for a call waiting for your answer."));
       const requests = await page("/host/requests", host.jar);
       check("the host sees who asks, and the note that came with the request", requests.words.includes(customer.name) && requests.words.includes(`Hello from run ${RUN}`));
-      check("the customer got the \"request sent\" email", (await emailTo(customer.email, "was sent", 5)) !== null);
+      // (plans/140-fewer-emails-about-calls.md: no email says that a request was sent; the page after asking says it.)
+      check("the customer gets no \"request sent\" email", (await emailTo(customer.email, "was sent", 1)) === null);
 
       const { callId } = await B.accept({ bookingId: booking.id, hostId: host.id, now: new Date() });
       freeCallId = callId;
