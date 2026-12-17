@@ -20973,7 +20973,8 @@ too (the share address, the notepad on the results page), and two about suggeste
 depend on which other hosts the database holds (mine now holds the seed's hosts). On the iPhone
 17 simulator: the customer's rows, "Choose a time" and "Book it" open their screens, an ended
 request has no link; the host's box alone and beside an ordinary request, her requests screen
-with "Requests for calls (2)", and "Choose a time" there. Not tried: Android.
+with "Requests for calls (2)", and "Choose a time" there. Android: walked afterwards (see the
+entry below part 4).
 
 ## Plan 142, part 4: Connect's messages in the phone apps (2026-12-17)
 
@@ -20993,4 +20994,22 @@ database, with eleven new checks (part 11b): all pass. Two of its older checks w
 (the list's parts; the fields of a person on Contacts since plans 138 and 139) and are put
 right. On the iPhone 17 simulator: the entry with "3 new" and the tab's number 3, the list,
 "Open" on a proposed time opens its screen, and after reading the entry and the tab show no
-number. `scripts/app-sweep-check.ts` (one line added) passes. Not tried: Android.
+number. `scripts/app-sweep-check.ts` (one line added) passes. Android: walked afterwards (see
+the next entry).
+
+## Plan 142, parts 3 and 4: walked on Android (2026-12-17)
+
+After all four parts were merged, on the Android test phone (the test build, a private database,
+people and requests made through the app's own steps: a host's "no", proposed times, a kept
+time, and a customer's proposed times for a booked call). No code changed.
+
+- Home, as a host: "Requests for you" with the proposed time on top and an ordinary request
+  under it; "Choose a time" opens the proposal's screen; "Answer requests" opens "Requests for
+  calls (2)" with the row on top.
+- Home, as a customer: "Your requests" with "Choose a time" and "Book it" on top, the waiting
+  request, and the request the host could not take with no link. Both buttons open their screens.
+- Messages: the number 4 on the tab, "From Creator Blvd" with "4 new", the list of four
+  messages, "Open" on a proposed time opens its screen, and after reading neither the entry nor
+  the tab shows a number.
+
+Nothing looked or behaved differently from the iPhone simulator.
