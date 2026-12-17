@@ -139,7 +139,9 @@ export const END_WORDS = {
   blocked: (name: string) => `You have blocked ${name}.`,
   blockAgain: (name: string) => `Block ${name} again`,
   /** Under that button: what blocking again does, with nothing claimed about what the first block managed. */
-  blockAgainWhat: (name: string) => `Blocking again tries once more to cancel any calls with ${name} that are still to come. ${name} is not told.`,
+  // (For a customer the try can cost what the first block would have: a call of his past its free time, plans/143.)
+  blockAgainWhat: (name: string, other: "host" | "customer" = "customer") =>
+    `Blocking again tries once more to cancel any calls with ${name} that are still to come.${other === "host" ? " One you can no longer cancel for free is charged in full." : ""} ${name} is not told.`,
   /** On the phone app's page of a call that is over: the way to the same choices later. */
   reportOrBlock: (name: string) => `Report or block ${name}`,
   neither: "Neither",

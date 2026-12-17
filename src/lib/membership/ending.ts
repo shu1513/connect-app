@@ -9,6 +9,7 @@
  * "Cancel now", the host's own "End membership", the offer of less time).
  */
 import { randomUUID } from "node:crypto";
+import { cancelsAsOwn } from "@/lib/safety/block-cost";
 import { and, eq, gt, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { readLengths } from "@/lib/booking/rules";
 import { reopenForStoppedPayBacks } from "@/lib/disputes/owed-by-hand";
@@ -74,7 +75,9 @@ export async function cancelUpcomingMemberCalls(membershipId: string, now: Date,
     try {
       // As Connect's cancellation: the money comes back, and with the membership ended it is owed to the card.
       // (Money of a month that is disputed stays set aside until the dispute is won.)
-      await cancelCall({ call, payment, by: "admin", now, reason });
+      // One exception (plans/143): the membership ended because the member blocked the host himself. His calls are
+      // then his own cancellations, whichever gets to them first, the block's own step or this clean-up.
+      await cancelCall({ call, payment, by: (await cancelsAsOwn(call)) ? "customer" : "admin", now, reason });
     } catch (error) {
       // A call that started meanwhile is under way: it is left alone and settles in the usual way.
       if (error instanceof MoneyError) continue;

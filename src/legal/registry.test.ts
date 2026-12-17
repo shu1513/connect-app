@@ -312,7 +312,7 @@ describe("which version is in effect", () => {
     const terms = flat(DOCUMENTS["payment-terms"].versions.at(-1)!.version);
     expect(terms).toContain("6.1a **Blocking a host cancels your calls with that host.**");
     expect(terms).toContain("is cancelled as if you had cancelled it yourself at that moment, so 6.1 applies to it: in time you pay nothing, **later than that you pay the full booked price**");
-    expect(terms).toContain("It is different when you report the host, or when the host blocks you: then you pay nothing (6.3).");
+    expect(terms).toContain("It is different when you report the host, or when the host blocks you: then you pay nothing for the calls you had booked by then (6.3).");
     expect(terms).toContain("because you reported the host or the host blocked you, or for safety), you pay nothing.");
     // The draft before keeps its words: a shown version is never edited.
     expect(flat("2026-12-15")).not.toContain("6.1a");

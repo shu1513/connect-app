@@ -447,7 +447,7 @@ const BLOCK_CANCELS_PAYMENT_TERMS: DocumentVersion = {
   addedOn: "2026-12-17",
   draft: true,
   summary:
-    "New section 6.1a, and section 6.3: if you block a host, your calls with that host that are still to come are cancelled as if you had cancelled them yourself, so one that is past its free cancellation time is charged in full. You are told this before you block. You pay nothing when you report the host or when the host blocks you.",
+    "New section 6.1a, and section 6.3: if you block a host, your calls with that host that are still to come are cancelled as if you had cancelled them yourself, so one that is past its free cancellation time is charged in full. You pay nothing when you report the host or when the host blocks you.",
 };
 const SAVED_CARDS_PRIVACY: DocumentVersion = {
   version: "2026-12-14",

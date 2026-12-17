@@ -263,8 +263,11 @@ async function main() {
           `${JSON.stringify(didHost)} ${c3.cancelledBy} ${c3.cancelledLate} ${p3.status}`,
         );
 
+        // A report is what makes the block free: one made after the call was booked (the report form saves it, then blocks).
+        const reportBy = (reporterId: string) => db.insert(schema.reports).values({ reporterId, reportedId: hana.id, context: "profile", contextId: hana.id, reason: "other", text: "Check." });
         const reported = await paidCall("blk4", 8, 1440);
-        const didReport = await block({ blockerId: reported.cust.id, blockedId: hana.id, now: new Date(), afterReport: true });
+        await reportBy(reported.cust.id);
+        const didReport = await block({ blockerId: reported.cust.id, blockedId: hana.id, now: new Date() });
         const [c4, p4] = [await reported.call(), await reported.payment()];
         check(
           "the block that follows a customer's report cancels for free, however late",
@@ -280,6 +283,28 @@ async function main() {
         const hers = await cancelOutcomeFor(db, { call: await stands.call(), by: "customer", now: new Date(), held: true });
         check("cancelling by hand after his own block costs the late charge; once the host has blocked him too, it is free", own === "late_charge" && hers === "free", `${own} ${hers}`);
         await cancelCall({ call: await stands.call(), payment: await stands.payment(), by: "host", now: new Date() });
+
+        // The same call standing after a REPORT's block: cancelling it by hand is free, as the report's own step would have been.
+        const standsReported = await paidCall("blk6", 10, 1440);
+        await reportBy(standsReported.cust.id);
+        await db.insert(schema.blocks).values({ blockerId: standsReported.cust.id, blockedId: hana.id });
+        const afterReport = await cancelOutcomeFor(db, { call: await standsReported.call(), by: "customer", now: new Date(), held: true });
+        check("cancelling by hand after his report's block is free", afterReport === "free", afterReport);
+        await cancelCall({ call: await standsReported.call(), payment: await standsReported.payment(), by: "host", now: new Date() });
+
+        // An old report covers nothing booked after it: he reported her, unblocked, booked again, and blocks late.
+        const again = await person("blk7");
+        blockedHere.push(again.id);
+        await db.insert(schema.reports).values({ reporterId: again.id, reportedId: hana.id, context: "profile", contextId: hana.id, reason: "other", text: "Check.", createdAt: new Date(Date.now() - 24 * HOUR) });
+        const laterStart = new Date(Date.now() + 11 * HOUR);
+        const later = await B.createTestCall({ hostId: hana.id, customerId: again.id, startsAt: laterStart, endsAt: new Date(laterStart.getTime() + 30 * 60_000), pricePer15Cents: 2000, freeCancelMinutes: 1440 });
+        const laterCall = async () => (await db.select().from(schema.calls).where(eq(schema.calls.id, later.callId)))[0];
+        const laterPayment = async () => (await db.select().from(schema.payments).where(eq(schema.payments.callId, later.callId)))[0];
+        await startHold({ payment: await laterPayment(), call: await laterCall(), customer: again, now: new Date() });
+        await stripe().paymentIntents.confirm((await laterPayment()).stripePaymentIntentId!, { payment_method: "pm_card_visa", return_url: "https://example.com/return" });
+        await syncHold((await laterPayment()).id, new Date());
+        const didAgain = await block({ blockerId: again.id, blockedId: hana.id, now: new Date() });
+        check("a report from before the call was booked does not make a later block free", didAgain.callsChargedLate === 1 && (await laterCall()).cancelledLate === true && (await laterPayment()).status === "charged", `${JSON.stringify(didAgain)} ${(await laterCall()).cancelledLate} ${(await laterPayment()).status}`);
       } finally {
         // hana is the shared test host: nothing of this part stays on her.
         if (blockedHere.length > 0) await db.delete(schema.blocks).where(or(and(eq(schema.blocks.blockerId, hana.id), inArray(schema.blocks.blockedId, blockedHere)), and(eq(schema.blocks.blockedId, hana.id), inArray(schema.blocks.blockerId, blockedHere))));

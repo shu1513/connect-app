@@ -7,7 +7,7 @@
  * the fair thing here so customer can't avoid the late charge by blocking. of course if host blocks, then no
  * cancellations fees"): a call the blocker booked as its customer is cancelled as if he had cancelled it himself,
  * so one that is past its free time is charged in full. Every other call is cancelled for free: a call the blocker
- * hosts, and every call when the block follows a report (`afterReport`).
+ * hosts, and a call he booked before he reported her (`cancelsAsOwn`, block-cost.ts).
  */
 import { and, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -17,6 +17,7 @@ import { ownPaymentOn } from "@/lib/payments/own";
 import { cleanUpEndedMemberships, endMembershipsBetween } from "@/lib/membership/state";
 import { endContributionsBetween, letGoAll } from "@/lib/contributions/ending";
 import { endFollowInBlock } from "@/lib/follows/follows";
+import { cancelsAsOwn } from "./block-cost";
 
 export class BlockError extends Error {}
 
@@ -28,12 +29,7 @@ export type Blocked = {
   callsChargedLate: number;
 };
 
-/**
- * `afterReport`: the block that follows a report, and the "Block" button of a report's receipt, which tries that
- * block again. Its cancellations cost nobody anything, as before: a person who reports someone is not charged for
- * the calls that end with it, and our team reads every report.
- */
-export async function block(input: { blockerId: string; blockedId: string; now: Date; afterReport?: boolean }): Promise<Blocked> {
+export async function block(input: { blockerId: string; blockedId: string; now: Date }): Promise<Blocked> {
   const { blockerId, blockedId, now } = input;
   if (blockerId === blockedId) throw new BlockError("You cannot block yourself.");
   const [other] = await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, blockedId));
@@ -93,7 +89,8 @@ export async function block(input: { blockerId: string; blockedId: string; now: 
   let callsChargedLate = 0;
   for (const { call, payment } of upcoming) {
     // The blocker's own booking is his own cancellation, with its rule; anything else is Connect's, and free.
-    const by = !input.afterReport && call.customerId === blockerId ? "customer" : "admin";
+    // (A booking of his that a report of his covers is Connect's too: a report's block is free.)
+    const by = call.customerId === blockerId && (await cancelsAsOwn(call)) ? "customer" : "admin";
     await cancelCall({ call, payment, by, now }).then(
       (outcome) => {
         if (outcome === "late_charge") callsChargedLate++;

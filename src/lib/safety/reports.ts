@@ -224,8 +224,9 @@ export async function createReport(input: { reporterId: string; context: string;
   // true, with the report's number, in place of "something went wrong" (which made people report twice).
   // Blocking saves the block first and cleans up afterwards, so after an error the block may well be there.
   try {
-    // (A report's block cancels the calls still to come for free, whoever booked them: plans/143.)
-    const { callsNotCancelled } = await block({ blockerId: input.reporterId, blockedId: reportedId, now: input.now, afterReport: true });
+    // (A report's block cancels the calls still to come for free, whoever booked them: the report is saved by now,
+    // and that is what `cancelsAsOwn` goes by, plans/143.)
+    const { callsNotCancelled } = await block({ blockerId: input.reporterId, blockedId: reportedId, now: input.now });
     return { reference: report.reference, reportedId, block: "done", callsNotCancelled, standIn: money };
   } catch (error) {
     console.error(`[safety] the block after report R-${report.reference} ran into an error (${errorSummary(error)})`);

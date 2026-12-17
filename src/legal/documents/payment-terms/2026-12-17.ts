@@ -227,8 +227,8 @@ You are shown this rule, with the exact time, before you ask for the call.
 booked with that host that is still to come is cancelled as if you had cancelled it yourself at
 that moment, so 6.1 applies to it: in time you pay nothing, **later than that you pay the full
 booked price** (for a call booked with membership time, all the time you booked for it is used:
-section 10.7). You are told this before you block. It is different when you report the host, or
-when the host blocks you: then you pay nothing (6.3).
+section 10.7). It is different when you report the host, or when the host blocks you: then you
+pay nothing for the calls you had booked by then (6.3).
 
 6.2 **The host cancels.** You pay nothing.
 

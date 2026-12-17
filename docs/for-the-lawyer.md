@@ -5038,14 +5038,17 @@ blocks a host has his calls with her cancelled as if he had cancelled them himse
 call's free time he pays nothing, past it he pays the full booked price and the host is paid,
 or, for a call booked with membership time, all the time booked for it is used. When the host
 blocks, the customer still pays nothing. When the customer reports the host, which also blocks,
-he still pays nothing (that last point is Claude's choice, not the founder's words).
+he still pays nothing for the calls he had booked before the report (that last point is
+Claude's choice, not the founder's words).
 
 **How people are told.** Before the block, on the website and in the phone apps, a box asks
 first and says: "Your calls with Ana that are still to come are cancelled as if you had cancelled
 them yourself: one you can no longer cancel for free is charged in full." It does not name the
 call or the amount. After the block a sentence says how many calls were charged. The Payment
 Terms have a new draft of 17 December 2026 with section 6.1a ("Blocking a host cancels your
-calls with that host") and a changed 6.3. The Terms of Service, section 9.2, still say only that
+calls with that host") and a changed 6.3. One case is not said before the block: a person who
+hosts someone and has also booked a call with that same person, and blocks from a page where
+she is the host, reads "cancelled at no charge" and is charged for her own late booking. The Terms of Service, section 9.2, still say only that
 calls still to come "end".
 
 **Questions.**

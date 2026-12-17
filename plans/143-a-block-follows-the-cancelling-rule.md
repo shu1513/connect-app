@@ -34,14 +34,20 @@ Now:
    with membership time, all the time booked for it is used. Ana's page says "cancelled by the
    customer", as for a cancellation by hand.
 2. **Ana blocks Ben.** Ben pays nothing, however late. As before.
-3. **Ben reports Ana.** A report also blocks. Its cancellations stay free, however late. (My
-   choice, not the founder's words: a person who reports someone for bad behaviour should not be
-   charged for the calls that end with it. Our team reads every report, and a report that is
-   not true breaks the Terms. If people use "Report" to get round the charge, this is the line
-   to change: `afterReport` in `src/lib/safety/blocks.ts`.)
+3. **Ben reports Ana.** A report also blocks. The calls Ben had booked before his report are
+   cancelled for free, however late. (My choice, not the founder's words: a person who reports
+   someone for bad behaviour should not be charged for the calls that end with it. Our team
+   reads every report, and a report that is not true breaks the Terms. If people use "Report"
+   to get round the charge, this is the rule to change: `reportCovers` in
+   `src/lib/safety/block-cost.ts`.) A report covers only what was booked before it: if Ben
+   reported Ana long ago, unblocked her, booked again and blocks her late, he pays as in
+   point 1. That also holds for "Block this person" on the old report's receipt.
 4. **A call that still stands after Ben's block** (the block could not cancel it just then) and
    that Ben then cancels by hand costs him the same as in point 1. Before, a block between the
-   two made such a cancellation free. Once Ana has blocked Ben too, it is free.
+   two made such a cancellation free. Once Ana has blocked Ben too, it is free, and so it is
+   when Ben's report covers the call (point 3).
+5. **"Block Ana again"**, the button that stays after a block to try the cancelling once more,
+   now says to a customer that a call past its free time is charged in full.
 
 After the block Ben reads what it did, for example: "Blocked. You will have no more calls with
 each other, and any requests or future calls between you have ended. One call was cancelled
@@ -80,15 +86,32 @@ A new draft, 17 December 2026: section 6.1a says that blocking a host cancels th
 calls with that host as his own cancellations, and section 6.3 names a report and the host's
 block among the cancellations that cost him nothing.
 
+## The reviews
+
+Astra (GPT-6.3 Astra, effort high) read the first commit and named nine points. Taken: a report
+now covers only the calls booked before it (an old report's receipt could have been used to
+block for free after a new booking); the membership clean-up asks the same rule as the block;
+a cancellation by hand after a report's block is free, as the receipt tells the person to do
+it; "Block again" says the charge; three older checks were brought in line. Not taken, with the
+reason, under "Not built" below: a person who is both host and customer, "Decline and block",
+and the seconds a block takes. Not taken as not part of this change: the sentence "Ana is told
+that those have ended" is not quite true for a monthly contribution (the host gets no email
+about it after a block); it stood before this plan.
+
 ## Not built, and why
 
 1. **The box does not name the real calls or the amount** ("your call on Friday at 3 PM costs
    $50.00"). It says the rule in general words, and the sentence after the block says what was
    really charged. Naming them would need one more look into the database on every host page,
    conversation and call page. Worth doing if people are surprised by a charge.
-2. **A member's call that the block itself could not cancel** is cancelled a moment later by the
-   clean-up of the ended membership, and that is free. So is any call cancelled that way after a
-   failure. This only happens when something else went wrong first.
+2. **A card call the block could not cancel** (Stripe could not be asked at that
+   moment): Ben is told to cancel it from his calls page, which costs him the late charge. If
+   he does nothing, the call stands, nobody can enter its room across the block, and it is
+   settled as a call the host did not come to: Ben pays nothing, as before this plan. Ben cannot
+   bring that failure about himself. (The automatic security review of the commit named this.)
+   A member's call has no such gap: the clean-up of the ended membership cancels it by the same
+   rule as the block (Astra's review found that the clean-up could get to the call first and
+   cancel it for free).
 3. **No guard like "you were shown free, it now costs".** When a call is cancelled by hand and
    its free time ran out while the page stood open, nothing is cancelled and the person is asked
    again. A block always goes through: it is a safety step, and its sentence already says that a
@@ -97,15 +120,27 @@ block among the cancellations that cost him nothing.
    the late charge that way, at the price of his account.
 5. **"Block this person" on a report's receipt** has no box: the report has blocked already, and
    the button only tries the cancelling again.
+6. **A person who is both.** Ana hosts Ben, and has also booked a call with Ben as her host. When
+   she blocks him from a page where she is the host, the box says "cancelled at no charge",
+   which is true for the calls she hosts; her own booking with him follows point 1, and she
+   reads that only in the sentence after the block. The same for "Decline and block" on a
+   call-now request. Telling her before would need a look into the database wherever a box is
+   built. Rare: two people who each host the other. (Astra's review named this.)
+7. **A member's call whose free time ends in the seconds the block takes** is judged by the
+   moment its own cancelling starts, not the moment "Block" was pressed. A card call is judged
+   by the press. Left as it is.
 
 ## How it is built
 
-- `src/lib/safety/blocks.ts`: a call the blocker booked as its customer is cancelled with
-  `by: "customer"`, every other call with `by: "admin"` as before; `afterReport` keeps a report's
-  block free. The block answers with how many calls were charged late.
+- `src/lib/safety/block-cost.ts`: the one rule, `cancelsAsOwn`: the customer blocked the host,
+  she did not block him, and no report of his was made after the call was booked.
+- `src/lib/safety/blocks.ts`: a call the blocker booked for which that rule says yes is cancelled
+  with `by: "customer"`, every other call with `by: "admin"` as before. The block answers with
+  how many calls were charged late. `src/lib/membership/ending.ts` (the clean-up of an ended
+  membership) asks the same rule.
 - `src/lib/payments/cancel.ts` (`cancelOutcomeFor`): "the two may no longer act" made every
   cancellation free. The customer's own block is now left out of that question
-  (`ownBlocksAside` in `src/lib/safety/may-act.ts`).
+  (`ownBlocksAside` in `src/lib/safety/may-act.ts`), unless a report of his covers the call.
 - `src/lib/call-page/end-words.ts` (`blockWhat`) and `src/lib/safety/block-words.ts` (`after`,
   `title`): the sentences.
 - `src/components/block-sure.tsx`: the website's box. `src/components/block-button.tsx` and the

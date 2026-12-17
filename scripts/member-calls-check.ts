@@ -1156,6 +1156,19 @@ async function main() {
     );
     await audit("after the member's own block", q);
 
+    // The same when the clean-up of the ended membership gets to the call before the block's own step does (the
+    // helper can run in between): it asks the same rule, so the late call is still the member's own cancellation.
+    const r = await member(strict);
+    const raced = await booked(r, { nth: 0 });
+    const racedAt = new Date(raced.call.startsAt.getTime() - 30 * MIN);
+    await db.insert(schema.blocks).values({ blockerId: r.member.id, blockedId: strict.id });
+    await E.cancelUpcomingMemberCalls(r.membershipId, racedAt);
+    const racedRow = await callOf(raced.booking);
+    check("the membership's clean-up, getting to that call first, cancels it by the same rule: late, and its $15.00 used", racedRow.cancelledBy === "customer" && racedRow.cancelledLate === true && (await pay(raced.call)).chargedCents === 1500, `${racedRow.cancelledBy}/${racedRow.cancelledLate} ${(await pay(raced.call)).chargedCents}`);
+    await block({ blockerId: r.member.id, blockedId: strict.id, now: racedAt });
+    await helper(racedAt);
+    await audit("after the clean-up came first", r);
+
     const o = await member(host);
     const closing = await booked(o, { nth: 3 });
     await closeAccount({ userId: o.member.id, by: o.member.id });
