@@ -689,8 +689,8 @@ async function main() {
     await open(1280, `/?day=${dayOf(new Date(Date.now() + 100 * DAY), ZONE)}`);
     // plans/141: while she has a call coming on another day, the empty days have the short grid without the box.
     check('with a call coming on another day, the empty week has the short grid and no box: "Nothing booked this week" would not be true', (await gridHours()).join("-") === "9-17" && (await count("[data-calendar-empty]")) === 0 && !(await calendarWords()).includes("Nothing booked this week"), await seen());
-    // From here on she has no call coming: the calls she still had are cancelled, straight in the database.
-    await db.update(schema.calls).set({ cancelledAt: new Date() }).where(and(or(eq(schema.calls.hostId, maria.id), eq(schema.calls.customerId, maria.id)), isNull(schema.calls.cancelledAt), gt(schema.calls.endsAt, new Date())));
+    // For the checks of the box she has no call coming: the calls she still has are set aside, straight in the database, and put back after them.
+    const setAside = await db.update(schema.calls).set({ cancelledAt: new Date() }).where(and(or(eq(schema.calls.hostId, maria.id), eq(schema.calls.customerId, maria.id)), isNull(schema.calls.cancelledAt), gt(schema.calls.endsAt, new Date()))).returning({ id: schema.calls.id });
     await open(1280, `/?day=${dayOf(new Date(Date.now() + 100 * DAY), ZONE)}`);
     const hostBox = await textOf("[data-calendar-empty]");
     check('a host, in a week far ahead that holds nothing: the short grid with no shaded column, and the box says "Nothing booked this week" with "Share your link" and no "Find a host"', (await shortGrid(7)) && (await shaded()) === "" && hostBox === "Nothing booked this week Share your link" && (await count("[data-calendar-empty] [data-share-link]")) === 1 && (await count("[data-calendar-empty] a")) === 0, await seen());
@@ -710,6 +710,8 @@ async function main() {
     await until(async () => (await textOf("[data-calendar-empty]")).includes("Link copied."));
     const copied = JSON.parse(await inPage<string>("JSON.stringify(window.__copied)")) as string[];
     check('a press on it and on "Copy link" copies her page\'s full address, the very one the button at the top of the page copies, and the box says "Link copied. Paste it in your bio."', copied.length === 2 && copied[1] === copied[0] && new RegExp(`^https?://[^/]+/h/hb${RUN}maria$`).test(copied[1]) && (await textOf("[data-calendar-empty]")) === "Nothing booked this week Share your link Link copied. Paste it in your bio.", `${JSON.stringify(copied)} / ${await textOf("[data-calendar-empty]")}`);
+    // Her calls are back: the checks further down count them.
+    if (setAside.length > 0) await db.update(schema.calls).set({ cancelledAt: null }).where(inArray(schema.calls.id, setAside.map((call) => call.id)));
 
     // Cory, a customer whose one call is over.
     const cory = await signUp("Cory");

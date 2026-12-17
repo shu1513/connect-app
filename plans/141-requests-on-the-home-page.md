@@ -179,6 +179,15 @@ the browser check's part about a host's empty week. Not taken: a way to cancel w
 script. "Cancel request" opens its question with the page's script, like "End membership" and the
 box before a call is cancelled; without it a press does nothing, and nothing is cancelled unasked.
 
+## What CodeRabbit's read of part 1 changed (#458)
+
+Three small points. Taken: the browser check put a host's calls aside for the checks of the empty
+box and did not put them back, which a later check counts on. Not taken: (1) the card of a call
+that is about to start can reload the page too, in the moment a host accepts a call now, and the
+row would then miss the yes; that call's own card is on the page from that moment, with its way
+in, so the person is not lost. (2) "More calls are on your calendar." can be missing for a minute
+when a person has seven or more calls and the first one has just ended.
+
 ## Which points are mine
 
 - A "no" stays in the list for 24 hours. The founder asked for "each request and its status"; how
