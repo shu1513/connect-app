@@ -1,4 +1,4 @@
-import type { AppBooking, AppHome, AppOwnEnded, AppOwnRequest, AppUpcomingCall } from "../../../src/lib/app-door/types";
+import type { AppBooking, AppHome, AppOwnEnded, AppOwnRequest, AppUpcomingCall, AppWaitingChoice } from "../../../src/lib/app-door/types";
 import { chooseTimeOf } from "./proposal-rules";
 
 /** What the home screen says to a customer whose request waits for the host, as the website's home page does (plans/141). No name in it. */
@@ -53,6 +53,18 @@ export function ownRequestsOf(value: unknown): NonNullable<AppHome["ownRequests"
     isThing(one) && isText(one.id) && isText(one.name) && isMoment(one.startsAt) && isTextOrNull(one.line) && typeof one.now === "boolean" && sure(one.cancel) && isTextOrNull(one.card) && isTextOrNull(one.finish);
   const ended = (one: unknown): one is AppOwnEnded => isThing(one) && isText(one.id) && isText(one.name) && isMoment(one.startsAt) && isText(one.words) && isTextOrNull(one.handle);
   return value.rows.every(row) && value.ended.every(ended) ? (value as unknown as NonNullable<AppHome["ownRequests"]>) : null;
+}
+
+/**
+ * The rows of what waits for the person's own choice (plans/142), as the server sent them: only the whole ones, and
+ * none from a server from before that plan. A time a host keeps is opened by her page's handle, so one without is left out.
+ */
+export function choicesOf(value: unknown): AppWaitingChoice[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(
+    (one): one is AppWaitingChoice =>
+      isThing(one) && isText(one.id) && (one.kind === "proposal" || one.kind === "kept") && isText(one.name) && typeof one.before === "string" && (one.at === null || isMoment(one.at)) && typeof one.after === "string" && isText(one.button) && (one.kind === "kept" ? isText(one.handle) : true),
+  );
 }
 
 /**

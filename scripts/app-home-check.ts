@@ -31,7 +31,7 @@ import http from "node:http";
 import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
-import type { AppCalls, AppContacts, AppHome, AppResults, Refusal } from "../src/lib/app-door/types";
+import type { AppCalls, AppContacts, AppHome, AppRequests, AppResults, Refusal } from "../src/lib/app-door/types";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 import { APP_NAME } from "../src/lib/home/app-name";
@@ -744,9 +744,48 @@ async function main() {
         seen.app?.calendar.own.length === 2 && seen.app.calendar.own.map((ask) => ask.id).sort().join() === [mineSoon.id, mineFar.id].sort().join() && asLines(seen.app.calendar.own, ownParts) === asLines(handed?.own, ownParts) && seen.app.calendar.own.every((ask) => ask.name === hostB.displayName && ask.words === "waiting for the host's answer") && !JSON.stringify(seen.app.calendar).includes(mineEnded.id),
         asLines(seen.app?.calendar.own, ["id", "words"]),
       );
-      // plans/141, part 3: the one that got a "no" a moment ago is listed under her requests, with how it ended and the way to the host's page.
+      // plans/141, part 3: the one that got a "no" a moment ago is listed under her requests, with how it ended, and no host to open (plans/142: the link "Choose another time" is gone, also for apps built before).
       const gotNo = seen.app?.ownRequests?.ended ?? [];
-      check("\"Your requests\" lists the two that wait, soonest first, and the one that got a \"no\" with how it ended and the host's page", seen.app?.ownRequests?.rows.map((r) => r.id).join() === [mineSoon.id, mineFar.id].join() && gotNo.length === 1 && gotNo[0].id === mineEnded.id && gotNo[0].name === hostB.displayName && gotNo[0].words.length > 5 && gotNo[0].words[0] === gotNo[0].words[0].toUpperCase() && typeof gotNo[0].handle === "string" && Object.keys(gotNo[0]).sort().join(",") === "handle,id,name,startsAt,words", JSON.stringify(gotNo));
+      check("\"Your requests\" lists the two that wait, soonest first, and the one that got a \"no\" with how it ended and no host to open", seen.app?.ownRequests?.rows.map((r) => r.id).join() === [mineSoon.id, mineFar.id].join() && gotNo.length === 1 && gotNo[0].id === mineEnded.id && gotNo[0].name === hostB.displayName && gotNo[0].words.length > 5 && gotNo[0].words[0] === gotNo[0].words[0].toUpperCase() && gotNo[0].handle === null && seen.app?.ownRequests?.chooseAnother === "Choose another time" && Object.keys(gotNo[0]).sort().join(",") === "handle,id,name,startsAt,words", JSON.stringify(gotNo));
+      // plans/142, rule C: what waits for a person's own choice is sent as the top rows of the list they already have.
+      {
+        const openAllWeek = async (hostId: string) => {
+          await db.insert(schema.hostCalendars).values({ userId: hostId, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 }).onConflictDoNothing();
+          if ((await db.select({ id: schema.weeklyHours.id }).from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, hostId)).limit(1)).length === 0) await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId, weekday, startMinute: 0, endMinute: 1440 })));
+        };
+        await openAllWeek(hostB.id);
+        await openAllWeek(both.id);
+        // As a customer: times Host B proposed in place of the request that ended, and a time Host B keeps for her.
+        const [keptOpen] = await db.insert(schema.keptTimes).values({ hostId: hostB.id, customerId: both.id, startsAt: new Date(Math.floor((Date.now() + 7 * 24 * 60 * MINUTE) / 1000) * 1000), lengthMinutes: 30 }).returning();
+        const [proposal] = await db.insert(schema.timeProposals).values({ hostId: hostB.id, customerId: both.id, proposedBy: "host", bookingId: mineEnded.id, lengthMinutes: 30, expiresAt: new Date(Date.now() + 24 * 60 * MINUTE) }).returning();
+        // As a host: a customer proposed other times (two hours, three days on) for a call she hosts.
+        const hosted = await call({ hostId: both.id, customerId: hostA.id, startsInMinutes: 30 * 60 });
+        const [toMove] = await db.insert(schema.timeProposals).values({ hostId: both.id, customerId: hostA.id, proposedBy: "customer", callId: hosted.id, lengthMinutes: 30, expiresAt: new Date(hosted.startsAt.getTime() - 60 * MINUTE) }).returning();
+        const marked = new Date(Math.ceil((Date.now() + 3 * 24 * 60 * MINUTE) / (15 * MINUTE)) * 15 * MINUTE);
+        await db.insert(schema.timeProposalStretches).values({ proposalId: toMove.id, startsAt: marked, endsAt: new Date(marked.getTime() + 120 * MINUTE) });
+        const listBefore = (await asApp("/api/app/requests", { jar: both.jar })).json as AppRequests;
+        const top = (await home(both.jar)).body;
+        const own = top?.ownRequests?.choices ?? [];
+        const keys = (one: object | undefined) => Object.keys(one ?? {}).sort().join(",");
+        check(
+          "\"Your requests\" has the proposed times first: the host's name, \"Proposed another time\", \"Choose a time\", and nothing else",
+          own.length === 2 && own[0].id === proposal.id && own[0].kind === "proposal" && own[0].name === hostB.displayName && own[0].before === "Proposed another time" && own[0].at === null && own[0].after === "" && own[0].button === "Choose a time" && own[0].handle === null && keys(own[0]) === "after,at,before,button,handle,id,kind,name",
+          JSON.stringify(own),
+        );
+        check("then the time the host keeps for her: its moment, \"Book it\", and the host's page to book it on", own[1]?.id === keptOpen.id && own[1].kind === "kept" && own[1].name === hostB.displayName && own[1].before === "Keeping " && own[1].at === keptOpen.startsAt.toISOString() && own[1].after === " for you" && own[1].button === "Book it" && own[1].handle === hostB.handle, JSON.stringify(own[1] ?? null));
+        const forHost = top?.toAnswer.choices ?? [];
+        check("as a host she is sent the times a customer proposed for her call, by the customer's name, and never the ones she has to choose as a customer", forHost.length === 1 && forHost[0].id === toMove.id && forHost[0].kind === "proposal" && forHost[0].name === hostA.name && forHost[0].button === "Choose a time", JSON.stringify(forHost));
+        const number = (title: string | undefined) => Number(title?.match(/\((\d+)\)/)?.[1] ?? NaN);
+        check("her list of requests has it on top, with a title that counts it; the old title and sentence stay for apps built before", listBefore.withChoices?.choices.length === 1 && listBefore.withChoices.choices[0].id === toMove.id && number(listBefore.withChoices.title) === number(listBefore.title) + 1, `${listBefore.title} | ${listBefore.withChoices?.title}`);
+        // Over: the proposals are taken away and the kept time removed. Nothing is sent any more.
+        await db.delete(schema.timeProposals).where(inArray(schema.timeProposals.id, [proposal.id, toMove.id]));
+        await db.delete(schema.keptTimes).where(eq(schema.keptTimes.id, keptOpen.id));
+        const gone = (await home(both.jar)).body;
+        const listAfter = (await asApp("/api/app/requests", { jar: both.jar })).json as AppRequests;
+        check("once nothing waits for her choice, no row is sent, and her list has no such part", gone?.ownRequests?.choices?.length === 0 && gone.toAnswer.choices?.length === 0 && listAfter.withChoices === undefined);
+        await db.delete(schema.bookings).where(eq(schema.bookings.callId, hosted.id));
+        await db.delete(schema.calls).where(eq(schema.calls.id, hosted.id));
+      }
       check("the old list of a person's requests is gone from the app's answer", seen.app !== null && !("requests" in seen.app));
 
       // Someone who has nothing but a request of their own (choice F2).

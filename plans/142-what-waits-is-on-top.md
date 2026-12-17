@@ -201,6 +201,22 @@ fewer database questions per proposal (a proposal is rare, and someone with none
 questions); "See all 6 requests" on the home page beside "Requests for calls (7)" on the page it
 opens (the first counts requests, the second counts the proposed time too, as rule C asks).
 
+## Part 3 as built (the phone apps' rows)
+
+- **What the server sends** (`src/lib/app-door/choices.ts`, new): the rows of part 2, field by
+  field, in the website's words. On the home screen: `ownRequests.choices` and
+  `toAnswer.choices`. On a host's list of requests: `withChoices` (the rows, and a title that
+  counts them); the old `title` and `empty` stay as they were for apps built before.
+- **The link "Choose another time" is gone.** The app no longer draws it, and the server sends no
+  host to open under an ended request, so an app built before loses the link too. The link's
+  words are still sent: an installed app refuses the whole box without them.
+- **The apps** (`ChoiceRows` in `mobile/src/home/own-requests.tsx`): the rows on top of "Your
+  requests", of "Requests for you" (the box is drawn for such a row alone) and of the host's
+  requests screen. "Choose a time" opens the proposal's screen; "Book it" opens the kept time's
+  booking screen. A row that is not whole is left out (`choicesOf`), never the whole box.
+- An app built before this part shows no such rows (it does not know them); nothing else changes
+  for it.
+
 ## What the helper's read of this plan changed
 
 Eight points, all taken, in the shortest way: the message is not written through `tell()` and the

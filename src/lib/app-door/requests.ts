@@ -5,6 +5,8 @@
  * (waiting-words.ts). The answer is built field by field: no account id travels, and nothing
  * about a customer whose account is closed or who is across a block.
  */
+import { choicesWaitingFor } from "@/lib/booking/waiting-choices";
+import { appChoices } from "./choices";
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -124,6 +126,8 @@ export async function requestsFor(host: { id: string }, now: Date): Promise<AppR
   const proposed = await proposedByHost(host.id, now);
   // The requests a call of hers has taken the time of: they stay, without Accept (plans/135-a-clashing-request-stays.md).
   const taken = await requestsWithTimeTaken(waiting.map((row) => row.booking.id));
+  // Times a customer proposed for a booked call, which wait for her choice (plans/142, rule C): on top, and counted.
+  const choices = appChoices((await choicesWaitingFor(host.id, now)).asHost);
   return {
     title: WAITING_WORDS.title(waiting.length),
     // No lines of explanation under the title any more (the founder, 15 December 2026). The part stays, empty, for apps built before.
@@ -140,5 +144,6 @@ export async function requestsFor(host: { id: string }, now: Date): Promise<AppR
     })),
     refreshSeconds: LIST_REFRESH_SECONDS,
     ...(proposed ? { proposed } : {}),
+    ...(choices.length > 0 ? { withChoices: { title: WAITING_WORDS.title(waiting.length + choices.length), choices } } : {}),
   };
 }

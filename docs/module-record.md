@@ -20956,3 +20956,21 @@ can be chosen, a list with only such a row, the host's box and requests page, no
 one who proposed): all pass. In a hidden browser, with the proposals made through the app's own
 steps: the customer's list, the host's box (with a request beside it, and alone), her requests
 page, and each link opens its page.
+
+## Plan 142, part 3: the top rows in the phone apps (2026-12-17)
+
+`plans/142-what-waits-is-on-top.md`, "Part 3 as built".
+
+- `src/lib/app-door/choices.ts` (new), `home.ts`, `requests.ts`, `types.ts`: the rows are sent
+  to the apps; no host is sent under an ended request any more.
+- `mobile/src/home/own-requests.tsx` (`ChoiceRows`), `mobile/src/home/sections.tsx`,
+  `mobile/src/app/requests.tsx`, `mobile/src/lib/request-rules.ts` (`choicesOf`).
+
+Checked (part 3): both type checks and style checks; the website's tests and the app's 474
+tests; the app bundles (`expo export`). `scripts/app-home-check.ts` against a private database
+with five new checks: they pass. Four other checks of that script fail: two that fail on main
+too (the share address, the notepad on the results page), and two about suggested hosts, which
+depend on which other hosts the database holds (mine now holds the seed's hosts). On the iPhone
+17 simulator: the customer's rows, "Choose a time" and "Book it" open their screens, an ended
+request has no link; the host's box alone and beside an ordinary request, her requests screen
+with "Requests for calls (2)", and "Choose a time" there. Not tried: Android.

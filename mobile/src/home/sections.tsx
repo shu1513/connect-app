@@ -6,6 +6,8 @@ import { ask } from "@/lib/api";
 import type { Answer } from "@/lib/api-rules";
 import { byTimeAsked, callsBeforeWords, dateOnly, localTime, ratingWords } from "@/lib/home-rules";
 import { seeAllWords } from "@/lib/people-rules";
+import { choicesOf } from "@/lib/request-rules";
+import { ChoiceRows } from "@/home/own-requests";
 import { Button, Card, Heading, TextLink, usePageView, Words } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
 import { type, useColors } from "@/ui/theme";
@@ -29,44 +31,53 @@ function leftWords(untilMs: number): string {
  */
 export function RequestsForYou({ toAnswer, serverNow }: { toAnswer: AppHome["toAnswer"]; serverNow: string }) {
   const colors = useColors();
-  if (toAnswer.count === 0) return null;
+  // On top: times a customer proposed for a booked call, which wait for her choice (plans/142). The box is drawn for one alone.
+  const choices = choicesOf(toAnswer.choices);
+  if (toAnswer.count === 0 && choices.length === 0) return null;
   const now = Date.parse(serverNow);
   return (
     <View style={[styles.waiting, { backgroundColor: colors.notice, borderColor: colors.noticeLine }]}>
       <Heading>Requests for you</Heading>
-      <View style={styles.gap}>
-        <Text style={[styles.small, { color: colors.text }]}>
-          You have {toAnswer.count} {toAnswer.count === 1 ? "request" : "requests"} for a call waiting for your answer.
-        </Text>
-        {byTimeAsked(toAnswer.shown).map((time) => (
-          <View key={time.startsAt} style={[styles.line, { borderTopColor: colors.noticeLine }]}>
-            <Text accessibilityRole="header" style={[styles.rowTitle, { color: colors.text }]}>
-              {localTime(time.startsAt)}
-              {time.requests.length > 1 ? ` · ${time.requests.length} people asked` : ""}
-            </Text>
-            {time.requests.map((request) => {
-              // She has talked with this person before (plans/100): how often, and when last. Nothing for someone new.
-              const before = request.callsBefore > 0 ? `${callsBeforeWords(request.callsBefore)}${request.lastCallAt ? ` ${dateOnly(request.lastCallAt)}` : ""}` : null;
-              return (
-              // The row's label is what a screen reader says in place of its words, so it says the line about earlier calls too.
-              <Pressable key={request.id} accessibilityRole="link" accessibilityLabel={`${request.name}, ${localTime(request.startsAt)}.${before ? ` ${before}.` : ""} Open your requests.`} onPress={() => router.push("/requests")} style={styles.asker}>
-                <Text style={[styles.small, { color: colors.text }]}>
-                  <Text style={styles.bold}>{request.name}</Text> · {typeof request.line === "string" && request.line !== "" ? request.line : `${request.minutes} minutes · ${request.price}`}
-                </Text>
-                {before ? <Text style={[styles.small, { color: colors.soft }]}>{before}</Text> : null}
-                {request.respondBy ? (
-                  <Text style={[styles.small, { color: colors.accentDeep }]}>
-                    {Date.parse(request.respondBy) > now ? `Answer within ${leftWords(Date.parse(request.respondBy) - now)} (by ${localTime(request.respondBy)})` : `Answer by ${localTime(request.respondBy)}`}
+      {choices.length > 0 ? (
+        <View>
+          <ChoiceRows choices={choices} line={colors.noticeLine} />
+        </View>
+      ) : null}
+      {toAnswer.count === 0 ? null : (
+        <View style={styles.gap}>
+          <Text style={[styles.small, { color: colors.text }]}>
+            You have {toAnswer.count} {toAnswer.count === 1 ? "request" : "requests"} for a call waiting for your answer.
+          </Text>
+          {byTimeAsked(toAnswer.shown).map((time) => (
+            <View key={time.startsAt} style={[styles.line, { borderTopColor: colors.noticeLine }]}>
+              <Text accessibilityRole="header" style={[styles.rowTitle, { color: colors.text }]}>
+                {localTime(time.startsAt)}
+                {time.requests.length > 1 ? ` · ${time.requests.length} people asked` : ""}
+              </Text>
+              {time.requests.map((request) => {
+                // She has talked with this person before (plans/100): how often, and when last. Nothing for someone new.
+                const before = request.callsBefore > 0 ? `${callsBeforeWords(request.callsBefore)}${request.lastCallAt ? ` ${dateOnly(request.lastCallAt)}` : ""}` : null;
+                return (
+                // The row's label is what a screen reader says in place of its words, so it says the line about earlier calls too.
+                <Pressable key={request.id} accessibilityRole="link" accessibilityLabel={`${request.name}, ${localTime(request.startsAt)}.${before ? ` ${before}.` : ""} Open your requests.`} onPress={() => router.push("/requests")} style={styles.asker}>
+                  <Text style={[styles.small, { color: colors.text }]}>
+                    <Text style={styles.bold}>{request.name}</Text> · {typeof request.line === "string" && request.line !== "" ? request.line : `${request.minutes} minutes · ${request.price}`}
                   </Text>
-                ) : null}
-              </Pressable>
-              );
-            })}
-          </View>
-        ))}
-        {toAnswer.shown.length < toAnswer.count ? <Text style={[styles.small, { color: colors.soft }]}>And {toAnswer.count - toAnswer.shown.length} more.</Text> : null}
-        <Button label="Answer requests" kind="plain" onPress={() => router.push("/requests")} />
-      </View>
+                  {before ? <Text style={[styles.small, { color: colors.soft }]}>{before}</Text> : null}
+                  {request.respondBy ? (
+                    <Text style={[styles.small, { color: colors.accentDeep }]}>
+                      {Date.parse(request.respondBy) > now ? `Answer within ${leftWords(Date.parse(request.respondBy) - now)} (by ${localTime(request.respondBy)})` : `Answer by ${localTime(request.respondBy)}`}
+                    </Text>
+                  ) : null}
+                </Pressable>
+                );
+              })}
+            </View>
+          ))}
+          {toAnswer.shown.length < toAnswer.count ? <Text style={[styles.small, { color: colors.soft }]}>And {toAnswer.count - toAnswer.shown.length} more.</Text> : null}
+          <Button label="Answer requests" kind="plain" onPress={() => router.push("/requests")} />
+        </View>
+      )}
     </View>
   );
 }

@@ -1,14 +1,14 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AppState, Pressable, StyleSheet, Text, View } from "react-native";
-import type { AppBooking, AppHome, AppOwnRequest } from "../../../src/lib/app-door/types";
+import type { AppBooking, AppHome, AppOwnRequest, AppWaitingChoice } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import type { Answer } from "@/lib/api-rules";
 import { isBooking } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { clockWords, localSpan, localTime } from "@/lib/home-rules";
 import { secondsLeft } from "@/lib/now-rules";
-import { ownRequestsOf, upcomingOf, waitsGone, waitsOf } from "@/lib/request-rules";
+import { choicesOf, ownRequestsOf, upcomingOf, waitsGone, waitsOf } from "@/lib/request-rules";
 import { Card, Heading, Notice } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
 import { type, useColors } from "@/ui/theme";
@@ -55,7 +55,8 @@ export function UpcomingCalls({ upcoming }: { upcoming: AppHome["upcoming"] }) {
  *  - one whose card is not saved: "Finish", the way to the card step (the request's own screen);
  *  - a member's booking that waits for its month's payment: "Finish booking";
  *  - a call asked for right now: the wait, counted down, and the call's page by itself when the host accepts;
- *  - one that got a "no": how it ended, and "Choose another time", the way to the host's page.
+ *  - one that got a "no": how it ended, for a day, with no link (plans/142).
+ * On top of them: what waits for the person's own choice (`ChoiceRows`).
  *
  * `onChanged`: the home screen reads the server again. `refused`: the home screen's own handler for an answer that
  * says "this person may not be here" (use-home.ts).
@@ -130,7 +131,8 @@ export function YourRequests({ requests, onChanged, refused }: { requests: AppHo
     ]);
   }
 
-  const shown = box !== null && (box.rows.length > 0 || box.ended.length > 0);
+  const choices = choicesOf(box?.choices);
+  const shown = box !== null && (box.rows.length > 0 || box.ended.length > 0 || choices.length > 0);
   if (!shown && !said) return null;
   return (
     <>
@@ -139,8 +141,9 @@ export function YourRequests({ requests, onChanged, refused }: { requests: AppHo
         <Card>
           <Heading>{box.title}</Heading>
           <View>
+            <ChoiceRows choices={choices} />
             {box.rows.map((row, index) => (
-              <View key={row.id} style={[styles.row, { borderTopColor: colors.line }, index === 0 ? styles.first : null]}>
+              <View key={row.id} style={[styles.row, { borderTopColor: colors.line }, index === 0 && choices.length === 0 ? styles.first : null]}>
                 <View style={styles.words}>
                   <Text style={[styles.name, { color: colors.text }]}>{row.name}</Text>
                   {row.now ? <NowWait id={row.id} lead={lead} onAnswered={onChanged} /> : <Text style={[styles.small, { color: colors.text }]}>{localTime(row.startsAt)}</Text>}
@@ -164,22 +167,46 @@ export function YourRequests({ requests, onChanged, refused }: { requests: AppHo
               </View>
             ))}
             {box.ended.map((ended, index) => (
-              <View key={ended.id} style={[styles.row, { borderTopColor: colors.line }, index === 0 && box.rows.length === 0 ? styles.first : null]}>
+              <View key={ended.id} style={[styles.row, { borderTopColor: colors.line }, index === 0 && box.rows.length === 0 && choices.length === 0 ? styles.first : null]}>
                 <View style={styles.words}>
                   <Text style={[styles.name, { color: colors.text }]}>{ended.name}</Text>
                   <Text style={[styles.small, { color: colors.text }]}>{localTime(ended.startsAt)}</Text>
                   <Text style={[styles.small, { color: colors.soft }]}>{ended.words}</Text>
                 </View>
-                {ended.handle ? (
-                  <Pressable accessibilityRole="link" accessibilityLabel={`${box.chooseAnother}: ${ended.name}`} onPress={() => router.push({ pathname: "/h/[handle]", params: { handle: ended.handle! } })} style={styles.end} hitSlop={4}>
-                    <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>{box.chooseAnother}</Text>
-                  </Pressable>
-                ) : null}
               </View>
             ))}
           </View>
         </Card>
       ) : null}
+    </>
+  );
+}
+
+/**
+ * What waits for the person's own choice (plans/142-what-waits-is-on-top.md, rule C), as the top rows of a list: times
+ * someone proposed, with the way to the screen for choosing, and a time a host keeps for them, with the way to its
+ * booking screen. The server decides which rows there are; this draws them. `line`: the colour of the line between
+ * rows, for a box that is not a plain card.
+ */
+export function ChoiceRows({ choices, line }: { choices: AppWaitingChoice[]; line?: string }) {
+  const colors = useColors();
+  return (
+    <>
+      {choices.map((choice, index) => {
+        const words = `${choice.before}${choice.at ? localTime(choice.at) : ""}${choice.after}`;
+        const open = () => (choice.kind === "kept" ? router.push({ pathname: "/book/[handle]", params: { handle: choice.handle!, kept: choice.id } }) : router.push({ pathname: "/proposals/[id]", params: { id: choice.id } }));
+        return (
+          <View key={choice.id} style={[styles.row, { borderTopColor: line ?? colors.line }, index === 0 ? styles.first : null]}>
+            <View style={styles.words}>
+              <Text style={[styles.name, { color: colors.text }]}>{choice.name}</Text>
+              <Text style={[styles.small, { color: colors.text }]}>{words}</Text>
+            </View>
+            <Pressable accessibilityRole="link" accessibilityLabel={`${choice.button}: ${choice.name}, ${words}`} onPress={open} style={styles.end} hitSlop={4}>
+              <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>{choice.button}</Text>
+            </Pressable>
+          </View>
+        );
+      })}
     </>
   );
 }

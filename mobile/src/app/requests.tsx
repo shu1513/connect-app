@@ -3,6 +3,8 @@ import { useCallback, useRef, useState } from "react";
 import { AppState, View } from "react-native";
 import { localTime } from "@/lib/home-rules";
 import { proposedOf } from "@/lib/proposal-rules";
+import { choicesOf } from "@/lib/request-rules";
+import { ChoiceRows } from "@/home/own-requests";
 import { useOpening } from "@/lib/opening";
 import { blocksSent } from "@/lib/requests-fresh";
 import { RequestGroup, useRequestList } from "@/requests/list";
@@ -59,11 +61,14 @@ export default function RequestsScreen() {
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
   const proposed = list ? proposedOf(list.proposed) : null;
+  // Times a customer proposed for a booked call, which wait for her choice (plans/142): on top, and counted in the title.
+  const choices = choicesOf(list?.withChoices?.choices);
+  const counted = choices.length > 0 && typeof list?.withChoices?.title === "string" ? list.withChoices.title : null;
   if (!list) return problem ? <Problem words={problem} onRetry={() => void load()} onBack={back} /> : <Loading />;
   return (
     <Page refreshing={pulling} onRefresh={() => void pull()}>
       <BackLink onBack={back} />
-      <Title>{list.title}</Title>
+      <Title>{counted ?? list.title}</Title>
       {problem ? <Notice>{problem}</Notice> : null}
       {list.intro.map((line, index) => (
         <Words key={index} soft>
@@ -71,7 +76,12 @@ export default function RequestsScreen() {
         </Words>
       ))}
       {said && !atForm ? <Notice>{said}</Notice> : null}
-      {list.empty ? <Words soft>{list.empty}</Words> : null}
+      {choices.length > 0 ? (
+        <Card>
+          <ChoiceRows choices={choices} />
+        </Card>
+      ) : null}
+      {list.empty && choices.length === 0 ? <Words soft>{list.empty}</Words> : null}
       {list.groups.map((group) => (
         <RequestGroup key={group.startsAt} group={group} requests={requests} availableNowOn={availableNowOn} />
       ))}

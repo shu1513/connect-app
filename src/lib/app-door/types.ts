@@ -338,7 +338,18 @@ export type AppOwnRequest = {
   finish: string | null;
 };
 
-/** A request of this person's that got a "no" in the last 24 hours: how it ended, and the host's page to choose another time (null when her page is closed). */
+/**
+ * What waits for this person's own choice (plans/142, rule C): a top row of "Your requests", or of a host's requests.
+ * `kind` "proposal": times someone proposed; the row opens the proposal's screen by `id`. "kept": a time a host keeps
+ * for them; the row opens its booking screen by `handle` and `id`. Under the name: `before`, then the moment `at` on
+ * the phone's clock when there is one, then `after`. `button`: the words of the way on.
+ */
+export type AppWaitingChoice = { id: string; kind: "proposal" | "kept"; name: string; before: string; at: string | null; after: string; button: string; handle: string | null };
+
+/**
+ * A request of this person's that got a "no" in the last 24 hours: how it ended. `handle` is always null since
+ * plans/142 (the link "Choose another time" is gone, also for apps built before, which draw it only with a handle).
+ */
 export type AppOwnEnded = { id: string; name: string; startsAt: string; words: string; handle: string | null };
 
 /**
@@ -463,9 +474,9 @@ export type AppHome = {
    * that got a "no" in the last 24 hours (plans/141). A server from before the plan sends none. (Not named
    * `requests`: an older list of that name was taken out of this answer, and apps built before it went still know it.)
    */
-  ownRequests?: { title: string; rows: AppOwnRequest[]; ended: AppOwnEnded[]; chooseAnother: string };
-  /** Requests waiting for this person's answer as a host. */
-  toAnswer: { count: number; times: number; shown: AppWaitingRequest[] };
+  ownRequests?: { title: string; rows: AppOwnRequest[]; ended: AppOwnEnded[]; chooseAnother: string; /** The top rows (plans/142): what waits for this person's own choice. */ choices?: AppWaitingChoice[] };
+  /** Requests waiting for this person's answer as a host. `choices`: times a customer proposed for a booked call, the top rows (plans/142). */
+  toAnswer: { count: number; times: number; shown: AppWaitingRequest[]; choices?: AppWaitingChoice[] };
   /** "Your member time": one line for each host. Empty while memberships are off for the apps. */
   memberTime: AppMemberTime[];
   followed: { total: number; hosts: Array<{ name: string; handle: string | null; available: boolean; photoId: string | null }> };
@@ -1250,6 +1261,12 @@ export type AppRequests = {
   refreshSeconds: number;
   /** "Times you proposed" (plans/131): the proposals she sent that still wait for the person's choice. Each opens its own screen. Absent from a server before it. */
   proposed?: { title: string; rows: Array<{ id: string; words: string; until: string; open: string }> };
+  /**
+   * Times a customer proposed for a booked call, which wait for her choice (plans/142): the rows on top, and the
+   * title that counts them too. Only while there is one. (`title` and `empty` above stay as they were, for apps
+   * built before, which cannot draw these rows.)
+   */
+  withChoices?: { title: string; choices: AppWaitingChoice[] };
 };
 
 /**

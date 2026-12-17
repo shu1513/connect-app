@@ -14,8 +14,11 @@ import { customerTakenThen, keptOpenAt, keptTimeToBook, offerOf, type Offer } fr
 import { keptTimePath } from "./kept-times";
 import { proposalOpenAt, proposalPage, proposalPath } from "./proposals";
 
-/** `startsAt`: only for a kept time, which is one time. `href`: the page that exists for choosing, or for booking the kept time. */
-export type WaitingChoice = { id: string; kind: "proposal" | "kept"; name: string; startsAt: string | null; href: string };
+/**
+ * `startsAt`: only for a kept time, which is one time. `href`: the page that exists for choosing, or for booking the
+ * kept time. `handle`: the host's page, for a kept time (the phone apps open its booking screen by it).
+ */
+export type WaitingChoice = { id: string; kind: "proposal" | "kept"; name: string; startsAt: string | null; href: string; handle: string | null };
 
 /**
  * `atCardStep`: the kept times this person has a request at its card step for, which is in "Your requests" already
@@ -43,7 +46,7 @@ export async function choicesWaitingFor(personId: string, now: Date, atCardStep:
     if (begun.has(one.id)) continue;
     const page = await proposalPage(personId, one.id, now);
     if (page.kind !== "found" || page.role !== "chooser" || !page.canChoose || page.starts.length === 0) continue;
-    (one.hostId === personId ? asHost : own).push({ id: one.id, kind: "proposal", name: page.otherName, startsAt: null, href: proposalPath(one.id) });
+    (one.hostId === personId ? asHost : own).push({ id: one.id, kind: "proposal", name: page.otherName, startsAt: null, href: proposalPath(one.id), handle: null });
   }
   const offers = new Map<string, Offer | null>();
   for (const one of kept) {
@@ -54,7 +57,7 @@ export async function choicesWaitingFor(personId: string, now: Date, atCardStep:
     if (!offer || !(await keptTimeToBook(db, { keptTimeId: one.id, customerId: personId, offer, now }))) continue;
     // The person has a request or a call of their own then: the booking page would say so and have no button (book-page.ts, `ownTaken`).
     if (await customerTakenThen(db, personId, one.startsAt, new Date(one.startsAt.getTime() + one.lengthMinutes * 60_000))) continue;
-    own.push({ id: one.id, kind: "kept", name: offer.displayName, startsAt: one.startsAt.toISOString(), href: keptTimePath(offer.handle, one.id) });
+    own.push({ id: one.id, kind: "kept", name: offer.displayName, startsAt: one.startsAt.toISOString(), href: keptTimePath(offer.handle, one.id), handle: offer.handle });
   }
   return { own, asHost };
 }
