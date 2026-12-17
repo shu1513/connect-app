@@ -5,7 +5,7 @@ const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
 const CALL = "3f2c1b7a-9d4e-4f6a-8b1c-2d3e4f5a6b7c";
 const PROPOSAL = "0b0c3a52-1d7e-4c58-9a40-6f1f3b9d2e11";
 // Only what the rule reads; the rest of a request's page does not matter to it.
-const page = (over: Partial<AppBooking>) => ({ id: ID, role: "customer", stage: "waiting", stageWords: "", reason: null, call: null, ...over }) as AppBooking;
+const page = (over: Partial<AppBooking>) => ({ id: ID, role: "customer", stage: "waiting", stageWords: "", reason: null, call: null, takeBack: "Cancel request", ...over }) as AppBooking;
 
 describe("where a request's screen sends a person (plans/141, part 3)", () => {
   it("the customer of a request whose card is not saved stays: it is the card step", () => {
@@ -31,6 +31,8 @@ describe("where a request's screen sends a person (plans/141, part 3)", () => {
 
   it("the customer otherwise: the home screen, told what the website tells", () => {
     expect(onwardFromRequest(page({}))).toEqual({ to: "home", say: REQUEST_SENT });
+    // A waiting request the two can no longer act on: the server's own sentence, not "was sent".
+    expect(onwardFromRequest(page({ takeBack: null, stageWords: "This request is no longer available." }))).toEqual({ to: "home", say: "This request is no longer available." });
     expect(onwardFromRequest(page({ stage: "paying" }))).toEqual({ to: "home", say: null });
     expect(onwardFromRequest(page({ stage: "declined", stageWords: "The host could not take this request." }))).toEqual({ to: "home", say: "The host could not take this request." });
     expect(onwardFromRequest(page({ stage: "ran_out", stageWords: "This request ended.", reason: "Reason: the card was not entered in time." }))).toEqual({ to: "home", say: "This request ended. Reason: the card was not entered in time." });

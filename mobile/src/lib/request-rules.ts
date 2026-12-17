@@ -25,7 +25,9 @@ export function onwardFromRequest(page: AppBooking): Onward {
   if (page.role === "host") return { to: "requests" };
   const choose = chooseTimeOf(page.chooseTime);
   if (choose) return { to: "proposal", id: choose.proposal };
-  if (page.stage === "waiting") return { to: "home", say: REQUEST_SENT };
+  // (The server offers "Cancel request" on every waiting request it may still tell her about. Where it does not, the
+  // two can no longer act, and its own sentence says so: "was sent" would be the wrong thing to say.)
+  if (page.stage === "waiting") return { to: "home", say: page.takeBack ? REQUEST_SENT : page.stageWords || null };
   if (page.stage === "paying") return { to: "home", say: null };
   return { to: "home", say: [page.stageWords, page.reason].filter((words) => typeof words === "string" && words !== "").join(" ") || null };
 }

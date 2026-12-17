@@ -207,6 +207,15 @@ the browser check's part about a host's empty week. Not taken: a way to cancel w
 script. "Cancel request" opens its question with the page's script, like "End membership" and the
 box before a call is cancelled; without it a press does nothing, and nothing is cancelled unasked.
 
+## What CodeRabbit's read of part 3 changed (#460)
+
+Three points, all small. Taken, two: a waiting request the two can no longer act on (a block or
+a pause in between) sent the customer home with "Your request was sent."; it now says the
+server's own sentence. And an answer about a call now that came back after she had left the home
+screen and returned could open the call a second time; the answer now counts only for the stay
+it was asked in. Not taken: asking again when that one question about a wait that left the list
+could not reach the server (the call is then on the home screen, with its way in).
+
 ## What the helper's read of part 3's code changed
 
 Six points. Taken, four: (1) someone who left the home screen during the wait of a call now, and

@@ -85,8 +85,8 @@ export function YourRequests({ requests, onChanged, refused }: { requests: AppHo
   );
   /** The calls this screen has led into already: each one once, whichever reading saw it first. */
   const led = useRef(new Set<string>());
-  const lead = useCallback((callId: string) => {
-    if (led.current.has(callId) || !inFront.current()) return;
+  const lead = useCallback((callId: string, front: () => boolean = inFront.current) => {
+    if (led.current.has(callId) || !front()) return;
     led.current.add(callId);
     router.push({ pathname: "/calls/[id]", params: { id: callId } });
   }, []);
@@ -98,9 +98,11 @@ export function YourRequests({ requests, onChanged, refused }: { requests: AppHo
     const still = waiting === "" ? [] : waiting.split(",");
     const gone = waitsGone(waited.current, still);
     waited.current = still;
+    // The answer counts only for the stay on this screen it was asked in: someone who left meanwhile and came back is not led anywhere.
+    const front = inFront.current;
     for (const id of gone) {
       void ask<AppBooking>(`/api/app/bookings/${id}`).then((answer) => {
-        if (answer.ok && isBooking(answer.data) && answer.data.id === id && answer.data.role === "customer" && answer.data.call) lead(answer.data.call.id);
+        if (answer.ok && isBooking(answer.data) && answer.data.id === id && answer.data.role === "customer" && answer.data.call) lead(answer.data.call.id, front);
       });
     }
   }, [waiting, lead]);
