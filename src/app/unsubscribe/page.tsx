@@ -43,7 +43,7 @@ export default async function UnsubscribePage(props: PageProps<"/unsubscribe">) 
           <p>
             {follows
               ? `Stop all emails about hosts you follow (when one is available now${diaries ? ", or writes in their diary" : ""})? You keep following them. Other emails are not changed.`
-              : "Stop reminder emails before calls and about requests? Emails about things that happen (an answer, a cancellation, money) are still sent."}
+              : "Stop reminder emails before calls? Emails about things that happen (an answer, a cancellation, money) are still sent."}
           </p>
           <button type="submit" className="mt-4 rounded bg-blue-600 px-4 py-2 font-medium text-white">
             {follows ? "Stop these emails" : "Stop reminder emails"}

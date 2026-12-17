@@ -20725,3 +20725,13 @@ row is written, his phone is told, and the email is not sent; a no to a booked r
 up at Stripe. What the cut leaves people without is written out in the plan ("What this leaves
 out"): above all a person without the phone app who is not looking at Connect when a call now is
 asked for or accepted. Two questions for the lawyer are in `docs/for-the-lawyer.md`, section 5.
+
+**Astra's read of the code (one round, three points, all taken).** Nothing found in which emails
+are stopped (every key in the code was held against the two patterns, moved calls included) or in
+anything that depended on the three emails that are no longer written. Taken: a cut email is now
+asked about before anything else at sending, so that it ends with its one reason also when it is
+late or its address does not work, and stays out of the founder's count of failures; the sentence
+on the Account page said an answer to a request is always emailed, and now says "an answer to a
+request for a booked call"; the page behind the link in a reminder asked "Stop reminder emails
+before calls and about requests?" and now asks "Stop reminder emails before calls?". The real
+checks were run again after these edits and pass.

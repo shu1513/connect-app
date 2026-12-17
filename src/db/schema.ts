@@ -78,7 +78,7 @@ export const user = pgTable("user", {
   customerRatingWarnedAt: timestamp("customer_rating_warned_at", { withTimezone: true }),
   /** Kept by the login library: whether this person logs in with a second step (admins must). */
   twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
-  /** Reminder emails before calls and about requests. Emails about things that happened are always sent. */
+  /** Reminder emails before calls (and, on phones, reminders about requests too: plans/140). Emails about things that happened are always sent. */
   reminderEmails: boolean("reminder_emails").notNull().default(true),
   /**
    * Emails about hosts this person follows (plans/31). On to begin with, and still nothing is sent without a yes

@@ -150,7 +150,8 @@ export const CUT_FROM_EMAIL = "not sent by email (plans/140)";
  * An email that is written to the outbox and never sent (plans/140). It is still written because its row is the
  * once-only record of what happened, and the notification for the person's phones is written with it: taking the
  * row away would take the notification away, or send it again and again. So the email is stopped here, where every
- * email is looked at once more before it goes. Besides the reminders above: what a customer is told about his
+ * email is looked at once more before it goes. (A row the helper did not reach before its end is marked "expired"
+ * like any other; that only happens while the helper stands still.) Besides the reminders above: what a customer is told about his
  * request for a call NOW (accepted, declined, not answered). He is on the page that says so, or his phone tells him.
  */
 async function cutFromEmail(key: string): Promise<string | null> {
@@ -169,8 +170,6 @@ async function cutFromEmail(key: string): Promise<string | null> {
  */
 async function noLongerWanted(email: typeof schema.emailOutbox.$inferSelect): Promise<string | null> {
   const key = email.dedupeKey ?? "";
-  const cut = await cutFromEmail(key);
-  if (cut) return cut;
   // An email to a follower (plans/31) is asked about in full, as things stand at this moment.
   const follower = await followEmailProblem(key, new Date(), email.to);
   if (follower !== undefined) return follower;
@@ -257,6 +256,13 @@ export async function deliverEmails(now: Date, transport: Transport = amazonTran
     // Time moves on while a batch is being sent; every check uses the real clock.
     const at = new Date(Math.max(now.getTime(), Date.now()));
     try {
+      // First of all: an email that is never sent on purpose (plans/140). Asked before anything else, so that such
+      // a row always ends with this one reason, also when it is late or its address does not work.
+      const cut = await cutFromEmail(email.dedupeKey ?? "");
+      if (cut) {
+        await fail(email, `no longer wanted: ${cut}`);
+        continue;
+      }
       // Checked right before sending: still worth sending, and to an address we may write to.
       if (email.expiresAt && email.expiresAt <= at) {
         await fail(email, "expired before it could be sent");

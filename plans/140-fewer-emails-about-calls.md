@@ -55,6 +55,10 @@ reminders before my calls and about requests"). It still also rules the reminder
 phones, as the apps say under it. The apps read this label from the server, so they show the new
 one without a new build.
 
+Two more texts were put right, because they named emails that were cut. The sentence over that
+switch said an answer to a request is always emailed; it now says "an answer to a request for a
+booked call". The page behind the link in a reminder now asks "Stop reminder emails before calls?".
+
 ## Which points are mine
 
 - Which emails stay beyond the founder's three. I proposed them and the founder agreed to the list
