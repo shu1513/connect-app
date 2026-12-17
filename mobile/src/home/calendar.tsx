@@ -72,7 +72,7 @@ const blockClock = (iso: string) => clock(iso).replace(/[\u202f\u00a0]/g, " ");
  * plans/75-easier-to-use.md, part 8.)
  *
  * A request this person sent herself and that is still alive (plans/69-home-page-in-order.md,
- * choices F and F3) is a dashed block, "Asked: Maria"; its box says how it stands and has the
+ * choices F and F3) is a dashed block, "Request: Maria" (the founder, 16 December 2026; before: "Asked: Maria"); its box says how it stands and has the
  * way to its own screen, where "Finish booking" is. Such a request is also in the list view, and
  * one on a day that is not in view is named in a line under the calendar, so the way to it is
  * never out of sight.
@@ -449,7 +449,7 @@ export function Calendar({
                           style={[styles.block, styles.ask, place, sides, { borderColor: OWN.line, backgroundColor: OWN.fill }]}
                         >
                           <Text numberOfLines={bordered.numberOfLines} allowFontScaling={false} style={[styles.blockWords, small, { lineHeight: bordered.lineHeight, color:OWN.ink }]}>
-                            Asked: {firstNameOf(ask.name)}
+                            Request: {firstNameOf(ask.name)}
                           </Text>
                         </Pressable>
                       );
@@ -507,7 +507,7 @@ export function Calendar({
                 {inView.some((call) => lookOf(call) === LOOK.booked) ? <Key fill={LOOK.booked.fill} words="You booked" /> : null}
                 {inView.some((call) => lookOf(call) === LOOK.finished) ? <Key fill={LOOK.finished.fill} words="Finished" /> : null}
                 {pieces.some((piece) => piece.ask) ? <Key fill={ASK.fill} words="Waiting for your answer" /> : null}
-                {pieces.some((piece) => piece.own) ? <Key fill={OWN.fill} dashed line={OWN.line} words="You asked, not booked yet" /> : null}
+                {pieces.some((piece) => piece.own) ? <Key fill={OWN.fill} dashed line={OWN.line} words="Your request, not booked yet" /> : null}
                 {pieces.some((piece) => piece.kept) ? <Key fill={KEPT.fill} dashed dotted line={KEPT.line} words="Kept for one person" /> : null}
               </View>
           )}
