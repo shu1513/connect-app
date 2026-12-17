@@ -166,6 +166,48 @@ request for a later time that was accepted" (a call right now is not emailed); a
 claimed more than it looked at. Not taken: two messages written in the very same moment at the
 edge of the 50 that are shown (an old, rare point of the Messages page, not of this part).
 
+## What CodeRabbit's read of part 1 changed (#463)
+
+One point, not taken: the Messages page shows the latest 50 messages, and when all 50 are on the
+page, older ones that were never opened count as read. A "no" has no email now, so a person who
+gets more than 50 newer messages from Connect before opening Messages once would never see it.
+That needs a way to page through older messages; left out as too much for a case this rare (the
+phone notification and the home page's row say it too). Noted in "What this leaves out".
+
+## Part 2 as built (the website's top rows)
+
+- **One reader** (`src/lib/booking/waiting-choices.ts`, `choicesWaitingFor`): the open proposals
+  in which this person is the one who chooses, and the open times a host keeps for them. Each is
+  asked of the page it opens: `proposalPage` (`canChoose` and at least one start) and
+  `keptTimeToBook`. `gatherHome` reads it once, for the website and (part 3) the apps.
+- **Ava's home page**, "Your requests": the rows come first. "Maya Lopez / Proposed another time"
+  with "Choose a time" (the proposal's page); "Noor Haddad / Keeping Dec 27, 11:00 AM for you"
+  with "Book it" (the kept time's booking page). The list is drawn when such a row is all there
+  is, and the search box for someone with nothing is not.
+- **Maya's home page**, "Requests for you": "Ava Kim / Proposed another time" with "Choose a
+  time", above the sentence that counts her requests. The box is drawn for such a row alone.
+- **Maya's requests page**: the same row on top; the number in the title counts it, and "Nothing
+  is waiting for your answer" is not said while one is there.
+- **Never twice:** a kept time that a request at its card step stands for ("Finish") has no row,
+  and neither has the proposal it was chosen from.
+- Not built here: the phone apps (part 3). The calendar does not mark these rows: a proposal has
+  no single time, and a kept time's booking page shows its time.
+
+## What the helper's read of part 2's code changed
+
+Five points. Taken, three: a time kept for Ava at which she already has a request or a call of
+her own gets no row (its booking page would have no button); two checks made stricter. Not taken:
+fewer database questions per proposal (a proposal is rare, and someone with none pays two short
+questions); "See all 6 requests" on the home page beside "Requests for calls (7)" on the page it
+opens (the first counts requests, the second counts the proposed time too, as rule C asks).
+
+## What CodeRabbit's read of part 2 changed (#464)
+
+One point, taken. A time Ava chose from a proposal was never a row of its own: it counted as
+the proposal's row, or as the request at its card step. With neither (she chose the last time
+and never got through the card step) nothing was left on her list. Now such a time has its own
+row, "Keeping ... for you" with "Book it".
+
 ## What the helper's read of this plan changed
 
 Eight points, all taken, in the shortest way: the message is not written through `tell()` and the
@@ -187,6 +229,7 @@ about emails (8).
 ## What this leaves out
 
 - A page of past requests. The message in Messages is the lasting record.
+- A way to page through messages older than the latest 50 (CodeRabbit on #463).
 - A declined row that goes away once it was seen: the app cannot know that it was seen. It stays
   24 hours.
 - A message for a call asked for right now that the host could not take: Ava was watching its

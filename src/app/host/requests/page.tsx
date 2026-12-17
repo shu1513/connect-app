@@ -4,6 +4,8 @@ import { SitePage } from "@/components/site-page";
 import { LocalTime } from "@/components/local-time";
 import { waitingForHost } from "@/lib/booking/bookings";
 import { openProposalsOfHost, proposalPath } from "@/lib/booking/proposals";
+import { choicesWaitingFor } from "@/lib/booking/waiting-choices";
+import { HOME_LIST_WORDS } from "@/lib/home/words";
 import { PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { readNotice } from "@/lib/notice";
@@ -19,6 +21,8 @@ export default async function HostRequestsPage(props: PageProps<"/host/requests"
   const waiting = await waitingForHost(user.id);
   // The times she proposed that still wait for the person's choice (plans/131): each leads to its page, where she can take it back.
   const proposed = await openProposalsOfHost(user.id, new Date());
+  // The times a customer proposed for a booked call, which wait for her choice (plans/142, rule C): on top, and counted.
+  const toChoose = (await choicesWaitingFor(user.id, new Date())).asHost;
 
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
@@ -27,7 +31,7 @@ export default async function HostRequestsPage(props: PageProps<"/host/requests"
           ← Hosting
         </Link>
       </p>
-      <h1 className="mt-4 text-2xl font-semibold">{WAITING_WORDS.title(waiting.length)}</h1>
+      <h1 className="mt-4 text-2xl font-semibold">{WAITING_WORDS.title(waiting.length + toChoose.length)}</h1>
       {/* No lines of explanation under the title: the buttons say what can be done (the founder, 15 December 2026). */}
 
       {notice && (
@@ -36,9 +40,24 @@ export default async function HostRequestsPage(props: PageProps<"/host/requests"
         </p>
       )}
 
-      {waiting.length === 0 ? (
-        <p className="mt-6 text-sm opacity-70">{WAITING_WORDS.empty}</p>
-      ) : (
+      {toChoose.length > 0 && (
+        <ul className="mt-6 divide-y divide-[#e7e5e4] text-sm" data-host-choices>
+          {toChoose.map((choice) => (
+            <li key={choice.id} className="flex items-center gap-3 py-3" data-waiting-choice={choice.id}>
+              <div className="min-w-0 flex-1">
+                <p className="text-base font-bold">{choice.name}</p>
+                <p>{HOME_LIST_WORDS.proposed}</p>
+              </div>
+              <Link href={choice.href} className="inline-flex min-h-11 shrink-0 items-center underline underline-offset-2">
+                {HOME_LIST_WORDS.chooseTime}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {waiting.length === 0 && toChoose.length === 0 && <p className="mt-6 text-sm opacity-70">{WAITING_WORDS.empty}</p>}
+      {waiting.length > 0 && (
         <div className="mt-6">
           <RequestList hostId={user.id} waiting={waiting} from="requests" />
         </div>

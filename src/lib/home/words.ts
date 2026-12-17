@@ -37,6 +37,13 @@ export const HOME_LIST_WORDS = {
   /** A member's first booking of the month, while the month's payment goes through. */
   paying: "This month's payment is being taken",
   chooseAnother: "Choose another time",
+  /** Rows for what waits for the person's own choice (plans/142, rule C). */
+  proposed: "Proposed another time",
+  chooseTime: "Choose a time",
+  /** A time a host keeps for the person: followed by the time, and then `keptFor`. */
+  keeping: "Keeping ",
+  keptFor: " for you",
+  bookIt: "Book it",
 } as const;
 
 /**

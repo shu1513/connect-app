@@ -79,8 +79,8 @@ export async function unreadCount(userId: string): Promise<number> {
  * page: one that was written in the same moment and was not on it stays new for the next visit.
  *
  * `alsoOlderThan` is given when the page was full: the oldest message on it. Every unread message
- * older than that one counts as read too. Nothing on the page could ever show those (they were
- * emailed), and a number in the top bar that no page can clear would only mislead. The moment is
+ * older than that one counts as read too. Nothing on the page could ever show those (nearly all
+ * were emailed too; a "no" to a request is not, plans/142), and a number in the top bar that no page can clear would only mislead. The moment is
  * compared inside the database, never carried through this code: the database keeps it to the
  * microsecond and a date here only to the millisecond.
  */
