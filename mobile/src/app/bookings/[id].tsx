@@ -12,6 +12,7 @@ import { localSpan, localTime } from "@/lib/home-rules";
 import { sayOnHome } from "@/lib/home-word";
 import { useOpening } from "@/lib/opening";
 import { onwardFromRequest, openedOf, type Onward } from "@/lib/request-rules";
+import { blocksSent } from "@/lib/requests-fresh";
 import { BackLink, Button, Card, Heading, KeepsPlace, Loading, Notice, Page, Problem, Words } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
 import { type, useColors } from "@/ui/theme";
@@ -88,6 +89,8 @@ function OneRequest({ id, opened }: { id: string; opened: boolean }) {
   const plain = useRef(false);
   /** The stage the screen shows, for words that belong to it. */
   const stage = useRef<string | null>(null);
+  /** How many blocks had been sent when this request was last dropped or first shown (see lib/requests-fresh.ts). */
+  const blocksSeen = useRef(blocksSent());
   const path = `/api/app/bookings/${id}`;
   const refreshSeconds = page?.refreshSeconds ?? null;
 
@@ -192,6 +195,16 @@ function OneRequest({ id, opened }: { id: string; opened: boolean }) {
     useCallback(() => {
       inFront.current = watch();
       sentOn.current = false;
+      // Someone was blocked since this request was read, the host from her own page, say
+      // (plans/143-home-rows-say-what-they-are.md): what the screen held (her name, her picture, the link to her
+      // page, "Cancel request") is not shown again, not while the fresh reading is on its way and not if it fails.
+      if (blocksSent() !== blocksSeen.current) {
+        blocksSeen.current = blocksSent();
+        newest.current++;
+        stage.current = null;
+        setPage(null);
+        setProblem(null);
+      }
       void look(true);
       const listener = AppState.addEventListener("change", (state) => {
         if (state === "active") void look(true);

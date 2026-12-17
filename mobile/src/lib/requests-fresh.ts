@@ -4,6 +4,9 @@
  * what the list held about that person must not be shown again, also not for the moment a fresh
  * reading takes, and not if that reading fails. The request's screen says so here; the list looks
  * here when it comes back in front, and shows nothing it held from before.
+ *
+ * The home screen and a customer's opened request look here in the same way
+ * (plans/143-home-rows-say-what-they-are.md): they too hold a person's details while another screen is in front.
  */
 import { forgetKeptFeed } from "./kept-feed";
 

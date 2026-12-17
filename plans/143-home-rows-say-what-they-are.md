@@ -344,3 +344,15 @@ page hides it on a phone; this page has the room, so it is shown at every width.
 page's own picture and its own reading of the week (`SlotStrip`, `weeksOfOwnAsks`), so, as there,
 none is drawn for a person with more calls around that week than are read; nothing changes for
 the card step or for anyone who is sent on.
+
+
+## What the helper's read of part 2's code changed
+
+Two points were taken, both for the case that the fresh reading after a block fails: the home
+screen no longer shows what it held (Ben's request with his details, after Maya blocked him
+elsewhere in the app), and an opened request no longer shows what it held (Maya's name, picture,
+link and "Cancel request", after Ava blocked her), until a fresh reading comes, as the Requests
+screen already did. Two points were not taken: (3) a request answered on the Requests screen
+keeps its buttons on Home until Home is read again, and (4) after Accept a clashing request keeps
+Accept until Home is read again; both happen only when that reading fails, and the server refuses
+the second answer, so nothing wrong can happen.
