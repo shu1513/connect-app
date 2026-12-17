@@ -56,8 +56,11 @@ describe("the calendar a person marks times on", () => {
     expect(timesOf(times, "America/New_York")).toEqual(times);
     expect(timesOf(times, "Europe/Berlin")).toBeNull();
   });
+  it("is drawn without the words of the typed way, which this app no longer shows", () => {
+    expect(timesOf({ ...times, words: { ...times.words, typed: undefined } })).not.toBeNull();
+  });
   it("is not drawn from an answer that is not whole", () => {
-    for (const broken of [null, {}, { ...times, minutes: 0 }, { ...times, open: [{ startsAt: "soon", endsAt: "later" }] }, { ...times, earliest: "" }, { ...times, words: { ...times.words, send: 1 } }, { ...times, words: { ...times.words, typed: null } }]) {
+    for (const broken of [null, {}, { ...times, minutes: 0 }, { ...times, open: [{ startsAt: "soon", endsAt: "later" }] }, { ...times, earliest: "" }, { ...times, words: { ...times.words, send: 1 } }]) {
       expect(timesOf(broken)).toBeNull();
     }
   });

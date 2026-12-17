@@ -23,7 +23,7 @@ export function timesOf(value: unknown, zone?: string): AppProposeTimes | null {
   if (!hasTexts(value, ["timeZone", "today"]) || !isNumber(value.minutes) || value.minutes <= 0) return null;
   if (!isMoment(value.opensOn) || !isMoment(value.earliest) || !isMoment(value.latest) || !isSpans(value.taken) || !isSpans(value.open)) return null;
   if (!hasTexts(value.words, ["included", "how", "keyOpen", "keyExtra", "noExtra", "remove", "hint", "tooShort", "send"])) return null;
-  if (!hasTexts(value.words.typed, ["legend", "day", "from", "to", "add"])) return null;
+  // (`words.typed` still comes, for apps installed before the typed way to add a time was removed; this app does not read it.)
   const times = value as unknown as AppProposeTimes;
   return zone === undefined || times.timeZone === zone ? times : null;
 }

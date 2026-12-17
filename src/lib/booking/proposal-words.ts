@@ -13,10 +13,8 @@ export const PROPOSAL_WORDS = {
   how: "Drag on the calendar to add other times, for this person only.",
   /** The same where a finger is used: a drag scrolls the page there. */
   howTouch: "Tap the calendar to add another hour, for this person only.",
-  /** The same by typing, for a keyboard and for an exact time. */
+  /** The typed way to add a time was removed on 16 December 2026 (the founder). These words still go to phone apps installed before that, which show it and refuse a page without them. */
   typedLegend: "Or type a time to add:",
-  /** The link that opens the typed way reads as the legend without its colon; this closes it again (the phone apps say the same). */
-  typedClose: "Close",
   typedDay: "Day",
   typedFrom: "From",
   typedTo: "To",

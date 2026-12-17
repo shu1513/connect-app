@@ -2,12 +2,11 @@ import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppProposeTimes } from "../../../src/lib/app-door/types";
 import { addDays, CALENDAR, daysInView, dayToMoveTo, segmentsOf } from "../../../src/lib/home/calendar";
-import { clockWords, dayLong, GRID_WORDS, minutesOfField } from "../../../src/lib/home/hours-draft";
+import { clockWords, dayLong, GRID_WORDS } from "../../../src/lib/home/hours-draft";
 import { canMarkDay, cutToLimits, fieldsOf, type Marked, markLimits, tappedMark, withMarked } from "../../../src/lib/home/propose-draft";
 import { dayOf } from "../../../src/lib/home/rules";
 import { Button, TextLink, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
-import { WhenField } from "@/ui/when";
 
 const HOUR = CALENDAR.hourPixels;
 const DAY = 24 * 3_600_000;
@@ -18,7 +17,6 @@ const GRID_TEXT = 1.3;
 const OPEN = "#bbf7d0";
 const MARK = { fill: "#c2410c", ink: "#ffffff" } as const;
 const TAKEN = "#a8a29e";
-const TYPED_CLOSE = "Close";
 const SHUT = "rgba(120,113,108,0.22)";
 
 /** Noon of a calendar day, read as a plain date: its name never slips to a neighbour. */
@@ -38,7 +36,7 @@ export type MarkedSent = { zone: string; stretches: { start: string; end: string
  * are part of what she sends whatever is drawn; for a customer they show where the two may meet. Grey is what the
  * person is taken for; the faint part is too soon or too far ahead. A tap marks the whole hour it landed in (or as
  * long as the call, if that is longer); a drag scrolls the screen. Each marked time is a line under the calendar with
- * "Remove". The same can be typed: a day, a start and an end.
+ * "Remove". (A time could also be typed until 16 December 2026; the founder had that removed, on the website too.)
  *
  * Nothing is sent before the button is pressed, and the server decides: what the calendar shows is a hint from what
  * the screen was sent. Each screen draws this with the calendar's clock as its `key`, so a time marked under one
@@ -52,9 +50,6 @@ export function MarkTimes({ times, busy, disabled, onSend }: { times: AppPropose
   const [said, setSaid] = useState<string | null>(null);
   const [shown, setShown] = useState<string | null>(null);
   const [whole, setWhole] = useState(false);
-  const [typed, setTyped] = useState({ day: "", from: "", to: "" });
-  /** Whether the fields for typing a time are open. */
-  const [typing, setTyping] = useState(false);
 
   // The days first shown begin with the earliest start, or with the day the calendar is asked to open on if that is later.
   const soonest = limits.earliest.day > today ? limits.earliest.day : today;
@@ -75,18 +70,6 @@ export function MarkTimes({ times, busy, disabled, onSend }: { times: AppPropose
     setMarked((all) => withMarked(all, cut));
     return true;
   };
-  const addTyped = () => {
-    const from = minutesOfField(typed.from);
-    const to = minutesOfField(typed.to, true);
-    if (!typed.day || from === null || to === null) {
-      setSaid(words.tooShort);
-      return;
-    }
-    if (!put({ day: typed.day, from, to })) return;
-    setShown(typed.day);
-    setTyped({ day: typed.day, from: "", to: "" });
-  };
-
   const openParts = segmentsOf(spans(times.open), days, timeZone);
   const takenParts = segmentsOf(spans(times.taken), days, timeZone);
   const shut = segmentsOf(
@@ -131,7 +114,7 @@ export function MarkTimes({ times, busy, disabled, onSend }: { times: AppPropose
         </View>
       </View>
 
-      {/* For the eye: a screen reader has the typed fields and the list of marked times below. */}
+      {/* For the eye: a screen reader has the list of marked times below. (It cannot add a time since the typed fields were removed: see plans/131, "What is not built".) */}
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <View style={styles.heads}>
           <View style={styles.gutter} />
@@ -155,7 +138,7 @@ export function MarkTimes({ times, busy, disabled, onSend }: { times: AppPropose
           </View>
           {days.map((one) => (
             <View key={one} style={[styles.column, { height, borderLeftColor: colors.line }, canPut(one) ? null : styles.faint]}>
-              {/* A tap marks the hour it landed in: a quarter of an hour is smaller than a fingertip here, and a time to the minute can be typed below. Everything drawn over this lets the tap through. */}
+              {/* A tap marks the hour it landed in: a quarter of an hour is smaller than a fingertip here. Everything drawn over this lets the tap through. */}
               <Pressable accessible={false} importantForAccessibility="no" disabled={disabled || busy || !canPut(one)} style={StyleSheet.absoluteFill} onPress={(event) => put(tappedMark(one, (fromHour + Math.floor(event.nativeEvent.locationY / HOUR)) * 60, minutes))} />
               {Array.from({ length: toHour - fromHour }, (_, index) => (
                 <View key={index} pointerEvents="none" style={[styles.hourLine, { top: index * HOUR, backgroundColor: colors.line }]} />
@@ -219,23 +202,6 @@ export function MarkTimes({ times, busy, disabled, onSend }: { times: AppPropose
         </Text>
       ) : null}
 
-      {/* Typing a time is the way for a time to the minute, and for someone who cannot tap the calendar. Folded, so the screen stays short for everyone else. */}
-      <TextLink label={typing ? TYPED_CLOSE : words.typed.legend.replace(/:$/, "")} onPress={() => setTyping(!typing)} />
-      {typing ? (
-        <View style={styles.typed}>
-          <WhenField label={words.typed.day} kind="day" value={typed.day} onChange={(day) => setTyped({ ...typed, day })} disabled={disabled || busy} />
-          <View style={styles.clocks}>
-            <View style={styles.clock}>
-              <WhenField label={words.typed.from} kind="clock" value={typed.from} onChange={(from) => setTyped({ ...typed, from })} disabled={disabled || busy} />
-            </View>
-            <View style={styles.clock}>
-              <WhenField label={words.typed.to} kind="clock" value={typed.to} onChange={(to) => setTyped({ ...typed, to })} disabled={disabled || busy} />
-            </View>
-          </View>
-          <Button label={words.typed.add} kind="plain" disabled={disabled || busy} onPress={addTyped} />
-        </View>
-      ) : null}
-
       <Words soft>{words.hint}</Words>
       <Button label={words.send} busy={busy} disabled={disabled} onPress={() => onSend({ zone: timeZone, stretches: marked.map(fieldsOf) })} />
     </View>
@@ -287,7 +253,4 @@ const styles = StyleSheet.create({
   line: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   lineWords: { fontSize: type.body, flex: 1 },
   said: { fontSize: type.small, lineHeight: 20, fontWeight: "700" },
-  typed: { gap: 8 },
-  clocks: { flexDirection: "row", gap: 10 },
-  clock: { flex: 1 },
 });

@@ -742,7 +742,7 @@ export type AppProposeTimes = {
     hint: string;
     /** A tap, or a typed time, where nothing long enough can be marked. */
     tooShort: string;
-    /** The same by typing, for someone who cannot see the calendar and for an exact time: a day, a start and an end. */
+    /** Only for apps installed before 16 December 2026, which show a typed way to add a time (a day, a start and an end) and refuse a page without these words. Later apps do not read it. */
     typed: { legend: string; day: string; from: string; to: string; add: string };
     send: string;
   };
