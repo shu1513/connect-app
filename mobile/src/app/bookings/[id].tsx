@@ -301,7 +301,8 @@ function OneRequest({ id }: { id: string }) {
   }
   if (!page) return problem ? <Problem words={problem} onRetry={() => void look(true)} onBack={back} /> : <Loading />;
   // Someone this screen is not for is on their way to where they belong: nothing of the request is drawn meanwhile.
-  if (onwardFromRequest(page).to !== "stay") return <Loading />;
+  // (If the reading that would send them on did not come, that is said, with a way to try again.)
+  if (onwardFromRequest(page).to !== "stay") return problem ? <Problem words={problem} onRetry={() => void look(true)} onBack={back} /> : <Loading />;
   // "Check again" belongs to a request that still stands at its card step.
   const mayCheck = unchecked && page.card !== null;
   const hostHandle = page.hostHandle;

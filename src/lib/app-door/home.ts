@@ -29,6 +29,7 @@ import { hostHeading } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
 import { SUGGEST, SUGGEST_WHY } from "@/lib/suggestions/rules";
 import { visitLinesFor } from "@/lib/visits/line";
+import { detailsWithheld } from "./booking";
 import { callsPauseFor } from "./calls-pause";
 import { waitingDisputeFor } from "./disputes";
 import { contactKey } from "./people";
@@ -72,6 +73,16 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
   const listedRows = listedTimes.flatMap(([, rows]) => rows);
   const aboutListed = listedRows.length > 0 ? await aboutWaiting(person.id, listedRows, home.drawn) : new Map<string, { callsBefore: number; lastCallAt: Date | null }>();
   const listed = regularsFirst(listedTimes, aboutListed);
+  // A member's booking that waits for its month's payment can be carried on from its row only where the request's
+  // own screen offered it (bookingPageFor in ./booking.ts): where the apps may take a month's money, never for a
+  // paused person, and not across a block, a host's pause or a closed account (the step itself would refuse).
+  const mayFinish = new Set<string>();
+  if (!person.paused && mayInApp(switches.memberships, "book_held")) {
+    for (const ask of home.ownAsks.filter((one) => one.stage === "paying")) {
+      const booking = home.requests.find((one) => one.booking.id === ask.id)?.booking;
+      if (booking && !(await detailsWithheld(person, booking))) mayFinish.add(ask.id);
+    }
+  }
   // Her page's handle, while the page is approved and not hidden: only then is there a link to share (plans/70, choice O).
   const ownPage = home.ownProfile?.status === "approved" && !home.ownProfile.hidden ? home.ownProfile.handle : null;
   // The box of a host who is not taking calls after missed calls, as on the website's home page (plans/99): for
@@ -140,9 +151,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
           cancel: ask.stage === "waiting" ? { label: REQUEST_WORDS.takeBack, title: REQUEST_WORDS.takeBackAskTitle, words: REQUEST_WORDS.takeBackAsk(ask.name), yes: REQUEST_WORDS.takeBackYes, no: REQUEST_WORDS.takeBackNo } : null,
           // The card step is on the request's own screen, which says so itself where the app may not take the card.
           card: ask.stage === "card" ? HOME_LIST_WORDS.finishCard : null,
-          // Carrying a member's booking on takes the month's money: offered only where the apps may take one, and never
-          // to a paused person, as on the request's screen before (bookingPageFor in ./booking.ts).
-          finish: ask.stage === "paying" && !person.paused && mayInApp(switches.memberships, "book_held") ? MEMBER_BOOK_WORDS.finish : null,
+          // Carrying a member's booking on takes the month's money: offered as on the request's screen before (above).
+          finish: mayFinish.has(ask.id) ? MEMBER_BOOK_WORDS.finish : null,
         })),
       ended: home.ownEnded.map((ended) => ({ id: ended.id, name: ended.name, startsAt: ended.startsAt, words: ended.words.charAt(0).toUpperCase() + ended.words.slice(1), handle: ended.handle })),
       chooseAnother: HOME_LIST_WORDS.chooseAnother,

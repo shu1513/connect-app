@@ -20899,3 +20899,7 @@ sent."; the screen of an accepted one opens the call; a call asked for right now
 and opens the call after the host's yes; "Finish" opens the card step, Stripe's test card is
 taken, and she is sent home with the server's sentence. Not tried on a phone: a host's side
 (sent to her list of requests), "Finish booking" of a member's month, and the Android phone.
+
+After the helper's read (four of six points taken, see the plan): all checks run again and pass;
+on the simulator a call asked for right now counts down, the app opens the call after the host's
+yes, and "Back" leaves her on the home screen with the call under "Upcoming calls".

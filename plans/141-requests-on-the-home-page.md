@@ -207,6 +207,20 @@ the browser check's part about a host's empty week. Not taken: a way to cancel w
 script. "Cancel request" opens its question with the page's script, like "End membership" and the
 box before a call is cancelled; without it a press does nothing, and nothing is cancelled unasked.
 
+## What the helper's read of part 3's code changed
+
+Six points. Taken, four: (1) someone who left the home screen during the wait of a call now, and
+opened the call from a notification, was taken into the same call again on coming back; the home
+screen now follows a wait only while it stays in front. (2) The request's screen could stay on
+"loading" for good when the reading that would send the person on did not come; it now says so,
+with a way to try again. (3) "Finish booking" was offered in a row also across a block or a
+host's pause, where the step would be refused; the row now uses the screen's old condition.
+(4) A check that did not look at the call's start. Not taken, two: a host who accepts in the one
+or two seconds between the request's screen and the home screen's first reading (the call is
+then at the top of the home screen, in its green card, with its way in); and a row that stays
+for a moment after a cancel when the home screen could not be read again (pressing it again is
+refused in one sentence).
+
 ## What the helper's read of part 2's code changed
 
 Five points. Taken, four: (1) the sentence after asking is "Your request was sent.", without the

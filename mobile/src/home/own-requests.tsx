@@ -70,10 +70,17 @@ export function YourRequests({ requests, onChanged, refused }: { requests: AppHo
   const [said, setSaid] = useState<string | null>(null);
   /** Whether the home screen is still the one in front, without a break: only then does it lead into a call by itself. */
   const inFront = useRef<() => boolean>(() => false);
+  /** The waits for a call right now that the list held at the last reading, while the home screen stayed in front. */
+  const waited = useRef<string[]>([]);
   useFocusEffect(
     useCallback(() => {
       inFront.current = watch();
-      return () => setSaid(null);
+      return () => {
+        setSaid(null);
+        // A wait is followed only while this screen stays in front: someone who left it (and may have opened the
+        // call from a notification meanwhile) is not taken into that call a second time on coming back.
+        waited.current = [];
+      };
     }, [watch]),
   );
   /** The calls this screen has led into already: each one once, whichever reading saw it first. */
@@ -87,7 +94,6 @@ export function YourRequests({ requests, onChanged, refused }: { requests: AppHo
   // A wait for a call right now that has left the list between two readings of the home screen (the host answered,
   // and the minute's reading came first): the request is asked about once, so a "yes" still leads into the call.
   const waiting = waitsOf(box?.rows ?? []).join(",");
-  const waited = useRef<string[]>([]);
   useEffect(() => {
     const still = waiting === "" ? [] : waiting.split(",");
     const gone = waitsGone(waited.current, still);
@@ -190,6 +196,8 @@ function NowWait({ id, lead, onAnswered }: { id: string; lead: (callId: string) 
   /** One question at a time; and none once the wait is known to be over. */
   const asking = useRef(false);
   const over = useRef(false);
+  /** The countdown stood on the screen since the home screen last came to the front: only then does a "yes" lead into the call by itself. */
+  const watched = useRef(false);
   const read = useCallback(async () => {
     if (asking.current || over.current) return;
     asking.current = true;
@@ -197,12 +205,14 @@ function NowWait({ id, lead, onAnswered }: { id: string; lead: (callId: string) 
     asking.current = false;
     if (answer.ok && isBooking(answer.data) && answer.data.id === id) {
       if (answer.data.countdown) {
+        watched.current = true;
         setPage(answer.data);
         setReadAt(Date.now());
         return;
       }
       over.current = true;
-      if (answer.data.role === "customer" && answer.data.call) lead(answer.data.call.id);
+      // (Someone who comes back to the home screen after the answer is not taken anywhere: the call is on the screen, with its way in.)
+      if (watched.current && answer.data.role === "customer" && answer.data.call) lead(answer.data.call.id);
       void onAnswered();
     } else if (!answer.ok && answer.code !== "unreachable") {
       // No such request any more, or the person may not be here: the home screen's own reading says which.
@@ -220,6 +230,7 @@ function NowWait({ id, lead, onAnswered }: { id: string; lead: (callId: string) 
       return () => {
         clearInterval(timer);
         listener.remove();
+        watched.current = false;
       };
     }, [read, seconds]),
   );
