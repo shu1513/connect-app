@@ -40,7 +40,7 @@ export function UpcomingCalls({ upcoming }: { upcoming: AppHome["upcoming"] }) {
               {call.hosting ? <Text style={[styles.small, { color: colors.soft }]}>{box.hosting}</Text> : null}
               {call.move ? (
                 <View style={styles.move}>
-                  <Text style={[styles.small, { color: colors.text }]}>{call.move.words} ·</Text>
+                  <Text style={[styles.small, { color: colors.text }]}>{call.move.words}</Text>
                   <Pressable accessibilityRole="link" accessibilityLabel={`${call.move.button}: ${call.move.words}`} onPress={() => router.push({ pathname: "/proposals/[id]", params: { id: call.move!.id } })} style={styles.end} hitSlop={4}>
                     <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>{call.move.button}</Text>
                   </Pressable>
@@ -313,6 +313,6 @@ const styles = StyleSheet.create({
   name: { fontSize: type.body, fontWeight: "700", lineHeight: 22 },
   small: { fontSize: type.small, lineHeight: 20 },
   end: { minHeight: 44, justifyContent: "center" },
-  // The line about a move and its link side by side; the link goes under the words where the row is narrow.
-  move: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6 },
+  // The line about a move, and its link under it on a line of its own (beside the words it broke off on a phone, behind a lone dot).
+  move: { alignItems: "flex-start" },
 });
