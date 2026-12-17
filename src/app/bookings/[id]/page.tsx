@@ -7,6 +7,8 @@ import { REQUEST_WORDS, requestPrice, requestTitle, stageWords } from "@/lib/boo
 import { cardStepOpen } from "@/lib/booking/rules";
 import { onwardFrom, openedFromHome } from "@/lib/booking/request-onward";
 import { weeksOfOwnAsks } from "@/lib/booking/own-ask-weeks";
+import { detailsWithheld } from "@/lib/booking/details-withheld";
+import { FOLLOW } from "@/lib/follows/rules";
 import { HOME_LIST_WORDS } from "@/lib/home/words";
 import { readNotice, withNotice } from "@/lib/notice";
 import { stripePublishableKey } from "@/lib/payments/stripe";
@@ -14,6 +16,7 @@ import { requireUser } from "@/lib/session";
 import { takeBackAction } from "./actions";
 import { CardStep } from "./card-step";
 import { CancelRequestLink } from "@/components/cancel-request-link";
+import { RefreshEvery } from "@/components/refresh-every";
 import { SitePage } from "@/components/site-page";
 import { HostPhoto } from "@/components/host-photo";
 import { SlotStrip } from "@/components/slot-strip";
@@ -46,7 +49,9 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
   const query = await props.searchParams;
   const notice = readNotice(`/bookings/${id}`, query);
   // Opened by "Open" in "Your requests" on the home page: the request itself is shown (plans/143, rule C1).
-  const opened = openedFromHome(booking, role, query.open);
+  // Not a request whose details are held back (the host is paused or closed, or a block between the two): its row on
+  // the home page has no "Open", and this address leads on as if `?open=1` were not there.
+  const opened = openedFromHome(booking, role, query.open) && !(await detailsWithheld(user, booking));
   if (!(role === "customer" && booking.stage === "card") && !opened) {
     const onward = onwardFrom({ ...booking, keptOver }, role, notice);
     redirect(onward.notice ? withNotice(onward.path, onward.notice) : onward.path);
@@ -114,6 +119,8 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
       {/* A request that waits, opened from the home page (plans/143, rule C1). "Cancel request" is small grey words with the home page's own question, which names the host and says that cancelling is free; after it she is on the home page. */}
       {opened && (
         <section className="mt-2 text-sm" data-opened-request>
+          {/* A page left open asks the server again, as the home page does (plans/143): once the host has answered, the fresh page leads on to the call or the home page, and "Pending" and "Cancel request" do not stay. */}
+          <RefreshEvery seconds={FOLLOW.refreshSeconds} />
           {/* The same small week the home page has beside a waiting request, under the time and the price (plans/143; the founder, 17 December 2026). The home page hides it on a phone, where the row would only get taller; this page has the room, so it is shown at every width. */}
           {ownWeek && (
             <div className="my-4 w-56" data-opened-week>

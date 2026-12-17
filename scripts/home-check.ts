@@ -1031,6 +1031,13 @@ async function main() {
           const [openEnded, openOther, openHost] = [await page(`/bookings/${ended.id}?open=1`, asker.jar), await page(`/bookings/${waits.id}?open=1`, guest.jar), await page(`/bookings/${toHost.id}?open=1`, cal.jar)];
           await db.delete(schema.bookings).where(eq(schema.bookings.id, toHost.id));
           check("only a request that waits is shown so, and only to the person who sent it: an ended one leads home, a stranger finds nothing, and its host is sent to her list", openEnded.status === 307 && (openEnded.location ?? "").split("?")[0] === "/" && openOther.status === 404 && openHost.status === 307 && (openHost.location ?? "").split("?")[0] === "/host/requests", `${openEnded.status} ${openOther.status} ${openHost.status} ${openHost.location}`);
+          // A request whose details are held back (plans/143, rule C1), here because its host is paused: the row it had
+          // before, "Cancel request" and no "Pending" or "Open", and its address leads on even with `?open=1`.
+          await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, asked.id));
+          const heldRow = (await page("/", asker.jar)).html.match(new RegExp(`<li[^>]*data-own-request="${waits.id}"[\\s\\S]*?</li>`))?.[0] ?? "";
+          const heldOpen = await page(`/bookings/${waits.id}?open=1`, asker.jar);
+          await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, asked.id));
+          check('while her host is paused the request has "Cancel request" on its row, no "Pending" and no "Open", and its address with "?open=1" leads home', words(heldRow).includes("Cancel request") && heldRow.includes("data-cancel-request-sure") && !words(heldRow).includes("Pending") && !words(heldRow).includes("Open") && !heldRow.includes("open=1") && heldOpen.status === 307 && (heldOpen.location ?? "").split("?")[0] === "/", `${words(heldRow).slice(0, 120)} | ${heldOpen.status} ${(heldOpen.location ?? "").slice(0, 40)}`);
           // Cancelling from the request's page: the form is sent as the box's own "Cancel request" sends it.
           const toCancel = await ownRequest(9 * 24 * 60);
           const cancelPage = await page(`/bookings/${toCancel.id}?open=1`, asker.jar);

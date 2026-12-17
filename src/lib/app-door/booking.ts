@@ -13,6 +13,7 @@ import { db, schema } from "@/db";
 import { gatherBookPage } from "@/lib/booking/book-page";
 import { PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
 import { proposalForRequest } from "./proposals";
+import { detailsWithheld } from "@/lib/booking/details-withheld";
 import { BOOK_WORDS, bookPoints, CARD_WORDS, cardTermsMore, cardTermsWords, CONFIRM_ID_FIRST, pointsInView, whatIsAskedFor } from "@/lib/booking/book-words";
 import { MAX_SAVED_CARDS } from "@/lib/booking/saved-card-rules";
 import { savedCardsOf } from "@/lib/booking/saved-cards";
@@ -26,7 +27,6 @@ import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
 import { NOTE_MAX, openAndUnblocked } from "@/lib/people/contacts";
 import { callStillToCome } from "@/lib/safety/block-check";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
-import { mayActWith } from "@/lib/safety/may-act";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { conversationsOn } from "@/lib/safety/switches";
 import { stripePublishableKey } from "@/lib/payments/stripe";
@@ -139,28 +139,9 @@ export function mayEnterCard(booking: { source: string }, switches: AppSwitches)
   return booking.source !== "now" || switches.availableNow;
 }
 
-/**
- * Whether a request's details are withheld from the one of its two people who is reading it
- * (plans/45-phone-apps/09a-what-is-built-put-right.md, decision 6): the two may no longer act (an
- * account closed or paused, or a block between them), and the step that ends such a request may
- * not have run yet. The reader then gets "This request is no longer available." and nothing about
- * the other person: no name, no step, and for the host no note.
- *
- * One exception, as on the website: a person whose own account is paused keeps what is theirs.
- * They still read their requests as before, can take one back or decline one, and a host can go
- * on with her note. **Only while that pause of their own is the one thing in the way:** if the
- * other person's account is paused or closed as well, or there is a block between the two, the
- * reader's own pause gives them nothing of the other person. And not at the card step: entering
- * a card is refused to a paused person, so nothing is left to do with such a request, and its
- * page says the one sentence.
- *
- * The one decision for reading the request and for saving the host's note on it.
- */
-export async function detailsWithheld(person: { id: string; paused: boolean }, booking: { hostId: string; customerId: string; stage: string }): Promise<boolean> {
-  const otherId = person.id === booking.hostId ? booking.customerId : booking.hostId;
-  const ownPauseAside = person.paused && booking.stage !== "card";
-  return !(await mayActWith(person.id, [otherId], undefined, { ownPauseAside })).has(otherId);
-}
+// Whether a request's details are withheld from the one reading it: the rule is in src/lib/booking/details-withheld.ts,
+// which the website asks too (plans/143). Handed on from here for the apps' door.
+export { detailsWithheld };
 
 /** The host's part of a request whose details are withheld: nothing about the person who asked, not even the name. */
 const NOBODY: NonNullable<AppBooking["host"]> = { customerName: "", photoId: null, known: false, rating: null, ratingWords: null, idConfirmed: false, words: null, note: null, answer: null };

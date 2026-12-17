@@ -253,3 +253,32 @@ page hides it on a phone; this page has the room, so it is shown at every width.
 page's own picture and its own reading of the week (`SlotStrip`, `weeksOfOwnAsks`), so, as there,
 none is drawn for a person with more calls around that week than are read; nothing changes for
 the card step or for anyone who is sent on.
+
+## What CodeRabbit's read of part 1 changed (#471)
+
+Five points. Three are taken:
+
+1. **The browser check read "Pending" from the wrong place** (`scripts/home-browser-check.ts`). It
+   looked at the first words of the whole opened request, which is the small week picture since
+   that was added. It now reads "Pending" from that part's own line; "Cancel request" is still
+   looked for in the whole part.
+2. **The opened request asks the server again by itself.** Ava leaves her request open and Maya
+   accepts it: the page asks again every minute while it is in front, and when Ava comes back to
+   it, with the home page's own piece (`RefreshEvery`). The fresh page then leads on, to the call
+   or the home page, so "Pending" and "Cancel request" do not stay. (Above, "The opened request
+   does not ask the server again by itself" no longer holds.)
+3. **A request whose details are held back keeps its old row, on the website too** (rule C1).
+   Maya is paused, or closed, or there is a block between her and Ava: Ava's request has "Cancel
+   request" on its row with its question, and no "Pending" and no "Open"; its address leads on
+   even with `?open=1`. (Above, "No request is 'held back' on the website" no longer holds.) The
+   rule is the apps' own, `detailsWithheld`, moved as it is to
+   `src/lib/booking/details-withheld.ts` so that the website's pages do not pull in the apps' whole
+   door for requests; `src/lib/app-door/booking.ts` hands it on. Ava's own pause alone holds
+   nothing back, as in the apps. Checked in `scripts/home-check.ts` with a paused host.
+
+Two are not taken:
+
+- The check of the sentence "You have 3 requests" in `scripts/app-home-check.ts`: part 2 already
+  puts it right.
+- A later call with a move waiting reaches the phone apps' calendar before part 2: that ends when
+  part 2 goes in, the same day.

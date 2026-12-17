@@ -242,7 +242,7 @@ async function main() {
     // "Open" shows the request, and "Cancel request" is there (plans/143, rule C1).
     await chromeDo("Page.navigate", { url: `${BASE}/bookings/${ownFar.id}?open=1` });
     for (let i = 0; i < 80 && (await count("[data-opened-request] button")) === 0; i++) await pause(250);
-    check('"Open" shows the request with "Pending" and "Cancel request" under it', plain(await htmlOf("[data-opened-request]")).startsWith("Pending") && plain(await htmlOf("[data-opened-request]")).includes("Cancel request"), plain(await htmlOf("[data-opened-request]")).slice(0, 120));
+    check('"Open" shows the request with "Pending" and "Cancel request" under it', plain(await htmlOf("[data-opened-request] > p")) === "Pending" && plain(await htmlOf("[data-opened-request]")).includes("Cancel request"), plain(await htmlOf("[data-opened-request]")).slice(0, 120));
     await inPage(`document.querySelector('[data-opened-request] button').click()`);
     for (let i = 0; i < 40 && (await count("[data-cancel-request-sure][open]")) !== 1; i++) await pause(250);
     const sure = plain(await htmlOf("[data-cancel-request-sure][open]"));
