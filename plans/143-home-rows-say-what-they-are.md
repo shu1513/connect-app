@@ -219,3 +219,85 @@ What I chose myself, or left out, in part 1:
 - Not looked at in a browser, and no pictures: this part was built without one. The rows and the
   opened request are checked from the pages as the server sends them.
 
+## Part 2 as built (the phone apps)
+
+What the server sends to the apps (`src/lib/app-door/`), and what the apps draw from it. The apps
+decide nothing: every row and every word comes from the server, in the website's words.
+
+- **A move of a booked call is on the call** (`home.ts`; `UpcomingCalls` in
+  `mobile/src/home/own-requests.tsx`). Each call under "Upcoming calls" can carry `move`: the line
+  "Ben Ortiz asks to move this call" and the link "See the times", which opens the proposal's
+  screen. "Open" stays beside the call. It is there for whoever of the two has to choose, and
+  never for the one who proposed. A later call with a move waiting is sent too, under the five
+  soonest, as on the website.
+- **In neither box of requests, and not on the host's list.** "Requests for you" and "Your
+  requests" no longer get such a row, and the apps' "Requests" screen has no row on top; its
+  title counts only requests again (`requests.ts`, `mobile/src/app/requests.tsx`).
+- **Three buttons on each request, on the host's home screen** (`RequestsForYou` in
+  `mobile/src/home/sections.tsx`). The home's answer now holds the first five times asked for
+  exactly as the "Requests" screen gets them (`toAnswer.groups`), made by one function for both
+  (`requestGroups` in `requests.ts`). The home screen draws them with the pieces of the
+  "Requests" screen (`RequestGroup`): "Accept" with its question, "Decline", "Propose another
+  time", the ID-check line in place of "Accept", the line for a time a call of hers has taken.
+  The sentence that counted the requests and the button "Answer requests" are gone. With more
+  than five times, the small link "See all 8 requests" opens the "Requests" screen.
+- **A request for a call right now** has none of the three buttons on the home screen: its row
+  says where it is answered and has the button "Available now", as on the "Requests" screen. The
+  server still refuses "Accept" and "Decline" for it through these buttons (checked).
+- **After an answer the home is read again.** The piece that answers
+  (`useRequestList` in `mobile/src/requests/list.tsx`) is told it is on the home screen: there
+  it never reads the list of requests, so it can show no row from an older reading; after an
+  answer it reads the home again; and a request that was answered offers nothing more from that
+  moment, also when the home could not be read again. What the server said about the answer
+  ("Declined. The customer has been told.") stands over the box, also when the box is gone with
+  the last request, and is forgotten when the home screen is left.
+- **"Pending" and "Open"** (rules C1 and C2; `YourRequests` in `own-requests.tsx`). A waiting
+  request reads "Maya Lopez" and under it "Dec 23, 9:00 AM · Pending", with "Open" where "Cancel
+  request" stood. Two rows keep "Cancel request" in the row, exactly as today: a call asked for
+  right now, and a request whose details are held back (the host is paused, blocked or closed:
+  `detailsWithheld` in `booking.ts`, asked for each waiting request).
+- **The request's screen** (`mobile/src/app/bookings/[id].tsx`). "Open" leads to it with the
+  word `open=1`. Only then, and only while the server sends what to show (`opened`, for the
+  customer of a request that waits for a later time), the screen shows the request: "Call request
+  to Maya Lopez", the host with the picture, the time and the length, the price, "Pending", and
+  under them "Cancel request" as small grey words. It asks the home screen's own question (the
+  very same words the row had: it names the host and says that cancelling is free). After a yes
+  the person is on the home screen, which says "Your request was cancelled. Nothing was held or
+  charged." Without the word the screen leads on exactly as before: right after a request is
+  sent, after the card step, from a notification. The one rule is `onwardFromRequest` in
+  `mobile/src/lib/request-rules.ts`, with tests.
+- **Proposed times name what the host cannot do** (rule C3; `choices.ts`). The row is sent as
+  "Cannot do ", the time that was asked for, ". Proposed other times.", with "See the times". The
+  parts are the ones an app from before this plan already draws, so it shows the new words too.
+- **An app from before this plan keeps working.** Every part it reads is still sent:
+  `toAnswer.shown`, `toAnswer.choices` (now always empty), `cancel` on every waiting request. It
+  keeps "Cancel request" on the row (it cannot show an opened request), it shows a move on the
+  call's own screen as before, and it no longer has the row in the two boxes.
+- Nothing new in the database, no new address, no email, no message, no notification.
+
+What I chose myself, or left out, in part 2:
+
+- **Where "Open led here" is said.** The word travels in the app's own link to the screen and is
+  not sent to the server. The server sends what the opened screen shows with every request that
+  can be opened; the screen shows it only when the link said so.
+- **No way to the "Requests" screen from the home with five times or fewer.** The plan says the
+  link is there "when there are more", and that the button "Answer requests" goes. So a host
+  with one to five times asked for has no link to that screen on her home any more. The only
+  thing she loses with it is the list "Times you proposed", which is on that screen alone. The
+  website keeps a link there ("The requests page"). The founder's to decide; one line on the
+  server would add it.
+- **A new app against a server from before this plan draws no "Requests for you" box**, as the
+  other boxes do with an older server. So the website goes live first, then the apps.
+- **The opened request asks the server again by itself**, every 20 seconds, as this screen
+  always did for a waiting request. When the host answers while it is open, the person is led on
+  to the call or to the home screen. (The website's page does not ask again by itself.)
+- **Accepting is not pressed in `scripts/app-home-check.ts`.** It checks that the home is sent
+  the very groups of the list, and `scripts/app-requests-check.ts` presses "Accept" and
+  "Decline" on that list.
+- **Taken out, because nothing reads them any more:** `withChoices` in the list's answer,
+  `ownChoices` and `hostChoices` in `src/lib/home/gather.ts`, the words "Choose a time" in
+  `HOME_LIST_WORDS`, and the app's helper `byTimeAsked` with its test.
+- **"See all 8 requests"** is in `src/lib/home/words.ts` for the apps. The website's page still
+  writes the same sentence itself: its pages were left as part 1 left them.
+- Not looked at on a phone or a simulator, and no pictures: this part was built without one.
+  The apps bundle (`expo export`), and what the server sends is checked against a private database.

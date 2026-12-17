@@ -23,8 +23,14 @@ import { type, useColors } from "@/ui/theme";
  *
  * `askOpening`: the app's opening question, asked again when the server says these requests are not for this
  * person as things stand.
+ *
+ * `onHome`: for "Requests for you" on the home screen (plans/143-home-rows-say-what-they-are.md, rule B), which
+ * draws the requests the home's own answer holds (`groups`) with the same buttons. There this never reads the list:
+ * after an answer the home is read again (`reload`), so no row is ever drawn from an older reading kept here. And a
+ * request answered there offers nothing more for as long as the screen lives, also when the home could not be read
+ * again: nothing answered stays pressable.
  */
-export function useRequestList(askOpening: () => unknown) {
+export function useRequestList(askOpening: () => unknown, onHome?: { groups: AppRequests["groups"]; reload: () => Promise<unknown> | void }) {
   const [list, setList] = useState<AppRequests | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -88,12 +94,15 @@ export function useRequestList(askOpening: () => unknown) {
     } else setSaid(UNREACHABLE);
     acting.current = false;
     setAnswering(null);
-    await load();
+    await (onHome ? onHome.reload() : load());
   }
 
+  /** The sentence about the last answer has been said: the home screen forgets it when it is left. */
+  const quiet = useCallback(() => setSaid(null), []);
+
   /** The sentence belongs beside the form of a request that is still on the list, not at the top. */
-  const atForm = said !== null && saidAt !== null && !answered.includes(saidAt) && Boolean(list?.groups.some((group) => group.requests.some((request) => request.id === saidAt)));
-  return { list, problem, said, saidAt, atForm, answering, answered, noteOpen, setNoteOpen, load, forget, answer };
+  const atForm = said !== null && saidAt !== null && !answered.includes(saidAt) && Boolean((onHome ? onHome.groups : list?.groups)?.some((group) => group.requests.some((request) => request.id === saidAt)));
+  return { list, problem, said, saidAt, atForm, answering, answered, noteOpen, setNoteOpen, load, forget, answer, quiet };
 }
 
 export type RequestList = ReturnType<typeof useRequestList>;

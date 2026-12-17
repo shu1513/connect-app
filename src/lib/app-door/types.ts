@@ -314,8 +314,14 @@ export type AppAsk = { startsAt: string; endsAt: string; count: number };
  */
 export type AppOwnAsk = { id: string; name: string; startsAt: string; endsAt: string; words: string };
 
-/** One call still to come, as a row of "Upcoming calls" on the home screen (plans/141). `minutes` is null for a call that is paid for afterwards: it has no booked end. */
-export type AppUpcomingCall = { id: string; name: string; photoId: string | null; startsAt: string; minutes: number | null; hosting: boolean };
+/**
+ * One call still to come, as a row of "Upcoming calls" on the home screen (plans/141). `minutes` is null for a call that is paid for afterwards: it has no booked end.
+ * `move`: the other person proposed to move this call, and this person can still choose a time
+ * (plans/143-home-rows-say-what-they-are.md, rule A): the line under the call ("Ben Ortiz asks to move this call") and
+ * the words of its link ("See the times"), which opens the proposal's screen by `id`. Null without one; a server from
+ * before the plan sends none.
+ */
+export type AppUpcomingCall = { id: string; name: string; photoId: string | null; startsAt: string; minutes: number | null; hosting: boolean; move?: { id: string; words: string; button: string } | null };
 
 /**
  * One request this person sent that is still alive, as a row of "Your requests" on the home screen (plans/141,
@@ -326,6 +332,12 @@ export type AppUpcomingCall = { id: string; name: string; photoId: string | null
  *    the apps may not take that payment, or the person is paused.
  *  - `now`: a call asked for right now. The row then shows the wait, which it reads from the request itself.
  * `line`: what is still to do, for the two rare standings; a request that waits has none.
+ *
+ * Since plans/143-home-rows-say-what-they-are.md (rules C1 and C2) a request that waits for a later time has
+ * `pending`, the word after its date and time ("Pending"), and `open`, the words of the link that opens the request's
+ * own screen ("Open"), where "Cancel request" then is. The row draws "Open" in the place of "Cancel request". Both
+ * null for every other row: a call asked for right now, and a request whose details are withheld, keep "Cancel
+ * request" in the row. (`cancel` is still sent with every waiting request, for an app built before the plan.)
  */
 export type AppOwnRequest = {
   id: string;
@@ -336,13 +348,17 @@ export type AppOwnRequest = {
   cancel: { label: string; title: string; words: string; yes: string; no: string } | null;
   card: string | null;
   finish: string | null;
+  pending?: string | null;
+  open?: string | null;
 };
 
 /**
- * What waits for this person's own choice (plans/142, rule C): a top row of "Your requests", or of a host's requests.
- * `kind` "proposal": times someone proposed; the row opens the proposal's screen by `id`. "kept": a time a host keeps
- * for them; the row opens its booking screen by `handle` and `id`. Under the name: `before`, then the moment `at` on
- * the phone's clock when there is one, then `after`. `button`: the words of the way on.
+ * What waits for this person's own choice (plans/142, rule C): a top row of "Your requests".
+ * `kind` "proposal": times a host proposed in place of a request; the row opens the proposal's screen by `id`. "kept":
+ * a time a host keeps for them; the row opens its booking screen by `handle` and `id`. Under the name: `before`, then
+ * the moment `at` on the phone's clock when there is one, then `after`. `button`: the words of the way on.
+ * Since plans/143 (rule C3) a proposal's `at` is the time that was asked for: "Cannot do ", that time, ". Proposed
+ * other times.", with "See the times". A proposal to move a booked call is no such row: it is on its call (`AppUpcomingCall`).
  */
 export type AppWaitingChoice = { id: string; kind: "proposal" | "kept"; name: string; before: string; at: string | null; after: string; button: string; handle: string | null };
 
@@ -475,8 +491,14 @@ export type AppHome = {
    * `requests`: an older list of that name was taken out of this answer, and apps built before it went still know it.)
    */
   ownRequests?: { title: string; rows: AppOwnRequest[]; ended: AppOwnEnded[]; chooseAnother: string; /** The top rows (plans/142): what waits for this person's own choice. */ choices?: AppWaitingChoice[] };
-  /** Requests waiting for this person's answer as a host. `choices`: times a customer proposed for a booked call, the top rows (plans/142). */
-  toAnswer: { count: number; times: number; shown: AppWaitingRequest[]; choices?: AppWaitingChoice[] };
+  /**
+   * Requests waiting for this person's answer as a host. Since plans/143-home-rows-say-what-they-are.md (rule B):
+   * `groups`, the first few times asked for exactly as her list of requests has them (`AppRequests`), each request
+   * with Accept, Decline and "Propose another time"; and `all`, the words of the link to the whole list ("See all 8
+   * requests") when there are more times than these, null otherwise. `shown` is what an app built before the plan
+   * draws. `choices` is empty since the plan: times a customer proposed for a booked call are on that call (rule A).
+   */
+  toAnswer: { count: number; times: number; shown: AppWaitingRequest[]; choices?: AppWaitingChoice[]; groups?: AppRequests["groups"]; all?: string | null };
   /** "Your member time": one line for each host. Empty while memberships are off for the apps. */
   memberTime: AppMemberTime[];
   followed: { total: number; hosts: Array<{ name: string; handle: string | null; available: boolean; photoId: string | null }> };
@@ -1064,6 +1086,14 @@ export type AppBooking = {
   /** What was just done, in the answer to a step ("Your request was taken back…"); null otherwise. */
   /** For the customer of a request that its host answered with other times (plans/131): the way to choose one, while that is open. */
   chooseTime?: { proposal: string; words: string; label: string } | null;
+  /**
+   * For the customer of a request that waits for the host's answer for a later time: what its screen shows under the
+   * time and the price when it was opened by "Open" on the home screen (plans/143-home-rows-say-what-they-are.md,
+   * rule C1). `pending`: "Pending". `cancel`: "Cancel request", with the home screen's own question, which names the
+   * host and says that cancelling is free (the step is POST /api/app/bookings/[id]/take-back). Null for every other
+   * request, for the host, for a call asked for right now, and while the details are withheld.
+   */
+  opened?: { pending: string; cancel: { label: string; title: string; words: string; yes: string; no: string } } | null;
   notice: string | null;
 };
 
@@ -1261,12 +1291,8 @@ export type AppRequests = {
   refreshSeconds: number;
   /** "Times you proposed" (plans/131): the proposals she sent that still wait for the person's choice. Each opens its own screen. Absent from a server before it. */
   proposed?: { title: string; rows: Array<{ id: string; words: string; until: string; open: string }> };
-  /**
-   * Times a customer proposed for a booked call, which wait for her choice (plans/142): the rows on top, and the
-   * title that counts them too. Only while there is one. (`title` and `empty` above stay as they were, for apps
-   * built before, which cannot draw these rows.)
-   */
-  withChoices?: { title: string; choices: AppWaitingChoice[] };
+  // (`withChoices`, the times a customer proposed for a booked call as rows on top with a title that counted them
+  // (plans/142), is no longer sent: such a time is on its call, under "Upcoming calls" on the home screen (plans/143, rule A).)
 };
 
 /**

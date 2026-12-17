@@ -33,11 +33,12 @@ const LIFT_NOT_KNOWN = "We could not confirm that. Pull down to see whether you 
  * Home (plans/45-phone-apps/04-the-home-page.md): the website's home page on a phone, in the
  * website's own order (plans/69-home-page-in-order.md, decision 1). From top to bottom: the card
  * of the next call with its countdown, only while the server says that call is urgent (it starts
- * within 15 minutes, or is under way); the requests other people sent to this person as a host;
- * one calendar with their calls, their own requests and, for a host, her dated notes and the times
- * she is keeping for one person; their member time; the hosts they follow;
- * and suggested hosts. One page for everyone; a host sees more on it. No diary, no project, no
- * tip. Nothing about rating: that is in the Calls place, beside each past call.
+ * within 15 minutes, or is under way); the requests other people sent to this person as a host,
+ * each with its answers; the calls that are coming and the requests this person sent; one calendar
+ * with their calls, their own requests and, for a host, her dated notes and the times she is
+ * keeping for one person; their member time; the hosts they follow; and suggested hosts. One page
+ * for everyone; a host sees more on it. No diary, no project, no tip. Nothing about rating: that is
+ * in the Calls place, beside each past call.
  *
  * It shows what the server says and decides nothing itself. It never opens a room.
  */
@@ -159,7 +160,8 @@ export default function HomePlace() {
         </Card>
       ) : null}
 
-      <RequestsForYou toAnswer={home.toAnswer} serverNow={home.serverNow} />
+      {/* Each request with Accept, Decline and "Propose another time"; after an answer the page is read again (plans/143, rule B). */}
+      <RequestsForYou toAnswer={home.toAnswer} onChanged={reload} />
       {/* The calls that are coming, and the requests this person sent, each with what can be done with it (plans/141, part 3). */}
       <UpcomingCalls upcoming={home.upcoming} />
       <YourRequests requests={home.ownRequests} onChanged={reload} refused={refused} />

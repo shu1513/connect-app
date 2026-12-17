@@ -1,4 +1,4 @@
-import { bookCard, cardFold, chosenCard, chosenTime, foldedPoints, isBooking, isBookSummary, isCards, isCardStep, isDatedNoteDone, isId, isIdentity, isNoteSaved, isRequests, NEW_CARD, isStripeCheckPage, plainWords, sameId, tickedFor } from "./book-rules";
+import { bookCard, cardFold, chosenCard, chosenTime, foldedPoints, isBooking, isBookSummary, isCards, isCardStep, isDatedNoteDone, isId, isIdentity, isNoteSaved, isRequests, NEW_CARD, isStripeCheckPage, plainWords, requestGroupsOf, sameId, tickedFor } from "./book-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
@@ -320,6 +320,14 @@ describe("a request's page for its host, and her list", () => {
   });
   const one = { id: ID, kind: "booked", name: "Ann", minutes: 30, price: "free", respondBy: "2026-11-21T14:18:00.913Z", known: true, rating: { average: 4.5, count: 6 }, ratingWords: null, idConfirmed: true, words: "", note: null, photoId: null, callsBefore: 0, lastCallAt: null, answer: host.answer };
   const requests = { title: "Requests for calls (1)", intro: ["Several people may ask…"], empty: null, groups: [{ startsAt: "2026-11-21T17:00:00.000Z", many: null, proposeFirst: null, requests: [one] }], refreshSeconds: 15 };
+  it("takes the same groups for \"Requests for you\" on the home screen, whole or not at all (plans/143, rule B)", () => {
+    expect(requestGroupsOf(requests.groups)).toBe(requests.groups);
+    expect(requestGroupsOf([])).toEqual([]);
+    // A server from before the plan sends none; and one request that is not whole takes the groups away, never half of them.
+    expect(requestGroupsOf(undefined)).toBeNull();
+    expect(requestGroupsOf([{ ...requests.groups[0], requests: [one, { ...one, answer: undefined }] }])).toBeNull();
+    expect(requestGroupsOf([{ ...requests.groups[0], startsAt: "soon" }])).toBeNull();
+  });
   it("takes the list, and refuses one with a part missing or of the wrong kind", () => {
     expect(isRequests(requests)).toBe(true);
     expect(isRequests({ ...requests, groups: [], empty: "Nothing is waiting for your answer." })).toBe(true);

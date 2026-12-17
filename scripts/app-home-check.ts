@@ -16,6 +16,12 @@
  * no email, message or notification carries one; every refusal is the website's own sentence; a
  * paused host can write one; her open kept times are on the app's calendar as on the website's.
  *
+ * And the home rows that say what they are (plans/143-home-rows-say-what-they-are.md, part 2): a move
+ * of a booked call is on its call for both people and in neither box of requests, also on a later
+ * call; times a host proposed carry the time that was asked for; a waiting request reads "Pending",
+ * opens, and is cancelled from its own screen; "Requests for you" is sent the very groups of the
+ * host's list of requests.
+ *
  * It empties the table of attempt limits as it goes, so it only runs against a database made for
  * checking (its name must end in "_check"), never the one other work shares. It removes what it
  * made.
@@ -31,7 +37,7 @@ import http from "node:http";
 import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
-import type { AppCalls, AppContacts, AppHome, AppRequests, AppResults, Refusal } from "../src/lib/app-door/types";
+import type { AppBooking, AppCalls, AppContacts, AppHome, AppRequests, AppResults, Refusal } from "../src/lib/app-door/types";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 import { APP_NAME } from "../src/lib/home/app-name";
@@ -310,10 +316,52 @@ async function main() {
       check("their own request is in the calendar: the host's name as on her page, the time, how it stands, and nothing else", mine?.name === hostB.displayName && mine.words === "waiting for the host's answer" && mine.startsAt === asked.startsAt.toISOString() && mine.endsAt === asked.endsAt.toISOString() && Object.keys(mine).sort().join(",") === "endsAt,id,name,startsAt,words", JSON.stringify(mine ?? null));
       // "Upcoming calls" and "Your requests" (plans/141, part 3), field by field.
       const coming = body?.upcoming?.calls.find((c) => c.id === booked.id);
-      check("\"Upcoming calls\" has the call: the host's name, her photo, the start, the length, not hosted, and nothing else", body?.upcoming?.title === "Upcoming calls" && body.upcoming.more === null && coming?.name === hostA.displayName && coming.startsAt === booked.startsAt.toISOString() && coming.photoId === hostAPhoto && coming.minutes === 30 && coming.hosting === false && Object.keys(coming).sort().join(",") === "hosting,id,minutes,name,photoId,startsAt", JSON.stringify(body?.upcoming ?? null));
+      check("\"Upcoming calls\" has the call: the host's name, her photo, the start, the length, not hosted, no move waiting, and nothing else", body?.upcoming?.title === "Upcoming calls" && body.upcoming.more === null && coming?.name === hostA.displayName && coming.startsAt === booked.startsAt.toISOString() && coming.photoId === hostAPhoto && coming.minutes === 30 && coming.hosting === false && coming.move === null && Object.keys(coming).sort().join(",") === "hosting,id,minutes,move,name,photoId,startsAt", JSON.stringify(body?.upcoming ?? null));
       const row = body?.ownRequests?.rows.find((r) => r.id === asked.id);
-      check("\"Your requests\" has the request that waits: no status line, not a call now, and \"Cancel request\" with a question that names the host and says it is free", body?.ownRequests?.title === "Your requests" && row?.name === hostB.displayName && row.line === null && row.now === false && row.card === null && row.finish === null && row.cancel?.label === "Cancel request" && row.cancel.title === "Cancel this request?" && row.cancel.words === `Are you sure you want to cancel this request with ${hostB.displayName}? Cancelling a request is free: nothing was held or charged.` && row.cancel.no === "Keep it" && Object.keys(row).sort().join(",") === "cancel,card,finish,id,line,name,now,startsAt", JSON.stringify(row ?? null));
+      // plans/143, rules C1 and C2: "Pending" after its time, and "Open" where "Cancel request" stood. ("Cancel request" is still sent: an app built before the plan draws it.)
+      check("\"Your requests\" has the request that waits: \"Pending\" and \"Open\", no other line, not a call now; and still \"Cancel request\" with a question that names the host and says it is free, for an app built before", body?.ownRequests?.title === "Your requests" && row?.name === hostB.displayName && row.pending === "Pending" && row.open === "Open" && row.line === null && row.now === false && row.card === null && row.finish === null && row.cancel?.label === "Cancel request" && row.cancel.title === "Cancel this request?" && row.cancel.words === `Are you sure you want to cancel this request with ${hostB.displayName}? Cancelling a request is free: nothing was held or charged.` && row.cancel.no === "Keep it" && Object.keys(row).sort().join(",") === "cancel,card,finish,id,line,name,now,open,pending,startsAt", JSON.stringify(row ?? null));
       check("nothing has ended with a \"no\"", body?.ownRequests?.ended.length === 0);
+      // plans/143, rule C1: what "Open" shows, which rows have no "Open", and cancelling from the request's own screen.
+      {
+        const pageOf = async (id: string, jar: Jar) => {
+          const reply = await asApp(`/api/app/bookings/${id}`, { jar });
+          return reply.status === 200 ? (reply.json as AppBooking) : null;
+        };
+        const rowOf = async (id: string) => (await home(cust.jar)).body?.ownRequests?.rows.find((r) => r.id === id);
+        const sameWords = (a: object | null | undefined, b: object | null | undefined) => a != null && b != null && JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
+        const shown = await pageOf(asked.id, cust.jar);
+        check("the request's own screen is sent what \"Open\" shows: \"Pending\", and \"Cancel request\" with the home screen's own question, which names the host and says that cancelling is free", shown?.opened?.pending === "Pending" && shown.opened.cancel.label === "Cancel request" && shown.opened.cancel.words.includes(hostB.displayName) && shown.opened.cancel.words.includes("Cancelling a request is free") && sameWords(shown.opened.cancel, row?.cancel) && Object.keys(shown.opened).sort().join(",") === "cancel,pending", JSON.stringify(shown?.opened ?? null));
+        check("with who, when, how long and the price beside it, and it still leads on as before for an app that was not told \"Open\": the request waits, with its old way to take it back", shown?.title === `Call request to ${hostB.displayName}` && shown.hostCard?.name === hostB.displayName && shown.startsAt === asked.startsAt.toISOString() && shown.minutes === 30 && typeof shown.price.words === "string" && shown.stage === "waiting" && shown.takeBack === "Cancel request", JSON.stringify({ title: shown?.title, price: shown?.price, stage: shown?.stage }));
+        // A call asked for right now keeps "Cancel request" in its row: no "Pending", no "Open", and nothing to open.
+        const [rightNow] = await db
+          .insert(schema.bookings)
+          .values({ hostId: hostB.id, customerId: cust.id, startsAt: new Date(Date.now() + 3 * MINUTE), endsAt: new Date(Date.now() + 33 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, note: "", stage: "waiting", source: "now", requestKey: randomUUID(), requestedAt: new Date(), respondBy: new Date(Date.now() + 2 * MINUTE) })
+          .returning();
+        const nowRow = await rowOf(rightNow.id);
+        const nowPage = await pageOf(rightNow.id, cust.jar);
+        check("a call asked for right now keeps \"Cancel request\" in its row, with no \"Pending\" and no \"Open\"; its screen has the countdown and nothing to open", nowRow?.now === true && nowRow.cancel?.label === "Cancel request" && nowRow.pending === null && nowRow.open === null && nowPage?.opened === null && nowPage.countdown !== null, JSON.stringify(nowRow ?? null));
+        await db.delete(schema.bookings).where(eq(schema.bookings.id, rightNow.id));
+        // A request whose details are held back (the host's account is paused, written straight into the database) keeps the row it had.
+        try {
+          await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, hostB.id));
+          const held = await rowOf(asked.id);
+          const heldPage = await pageOf(asked.id, cust.jar);
+          check("a request whose details are held back keeps its row: \"Cancel request\", no \"Pending\", no \"Open\"; and its screen names nobody and has nothing to open", held?.cancel?.label === "Cancel request" && held.pending === null && held.open === null && heldPage?.opened === null && heldPage.stageWords === "This request is no longer available." && heldPage.hostCard === null, JSON.stringify(held ?? null));
+        } finally {
+          await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, hostB.id));
+        }
+        check("(with the pause lifted, \"Pending\" and \"Open\" are back)", (await rowOf(asked.id))?.open === "Open");
+        // Cancelling, as the request's own screen does it: the step answers with the sentence the home screen then says.
+        const toCancel = await waitingRequest(hostB.id, cust.id, 4 * 24 * 60, "");
+        check("(a second request waits, with \"Open\")", (await rowOf(toCancel.id))?.open === "Open");
+        const cancelled = await asApp(`/api/app/bookings/${toCancel.id}/take-back`, { body: {}, jar: cust.jar });
+        const afterCancel = cancelled.status === 200 ? (cancelled.json as AppBooking) : null;
+        const rowsAfter = (await home(cust.jar)).body?.ownRequests;
+        check("cancelling from the request's own screen works: the home screen's sentence comes back, the request no longer waits and has nothing to open", afterCancel?.notice === "Your request was cancelled. Nothing was held or charged." && afterCancel.stage === "taken_back" && afterCancel.opened === null && afterCancel.takeBack === null, `${cancelled.status} ${cancelled.text.slice(0, 160)}`);
+        check("and on the home screen it is gone, from the rows and from the ones that got a \"no\"; the other request still waits", rowsAfter !== undefined && !rowsAfter.rows.some((r) => r.id === toCancel.id) && !rowsAfter.ended.some((r) => r.id === toCancel.id) && rowsAfter.rows.some((r) => r.id === asked.id), JSON.stringify(rowsAfter?.rows.map((r) => r.id.slice(0, 4))));
+        check("cancelling it a second time is refused in one sentence", refusal(await asApp(`/api/app/bookings/${toCancel.id}/take-back`, { body: {}, jar: cust.jar })) === "not_valid");
+        await db.delete(schema.bookings).where(eq(schema.bookings.id, toCancel.id));
+      }
       check("the hosts they follow, the one who is available first", body?.followed.total === 2 && body.followed.hosts[0]?.name === hostB.displayName && body.followed.hosts[0].available === true && body.followed.hosts[1]?.available === false);
       check("a followed host is a name, a page, 'available' and a photo, and nothing else", body?.followed.hosts.every((h) => Object.keys(h).sort().join(",") === "available,handle,name,photoId") === true);
       check("they are not a host: no hosting line, nothing to answer", body?.hosting === null && body.toAnswer.count === 0 && body.takeCalls === false);
@@ -406,6 +454,41 @@ async function main() {
       check("rule 4: a time asked for is a start, an end and a count, and two people asking for one time are one", body?.calendar.asks.length === 1 && body.calendar.asks[0].count === 2 && Object.keys(body.calendar.asks[0]).sort().join(",") === "count,endsAt,startsAt");
       check("the requests to answer: how many, at how many times, each with a name, a length, a price and a time to answer by", body?.toAnswer.count === 2 && body.toAnswer.times === 1 && body.toAnswer.shown.length === 2 && body.toAnswer.shown.every((r) => asks.some((a) => a.id === r.id) && r.minutes === 30 && r.price === "free" && typeof r.respondBy === "string"));
       check("a request in the list carries nothing more about the person who asked than how often the two have talked: here never (the rest is the request's own screen)", body?.toAnswer.shown.every((r) => Object.keys(r).sort().join(",") === "callsBefore,endsAt,id,lastCallAt,minutes,name,price,respondBy,startsAt" && r.callsBefore === 0 && r.lastCallAt === null) === true);
+      // plans/143, rule B: each request on the home screen has the answers of her list of requests. The home is sent the
+      // very groups that list is sent, so a request has the same buttons, the same question and the same lines on both.
+      {
+        const [fresh, list] = [await home(hostC.jar), await asApp("/api/app/requests", { jar: hostC.jar })];
+        const onList = list.status === 200 ? (list.json as AppRequests).groups : null;
+        const onHome = fresh.body?.toAnswer.groups;
+        check("\"Requests for you\" is sent the very groups of her list of requests: one time, both people", onList !== null && onList.length === 1 && onList[0].requests.length === 2 && JSON.stringify(onHome) === JSON.stringify(onList), `${JSON.stringify(onHome).length} / ${JSON.stringify(onList).length}`);
+        check("each with \"Decline\"; and, for a host who still needs the ID check, that line in the place of \"Accept\" and no \"Propose another time\"", onHome?.[0]?.requests.every((r) => r.answer.kind === "booked" && r.answer.decline === "Decline" && r.answer.accept === null && r.answer.idNeeded !== null && r.answer.propose === null) === true, JSON.stringify(onHome?.[0]?.requests[0]?.answer ?? null).slice(0, 200));
+        check("no link to the whole list while every time is shown, no row for a proposed time, and the old parts still sent for an app built before", fresh.body?.toAnswer.all === null && fresh.body.toAnswer.choices?.length === 0 && fresh.body.toAnswer.shown.length === 2 && Object.keys(fresh.body.toAnswer).sort().join(",") === "all,choices,count,groups,shown,times", Object.keys(fresh.body?.toAnswer ?? {}).sort().join(","));
+        // Once she has passed the ID check: "Accept", with its question, and "Propose another time".
+        const [passed] = await db.insert(schema.identityChecks).values({ userId: hostC.id, stripeSessionId: `vs_check_${RUN}_hostc`, status: "verified", adult: true, checkedAt: now }).returning({ id: schema.identityChecks.id });
+        await db.insert(schema.hostCalendars).values({ userId: hostC.id, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 }).onConflictDoNothing();
+        try {
+          const answers = (await home(hostC.jar)).body?.toAnswer.groups?.[0]?.requests.map((r) => r.answer) ?? [];
+          check("once she has passed it: \"Accept\" with its question, \"Decline\" and \"Propose another time\" on each request", answers.length === 2 && answers.every((a) => a.accept === "Accept" && a.sure.length > 0 && a.yes.length > 0 && a.decline === "Decline" && a.propose?.label === "Propose another time" && a.idNeeded === null), JSON.stringify(answers[0] ?? null).slice(0, 240));
+          // The person who asked reads her request as a customer; the host is never sent what "Open" shows.
+          const hers = await asApp(`/api/app/bookings/${second.id}`, { jar: hostC.jar });
+          check("the host of a request is sent nothing to open: \"Pending\" and \"Cancel request\" are the customer's", hers.status === 200 && (hers.json as AppBooking).role === "host" && (hers.json as AppBooking).opened === null);
+          // A request for a call right now: no "Propose another time", the line that says where it is answered, and the server refuses an answer through these buttons.
+          const [instant] = await db
+            .insert(schema.bookings)
+            .values({ hostId: hostC.id, customerId: other.id, startsAt: new Date(Date.now() + 3 * MINUTE), endsAt: new Date(Date.now() + 33 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, note: "", stage: "waiting", source: "now", requestKey: randomUUID(), requestedAt: new Date(), respondBy: new Date(Date.now() + 2 * MINUTE) })
+            .returning();
+          const nowOne = (await home(hostC.jar)).body?.toAnswer.groups?.flatMap((group) => group.requests).find((r) => r.id === instant.id);
+          const pressed = await asApp(`/api/app/bookings/${instant.id}/accept`, { body: {}, jar: hostC.jar });
+          const pressedNo = await asApp(`/api/app/bookings/${instant.id}/decline`, { body: {}, jar: hostC.jar });
+          const [still] = await db.select({ stage: schema.bookings.stage }).from(schema.bookings).where(eq(schema.bookings.id, instant.id));
+          check("a request for a call right now is marked as one, says where it is answered, and has no \"Propose another time\"", nowOne?.kind === "now" && nowOne.answer.kind === "now" && typeof nowOne.answer.elsewhere === "string" && nowOne.answer.elsewhere.includes("Available now") && nowOne.answer.propose === null, JSON.stringify(nowOne?.answer ?? null).slice(0, 240));
+          check("and \"Accept\" or \"Decline\" for it through these buttons is refused: it still waits", refusal(pressed) === "not_valid" && refusal(pressedNo) === "not_valid" && still?.stage === "waiting", `${refusal(pressed)} / ${refusal(pressedNo)} / ${still?.stage}`);
+          await db.delete(schema.bookings).where(eq(schema.bookings.id, instant.id));
+        } finally {
+          await db.delete(schema.identityChecks).where(eq(schema.identityChecks.id, passed.id));
+          await db.delete(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostC.id));
+        }
+      }
       // Newest first (plans/69-home-page-in-order.md, choice E), from the one function that groups them for the website too.
       // Six times asked for: the one above, four asked for earlier than it, and one asked for a minute ago, the latest by date.
       {
@@ -424,6 +507,12 @@ async function main() {
           "with six times asked for, the five sent are the newest: the time with the newest request first, though it is the latest by date, and the one asked for longest ago left out, though it is the soonest",
           six?.count === 7 && six.times === 6 && shown.length === 6 && shown[0] === newest.id && [...shown.slice(1, 3)].sort().join() === [first.id, second.id].sort().join() && shown.slice(3).join() === [older[3].id, older[2].id, older[1].id].join() && !shown.includes(older[0].id),
           `${six?.count} requests at ${six?.times} times, ${shown.length} sent`,
+        );
+        // plans/143, rule B: the same five times as groups, each request with its answers, and the way to all of them.
+        check(
+          "the groups with the buttons are those same five times, in the same order, and the link to the whole list counts every request: \"See all 7 requests\"",
+          six?.groups?.length === 5 && six.groups.flatMap((group) => group.requests.map((r) => r.id)).join() === shown.join() && six.all === "See all 7 requests",
+          `${six?.groups?.length} groups, ${six?.all}`,
         );
         await db.delete(schema.bookings).where(inArray(schema.bookings.id, [...older.map((row) => row.id), newest.id]));
       }
@@ -708,7 +797,9 @@ async function main() {
       const listAt = seen.site.html.indexOf('data-request-list="home"');
       const onSite = listAt < 0 ? [] : [...seen.site.html.slice(listAt).matchAll(/data-request="([^"]+)"/g)].map((m) => m[1]);
       const inApp = seen.app?.toAnswer.shown.map((r) => r.id) ?? [];
-      check("three requests at two times: the app lists them in the website's order, the time with the newest request first, and inside it whoever asked first", inApp.join() === [r1.id, r2.id, r3.id].join() && onSite.join() === inApp.join() && seen.app?.toAnswer.count === 3 && seen.site.words.includes("You have 3 requests"), `app ${inApp.length}, website ${onSite.length}`);
+      // (The website's sentence "You have 3 requests …" went with plans/143, part 1: the requests are right under the heading.)
+      const inGroups = seen.app?.toAnswer.groups?.flatMap((group) => group.requests.map((r) => r.id)) ?? [];
+      check("three requests at two times: the app lists them in the website's order, the time with the newest request first, and inside it whoever asked first; the rows with the buttons are the same ones", inApp.join() === [r1.id, r2.id, r3.id].join() && onSite.join() === inApp.join() && inGroups.join() === inApp.join() && seen.app?.toAnswer.count === 3 && !seen.site.words.includes("waiting for your answer"), `app ${inApp.length}, with buttons ${inGroups.length}, website ${onSite.length}`);
       check("no welcome line once she has requests to answer, on either", seen.app?.noCall === null && !seen.site.html.includes("data-welcome"));
       // Plans/100: the customer who asked last has had one call with her that both joined. He now stands first for the
       // time he shares, in the app and on the website, and his request says so; the other's says nothing.
@@ -747,7 +838,8 @@ async function main() {
       // plans/141, part 3: the one that got a "no" a moment ago is listed under her requests, with how it ended, and no host to open (plans/142: the link "Choose another time" is gone, also for apps built before).
       const gotNo = seen.app?.ownRequests?.ended ?? [];
       check("\"Your requests\" lists the two that wait, soonest first, and the one that got a \"no\" with how it ended and no host to open", seen.app?.ownRequests?.rows.map((r) => r.id).join() === [mineSoon.id, mineFar.id].join() && gotNo.length === 1 && gotNo[0].id === mineEnded.id && gotNo[0].name === hostB.displayName && gotNo[0].words.length > 5 && gotNo[0].words[0] === gotNo[0].words[0].toUpperCase() && gotNo[0].handle === null && seen.app?.ownRequests?.chooseAnother === "Choose another time" && Object.keys(gotNo[0]).sort().join(",") === "handle,id,name,startsAt,words", JSON.stringify(gotNo));
-      // plans/142, rule C: what waits for a person's own choice is sent as the top rows of the list they already have.
+      // plans/142, rule C, as plans/143 left it: what waits for a person's own choice is sent as the top rows of "Your
+      // requests", and a move of a booked call is on its call.
       {
         const openAllWeek = async (hostId: string) => {
           await db.insert(schema.hostCalendars).values({ userId: hostId, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 }).onConflictDoNothing();
@@ -758,35 +850,63 @@ async function main() {
         // As a customer: times Host B proposed in place of the request that ended, and a time Host B keeps for her.
         const [keptOpen] = await db.insert(schema.keptTimes).values({ hostId: hostB.id, customerId: both.id, startsAt: new Date(Math.floor((Date.now() + 7 * 24 * 60 * MINUTE) / 1000) * 1000), lengthMinutes: 30 }).returning();
         const [proposal] = await db.insert(schema.timeProposals).values({ hostId: hostB.id, customerId: both.id, proposedBy: "host", bookingId: mineEnded.id, lengthMinutes: 30, expiresAt: new Date(Date.now() + 24 * 60 * MINUTE) }).returning();
-        // As a host: a customer proposed other times (two hours, three days on) for a call she hosts.
-        const hosted = await call({ hostId: both.id, customerId: hostA.id, startsInMinutes: 30 * 60 });
-        const [toMove] = await db.insert(schema.timeProposals).values({ hostId: both.id, customerId: hostA.id, proposedBy: "customer", callId: hosted.id, lengthMinutes: 30, expiresAt: new Date(hosted.startsAt.getTime() - 60 * MINUTE) }).returning();
+        // A move of a booked call, both ways round (plans/143-home-rows-say-what-they-are.md, rule A). As a host: a customer
+        // proposed other times (two hours, three days on) for a call she hosts, twelve days on. As a customer: Host B
+        // proposed other times for a call she booked.
+        const hosted = await call({ hostId: both.id, customerId: cust.id, startsInMinutes: 12 * 24 * 60 });
+        const [toMove] = await db.insert(schema.timeProposals).values({ hostId: both.id, customerId: cust.id, proposedBy: "customer", callId: hosted.id, lengthMinutes: 30, expiresAt: new Date(hosted.startsAt.getTime() - 60 * MINUTE) }).returning();
         const marked = new Date(Math.ceil((Date.now() + 3 * 24 * 60 * MINUTE) / (15 * MINUTE)) * 15 * MINUTE);
         await db.insert(schema.timeProposalStretches).values({ proposalId: toMove.id, startsAt: marked, endsAt: new Date(marked.getTime() + 120 * MINUTE) });
+        const bookedByHer = await call({ hostId: hostB.id, customerId: both.id, startsInMinutes: 13 * 24 * 60 });
+        const [fromHost] = await db.insert(schema.timeProposals).values({ hostId: hostB.id, customerId: both.id, proposedBy: "host", callId: bookedByHer.id, lengthMinutes: 30, expiresAt: new Date(bookedByHer.startsAt.getTime() - 60 * MINUTE) }).returning();
+        await db.insert(schema.timeProposalStretches).values({ proposalId: fromHost.id, startsAt: new Date(marked.getTime() + 24 * 60 * MINUTE), endsAt: new Date(marked.getTime() + 26 * 60 * MINUTE) });
         const listReply = await asApp("/api/app/requests", { jar: both.jar });
         const listBefore = listReply.json as AppRequests;
         const waitingListed = listReply.status === 200 ? listBefore.groups.flatMap((group) => group.requests).length : NaN;
         const top = (await home(both.jar)).body;
         const own = top?.ownRequests?.choices ?? [];
         const keys = (one: object | undefined) => Object.keys(one ?? {}).sort().join(",");
+        // Rule C3: the row names the time the host cannot do, the one that was asked for, with its hour.
         check(
-          "\"Your requests\" has the proposed times first: the host's name, \"Proposed another time\", \"Choose a time\", and nothing else",
-          own.length === 2 && own[0].id === proposal.id && own[0].kind === "proposal" && own[0].name === hostB.displayName && own[0].before === "Proposed another time" && own[0].at === null && own[0].after === "" && own[0].button === "Choose a time" && own[0].handle === null && keys(own[0]) === "after,at,before,button,handle,id,kind,name",
+          "\"Your requests\" has the proposed times first, with the time of the request they answer: the host's name, \"Cannot do \", that time, \". Proposed other times.\", \"See the times\", and nothing else",
+          own.length === 2 && own[0].id === proposal.id && own[0].kind === "proposal" && own[0].name === hostB.displayName && own[0].before === "Cannot do " && own[0].at === mineEnded.startsAt.toISOString() && own[0].after === ". Proposed other times." && own[0].button === "See the times" && own[0].handle === null && keys(own[0]) === "after,at,before,button,handle,id,kind,name",
           JSON.stringify(own),
         );
         check("then the time the host keeps for her: its moment, \"Book it\", and the host's page to book it on", own[1]?.id === keptOpen.id && own[1].kind === "kept" && own[1].name === hostB.displayName && own[1].before === "Keeping " && own[1].at === keptOpen.startsAt.toISOString() && own[1].after === " for you" && own[1].button === "Book it" && own[1].handle === hostB.handle, JSON.stringify(own[1] ?? null));
-        const forHost = top?.toAnswer.choices ?? [];
-        check("as a host she is sent the times a customer proposed for her call, by the customer's name, and never the ones she has to choose as a customer", forHost.length === 1 && forHost[0].id === toMove.id && forHost[0].kind === "proposal" && forHost[0].name === hostA.name && forHost[0].button === "Choose a time", JSON.stringify(forHost));
+        // Rule A: the move is on its call, for the one who has to choose, whichever of the two that is.
+        const rows = top?.upcoming?.calls ?? [];
+        const asHost = rows.find((c) => c.id === hosted.id);
+        const asCustomer = rows.find((c) => c.id === bookedByHer.id);
+        check(
+          "a move of a call she hosts is on that call under \"Upcoming calls\": the customer's name, \"asks to move this call\", \"See the times\", and the proposal to open",
+          asHost?.hosting === true && asHost.move?.id === toMove.id && asHost.move.words === `${cust.name} asks to move this call` && asHost.move.button === "See the times" && keys(asHost.move) === "button,id,words" && keys(asHost) === "hosting,id,minutes,move,name,photoId,startsAt",
+          JSON.stringify(asHost ?? null),
+        );
+        check("the same the other way round: a move her host proposed is on the call she booked, by the name on the host's page", asCustomer?.hosting === false && asCustomer.move?.id === fromHost.id && asCustomer.move.words === `${hostB.displayName} asks to move this call` && asCustomer.move.button === "See the times", JSON.stringify(asCustomer ?? null));
+        check("and in neither box of requests: not in \"Your requests\", not in \"Requests for you\"", !own.some((one) => one.id === toMove.id || one.id === fromHost.id) && top?.toAnswer.choices?.length === 0 && !JSON.stringify(top.toAnswer).includes(toMove.id) && !JSON.stringify(top.ownRequests).includes(fromHost.id), JSON.stringify(top?.toAnswer.choices));
         const number = (title: string | undefined) => Number(title?.match(/\((\d+)\)/)?.[1] ?? NaN);
-        check("her list of requests has it on top, with a title that counts it; the old title and sentence stay for apps built before", listReply.status === 200 && listBefore.withChoices?.choices.length === 1 && listBefore.withChoices.choices[0].id === toMove.id && number(listBefore.title) === waitingListed && number(listBefore.withChoices.title) === waitingListed + 1, `${waitingListed} | ${listBefore.title} | ${listBefore.withChoices?.title}`);
+        check("nor on top of her list of requests, whose title counts only requests again", listReply.status === 200 && Array.isArray(listBefore.groups) && !("withChoices" in listBefore) && !listReply.text.includes(toMove.id) && number(listBefore.title) === waitingListed, `${waitingListed} | ${listBefore.title}`);
+        // The one who proposed has no such line: the customer who asked to move the call sees the call, and nothing to choose.
+        const proposer = (await home(cust.jar)).body;
+        check("the one who proposed sees no such line on any call, and no row about it", proposer !== null && proposer.upcoming?.calls.every((c) => c.move === null) === true && !JSON.stringify(proposer.upcoming).includes(toMove.id) && !JSON.stringify(proposer.ownRequests).includes(toMove.id) && proposer.calls.some((c) => c.id === hosted.id), JSON.stringify(proposer?.upcoming?.calls.map((c) => c.move)));
+        // A later call with a move waiting is among the rows. Six sooner calls: the home reads only the next six, and
+        // the calendar's days are around today, so the two calls twelve and thirteen days on are read by their ids.
+        const sooner = [];
+        for (const hours of [20, 21, 22, 23, 24, 25]) sooner.push(await call({ hostId: both.id, customerId: other.id, startsInMinutes: hours * 60 }));
+        const later = (await home(both.jar)).body?.upcoming;
+        check(
+          "with six sooner calls, the two calls with a move waiting are still among the rows, under the five soonest, each with its line; and \"more calls\" is said as before",
+          later?.calls.length === 7 && later.calls.slice(0, 5).map((c) => c.id).join() === sooner.slice(0, 5).map((c) => c.id).join() && later.calls.slice(0, 5).every((c) => c.move === null) && later.calls[5].id === hosted.id && later.calls[5].move?.id === toMove.id && later.calls[6].id === bookedByHer.id && later.calls[6].move?.id === fromHost.id && later.more === "More calls are on your calendar.",
+          JSON.stringify(later?.calls.map((c) => [c.id.slice(0, 4), c.move?.id.slice(0, 4) ?? null])),
+        );
         // Over: the proposals are taken away and the kept time removed. Nothing is sent any more.
-        await db.delete(schema.timeProposals).where(inArray(schema.timeProposals.id, [proposal.id, toMove.id]));
+        await db.delete(schema.timeProposals).where(inArray(schema.timeProposals.id, [proposal.id, toMove.id, fromHost.id]));
         await db.delete(schema.keptTimes).where(eq(schema.keptTimes.id, keptOpen.id));
         const gone = (await home(both.jar)).body;
-        const listAfter = await asApp("/api/app/requests", { jar: both.jar });
-        check("once nothing waits for her choice, no row is sent, and her list has no such part", gone?.ownRequests?.choices?.length === 0 && gone.toAnswer.choices?.length === 0 && listAfter.status === 200 && Array.isArray((listAfter.json as AppRequests).groups) && (listAfter.json as AppRequests).withChoices === undefined);
-        await db.delete(schema.bookings).where(eq(schema.bookings.callId, hosted.id));
-        await db.delete(schema.calls).where(eq(schema.calls.id, hosted.id));
+        check("once nothing waits for her choice, no row is sent, no call has such a line, and only the five soonest calls are rows", gone?.ownRequests?.choices?.length === 0 && gone.toAnswer.choices?.length === 0 && gone.upcoming?.calls.length === 5 && gone.upcoming.calls.every((c) => c.move === null), JSON.stringify(gone?.upcoming?.calls.map((c) => c.move)));
+        const madeHere = [hosted.id, bookedByHer.id, ...sooner.map((one) => one.id)];
+        await db.delete(schema.bookings).where(inArray(schema.bookings.callId, madeHere));
+        await db.delete(schema.calls).where(inArray(schema.calls.id, madeHere));
       }
       check("the old list of a person's requests is gone from the app's answer", seen.app !== null && !("requests" in seen.app));
 

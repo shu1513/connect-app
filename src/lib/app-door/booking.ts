@@ -20,6 +20,7 @@ import { NOW_WORDS } from "@/lib/booking/now-words";
 import { gatherRequest, type RequestPage } from "@/lib/booking/request-page";
 import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { endedWords, REQUEST_WORDS, requestPrice, requestTitle, stageWords } from "@/lib/booking/request-words";
+import { HOME_LIST_WORDS } from "@/lib/home/words";
 import { CARD_CONSENT_VERSION, cardStepOpen, LIMITS, newRequestKey } from "@/lib/booking/rules";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
@@ -309,6 +310,14 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
     refreshSeconds: withheld ? null : asking ? NOW_WAITING_REFRESH_SECONDS : waiting || (mine && booking.stage === "paying") || tooLate ? WAITING_REFRESH_SECONDS : atCard ? CARD_REFRESH_SECONDS : null,
     // His request was answered with other times (plans/131): the way to choose one, while that is open.
     ...(mine && !withheld && booking.stage !== "waiting" && booking.stage !== "card" && !booking.callId ? { chooseTime: await proposalForRequest(booking.id, person.id, now) } : {}),
+    // A request that waits for a later time, opened by "Open" on the home screen (plans/143-home-rows-say-what-they-are.md,
+    // rule C1): "Pending", and "Cancel request" with the home screen's own question, which names the host and says that
+    // cancelling is free (a waiting request never costs anything to cancel). Never a call asked for right now: its row
+    // has no "Open". The screen shows it only when "Open" led there; otherwise it leads on as before.
+    opened:
+      mine && waiting && booking.source !== "now"
+        ? { pending: HOME_LIST_WORDS.pending, cancel: { label: REQUEST_WORDS.takeBack, title: REQUEST_WORDS.takeBackAskTitle, words: REQUEST_WORDS.takeBackAsk(otherName || REQUEST_WORDS.nobody), yes: REQUEST_WORDS.takeBackYes, no: REQUEST_WORDS.takeBackNo } }
+        : null,
     notice,
   };
 }

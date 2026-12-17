@@ -5,8 +5,6 @@
  * (waiting-words.ts). The answer is built field by field: no account id travels, and nothing
  * about a customer whose account is closed or who is across a block.
  */
-import { choicesWaitingFor } from "@/lib/booking/waiting-choices";
-import { appChoices } from "./choices";
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -117,38 +115,47 @@ export function waitingOne(row: Waiting[number], about: WaitingAbout, zone: stri
   };
 }
 
+/**
+ * Her waiting requests as groups, one for each time asked for, each request with how she answers it. `times`: the
+ * times in their order, with their people (`regularsFirst`); `about`: what `aboutWaiting` said of those requests.
+ * The one place that makes them, for her list of requests and for "Requests for you" on the home screen, which
+ * shows the first few times (plans/143-home-rows-say-what-they-are.md, rule B): so a request has the same buttons,
+ * the same question and the same lines on both.
+ */
+export async function requestGroups(hostId: string, times: Array<[string, Waiting]>, about: Map<string, WaitingAbout>): Promise<AppRequests["groups"]> {
+  const rows = times.flatMap(([, people]) => people);
+  if (rows.length === 0) return [];
+  const [zone, idNeeded, taken] = await Promise.all([
+    calendarZoneOf(hostId),
+    acceptNeeds(hostId),
+    // The requests a call of hers has taken the time of: they stay, without Accept (plans/135-a-clashing-request-stays.md).
+    requestsWithTimeTaken(rows.map((row) => row.booking.id)),
+  ]);
+  return times.map(([startsAt, people]) => ({
+    startsAt,
+    // "Choose one." only where one can still be chosen: not where a call of hers has that time (plans/135).
+    many: people.length > 1 && !people.some((row) => taken.has(row.booking.id)) ? WAITING_WORDS.many(people.length) : null,
+    // "Accepting one ends the others" is no longer true (plans/135). The part stays, empty, for apps built before.
+    proposeFirst: null,
+    requests: people.map((row) => waitingOne(row, about.get(row.booking.id)!, zone, idNeeded, taken.has(row.booking.id))),
+  }));
+}
+
 /** The list for this host. For someone nobody has asked, it is simply empty. */
 export async function requestsFor(host: { id: string }, now: Date): Promise<AppRequests> {
   const waiting = await waitingForHost(host.id);
   const about = await aboutWaiting(host.id, waiting, now);
-  const zone = waiting.length > 0 ? await calendarZoneOf(host.id) : null;
-  const idNeeded = waiting.length > 0 ? await acceptNeeds(host.id) : null;
   const proposed = await proposedByHost(host.id, now);
-  // The requests a call of hers has taken the time of: they stay, without Accept (plans/135-a-clashing-request-stays.md).
-  const taken = await requestsWithTimeTaken(waiting.map((row) => row.booking.id));
-  // Times a customer proposed for a booked call, which wait for her choice (plans/142, rule C): on top, and counted.
-  // If they cannot be read, the requests that wait for her answer are still sent: only those rows are missing.
-  const waitingChoices = await choicesWaitingFor(host.id, now).catch((error: unknown) => {
-    console.error("[app requests] the times that wait for her choice could not be read", error);
-    return null;
-  });
-  const choices = appChoices(waitingChoices?.asHost ?? []);
+  // Times a customer proposed for a booked call are not here (plans/143, rule A): they are on that call, under
+  // "Upcoming calls" on the home screen. The title counts only requests.
   return {
     title: WAITING_WORDS.title(waiting.length),
     // No lines of explanation under the title any more (the founder, 15 December 2026). The part stays, empty, for apps built before.
     intro: [],
     empty: waiting.length === 0 ? WAITING_WORDS.empty : null,
     // Inside a time: whoever has had the most calls with her first, as on the website (plans/100).
-    groups: regularsFirst(byTime(waiting), about).map(([startsAt, rows]) => ({
-      startsAt,
-      // "Choose one." only where one can still be chosen: not where a call of hers has that time (plans/135).
-      many: rows.length > 1 && !rows.some((row) => taken.has(row.booking.id)) ? WAITING_WORDS.many(rows.length) : null,
-      // "Accepting one ends the others" is no longer true (plans/135). The part stays, empty, for apps built before.
-      proposeFirst: null,
-      requests: rows.map((row) => waitingOne(row, about.get(row.booking.id)!, zone, idNeeded, taken.has(row.booking.id))),
-    })),
+    groups: await requestGroups(host.id, regularsFirst(byTime(waiting), about), about),
     refreshSeconds: LIST_REFRESH_SECONDS,
     ...(proposed ? { proposed } : {}),
-    ...(choices.length > 0 ? { withChoices: { title: WAITING_WORDS.title(waiting.length + choices.length), choices } } : {}),
   };
 }

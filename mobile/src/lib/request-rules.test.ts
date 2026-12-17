@@ -1,5 +1,5 @@
 import type { AppBooking } from "../../../src/lib/app-door/types";
-import { choicesOf, onwardFromRequest, ownRequestsOf, REQUEST_SENT, upcomingOf, waitsGone, waitsOf } from "./request-rules";
+import { choicesOf, onwardFromRequest, openedOf, ownRequestsOf, REQUEST_SENT, upcomingOf, waitsGone, waitsOf } from "./request-rules";
 
 const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
 const CALL = "3f2c1b7a-9d4e-4f6a-8b1c-2d3e4f5a6b7c";
@@ -40,6 +40,44 @@ describe("where a request's screen sends a person (plans/141, part 3)", () => {
   });
 });
 
+describe("a waiting request opened by \"Open\" on the home screen (plans/143, rule C1)", () => {
+  const cancel = { label: "Cancel request", title: "Cancel this request?", words: "Are you sure you want to cancel this request with Maya Lopez? Cancelling a request is free: nothing was held or charged.", yes: "Cancel request", no: "Keep it" };
+  const opened = { pending: "Pending", cancel };
+
+  it("stays on the request's screen only when \"Open\" led there and the server sent what to show", () => {
+    expect(onwardFromRequest(page({ opened }), true)).toEqual({ to: "stay" });
+    // Right after a request is sent, and after the card step, the screen comes without the link's word: it leads on exactly as before.
+    expect(onwardFromRequest(page({ opened }))).toEqual({ to: "home", say: REQUEST_SENT });
+    expect(onwardFromRequest(page({ opened }), false)).toEqual({ to: "home", say: REQUEST_SENT });
+  });
+
+  it("leads on as ever when the server sends nothing to show: a call asked for right now, details held back, a server from before the plan", () => {
+    expect(onwardFromRequest(page({ opened: null }), true)).toEqual({ to: "home", say: REQUEST_SENT });
+    expect(onwardFromRequest(page({}), true)).toEqual({ to: "home", say: REQUEST_SENT });
+    expect(onwardFromRequest(page({ opened: null, takeBack: null, stageWords: "This request is no longer available." }), true)).toEqual({ to: "home", say: "This request is no longer available." });
+  });
+
+  it("leads on once the host has answered while it was open, and never keeps a host there", () => {
+    expect(onwardFromRequest(page({ stage: "accepted", call: { id: CALL }, opened: null }), true)).toEqual({ to: "call", id: CALL });
+    expect(onwardFromRequest(page({ stage: "declined", stageWords: "The host could not take this request.", opened: null }), true)).toEqual({ to: "home", say: "The host could not take this request." });
+    expect(onwardFromRequest(page({ role: "host", opened: null }), true)).toEqual({ to: "requests" });
+    // The card step is the card step, however the screen was opened.
+    expect(onwardFromRequest(page({ stage: "card", opened: null }), true)).toEqual({ to: "stay" });
+  });
+
+  it("takes what to show only when it is whole: the word, and every word of the question", () => {
+    expect(openedOf(opened)).toBe(opened);
+    expect(openedOf(null)).toBeNull();
+    expect(openedOf(undefined)).toBeNull();
+    expect(openedOf({ pending: "", cancel })).toBeNull();
+    expect(openedOf({ pending: "Pending" })).toBeNull();
+    expect(openedOf({ pending: "Pending", cancel: { ...cancel, words: "" } })).toBeNull();
+    expect(openedOf({ pending: "Pending", cancel: { ...cancel, no: undefined } })).toBeNull();
+    // A request whose question is not whole is not shown: the screen leads on.
+    expect(onwardFromRequest(page({ opened: { pending: "Pending", cancel: { ...cancel, title: "" } } }), true)).toEqual({ to: "home", say: REQUEST_SENT });
+  });
+});
+
 describe("what the server sends for the two boxes of the home screen", () => {
   const upcoming = { title: "Upcoming calls", open: "Open", hosting: "You host this call", more: null, calls: [{ id: CALL, name: "Maya Lopez", photoId: null, startsAt: "2026-12-19T19:00:00.000Z", minutes: 30, hosting: false }] };
   const cancel = { label: "Cancel request", title: "Cancel this request?", words: "Are you sure?", yes: "Cancel request", no: "Keep it" };
@@ -51,6 +89,20 @@ describe("what the server sends for the two boxes of the home screen", () => {
     expect(upcomingOf({ ...upcoming, more: "More calls are on your calendar.", calls: [{ ...upcoming.calls[0], minutes: null, hosting: true }] })).not.toBeNull();
     expect(ownRequestsOf(requests)).toBe(requests);
     expect(ownRequestsOf({ ...requests, rows: [{ ...row, cancel: null, line: "Not finished yet", card: "Finish" }], ended: [{ ...requests.ended[0], handle: null }] })).not.toBeNull();
+  });
+
+  it("takes a call with a move waiting, and a waiting request with \"Pending\" and \"Open\" (plans/143)", () => {
+    const move = { id: PROPOSAL, words: "Ben Ortiz asks to move this call", button: "See the times" };
+    expect(upcomingOf({ ...upcoming, calls: [{ ...upcoming.calls[0], move }, { ...upcoming.calls[0], id: ID, move: null }] })).not.toBeNull();
+    // A line that is not whole takes the box away, as any other part does.
+    expect(upcomingOf({ ...upcoming, calls: [{ ...upcoming.calls[0], move: { ...move, button: "" } }] })).toBeNull();
+    expect(upcomingOf({ ...upcoming, calls: [{ ...upcoming.calls[0], move: "yes" }] })).toBeNull();
+    expect(ownRequestsOf({ ...requests, rows: [{ ...row, pending: "Pending", open: "Open" }, { ...row, id: CALL, pending: null, open: null }] })).not.toBeNull();
+    expect(ownRequestsOf({ ...requests, rows: [{ ...row, pending: 1 }] })).toBeNull();
+    expect(ownRequestsOf({ ...requests, rows: [{ ...row, open: true }] })).toBeNull();
+    // Times a host proposed name the time that was asked for (rule C3): the same parts as before, with a moment in them.
+    const cannot = { id: ID, kind: "proposal", name: "Maya Lopez", before: "Cannot do ", at: "2026-12-22T16:00:00.000Z", after: ". Proposed other times.", button: "See the times", handle: null };
+    expect(choicesOf([cannot])).toEqual([cannot]);
   });
 
   it("draws nothing for a server from before the plan, or for an answer that is not whole", () => {

@@ -170,11 +170,21 @@ function isWaitingOne(value: unknown): value is AppWaitingOne {
   return typeof value.idConfirmed === "boolean" && isText(value.words) && isTextOrNull(value.note) && isTextOrNull(value.photoId) && isAnswer(value.answer);
 }
 
+/**
+ * The requests of a host grouped by the time asked for, as the server sent them, or null when they are not whole.
+ * Read in two places: her list of requests, and "Requests for you" on the home screen, which draws the same groups
+ * (plans/143-home-rows-say-what-they-are.md, rule B). A server from before that plan sends the home screen none.
+ */
+export function requestGroupsOf(value: unknown): AppRequests["groups"] | null {
+  if (!Array.isArray(value)) return null;
+  return value.every((group) => isThing(group) && isMoment(group.startsAt) && isTextOrNull(group.many) && isTextOrNull(group.proposeFirst) && Array.isArray(group.requests) && group.requests.every(isWaitingOne)) ? (value as AppRequests["groups"]) : null;
+}
+
 /** Whether an answer really is a host's list of waiting requests, with the parts the screen reads. */
 export function isRequests(data: unknown): data is AppRequests {
   if (!isThing(data) || !isText(data.title) || !Array.isArray(data.intro) || !data.intro.every(isText) || !isTextOrNull(data.empty)) return false;
-  if (typeof data.refreshSeconds !== "number" || !(data.refreshSeconds > 0) || !Array.isArray(data.groups)) return false;
-  return data.groups.every((group) => isThing(group) && isMoment(group.startsAt) && isTextOrNull(group.many) && isTextOrNull(group.proposeFirst) && Array.isArray(group.requests) && group.requests.every(isWaitingOne));
+  if (typeof data.refreshSeconds !== "number" || !(data.refreshSeconds > 0)) return false;
+  return requestGroupsOf(data.groups) !== null;
 }
 
 /** Whether an answer really is "the note is saved": the note as it is now stored (or none), and the words to say. */
