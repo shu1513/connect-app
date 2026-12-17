@@ -18,7 +18,6 @@ import { CALL_WORDS, cancelRuleSentence, cancelWords, hostCancelMemberWords, owe
 import { roomOpensAt, roomState } from "@/lib/calls";
 import { comingCallRows, listCalls, pastCallRows } from "@/lib/home/list-calls";
 import { payOpensAt } from "@/lib/payments/rules";
-import { connectionLine } from "@/lib/quality-member/switch";
 import { ownRatingsOf } from "@/lib/ratings/ratings";
 import { mayStillAct } from "@/lib/safety/may-act";
 import { callFor } from "./home";
@@ -92,8 +91,6 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
         : page.owedSoon
           ? CALL_WORDS.owedSoon
           : null;
-  // The line about the connection being measured: only where a way into the room is offered, and only while the hidden member's switch is not "off".
-  const measured = state === "room" ? await connectionLine() : null;
   return {
     id: call.id,
     role,
@@ -130,7 +127,7 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
             checkAgain: CALL_WORDS.payCheckAgain,
           }
         : null,
-    room: state === "room" ? { opensAt: roomOpensAt(call).toISOString(), open: roomState(call, now) === "open", enter: APP_ROOM_WORDS.goToCall, ...(measured ? { note: measured } : {}) } : null,
+    room: state === "room" ? { opensAt: roomOpensAt(call).toISOString(), open: roomState(call, now) === "open", enter: APP_ROOM_WORDS.goToCall } : null,
     // Only for the host, only when there is a note, and never once the call is over.
     about: role === "host" && !callOver && page.about?.text ? { title: CALL_WORDS.aboutTitle(page.otherName ?? "this customer"), text: page.about.text } : null,
     cancel:

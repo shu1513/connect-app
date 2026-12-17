@@ -262,12 +262,8 @@ export type AppCallPage = {
   /** The customer's confirm-and-pay step: the money is held, never taken, by it. */
   pay: { title: string; points: AppPart[][]; button: string; givenUp: string; notHeld: string; notConfirmed: string; checkAgain: string } | null;
   /** Nothing stands in the way: when the room opens, whether it is open now, and the button that leads to the call's screen once it is. Entering goes by the server's word. */
-  /**
-   * `note`, when it is there, is one quiet line under it: "During the call Connect may measure how good each person's
-   * connection is. …" (plans/77-bad-connection-refund.md, decision 15). It is left out altogether while the hidden
-   * member's switch is "off", so the answer is then exactly what it was before.
-   */
-  room: { opensAt: string; open: boolean; enter: string; note?: string } | null;
+  /** (An app built before 17 December 2026 also draws a `note` under it, a line about the connection being measured. The founder took that line out; it is no longer sent.) */
+  room: { opensAt: string; open: boolean; enter: string } | null;
   /** For the host: her own private note about the customer, to read while she waits. */
   about: { title: string; text: string } | null;
   /**

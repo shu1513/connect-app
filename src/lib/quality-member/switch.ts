@@ -16,7 +16,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { APP_NAME } from "@/lib/home/app-name";
 
 export type QualityMemberSwitch = "off" | "record" | "on";
 
@@ -27,20 +26,6 @@ export const readPosition = (word: unknown): QualityMemberSwitch => (word === "r
 export async function qualityMemberSwitch(reader: Pick<typeof db, "select"> = db): Promise<QualityMemberSwitch> {
   const [row] = await reader.select({ position: schema.siteSwitches.qualityMember }).from(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1));
   return row ? readPosition(row.position) : "on";
-}
-
-/**
- * The one line a person reads before entering a call, on the website and in the phone apps
- * (plan 77, decision 15; the words are in docs/legal/bad-connection-refund-proposed-wording.md,
- * point 5). It says "is sent", which is what the hidden member is set up for, and never "reaches".
- * And it says "may measure", not "measures": the line is shown whenever the switch is not "off", also
- * for a call in which the hidden member's program happens not to run, and it has to be true then too.
- */
-export const CONNECTION_LINE = `During the call ${APP_NAME} may measure how good each person's connection is. No sound or picture of your call is sent to ${APP_NAME}.`;
-
-/** The line, while the hidden member may join calls; null while the switch is "off", when nothing is measured and nothing is said. */
-export async function connectionLine(reader: Pick<typeof db, "select"> = db): Promise<string | null> {
-  return (await qualityMemberSwitch(reader)) === "off" ? null : CONNECTION_LINE;
 }
 
 export async function setQualityMember(position: QualityMemberSwitch): Promise<void> {

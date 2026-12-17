@@ -20903,3 +20903,17 @@ taken, and she is sent home with the server's sentence. Not tried on a phone: a 
 After the helper's read (four of six points taken, see the plan): all checks run again and pass;
 on the simulator a call asked for right now counts down, the app opens the call after the host's
 yes, and "Back" leaves her on the home screen with the call under "Upcoming calls".
+
+## The grey line about the connection before a call is removed (2026-12-16)
+
+The founder, on a picture of a call's page in the phone app: "remove this grey text". The line
+"During the call Creator Blvd may measure how good each person's connection is. No sound or
+picture of your call is sent to Creator Blvd." (plan 77, part 1b) is gone from the camera check
+on the website and from the call's screen in the apps; the server no longer sends it
+(`src/lib/app-door/calls.ts`), so an installed app stops showing it too. The founder's page
+"Connection" says so. Nothing about the measuring changed. The legal review of 3 December had
+said to keep the line; that is section 87 of `docs/for-the-lawyer.md`.
+
+Checked: type check and style check of the website and the apps, the website's and the apps'
+tests. `scripts/quality-member-real-check.ts` now expects no line in any position of the switch;
+it was not run (it needs the hidden member's program and a video server).
