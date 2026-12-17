@@ -239,4 +239,7 @@ behind a lone dot).
 - "Ben Ortiz asks to move this call" is itself the link to the times. No "See the times".
 
 So "See the times" is nowhere any more. On the website and in the apps.
+- The question before cancelling a request ends "Cancelling this request is free." (it read
+  "Cancelling a request is free: nothing was held or charged."). The founder: cancelling can
+  cost money elsewhere, so the sentence speaks of this request only; and the second half goes.
 
