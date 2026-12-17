@@ -431,11 +431,6 @@ export default async function HomePage(props: PageProps<"/">) {
                   </p>
                   <p className="text-[#57534e]">{ended.words.charAt(0).toUpperCase() + ended.words.slice(1)}</p>
                 </div>
-                {ended.handle && (
-                  <Link href={`/h/${ended.handle}`} className={`${plainLink} shrink-0`}>
-                    {HOME_LIST_WORDS.chooseAnother}
-                  </Link>
-                )}
               </li>
             ))}
           </ul>

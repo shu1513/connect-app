@@ -314,6 +314,9 @@ async function main() {
       check("it is not ended before that moment", (await reload(booking.id)).stage === "waiting");
       await B.endUnanswered(new Date(deadline.getTime() + MINUTE), host.id);
       check("then it ends by itself and the customer is told", (await reload(booking.id)).stage === "ran_out" && (await emailsTo(uma.email, "not answered in time")).length === 1);
+      // plans/142, rule A: told in a message on her Messages page, in words that blame nobody. (That its email is not sent: scripts/booking-check.ts.)
+      const [endedNote] = await db.select().from(schema.messages).where(eq(schema.messages.key, `ran_out:${booking.id}:customer`));
+      check("in a message on her Messages page, which stays", endedNote?.userId === uma.id && endedNote.body.includes("did not answer your request") && endedNote.body.includes("Nothing was held or charged"), JSON.stringify(endedNote ?? null));
 
       const vic = await customer("vic");
       const asked = await ask(vic, host.id, other, new Date(other.getTime() - 20 * MINUTE));

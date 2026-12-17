@@ -131,7 +131,8 @@ async function main() {
       check("the answer deadline is 24 hours after asking", booking.respondBy?.getTime() === answerDeadline({ startsAt: slot, requestedAt: now }).getTime());
       check("the customer is now taken for that time; the host is not", (await busyOf(ann.id)).length === 1 && (await busyOf(host.id)).length === 0);
       check("the time is still open on the host's page", (await times(host.id)).some((t) => t.getTime() === slot.getTime()));
-      check("the customer gets a \"request sent\" email", (await emailsTo(ann.email, "was sent")) === 1);
+      // No email (plans/140): she has just pressed the button, and the page she lands on says the request was sent.
+      check("the customer gets no \"request sent\" email", (await emailsTo(ann.email, "was sent")) === 0);
 
       await runBookingJobs(now);
       await runBookingJobs(now);
@@ -145,7 +146,8 @@ async function main() {
       check("the host is now taken for the call plus the break", hostBusy.length === 1 && hostBusy[0].endsAt.getTime() === slot.getTime() + 35 * MINUTE);
       const open = await times(host.id);
       check("that time is closed, and the time right after the break is offered", !open.some((t) => t.getTime() === slot.getTime()) && open.some((t) => t.getTime() === slot.getTime() + 35 * MINUTE));
-      check("both get an \"accepted\" email", (await emailsTo(ann.email, "accepted your request")) === 1 && (await emailsTo(host.email, "You accepted")) === 1);
+      // The host is not written to after "Accept" (plans/140): she has just pressed it.
+      check("the customer gets an \"accepted\" email, and the host none", (await emailsTo(ann.email, "accepted your request")) === 1 && (await emailsTo(host.email, "You accepted")) === 0);
       check("accepting twice does nothing more", await refused(B.accept({ bookingId: booking.id, hostId: host.id, now })));
 
       console.log("   …the customer cancels; the time is open again");
@@ -392,10 +394,21 @@ async function main() {
       const asked = await ask(tom, host.id, open[10]);
       await B.decline({ bookingId: asked.booking.id, hostId: host.id, now });
       check("a declined customer is told, and is free again", (await emailsTo(tom.email, "could not take your request")) === 1 && (await busyOf(tom.id)).length === 0);
+      // plans/142, rule A: the "no" is a message on his Messages page, in soft words, and its email is written but never sent.
+      const noKey = `declined:${asked.booking.id}:customer`;
+      const [noMessage] = await db.select().from(schema.messages).where(eq(schema.messages.key, noKey));
+      check(
+        "the \"no\" is a message on his Messages page that says the host could not make that time, and never \"declined\"",
+        noMessage?.userId === tom.id && noMessage.subject.endsWith("could not take your request") && noMessage.body.includes("could not make") && noMessage.body.includes("Nothing was held or charged") && !/declin/i.test(`${noMessage.subject} ${noMessage.body}`) && noMessage.path === null,
+        JSON.stringify(noMessage ?? null),
+      );
+      await deliverEmails(new Date(Date.now() + 1000), async () => ({ ok: true, providerId: "should-not-send" }), { toLike: tom.email });
+      const [noEmail] = await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, noKey));
+      check("and no email goes: its row is written and stopped at sending", noEmail?.status === "failed" && (noEmail.lastError ?? "").includes("not sent by email"), `${noEmail?.status} ${noEmail?.lastError}`);
       // A "no" is a no to that time, not to the person (plans/101-booking-on-short-notice.md, rule 10).
       const again = await ask(tom, host.id, open[12]);
       check("and can ask that host for another time at once: there is no wait after a decline", again.booking.stage === "waiting");
-      check("the email about the decline says so", (await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, tom.email), like(schema.emailOutbox.body, "%You are welcome to ask for another time.%")))).length === 1);
+      check("the message about the \"no\" says so", noMessage?.body.includes("You are welcome to ask for another time.") === true && (await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, tom.email), like(schema.emailOutbox.body, "%You are welcome to ask for another time.%")))).length === 1);
       check("but can ask another host", (await ask(tom, other.id, (await times(other.id))[0])).booking.stage === "waiting");
 
       const uma = await customer("uma");
@@ -406,6 +419,7 @@ async function main() {
       check("a request is not ended before its deadline", (await reload(unanswered.booking.id)).stage === "waiting");
       await runBookingJobs(new Date(deadline.getTime() + MINUTE));
       check("after the deadline it ends by itself and the customer is told", (await reload(unanswered.booking.id)).stage === "ran_out" && (await emailsTo(uma.email, "not answered in time")) === 1);
+      check("in a message on her Messages page too (plans/142)", (await db.select().from(schema.messages).where(eq(schema.messages.key, `ran_out:${unanswered.booking.id}:customer`))).length === 1);
       check("running out is not a decline: they can ask again", (await ask(uma, host.id, open[14])).booking.stage === "waiting");
 
       console.log("   …accepting and running out of time at the same moment");

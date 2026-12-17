@@ -154,12 +154,21 @@ export const CUT_FROM_EMAIL = "not sent by email (plans/140)";
  * like any other; that only happens while the helper stands still.) Two kinds: the reminders named in
  * `reminderCutFromEmail`, and what a customer is told about his request for a call NOW (accepted, declined, not
  * answered): he is on the page that says so, or his phone tells him.
+ *
+ * A third kind (plans/142-what-waits-is-on-top.md, rule A): a request for a later time that ended without a call.
+ * The customer reads that on his Messages page, so no email goes. It is known by the message that stands under the
+ * email's own key (`queueBookingEmails` writes the two together); an email from before that change has none, and goes.
  */
 async function cutFromEmail(key: string): Promise<string | null> {
   if (reminderCutFromEmail(key)) return CUT_FROM_EMAIL;
-  const answered = key.match(/^(?:accepted|declined|ran_out):([^:]+):customer$/);
+  const answered = key.match(/^(accepted|declined|ran_out|passed_over):([^:]+):customer$/);
   if (!answered) return null;
-  const [booking] = await db.select({ source: schema.bookings.source }).from(schema.bookings).where(eq(schema.bookings.id, answered[1]));
+  if (answered[1] !== "accepted") {
+    const [inMessages] = await db.select({ id: schema.messages.id }).from(schema.messages).where(eq(schema.messages.key, key));
+    if (inMessages) return CUT_FROM_EMAIL;
+  }
+  if (answered[1] === "passed_over") return null;
+  const [booking] = await db.select({ source: schema.bookings.source }).from(schema.bookings).where(eq(schema.bookings.id, answered[2]));
   return booking?.source === "now" ? CUT_FROM_EMAIL : null;
 }
 
