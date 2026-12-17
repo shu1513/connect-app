@@ -1137,6 +1137,38 @@ async function main() {
     check("after the block the member has no view to book from", (await B.memberBookingView(n.member.id, host.id, new Date())) === null);
     await audit("after the block", n);
 
+    // The member blocks the host himself (plans/143-a-block-follows-the-cancelling-rule.md): his calls are his own
+    // cancellations. The one inside the host's last free hour uses all the time booked for it; the one in time comes
+    // back and, the membership having ended, goes to the card with the rest.
+    // (A host of her own, whose rule is "free until 1 hour before".)
+    const strict = await newHost({ freeCancelMinutes: 60 });
+    const q = await member(strict);
+    const lateForBlock = await booked(q, { nth: 0 });
+    const inTimeForBlock = await booked(q, { nth: 3 });
+    const blockedAt = new Date(lateForBlock.call.startsAt.getTime() - 30 * MIN);
+    const didBlock = await block({ blockerId: q.member.id, blockedId: strict.id, now: blockedAt });
+    await helper(blockedAt);
+    const [lateRow, inTimeRow] = [await callOf(lateForBlock.booking), await callOf(inTimeForBlock.booking)];
+    check(
+      "a member who blocks the host: the call past its free time uses its $15.00, the call in time and the unused time go to the card",
+      didBlock.callsChargedLate === 1 && didBlock.callsNotCancelled === 0 && (await MS(q.membershipId)).status === "ended" && lateRow.cancelledBy === "customer" && lateRow.cancelledLate === true && inTimeRow.cancelledBy === "customer" && inTimeRow.cancelledLate === false && (await places(q.monthId)) === "0/0/1500/0/0/4500",
+      `${JSON.stringify(didBlock)} ${lateRow.cancelledBy}/${lateRow.cancelledLate} ${inTimeRow.cancelledBy}/${inTimeRow.cancelledLate} ${await places(q.monthId)}`,
+    );
+    await audit("after the member's own block", q);
+
+    // The same when the clean-up of the ended membership gets to the call before the block's own step does (the
+    // helper can run in between): it asks the same rule, so the late call is still the member's own cancellation.
+    const r = await member(strict);
+    const raced = await booked(r, { nth: 0 });
+    const racedAt = new Date(raced.call.startsAt.getTime() - 30 * MIN);
+    await db.insert(schema.blocks).values({ blockerId: r.member.id, blockedId: strict.id });
+    await E.cancelUpcomingMemberCalls(r.membershipId, racedAt);
+    const racedRow = await callOf(raced.booking);
+    check("the membership's clean-up, getting to that call first, cancels it by the same rule: late, and its $15.00 used", racedRow.cancelledBy === "customer" && racedRow.cancelledLate === true && (await pay(raced.call)).chargedCents === 1500, `${racedRow.cancelledBy}/${racedRow.cancelledLate} ${(await pay(raced.call)).chargedCents}`);
+    await block({ blockerId: r.member.id, blockedId: strict.id, now: racedAt });
+    await helper(racedAt);
+    await audit("after the clean-up came first", r);
+
     const o = await member(host);
     const closing = await booked(o, { nth: 3 });
     await closeAccount({ userId: o.member.id, by: o.member.id });

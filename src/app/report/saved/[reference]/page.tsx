@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BlockSure } from "@/components/block-sure";
 import { SitePage } from "@/components/site-page";
 import { readNotice } from "@/lib/notice";
+import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { reportedOf } from "@/lib/safety/report-form";
 import { REPORT_PICTURE_WORDS, reportPictureState } from "@/lib/safety/report-picture";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
@@ -70,9 +72,11 @@ export default async function ReportSavedPage(props: PageProps<"/report/saved/[r
         <form action={blockReportedAction} className="mt-6 text-sm">
           <input type="hidden" name="reference" value={reference} />
           <p className="opacity-70">{REPORT_WORDS.receiptBlock}</p>
-          <button type="submit" className="mt-2 rounded border border-neutral-500 px-3 py-1.5" data-block-reported>
-            {REPORT_WORDS.receiptBlockButton}
-          </button>
+          {/* The button asks first, as every "Block" on the website does: a report of long ago, an unblock and a new
+              booking, and this block can cost the late charge (plans/143). */}
+          <span data-block-reported>
+            <BlockSure label={REPORT_WORDS.receiptBlockButton} className="mt-2 rounded border border-neutral-500 px-3 py-1.5" sure={{ title: `${REPORT_WORDS.receiptBlockButton}?`, words: REPORT_WORDS.receiptBlock, yes: BLOCK_WORDS.yes, no: BLOCK_WORDS.no }} />
+          </span>
         </form>
       )}
       <p className="mt-6 text-sm">

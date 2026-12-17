@@ -382,10 +382,10 @@ async function main() {
           const off = await blockOf();
           check("the app's sentence under \"Block\" is not the website's: it names no contribution", on !== undefined && on.what !== END_WORDS.blockWhat(hostName, undefined, "host") && [on, useOnly, off].every((block) => block !== undefined && !/contribution/i.test(`${block.what} ${block.sure}`)), `${on?.what}`);
           check("the question the app asks before blocking is that same sentence", [on, useOnly, off].every((block) => block !== undefined && block.sure === block.what));
-          check("with memberships on for the apps (also when nothing is bought in the app) it names a membership", on?.what === END_WORDS.blockWhat(hostName, { memberships: true }, "host") && useOnly?.what === on?.what && /any membership between you ends/.test(on?.what ?? ""), `${on?.what}`);
+          check("with memberships on for the apps (also when nothing is bought in the app) it names a membership", on?.what === END_WORDS.blockWhat(hostName, { memberships: true }, "host") && useOnly?.what === on?.what && /Any membership between you ends\./.test(on?.what ?? ""), `${on?.what}`);
           check("with memberships off for the apps it names calls and nothing else", off?.what === END_WORDS.blockWhat(hostName, { memberships: false }, "host") && !/membership/i.test(`${off?.what} ${off?.sure}`), `${off?.what}`);
           const webEnded = await asBrowser(`/calls/${id}/ended`, { jar: cust.jar });
-          check("the website's own page keeps its sentence, with the membership and the monthly contribution", webEnded.status === 200 && webEnded.text.includes("any membership or monthly contribution between you ends"), `${webEnded.status}`);
+          check("the website's own page keeps its sentence, with the membership and the monthly contribution", webEnded.status === 200 && webEnded.text.includes("Any membership or monthly contribution between you ends."), `${webEnded.status}`);
         } finally {
           // The rows go whatever becomes of putting the switches back.
           try {

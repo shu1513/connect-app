@@ -25,6 +25,7 @@ import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
 import { NOTE_MAX, openAndUnblocked } from "@/lib/people/contacts";
 import { callStillToCome } from "@/lib/safety/block-check";
+import { END_WORDS } from "@/lib/call-page/end-words";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { mayActWith } from "@/lib/safety/may-act";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
@@ -296,7 +297,14 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
     // details are withheld: the step itself works whoever the other person is, and the label then names nobody.)
     block:
       mayBlockThrough(booking) && !onHerPage && (otherName || withheld) && (!blockedByMe || stillBooked || options.blockAgain)
-        ? { label: BLOCK_WORDS.label(otherName || REQUEST_WORDS.nobody), sure: BLOCK_WORDS.sure(otherName || REQUEST_WORDS.nobodyFirst), yes: BLOCK_WORDS.yes, no: BLOCK_WORDS.no }
+        ? {
+            label: BLOCK_WORDS.label(otherName || REQUEST_WORDS.nobody),
+            // The full sentence, as on a call's page (plans/143): what ends, and what the calls still to come cost.
+            // Where the other person cannot be named, the short one that starts with "This person".
+            sure: otherName ? END_WORDS.blockWhat(otherName, { memberships: switches.memberships !== "off" }, mine ? "host" : "customer") : BLOCK_WORDS.sure(REQUEST_WORDS.nobodyFirst),
+            yes: BLOCK_WORDS.yes,
+            no: BLOCK_WORDS.no,
+          }
         : null,
     // What else the call's own page is for is said once the app has that page (part 08).
     call: booking.callId ? { id: booking.callId } : null,

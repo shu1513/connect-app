@@ -21022,3 +21022,30 @@ a host." The line is gone from the app's home screen (`mobile/src/app/(tabs)/ind
 /h/…" with the Share button, which is left as it is.
 
 Checked: the app's type check, style check and tests. Not looked at on a phone.
+
+## Plan 143: a block follows the cancelling rule, and every Block button asks first (2026-12-17)
+
+The founder: "we should do the fair thing here so customer can't avoid the late charge by
+blocking. of course if host blocks, then no cancellations fees", and for the website's Block
+buttons: "for permanent things such as blocking, we should have 'confirm' or 'cancel'".
+
+- A customer who blocks a host cancels his calls with her as his own cancellations: free
+  inside the free time, the booked price after it (a member: the time booked for the call).
+  When the host blocks, the customer pays nothing, as before.
+- A report also blocks, and stays free for the calls booked before the report (Claude's
+  choice). The rule is one function, `cancelsAsOwn` in `src/lib/safety/block-cost.ts`.
+- The website's "Block" links (host page, conversation, a call's page) and the Block button on
+  the page after "End call now" open a box with the full sentence, "Block" and "Not now"
+  (`src/components/block-sure.tsx`). The phone apps already asked first; they now show the
+  same full sentence, which the server sends.
+- Payment Terms: a new draft of 17 December 2026 (6.1a, 6.3). Lawyer file: section 88.
+
+Checked for real, on a private copy of the test database with Stripe's test area:
+`safety-check` (part 4b: late block charged, in-time block free, host's block free, report's
+block free, an old report covers nothing booked later) and `member-calls-check` journey 11
+(a member's own block, also when the membership's clean-up gets to the call first). The box
+was opened in a hidden Chrome on a host's page at computer and phone width, and "Not now"
+closed it. Astra read the first commit; what was taken and what was not is in the plan.
+Not walked on a phone. Two older check scripts fail in places this change does not touch
+(`app-hosts-check`: the part "intro" is missing from its list; `app-results-check`: three
+checks of the host's answer).

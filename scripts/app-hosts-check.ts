@@ -482,7 +482,7 @@ async function main() {
       check("choices for a name that does not exist and for a host not followed are refused with the same words", choiceNone.status === 400 && choiceNone.text === choiceHidden.text, `${choiceNone.text.slice(0, 80)} / ${choiceHidden.text.slice(0, 80)}`);
       // Blocking her from her page (plans/120, decision 29). Last among these: a block ends what is between the two.
       const offered = (await page(maya.handle, cust.jar)).body?.block;
-      check("someone signed in is offered to block her from her page, with the question to ask first", offered?.label === `Block ${maya.displayName}` && offered.sure.startsWith(`${maya.displayName} and you will have no more calls`) && offered.yes === "Block" && offered.no === "Not now", JSON.stringify(offered));
+      check("someone signed in is offered to block her from her page, with the question to ask first", offered?.label === `Block ${maya.displayName}` && offered.sure.startsWith(`You will have no more calls with ${maya.displayName}, and ${maya.displayName} can no longer write to you. Your calls with ${maya.displayName} that are still to come are cancelled as if you had cancelled them yourself`) && offered.yes === "Block" && offered.no === "Not now", JSON.stringify(offered));
       check("someone not signed in is not", (await page(maya.handle)).body?.block === null);
       const blockedNobody = await asApp(`/api/app/hosts/nobody${RUN}/block`, { body: {}, jar: cust.jar });
       const blockedHer = await asApp(`/api/app/hosts/${maya.handle}/block`, { body: {}, jar: cust.jar });

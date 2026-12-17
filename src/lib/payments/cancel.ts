@@ -13,7 +13,8 @@ import { closeRoom } from "@/lib/video/livekit";
 import { capturePayment, releasePayment } from "./actions";
 import { syncHoldLocked } from "./hold";
 import { CALL_WORDS } from "@/lib/call-page/words";
-import { mayStillAct } from "@/lib/safety/may-act";
+import { reportCovers } from "@/lib/safety/block-cost";
+import { mayActWith, mayStillAct } from "@/lib/safety/may-act";
 import { lockPayment, MoneyError } from "./operations";
 import { cancellationOutcome, type CancellationOutcome } from "./rules";
 
@@ -31,7 +32,7 @@ import { cancellationOutcome, type CancellationOutcome } from "./rules";
  */
 export async function cancelOutcomeFor(
   reader: Pick<typeof db, "select">,
-  input: { call: Pick<Call, "hostId" | "customerId" | "startsAt" | "freeCancelMinutes">; by: "host" | "customer" | "admin"; now: Date; held: boolean },
+  input: { call: Pick<Call, "hostId" | "customerId" | "startsAt" | "freeCancelMinutes" | "createdAt">; by: "host" | "customer" | "admin"; now: Date; held: boolean },
 ): Promise<CancellationOutcome> {
   const facts = { by: input.by, now: input.now, startsAt: input.call.startsAt, freeCancelMinutes: input.call.freeCancelMinutes, held: input.held };
   const byTheClock = cancellationOutcome(facts);
@@ -40,7 +41,13 @@ export async function cancelOutcomeFor(
   // at no charge, and a customer who cancels one by hand first gets what that step would have given.
   // And when she is paused for missed calls (plans/99-host-misses-calls.md): that pause cancels her coming calls at no charge too.
   const [hostPage] = await reader.select({ status: schema.hostProfiles.status, callsPausedAt: schema.hostProfiles.callsPausedAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, input.call.hostId));
-  const cannotGoAhead = hostPage?.status === "suspended" || Boolean(hostPage?.callsPausedAt) || !(await mayStillAct(input.call.hostId, input.call.customerId, reader));
+  // Not for a block the customer made himself (plans/143-a-block-follows-the-cancelling-rule.md, the founder, 17 December
+  // 2026: "so customer can't avoid the late charge by blocking"): his own block is left out of the question, so a call
+  // he blocked his way out of costs what cancelling it by hand costs. A block the host made still makes it free.
+  let cannotGoAhead = hostPage?.status === "suspended" || Boolean(hostPage?.callsPausedAt) || !(await mayActWith(input.call.customerId, [input.call.hostId], reader, { ownBlocksAside: true })).has(input.call.hostId);
+  // And so does his own block when he reported her after booking this call (safety/block-cost.ts): a report's
+  // cancellations cost nothing, also the one he makes by hand because the report's own step did not get to it.
+  if (!cannotGoAhead && !(await mayStillAct(input.call.hostId, input.call.customerId, reader))) cannotGoAhead = await reportCovers(input.call, reader);
   return cancellationOutcome({ ...facts, cannotGoAhead });
 }
 
@@ -76,7 +83,8 @@ export type Cancelled = {
 /**
  * Cancels a call on behalf of its host or its customer, or for the founder when an account is closed.
  * Free before the host's cut-off; after it, the customer is charged the booked price, unless the call's
- * two people may no longer act (`cancelOutcomeFor`): such a call costs nobody anything.
+ * two people may no longer act (`cancelOutcomeFor`): such a call costs nobody anything. (A block the customer
+ * made himself is not such a reason: plans/143.)
  */
 export async function cancelCall(input: CancelInput): Promise<"free" | "late_charge"> {
   return (await cancelCallWith(input)).outcome;
