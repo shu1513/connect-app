@@ -642,6 +642,10 @@ Android apps now do too.
   mouse can, and cannot aim at a quarter of an hour.
 - The typed way to add a time (day, from, to) is folded behind a link, "Or type a time to
   add". It is there for people who cannot use the calendar by touch.
+  On the website it stood open under the calendar until 16 December 2026, when the founder
+  found it repeated the calendar and confusing; it is behind the same link there now
+  ("Close" shuts it again). It was not removed: a host who cannot see the calendar, or uses
+  only a keyboard, would have no way to add a time.
 - A proposal has its own screen in the app. On the website the chooser sees the times inside
   the message; the apps do not show Creator Blvd's own messages (the founder's rule of
   20 November 2026), so a screen takes the message's place.
