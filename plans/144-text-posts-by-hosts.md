@@ -30,6 +30,11 @@ Then the founder asked how Twitter and Facebook do it, and asked for the plan.
    ID check. Planned: only a host who has passed the ID check can post, so there is a known
    person behind every post. Yes?
 7. **The numbers.** 500 characters a post, 3 posts in 24 hours. Yes, or other numbers?
+8. **Reports about a post and the pause of her whole account.** Today a host's whole account is
+   paused by itself when 5 different customers who paid her for a call have an open report about
+   her within 90 days (plan 52). It does not ask what a report is about: a report about a video
+   counts. Planned: a report about a text post counts the same way, and nothing is changed. Yes?
+   (No means such reports are left out of that count, and posts can only ever cost her posting.)
 
 ## For the founder: what this is
 
@@ -52,6 +57,8 @@ Ana is a host. Ben is a customer who follows her.
    reads on her own page what became of the post. After a second post taken down she cannot post
    until the founder lets her again.
 7. **Ana can delete a post** with "Delete", after a box that asks first. She cannot change one.
+   A post that someone has reported is gone for everyone at once too, but the founder still
+   gets to look at it.
 8. **A host with no YouTube channel** has something in the feed for the first time. Today only
    YouTube videos are posts.
 
@@ -86,27 +93,37 @@ before it shows).
 - M2. No web address in a post (question 1). It removes scam links, adult sites, and pulling
   people off Connect to pay somewhere else. The rule also refuses an email address, since it
   holds a site's name. It does not catch an address spelled out ("my site dot com") or an
-  @name: "Report" and "Take down" are for those.
+  @name: "Report" and "Take down" are for those. It does refuse a sentence with no space after
+  its full stop ("See you soon.Bye"), and the sentence she reads says how to fix that.
 - M3. The message filter runs before a post is saved (question 2; see "Is the mild filter
   enough?"). A refused post is not saved anywhere.
 - M4. "Report" under every post, for a signed-in person who is not the host, as on a video. A
   report about a post blocks nobody, as today.
-- M5. Three different people's reports hide a post until the founder decides (question 3). If
-  the founder shows it again, later reports still reach the founder but never hide it again:
-  three people who dislike a host must not be able to silence her twice.
+- M5. Three different people's reports hide a post until the founder decides (question 3).
+  Every report reaches the founder, but only a person whose account is at least 3 days old,
+  and neither paused nor closed, counts toward the three: a report needs no more than a
+  confirmed email address, so one person could otherwise make three accounts in an afternoon.
+  If the founder shows the post again, later reports still reach the founder but never hide it
+  again: three people who dislike a host must not be able to silence her twice.
 - M6. At most 3 posts in 24 hours. A deleted post does not count, so fixing a typo costs her
-  nothing. The feed already shows at most 3 posts of one host among each 10.
+  nothing. The feed already shows at most 3 posts of one host among each 10 while other hosts
+  have posts left.
 - M7. A second post taken down stops her posting until the founder presses "Let her post again"
-  (question 4). Nothing else of hers changes: her page, her calls and her videos go on.
+  (question 4). This rule changes nothing else of hers: her page, her calls and her videos go
+  on. (The older pause of a whole account is question 8.)
 - M8. "Delete" with a box that asks first. No changing a post (question 5): a changed post would
   have to be checked again, and reports would point at words that are gone.
-- M9. She cannot delete a post while it is hidden by reports and waits for the founder, nor one
-  the founder took down. Otherwise "Delete" would be the way round M7.
+- M9. "Delete" on a post that has an open report takes it away for everyone at once, but the
+  post is kept, out of sight, until the founder has pressed "Take down" (a strike) or "Let it
+  go" (it is deleted for good). She cannot delete a post that is hidden by three reports, nor
+  one the founder took down. Otherwise "Delete" would be the way round M7. Once the founder
+  has shown a post again she can delete it for good.
 - M10. Only a host who has passed the ID check can post (question 6).
 - M11. A post is shown wherever her videos are shown, by the same rules: on her page for
   everyone, in her followers' feed for 30 days, to nobody she blocked or who blocked her, to
   nobody while her account is paused, and deleted at once when her account is closed. Her page
-  shows her newest 30 text posts.
+  shows her newest 30 text posts. One difference: a text post is never shown to someone who
+  does not follow her as a suggested host's post (suggestions are switched off today).
 - M12. She writes on her own page, on the website and in the apps: that is where she sees the
   result and where "Delete" is.
 - M13. No email and no notification for a new post, to anyone.
@@ -115,6 +132,8 @@ before it shows).
   write and no text post is shown anywhere; nothing is deleted. The server decides each time, so
   the apps need no new copy to switch.
 - M16. Ana is told about a hidden or removed post by one line on her own page, not by an email.
+  For a removed post the line holds a few words the founder types at "Take down": the Community
+  Rules already promise "We tell the person which rule it is about".
 
 ## The words on the screen
 
@@ -128,8 +147,8 @@ count, "0 / 500". Button: "Post". After: "Posted. Your followers see it on their
 
 - Nothing written: "Write something first."
 - Too long: "A post can be up to 500 characters. This one has 512."
-- A web address: "Your post was not posted. Posts cannot hold web addresses. Please take it out
-  and post again."
+- A web address: "Your post was not posted. Posts cannot hold web addresses. If yours has none,
+  check that a space follows every full stop."
 - A refused word: "Your post was not posted. It has words that Connect does not allow. Please
   take them out and post again." (The sentence a message gets today, with "post".)
 - A fourth post: "You have posted 3 times in the last 24 hours. Please try again later."
@@ -140,21 +159,26 @@ count, "0 / 500". Button: "Post". After: "Posted. Your followers see it on their
 
 **Under one of her own posts:** "Delete". The box: "Delete this post?", "It is removed for
 everyone and cannot be brought back.", "Delete" / "Keep it". After: "Your post was deleted."
+After deleting a post that has an open report: "Your post is no longer shown. Our team still
+has to look at it."
 
 **On her own page, on a post that is not shown** (greyed, only she sees it):
 
-- Hidden by reports: "Not shown for now. Our team is looking at this post."
-- Taken down: "Removed by Connect because it broke the rules. Only you see this."
+- Waiting for the founder: "Not shown. Our team is looking at this post."
+- Taken down: "Removed by Connect: " and the founder's few words, for example "advertising
+  another service", then "Only you see this."
 
 **For everyone else:** the card holds her words and the day. Under it "Report". The form says
 today's sentence for a post, "Tell us what is wrong with this post. Only our team reads this.",
 and shows "Ana: " with her words. The thank-you is today's.
 
 **For the founder, on "Reports and safety",** a section "Hosts' text posts": the tick "Hosts can
-write text posts"; first the posts that wait ("Hidden after 3 reports"), each with "Show again"
-and "Take down"; then the newest 50 posts, each with "Take down"; then the hosts who cannot post,
+write text posts"; first the posts that wait ("Waiting for you"), each with "Show again" and
+"Take down", or, for one she deleted herself, "Let it go" and "Take down"; then the newest 50
+posts, each with "Take down"; then the hosts who cannot post,
 each with "Let her post again". A report about a post shows the words as they were, with "Take
-this post down". "Take down" can be undone with "Show again", so it has no box that asks first.
+this post down". Beside every "Take down" is a short field, "Which rule (she reads this)", which
+must be filled. "Take down" can be undone with "Show again", so it has no box that asks first.
 Every one of these steps goes into the record of staff actions.
 
 ## Is the mild filter enough?
@@ -175,13 +199,19 @@ past it. If real posts show that this is too little, the next step is a stricter
 - **Slurs and crude words.** The filter (M3).
 - **Something the filter cannot know** (a lie about a person, an advertisement, a threat in clean
   words). "Report", three reports hide (M5), the founder takes it down, two strikes (M7).
-- **Three friends report a host they dislike.** The post is hidden only until the founder looks,
-  and never twice (M5). A person can send 10 reports a day, as today.
-- **A flood.** Three a day (M6), three of one host in ten feed cards.
+- **Three friends report a host they dislike, or one person with three accounts.** Accounts
+  younger than 3 days do not count, the post is hidden only until the founder looks, and never
+  twice (M5). A person can send 10 reports a day, as today.
+- **Three reports arrive in the same second.** Each is counted with the post's line held, so
+  the third one always hides it.
+- **A removed post still on someone's screen.** A text card leaves an open home page with the
+  next answer that no longer holds it (within a minute), and the phone never keeps a text card
+  for the next opening.
+- **A flood.** Three a day (M6), three of one host in ten feed cards while others have posts.
 - **A post that reads as an instruction or a button.** Shown as plain words, never as a link,
   the way a video's title is.
-- **She deletes a post to escape a strike.** Not while it waits for the founder (M9). A post she
-  deletes before anyone reports it is simply gone, which is the outcome wanted.
+- **She deletes a post to escape a strike.** A reported post is kept for the founder (M9). A
+  post she deletes before anyone reports it is simply gone, which is the outcome wanted.
 - **The founder is asleep.** A post with an urgent reason in its report already emails every
   admin today. Other reports wait on the admin page. This plan adds no email (F3).
 
@@ -208,17 +238,19 @@ until the founder turns it.
    "Show again"; and a look in a real browser at the box, the count and the box before "Delete"
    (the Escape key deletes nothing, a double click is not a yes).
 2. **The website: "Report", three reports hide, two strikes.** Checked by the same script: two
-   people do not hide a post and three do; one person twice counts once; a blocked person cannot
-   report; after "Show again" more reports do not hide; the second "Take down" stops her; "Let
-   her post again".
+   people do not hide a post and three do; three sent at the same moment do; one person twice
+   counts once; an account made today does not count; a blocked person cannot report; after
+   "Show again" more reports do not hide; "Delete" on a reported post hides and keeps it; the
+   second "Take down" stops her; "Let her post again".
 3. **The website: the home feed.** Checked by `scripts/posts-check.ts`, extended: Ben sees Ana's
    post among the videos in the right order, three of one host in ten across both kinds, nothing
    older than 30 days, nothing after "Unfollow" or a block; the card leaves an open home page
-   within a minute of a delete or a hide.
+   within a minute of a delete or a hide, also in a feed that is full (100 cards).
 4. **The phone apps:** her page, the feed, "Report", writing and deleting. Checked by the tests
-   in `mobile/src/lib/post-rules.test.ts`, by `scripts/app-posts-check.ts` (which plays the two
-   new addresses), by `scripts/app-sweep-check.ts` with a text post in what it reads, and by a
-   look on the iPhone simulator and the Android test phone.
+   in `mobile/src/lib/post-rules.test.ts` and beside the kept feed's rules, by
+   `scripts/app-posts-check.ts` (which plays the two new addresses), by
+   `scripts/app-sweep-check.ts` with a text post in what it reads, and by a look on the iPhone
+   simulator and the Android test phone, where a report about a post is really sent.
 
 ## For the builder
 
@@ -226,9 +258,10 @@ until the founder turns it.
 database without asking):**
 
 - A new table `text_posts`: `id`, `user_id` (the host), `words`, `state`, `created_at`,
-  `decided_by` and `decided_at` (staff), with an index on host and time. `state` is one of
-  `shown`; `waiting` (hidden by three reports); `cleared` (shown, the founder looked, reports no
-  longer hide it); `taken_down`.
+  `decided_by`, `decided_at` and `decided_note` (staff; the note is the few words she reads),
+  with an index on host and time. `state` is one of `shown`; `waiting` (hidden by three
+  reports); `withdrawn` (deleted by her with a report open, kept for the founder); `cleared`
+  (shown, the founder looked, reports no longer hide it); `taken_down`.
 - `site_switches.text_posts`, yes or no, born no. One line each in `switches()` and
   `setSwitches()` (`src/lib/safety/switches.ts`), as for the other switches.
 - `host_profiles.text_posts_stopped_at`, empty while she may post.
@@ -246,25 +279,37 @@ and projects are switched off. Text posts are not tied to projects in any way.
 **The website:**
 
 - New `src/lib/posts/text-rules.ts`, plain logic with tests: the numbers, the reading of the
-  words (length by whole characters, as `cutWords` counts), and `hasWebAddress`. Simplest rule
-  that holds: "http://", "https://", "www.", or a name, a dot and a known ending (.com, .net,
-  .io, .me and so on, the list in one place). Not "any word, dot, word": that would refuse a
-  sentence with a missing space after its full stop.
+  words (length by whole characters, as `cutWords` counts), and `hasWebAddress`. The rule, as
+  `LINKISH` in `src/lib/disputes/proof.ts` already has it for names: "http:", "https:", "www.",
+  a letter or digit followed by a dot and two or more letters, or four numbers with dots
+  between them (`192.0.2.1`). Not its "@" (an @name is allowed) and not three numbers with
+  dots (a date, 17.12.2026). No list of endings: a full list holds "it", "is", "so" and "to"
+  as countries' endings, so it comes to the same rule with more to keep.
 - New `src/lib/posts/text.ts`, the steps: write (the switch, an approved and open page, not
   paused, the ID check as "Available now" asks it via `identityState` in
   `src/lib/safety/identity.ts`, not stopped, the count of 24 hours under the host's lock, then
-  `hasWebAddress` and `hasNotAllowedWord`), delete, take down (counts her taken-down posts and
-  sets `text_posts_stopped_at` at two), show again, let her post again.
+  `hasWebAddress` and `hasNotAllowedWord`), delete (with an open report about it: `withdrawn`
+  instead), take down (with the note; counts her taken-down posts and sets
+  `text_posts_stopped_at` at two), show again, let it go, let her post again. Each of these holds the
+  post's line while it works.
 - `src/lib/posts/views.ts`: `postsOfHost`, `openPost`, `feedFor` and `feedCards` read both
-  tables. `feedOrder` in `rules.ts` needs no change: it orders by post number, host and time.
-  A card becomes one of two kinds. The cookie line is said only where a video is in the list.
+  tables. `feedOrder` in `rules.ts` needs no change: it orders by post number, host and time,
+  and its "three of one host in ten" already gives way when no other host has a post left.
+  Text posts are read for followed hosts only, never in `newestOfSuggested`. A card becomes one
+  of two kinds. The cookie line is said only where a video is in the list.
 - `src/lib/posts/words.ts`: the words above.
-- `src/components/video-posts.tsx` and `src/components/home-feed.tsx`: a text card. A new box
-  for writing, and the box before "Delete" built like `src/components/block-sure.tsx`.
+- `src/components/video-posts.tsx` and `src/components/home-feed.tsx`: a text card. Today a card
+  whose post is missing from the newest answer stays on the screen when the feed is full (100
+  posts), because it may only have fallen behind. A text card does not get that exception: it
+  stays only while the newest answer knows it. A new box for writing, and the box before
+  "Delete" built like `src/components/block-sure.tsx`.
 - `src/app/h/[handle]/page.tsx`: the section is drawn for her also when it is empty.
 - `src/lib/safety/reports.ts` (`reportedPersonFor`, and in `createReport` the count that sets
   `waiting`, in the report's own step), `src/lib/safety/report-words.ts` (`isAboutAPost`),
-  `src/app/report/page.tsx`: a new place, `/report?textpost=<number>`.
+  `src/app/report/page.tsx`: a new place, `/report?textpost=<number>`. The lock there today is
+  one per reporter, so three reporters at the same moment could each count one. The post's line
+  is held (`for update`) before the report is written and counted. The count leaves out
+  reporters whose account is younger than 3 days, paused or closed.
 - `src/app/admin/reports/page.tsx` and `actions.ts`: the section, with `recordAdminAction`.
 - `src/lib/profiles/closing.ts`: her text posts are deleted beside `deleteSourcesInStep`.
 
@@ -276,6 +321,13 @@ and projects are switched off. Text posts are not tied to projects in any way.
 - `src/lib/app-door/posts.ts`, `types.ts`, `report.ts` (`APP_REPORT_PLACES`); in the apps
   `mobile/src/posts/home-feed.tsx`, `host-videos.tsx`, a text card beside `video-card.tsx`, and
   `mobile/src/lib/post-rules.ts`. The apps show the words the server sends.
+- The phone's report screen knows its places by name, in three files of its own:
+  `reportPlace` in `mobile/src/lib/room-rules.ts`, `mobile/src/app/report.tsx`, and
+  `afterReport` in `mobile/src/lib/conversation-rules.ts`. `textpost` goes into all three.
+- `cardsNow` in `mobile/src/lib/post-rules.ts` gets the website's rule for a full feed, and
+  `toKeep` in `mobile/src/lib/kept-feed-rules.ts` leaves text cards out: the phone shows what
+  it kept for up to seven days before it has asked the server, and a removed post must not
+  come back that way. So on opening the app, text posts appear a moment after the videos.
 - **An older copy of the app must get no text post.** Its reader (`isFeed`, `isVideos`) accepts
   only video cards and throws away the whole home answer when one card is something else. So the
   server sends text posts only to a copy that is new enough, by the version the app names
@@ -311,10 +363,42 @@ and projects are switched off. Text posts are not tied to projects in any way.
 9. **A way for Ana to object to a removed post** other than writing to support.
 10. **Counting deleted posts toward the three a day.** A deleted post is gone, so a host can
     post, delete and post again more than three times a day. Only her followers' feed could
-    notice, and it shows three of hers in ten.
+    notice, and it shows three of hers in ten while other hosts have posts.
 11. **Phone numbers and @names in a post** are not refused.
 12. **Drafts, posts for a later time, posts only she sees.** Not asked for.
+13. **Text posts of suggested hosts.** Suggestions are switched off. If they come back, a person
+    who does not follow Ana still sees only her newest video, never a text post, until the
+    founder asks for it.
+14. **A stronger guard against one person with several accounts.** Three accounts that are 3
+    days old still hide a post once, until the founder looks. Asking for an ID check or a paid
+    call before a report counts would leave most honest readers out.
+15. **A "Take down" for the founder on a host's own page.** The founder's list is the place.
 
 ## Points for the lawyer
 
 In `docs/for-the-lawyer.md`, section 90, with this plan.
+
+## What Astra's check changed (17 December 2026)
+
+Astra (GPT-6.3 Astra, effort high) read the plan against the code and named ten points.
+
+1. Reports about a post count toward the automatic pause of a whole account. Right. Taken as
+   question 8, since the choice is the founder's; M7 no longer promises more than it holds.
+2. "Delete" was a way round a strike after one or two reports. Right. Taken, but not as
+   proposed (refusing the delete would leave up a post that both she and the reporter want
+   gone): the post is hidden at once and kept for the founder (M9).
+3. One person can make three accounts. Right. Taken: only accounts at least 3 days old, not
+   paused or closed, count toward the three (M5).
+4. Three reports at the same moment could miss the three. Right. Taken: the post's line is held.
+5. A removed post could stay on a full feed and in the phone's kept feed. Right. Taken.
+6. The web-address rule missed numeric addresses and endings not on its list. Right. Taken with
+   the rule the code already has, in place of a full list of endings (M2).
+7. "Three in ten" gives way, and suggested hosts' posts reach people who do not follow. Right.
+   Taken: the wording, and text posts stay out of suggestions.
+8. The phone's report screen names its places in three files of its own. Right. Taken.
+9. The Terms (section 10) and the Community Rules already speak of this. Right. Taken: section
+   90 says what exists, and "Take down" carries a few words on which rule (M16).
+10. The founder's list of the newest 50 posts can wait. Not taken: it is the only place where
+    the founder reads a post that nobody reported, which is the whole safety net while nobody
+    reads posts before they show, and it copies the videos' list on the same page. The plan
+    never had a "Take down" on a host's page, and adds none.

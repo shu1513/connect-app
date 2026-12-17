@@ -5101,21 +5101,36 @@ a host who has passed the ID check writes plain text of up to 500 characters, at
 in 24 hours. The post is shown on her page, which anyone on the internet can open without
 signing in, and in the home feed of the people who follow her. No pictures, no replies. A post
 with a web address in it, or with a word the message filter refuses, is not saved. Nobody at
-Connect reads a post before it shows. Every post has "Report". When three different people have
-reported a post it is hidden by itself, with no person looking, until the founder decides "Show
-again" or "Take down". After a second post taken down the host cannot post until the founder
-lets her again. She is told about a hidden or removed post by one line on her own page, not by
-an email, and can object only by writing to support. She can delete a post but not change it.
+Connect reads a post before it shows. Every post has "Report". When three different people
+(with accounts at least 3 days old) have reported a post it is hidden by itself, with no person
+looking, until the founder decides "Show again" or "Take down". After a second post taken down
+the host cannot post until the founder lets her again. She is told about a hidden or removed
+post by one line on her own page, not by an email: for a removed post, "Removed by Connect: "
+and a few words the founder types about which rule. She can object only by writing to support.
+She can delete a post but not change it. Open, for the founder: whether reports about a post
+count toward the automatic pause of a host's whole account (section 9.3a of the Terms), as
+reports about a video do today.
 
 **What exists.** Private messages between a host and a customer, with the same word filter,
 "Report" and "Block" (plan 49, plan 60). A host's YouTube videos shown as posts with their
-titles (plan 103, section 56 of this file). The Community Rules and the Terms, which every
-person accepts. None of the agreements speaks of text a host writes for everyone.
+titles (plan 103, section 56 of this file). The Terms of Service of 17 December 2026, section
+10, "Things you post", already cover "what you write on your page": it stays hers (10.2), she
+permits Connect to store it, check it "by machine and by people" and show it (10.3), she
+promises it breaks neither the law nor the Community Rules (10.4), and Connect "may remove or
+hide any content that we believe breaks these Terms or the law" (10.5). The Community Rules of
+3 December 2026 say, under "What we do about it", that Connect may "remove or hide what they
+posted", that "We tell the person which rule it is about, unless the law or someone's safety
+prevents it", and that some steps are taken "by the Service itself, without a person", listed
+in section 9.3a of the Terms, with "write to [SUPPORT EMAIL] and a person will look at it".
+Nothing in either names posts by that word, a limit on web addresses, a stop of posting, or a
+post that hides itself after reports.
 
-**What is kept.** A post she deletes is deleted at once. A post the founder took down is kept,
-with its words, so that it can be counted and shown to her, until her account is closed. A
-report about a post keeps the post's words as they were on that day, as a report about a video
-keeps its title, also after the post is deleted.
+**What is kept.** A post she deletes is deleted at once, with one exception: a post that has an
+open report is taken out of everyone's sight at once but kept until the founder has looked,
+and then either deleted or counted as taken down. A post the founder took down is kept, with
+its words, so that it can be counted and shown to her, until her account is closed. A report
+about a post keeps the post's words as they were on that day, as a report about a video keeps
+its title, also after the post is deleted.
 
 **Questions.**
 
@@ -5123,17 +5138,24 @@ keeps its title, also after the post is deleted.
    what its users publish, in the countries where hosts are: in the United States, in the United
    Kingdom (the Online Safety Act's duties for a service where users publish to each other), and
    in the EU (notice and action, a statement of reasons, a way to complain)?
-2. Is one line on her own page enough to tell a host that a post was removed or that she can no
-   longer post, or must she be given the reason in writing and a way to object that is more
-   than "write to us"?
+2. The Community Rules promise "We tell the person which rule it is about". Does one line on
+   her own page, "Removed by Connect: " with a few words from the founder, keep that promise,
+   or must she be given the reason in a message or an email, and a way to object that is more
+   than "write to us"? The line under a post hidden by reports says only "Our team is looking
+   at this post": is that enough while nothing is decided?
 3. A post hides itself after three reports, and her posting stops after two removals, both
-   without a person deciding at that moment. Is that allowed, and must the agreements say so?
-4. Which documents need new words: what may not be posted, that Connect may remove a post and
-   stop a host's posting, and her permission for Connect to show her words on her page and in
-   feeds? The Host Agreement, the Terms, the Community Rules, or all three?
+   without a person deciding at that moment. Must both be added to the list of steps "taken by
+   the Service itself" in section 9.3a of the Terms and in the Community Rules? And if reports
+   about a post count toward the pause of her whole account, does 9.3a already say enough?
+4. Does section 10 of the Terms, as it stands, cover a post (it names "what you write on your
+   page") and Connect's removal of one, or must posts be named? What is certainly new and
+   written nowhere: no web addresses, three posts a day, and that Connect may stop a host's
+   posting. Which document should say it: the Host Agreement, the Terms, or the Community Rules?
 5. How long may the words of a removed post, and the words kept with a report, be kept, and
-   what must the Privacy Policy say about them? A host who deletes her post may believe the
-   words are gone everywhere.
+   what must the Privacy Policy say about them? Section 10.3 of the Terms lets Connect keep
+   "what was kept with a report". Does that also cover a post she pressed "Delete" on, which is
+   kept out of sight until the founder has looked at its report? She is told "Our team still
+   has to look at it."
 6. A post can be read by anyone and found by search engines, and a host may write about another
    person, for example a customer, by name. Should the Community Rules forbid writing about the
    people she has calls with, and is anything else needed?
