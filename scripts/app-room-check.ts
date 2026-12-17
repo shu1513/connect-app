@@ -440,7 +440,7 @@ async function main() {
       check("while the room's closing is not confirmed, the form says the call is being ended, not that it has been", (await form(`call=${unproven.call.id}`, cust.jar)).body?.stopped === REPORT_WORDS.stopping);
       // An entry pass handed out just before the stop stays good until the video service has confirmed the closing,
       // so that sentence must not say that nobody can come back in.
-      check("and that sentence does not promise that nobody can join again", !/nobody can/i.test(REPORT_WORDS.stopping) && /being ended/.test(REPORT_WORDS.stopping) && /Nobody can come back in/.test(REPORT_WORDS.stopped));
+      check("and that sentence does not promise that nobody can join again", !/nobody can/i.test(REPORT_WORDS.stopping) && /being ended/.test(REPORT_WORDS.stopping) && /has been ended for both of you/.test(REPORT_WORDS.stopped));
       const { closeCallIfDue } = await import("../src/lib/video/closing");
       check("a call that is not there is never taken for a closed room", (await closeCallIfDue(randomUUID())) === "no such call");
       check("it says that reporting someone also blocks them", body?.words.includes("Reporting someone also blocks them") === true);

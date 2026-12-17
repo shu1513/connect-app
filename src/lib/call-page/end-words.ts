@@ -103,11 +103,12 @@ export const END_WORDS = {
   /** The screen after the press. */
   title: "The call has ended",
   /**
-   * Who ended it. "Nobody can come back in" is said only once the room is written down as closed: an entry pass handed
-   * out just before the press stays good until the video service has confirmed the closing.
+   * Who ended it. "for both of you" is said as done only once the room is written down as closed: an entry pass handed
+   * out just before the press stays good until the video service has confirmed the closing. ("Nobody can come back
+   * in." stood after it until 16 December 2026; the founder: the first sentence is enough.)
    */
-  byYou: (closed: boolean) => (closed ? "You ended this call for both of you. Nobody can come back in." : "You ended this call. It is being closed for both of you."),
-  byOther: (name: string, closed: boolean) => (closed ? `${name} ended this call for both of you. Nobody can come back in.` : `${name} ended this call. It is being closed for both of you.`),
+  byYou: (closed: boolean) => (closed ? "You ended this call for both of you." : "You ended this call. It is being closed for both of you."),
+  byOther: (name: string, closed: boolean) => (closed ? `${name} ended this call for both of you.` : `${name} ended this call. It is being closed for both of you.`),
   /** The room had closed already when the button was pressed: nothing was ended, the call was simply over. */
   alreadyOver: "This call was already over.",
   what: "Is there anything else you want to do?",

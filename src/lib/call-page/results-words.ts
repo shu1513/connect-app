@@ -25,6 +25,11 @@ import { END_WORDS } from "./end-words";
 import { APP_NAME } from "@/lib/home/app-name";
 
 const fromSeconds = (seconds: number) => new Date(seconds * 1000).toISOString();
+/**
+ * The length of a call in its "Booked" line, without seconds where it has none (the founder, 16 December 2026):
+ * "30 minutes". A call now that is paid for afterwards ends on any second, and keeps "21:13".
+ */
+const lengthWords = (seconds: number) => (seconds % 60 === 0 ? `${seconds / 60} ${seconds === 60 ? "minute" : "minutes"}` : formatDuration(seconds));
 
 export const RESULTS_WORDS = {
   title: "Call results",
@@ -39,7 +44,7 @@ export const RESULTS_WORDS = {
     { time: call.startsAt.toISOString() },
     " to ",
     { time: call.endsAt.toISOString() },
-    ` (${formatDuration(Math.round((call.endsAt.getTime() - call.startsAt.getTime()) / 1000))}).`,
+    ` (${lengthWords(Math.round((call.endsAt.getTime() - call.startsAt.getTime()) / 1000))}).`,
     ...(addedMinutes > 0 && !call.payAfter ? [` That includes ${addedMinutes} minutes added during the call.`] : []),
   ],
 

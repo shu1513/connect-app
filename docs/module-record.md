@@ -20758,3 +20758,24 @@ true whichever side of midnight it is read on. The phone's notification stays "Y
 soon.": its words are the same for everyone and name nobody and no time, by the apps' own rule.
 A text change: tests, types and style check pass; no CodeRabbit and no Astra.
 
+## "Call results" without seconds, and a shorter sentence after "End call now" (16 December 2026)
+
+The founder, with a picture of "Call results": "I don't think we need the seconds. it can just be
+6:30 PM instead of 6:30:00 PM", and: "'You ended this call for both of you.' is sufficient. we
+don't need 'Nobody can come back in.'".
+
+- The line under "Call results" reads "Booked Dec 10, 6:30 PM to Dec 10, 7:00 PM (30 minutes)." on
+  the website and in the apps. Mine: the length as "30 minutes" in place of "30:00", which is
+  seconds too. A call now that is paid for afterwards ends on any second and keeps a length like
+  "21:13"; its two times lose their seconds as well. The table below that line, with when each
+  person was connected, keeps its seconds: that is what the charge is counted from.
+- "Nobody can come back in." is gone from the three sentences that had it: "You ended this call
+  for both of you.", "… ended this call for both of you." (what the other person reads), and
+  "The call has been ended for both of you." on the report form. The last two are mine, for the
+  same reason. While the closing of the room is not confirmed yet, the screen still says "It is
+  being closed for both of you."
+
+A text change: tests (website 2,412, apps 465), types and style check pass; no CodeRabbit and no
+Astra. The apps show the times without seconds only after a new build; the words come from the
+server and change at once.
+

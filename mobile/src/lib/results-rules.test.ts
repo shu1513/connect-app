@@ -19,7 +19,7 @@ const results = {
   title: "Call results",
   who: "Call with Maya",
   roleWords: "(you are the customer)",
-  booked: ["Booked ", { time: "2026-11-20T17:00:00.000Z" }, " to ", { time: "2026-11-20T17:30:00.000Z" }, " (30:00)."],
+  booked: ["Booked ", { time: "2026-11-20T17:00:00.000Z" }, " to ", { time: "2026-11-20T17:30:00.000Z" }, " (30 minutes)."],
   rating: null,
   note: null,
   datedNotes: null,

@@ -169,7 +169,7 @@ describe("what a receipt says about the end of the call and about money given ba
 describe("the other sentences of the page after a call", () => {
   it("the booked times, and time that was added", () => {
     const call = { startsAt: new Date("2026-11-20T17:00:00.000Z"), endsAt: new Date("2026-11-20T17:30:00.000Z") };
-    expect(RESULTS_WORDS.booked(call, 0)).toEqual(["Booked ", { time: "2026-11-20T17:00:00.000Z" }, " to ", { time: "2026-11-20T17:30:00.000Z" }, " (30:00)."]);
+    expect(RESULTS_WORDS.booked(call, 0)).toEqual(["Booked ", { time: "2026-11-20T17:00:00.000Z" }, " to ", { time: "2026-11-20T17:30:00.000Z" }, " (30 minutes)."]);
     expect(RESULTS_WORDS.booked(call, 10).at(-1)).toBe(" That includes 10 minutes added during the call.");
   });
 

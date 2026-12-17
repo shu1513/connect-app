@@ -206,7 +206,7 @@ function Results({ id }: { id: string }) {
           {page.who} {page.roleWords}
         </Text>
       </View>
-      <Sentence parts={page.booked} soft seconds />
+      <Sentence parts={page.booked} soft />
       {problem ? <Notice>{problem}</Notice> : null}
 
       {/* (For the second or two before the stars are there, "soon": no box and no words. They simply appear.) */}
