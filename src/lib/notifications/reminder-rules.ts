@@ -25,3 +25,14 @@ export function dueReminders(startsAt: Date, now: Date): Kind[] {
   const left = startsAt.getTime() - now.getTime();
   return (Object.keys(WINDOWS) as Kind[]).filter((kind) => left <= WINDOWS[kind].from && left > WINDOWS[kind].until);
 }
+
+/**
+ * The reminders that are no longer sent by email (plans/140-fewer-emails-about-calls.md, the founder, 16 December
+ * 2026): "Tomorrow", "Your room is open", and the host's "A request for a call runs out soon". Only "In an hour"
+ * still goes. Plain logic, tested on its own.
+ */
+export function reminderCutFromEmail(key: string): boolean {
+  if (/^expiring:/.test(key)) return true;
+  const reminder = key.match(/^reminder:[^:]+:[^:]+:(day|hour|open)(?::m\d+)?$/);
+  return reminder !== null && reminder[1] !== "hour";
+}

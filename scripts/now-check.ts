@@ -194,7 +194,7 @@ async function main() {
       check("the customer's waiting page sees it waiting", (await N.liveForCustomer(booking.id, ann.id))?.stage === "waiting");
       check("someone else cannot read it", (await N.liveForCustomer(booking.id, host.id)) === null);
       const hostMail = await emailsTo(host.email, "wants a call with you now");
-      check("the host gets one short email that expires when their time to answer is up", hostMail.length === 1 && hostMail[0].expiresAt?.getTime() === booking.respondBy!.getTime());
+      check("the host gets no email about it (plans/140): the request pops up where she is, and rings on her phones", hostMail.length === 0);
       check("the customer cannot have a second instant request outstanding", await refusedWith(askNow(ann, host.id, 15), "already have a request"));
       check("the customer is free of the 1-an-hour digest: the host was told at once", (await reload(booking.id)).hostNotifiedAt !== null);
 

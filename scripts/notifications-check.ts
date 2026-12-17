@@ -157,6 +157,17 @@ async function main() {
       const afterOptOut = await row(queuedEarlier.id);
       check("a reminder already written is dropped if the person opts out before it is sent", afterOptOut.status === "failed" && (afterOptOut.lastError ?? "").includes("switched off"), `${afterOptOut.status} ${afterOptOut.lastError}`);
       await db.update(schema.user).set({ reminderEmails: true }).where(eq(schema.user.id, hostId));
+
+      // plans/140: of the reminders only "In an hour" goes by email. "Tomorrow" and "runs out soon" stay in the
+      // outbox, as the once-only record the phone's notification is written with, and are never sent.
+      const cutRows = [...(await db.select().from(schema.emailOutbox).where(and(like(schema.emailOutbox.to, ONLY.toLike), like(schema.emailOutbox.subject, "%Tomorrow%")))), ...(await db.select().from(schema.emailOutbox).where(and(like(schema.emailOutbox.to, ONLY.toLike), like(schema.emailOutbox.subject, "%runs out soon%"))))];
+      check("\"Tomorrow\" and \"runs out soon\" were written and are not sent by email", cutRows.length >= 3 && cutRows.every((one) => one.status === "failed" && (one.lastError ?? "").includes("not sent by email")), cutRows.map((one) => `${one.status} ${one.lastError}`).join(" | "));
+      const hourGuest = await person("cust3");
+      const inAnHour = await call(hostId, hourGuest.id, new Date(now.getTime() + 50 * MINUTE));
+      await writeCallReminders(now);
+      await deliverEmails(new Date(), async () => ({ ok: true, providerId: "pretend-hour" }), ONLY);
+      const hourRows = await db.select().from(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `reminder:${inAnHour.id}:%:hour`));
+      check("\"In an hour\" still goes by email, to both", hourRows.length === 2 && hourRows.every((one) => one.status === "sent"), hourRows.map((one) => `${one.status} ${one.lastError ?? ""}`).join(" | "));
     }
 
     // ----------------------------------------------------------------------

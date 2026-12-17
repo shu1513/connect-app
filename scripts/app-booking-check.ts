@@ -361,7 +361,7 @@ async function main() {
       const same = (a: typeof web, b: typeof web) =>
         a.stage === b.stage && a.source === b.source && a.note === b.note && a.totalCents === b.totalCents && a.pricePer15Cents === b.pricePer15Cents && a.freeCancelMinutes === b.freeCancelMinutes && a.breakMinutes === b.breakMinutes && a.endsAt.getTime() === b.endsAt.getTime() && a.payBy === b.payBy && Math.abs((a.respondBy?.getTime() ?? 0) - (b.respondBy?.getTime() ?? 1e15)) < 5000 && a.hostNotifiedAt === b.hostNotifiedAt;
       check("it is the same row, with the same deadlines, as one made by the website's own function", same(made1, web), `${made1?.respondBy?.toISOString()} ${web.respondBy?.toISOString()}`);
-      check("and the same email went into the outbox for each of the two", (await emailsTo(cust.email, `Your request to ${maya.displayName} was sent`)) === 1 && (await emailsTo(second.email, `Your request to ${maya.displayName} was sent`)) === 1);
+      check("and no email is written to either of the two about it (plans/140)", (await emailsTo(cust.email, `Your request to ${maya.displayName} was sent`)) === 0 && (await emailsTo(second.email, `Your request to ${maya.displayName} was sent`)) === 0);
 
       const twice = await send(maya.handle, s, cust.jar, { note: "Something else" });
       check("sent again with the same key it is the same one request", twice.status === 200 && (twice.json as AppBookSent).id === freeId && (await db.select().from(schema.bookings).where(eq(schema.bookings.customerId, cust.id))).length === 1 && (await row(freeId)).note === "About my garden.");
@@ -647,9 +647,9 @@ async function main() {
       check("once Stripe says the card is saved, the request goes to the host", saved.status === 200 && after.stage === "waiting" && made1.stage === "waiting" && made1.requestedAt !== null && Boolean(made1.stripePaymentMethodId), `${saved.status} ${after.stage}`);
       check("the answer is the request's page as it stands now", keys(after) === keys(page) && after.card === null && after.takeBack === "Cancel request" && after.hearBy?.at === made1.respondBy?.toISOString() && after.waitingWords === null);
       check("with the website's deadline for the answer, and no time to pay by before the host's yes (plans/101, rule 3)", made1.payBy === null && Math.abs((made1.respondBy?.getTime() ?? 0) - answerDeadline({ startsAt: new Date(slot), requestedAt: made1.requestedAt! }).getTime()) < 1000);
-      check("the customer's time is kept and the email has gone", (await busyOf(second.id)).some((b) => b.bookingId === id) && (await emailsTo(second.email, `Your request to ${noor.displayName} was sent`)) === 1);
+      check("the customer's time is kept, and no email is written about it (plans/140)", (await busyOf(second.id)).some((b) => b.bookingId === id) && (await emailsTo(second.email, `Your request to ${noor.displayName} was sent`)) === 0);
       const repeat = await step(id, "card-saved", second.jar);
-      check("said again, nothing changes and nothing is sent twice", (repeat.json as AppBooking).stage === "waiting" && (await emailsTo(second.email, `Your request to ${noor.displayName} was sent`)) === 1);
+      check("said again, nothing changes and still no email", (repeat.json as AppBooking).stage === "waiting" && (await emailsTo(second.email, `Your request to ${noor.displayName} was sent`)) === 0);
       check("a request that is sent needs no card any more", sentence(await step(id, "card", second.jar)) === "This request does not need a card any more.");
 
       // The card he typed is now one of his cards (plans/121-saved-cards.md): the next request goes with it in one step.

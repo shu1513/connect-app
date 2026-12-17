@@ -20,6 +20,7 @@ import { db, schema } from "@/db";
 import { errorSummary } from "@/lib/email";
 import { amazonConfigured, amazonTransport } from "./amazon-send";
 import { membershipReminderProblem } from "./membership-reminders";
+import { reminderCutFromEmail } from "./reminder-rules";
 import { followEmailProblem } from "@/lib/follows/emails";
 import { noticeEmailProblem } from "@/legal/notices";
 import { movesInKey } from "@/lib/booking/rules";
@@ -143,6 +144,25 @@ async function fail(email: typeof schema.emailOutbox.$inferSelect, reason: strin
   await finish(email, { status: "failed", lastError: reason, ...(isLoginEmail(email.kind) ? { body: "" } : {}) });
 }
 
+export const CUT_FROM_EMAIL = "not sent by email (plans/140)";
+
+/**
+ * An email that is written to the outbox and never sent (plans/140). It is still written because its row is the
+ * once-only record of what happened, and the notification for the person's phones is written with it: taking the
+ * row away would take the notification away, or send it again and again. So the email is stopped here, where every
+ * email is looked at once more before it goes. (A row the helper did not reach before its end is marked "expired"
+ * like any other; that only happens while the helper stands still.) Two kinds: the reminders named in
+ * `reminderCutFromEmail`, and what a customer is told about his request for a call NOW (accepted, declined, not
+ * answered): he is on the page that says so, or his phone tells him.
+ */
+async function cutFromEmail(key: string): Promise<string | null> {
+  if (reminderCutFromEmail(key)) return CUT_FROM_EMAIL;
+  const answered = key.match(/^(?:accepted|declined|ran_out):([^:]+):customer$/);
+  if (!answered) return null;
+  const [booking] = await db.select({ source: schema.bookings.source }).from(schema.bookings).where(eq(schema.bookings.id, answered[1]));
+  return booking?.source === "now" ? CUT_FROM_EMAIL : null;
+}
+
 /**
  * A reminder written earlier may no longer be wanted when its turn comes:
  * the person switched reminders off, was paused or closed, the call was
@@ -237,6 +257,13 @@ export async function deliverEmails(now: Date, transport: Transport = amazonTran
     // Time moves on while a batch is being sent; every check uses the real clock.
     const at = new Date(Math.max(now.getTime(), Date.now()));
     try {
+      // First of all: an email that is never sent on purpose (plans/140). Asked before anything else, so that such
+      // a row always ends with this one reason, also when it is late or its address does not work.
+      const cut = await cutFromEmail(email.dedupeKey ?? "");
+      if (cut) {
+        await fail(email, `no longer wanted: ${cut}`);
+        continue;
+      }
       // Checked right before sending: still worth sending, and to an address we may write to.
       if (email.expiresAt && email.expiresAt <= at) {
         await fail(email, "expired before it could be sent");

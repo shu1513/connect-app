@@ -349,7 +349,7 @@ async function main() {
       const [call] = await db.select().from(schema.calls).where(eq(schema.calls.id, accepted.callId!));
       const passed = await row(benAsk.id);
       check("the call is made, both are taken for it, and the other person's request for that time stays (plans/135)", call?.hostId === hana.id && call.customerId === ann.id && call.startsAt.getTime() === sameTime.getTime() && call.billing === "host" && (await busyOf(hana.id)).some((b) => b.bookingId === annAsk.id) && (await busyOf(ann.id)).some((b) => b.bookingId === annAsk.id) && passed.stage === "waiting" && (await busyOf(ben.id)).length === 1);
-      check("with the emails, and none to the other person about it", (await emailsTo(ann.email, "accepted your request")) === 1 && (await emailsTo(hana.email, `You accepted a call with ${ann.name}`)) === 1 && (await emailsTo(ben.email, "another request")) === 0 && (await emailsTo(ben.email, "no longer")) === 0);
+      check("with the customer's email, none to the host who has just pressed it (plans/140), and none to the other person about it", (await emailsTo(ann.email, "accepted your request")) === 1 && (await emailsTo(hana.email, `You accepted a call with ${ann.name}`)) === 0 && (await emailsTo(ben.email, "another request")) === 0 && (await emailsTo(ben.email, "no longer")) === 0);
       // The very same through the website's own function, for another host with the same two requests.
       const twin = await asHost(await person("twin"), "twin", `Twin Host ${RUN}`);
       const twinTime = (await timesOf(twin.id))[6];

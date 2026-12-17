@@ -225,17 +225,11 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
     // Instant calls: short emails, and only where they help. The live pages carry the rest.
     switch (event) {
       case "sent":
-        // Dropped by itself if it is not out before the host's time to answer is up.
-        await toHost(
-          `${customer.name} wants a call with you now`,
-          // (A call that is paid for afterwards has no length and no total: plans/85. The request pops up wherever she is in Connect: plans/89.)
-          [
-            `${customer.name} is asking for ${booking.payAfter ? `a call right now, with no fixed length, at ${moneyText(booking.pricePer15Cents)} per 15 minutes` : `a ${length} call right now`}. You have until ${whenFor(host, booking.respondBy ?? booking.startsAt)} to answer in ${APP_NAME}, where the request pops up.`,
-          ],
-          `${appUrl()}/`,
-          booking.respondBy ?? undefined,
-        );
+        // No email to the host (plans/140-fewer-emails-about-calls.md): the request pops up wherever she is in
+        // Connect, and rings on her phones (bookings.ts, `sendToHost`).
         break;
+      // The customer's emails of a call now are written and never sent (plans/140; `cutFromEmail` in
+      // notifications/delivery.ts): the row is the once-only record his phone's notification is written with.
       case "accepted":
         await toCustomer(
           `${hostShown} is ready for your call now`,
@@ -285,11 +279,7 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
 
   switch (event) {
     case "sent":
-      await toCustomer(`Your request to ${hostShown} was sent`, [
-        `You asked ${hostShown} for a ${length} call on ${whenC}.`,
-        `This is a request: the call is not agreed yet. Other people may ask for the same time, and ${hostShown} chooses. You will hear by ${whenFor(customer, booking.respondBy ?? booking.startsAt)}.`,
-        "Nothing is held on your card unless your request is accepted. You can cancel the request for free until then.",
-      ]);
+      // No email (plans/140): he has just pressed the button, and the page he lands on says the request was sent.
       break;
     case "accepted": {
       // A time the host kept for this customer (plans/56): nobody accepted anything at this moment, so the two
@@ -301,10 +291,11 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
           ? `The booked price of ${moneyText(booking.totalCents)} will be held on your card 2 days before the call (or immediately if the call is sooner). ${HOLD_NOT_CHARGE} You are charged after the call, for the time that counted.`
           : "This call is free.",
       ]);
-      await toHost(kept ? `${customer.name} booked the time you kept for them` : `You accepted a call with ${customer.name}`, [
-        `Your ${length} call with ${customer.name} is booked for ${whenH}.`,
-        ...(kept ? ["You kept this time for them, so there was nothing for you to accept."] : []),
-      ]);
+      // The host is written to only about a time she kept: she pressed nothing then. After "Accept" she is not
+      // (plans/140): she has just pressed it.
+      if (kept) {
+        await toHost(`${customer.name} booked the time you kept for them`, [`Your ${length} call with ${customer.name} is booked for ${whenH}.`, "You kept this time for them, so there was nothing for you to accept."]);
+      }
       break;
     }
     case "declined":

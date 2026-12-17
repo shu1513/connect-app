@@ -4,7 +4,7 @@ import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
 import { db, schema } from "@/db";
 import { readNotice } from "@/lib/notice";
-import { deliveryConfigured } from "@/lib/notifications/delivery";
+import { CUT_FROM_EMAIL, deliveryConfigured } from "@/lib/notifications/delivery";
 import { requireAdmin } from "@/lib/session";
 import { dayInWords, noticeProblems, noticeReport } from "@/legal/notices";
 import { sendRefusedAgain, sendTestEmail } from "./actions";
@@ -28,7 +28,8 @@ export default async function OutboxPage(props: PageProps<"/admin/outbox">) {
   const [counts] = await db
     .select({
       queued: sql<number>`count(*) filter (where ${schema.emailOutbox.status} = 'queued')::int`,
-      failed: sql<number>`count(*) filter (where ${schema.emailOutbox.status} = 'failed' and ${schema.emailOutbox.createdAt} > now() - interval '7 days')::int`,
+      // Not counted: an email that is written and never sent on purpose (plans/140). Nothing went wrong with it.
+      failed: sql<number>`count(*) filter (where ${schema.emailOutbox.status} = 'failed' and ${schema.emailOutbox.createdAt} > now() - interval '7 days' and coalesce(${schema.emailOutbox.lastError}, '') <> ${`no longer wanted: ${CUT_FROM_EMAIL}`})::int`,
     })
     .from(schema.emailOutbox);
   // Every version of a legal document people were written to about, and whether the 30 days were kept (plans/46, part 2).

@@ -249,6 +249,19 @@ company yet.
   the sender's postal address in such an email, and there is no registered company yet, so these
   emails are built but switched off. Before they are switched on: the address, and a look at the
   emails for the UK and Europe. (Plan 31.)
+- **Fewer emails about calls (plan 140, 16 December 2026; asked for by the founder; built).** To
+  annoy people less, seven emails are no longer sent. A customer who asks for a booked call gets
+  no email saying the request was sent: the page says it. A customer who asks for a call NOW gets
+  no email when the host accepts or cannot take it: the page and the phone app say it. A host gets
+  no email after pressing "Accept", none about a request for a call now, and none before a request
+  runs out. Of three reminders before a call only "In an hour" is still an email. Still emailed: a
+  host's yes, no or proposal for a booked call, every cancellation and move, everything about a
+  card, and every email about money. Questions:
+  1. In the UK and Europe a seller on the internet must confirm that an order was received. Is
+     the page a customer lands on after asking enough for that, with no email?
+  2. A call now is agreed and paid for with no email at the moment the host accepts. The customer
+     is emailed about the money after the call. Must something be sent to him, in a form he can
+     keep, at the moment the call is agreed?
 
 ## 6. Countries
 
