@@ -5027,3 +5027,37 @@ hidden member, points 1 and 7). That review was written by Claude, not by a lice
    anything needed for them?
 3. If a line is wanted again, it comes back with one small change. Would a shorter one do, for
    example "Connection quality may be measured."?
+
+## 88. A customer who blocks a host pays the late-cancellation charge (new, plan 143, 17 December 2026; the founder's decision)
+
+**What changed.** A block cancels the calls still to come between the two people. Until now
+every such cancellation was free for the customer, whoever blocked. The founder: "do the fair
+thing here so customer can't avoid the late charge by blocking. of course if host blocks, then
+no cancellations fees" (`plans/143-a-block-follows-the-cancelling-rule.md`). Now a customer who
+blocks a host has his calls with her cancelled as if he had cancelled them himself: inside a
+call's free time he pays nothing, past it he pays the full booked price and the host is paid,
+or, for a call booked with membership time, all the time booked for it is used. When the host
+blocks, the customer still pays nothing. When the customer reports the host, which also blocks,
+he still pays nothing (that last point is Claude's choice, not the founder's words).
+
+**How people are told.** Before the block, on the website and in the phone apps, a box asks
+first and says: "Your calls with Ana that are still to come are cancelled as if you had cancelled
+them yourself: one you can no longer cancel for free is charged in full." It does not name the
+call or the amount. After the block a sentence says how many calls were charged. The Payment
+Terms have a new draft of 17 December 2026 with section 6.1a ("Blocking a host cancels your
+calls with that host") and a changed 6.3. The Terms of Service, section 9.2, still say only that
+calls still to come "end".
+
+**Questions.**
+
+1. Is a general sentence before the block enough for a charge of the full booked price, or
+   must the box name the call and the amount, as the page does before a call is cancelled by
+   hand?
+2. A person may block because the other person frightened or harassed them. Is it lawful, and
+   wise, to charge a late-cancellation charge in that case? The way out Connect offers is
+   "Report", which blocks and costs nothing. Should the box say so?
+3. Section 15 of the Payment Terms says a change never applies to a call a person had already
+   asked for. The new rule is applied to every block from the day it is live, also for calls
+   booked before. Must calls booked before that day keep the old rule (a block is free)?
+4. Should section 9.2 of the Terms of Service say what a block's cancellations cost, or is the
+   Payment Terms' section 6.1a enough?

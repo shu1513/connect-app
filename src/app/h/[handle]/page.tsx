@@ -432,7 +432,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
           {!viewerBlocks && (
             <span className="opacity-70" data-block-host>
               <span className="mx-2">·</span>
-              <BlockButton userId={profile.userId} name={profile.displayName} back={`/h/${profile.handle}`} />
+              <BlockButton userId={profile.userId} name={profile.displayName} back={`/h/${profile.handle}`} other="host" />
             </span>
           )}
         </div>

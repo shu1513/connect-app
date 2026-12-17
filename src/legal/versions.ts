@@ -434,6 +434,21 @@ const SAVED_CARDS_PAYMENT_TERMS: DocumentVersion = {
   summary:
     'Sections 2.2 and 2.2a: a card you type when you ask for a paid call is now saved in your account for your later calls, and pressing the button that sends the request is your agreement. You can remove a card at any time under "Your cards". The draft before said the card is removed once the call is over.',
 };
+/**
+ * A customer who blocks a host cancels his calls with her as his own cancellations
+ * (plans/143-a-block-follows-the-cancelling-rule.md; the founder, 17 December 2026: "do the fair thing here so
+ * customer can't avoid the late charge by blocking"). The draft before did not say what a block's cancellations
+ * cost. Named for, and taking effect on, the day it was added: the Terms of Service's draft of the same day is
+ * accepted with it. A draft follows a draft: nothing was in force.
+ */
+const BLOCK_CANCELS_PAYMENT_TERMS: DocumentVersion = {
+  version: "2026-12-17",
+  effectiveFrom: "2026-12-17",
+  addedOn: "2026-12-17",
+  draft: true,
+  summary:
+    "New section 6.1a, and section 6.3: if you block a host, your calls with that host that are still to come are cancelled as if you had cancelled them yourself, so one that is past its free cancellation time is charged in full. You are told this before you block. You pay nothing when you report the host or when the host blocks you.",
+};
 const SAVED_CARDS_PRIVACY: DocumentVersion = {
   version: "2026-12-14",
   effectiveFrom: "2026-12-14",
@@ -552,7 +567,7 @@ export const DOCUMENTS: Record<DocumentName, { title: string; path: string; vers
       HOSTS_SEE_ACCOUNTS_TERMS,
     ],
   },
-  "payment-terms": { title: "Payment Terms", path: "/payment-terms", versions: [...first(), review(REVIEW["payment-terms"]), PAY_AFTER_PAYMENT_TERMS, TIP_FEE_PAYMENT_TERMS, SAVED_CARDS_PAYMENT_TERMS] },
+  "payment-terms": { title: "Payment Terms", path: "/payment-terms", versions: [...first(), review(REVIEW["payment-terms"]), PAY_AFTER_PAYMENT_TERMS, TIP_FEE_PAYMENT_TERMS, SAVED_CARDS_PAYMENT_TERMS, BLOCK_CANCELS_PAYMENT_TERMS] },
   "community-rules": { title: "Community Rules", path: "/rules", versions: [...second(`Rule 7: ${ONE_PICTURE}`), review(REVIEW["community-rules"])] },
   "host-agreement": { title: "Host Agreement", path: "/host-agreement", versions: [...second(`Section 4.8: ${ONE_PICTURE} A customer may send us such a picture of a call with you.`), review(REVIEW["host-agreement"]), SILENT_HOST_AGREEMENT, SILENT_HOST_CHARGE, CLOSED_ACCOUNT_CHARGE, ID_BEFORE_CALL_HOST_AGREEMENT, OWN_COUNTRY_CHANGE, SIX_COUNTRIES_HOST_AGREEMENT, PAY_AFTER_HOST_AGREEMENT, FOLLOWERS_HOST_AGREEMENT, MISSED_CALLS_HOST_AGREEMENT, FOLLOWER_HOST_PAGE_HOST_AGREEMENT, SELF_EMPLOYED_HOST_AGREEMENT, TIP_FEE_HOST_AGREEMENT, HOSTS_SEE_ACCOUNTS_HOST_AGREEMENT] },
   "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: [...third("A picture you add to a report: what it is, that only our staff see it, and that it is deleted 30 days after the report is closed. And that our staff may look at a host's ID picture at Stripe when a customer reports that someone else took that host's call.", "Section 4.2 and \"Face data\": a host about whom a report that someone else took a call is open is asked for a face check before each call. Amazon Web Services does it for us, with the host's consent, and nothing of it is kept but one line for each check. Section 4.3 names Amazon Web Services."), VISITS_DRAFT, review(REVIEW["privacy-policy"]), sixMonths("A picture you add to a report is now deleted 6 months after the report is closed. It was 30 days (the short version at the top, and section 7)."), SILENT_HOST_PRIVACY, OPEN_CASE_PRIVACY, ONE_ID_PRIVACY, PAY_AFTER_PRIVACY, FOLLOWERS_PRIVACY, FOLLOWER_HOST_PAGE_PRIVACY, FACEBOOK_SIGN_IN_PRIVACY, EMAIL_THROUGH_AMAZON_PRIVACY, SAVED_CARDS_PRIVACY, CUSTOMERS_CONNECT_PRIVACY, HOSTS_SEE_ACCOUNTS_PRIVACY] },

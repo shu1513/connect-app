@@ -1,7 +1,13 @@
 /**
  * Blocking: one person cuts off another. It ends every request between the
- * two, cancels their future calls with each other for free, and stops new
- * requests either way. The blocked person is not told.
+ * two, cancels their future calls with each other, and stops new requests
+ * either way. The blocked person is not told.
+ *
+ * What the cancelling costs (plans/143-a-block-follows-the-cancelling-rule.md; the founder, 17 December 2026: "do
+ * the fair thing here so customer can't avoid the late charge by blocking. of course if host blocks, then no
+ * cancellations fees"): a call the blocker booked as its customer is cancelled as if he had cancelled it himself,
+ * so one that is past its free time is charged in full. Every other call is cancelled for free: a call the blocker
+ * hosts, and every call when the block follows a report (`afterReport`).
  */
 import { and, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -14,8 +20,20 @@ import { endFollowInBlock } from "@/lib/follows/follows";
 
 export class BlockError extends Error {}
 
-/** Returns how many future calls between the two could not be cancelled yet (the helper keeps trying through the usual settlement). */
-export async function block(input: { blockerId: string; blockedId: string; now: Date }): Promise<{ callsNotCancelled: number }> {
+/** What a block did to the calls still to come between the two. */
+export type Blocked = {
+  /** Calls that could not be cancelled yet: the person is told to cancel them by hand, or to block again. */
+  callsNotCancelled: number;
+  /** Calls the blocker had booked as their customer that were past their free time: charged in full, as a late cancellation is. */
+  callsChargedLate: number;
+};
+
+/**
+ * `afterReport`: the block that follows a report, and the "Block" button of a report's receipt, which tries that
+ * block again. Its cancellations cost nobody anything, as before: a person who reports someone is not charged for
+ * the calls that end with it, and our team reads every report.
+ */
+export async function block(input: { blockerId: string; blockedId: string; now: Date; afterReport?: boolean }): Promise<Blocked> {
   const { blockerId, blockedId, now } = input;
   if (blockerId === blockedId) throw new BlockError("You cannot block yourself.");
   const [other] = await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, blockedId));
@@ -54,7 +72,7 @@ export async function block(input: { blockerId: string; blockedId: string; now: 
     await endFollowInBlock(tx, blockerId, blockedId, now);
   });
 
-  // Future calls between the two are cancelled for free. (Settlement and the room are handled as usual.)
+  // Future calls between the two are cancelled. (Settlement and the room are handled as usual.)
   const upcoming = await db
     .select({ call: schema.calls, payment: schema.payments })
     .from(schema.calls)
@@ -72,17 +90,25 @@ export async function block(input: { blockerId: string; blockedId: string; now: 
       ),
     );
   let callsNotCancelled = 0;
+  let callsChargedLate = 0;
   for (const { call, payment } of upcoming) {
-    await cancelCall({ call, payment, by: "admin", now }).catch((error) => {
-      callsNotCancelled++;
-      console.error(`[safety] could not cancel call ${call.id} after a block`, error);
-    });
+    // The blocker's own booking is his own cancellation, with its rule; anything else is Connect's, and free.
+    const by = !input.afterReport && call.customerId === blockerId ? "customer" : "admin";
+    await cancelCall({ call, payment, by, now }).then(
+      (outcome) => {
+        if (outcome === "late_charge") callsChargedLate++;
+      },
+      (error) => {
+        callsNotCancelled++;
+        console.error(`[safety] could not cancel call ${call.id} after a block`, error);
+      },
+    );
   }
   // Last, the money of a membership that ended with the block (the helper repeats this if it does not finish).
   await cleanUpEndedMemberships(endedMemberships, now);
   // And the holds of the contributions that ended with it (the helper repeats this too).
   await letGoAll(givenUpPayments, now);
-  return { callsNotCancelled };
+  return { callsNotCancelled, callsChargedLate };
 }
 
 /** Allows new requests again. It does not bring back what the block ended. */

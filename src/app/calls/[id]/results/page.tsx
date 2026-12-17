@@ -238,7 +238,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
             Report {nameOf.get(role === "host" ? call.customerId : call.hostId) ?? "the other person"}
           </Link>
           <span className="mx-2">·</span>
-          <BlockButton userId={role === "host" ? call.customerId : call.hostId} name={nameOf.get(role === "host" ? call.customerId : call.hostId) ?? "this person"} back={`/calls/${call.id}/results`} />
+          <BlockButton userId={role === "host" ? call.customerId : call.hostId} name={nameOf.get(role === "host" ? call.customerId : call.hostId) ?? "this person"} back={`/calls/${call.id}/results`} other={role === "host" ? "customer" : "host"} />
         </div>
       )}
 

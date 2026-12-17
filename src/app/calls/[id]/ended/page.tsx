@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { blockAction } from "@/app/report/actions";
+import { BlockSure } from "@/components/block-sure";
 import { RateBox } from "@/components/rate-box";
 import { SitePage } from "@/components/site-page";
 import { endedScreenFor } from "@/lib/call-page/ended";
 import { END_WORDS } from "@/lib/call-page/end-words";
+import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { requireUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "The call has ended" };
@@ -59,9 +61,8 @@ export default async function EndedPage(props: PageProps<"/calls/[id]/ended">) {
           <form action={blockAction}>
             <input type="hidden" name="userId" value={screen.otherId} />
             <input type="hidden" name="back" value={results} />
-            <button type="submit" className={`${button} border border-red-600 text-red-600`}>
-              {screen.block.label}
-            </button>
+            {/* A box asks first, with the sentence that also stands below (plans/143, the founder: "in case someone accidentally click it"). */}
+            <BlockSure label={screen.block.label} className={`${button} border border-red-600 text-red-600`} sure={{ title: `${screen.block.label}?`, words: screen.block.what, yes: BLOCK_WORDS.yes, no: BLOCK_WORDS.no }} />
           </form>
           <p className="mt-2 opacity-80">{screen.block.what}</p>
         </section>

@@ -242,8 +242,7 @@ export async function blockFor(person: { id: string }, conversationId: string, s
   const otherId = conversation.hostId === person.id ? conversation.customerId : conversation.hostId;
   let notice: string = BLOCK_WORDS.done;
   try {
-    const { callsNotCancelled } = await block({ blockerId: person.id, blockedId: otherId, now });
-    if (callsNotCancelled > 0) notice = BLOCK_WORDS.notCancelled(callsNotCancelled);
+    notice = BLOCK_WORDS.after(await block({ blockerId: person.id, blockedId: otherId, now }));
   } catch (error) {
     notice = error instanceof BlockError ? error.message : BLOCK_WORDS.wrong;
   }

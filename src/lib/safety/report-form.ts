@@ -107,8 +107,8 @@ export async function blockReported(reporterId: string, reference: number, now: 
   const reportedId = await reportedOf(reporterId, reference);
   if (!reportedId) return null;
   try {
-    const { callsNotCancelled } = await block({ blockerId: reporterId, blockedId: reportedId, now });
-    return callsNotCancelled > 0 ? BLOCK_WORDS.notCancelled(callsNotCancelled) : BLOCK_WORDS.done;
+    // The block of a report, tried again: its cancellations stay free (plans/143).
+    return BLOCK_WORDS.after(await block({ blockerId: reporterId, blockedId: reportedId, now, afterReport: true }));
   } catch (error) {
     return error instanceof BlockError ? error.message : BLOCK_WORDS.wrong;
   }

@@ -1137,6 +1137,25 @@ async function main() {
     check("after the block the member has no view to book from", (await B.memberBookingView(n.member.id, host.id, new Date())) === null);
     await audit("after the block", n);
 
+    // The member blocks the host himself (plans/143-a-block-follows-the-cancelling-rule.md): his calls are his own
+    // cancellations. The one inside the host's last free hour uses all the time booked for it; the one in time comes
+    // back and, the membership having ended, goes to the card with the rest.
+    // (A host of her own, whose rule is "free until 1 hour before".)
+    const strict = await newHost({ freeCancelMinutes: 60 });
+    const q = await member(strict);
+    const lateForBlock = await booked(q, { nth: 0 });
+    const inTimeForBlock = await booked(q, { nth: 3 });
+    const blockedAt = new Date(lateForBlock.call.startsAt.getTime() - 30 * MIN);
+    const didBlock = await block({ blockerId: q.member.id, blockedId: strict.id, now: blockedAt });
+    await helper(blockedAt);
+    const [lateRow, inTimeRow] = [await callOf(lateForBlock.booking), await callOf(inTimeForBlock.booking)];
+    check(
+      "a member who blocks the host: the call past its free time uses its $15.00, the call in time and the unused time go to the card",
+      didBlock.callsChargedLate === 1 && didBlock.callsNotCancelled === 0 && (await MS(q.membershipId)).status === "ended" && lateRow.cancelledBy === "customer" && lateRow.cancelledLate === true && inTimeRow.cancelledBy === "customer" && inTimeRow.cancelledLate === false && (await places(q.monthId)) === "0/0/1500/0/0/4500",
+      `${JSON.stringify(didBlock)} ${lateRow.cancelledBy}/${lateRow.cancelledLate} ${inTimeRow.cancelledBy}/${inTimeRow.cancelledLate} ${await places(q.monthId)}`,
+    );
+    await audit("after the member's own block", q);
+
     const o = await member(host);
     const closing = await booked(o, { nth: 3 });
     await closeAccount({ userId: o.member.id, by: o.member.id });

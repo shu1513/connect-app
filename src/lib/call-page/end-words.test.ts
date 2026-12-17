@@ -120,8 +120,14 @@ describe("what blocking ends, said before it is done", () => {
   });
   it("a customer who blocks a host is told it the other way round: a host does not ask a customer for calls (plans/61)", () => {
     const said = END_WORDS.blockWhat("Hana", undefined, "host");
-    expect(said.startsWith("You will have no more calls with Hana, and Hana can no longer write to you. Your other calls with Hana that are still to come are cancelled at no charge")).toBe(true);
+    // And his calls with her are his own cancellations, not free ones (plans/143): the sentence says so before he blocks.
+    expect(said).toBe(
+      "You will have no more calls with Hana, and Hana can no longer write to you. Your calls with Hana that are still to come are cancelled as if you had cancelled them yourself: one you can no longer cancel for free is charged in full. Any membership or monthly contribution between you ends. Hana is told that those have ended, never that you blocked them.",
+    );
     expect(said).not.toContain("ask you for calls");
+    expect(said).not.toContain("at no charge");
+    expect(END_WORDS.blockWhat("Hana", { memberships: true }, "host")).toContain("in full. Any membership between you ends. Hana is told");
+    expect(END_WORDS.blockWhat("Hana", { memberships: false }, "host")).toContain("in full. Hana is told");
     // A host who blocks a customer reads what she always read.
     expect(END_WORDS.blockWhat("Maya", undefined, "customer")).toBe(END_WORDS.blockWhat("Maya"));
   });
