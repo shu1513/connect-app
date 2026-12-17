@@ -469,8 +469,8 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n5. The calendar: the day asked for, and never every call");
     {
-      // She has three calls sooner than this one (in an hour, in five hours, in eight), so it is not one of "the soonest three".
-      await call({ hostId: hostC.id, customerId: other.id, startsInMinutes: 8 * 60 });
+      // She has six calls sooner than this one, so it is not one of the soonest six that always come along (five for "Upcoming calls" and one more, plans/141).
+      for (const hours of [8, 11, 14, 17]) await call({ hostId: hostC.id, customerId: other.id, startsInMinutes: hours * 60 });
       const far = await call({ hostId: hostC.id, customerId: other.id, startsInMinutes: 40 * 24 * 60 });
       const today = (await home(hostC.jar)).body;
       check("rule 8: a call far ahead is not loaded with today's days", today?.calls.some((c) => c.id === far.id) === false);

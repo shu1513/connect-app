@@ -31,7 +31,8 @@ From the top: the card of a call that is about to start (as today), then **"Upco
 The founder asked whether an accepted request moves to an "Upcoming calls" box, and said "Yes, show
 me" to it. One row for each call still to come, the soonest five: the other person's photo and
 name, the day with start and end, and "Open" (the call's page). A call this person hosts says "You
-host this call". With more than five: "More calls are on your calendar." The box is not drawn for
+host this call". A call now that is paid for afterwards has no booked end, so its row shows only
+when it starts. With more than five: "More calls are on your calendar." The box is not drawn for
 someone with no call coming. No small week here (the founder asked; a booked call has nothing left
 to decide, and the calendar right below shows it).
 
@@ -58,12 +59,16 @@ when there is none.
 - **A call asked for right now.** Today Ava waits on the request's own page for the 2 minutes Maya
   has to answer. After: its row says who is being asked and counts down, in place of the day and
   time, and Ava is taken into the call from the home page when Maya accepts. "Cancel request" is
-  there too.
+  there too. While such a row waits, the home page does not reload itself every minute as it
+  otherwise does: a reload in the very moment Maya accepts could take the row away before it has
+  seen the yes. The row reloads the page itself when the wait is over.
 - **A card that was not saved** (rare). A paid request is only sent to the host once Ava's card is
   saved. Usually that is one press. It can go wrong halfway: her bank asks her to confirm in its
   own app and she never comes back, or she closes the browser. Then the request exists but was
-  never sent; she has 30 minutes to finish it, after which it ends by itself. Row: "Not sent yet:
-  your card was not saved", and "Finish", which leads to the card step (see "The old page").
+  never sent; she has 30 minutes to finish it, after which it ends by itself. Row: "Not finished
+  yet", and "Finish", which leads to the card step (see "The old page"). The words say no more
+  than that: the card may even be saved at Stripe and only not confirmed with us yet, and the
+  card step finds that out when it opens. When it is too late, the card step says so.
 - **A member's first booking of the month, while the month's payment goes through** (rare). Row as
   today's words say it, with the button "Finish booking", which continues the payment and comes
   back to the home page.
@@ -71,7 +76,9 @@ when there is none.
   time was taken stays in the list for 24 hours after it ended, with what happened in the words the
   app has today, and "Choose another time" (the host's page, when that page is open). Only a
   request that had reached the host: one whose card was never saved, one Ava cancelled herself and
-  a member's booking that was not made are not listed.
+  a member's booking that was not made are not listed. Nor is a request the host answered with
+  another time (that proposal is in Messages, with its own buttons), nor one that ended because
+  one of the two blocked the other: those leave the list without a word.
 
 Accepted: the row leaves "Your requests" and the call is in "Upcoming calls".
 
@@ -113,8 +120,11 @@ What was only on the old page and is gone with it: see "What this leaves out".
 - The customer's emails about a request ("accepted", "declined", "not answered") and the host's
   email about new requests lead straight to where the old address would send them: the call's
   page, the home page, the list of requests.
-- Every link inside the app that led to the old page leads there directly too (a host's calendar
-  page, the page after choosing a proposed time). The founder's report page keeps its link.
+- A link inside the app that led to the old page leads there directly too (a host's calendar
+  page). The founder's report page keeps its link. **The link after choosing a proposed time
+  stays as it is** (`src/lib/booking/proposals.ts`): the phone apps read the request's number out
+  of that very address (`src/lib/app-door/proposals.ts`), and the old address sends a person on
+  anyway.
 
 ## Parts
 
@@ -126,7 +136,9 @@ What was only on the old page and is gone with it: see "What this leaves out".
    request" (the apps already ask first) and the wait for a call now; the request's own screen
    goes, except for what the card step needs; a notification about a request opens the home
    screen, one about a booked call the call. The calendar's "Nothing booked this week" as on the
-   website.
+   website. **A member's "Finish booking" moves to the home screen's row**, with the same payment
+   step and the same limits the request's screen has today (`src/lib/app-door/booking.ts`,
+   `mobile/src/app/bookings/[id].tsx`): it must not be lost with the screen.
 
 Each part goes through the build flow by itself.
 
@@ -146,7 +158,15 @@ Each part goes through the build flow by itself.
 - `src/components/calls-calendar.tsx`: no link in an own request's box and list row; no "other
   days" line; the empty box only with no call coming.
 - The phone apps' home screen is sent what it was sent before, except that the soonest calls can
-  be six where they were three. Their check script is run.
+  be six where they were three. Their check script (`scripts/app-home-check.ts`) expected a
+  fourth call far ahead to be left out; its example now has six sooner ones. It is run.
+
+## What the helper's read of this plan changed (Astra, 16 December 2026)
+
+Eight points, all taken: the home page's own reload during a call-now wait; the proposal link the
+apps read; a proposed time and a block kept out of the 24-hour list; a member's "Finish booking"
+in the apps; the card row's words and the card step that may already be saved at Stripe; no end
+time for a call that is paid for afterwards; the apps' check script.
 
 ## Which points are mine
 

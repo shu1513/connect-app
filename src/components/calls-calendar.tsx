@@ -85,10 +85,9 @@ function outOfSight(box: HTMLElement): { earlier: HTMLElement[]; later: HTMLElem
  * taken out with that part, as the founder decided.)
  *
  * A request this person sent herself and that is still alive (plans/69-home-page-in-order.md,
- * choices F and F3) is a dashed block, "Request: Maria" (the founder, 16 December 2026; before: "Asked: Maria"); its box says how it stands and has the
- * link to its page, where "Finish booking" is. Such a request is also in the list view and in the
- * plain list, and one on a day that is not in view is named in a line under the calendar, so its
- * link is never out of sight.
+ * choices F and F3) is a dashed block, "Request: Maria" (the founder, 16 December 2026; before: "Asked: Maria"); its box says how it stands. Such a request is
+ * also in the list view. What can be done with it ("Cancel request", "Finish") is in the list "Your requests" over
+ * the calendar (plans/141-requests-on-the-home-page.md), which holds the requests of every day.
  *
  * A note a host wrote for a day about one customer (plans/69, decision 3 and choice G) sits in a thin row at the
  * top of its day and says only "Note: Sam": creators often show their screen. Its text, and "Remove", are in its
@@ -101,7 +100,8 @@ function outOfSight(box: HTMLElement): { earlier: HTMLElement[]; later: HTMLElem
  * When the days in view hold nothing of all this (no call, no request either way, no kept time, no note), a short grid
  * is drawn (plans/76-empty-week-grid.md): the day names, the hours from 9 AM to 5 PM in lower rows, today's column
  * lightly shaded, and in the middle a small box, "Nothing booked this week", with one button: "Share your link" for a
- * host who has a link to share (`shareAddress`), "Find a host" for everybody else. It is all in sight, so it has no
+ * host who has a link to share (`shareAddress`), "Find a host" for everybody else. The box is left out for someone
+ * with a call coming on a day that is not in view (`callComing`, plans/141). It is all in sight, so it has no
  * window that scrolls; and no key under it.
  *
  * Seven days in a wide window, three in a narrow one (the calendar's own width follows the window's). The arrows are links: the day is in the
@@ -130,9 +130,12 @@ export function CallsCalendar({
   cut,
   allTimeCents,
   shareAddress,
+  callComing,
   notice,
   noticeKey,
 }: {
+  /** This person has a call that is not over, on whatever day: then the days in view are never said to mean "nothing booked" (plans/141). */
+  callComing: boolean;
   calls: ListedCall[];
   asks: Ask[];
   /** The people who asked for each time on the calendar, drawn on the server with Accept and Decline: by the time asked for, as `asks` writes it. */
@@ -379,12 +382,8 @@ export function CallsCalendar({
                     <p className="font-bold">
                       <LocalTime iso={chosenOwn.startsAt} /> · {chosenOwn.name}
                     </p>
+                    {/* No link (plans/141): what can be done with a request is in "Your requests", right over the calendar. */}
                     <p className="text-sm text-[#57534e]">Your request: {chosenOwn.words}</p>
-                    <p className="mt-4">
-                      <Link href={`/bookings/${chosenOwn.id}`} className={onward}>
-                        Open your request
-                      </Link>
-                    </p>
                   </div>
                 ),
               }
@@ -649,7 +648,8 @@ export function CallsCalendar({
                   </div>
                 ))}
                 {/* The box in the middle of the short grid, over the hours and beside their names. (Placed by itself, so it takes no cell of the grid.) */}
-                {empty && (
+                {/* Only for someone with no call coming at all (plans/141): with a call on a day that is not in view, "Nothing booked this week" would not be true, and the short grid is drawn without it. */}
+                {empty && !callComing && (
                   <div className="absolute inset-y-0 right-0 left-11 flex items-center justify-center px-2">
                     <div className="max-w-full rounded-lg border border-[#d6d3d1] bg-white px-4 py-3 text-center text-sm shadow-sm" data-calendar-empty>
                       <p className="font-semibold">{EMPTY_GRID.words}</p>
@@ -746,9 +746,6 @@ function OwnAskRow({ ask, timeOnly }: { ask: OwnAsk; timeOnly: boolean }) {
         </p>
         <p className="text-[#57534e]">Your request: {ask.words}</p>
       </div>
-      <Link href={`/bookings/${ask.id}`} className="inline-flex min-h-11 shrink-0 items-center underline underline-offset-2">
-        Open
-      </Link>
     </li>
   );
 }

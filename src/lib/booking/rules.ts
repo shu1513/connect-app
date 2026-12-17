@@ -67,6 +67,27 @@ export const PASSED_OVER = {
  */
 export const TIME_TAKEN = "the host is no longer available at that time";
 
+/** Written on a request its host left without an answer. */
+export const NOT_ANSWERED = "not answered in time";
+
+/** How long a request that got a "no" stays in "Your requests" on the home page (plans/141): a day, as long as the phone's notification about it lives. */
+export const NO_SHOWN_MS = 24 * 60 * 60_000;
+
+/**
+ * A request that got a "no" not long ago, for the list "Your requests" on the home page
+ * (plans/141-requests-on-the-home-page.md): declined, not answered in time, or its time was taken. Only one that
+ * had reached the host, and never a member's booking. Not one the host answered with another time (that proposal is
+ * in Messages), nor one that ended for any other reason (a block, a card that was never saved, the customer's own
+ * "Cancel request"): those leave the list without a word.
+ */
+export function gotANo(booking: { requestedAt: Date | null; callId: string | null; source: string; stage: string; endedReason: string | null; endedAt: Date | null }, now: Date): boolean {
+  if (booking.requestedAt === null || booking.callId !== null || booking.source === "member") return false;
+  if (booking.endedAt === null || booking.endedAt.getTime() <= now.getTime() - NO_SHOWN_MS) return false;
+  if (booking.stage === "declined") return true;
+  if (booking.stage === "passed_over") return booking.endedReason !== PASSED_OVER.proposed;
+  return booking.stage === "ran_out" && (booking.endedReason === NOT_ANSWERED || booking.endedReason === TIME_TAKEN);
+}
+
 export const LIMITS = {
   /** Requests a customer may have waiting with one host, and in total. */
   waitingPerHost: 3,

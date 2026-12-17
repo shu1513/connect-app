@@ -20,6 +20,7 @@ import { and, asc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type { ListedCall } from "@/components/call-row";
 import { db, schema } from "@/db";
 import { requestsOfCustomer, waitingForHost } from "@/lib/booking/bookings";
+import { gotANo } from "@/lib/booking/rules";
 import { keptTimeOver, keptTimesOfHost } from "@/lib/booking/kept-times";
 import { followerCountOf } from "@/lib/follows/followers";
 import { diaryNews, followedHosts } from "@/lib/follows/follows";
@@ -154,8 +155,13 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   for (const { booking, hostName } of requests) {
     if (booking.stage !== "card" && booking.stage !== "waiting" && booking.stage !== "paying") continue;
     const standing = await requestStanding(booking, now);
-    if (!standing.over) ownAsks.push({ id: booking.id, name: hostName, startsAt: booking.startsAt.toISOString(), endsAt: booking.endsAt.toISOString(), words: standing.words, waiting: booking.stage === "waiting" });
+    if (!standing.over) ownAsks.push({ id: booking.id, name: hostName, startsAt: booking.startsAt.toISOString(), endsAt: booking.endsAt.toISOString(), words: standing.words, stage: booking.stage, answerBy: booking.stage === "waiting" && booking.source === "now" && booking.respondBy ? booking.respondBy.toISOString() : null });
   }
+  // The requests that got a "no" in the last 24 hours, for the list "Your requests" (plans/141; which ones: `gotANo`).
+  // In the words the phone app has for them (`requestWords`), which never say that someone else was chosen (plans/135).
+  const ownEnded = requests
+    .filter(({ booking }) => gotANo(booking, now))
+    .map(({ booking, hostName, handle, hostStatus, hostHidden }) => ({ id: booking.id, name: hostName, startsAt: booking.startsAt.toISOString(), words: requestWords(booking), handle: hostStatus === "approved" && !hostHidden ? handle : null }));
   const ownProfile = ownProfiles[0] ?? null;
   // Who has hosting to do. Not only an approved profile: a host whose page is not live (her last confirmed account
   // was taken off, say), or was declined or suspended, can still have calls booked.
@@ -194,7 +200,11 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   );
   const next = nextCall(soonest, drawn);
   // "Upcoming calls" (plans/141): this person's soonest calls that are not over, wherever the calendar is looking.
-  const upcoming = soonest.slice(0, UPCOMING_SHOWN).map((call) => listed.find((one) => one.id === call.id)!).filter((call) => !call.finished);
+  // `openEnded`: a call now that is paid for afterwards (plans/85) has no booked end, so none is shown for it.
+  const upcoming = soonest
+    .slice(0, UPCOMING_SHOWN)
+    .map((call) => ({ ...listed.find((one) => one.id === call.id)!, openEnded: (paymentsOf.get(call.id) ?? []).some((payment) => payment.payAfter) }))
+    .filter((call) => !call.finished);
   const nextListed = next ? listed.find((call) => call.id === next.id)! : null;
   return {
     /** The moment the page was put together: what the countdown counts from, and by which a room counts as open. */
@@ -219,6 +229,8 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     listed,
     asks,
     ownAsks,
+    /** This person's requests that got a "no" in the last 24 hours (plans/141), the soonest time asked for first. `handle`: the host's page, when it is open. */
+    ownEnded,
     /** Her dated notes of the days around the day in view: for her calendar, and for nobody but her. */
     datedNotes,
     /** Whom each of those notes is about, by the note's id. Never handed to a page: the phone app's door makes the person's mark from it. */

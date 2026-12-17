@@ -24,6 +24,21 @@ export function requestWords(booking: { source: string; stage: string; endedReas
   return (booking.source === "member" ? MEMBER_REQUEST_LABEL[booking.stage] : booking.endedReason === PASSED_OVER.proposed ? booking.endedReason : booking.endedReason === TIME_TAKEN ? TIME_TAKEN : REQUEST_LABEL[booking.stage]) ?? booking.stage;
 }
 
+/** The words of the home page's boxes "Upcoming calls" and "Your requests" (plans/141-requests-on-the-home-page.md), for the website and the phone apps. */
+export const HOME_LIST_WORDS = {
+  upcoming: "Upcoming calls",
+  open: "Open",
+  hosting: "You host this call",
+  more: "More calls are on your calendar.",
+  requests: "Your requests",
+  /** A request still at its card step: it was not sent (or, for a time the host kept, not booked). The card may even be saved at Stripe and only not confirmed here yet, so the words say no more than this. */
+  cardNotSaved: "Not finished yet",
+  finishCard: "Finish",
+  /** A member's first booking of the month, while the month's payment goes through. */
+  paying: "This month's payment is being taken",
+  chooseAnother: "Choose another time",
+} as const;
+
 /**
  * What the home page says when no call is coming. `nothingYet`: the person follows nobody and has asked nobody; they get
  * no line at all, only the search box, whose own hint says what to do (the founder, 2026-12-11).

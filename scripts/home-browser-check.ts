@@ -8,8 +8,9 @@
  *     is; a time people asked for is a block in the colour of the Accept button with bold words, and its box holds the people who asked, with
  *     Accept and Decline: an answer given there comes back to the same days, said in the box while people are left for
  *     that time and over the days once the box has closed;
- *   - a request the person sent herself is a dashed block; its box says how it stands and has the link to it;
- *     the link is in the List view too, and a request on a day not in view is named under the calendar with its link;
+ *   - a request the person sent herself is a dashed block; its box says how it stands; the list "Your requests"
+ *     over the calendar holds the requests of every day, each with "Cancel request", which asks first
+ *     (plans/141-requests-on-the-home-page.md);
  *   - while the card of an urgent call is shown, that call's customer details are on the page once, whichever
  *     view is open; without the card, the call's row has them;
  *   - plans/75-easier-to-use.md, part 4: on a computer a day's column is at least 100 pixels wide; a call that is
@@ -230,14 +231,22 @@ async function main() {
     check('her own request is a dashed block that says "Request: Carla"', plain(await htmlOf(own(ownSoon.id))) === "Request: Carla" && (await inPage<string>(`getComputedStyle(document.querySelector('${own(ownSoon.id)}')).borderTopStyle`)) === "dashed", plain(await htmlOf(own(ownSoon.id))));
     await tap(own(ownSoon.id));
     const chosen = await htmlOf("[data-calendar-chosen]");
-    check("a press opens a box that says whom she asked, how it stands, and has the link to the request", (await boxPlace()).inside && chosen.includes(`href="/bookings/${ownSoon.id}"`) && plain(chosen).includes("Carla Display") && plain(chosen).includes("Your request: waiting for the host's answer"), plain(chosen).slice(0, 140));
+    check("a press opens a box that says whom she asked and how it stands, with no link to the request's old page (plans/141)", (await boxPlace()).inside && !chosen.includes("/bookings/") && plain(chosen).includes("Carla Display") && plain(chosen).includes("Your request: waiting for the host's answer"), plain(chosen).slice(0, 140));
     await closeBox();
     check("the X closes the box, and it then holds nothing", !(await boxPlace()).open && (await htmlOf(BOX)) === "" && (await inPage<string>(`document.querySelector(${JSON.stringify(BOX)}).getAttribute("data-calendar-chosen")`)) === "");
-    const elsewhere = await htmlOf("[data-own-asks-elsewhere]");
-    check("her request on a day that is not in view is named in a line under the calendar, with its link; the one in view is not in that line", plain(elsewhere).startsWith("Your requests on other days:") && elsewhere.includes(`href="/bookings/${ownFar.id}"`) && !elsewhere.includes(ownSoon.id) && (await count(own(ownFar.id))) === 0, plain(elsewhere).slice(0, 120));
+    // plans/141-requests-on-the-home-page.md: the list "Your requests" holds her requests of every day, each with "Cancel request".
+    const ownRow = (id: string) => `[data-own-request="${id}"]`;
+    check('"Your requests" holds both of her requests, the one on a day in view and the one on a day that is not, each with "Cancel request"; the line under the calendar is gone', plain(await htmlOf("[data-own-requests]")).startsWith("Your requests") && plain(await htmlOf(ownRow(ownSoon.id))).includes("Cancel request") && plain(await htmlOf(ownRow(ownFar.id))).includes("Cancel request") && (await count("[data-own-asks-elsewhere]")) === 0 && (await count(own(ownFar.id))) === 0, plain(await htmlOf("[data-own-requests]")).slice(0, 160));
+    check("a waiting request has no status line: its row is the host's name, the time and \"Cancel request\"", !plain(await htmlOf(ownRow(ownSoon.id))).toLowerCase().includes("waiting") && !plain(await htmlOf(ownRow(ownSoon.id))).toLowerCase().includes("pending"), plain(await htmlOf(ownRow(ownSoon.id))));
+    await inPage(`document.querySelector('${ownRow(ownFar.id)} button').click()`);
+    for (let i = 0; i < 40 && (await count("[data-cancel-request-sure][open]")) !== 1; i++) await pause(250);
+    const sure = plain(await htmlOf("[data-cancel-request-sure][open]"));
+    check('"Cancel request" asks first, by the host\'s name, and says that it is free', sure.includes("Are you sure you want to cancel this request with Carla Display?") && sure.includes("Cancelling a request is free") && sure.includes("Keep it"), sure.slice(0, 200));
+    await inPage(`[...document.querySelectorAll("[data-cancel-request-sure][open] button")].find((b) => b.textContent.trim() === "Keep it").click()`);
+    check('"Keep it" closes the question and the request is still there', (await count("[data-cancel-request-sure][open]")) === 0 && (await count(ownRow(ownFar.id))) === 1);
     await tapView("List");
     const list = await htmlOf("[data-calendar-list]");
-    check("the List view holds her request with its link, and the line for other days is still there", list.includes(`data-own-ask="${ownSoon.id}"`) && list.includes(`href="/bookings/${ownSoon.id}"`) && (await htmlOf("[data-own-asks-elsewhere]")).includes(`href="/bookings/${ownFar.id}"`));
+    check("the List view holds her request, without a link", list.includes(`data-own-ask="${ownSoon.id}"`) && !list.includes("/bookings/"));
 
     // ----------------------------------------------------------------------
     console.log("\n2. The urgent call's customer details: once on the page, whichever view is open");
