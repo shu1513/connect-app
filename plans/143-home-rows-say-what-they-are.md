@@ -150,3 +150,142 @@ sentence above, not a new feature.
 6. Cancelling a waiting request is always free: the question is the home page's own, with no
    fee line (C1).
 7. The home shows the first five times asked for, not three (B).
+
+## Part 1 as built (the website)
+
+- **A move of a booked call is on the call** (`src/lib/home/gather.ts`, `src/app/page.tsx`). Ben
+  proposed other times for his call with Maya: Maya's row for that call in "Upcoming calls" has a
+  second line, "Ben Ortiz asks to move this call · See the times", and "Open" stays beside the
+  call. The other way round, Ava reads "Maya Lopez asks to move this call · See the times" on her
+  call. "See the times" opens the proposal's page, which is unchanged. The one who proposed sees
+  no such line. Only a proposal that can still be chosen from has the line: the rows come from
+  `choicesWaitingFor`, which now also says which call a proposal would move (`callId`).
+- **In neither box of requests.** "Requests for you" on the home page and the host's list of
+  requests (`/host/requests`) no longer have the row "Proposed another time", and the title of
+  the list counts only requests again. "Your requests" has no row for a move either.
+- **A later call with a move waiting is shown.** "Upcoming calls" shows the five soonest calls.
+  A call with a move waiting that is not among them is drawn under them, so the box can have more
+  than five rows. When the home page has not read that call (it reads the next six calls and the
+  calendar's days), it is read by its id. "More calls are on your calendar." is said as before.
+- **The line that counts is gone** ("You have 1 request for a call waiting for your answer."):
+  the requests, each with "Accept", "Decline" and "Propose another time", are right under
+  "Requests for you". The three buttons were there already and were not rebuilt.
+- **"Pending" and "Open"** (rules C1 and C2). A request that waits reads "Maya Lopez" and under
+  it "Dec 23, 9:00 AM PST · Pending", with the link "Open" where "Cancel request" stood. A
+  request at the card step and a member's request that is being paid keep their lines and links.
+  A call asked for right now keeps "Cancel request" on its row.
+- **The request's page** (`src/app/bookings/[id]/page.tsx`). "Open" leads to
+  `/bookings/<id>?open=1`. Opened so by its customer while it waits, the page shows the request:
+  "Call request to Maya Lopez", the host with the picture, the time and the length, the price,
+  "Pending", and under them "Cancel request" as small grey words. It asks the home page's own
+  question (it names the host and says that cancelling is free), and after cancelling the person
+  is on the home page, which says "Your request was cancelled. Nothing was held or charged."
+  Without `?open=1` the address does what it did: the card step, or on to the home page, the call
+  or the host's list. The one rule for it is `openedFromHome` in
+  `src/lib/booking/request-onward.ts`.
+- **Proposed times name what the host cannot do** (rule C3). The row reads "Maya Lopez" and
+  under it "Cannot do Dec 22, 8:00 AM PST. Proposed other times.", with "See the times". The time
+  is the one of the request the proposal answers (`askedAt` in `choicesWaitingFor`).
+- The words are in `src/lib/home/words.ts` (`HOME_LIST_WORDS`): "Pending", "Cannot do ",
+  ". Proposed other times.", "See the times", " asks to move this call". The old words
+  ("Proposed another time", "Choose a time") stay there: the phone apps are still sent them.
+- Nothing new in the database, no new page, no email, no message.
+
+What I chose myself, or left out, in part 1:
+
+- **The phone apps get what they got.** `ownChoices` and `hostChoices` are unchanged, so the
+  apps still show a move as a row in their two boxes until part 2; the website reads a new list
+  without the moves (`requestChoices`) and the rows of later calls (`upcomingMoving`). One thing
+  the apps can get more of: the list of calls for their calendar holds a later call with a move
+  waiting too, because the home page now reads it. That is one more of the person's own calls,
+  as the soonest calls outside the days in view already are.
+- **A later call stands under the five**, not in place of one of them. The plan says it is
+  "always among the rows shown" and does not say whether a row gives way.
+- **No request is "held back" on the website.** The apps' request screen says nothing about
+  the other person when the two may no longer act; the website's home page and request page have
+  always named the host to the customer. So on the website every waiting request has "Pending"
+  and "Open"; that sentence of rule C1 is for part 2.
+- **The tab's title** of the request's page is "Your request" (it was "Finish your request",
+  which is not true of an opened request).
+- **Times are written as everywhere on the home page**, with the time zone's short name
+  ("Dec 22, 8:00 AM PST").
+- **A person who has to sign in again after pressing "Open"** lands on the home page, not on
+  the opened request: the way back after signing in does not carry `?open=1`. Left as it is.
+- **The opened request does not ask the server again by itself.** When the host answers while
+  it is open, the next press shows it: "Cancel request" then says that it can no longer be
+  cancelled, and "Open" leads on to the call or the home page.
+- **A proposal with no request behind it** cannot exist (the table's rule), but the code must
+  say something for it: it keeps "Proposed another time".
+- Not looked at in a browser, and no pictures: this part was built without one. The rows and the
+  opened request are checked from the pages as the server sends them.
+
+## What the helper's read of part 1's code found
+
+One point, not taken. Someone who types `?open=1` by hand onto the address of a request that is
+still at its card step sees the card form as before, and after saving the card stays on the
+opened request ("Pending", "Cancel request") in place of landing on the home page with "Your
+request was sent." No link in the app leads there, what she then sees is true and her own, and
+the fix would mean touching the card step's own code. Left as it is.
+
+Also changed after the builder's work, from the pictures: "See the times" stands on a line of
+its own under "Ben Ortiz asks to move this call" (beside the words it broke off on a phone,
+behind a lone dot).
+
+## The founder's two changes after the first pictures (17 December 2026)
+
+- "Proposed other times" is the link, in the place where "See the times" stood. The row reads
+  "Maya Lopez", under it "Cannot do Dec 22, 8:00 AM.", and beside it the link "Proposed other
+  times".
+- "Ben Ortiz asks to move this call" is itself the link to the times. No "See the times".
+
+So "See the times" is nowhere any more. On the website and in the apps.
+- The question before cancelling a request ends "Cancelling this request is free." (it read
+  "Cancelling a request is free: nothing was held or charged."). The founder: cancelling can
+  cost money elsewhere, so the sentence speaks of this request only; and the second half goes.
+
+
+## The small week picture on the opened request (the founder, 17 December 2026)
+
+The page of a request opened by "Open" has the small picture of that week, the same one the home
+page shows beside a waiting request on a wide screen: the person's own taken times in grey and
+the time asked for in orange. It stands under the time and the price, above "Pending". The home
+page hides it on a phone; this page has the room, so it is shown at every width. It is the home
+page's own picture and its own reading of the week (`SlotStrip`, `weeksOfOwnAsks`), so, as there,
+none is drawn for a person with more calls around that week than are read; nothing changes for
+the card step or for anyone who is sent on.
+
+## What CodeRabbit's read of part 1 changed (#471)
+
+Five points. Three are taken:
+
+1. **The browser check read "Pending" from the wrong place** (`scripts/home-browser-check.ts`). It
+   looked at the first words of the whole opened request, which is the small week picture since
+   that was added. It now reads "Pending" from that part's own line; "Cancel request" is still
+   looked for in the whole part.
+2. **The opened request asks the server again by itself.** Ava leaves her request open and Maya
+   accepts it: the page asks again every minute while it is in front, and when Ava comes back to
+   it, with the home page's own piece (`RefreshEvery`). The fresh page then leads on, to the call
+   or the home page, so "Pending" and "Cancel request" do not stay. (Above, "The opened request
+   does not ask the server again by itself" no longer holds.)
+3. **A request whose details are held back keeps its old row, on the website too** (rule C1).
+   Maya is paused, or closed, or there is a block between her and Ava: Ava's request has "Cancel
+   request" on its row with its question, and no "Pending" and no "Open"; its address leads on
+   even with `?open=1`. (Above, "No request is 'held back' on the website" no longer holds.) The
+   rule is the apps' own, `detailsWithheld`, moved as it is to
+   `src/lib/booking/details-withheld.ts` so that the website's pages do not pull in the apps' whole
+   door for requests; `src/lib/app-door/booking.ts` hands it on. Ava's own pause alone holds
+   nothing back, as in the apps. Checked in `scripts/home-check.ts` with a paused host.
+
+Two are not taken:
+
+- The check of the sentence "You have 3 requests" in `scripts/app-home-check.ts`: part 2 already
+  puts it right.
+- A later call with a move waiting reaches the phone apps' calendar before part 2: that ends when
+  part 2 goes in, the same day.
+
+Its second read named four points; one is taken, that the browser check presses "Cancel request"
+again until the question is open (the first press can come before the page's script is ready), and
+three are not: the stale check of "You have 3 requests" in `scripts/app-home-check.ts` (part 2
+already removes it), the website's calendar now also showing a later call that has a move waiting
+(a real call of the person's, harmless), and the home page's cancel row depending on the held-back
+lookup (if that lookup fails, the whole home page's reading has failed too).

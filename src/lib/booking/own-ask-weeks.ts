@@ -7,7 +7,8 @@ type Taken = { startsAt: string; endsAt: string; kind: "call" | "kept" };
 /**
  * What a person already has in the weeks of the times they asked for (plans/141): their calls, as customer or as
  * host. For the small week beside each of their own requests on the home page, the same picture a host has beside
- * the requests sent to her (`SlotStrip`, request-list.tsx). One look for the whole list. Null when there are more
+ * the requests sent to her (`SlotStrip`, request-list.tsx), and on the page of one request opened from there
+ * (plans/143). One look for the whole list. Null when there are more
  * calls than are read: a small week that leaves some out could show a taken time as free, so then none is drawn.
  */
 export async function weeksOfOwnAsks(userId: string, starts: string[]): Promise<((start: string) => Taken[]) | null> {

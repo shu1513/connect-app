@@ -90,7 +90,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   // The middle of those days, on the world's clock: when more calls touch them than are shown, the nearest to it are kept.
   const middle = Math.round((around.from.getTime() + around.to.getTime()) / 2000);
 
-  const [soonest, hostedOne, nearby] = await Promise.all([
+  const [soonest, hostedOne, nearby, requests] = await Promise.all([
     // For the card of the next call: this person's soonest calls that are not over (rules.ts, `notOver`, said here to the
     // database). A few, not one: the first may be over a moment later, when the page is drawn.
     // (One more than "Upcoming calls" shows, plans/141, to know whether some are left out.)
@@ -105,11 +105,31 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
       .where(and(mine, isNull(schema.calls.cancelledAt), lt(schema.calls.startsAt, around.to), gt(schema.calls.endsAt, around.from)))
       .orderBy(sql`abs(extract(epoch from ${schema.calls.startsAt}) - ${middle})`, asc(schema.calls.id))
       .limit(CALENDAR.most + 1),
+    // This person's own requests. Read here, before the calls are put together: what waits for a choice (below) needs them.
+    requestsOfCustomer(user.id, now),
   ]);
   const cut = nearby.length > CALENDAR.most;
-  // Every call the page speaks of, each once and in order: the ones around the day in view, and the soonest ones for
-  // the card. Never more than that, however many calls a person has (plans/43).
-  const every = [...new Map([...soonest, ...nearby.slice(0, CALENDAR.most)].map((call) => [call.id, call])).values()].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime() || a.endsAt.getTime() - b.endsAt.getTime());
+  // The requests this person sent that are still alive, for the calendar (plans/69, choice F). One that has ended is not
+  // among them, nor one at the card step for a kept time the host no longer keeps: that one can no longer be booked.
+  const ownAsks: OwnAsk[] = [];
+  // The kept times a request of this person's stands for in that list: not listed a second time below (plans/142).
+  const askedKept = new Set<string>();
+  for (const { booking, hostName } of requests) {
+    if (booking.stage !== "card" && booking.stage !== "waiting" && booking.stage !== "paying") continue;
+    const standing = await requestStanding(booking, now);
+    if (!standing.over && booking.keptTimeId) askedKept.add(booking.keptTimeId);
+    if (!standing.over) ownAsks.push({ id: booking.id, name: hostName, startsAt: booking.startsAt.toISOString(), endsAt: booking.endsAt.toISOString(), words: standing.words, stage: booking.stage, answerBy: booking.stage === "waiting" && booking.source === "now" && booking.respondBy ? booking.respondBy.toISOString() : null });
+  }
+  // What waits for this person's own choice (plans/142, rule C): the top rows of "Your requests" and "Requests for you".
+  const choices = await choicesWaitingFor(user.id, now, askedKept);
+  // A proposal to move a booked call is on that call, under "Upcoming calls" (plans/143, rule A), whoever of the two
+  // has to choose. Such a call can be later than the calls read above: it is then read by its id.
+  const moveOf = new Map([...choices.own, ...choices.asHost].flatMap((choice) => (choice.callId ? [[choice.callId, choice] as const] : [])));
+  const unread = [...moveOf.keys()].filter((id) => ![...soonest, ...nearby.slice(0, CALENDAR.most)].some((call) => call.id === id));
+  const moving = unread.length > 0 ? await db.select().from(schema.calls).where(and(inArray(schema.calls.id, unread), mine, notOverYet)) : [];
+  // Every call the page speaks of, each once and in order: the ones around the day in view, the soonest ones for
+  // the card, and a later one with a move waiting. Never more than that, however many calls a person has (plans/43).
+  const every = [...new Map([...soonest, ...nearby.slice(0, CALENDAR.most), ...moving].map((call) => [call.id, call])).values()].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime() || a.endsAt.getTime() - b.endsAt.getTime());
   // Someone with no call at all, past or coming, gets no calendar. Asked only when none is in sight.
   const hasCalls = every.length > 0 || (await db.select({ id: schema.calls.id }).from(schema.calls).where(and(mine, isNull(schema.calls.cancelledAt))).limit(1)).length > 0;
 
@@ -118,11 +138,10 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   // A customer knows their host by the display name on the host's page, never by the host's account name.
   const myHostIds = [...new Set(every.filter((c) => c.customerId === user.id).map((c) => c.hostId))];
   const callIds = every.map((c) => c.id);
-  const [people, hostProfiles, payments, requests, toAnswer, followed, aboutOf, ownProfiles, memberTime, notesRead, openKept, earnedAllTimeCents, followerCount] = await Promise.all([
+  const [people, hostProfiles, payments, toAnswer, followed, aboutOf, ownProfiles, memberTime, notesRead, openKept, earnedAllTimeCents, followerCount] = await Promise.all([
     otherIds.length > 0 ? db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, otherIds)) : [],
     myHostIds.length > 0 ? db.select({ userId: schema.hostProfiles.userId, displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, myHostIds)) : [],
     callIds.length > 0 ? db.select().from(schema.payments).where(inArray(schema.payments.callId, callIds)) : [],
-    requestsOfCustomer(user.id, now),
     waitingForHost(user.id),
     followedHosts(user.id, now),
     // About the customers of the calls this person hosts, and of no other call (plans/38). Nothing is asked for someone who
@@ -150,24 +169,11 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   // arrows are her way to that note (plans/69, choice F2). Asked only then.
   const datedNotes: DayNote[] = notesRead.map(({ id, day, name, text }) => ({ id, day, name, text }));
   const hasNotes = datedNotes.length > 0 || (!hasCalls && (await hasDatedNotes(user.id)));
-  // The requests this person sent that are still alive, for the calendar (plans/69, choice F). One that has ended is not
-  // among them, nor one at the card step for a kept time the host no longer keeps: that one can no longer be booked.
-  const ownAsks: OwnAsk[] = [];
-  // The kept times a request of this person's stands for in that list: not listed a second time below (plans/142).
-  const askedKept = new Set<string>();
-  for (const { booking, hostName } of requests) {
-    if (booking.stage !== "card" && booking.stage !== "waiting" && booking.stage !== "paying") continue;
-    const standing = await requestStanding(booking, now);
-    if (!standing.over && booking.keptTimeId) askedKept.add(booking.keptTimeId);
-    if (!standing.over) ownAsks.push({ id: booking.id, name: hostName, startsAt: booking.startsAt.toISOString(), endsAt: booking.endsAt.toISOString(), words: standing.words, stage: booking.stage, answerBy: booking.stage === "waiting" && booking.source === "now" && booking.respondBy ? booking.respondBy.toISOString() : null });
-  }
   // The requests that got a "no" in the last 24 hours, for the list "Your requests" (plans/141; which ones: `gotANo`).
   // In the words the phone app has for them (`requestWords`), which never say that someone else was chosen (plans/135).
   const ownEnded = requests
     .filter(({ booking }) => gotANo(booking, now))
     .map(({ booking, hostName, handle, hostStatus, hostHidden }) => ({ id: booking.id, name: hostName, startsAt: booking.startsAt.toISOString(), words: requestWords(booking), handle: hostStatus === "approved" && !hostHidden ? handle : null }));
-  // What waits for this person's own choice (plans/142, rule C): the top rows of "Your requests" and "Requests for you".
-  const choices = await choicesWaitingFor(user.id, now, askedKept);
   const ownProfile = ownProfiles[0] ?? null;
   // Who has hosting to do. Not only an approved profile: a host whose page is not live (her last confirmed account
   // was taken off, say), or was declined or suspended, can still have calls booked.
@@ -208,8 +214,12 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   // "Upcoming calls" (plans/141): this person's soonest calls that are not over, wherever the calendar is looking.
   // `openEnded`: a call now that is paid for afterwards (plans/85) has no booked end, so none is shown for it.
   // (One that ended in the moment between the read and now is left out first, so five are shown whenever five are left.)
-  const coming = soonest.map((call) => ({ ...listed.find((one) => one.id === call.id)!, openEnded: (paymentsOf.get(call.id) ?? []).some((payment) => payment.payAfter) })).filter((call) => !call.finished);
+  // `move`: the other person proposed to move this call, and this person can still choose a time (plans/143, rule A).
+  const upcomingRow = (call: (typeof every)[number]) => ({ ...listed.find((one) => one.id === call.id)!, openEnded: (paymentsOf.get(call.id) ?? []).some((payment) => payment.payAfter), move: moveOf.get(call.id) ?? null });
+  const coming = soonest.map(upcomingRow).filter((call) => !call.finished);
   const upcoming = coming.slice(0, UPCOMING_SHOWN);
+  // A call with a move waiting is always among the rows, also when it is later than those few (plans/143, rule A).
+  const upcomingMoving = every.filter((call) => moveOf.has(call.id) && !upcoming.some((one) => one.id === call.id)).map(upcomingRow).filter((call) => !call.finished);
   const nextListed = next ? listed.find((call) => call.id === next.id)! : null;
   return {
     /** The moment the page was put together: what the countdown counts from, and by which a room counts as open. */
@@ -229,6 +239,8 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     /** The soonest calls that are not over, as the page draws them, for "Upcoming calls" (plans/141); `upcomingMore`: there are more than these. */
     upcoming,
     upcomingMore: coming.length > UPCOMING_SHOWN,
+    /** The calls later than those that have a move waiting (plans/143, rule A): the website draws them under the others. The phone apps get them with part 2. */
+    upcomingMoving,
     /** The next call is urgent: it starts within 15 minutes or is under way. Only then is its card on the page (plans/69, decision 1). */
     urgent: next ? urgent(next, drawn) : false,
     listed,
@@ -236,10 +248,15 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     ownAsks,
     /** This person's requests that got a "no" in the last 24 hours (plans/141), the soonest time asked for first. `handle`: the host's page, when it is open. */
     ownEnded,
-    /** Times proposed to this person, and a time a host keeps for them, that wait for their choice (plans/142): the top rows of "Your requests". */
+    /**
+     * Times proposed to this person, and a time a host keeps for them, that wait for their choice (plans/142). With
+     * the proposals to move a booked call still among them: so the phone apps get these two until part 2 of plans/143.
+     */
     ownChoices: choices.own,
-    /** Times a customer proposed for a booked call that wait for this host's choice (plans/142): the top rows of "Requests for you". */
+    /** Times a customer proposed for a booked call that wait for this host's choice (plans/142). Only the phone apps read it, until part 2 of plans/143. */
     hostChoices: choices.asHost,
+    /** The top rows of "Your requests" on the website (plans/143): those of `ownChoices` that are not about a booked call, which has its line under "Upcoming calls". */
+    requestChoices: choices.own.filter((choice) => !choice.callId),
     /** Her dated notes of the days around the day in view: for her calendar, and for nobody but her. */
     datedNotes,
     /** Whom each of those notes is about, by the note's id. Never handed to a page: the phone app's door makes the person's mark from it. */

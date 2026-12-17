@@ -17,8 +17,12 @@ import { proposalOpenAt, proposalPage, proposalPath } from "./proposals";
 /**
  * `startsAt`: only for a kept time, which is one time. `href`: the page that exists for choosing, or for booking the
  * kept time. `handle`: the host's page, for a kept time (the phone apps open its booking screen by it).
+ *
+ * What a proposal is about (plans/143-home-rows-say-what-they-are.md), exactly one of the two: `callId`, the booked
+ * call it would move (its line is on that call, under "Upcoming calls"), or `askedAt`, the time of the request it
+ * answers (its row names the time the host cannot do). A kept time has neither.
  */
-export type WaitingChoice = { id: string; kind: "proposal" | "kept"; name: string; startsAt: string | null; href: string; handle: string | null };
+export type WaitingChoice = { id: string; kind: "proposal" | "kept"; name: string; startsAt: string | null; href: string; handle: string | null; callId: string | null; askedAt: string | null };
 
 /**
  * `atCardStep`: the kept times this person has a request at its card step for, which is in "Your requests" already
@@ -29,8 +33,10 @@ export async function choicesWaitingFor(personId: string, now: Date, atCardStep:
   const [proposed, kept] = await Promise.all([
     // The one who chooses is the one who did not propose: the customer for a host's proposal, the host for a customer's.
     db
-      .select({ id: proposals.id, hostId: proposals.hostId })
+      .select({ id: proposals.id, hostId: proposals.hostId, callId: proposals.callId, askedAt: schema.bookings.startsAt })
       .from(proposals)
+      // The request a proposal answers, for the time that was asked for (plans/143, rule C3). A proposal to move a booked call has none.
+      .leftJoin(schema.bookings, eq(schema.bookings.id, proposals.bookingId))
       .where(and(proposalOpenAt(now), or(and(eq(proposals.proposedBy, "host"), eq(proposals.customerId, personId)), and(eq(proposals.proposedBy, "customer"), eq(proposals.hostId, personId)))))
       .orderBy(asc(proposals.expiresAt)),
     db
@@ -48,7 +54,7 @@ export async function choicesWaitingFor(personId: string, now: Date, atCardStep:
     if (begun.has(one.id)) continue;
     const page = await proposalPage(personId, one.id, now);
     if (page.kind !== "found" || page.role !== "chooser" || !page.canChoose || page.starts.length === 0) continue;
-    (one.hostId === personId ? asHost : own).push({ id: one.id, kind: "proposal", name: page.otherName, startsAt: null, href: proposalPath(one.id), handle: null });
+    (one.hostId === personId ? asHost : own).push({ id: one.id, kind: "proposal", name: page.otherName, startsAt: null, href: proposalPath(one.id), handle: null, callId: one.callId, askedAt: one.askedAt?.toISOString() ?? null });
     stands.add(one.id);
   }
   const offers = new Map<string, Offer | null>();
@@ -61,7 +67,7 @@ export async function choicesWaitingFor(personId: string, now: Date, atCardStep:
     if (!offer || !(await keptTimeToBook(db, { keptTimeId: one.id, customerId: personId, offer, now }))) continue;
     // The person has a request or a call of their own then: the booking page would say so and have no button (book-page.ts, `ownTaken`).
     if (await customerTakenThen(db, personId, one.startsAt, new Date(one.startsAt.getTime() + one.lengthMinutes * 60_000))) continue;
-    own.push({ id: one.id, kind: "kept", name: offer.displayName, startsAt: one.startsAt.toISOString(), href: keptTimePath(offer.handle, one.id), handle: offer.handle });
+    own.push({ id: one.id, kind: "kept", name: offer.displayName, startsAt: one.startsAt.toISOString(), href: keptTimePath(offer.handle, one.id), handle: offer.handle, callId: null, askedAt: null });
   }
   return { own, asHost };
 }

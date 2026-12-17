@@ -5,24 +5,37 @@ import { LocalTime } from "@/components/local-time";
 import { cardFormSecret, gatherRequest } from "@/lib/booking/request-page";
 import { REQUEST_WORDS, requestPrice, requestTitle, stageWords } from "@/lib/booking/request-words";
 import { cardStepOpen } from "@/lib/booking/rules";
-import { onwardFrom } from "@/lib/booking/request-onward";
+import { onwardFrom, openedFromHome } from "@/lib/booking/request-onward";
+import { weeksOfOwnAsks } from "@/lib/booking/own-ask-weeks";
+import { detailsWithheld } from "@/lib/booking/details-withheld";
+import { FOLLOW } from "@/lib/follows/rules";
+import { HOME_LIST_WORDS } from "@/lib/home/words";
 import { readNotice, withNotice } from "@/lib/notice";
 import { stripePublishableKey } from "@/lib/payments/stripe";
 import { requireUser } from "@/lib/session";
+import { takeBackAction } from "./actions";
 import { CardStep } from "./card-step";
+import { CancelRequestLink } from "@/components/cancel-request-link";
+import { RefreshEvery } from "@/components/refresh-every";
 import { SitePage } from "@/components/site-page";
 import { HostPhoto } from "@/components/host-photo";
+import { SlotStrip } from "@/components/slot-strip";
 
-export const metadata: Metadata = { title: "Finish your request" };
+// True of both things the page can be: a request at its card step, and one opened from the home page (plans/143). It read "Finish your request".
+export const metadata: Metadata = { title: "Your request" };
 
 /**
  * The old address of one request (plans/141-requests-on-the-home-page.md). A request no longer has a page of its own:
  * a customer's requests are on the home page, a host's on her list of requests. This address stays, because the
  * request form, "Call now", a member's booking, Stripe's way back from a bank's own app, and emails already in
- * people's inboxes lead to it. It does one of two things:
+ * people's inboxes lead to it. It does one of three things:
  *
  *  1. For the customer of a request whose card is not saved yet, it is the card step, as it always was.
- *  2. Everyone else is sent on to where they belong (`onwardFrom`): to the call the request became, to the home
+ *  2. For the customer of a request that waits for the host's answer, opened by "Open" on the home page
+ *     (plans/143-home-rows-say-what-they-are.md, rule C1; the link says so with `?open=1`): the request itself, who,
+ *     when, how long, the price, the small picture of that week, "Pending", and under them "Cancel request". Only that link shows it: right after a
+ *     request is sent, and after the card step, this address still leads on as in 3.
+ *  3. Everyone else is sent on to where they belong (`onwardFrom`): to the call the request became, to the home
  *     page (the customer), to the list of requests (the host). A message that came along goes with them.
  */
 export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
@@ -33,8 +46,13 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
   const found = await gatherRequest(user.id, id, new Date());
   if (!found) notFound();
   const { booking, role, hostPhotoId, hostPageOpen, otherName, hostHandle, keptOver } = found;
-  const notice = readNotice(`/bookings/${id}`, await props.searchParams);
-  if (!(role === "customer" && booking.stage === "card")) {
+  const query = await props.searchParams;
+  const notice = readNotice(`/bookings/${id}`, query);
+  // Opened by "Open" in "Your requests" on the home page: the request itself is shown (plans/143, rule C1).
+  // Not a request whose details are held back (the host is paused or closed, or a block between the two): its row on
+  // the home page has no "Open", and this address leads on as if `?open=1` were not there.
+  const opened = openedFromHome(booking, role, query.open) && !(await detailsWithheld(user, booking));
+  if (!(role === "customer" && booking.stage === "card") && !opened) {
     const onward = onwardFrom({ ...booking, keptOver }, role, notice);
     redirect(onward.notice ? withNotice(onward.path, onward.notice) : onward.path);
   }
@@ -42,14 +60,18 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
 
   // The card form, for a paid request that has not been sent yet.
   // Past the card step's time the request is over, also in the moments before the helper has ended it: no card form then.
-  const cardTooLate = !cardStepOpen(booking.createdAt, new Date());
+  const cardTooLate = !opened && !cardStepOpen(booking.createdAt, new Date());
   // Nor for a time the host kept and has since removed (or whose start has passed): saving a card would book nothing (plans/56).
   // Nor for a time that has meanwhile become too close to ask for: the reason is said at once (plans/101, rule 9).
   const cardTooSoon = cardTooLate || keptOver ? null : (found.cardClock?.tooSoon ?? null);
-  const clientSecret = !cardTooLate && !cardTooSoon && !keptOver ? await cardFormSecret(booking, user, new Date()) : null;
+  const clientSecret = !opened && !cardTooLate && !cardTooSoon && !keptOver ? await cardFormSecret(booking, user, new Date()) : null;
 
   // Where the request stands, in one sentence. The card step itself has none (the founder, 14 December 2026), so no line is drawn there.
-  const standing = cardTooLate ? REQUEST_WORDS.cardTooLate : (cardTooSoon ?? stageWords({ ...booking, keptOver }, role));
+  // (An opened request says "Pending" under its time and price, below.)
+  const standing = opened ? "" : cardTooLate ? REQUEST_WORDS.cardTooLate : (cardTooSoon ?? stageWords({ ...booking, keptOver }, role));
+  // The small week of an opened request (plans/143; the founder, 17 December 2026): what the person already has that
+  // week, read as the home page reads it for "Your requests". Null when there are more calls than are read: then none is drawn.
+  const ownWeek = opened ? await weeksOfOwnAsks(user.id, [booking.startsAt.toISOString()]) : null;
 
   return (
     <SitePage className="mx-auto w-full max-w-xl px-4 py-12">
@@ -94,6 +116,26 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
         </div>
       </dl>
 
+      {/* A request that waits, opened from the home page (plans/143, rule C1). "Cancel request" is small grey words with the home page's own question, which names the host and says that cancelling is free; after it she is on the home page. */}
+      {opened && (
+        <section className="mt-2 text-sm" data-opened-request>
+          {/* A page left open asks the server again, as the home page does (plans/143): once the host has answered, the fresh page leads on to the call or the home page, and "Pending" and "Cancel request" do not stay. */}
+          <RefreshEvery seconds={FOLLOW.refreshSeconds} />
+          {/* The same small week the home page has beside a waiting request, under the time and the price (plans/143; the founder, 17 December 2026). The home page hides it on a phone, where the row would only get taller; this page has the room, so it is shown at every width. */}
+          {ownWeek && (
+            <div className="my-4 w-56" data-opened-week>
+              <SlotStrip start={booking.startsAt.toISOString()} ends={[booking.endsAt.toISOString()]} taken={ownWeek(booking.startsAt.toISOString())} />
+            </div>
+          )}
+          <p className="font-medium">{HOME_LIST_WORDS.pending}</p>
+          <form action={takeBackAction} className="mt-4">
+            <input type="hidden" name="id" value={booking.id} />
+            <input type="hidden" name="from" value="home" />
+            <CancelRequestLink label={REQUEST_WORDS.takeBack} sure={{ title: REQUEST_WORDS.takeBackAskTitle, words: REQUEST_WORDS.takeBackAsk(otherName ?? REQUEST_WORDS.nobody), yes: REQUEST_WORDS.takeBackYes, no: REQUEST_WORDS.takeBackNo }} />
+          </form>
+        </section>
+      )}
+
       {clientSecret && (
         <section className="mt-6">
           <h2 className="mt-4 text-lg font-semibold">{REQUEST_WORDS.cardTitle}</h2>
@@ -112,7 +154,7 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
         </section>
       )}
 
-      {!cardTooLate && !cardTooSoon && !keptOver && !clientSecret && (
+      {!opened && !cardTooLate && !cardTooSoon && !keptOver && !clientSecret && (
         <section className="mt-6 text-sm">
           <p role="alert">{REQUEST_WORDS.cardNotLoaded}</p>
           <p className="mt-2">

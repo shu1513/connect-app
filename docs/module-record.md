@@ -21062,3 +21062,40 @@ Nothing in the app changed.
 Built by a terminal run on the API credit (Fable 5.2, effort high), read and run again by the
 session. Checked: both scripts pass on a private copy of the test database, the type check
 and the style check.
+
+## Plan 143, part 1: home rows that say what they are, on the website (2026-12-17)
+
+`plans/143-home-rows-say-what-they-are.md`, "Part 1 as built". The founder, after seeing plan
+142 on a phone: a proposal to move a booked call belongs on that call under "Upcoming calls",
+not among the requests; a waiting request says "Pending" and has "Open", and "Cancel request" is
+on the request once opened; proposed times name the hour the host cannot do.
+
+- `src/lib/booking/waiting-choices.ts`: each row also says the call it would move (`callId`) or
+  the time of the request it answers (`askedAt`).
+- `src/lib/home/gather.ts`: the move on its call's row (`move`), a later call with a move
+  waiting read by its id (`upcomingMoving`), and the top rows without the moves
+  (`requestChoices`). `ownChoices` and `hostChoices` stay as they were, for the phone apps.
+- `src/lib/home/words.ts`: "Pending", "Cannot do … . Proposed other times.", "See the times",
+  "… asks to move this call".
+- `src/app/page.tsx`: the line on a call, no row and no counting sentence in "Requests for you",
+  "Pending" and "Open" in "Your requests", the new words on proposed times.
+- `src/app/host/requests/page.tsx`: no row for a move, and the title counts only requests.
+- `src/app/bookings/[id]/page.tsx`, `src/lib/booking/request-onward.ts` (`openedFromHome`,
+  `openRequestPath`): the request's page shows a waiting request when "Open" led there
+  (`?open=1`), with "Pending" and "Cancel request"; otherwise it leads on as before.
+- Nothing new in the database. Nothing in `mobile/` or `src/lib/app-door/`: the apps are part 2.
+
+Checked (part 1): type check, style check on the changed files, the unit tests (2,428, two new
+for the rule of the opened request). `scripts/home-check.ts` against a private database, with
+five checks rewritten and eleven new ones (a move on its call for the host and for the customer and
+in neither box, nothing for the one who proposed, a later call among the upcoming rows, the
+request's time on proposed times, "Pending" and "Open", the opened request, who may open it,
+cancelling from it and landing on the home page): all pass. `scripts/journey-check.ts` (one
+line) and `scripts/home-browser-check.ts` (the rows of "Your requests") were brought in line and
+not run: the first needs the Stripe test account, the second a browser. Not looked at in a
+browser.
+
+
+Added the same day (the founder): the opened request has the small picture of its week under the
+time and the price, above "Pending", at every width (`SlotStrip` and `weeksOfOwnAsks`, as on the
+home page); one new check in `scripts/home-check.ts`.

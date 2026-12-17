@@ -25,3 +25,18 @@ export function onwardFrom(booking: Request, role: "host" | "customer", came: st
   const ended = endedWords(booking, role);
   return { path: "/", notice: `${stageWords(booking, role)}${ended ? ` ${ended}` : ""}` };
 }
+
+/** The address "Open" on the home page leads to (plans/143-home-rows-say-what-they-are.md, rule C1): the request's page, told that it was opened. */
+export function openRequestPath(bookingId: string): string {
+  return `/bookings/${bookingId}?open=1`;
+}
+
+/**
+ * Whether the request's page shows the request itself (plans/143, rule C1): only to its customer, only while it
+ * waits for the host's answer, and only when "Open" on the home page led there (`open`: what the address says after
+ * "open="). Right after a request is sent, and after the card step, the same address comes without it and leads on
+ * (`onwardFrom`). Never a call asked for right now: its row has no "Open", and its address leads to the countdown.
+ */
+export function openedFromHome(booking: { stage: string; source: string }, role: "host" | "customer", open: unknown): boolean {
+  return role === "customer" && booking.stage === "waiting" && booking.source !== "now" && open === "1";
+}

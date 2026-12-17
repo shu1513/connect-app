@@ -291,7 +291,8 @@ async function main() {
       freeBookingId = booking.id;
       check("the request is waiting for the host", booking.stage === "waiting");
       const hostHome = await page("/", host.jar);
-      check("the host's home page says a request is waiting", hostHome.words.includes("1 request for a call waiting for your answer."));
+      // (No sentence that counts the requests any more, plans/143: the request itself is right under the heading.)
+      check("the host's home page shows the request under \"Requests for you\"", hostHome.words.includes("Requests for you") && hostHome.words.includes(customer.name));
       const requests = await page("/host/requests", host.jar);
       check("the host sees who asks, and the note that came with the request", requests.words.includes(customer.name) && requests.words.includes(`Hello from run ${RUN}`));
       // (plans/140-fewer-emails-about-calls.md: no email says that a request was sent; the page after asking says it.)

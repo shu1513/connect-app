@@ -163,7 +163,7 @@ export const REQUEST_WORDS = {
   sent: "Your request was sent.",
   /** The website's question before a request is cancelled from the home page (plans/141; the founder, 16 December 2026). A request is always cancelled for free: nothing is held before the host accepts. */
   takeBackAskTitle: "Cancel this request?",
-  takeBackAsk: (hostName: string) => `Are you sure you want to cancel this request with ${hostName}? Cancelling a request is free: nothing was held or charged.`,
+  takeBackAsk: (hostName: string) => `Are you sure you want to cancel this request with ${hostName}? Cancelling this request is free.`,
   takeBackYes: "Cancel request",
   takeBackNo: "Keep it",
   cardTooLate: "The time to enter a card for this request has passed. Nothing was sent.",
