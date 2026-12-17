@@ -155,6 +155,8 @@ export const REQUEST_WORDS = {
   takeBack: "Cancel request",
   /** The phone app asks once more before taking a request back. */
   takeBackSure: "The host will no longer be able to accept it. This cannot be undone.",
+  /** What the home page says to a customer who has just asked (plans/141): the request's old address sends them there. */
+  sentTo: (hostName: string | null) => (hostName ? `Your request was sent to ${hostName}.` : "Your request was sent."),
   /** The website's question before a request is cancelled from the home page (plans/141; the founder, 16 December 2026). A request is always cancelled for free: nothing is held before the host accepts. */
   takeBackAskTitle: "Cancel this request?",
   takeBackAsk: (hostName: string) => `Are you sure you want to cancel this request with ${hostName}? Cancelling a request is free: nothing was held or charged.`,

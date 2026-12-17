@@ -1737,7 +1737,7 @@ async function main() {
     const visitor = await signUp("customer");
     const page2 = async (path: string, jar: Jar | null) => {
       const response = await fetch(`${BASE}${path}`, { headers: jar ? { cookie: cookieOf(jar) } : {}, redirect: "manual" });
-      return { status: response.status, keep: response.headers.get("cache-control"), kind: response.headers.get("content-type"), html: response.headers.get("content-type")?.startsWith("image/") ? "" : await response.text() };
+      return { status: response.status, location: response.headers.get("location"), keep: response.headers.get("cache-control"), kind: response.headers.get("content-type"), html: response.headers.get("content-type")?.startsWith("image/") ? "" : await response.text() };
     };
     const account = await page2("/account", visitor.jar);
     const photoPart = account.html.slice(account.html.indexOf("data-account-photo"));
@@ -1765,7 +1765,8 @@ async function main() {
     const requests = await page2("/host/requests", who.jar);
     check("the host's list of requests shows the customer's photo beside their name", requests.status === 200 && requests.html.includes(`/host-photos/${askerPhoto.id}`) && requests.html.includes(asker.name), requests.status);
     const booking = await page2(`/bookings/${request.id}`, who.jar);
-    check("so does the page of that one request", booking.status === 200 && booking.html.includes(`/host-photos/${askerPhoto.id}`), booking.status);
+    // (plans/141: a request has no page of its own any more; its old address sends the host to that list.)
+    check("the old address of that one request sends her to her list of requests", booking.status === 307 && (booking.location ?? "").split("?")[0] === "/host/requests", `${booking.status} ${booking.location}`);
     const forHost = await page2(`/host-photos/${askerPhoto.id}`, who.jar);
     const forOther = await page2(`/host-photos/${askerPhoto.id}`, visitor.jar);
     const forNobody = await page2(`/host-photos/${askerPhoto.id}`, null);
@@ -1775,10 +1776,10 @@ async function main() {
     const liveJson = (await liveAnswer.json()) as { requests?: Array<{ id: string; photoId: string | null }> };
     check("what the \"Available now\" page asks for every few seconds carries the photo's id for that request, and is kept by nobody", liveAnswer.status === 200 && liveJson.requests?.find((one) => one.id === rightNow.id)?.photoId === askerPhoto.id && liveAnswer.headers.get("cache-control") === "no-store", liveJson.requests);
     await db.insert(schema.blocks).values({ blockerId: asker.id, blockedId: who.id });
-    const afterBlock = await page2(`/bookings/${request.id}`, who.jar);
+    const afterBlock = await page2("/host/requests", who.jar);
     const addressAfterBlock = await page2(`/host-photos/${askerPhoto.id}`, who.jar);
     const liveAfterBlock = (await (await fetch(`${BASE}/api/host/now`, { headers: { cookie: cookieOf(who.jar) } })).json()) as { requests?: Array<{ id: string; photoId: string | null }> };
-    check("the customer blocks the host: the page of the old request no longer names the photo, its address says \"not found\", and the live list has no id", !afterBlock.html.includes("/host-photos/") && addressAfterBlock.status === 404 && (liveAfterBlock.requests ?? []).every((one) => one.photoId === null), { page: afterBlock.status, address: addressAfterBlock.status });
+    check("the customer blocks the host: her list of requests no longer names the photo, its address says \"not found\", and the live list has no id", !afterBlock.html.includes("/host-photos/") && addressAfterBlock.status === 404 && (liveAfterBlock.requests ?? []).every((one) => one.photoId === null), { page: afterBlock.status, address: addressAfterBlock.status });
     await db.delete(schema.blocks).where(eq(schema.blocks.blockerId, asker.id));
     const noPhoto = await person("customer");
     await asks(noPhoto.id, who.id);
@@ -1789,21 +1790,19 @@ async function main() {
     const askerName = `asker.${made}.${TAG}`;
     const askerNumber = `1787${number(made)}`;
     await confirm(asker.id, "instagram", askerName, askerNumber);
-    const withAccount = await page2(`/bookings/${request.id}`, who.jar);
     const listWithAccount = await page2("/host/requests", who.jar);
     const link = `href="https://example.test/instagram/${askerName}"`;
-    check("the host's page of the request, and her list of requests, name the account the customer connected, with a link to it and never the network's number", withAccount.html.includes("data-customer-accounts") && withAccount.html.includes(`Instagram @${askerName}`) && withAccount.html.includes(link) && listWithAccount.html.includes(`Instagram @${askerName}`) && listWithAccount.html.includes(link) && !withAccount.html.includes(askerNumber) && !listWithAccount.html.includes(askerNumber));
+    check("the host's list of requests names the account the customer connected, with a link to it and never the network's number", listWithAccount.html.includes("data-customer-accounts") && listWithAccount.html.includes(`Instagram @${askerName}`) && listWithAccount.html.includes(link) && !listWithAccount.html.includes(askerNumber));
     const againNow = await asks(asker.id, who.id, { source: "now", respondBy: new Date(Date.now() + 2 * MIN) });
     const liveWithAccount = (await (await fetch(`${BASE}/api/host/now`, { headers: { cookie: cookieOf(who.jar) } })).json()) as { requests?: Array<{ id: string; accounts?: Array<{ label: string; name: string }> }> };
     check("the live list of requests to call right now carries it beside the name", JSON.stringify(liveWithAccount.requests?.find((one) => one.id === againNow.id)?.accounts?.map((one) => `${one.label} @${one.name}`)) === JSON.stringify([`Instagram @${askerName}`]) && !JSON.stringify(liveWithAccount).includes(askerNumber), JSON.stringify(liveWithAccount).slice(0, 400));
     // A request to call right now, wherever it is listed: the words, with no link (opening it from the phone app
     // would switch "Available now" off; the website says it the same way).
     const listWithNow = await page2("/host/requests", who.jar);
-    const nowPage = await page2(`/bookings/${againNow.id}`, who.jar);
-    check("on the list of requests and on its own page, a request to call right now names the account without a link; the booked request keeps its link", listWithNow.html.split(`Instagram @${askerName}`).length - 1 >= 2 && listWithNow.html.split(link).length - 1 === 1 && nowPage.html.includes(`Instagram @${askerName}`) && !nowPage.html.includes(link), `${listWithNow.html.split(`Instagram @${askerName}`).length - 1} names, ${listWithNow.html.split(link).length - 1} links`);
+    check("on the list of requests, a request to call right now names the account without a link; the booked request keeps its link", listWithNow.html.split(`Instagram @${askerName}`).length - 1 >= 2 && listWithNow.html.split(link).length - 1 === 1, `${listWithNow.html.split(`Instagram @${askerName}`).length - 1} names, ${listWithNow.html.split(link).length - 1} links`);
     await db.insert(schema.blocks).values({ blockerId: asker.id, blockedId: who.id });
-    const accountAfterBlock = await page2(`/bookings/${request.id}`, who.jar);
-    check("the customer blocks the host: her page of the old request no longer names the account", accountAfterBlock.status === 200 && !accountAfterBlock.html.includes("data-customer-accounts") && !accountAfterBlock.html.includes(askerName));
+    const accountAfterBlock = await page2("/host/requests", who.jar);
+    check("the customer blocks the host: her list of requests no longer names the account", accountAfterBlock.status === 200 && !accountAfterBlock.html.includes("data-customer-accounts") && !accountAfterBlock.html.includes(askerName));
     await db.delete(schema.blocks).where(eq(schema.blocks.blockerId, asker.id));
 
     // And what the customer is told on the Account page, before and after their photo is removed and locked.
