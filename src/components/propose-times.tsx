@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { type FormEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
 import { proposeTimesAction, proposeTimesNow } from "@/app/bookings/[id]/actions";
 import { proposeForCallAction, proposeForCallNow } from "@/app/calls/[id]/move/actions";
@@ -88,11 +88,6 @@ export function ProposeTimes({
   const [answer, setAnswer] = useState<string | null>(null);
   const [sending, startSend] = useTransition();
   const [shown, setShown] = useState<string | null>(null);
-  /** A time being typed instead of marked: a day, and a start and an end on its clock. */
-  const [typed, setTyped] = useState({ day: "", from: "", to: "" });
-  /** The typed way is out of sight until its link is pressed, as in the phone apps: the calendar above does the same. */
-  const [typing, setTyping] = useState(false);
-  const typedId = useId();
   /** A stretch being dragged out with the mouse: where the press was, and where the pointer is now. */
   const [drag, setDrag] = useState<{ pointer: number; day: string; top: number; pressed: number; now: number } | null>(null);
   const lastPointer = useRef("mouse");
@@ -183,19 +178,6 @@ export function ProposeTimes({
     const at = columnAt(event.clientX);
     if (!at || !canMark(at.day)) return;
     put(tappedMark(at.day, minuteAt(event.clientY, at.top), minutes));
-  };
-
-  /** The typed time goes onto the calendar like a marked one. An end of 00:00 is the day's end. */
-  const addTyped = () => {
-    const minuteOf = (clock: string) => (/^\d\d:\d\d$/.test(clock) ? Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3)) : NaN);
-    // As typed, to the minute: an end of 11:40 offers no call that runs to 11:45. (A call begins on a quarter of an hour; the server sees to that.)
-    const from = minuteOf(typed.from);
-    const to = minuteOf(typed.to) === 0 ? 1440 : minuteOf(typed.to);
-    if (!put({ day: typed.day, from, to })) return;
-    // The calendar goes to it: its day, and its hour in the window.
-    setShown(typed.day);
-    if (hoursWindow.current) hoursWindow.current.scrollTop = Math.max(0, Math.floor(from / 60) - 1) * HOUR;
-    setTyped({ day: typed.day, from: "", to: "" });
   };
 
   const send = (event: FormEvent) => {
@@ -327,41 +309,6 @@ export function ProposeTimes({
           ))
         )}
       </ul>
-      {/* The same by typing: for a keyboard, a screen reader, and an exact time. Behind a link, so that it is not read as a second thing to fill in. */}
-      <p className="mt-1">
-        <button type="button" aria-expanded={typing} aria-controls={typedId} onClick={() => setTyping(!typing)} className="inline-flex min-h-11 items-center text-[#57534e] underline underline-offset-2" data-mark-typed-open>
-          {typing ? PROPOSAL_WORDS.typedClose : PROPOSAL_WORDS.typedLegend.replace(/:$/, "")}
-        </button>
-      </p>
-      {/* Enter adds the time; it never sends the proposal. */}
-      <fieldset
-        id={typedId}
-        hidden={!typing}
-        className={typing ? "flex flex-wrap items-end gap-2" : undefined}
-        data-mark-typed
-        onKeyDown={(event) => {
-          if (event.key !== "Enter" || !(event.target instanceof HTMLInputElement)) return;
-          event.preventDefault();
-          addTyped();
-        }}
-      >
-        <legend className="sr-only">{PROPOSAL_WORDS.typedLegend}</legend>
-        <label className="flex flex-col text-xs text-[#57534e]">
-          {PROPOSAL_WORDS.typedDay}
-          <input type="date" min={today} max={latestDay} value={typed.day} onChange={(event) => setTyped({ ...typed, day: event.target.value })} className="min-h-11 rounded-md border border-[#d6d3d1] bg-white px-2 text-sm text-[#1c1917]" />
-        </label>
-        <label className="flex flex-col text-xs text-[#57534e]">
-          {PROPOSAL_WORDS.typedFrom}
-          <input type="time" step={HOURS_GRID.stepMinutes * 60} value={typed.from} onChange={(event) => setTyped({ ...typed, from: event.target.value })} className="min-h-11 rounded-md border border-[#d6d3d1] bg-white px-2 text-sm text-[#1c1917]" />
-        </label>
-        <label className="flex flex-col text-xs text-[#57534e]">
-          {PROPOSAL_WORDS.typedTo}
-          <input type="time" step={HOURS_GRID.stepMinutes * 60} value={typed.to} onChange={(event) => setTyped({ ...typed, to: event.target.value })} className="min-h-11 rounded-md border border-[#d6d3d1] bg-white px-2 text-sm text-[#1c1917]" />
-        </label>
-        <button type="button" className="min-h-11 rounded border border-neutral-500 px-4 py-1.5" onClick={addTyped} data-mark-typed-add>
-          {PROPOSAL_WORDS.typedAdd}
-        </button>
-      </fieldset>
       <div className="mt-3">
         <button type="submit" disabled={sending} className="min-h-11 rounded border border-neutral-500 px-4 py-1.5" data-propose-send>
           {PROPOSAL_WORDS.send(personName)}

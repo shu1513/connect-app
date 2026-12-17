@@ -470,6 +470,12 @@ sections above leave out. The places in the code are named so each point can be 
   else needed under the US rule against fake reviews (2024)?
 - **People with disabilities.** Do the US law (ADA) and the EU's accessibility law (in force since
   June 2025, with an exemption for very small companies) ask anything of the site at launch?
+  One known gap (16 December 2026, the founder's decision): in "Propose another time" a host
+  adds extra times by tapping or dragging on a calendar. The typed way to add a time, which
+  was there for someone who cannot see the calendar or uses only a keyboard or a screen
+  reader, was removed because it confused everyone else. Such a host can still send the
+  proposal with her open hours, but cannot add an extra time. Does that need to come back
+  before launch?
 
 ## 15. From the second review (new, 20 November 2026)
 
