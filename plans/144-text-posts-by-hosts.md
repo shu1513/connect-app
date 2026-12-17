@@ -32,8 +32,9 @@ Then the founder asked how Twitter and Facebook do it, and asked for the plan.
 7. **The numbers.** 500 characters a post, 3 posts in 24 hours. Yes, or other numbers?
 8. **Reports about a post and the pause of her whole account.** Today a host's whole account is
    paused by itself when 5 different customers who paid her for a call have an open report about
-   her within 90 days (plan 52). It does not ask what a report is about: a report about a video
-   counts. Planned: a report about a text post counts the same way, and nothing is changed. Yes?
+   her within 90 days, and those 5 are at least one in ten of all the customers who paid her in
+   that time (plan 52). So 5 among 40 paying customers pause her, 5 among 100 do not. It does
+   not ask what a report is about: a report about a video counts. Planned: a report about a text post counts the same way, and nothing is changed. Yes?
    (No means such reports are left out of that count, and posts can only ever cost her posting.)
 
 ## For the founder: what this is
@@ -117,7 +118,8 @@ before it shows).
   post is kept, out of sight, until the founder has pressed "Take down" (a strike) or "Let it
   go" (it is deleted for good). She cannot delete a post that is hidden by three reports, nor
   one the founder took down. Otherwise "Delete" would be the way round M7. Once the founder
-  has shown a post again she can delete it for good.
+  has shown a post again she can delete it for good, unless a new report has come in since:
+  then it is kept for the founder in the same way.
 - M10. Only a host who has passed the ID check can post (question 6).
 - M11. A post is shown wherever her videos are shown, by the same rules: on her page for
   everyone, in her followers' feed for 30 days, to nobody she blocked or who blocked her, to
@@ -284,13 +286,18 @@ and projects are switched off. Text posts are not tied to projects in any way.
   a letter or digit followed by a dot and two or more letters, or four numbers with dots
   between them (`192.0.2.1`). Not its "@" (an @name is allowed) and not three numbers with
   dots (a date, 17.12.2026). No list of endings: a full list holds "it", "is", "so" and "to"
-  as countries' endings, so it comes to the same rule with more to keep.
+  as countries' endings, so it comes to the same rule with more to keep. One change to that
+  pattern: it knows only the letters a to z, so "cafe.com" is caught and "café.com" is not.
+  Here "letter" means a letter of any alphabet (`\p{L}` with the `u` flag). Both go into the
+  tests.
 - New `src/lib/posts/text.ts`, the steps: write (the switch, an approved and open page, not
   paused, the ID check as "Available now" asks it via `identityState` in
   `src/lib/safety/identity.ts`, not stopped, the count of 24 hours under the host's lock, then
-  `hasWebAddress` and `hasNotAllowedWord`), delete (with an open report about it: `withdrawn`
-  instead), take down (with the note; counts her taken-down posts and sets
-  `text_posts_stopped_at` at two), show again, let it go, let her post again. Each of these holds the
+  `hasWebAddress` and `hasNotAllowedWord`), delete (with an open report about it, made after
+  the founder's last decision on that post: `withdrawn` instead), take down (with the note;
+  under the same host's lock, taken before the post's line, it counts her taken-down posts and
+  sets `text_posts_stopped_at` at two, so two posts taken down in the same moment are both
+  counted), show again, let it go, let her post again. Each of these holds the
   post's line while it works.
 - `src/lib/posts/views.ts`: `postsOfHost`, `openPost`, `feedFor` and `feedCards` read both
   tables. `feedOrder` in `rules.ts` needs no change: it orders by post number, host and time,
@@ -402,3 +409,18 @@ Astra (GPT-6.3 Astra, effort high) read the plan against the code and named ten 
     the founder reads a post that nobody reported, which is the whole safety net while nobody
     reads posts before they show, and it copies the videos' list on the same page. The plan
     never had a "Take down" on a host's page, and adds none.
+
+## What CodeRabbit's read changed (pull request 475)
+
+Four points, all marked minor, all right in fact.
+
+1. Question 8 named only the 5 reporters of the automatic pause. Taken: it now also says that
+   they must be at least one in ten of her paying customers, with an example.
+2. A post the founder had shown again could be deleted for good while a new report about it
+   was open. Taken: a report made after the founder's last decision keeps the post (M9).
+3. The pattern in the code knows only the letters a to z, so "café.com" passed. Taken: letters
+   of any alphabet, and both cases in the tests.
+4. Two posts of one host taken down in the same moment could each count one, and her posting
+   would not stop. Partly taken: the count runs under the host's lock, which writing a post
+   already uses. No check of its own for it: only staff press "Take down", and two presses in
+   the same instant for the same host are too rare to pay for a test of timing.
