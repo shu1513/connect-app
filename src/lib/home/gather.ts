@@ -22,6 +22,7 @@ import { db, schema } from "@/db";
 import { requestsOfCustomer, waitingForHost } from "@/lib/booking/bookings";
 import { gotANo } from "@/lib/booking/rules";
 import { keptTimeOver, keptTimesOfHost } from "@/lib/booking/kept-times";
+import { choicesWaitingFor } from "@/lib/booking/waiting-choices";
 import { followerCountOf } from "@/lib/follows/followers";
 import { diaryNews, followedHosts } from "@/lib/follows/follows";
 import { asksByTime, CALENDAR, type KeptBlock, type OwnAsk, parseDay, viewRange } from "@/lib/home/calendar";
@@ -152,9 +153,12 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   // The requests this person sent that are still alive, for the calendar (plans/69, choice F). One that has ended is not
   // among them, nor one at the card step for a kept time the host no longer keeps: that one can no longer be booked.
   const ownAsks: OwnAsk[] = [];
+  // The kept times a request of this person's stands for in that list: not listed a second time below (plans/142).
+  const askedKept = new Set<string>();
   for (const { booking, hostName } of requests) {
     if (booking.stage !== "card" && booking.stage !== "waiting" && booking.stage !== "paying") continue;
     const standing = await requestStanding(booking, now);
+    if (!standing.over && booking.keptTimeId) askedKept.add(booking.keptTimeId);
     if (!standing.over) ownAsks.push({ id: booking.id, name: hostName, startsAt: booking.startsAt.toISOString(), endsAt: booking.endsAt.toISOString(), words: standing.words, stage: booking.stage, answerBy: booking.stage === "waiting" && booking.source === "now" && booking.respondBy ? booking.respondBy.toISOString() : null });
   }
   // The requests that got a "no" in the last 24 hours, for the list "Your requests" (plans/141; which ones: `gotANo`).
@@ -162,6 +166,8 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   const ownEnded = requests
     .filter(({ booking }) => gotANo(booking, now))
     .map(({ booking, hostName, handle, hostStatus, hostHidden }) => ({ id: booking.id, name: hostName, startsAt: booking.startsAt.toISOString(), words: requestWords(booking), handle: hostStatus === "approved" && !hostHidden ? handle : null }));
+  // What waits for this person's own choice (plans/142, rule C): the top rows of "Your requests" and "Requests for you".
+  const choices = await choicesWaitingFor(user.id, now, askedKept);
   const ownProfile = ownProfiles[0] ?? null;
   // Who has hosting to do. Not only an approved profile: a host whose page is not live (her last confirmed account
   // was taken off, say), or was declined or suspended, can still have calls booked.
@@ -230,6 +236,10 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     ownAsks,
     /** This person's requests that got a "no" in the last 24 hours (plans/141), the soonest time asked for first. `handle`: the host's page, when it is open. */
     ownEnded,
+    /** Times proposed to this person, and a time a host keeps for them, that wait for their choice (plans/142): the top rows of "Your requests". */
+    ownChoices: choices.own,
+    /** Times a customer proposed for a booked call that wait for this host's choice (plans/142): the top rows of "Requests for you". */
+    hostChoices: choices.asHost,
     /** Her dated notes of the days around the day in view: for her calendar, and for nobody but her. */
     datedNotes,
     /** Whom each of those notes is about, by the note's id. Never handed to a page: the phone app's door makes the person's mark from it. */

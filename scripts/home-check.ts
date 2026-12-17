@@ -1001,6 +1001,57 @@ async function main() {
         await db.update(schema.keptTimes).set({ endedAt: new Date(), endedHow: "removed" }).where(eq(schema.keptTimes.id, kept.id));
         const afterRemoval = await page("/", asker.jar);
         check("once the host no longer keeps that time, its request is off the calendar: nothing of it is on the home page, and the other four stay", !afterRemoval.text.includes(forKept.id) && handedTo(afterRemoval.text)?.own.length === 4 && [waits, atCard, paying, farOff].every((b) => afterRemoval.text.includes(b.id)), String(handedTo(afterRemoval.text)?.own.length));
+        // plans/142, rule C: what waits for a person's own choice is the top row of the list they already have.
+        {
+          const openAllWeek = async (hostId: string) => {
+            await db.insert(schema.hostCalendars).values({ userId: hostId, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 }).onConflictDoNothing();
+            if ((await db.select({ id: schema.weeklyHours.id }).from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, hostId)).limit(1)).length === 0) await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId, weekday, startMinute: 0, endMinute: 1440 })));
+          };
+          await openAllWeek(asked.id);
+          const choiceRow = (html: string, id: string) => html.match(new RegExp(`<li[^>]*data-waiting-choice="${id}"[\\s\\S]*?</li>`))?.[0] ?? "";
+          // A second time the host keeps for her, which she has not begun to book, and times the host proposed in place of the request that ended.
+          const [keptOpen] = await db.insert(schema.keptTimes).values({ hostId: asked.id, customerId: asker.id, startsAt: new Date(Math.floor((Date.now() + 7 * DAY) / 1000) * 1000), lengthMinutes: 30 }).returning();
+          const [proposal] = await db.insert(schema.timeProposals).values({ hostId: asked.id, customerId: asker.id, proposedBy: "host", bookingId: ended.id, lengthMinutes: 30, expiresAt: new Date(Date.now() + DAY) }).returning();
+          const withChoices = await page("/", asker.jar);
+          const ownList = withChoices.html.match(/<section[^>]*data-own-requests[\s\S]*?<\/section>/)?.[0] ?? "";
+          const order = [...ownList.matchAll(/data-(waiting-choice|own-request|own-ended)="/g)].map((m) => m[1]);
+          const proposedRow = choiceRow(withChoices.html, proposal.id);
+          const keptRow = choiceRow(withChoices.html, keptOpen.id);
+          check('times a host proposed are the top row of "Your requests": her name, "Proposed another time", and "Choose a time" to the page for choosing (plans/142)', order[0] === "waiting-choice" && words(proposedRow).includes(asked.displayName) && words(proposedRow).includes("Proposed another time") && words(proposedRow).includes("Choose a time") && proposedRow.includes(`href="/proposals/${proposal.id}"`), `${order.slice(0, 3).join()} | ${words(proposedRow).slice(0, 120)}`);
+          check('a time a host keeps for her is there too, with "Book it" to its booking page', words(keptRow).includes(asked.displayName) && words(keptRow).includes("Keeping") && words(keptRow).includes("for you") && words(keptRow).includes("Book it") && keptRow.includes(`/h/${asked.handle}/book?kept=${keptOpen.id}`), words(keptRow).slice(0, 160));
+          // She chooses one of the proposed times and leaves at its card step: that request is in the list already.
+          const [chosen] = await db.insert(schema.keptTimes).values({ hostId: asked.id, customerId: asker.id, proposalId: proposal.id, startsAt: new Date(Math.floor((Date.now() + 8 * DAY) / 1000) * 1000), lengthMinutes: 30, expiresAt: new Date(Date.now() + 30 * MINUTE) }).returning();
+          const forChosen = await ownRequest(8 * 24 * 60, { stage: "card", requestedAt: null, respondBy: null, keptTimeId: chosen.id });
+          const begun = await page("/", asker.jar);
+          check("never twice: once she chose a time and stands at its card step, that request is the row, and the proposal has none", choiceRow(begun.html, proposal.id) === "" && choiceRow(begun.html, chosen.id) === "" && begun.html.includes(`data-own-request="${forChosen.id}"`) && choiceRow(begun.html, keptOpen.id) !== "");
+          await db.delete(schema.bookings).where(eq(schema.bookings.id, forChosen.id));
+          await db.delete(schema.keptTimes).where(eq(schema.keptTimes.id, chosen.id));
+          // Only while something can still be chosen: the proposal's time to choose is over, and the host no longer keeps the other time.
+          await db.update(schema.timeProposals).set({ expiresAt: new Date(Date.now() - MINUTE) }).where(eq(schema.timeProposals.id, proposal.id));
+          await db.update(schema.keptTimes).set({ endedAt: new Date(), endedHow: "removed" }).where(eq(schema.keptTimes.id, keptOpen.id));
+          check("both rows go once nothing can be chosen any more", !(await page("/", asker.jar)).html.includes("data-waiting-choice"));
+          // Someone whose list would be empty but for proposed times still gets the list, and no welcome box.
+          const onlyChoice = await signUp("onlychoice");
+          const [alone] = await db.insert(schema.timeProposals).values({ hostId: asked.id, customerId: onlyChoice.id, proposedBy: "host", bookingId: null, lengthMinutes: 30, expiresAt: new Date(Date.now() + DAY) }).returning();
+          const [answered] = await db.insert(schema.bookings).values({ hostId: asked.id, customerId: onlyChoice.id, startsAt: new Date(Date.now() + 3 * DAY), endsAt: new Date(Date.now() + 3 * DAY + 30 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "passed_over", endedAt: new Date(), endedReason: "the host proposed another time", requestKey: randomUUID(), requestedAt: now }).returning();
+          await db.update(schema.timeProposals).set({ bookingId: answered.id }).where(eq(schema.timeProposals.id, alone.id));
+          const onlyHome = await page("/", onlyChoice.jar);
+          check('a list with only such a row is not empty: "Your requests" is drawn for it, and the welcome box is not', choiceRow(onlyHome.html, alone.id) !== "" && onlyHome.words.includes("Your requests") && !onlyHome.html.includes("data-welcome"), words(choiceRow(onlyHome.html, alone.id)).slice(0, 120));
+          // A host: times a customer proposed for a booked call are the top row of "Requests for you" and of her requests page.
+          await openAllWeek(cal.id);
+          const [toMove] = await db.insert(schema.timeProposals).values({ hostId: cal.id, customerId: guest.id, proposedBy: "customer", callId: coming.id, lengthMinutes: Math.round((coming.endsAt.getTime() - coming.startsAt.getTime()) / MINUTE), expiresAt: new Date(coming.startsAt.getTime() - 60 * MINUTE) }).returning();
+          // (A customer's proposal offers only the times the customer marked: two hours, three days on.)
+          const marked = new Date(Math.ceil((Date.now() + 3 * DAY) / (15 * MINUTE)) * 15 * MINUTE);
+          await db.insert(schema.timeProposalStretches).values({ proposalId: toMove.id, startsAt: marked, endsAt: new Date(marked.getTime() + 120 * MINUTE) });
+          const hostHome = await page("/", cal.jar);
+          const forYou = hostHome.html.match(/<section[^>]*data-requests-to-answer[\s\S]*?<\/section>/)?.[0] ?? "";
+          const hostRow = choiceRow(forYou, toMove.id);
+          check('a host finds times a customer proposed for a booked call at the top of "Requests for you", with "Choose a time"', words(hostRow).includes("Proposed another time") && words(hostRow).includes("Choose a time") && hostRow.includes(`href="/proposals/${toMove.id}"`) && !words(hostRow).includes(`Account guest`), words(forYou).slice(0, 200));
+          const requestsPage = await page("/host/requests", cal.jar);
+          check("and at the top of her requests page, which counts it and does not say that nothing is waiting", choiceRow(requestsPage.html, toMove.id) !== "" && !requestsPage.words.includes("Nothing is waiting for your answer.") && !requestsPage.words.includes("Requests for calls (0)"), requestsPage.words.slice(0, 160));
+          check("the customer who proposed has no such row: only the one who chooses", !(await page("/", guest.jar)).html.includes(`data-waiting-choice="${toMove.id}"`));
+          await db.delete(schema.timeProposals).where(eq(schema.timeProposals.id, toMove.id));
+        }
         // The plain list is in the order of time, calls and requests together: a request of the guest's for a time before
         // their call tomorrow stands above that call, and their two later requests below it.
         const [early] = await db
@@ -1195,6 +1246,7 @@ async function main() {
     await db.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, callIds));
     await db.delete(schema.ratings).where(inArray(schema.ratings.callId, callIds));
     await db.delete(schema.busyEntries).where(inArray(schema.busyEntries.userId, ids));
+    await db.delete(schema.timeProposals).where(or(inArray(schema.timeProposals.hostId, ids), inArray(schema.timeProposals.customerId, ids)));
     await db.delete(schema.bookings).where(or(inArray(schema.bookings.hostId, ids), inArray(schema.bookings.customerId, ids)));
     await db.delete(schema.keptTimes).where(or(inArray(schema.keptTimes.hostId, ids), inArray(schema.keptTimes.customerId, ids)));
     await db.delete(schema.hostNotes).where(or(inArray(schema.hostNotes.hostId, ids), inArray(schema.hostNotes.customerId, ids)));

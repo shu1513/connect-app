@@ -20938,3 +20938,21 @@ sending; three of its checks were out of date since plan 140 and are put right),
 In a hidden browser, after the test host said no through the app's own step: the customer's row
 reads "The host could not take it" with no link, "Messages (1)" is in the bar, and the Messages
 page shows the message. `scripts/app-now-check.ts` (one sentence changed) was not run.
+
+## Plan 142, part 2: a proposed time is the top row for the one who chooses (2026-12-17)
+
+`plans/142-what-waits-is-on-top.md`, "Part 2 as built". The founder: a proposed time goes on top
+of the customer's home page, and the same for a host when a customer proposes.
+
+- `src/lib/booking/waiting-choices.ts` (new): what waits for a person's own choice, asked of the
+  pages the rows open. Read once in `src/lib/home/gather.ts` (`ownChoices`, `hostChoices`).
+- `src/app/page.tsx`: the rows on top of "Your requests" and of "Requests for you".
+- `src/app/host/requests/page.tsx`: the row on top, counted in the title.
+- Nothing new in the database, no new page.
+
+Checked (part 2): type check, style check, the unit tests. `scripts/home-check.ts` against a
+private database with nine new checks (the rows and their links, never twice, gone once nothing
+can be chosen, a list with only such a row, the host's box and requests page, nothing for the
+one who proposed): all pass. In a hidden browser, with the proposals made through the app's own
+steps: the customer's list, the host's box (with a request beside it, and alone), her requests
+page, and each link opens its page.
