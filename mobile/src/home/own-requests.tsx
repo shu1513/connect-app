@@ -1,0 +1,247 @@
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Alert, AppState, Pressable, StyleSheet, Text, View } from "react-native";
+import type { AppBooking, AppHome, AppOwnRequest } from "../../../src/lib/app-door/types";
+import { ask } from "@/lib/api";
+import type { Answer } from "@/lib/api-rules";
+import { isBooking } from "@/lib/book-rules";
+import { useWatch } from "@/lib/here";
+import { clockWords, localSpan, localTime } from "@/lib/home-rules";
+import { secondsLeft } from "@/lib/now-rules";
+import { ownRequestsOf, upcomingOf, waitsGone, waitsOf } from "@/lib/request-rules";
+import { Card, Heading, Notice } from "@/ui/pieces";
+import { Photo } from "@/ui/photo";
+import { type, useColors } from "@/ui/theme";
+
+/**
+ * "Upcoming calls" on the home screen (plans/141-requests-on-the-home-page.md, part 3): the next few calls, soonest
+ * first, each with "Open", the way to the call's page. It draws what the server sent and decides nothing; a server
+ * from before the plan sends none, and no box is drawn.
+ */
+export function UpcomingCalls({ upcoming }: { upcoming: AppHome["upcoming"] }) {
+  const colors = useColors();
+  const box = upcomingOf(upcoming);
+  if (!box || box.calls.length === 0) return null;
+  return (
+    <Card>
+      <Heading>{box.title}</Heading>
+      <View>
+        {box.calls.map((call, index) => (
+          <View key={call.id} style={[styles.row, { borderTopColor: colors.line }, index === 0 ? styles.first : null]}>
+            <Photo photoId={call.photoId} name={call.name} small />
+            <View style={styles.words}>
+              <Text style={[styles.name, { color: colors.text }]}>{call.name}</Text>
+              {/* A call that is paid for afterwards has no booked end: only its start. */}
+              <Text style={[styles.small, { color: colors.text }]}>{call.minutes === null ? localTime(call.startsAt) : localSpan(call.startsAt, call.minutes)}</Text>
+              {call.hosting ? <Text style={[styles.small, { color: colors.soft }]}>{box.hosting}</Text> : null}
+            </View>
+            <Pressable accessibilityRole="link" accessibilityLabel={`${box.open}: your call with ${call.name}`} onPress={() => router.push({ pathname: "/calls/[id]", params: { id: call.id } })} style={styles.end} hitSlop={4}>
+              <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>{box.open}</Text>
+            </Pressable>
+          </View>
+        ))}
+      </View>
+      {box.more ? <Text style={[styles.small, { color: colors.soft }]}>{box.more}</Text> : null}
+    </Card>
+  );
+}
+
+/**
+ * "Your requests" on the home screen (plans/141, part 3): the requests this person sent that are still alive, and
+ * under them the ones that got a "no" in the last 24 hours. What can be done with a request is in its row, as on
+ * the website's home page:
+ *
+ *  - one that waits for the host: "Cancel request", small and grey, with a question first;
+ *  - one whose card is not saved: "Finish", the way to the card step (the request's own screen);
+ *  - a member's booking that waits for its month's payment: "Finish booking";
+ *  - a call asked for right now: the wait, counted down, and the call's page by itself when the host accepts;
+ *  - one that got a "no": how it ended, and "Choose another time", the way to the host's page.
+ *
+ * `onChanged`: the home screen reads the server again. `refused`: the home screen's own handler for an answer that
+ * says "this person may not be here" (use-home.ts).
+ */
+export function YourRequests({ requests, onChanged, refused }: { requests: AppHome["ownRequests"]; onChanged: () => Promise<unknown> | void; refused: (answer: Answer<unknown>) => boolean }) {
+  const colors = useColors();
+  const box = ownRequestsOf(requests);
+  const watch = useWatch();
+  /** The request whose step is under way. */
+  const [busy, setBusy] = useState<string | null>(null);
+  /** What the server said about the last step. Gone when the home screen is left. */
+  const [said, setSaid] = useState<string | null>(null);
+  /** Whether the home screen is still the one in front, without a break: only then does it lead into a call by itself. */
+  const inFront = useRef<() => boolean>(() => false);
+  useFocusEffect(
+    useCallback(() => {
+      inFront.current = watch();
+      return () => setSaid(null);
+    }, [watch]),
+  );
+  /** The calls this screen has led into already: each one once, whichever reading saw it first. */
+  const led = useRef(new Set<string>());
+  const lead = useCallback((callId: string) => {
+    if (led.current.has(callId) || !inFront.current()) return;
+    led.current.add(callId);
+    router.push({ pathname: "/calls/[id]", params: { id: callId } });
+  }, []);
+
+  // A wait for a call right now that has left the list between two readings of the home screen (the host answered,
+  // and the minute's reading came first): the request is asked about once, so a "yes" still leads into the call.
+  const waiting = waitsOf(box?.rows ?? []).join(",");
+  const waited = useRef<string[]>([]);
+  useEffect(() => {
+    const still = waiting === "" ? [] : waiting.split(",");
+    const gone = waitsGone(waited.current, still);
+    waited.current = still;
+    for (const id of gone) {
+      void ask<AppBooking>(`/api/app/bookings/${id}`).then((answer) => {
+        if (answer.ok && isBooking(answer.data) && answer.data.id === id && answer.data.role === "customer" && answer.data.call) lead(answer.data.call.id);
+      });
+    }
+  }, [waiting, lead]);
+
+  /** A step on one request: cancelling it, or carrying a member's booking on. Then the home screen is read again, and the server's sentence is said. */
+  async function send(id: string, step: "take-back" | "finish") {
+    if (busy) return;
+    setBusy(id);
+    setSaid(null);
+    const answer = await ask<AppBooking>(`/api/app/bookings/${id}/${step}`, { body: {} });
+    if (refused(answer)) return setBusy(null);
+    const words = answer.ok ? (isBooking(answer.data) ? answer.data.notice : null) : answer.message;
+    await onChanged();
+    setSaid(words);
+    setBusy(null);
+  }
+
+  function cancel(row: AppOwnRequest) {
+    if (!row.cancel || busy) return;
+    // Sent only while this screen is still the one the question was asked on.
+    const still = watch();
+    Alert.alert(row.cancel.title, row.cancel.words, [
+      { text: row.cancel.no, style: "cancel" },
+      { text: row.cancel.yes, style: "destructive", onPress: () => (still() ? void send(row.id, "take-back") : undefined) },
+    ]);
+  }
+
+  const shown = box !== null && (box.rows.length > 0 || box.ended.length > 0);
+  if (!shown && !said) return null;
+  return (
+    <>
+      {said ? <Notice>{said}</Notice> : null}
+      {shown ? (
+        <Card>
+          <Heading>{box.title}</Heading>
+          <View>
+            {box.rows.map((row, index) => (
+              <View key={row.id} style={[styles.row, { borderTopColor: colors.line }, index === 0 ? styles.first : null]}>
+                <View style={styles.words}>
+                  <Text style={[styles.name, { color: colors.text }]}>{row.name}</Text>
+                  {row.now ? <NowWait id={row.id} lead={lead} onAnswered={onChanged} /> : <Text style={[styles.small, { color: colors.text }]}>{localTime(row.startsAt)}</Text>}
+                  {/* No status under a request that waits (the founder, 16 December 2026). The two rare other standings say what is to do. */}
+                  {row.line ? <Text style={[styles.small, { color: colors.soft }]}>{row.line}</Text> : null}
+                </View>
+                {row.cancel ? (
+                  // Small grey words, not a button (the founder, 16 December 2026): cancelling is not what the row is for.
+                  <Pressable accessibilityRole="button" accessibilityLabel={`${row.cancel.label}: ${row.name}, ${localTime(row.startsAt)}`} accessibilityState={{ disabled: busy !== null, busy: busy === row.id }} disabled={busy !== null} onPress={() => cancel(row)} style={styles.end} hitSlop={4}>
+                    <Text style={[styles.small, { color: colors.soft, textDecorationLine: "underline" }]}>{row.cancel.label}</Text>
+                  </Pressable>
+                ) : row.card ? (
+                  <Pressable accessibilityRole="link" accessibilityLabel={`${row.card}: your request to ${row.name}`} onPress={() => router.push({ pathname: "/bookings/[id]", params: { id: row.id } })} style={styles.end} hitSlop={4}>
+                    <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>{row.card}</Text>
+                  </Pressable>
+                ) : row.finish ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel={`${row.finish}: ${row.name}, ${localTime(row.startsAt)}`} accessibilityState={{ disabled: busy !== null, busy: busy === row.id }} disabled={busy !== null} onPress={() => void send(row.id, "finish")} style={styles.end} hitSlop={4}>
+                    <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>{row.finish}</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ))}
+            {box.ended.map((ended, index) => (
+              <View key={ended.id} style={[styles.row, { borderTopColor: colors.line }, index === 0 && box.rows.length === 0 ? styles.first : null]}>
+                <View style={styles.words}>
+                  <Text style={[styles.name, { color: colors.text }]}>{ended.name}</Text>
+                  <Text style={[styles.small, { color: colors.text }]}>{localTime(ended.startsAt)}</Text>
+                  <Text style={[styles.small, { color: colors.soft }]}>{ended.words}</Text>
+                </View>
+                {ended.handle ? (
+                  <Pressable accessibilityRole="link" accessibilityLabel={`${box.chooseAnother}: ${ended.name}`} onPress={() => router.push({ pathname: "/h/[handle]", params: { handle: ended.handle! } })} style={styles.end} hitSlop={4}>
+                    <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>{box.chooseAnother}</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ))}
+          </View>
+        </Card>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * The wait of a call asked for right now, in its row: how long the host still has, counted from the server's own
+ * clock, and what to do meanwhile, in the server's words. The row asks the request itself every couple of seconds
+ * (as often as the server says). When the host accepts, the call's page opens by itself; on any other end, the home
+ * screen is read again and the row goes.
+ */
+function NowWait({ id, lead, onAnswered }: { id: string; lead: (callId: string) => void; onAnswered: () => Promise<unknown> | void }) {
+  const colors = useColors();
+  const [page, setPage] = useState<AppBooking | null>(null);
+  const [readAt, setReadAt] = useState(0);
+  const [tick, setTick] = useState(0);
+  /** One question at a time; and none once the wait is known to be over. */
+  const asking = useRef(false);
+  const over = useRef(false);
+  const read = useCallback(async () => {
+    if (asking.current || over.current) return;
+    asking.current = true;
+    const answer = await ask<AppBooking>(`/api/app/bookings/${id}`);
+    asking.current = false;
+    if (answer.ok && isBooking(answer.data) && answer.data.id === id) {
+      if (answer.data.countdown) {
+        setPage(answer.data);
+        setReadAt(Date.now());
+        return;
+      }
+      over.current = true;
+      if (answer.data.role === "customer" && answer.data.call) lead(answer.data.call.id);
+      void onAnswered();
+    } else if (!answer.ok && answer.code !== "unreachable") {
+      // No such request any more, or the person may not be here: the home screen's own reading says which.
+      over.current = true;
+      void onAnswered();
+    }
+  }, [id, lead, onAnswered]);
+  const seconds = page?.refreshSeconds ?? 2;
+  // While the home screen is in front: now, as often as the server says, and on coming back to the app.
+  useFocusEffect(
+    useCallback(() => {
+      void read();
+      const timer = setInterval(() => (AppState.currentState === "active" ? void read() : undefined), seconds * 1000);
+      const listener = AppState.addEventListener("change", (state) => (state === "active" ? void read() : undefined));
+      return () => {
+        clearInterval(timer);
+        listener.remove();
+      };
+    }, [read, seconds]),
+  );
+  useEffect(() => {
+    const timer = setInterval(() => setTick(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const countdown = page?.countdown;
+  if (!countdown) return null;
+  const left = secondsLeft(countdown.by, countdown.now, Math.max(tick, readAt) - readAt);
+  return (
+    <Text accessibilityLiveRegion="polite" style={[styles.small, { color: colors.text }]}>
+      {left > 0 ? `${countdown.before}${clockWords(left)}${countdown.after}` : countdown.up} {countdown.words}
+    </Text>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", gap: 12, paddingVertical: 12, borderTopWidth: 1, alignItems: "center" },
+  first: { borderTopWidth: 0, paddingTop: 4 },
+  words: { flex: 1, gap: 2 },
+  name: { fontSize: type.body, fontWeight: "700", lineHeight: 22 },
+  small: { fontSize: type.small, lineHeight: 20 },
+  end: { minHeight: 44, justifyContent: "center" },
+});

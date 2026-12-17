@@ -1,0 +1,65 @@
+import type { AppBooking, AppHome, AppOwnEnded, AppOwnRequest, AppUpcomingCall } from "../../../src/lib/app-door/types";
+import { chooseTimeOf } from "./proposal-rules";
+
+/** What the home screen says to a customer whose request waits for the host, as the website's home page does (plans/141). No name in it. */
+export const REQUEST_SENT = "Your request was sent.";
+
+/**
+ * Where a person who opens one request's screen belongs (plans/141-requests-on-the-home-page.md, part 3). A request
+ * no longer has a screen of its own: a customer's requests are on the home screen, a host's on her list of requests.
+ * The screen stays for one thing, the card step, and sends everyone else on:
+ *
+ *  - the customer of a request whose card is not saved yet: stays (the card step);
+ *  - a request that became a call: both people to the call's page;
+ *  - the host otherwise: to her list of requests;
+ *  - a customer whose request was answered with other times: to the screen where one is chosen;
+ *  - the customer otherwise: to the home screen. A request that waits is said to have been sent; one that has ended
+ *    is said in the server's own words; a member's month that is still being paid says nothing (its row has
+ *    "Finish booking").
+ */
+export type Onward = { to: "stay" } | { to: "call"; id: string } | { to: "requests" } | { to: "proposal"; id: string } | { to: "home"; say: string | null };
+
+export function onwardFromRequest(page: AppBooking): Onward {
+  if (page.role === "customer" && page.stage === "card") return { to: "stay" };
+  if (page.call) return { to: "call", id: page.call.id };
+  if (page.role === "host") return { to: "requests" };
+  const choose = chooseTimeOf(page.chooseTime);
+  if (choose) return { to: "proposal", id: choose.proposal };
+  if (page.stage === "waiting") return { to: "home", say: REQUEST_SENT };
+  if (page.stage === "paying") return { to: "home", say: null };
+  return { to: "home", say: [page.stageWords, page.reason].filter((words) => typeof words === "string" && words !== "").join(" ") || null };
+}
+
+const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
+const isText = (value: unknown): value is string => typeof value === "string" && value !== "";
+const isMoment = (value: unknown): value is string => isText(value) && !Number.isNaN(Date.parse(value));
+const isTextOrNull = (value: unknown): value is string | null => value === null || isText(value);
+
+/** "Upcoming calls" as the server sent it, or null: a server from before plans/141 sends none, and the screen then draws no box. */
+export function upcomingOf(value: unknown): NonNullable<AppHome["upcoming"]> | null {
+  if (!isThing(value) || !isText(value.title) || !isText(value.open) || !isText(value.hosting) || !isTextOrNull(value.more) || !Array.isArray(value.calls)) return null;
+  const whole = (call: unknown): call is AppUpcomingCall =>
+    isThing(call) && isText(call.id) && isText(call.name) && isTextOrNull(call.photoId) && isMoment(call.startsAt) && (call.minutes === null || (typeof call.minutes === "number" && call.minutes > 0)) && typeof call.hosting === "boolean";
+  return value.calls.every(whole) ? (value as unknown as NonNullable<AppHome["upcoming"]>) : null;
+}
+
+/** "Your requests" as the server sent it, or null: the same. */
+export function ownRequestsOf(value: unknown): NonNullable<AppHome["ownRequests"]> | null {
+  if (!isThing(value) || !isText(value.title) || !isText(value.chooseAnother) || !Array.isArray(value.rows) || !Array.isArray(value.ended)) return null;
+  const sure = (cancel: unknown) => cancel === null || (isThing(cancel) && isText(cancel.label) && isText(cancel.title) && isText(cancel.words) && isText(cancel.yes) && isText(cancel.no));
+  const row = (one: unknown): one is AppOwnRequest =>
+    isThing(one) && isText(one.id) && isText(one.name) && isMoment(one.startsAt) && isTextOrNull(one.line) && typeof one.now === "boolean" && sure(one.cancel) && isTextOrNull(one.card) && isTextOrNull(one.finish);
+  const ended = (one: unknown): one is AppOwnEnded => isThing(one) && isText(one.id) && isText(one.name) && isMoment(one.startsAt) && isText(one.words) && isTextOrNull(one.handle);
+  return value.rows.every(row) && value.ended.every(ended) ? (value as unknown as NonNullable<AppHome["ownRequests"]>) : null;
+}
+
+/**
+ * The requests for a call right now whose wait has left the list since the answer before: for each, the screen asks
+ * once whether it became a call, so a "yes" that arrived between two readings still leads into the call.
+ */
+export function waitsGone(before: readonly string[], waiting: readonly string[]): string[] {
+  return before.filter((id) => !waiting.includes(id));
+}
+
+/** The requests for a call right now that still wait, by their ids. */
+export const waitsOf = (rows: readonly AppOwnRequest[]): string[] => rows.filter((row) => row.now).map((row) => row.id);

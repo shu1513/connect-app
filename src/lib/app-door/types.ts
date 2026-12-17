@@ -318,6 +318,33 @@ export type AppAsk = { startsAt: string; endsAt: string; count: number };
  */
 export type AppOwnAsk = { id: string; name: string; startsAt: string; endsAt: string; words: string };
 
+/** One call still to come, as a row of "Upcoming calls" on the home screen (plans/141). `minutes` is null for a call that is paid for afterwards: it has no booked end. */
+export type AppUpcomingCall = { id: string; name: string; photoId: string | null; startsAt: string; minutes: number | null; hosting: boolean };
+
+/**
+ * One request this person sent that is still alive, as a row of "Your requests" on the home screen (plans/141,
+ * part 3). What can be done with it is in the row:
+ *  - `cancel`: a request that waits for the host's answer can be cancelled, after the question in it.
+ *  - `card`: a request whose card is not saved yet has the way to its card step, under this label.
+ *  - `finish`: a member's booking that waits for its month's payment can be carried on, under this label; null where
+ *    the apps may not take that payment, or the person is paused.
+ *  - `now`: a call asked for right now. The row then shows the wait, which it reads from the request itself.
+ * `line`: what is still to do, for the two rare standings; a request that waits has none.
+ */
+export type AppOwnRequest = {
+  id: string;
+  name: string;
+  startsAt: string;
+  line: string | null;
+  now: boolean;
+  cancel: { label: string; title: string; words: string; yes: string; no: string } | null;
+  card: string | null;
+  finish: string | null;
+};
+
+/** A request of this person's that got a "no" in the last 24 hours: how it ended, and the host's page to choose another time (null when her page is closed). */
+export type AppOwnEnded = { id: string; name: string; startsAt: string; words: string; handle: string | null };
+
 /**
  * One line of "Your member time" (plans/69, choice X): a host this person has a month with that still has time in it.
  * `left`: "45 minutes left". `until`: when the month ends. `book`: the app may offer a booking from it, as the apps'
@@ -430,6 +457,17 @@ export type AppHome = {
    * (plans/95-calendar-week-line.md); nothing for someone who never hosted. One sum: what any part of it came from is not said.
    */
   calendar: { shown: boolean; day: string | null; asks: AppAsk[]; own: AppOwnAsk[]; notes: AppDayNote[]; kept: AppKeptBlock[]; cut: boolean; most: number; allTimeCents: number };
+  /**
+   * "Upcoming calls": the next few calls of this person, soonest first, each with the way to its page (plans/141).
+   * `more`: the line under them when there are more than are listed. A server from before the plan sends none.
+   */
+  upcoming?: { title: string; open: string; hosting: string; more: string | null; calls: AppUpcomingCall[] };
+  /**
+   * "Your requests": the requests this person sent that are still alive, by the time asked for, and then the ones
+   * that got a "no" in the last 24 hours (plans/141). A server from before the plan sends none. (Not named
+   * `requests`: an older list of that name was taken out of this answer, and apps built before it went still know it.)
+   */
+  ownRequests?: { title: string; rows: AppOwnRequest[]; ended: AppOwnEnded[]; chooseAnother: string };
   /** Requests waiting for this person's answer as a host. */
   toAnswer: { count: number; times: number; shown: AppWaitingRequest[] };
   /** "Your member time": one line for each host. Empty while memberships are off for the apps. */

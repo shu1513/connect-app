@@ -1,0 +1,73 @@
+import type { AppBooking } from "../../../src/lib/app-door/types";
+import { onwardFromRequest, ownRequestsOf, REQUEST_SENT, upcomingOf, waitsGone, waitsOf } from "./request-rules";
+
+const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
+const CALL = "3f2c1b7a-9d4e-4f6a-8b1c-2d3e4f5a6b7c";
+const PROPOSAL = "0b0c3a52-1d7e-4c58-9a40-6f1f3b9d2e11";
+// Only what the rule reads; the rest of a request's page does not matter to it.
+const page = (over: Partial<AppBooking>) => ({ id: ID, role: "customer", stage: "waiting", stageWords: "", reason: null, call: null, ...over }) as AppBooking;
+
+describe("where a request's screen sends a person (plans/141, part 3)", () => {
+  it("the customer of a request whose card is not saved stays: it is the card step", () => {
+    expect(onwardFromRequest(page({ stage: "card" }))).toEqual({ to: "stay" });
+  });
+
+  it("a request that became a call: both people to the call", () => {
+    expect(onwardFromRequest(page({ stage: "accepted", call: { id: CALL } }))).toEqual({ to: "call", id: CALL });
+    expect(onwardFromRequest(page({ role: "host", stage: "accepted", call: { id: CALL } }))).toEqual({ to: "call", id: CALL });
+  });
+
+  it("the host otherwise: her list of requests, also for a request that never left its card step in her eyes", () => {
+    expect(onwardFromRequest(page({ role: "host" }))).toEqual({ to: "requests" });
+    expect(onwardFromRequest(page({ role: "host", stage: "declined" }))).toEqual({ to: "requests" });
+  });
+
+  it("a customer whose request was answered with other times: the screen where one is chosen", () => {
+    const chooseTime = { proposal: PROPOSAL, words: "Maya proposed other times.", label: "Choose a time" };
+    expect(onwardFromRequest(page({ stage: "passed_over", chooseTime }))).toEqual({ to: "proposal", id: PROPOSAL });
+    // The host is never sent there.
+    expect(onwardFromRequest(page({ role: "host", stage: "passed_over", chooseTime }))).toEqual({ to: "requests" });
+  });
+
+  it("the customer otherwise: the home screen, told what the website tells", () => {
+    expect(onwardFromRequest(page({}))).toEqual({ to: "home", say: REQUEST_SENT });
+    expect(onwardFromRequest(page({ stage: "paying" }))).toEqual({ to: "home", say: null });
+    expect(onwardFromRequest(page({ stage: "declined", stageWords: "The host could not take this request." }))).toEqual({ to: "home", say: "The host could not take this request." });
+    expect(onwardFromRequest(page({ stage: "ran_out", stageWords: "This request ended.", reason: "Reason: the card was not entered in time." }))).toEqual({ to: "home", say: "This request ended. Reason: the card was not entered in time." });
+    expect(onwardFromRequest(page({ stage: "taken_back", stageWords: "" }))).toEqual({ to: "home", say: null });
+  });
+});
+
+describe("what the server sends for the two boxes of the home screen", () => {
+  const upcoming = { title: "Upcoming calls", open: "Open", hosting: "You host this call", more: null, calls: [{ id: CALL, name: "Maya Lopez", photoId: null, startsAt: "2026-12-19T19:00:00.000Z", minutes: 30, hosting: false }] };
+  const cancel = { label: "Cancel request", title: "Cancel this request?", words: "Are you sure?", yes: "Cancel request", no: "Keep it" };
+  const row = { id: ID, name: "Maya Lopez", startsAt: "2026-12-19T19:00:00.000Z", line: null, now: false, cancel, card: null, finish: null };
+  const requests = { title: "Your requests", chooseAnother: "Choose another time", rows: [row], ended: [{ id: CALL, name: "Noor Haddad", startsAt: "2026-12-17T07:15:00.000Z", words: "The host could not take it", handle: "noor" }] };
+
+  it("takes them when whole, and a call that is paid for afterwards has no length", () => {
+    expect(upcomingOf(upcoming)).toBe(upcoming);
+    expect(upcomingOf({ ...upcoming, more: "More calls are on your calendar.", calls: [{ ...upcoming.calls[0], minutes: null, hosting: true }] })).not.toBeNull();
+    expect(ownRequestsOf(requests)).toBe(requests);
+    expect(ownRequestsOf({ ...requests, rows: [{ ...row, cancel: null, line: "Not finished yet", card: "Finish" }], ended: [{ ...requests.ended[0], handle: null }] })).not.toBeNull();
+  });
+
+  it("draws nothing for a server from before the plan, or for an answer that is not whole", () => {
+    expect(upcomingOf(undefined)).toBeNull();
+    expect(ownRequestsOf(undefined)).toBeNull();
+    expect(upcomingOf({ ...upcoming, calls: [{ ...upcoming.calls[0], startsAt: "soon" }] })).toBeNull();
+    expect(upcomingOf({ ...upcoming, calls: [{ ...upcoming.calls[0], minutes: "30" }] })).toBeNull();
+    expect(ownRequestsOf({ ...requests, rows: [{ ...row, cancel: { ...cancel, words: 5 } }] })).toBeNull();
+    expect(ownRequestsOf({ ...requests, rows: [{ ...row, now: "yes" }] })).toBeNull();
+    expect(ownRequestsOf({ ...requests, ended: [{ ...requests.ended[0], words: "" }] })).toBeNull();
+  });
+
+  it("names the waits for a call right now that have left the list", () => {
+    const now = { ...row, id: PROPOSAL, now: true };
+    expect(waitsOf([row, now])).toEqual([PROPOSAL]);
+    expect(waitsGone([PROPOSAL], waitsOf([row, now]))).toEqual([]);
+    expect(waitsGone([PROPOSAL], waitsOf([row]))).toEqual([PROPOSAL]);
+    // A request that is still listed, no longer as a wait, has been answered too.
+    expect(waitsGone([PROPOSAL], waitsOf([{ ...now, now: false }]))).toEqual([PROPOSAL]);
+    expect(waitsGone([], waitsOf([now]))).toEqual([]);
+  });
+});
