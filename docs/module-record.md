@@ -20735,3 +20735,13 @@ on the Account page said an answer to a request is always emailed, and now says 
 request for a booked call"; the page behind the link in a reminder asked "Stop reminder emails
 before calls and about requests?" and now asks "Stop reminder emails before calls?". The real
 checks were run again after these edits and pass.
+
+## The hour-before reminder says "Soon" (16 December 2026)
+
+The founder: the reminder is written any time between 60 and 30 minutes before a call, so for a
+call booked 45 minutes ahead "In an hour" would be wrong. The email's subject is now "Soon: your
+call with …" (its text names the time, as before), and the phone's notification reads "You have a
+call soon." The words "Soon" are mine. A text change only: tests, types and style check of the
+website and the apps pass; no CodeRabbit and no Astra, by the founder's rule for text changes.
+The apps' notification words come from the server, so phones read the new words without a new
+build.

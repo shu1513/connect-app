@@ -501,7 +501,7 @@ async function main() {
       const firstPhone = ((await register(hana.jar)).json as AppPhoneRegistered | null)?.phone ?? "";
       await remind();
       const beforeChange = await deliver();
-      check("(the fixture) her phone is registered, and a reminder reaches it", firstPhone !== "" && beforeChange.length === 1 && beforeChange[0].to === ADDRESS && beforeChange[0].body === "You have a call in an hour.", `${beforeChange.length} handed over`);
+      check("(the fixture) her phone is registered, and a reminder reaches it", firstPhone !== "" && beforeChange.length === 1 && beforeChange[0].to === ADDRESS && beforeChange[0].body === "You have a call soon.", `${beforeChange.length} handed over`);
 
       const NEW_PASSWORD = randomBytes(12).toString("base64url");
       const change = (jar: Jar, body: unknown) => asApp("/api/auth/change-password", { jar, body });
@@ -544,7 +544,7 @@ async function main() {
       const afterAgain = await openOnes();
       check("asked again under the same id after the lost answer: it is the same registration, not another one", again.status === 200 && (again.json as AppPhoneRegistered | null)?.phone === freshId && afterAgain.length === 1 && afterAgain[0].id === freshId && afterAgain[0].endedAt === null, `status ${again.status}, ${afterAgain.length} open`);
       const afterChange = await deliver();
-      check("the reminder written in between was not thrown away: her phone gets it, while her other sign-in is out", afterChange.length === 1 && afterChange[0].to === ADDRESS && afterChange[0].body === "You have a call in an hour." && refusal(await asApp(ACCOUNT, { jar: elsewhere })) === "not_signed_in", `${afterChange.length} handed over`);
+      check("the reminder written in between was not thrown away: her phone gets it, while her other sign-in is out", afterChange.length === 1 && afterChange[0].to === ADDRESS && afterChange[0].body === "You have a call soon." && refusal(await asApp(ACCOUNT, { jar: elsewhere })) === "not_signed_in", `${afterChange.length} handed over`);
     }
 
     // ----------------------------------------------------------------------

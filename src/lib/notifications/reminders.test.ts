@@ -38,7 +38,7 @@ describe("until when a reminder is still worth sending", () => {
 });
 
 describe("which reminders are no longer sent by email (plans/140)", () => {
-  it("only \"In an hour\" still goes, also for a call that was moved", () => {
+  it("only the hour-before reminder still goes, also for a call that was moved", () => {
     expect(reminderCutFromEmail("reminder:call-1:user-1:hour")).toBe(false);
     expect(reminderCutFromEmail("reminder:call-1:user-1:hour:m2")).toBe(false);
     expect(reminderCutFromEmail("reminder:call-1:user-1:day")).toBe(true);

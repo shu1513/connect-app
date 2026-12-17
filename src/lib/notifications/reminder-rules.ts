@@ -12,7 +12,7 @@ const WINDOWS: Record<Kind, { from: number; until: number }> = {
 
 /**
  * Until when a reminder that could not be sent yet is still worth sending. After this it is dropped.
- * A late "Tomorrow" or "In an hour" email would be wrong, and so would "the room is open now" hours
+ * A late "Tomorrow" or hour-before email would be wrong, and so would "the room is open now" hours
  * into a long call: that one is dropped 5 minutes after the start (no call is shorter than that).
  */
 export function reminderExpiresAt(kind: Kind, startsAt: Date): Date {
@@ -28,7 +28,7 @@ export function dueReminders(startsAt: Date, now: Date): Kind[] {
 
 /**
  * The reminders that are no longer sent by email (plans/140-fewer-emails-about-calls.md, the founder, 16 December
- * 2026): "Tomorrow", "Your room is open", and the host's "A request for a call runs out soon". Only "In an hour"
+ * 2026): "Tomorrow", "Your room is open", and the host's "A request for a call runs out soon". Only the hour-before one ("Soon: your call with …")
  * still goes. Plain logic, tested on its own.
  */
 export function reminderCutFromEmail(key: string): boolean {

@@ -570,7 +570,7 @@ async function main() {
       const reminders = [...(await rowsOf(hana.id, "reminder")), ...(await rowsOf(lee.id, "reminder"))];
       check("a reminder an hour before: one alert for each of the two, on their own phones, once", reminders.length === 2 && reminders.every((row) => row.variant === "hour" && row.aboutId === callId) && reminders.some((row) => row.phoneId === hanasPhone) && reminders.some((row) => row.phoneId === leesPhone), `${reminders.length} row(s)`);
       const reminded = await deliver();
-      check("each says which reminder it is, and nothing of the call", bodies(reminded.handed).filter((body) => body === "You have a call in an hour.").length === 2 && !JSON.stringify(reminded.handed).includes(callId) && !JSON.stringify(reminded.handed).includes(hana.name));
+      check("each says which reminder it is, and nothing of the call", bodies(reminded.handed).filter((body) => body === "You have a call soon.").length === 2 && !JSON.stringify(reminded.handed).includes(callId) && !JSON.stringify(reminded.handed).includes(hana.name));
       const leesReminder = reminders.find((row) => row.phoneId === leesPhone)!;
       check("touched, it leads to the call's own page", JSON.stringify((await touch(lee.jar, leesReminder.id, leesPhone)).json) === JSON.stringify({ screen: "call", id: callId }));
 

@@ -339,7 +339,7 @@ export async function showSample(kind: "urgent" | "ordinary" | "message", notice
   await Notifications.scheduleNotificationAsync({
     content: {
       title: APP_NAME,
-      body: urgent ? "Someone is asking for a call now." : kind === "message" ? "You have a new message." : "You have a call in an hour.",
+      body: urgent ? "Someone is asking for a call now." : kind === "message" ? "You have a new message." : "You have a call soon.",
       sound: urgent ? NOW_SOUND : true,
       ...(urgent ? { interruptionLevel: "timeSensitive" as const } : {}),
       data: notice ? { notice } : {},

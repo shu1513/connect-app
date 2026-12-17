@@ -70,8 +70,11 @@ export async function writeCallReminders(now: Date): Promise<number> {
           : "";
       for (const kind of missing(person.id)) {
         const when = whenFor(person, call.startsAt);
+        // The hour-before reminder says "Soon", not "In an hour" (the founder, 16 December 2026): it is written any time
+        // between 60 and 30 minutes before the start, so for a call booked 45 minutes ahead "an hour" would be wrong.
+        // Its text names the time.
         const subject =
-          kind === "open" ? `Your room is open: call with ${otherName}` : kind === "hour" ? `In an hour: your call with ${otherName}` : `Tomorrow: your call with ${otherName}`;
+          kind === "open" ? `Your room is open: call with ${otherName}` : kind === "hour" ? `Soon: your call with ${otherName}` : `Tomorrow: your call with ${otherName}`;
         const lead =
           kind === "open"
             ? `The room for your ${minutes}-minute call with ${otherName} is open now. The call starts at ${when}.`
