@@ -95,7 +95,7 @@ describe("what the server sends for the two boxes of the home screen", () => {
     const move = { id: PROPOSAL, words: "Ben Ortiz asks to move this call" };
     expect(upcomingOf({ ...upcoming, calls: [{ ...upcoming.calls[0], move }, { ...upcoming.calls[0], id: ID, move: null }] })).not.toBeNull();
     // A line that is not whole takes the box away, as any other part does.
-    expect(upcomingOf({ ...upcoming, calls: [{ ...upcoming.calls[0], move: { ...move, button: "" } }] })).toBeNull();
+    expect(upcomingOf({ ...upcoming, calls: [{ ...upcoming.calls[0], move: { ...move, words: "" } }] })).toBeNull();
     expect(upcomingOf({ ...upcoming, calls: [{ ...upcoming.calls[0], move: "yes" }] })).toBeNull();
     expect(ownRequestsOf({ ...requests, rows: [{ ...row, pending: "Pending", open: "Open" }, { ...row, id: CALL, pending: null, open: null }] })).not.toBeNull();
     expect(ownRequestsOf({ ...requests, rows: [{ ...row, pending: 1 }] })).toBeNull();

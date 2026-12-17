@@ -882,7 +882,7 @@ async function main() {
           asHost?.hosting === true && asHost.move?.id === toMove.id && asHost.move.words === `${cust.name} asks to move this call` && keys(asHost.move) === "id,words" && keys(asHost) === "hosting,id,minutes,move,name,photoId,startsAt",
           JSON.stringify(asHost ?? null),
         );
-        check("the same the other way round: a move her host proposed is on the call she booked, by the name on the host's page", asCustomer?.hosting === false && asCustomer.move?.id === fromHost.id && asCustomer.move.words === `${hostB.displayName} asks to move this call` && asCustomer.move.button === "See the times", JSON.stringify(asCustomer ?? null));
+        check("the same the other way round: a move her host proposed is on the call she booked, by the name on the host's page", asCustomer?.hosting === false && asCustomer.move?.id === fromHost.id && asCustomer.move.words === `${hostB.displayName} asks to move this call`, JSON.stringify(asCustomer ?? null));
         check("and in neither box of requests: not in \"Your requests\", not in \"Requests for you\"", !own.some((one) => one.id === toMove.id || one.id === fromHost.id) && top?.toAnswer.choices?.length === 0 && !JSON.stringify(top.toAnswer).includes(toMove.id) && !JSON.stringify(top.ownRequests).includes(fromHost.id), JSON.stringify(top?.toAnswer.choices));
         const number = (title: string | undefined) => Number(title?.match(/\((\d+)\)/)?.[1] ?? NaN);
         check("nor on top of her list of requests, whose title counts only requests again", listReply.status === 200 && Array.isArray(listBefore.groups) && !("withChoices" in listBefore) && !listReply.text.includes(toMove.id) && number(listBefore.title) === waitingListed, `${waitingListed} | ${listBefore.title}`);
