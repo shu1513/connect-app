@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dueReminders, reminderCutFromEmail, reminderExpiresAt } from "./reminder-rules";
+import { dueReminders, hourReminderSubject, reminderCutFromEmail, reminderExpiresAt } from "./reminder-rules";
 
 const S = new Date("2026-11-10T20:00:00Z");
 const before = (hours: number, minutes = 0) => new Date(S.getTime() - hours * 3_600_000 - minutes * 60_000);
@@ -54,3 +54,18 @@ describe("which reminders are no longer sent by email (plans/140)", () => {
     }
   });
 });
+
+describe("the subject of the hour-before reminder", () => {
+  const at = (iso: string) => new Date(iso);
+  it("names the time, with \"today\", in the person's own time zone", () => {
+    // 2:00 PM in New York, written 45 minutes before.
+    expect(hourReminderSubject("Maya Lopez", at("2026-12-19T19:00:00Z"), at("2026-12-19T18:15:00Z"), "America/New_York")).toBe("You have a call with Maya Lopez today at 2:00 PM EST");
+    // The same call for someone in Los Angeles.
+    expect(hourReminderSubject("Ava Kim", at("2026-12-19T19:00:00Z"), at("2026-12-19T18:15:00Z"), "America/Los_Angeles")).toBe("You have a call with Ava Kim today at 11:00 AM PST");
+  });
+  it("leaves the day word out for a call just after midnight", () => {
+    // 12:15 AM in New York, written at 11:30 PM the evening before.
+    expect(hourReminderSubject("Maya Lopez", at("2026-12-20T05:15:00Z"), at("2026-12-20T04:30:00Z"), "America/New_York")).toBe("You have a call with Maya Lopez at 12:15 AM EST");
+  });
+});
+

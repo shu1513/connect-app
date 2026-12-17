@@ -76,7 +76,7 @@ async function main() {
       check("it is dropped if it has not gone 12 hours before the call (a late 'Tomorrow' would be wrong)", toCust[0].expiresAt?.getTime() === c.startsAt.getTime() - 12 * HOUR);
 
       await writeCallReminders(new Date(c.startsAt.getTime() - 45 * MINUTE));
-      check("the hour-before reminder arrives in its window", (await rows(cust.email, "Soon: your call")).length === 1);
+      check("the hour-before reminder arrives in its window", (await rows(cust.email, "You have a call with")).length === 1);
       await writeCallReminders(new Date(c.startsAt.getTime() - 3 * MINUTE));
       check("no room-open reminder while the price is not held on the card: nobody can enter (plans/101)", (await rows(cust.email, "room is open")).length === 0 && (await rows(host.email, "room is open")).length === 0);
       await db.update(schema.payments).set({ status: "held" }).where(eq(schema.payments.callId, c.id));
@@ -149,7 +149,7 @@ async function main() {
       // A new call, due for a reminder right now: nothing is written for the person who opted out, and the host still gets theirs.
       const later = await call(hostId, person1.id, new Date(now.getTime() + 50 * MINUTE));
       await writeCallReminders(now);
-      check("and no more reminders are written for them", (await rows(person1.email, "Soon: your call")).length === 1 && (await db.select().from(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `reminder:${later.id}:%`))).length === 1);
+      check("and no more reminders are written for them", (await rows(person1.email, "You have a call with")).length === 1 && (await db.select().from(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `reminder:${later.id}:%`))).length === 1);
       // A reminder already waiting in the outbox when they opt out is not sent either.
       const [queuedEarlier] = await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, `reminder:${later.id}:${hostId}:hour`));
       await db.update(schema.user).set({ reminderEmails: false }).where(eq(schema.user.id, hostId));
@@ -158,7 +158,7 @@ async function main() {
       check("a reminder already written is dropped if the person opts out before it is sent", afterOptOut.status === "failed" && (afterOptOut.lastError ?? "").includes("switched off"), `${afterOptOut.status} ${afterOptOut.lastError}`);
       await db.update(schema.user).set({ reminderEmails: true }).where(eq(schema.user.id, hostId));
 
-      // plans/140: of the reminders only the hour-before one ("Soon: your call with …") goes by email. "Tomorrow" and "runs out soon" stay in the
+      // plans/140: of the reminders only the hour-before one ("You have a call with … today at …") goes by email. "Tomorrow" and "runs out soon" stay in the
       // outbox, as the once-only record the phone's notification is written with, and are never sent.
       const cutRows = [...(await db.select().from(schema.emailOutbox).where(and(like(schema.emailOutbox.to, ONLY.toLike), like(schema.emailOutbox.subject, "%Tomorrow%")))), ...(await db.select().from(schema.emailOutbox).where(and(like(schema.emailOutbox.to, ONLY.toLike), like(schema.emailOutbox.subject, "%runs out soon%"))))];
       check("\"Tomorrow\" and \"runs out soon\" were written and are not sent by email", cutRows.length >= 3 && cutRows.every((one) => one.status === "failed" && (one.lastError ?? "").includes("not sent by email")), cutRows.map((one) => `${one.status} ${one.lastError}`).join(" | "));

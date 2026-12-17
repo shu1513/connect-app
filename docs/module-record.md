@@ -20745,3 +20745,16 @@ call soon." The words "Soon" are mine. A text change only: tests, types and styl
 website and the apps pass; no CodeRabbit and no Astra, by the founder's rule for text changes.
 The apps' notification words come from the server, so phones read the new words without a new
 build.
+
+## The hour-before reminder has the time in its subject (16 December 2026)
+
+The founder, after "Soon": "I would rather have the time in the subject itself, for example 'You
+have a call with Maya Lopez Today at 2:00 PM'". The subject is now "You have a call with Maya Lopez
+today at 2:00 PM EST", in the reader's own time zone (`hourReminderSubject` in
+`src/lib/notifications/reminder-rules.ts`, with tests). Mine: the time zone's short name at the
+end, as every other time in an email has it, and that "today" is left out when the call is not on
+the day the reminder is written (a call at 12:15 AM reads "at 12:15 AM EST"), so the subject stays
+true whichever side of midnight it is read on. The phone's notification stays "You have a call
+soon.": its words are the same for everyone and name nobody and no time, by the apps' own rule.
+A text change: tests, types and style check pass; no CodeRabbit and no Astra.
+

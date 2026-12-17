@@ -28,7 +28,7 @@ export function dueReminders(startsAt: Date, now: Date): Kind[] {
 
 /**
  * The reminders that are no longer sent by email (plans/140-fewer-emails-about-calls.md, the founder, 16 December
- * 2026): "Tomorrow", "Your room is open", and the host's "A request for a call runs out soon". Only the hour-before one ("Soon: your call with …")
+ * 2026): "Tomorrow", "Your room is open", and the host's "A request for a call runs out soon". Only the hour-before one ("You have a call with … today at …")
  * still goes. Plain logic, tested on its own.
  */
 export function reminderCutFromEmail(key: string): boolean {
@@ -36,3 +36,17 @@ export function reminderCutFromEmail(key: string): boolean {
   const reminder = key.match(/^reminder:[^:]+:[^:]+:(day|hour|open)(?::m\d+)?$/);
   return reminder !== null && reminder[1] !== "hour";
 }
+
+/**
+ * The subject of the hour-before reminder, with the call's time in it (the founder, 16 December 2026): "You have a
+ * call with Maya Lopez today at 2:00 PM EST". The reminder is written any time between 60 and 30 minutes before the
+ * start, so "in an hour" could be wrong; the time never is. "today" is said only when the call is on the same day,
+ * in the person's own time zone, as the moment the reminder is written: a call just after midnight is "at 12:15 AM"
+ * with no day word, which stays true whichever side of midnight the email is read on. Plain logic, tested on its own.
+ */
+export function hourReminderSubject(otherName: string, startsAt: Date, now: Date, timeZone: string): string {
+  const day = (moment: Date) => new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(moment);
+  const time = new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(startsAt);
+  return `You have a call with ${otherName} ${day(startsAt) === day(now) ? "today " : ""}at ${time}`;
+}
+

@@ -7,11 +7,11 @@
 import { queueNotice } from "./phone-notices";
 import { and, eq, gt, inArray, isNull, lte } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { whenFor } from "@/lib/booking/emails";
+import { whenFor, zoneFor } from "@/lib/booking/emails";
 import { movedKeyPart } from "@/lib/booking/rules";
 import { queueEmail } from "@/lib/email";
 import { formatMoney } from "@/lib/payments/access";
-import { dueReminders, reminderExpiresAt } from "./reminder-rules";
+import { dueReminders, hourReminderSubject, reminderExpiresAt } from "./reminder-rules";
 import { reminderFooter, unsubscribeHeaders, unsubscribeTokenFor } from "./unsubscribe";
 import { ownPaymentOn } from "@/lib/payments/own";
 
@@ -70,11 +70,10 @@ export async function writeCallReminders(now: Date): Promise<number> {
           : "";
       for (const kind of missing(person.id)) {
         const when = whenFor(person, call.startsAt);
-        // The hour-before reminder says "Soon", not "In an hour" (the founder, 16 December 2026): it is written any time
-        // between 60 and 30 minutes before the start, so for a call booked 45 minutes ahead "an hour" would be wrong.
-        // Its text names the time.
+        // The hour-before reminder has the call's time in its subject, not "In an hour" (the founder, 16 December
+        // 2026): it is written any time between 60 and 30 minutes before the start, so "an hour" could be wrong.
         const subject =
-          kind === "open" ? `Your room is open: call with ${otherName}` : kind === "hour" ? `Soon: your call with ${otherName}` : `Tomorrow: your call with ${otherName}`;
+          kind === "open" ? `Your room is open: call with ${otherName}` : kind === "hour" ? hourReminderSubject(otherName, call.startsAt, now, zoneFor(person)) : `Tomorrow: your call with ${otherName}`;
         const lead =
           kind === "open"
             ? `The room for your ${minutes}-minute call with ${otherName} is open now. The call starts at ${when}.`
