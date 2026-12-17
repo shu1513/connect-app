@@ -374,8 +374,8 @@ export default async function HomePage(props: PageProps<"/">) {
                     <p>
                       <LocalTime iso={ask.startsAt} />
                     </p>
-                    {/* "Status: pending" for a request that waits (the founder, 16 December 2026). Any other standing in its own words. */}
-                    <p className="text-[#57534e]">{ask.waiting ? "Status: pending" : ask.words.charAt(0).toUpperCase() + ask.words.slice(1)}</p>
+                    {/* No status under a request that waits (the founder, 16 December 2026): with "Upcoming calls" over this box, whatever is here is still waiting. Any other standing (a card that was not saved, say) in its own words. */}
+                    {!ask.waiting && <p className="text-[#57534e]">{ask.words.charAt(0).toUpperCase() + ask.words.slice(1)}</p>}
                   </div>
                   {ask.waiting ? (
                     <form action={takeBackAction} className="shrink-0">

@@ -92,6 +92,14 @@ cancel this request with Noor Haddad? Cancelling a request is free: nothing was 
 before the host accepts. A fee can only come with cancelling a booked call, and that is said on
 the call's page. (Picture: `11-cancel-question.png`.)
 
+**No status under a waiting request** (the founder, 16 December 2026, after seeing "Upcoming
+calls": "have a box of upcoming calls we won't need the status of the request"). This replaces
+"Status: pending" above: a row of a request that waits is the host's name, the day and time, and
+"Cancel request", nothing else. Whatever is in "Your requests" is still waiting; an accepted one
+is in "Upcoming calls". Only the rare other standings keep a line in their own words (a card that
+was not saved, a declined or unanswered request during its 24 hours), because there the customer
+has something to do or to know. (Pictures: `13-no-status-computer.png`, `14-no-status-phone.png`.)
+
 **Requests on the big calendar** (the founder asked). They are there today and stay: a dashed
 block "Asked: Noor" at the time asked for, beside the green block of a booked call, with the key
 "You asked, not booked yet". (Picture: `12-calendar-with-request-and-call.png`.)
