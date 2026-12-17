@@ -39,16 +39,20 @@ export async function choicesWaitingFor(personId: string, now: Date, atCardStep:
   const begun = new Set(kept.filter((one) => one.proposalId && atCardStep.has(one.id)).map((one) => one.proposalId));
   const own: WaitingChoice[] = [];
   const asHost: WaitingChoice[] = [];
+  /** The proposals that have a row here, or a request at the card step for a time chosen from them. */
+  const stands = new Set(begun);
   for (const one of proposed) {
     if (begun.has(one.id)) continue;
     const page = await proposalPage(personId, one.id, now);
     if (page.kind !== "found" || page.role !== "chooser" || !page.canChoose || page.starts.length === 0) continue;
     (one.hostId === personId ? asHost : own).push({ id: one.id, kind: "proposal", name: page.otherName, startsAt: null, href: proposalPath(one.id) });
+    stands.add(one.id);
   }
   const offers = new Map<string, Offer | null>();
   for (const one of kept) {
-    // A time chosen out of a proposal is that proposal's row above, or the request at its card step.
-    if (one.proposalId || atCardStep.has(one.id)) continue;
+    // A time chosen out of a proposal is that proposal's row above, or the request at its card step. With neither (she
+    // chose it and never got through the card step, and nothing else is left to choose), it is a row of its own.
+    if (atCardStep.has(one.id) || (one.proposalId && stands.has(one.proposalId))) continue;
     if (!offers.has(one.hostId)) offers.set(one.hostId, await offerOf(one.hostId));
     const offer = offers.get(one.hostId);
     if (!offer || !(await keptTimeToBook(db, { keptTimeId: one.id, customerId: personId, offer, now }))) continue;

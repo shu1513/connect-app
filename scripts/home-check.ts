@@ -1030,6 +1030,11 @@ async function main() {
           await db.update(schema.timeProposals).set({ expiresAt: new Date(Date.now() - MINUTE) }).where(eq(schema.timeProposals.id, proposal.id));
           await db.update(schema.keptTimes).set({ endedAt: new Date(), endedHow: "removed" }).where(eq(schema.keptTimes.id, keptOpen.id));
           check("both rows go once nothing can be chosen any more", !(await page("/", asker.jar)).html.includes("data-waiting-choice"));
+          // A time she chose from it and never finished booking, with no request at its card step: still hers to book, so it has a row.
+          const [left] = await db.insert(schema.keptTimes).values({ hostId: asked.id, customerId: asker.id, proposalId: proposal.id, startsAt: new Date(Math.floor((Date.now() + 8 * DAY) / 1000) * 1000), lengthMinutes: 30, expiresAt: new Date(Date.now() + 30 * MINUTE) }).returning();
+          const leftRow = choiceRow((await page("/", asker.jar)).html, left.id);
+          check("a chosen time with neither its proposal's row nor a request at the card step keeps a row of its own", words(leftRow).includes("Book it") && leftRow.includes(`/h/${asked.handle}/book?kept=${left.id}`), words(leftRow).slice(0, 120));
+          await db.delete(schema.keptTimes).where(eq(schema.keptTimes.id, left.id));
           // Someone whose list would be empty but for proposed times still gets the list, and no welcome box.
           const onlyChoice = await signUp("onlychoice");
           const [alone] = await db.insert(schema.timeProposals).values({ hostId: asked.id, customerId: onlyChoice.id, proposedBy: "host", bookingId: null, lengthMinutes: 30, expiresAt: new Date(Date.now() + DAY) }).returning();
