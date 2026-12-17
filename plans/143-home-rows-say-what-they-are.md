@@ -219,3 +219,15 @@ What I chose myself, or left out, in part 1:
 - Not looked at in a browser, and no pictures: this part was built without one. The rows and the
   opened request are checked from the pages as the server sends them.
 
+## What the helper's read of part 1's code found
+
+One point, not taken. Someone who types `?open=1` by hand onto the address of a request that is
+still at its card step sees the card form as before, and after saving the card stays on the
+opened request ("Pending", "Cancel request") in place of landing on the home page with "Your
+request was sent." No link in the app leads there, what she then sees is true and her own, and
+the fix would mean touching the card step's own code. Left as it is.
+
+Also changed after the builder's work, from the pictures: "See the times" stands on a line of
+its own under "Ben Ortiz asks to move this call" (beside the words it broke off on a phone,
+behind a lone dot).
+
