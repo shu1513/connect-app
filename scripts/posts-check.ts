@@ -290,7 +290,9 @@ async function main() {
     await db.delete(schema.follows).where(eq(schema.follows.followerId, sam));
 
     // Suggested posts in the feed (part 7, C15). Anna is one of Sam's suggested hosts of the day; he does not follow her.
-    const { suggestionDay } = await import("../src/lib/suggestions/rules");
+    const { suggestionDay, SUGGESTIONS_ON } = await import("../src/lib/suggestions/rules");
+    if (!SUGGESTIONS_ON) console.log("  suggested hosts are off (SUGGESTIONS_ON): skipped");
+    else {
     const { hideSuggestion } = await import("../src/lib/suggestions/suggestions");
     const today = suggestionDay(feedAt);
     // Only a host with an open time is in the row of suggested hosts: she is open all week.
@@ -335,6 +337,7 @@ async function main() {
     await db.delete(schema.suggestionDays).where(eq(schema.suggestionDays.viewerId, sam));
     await db.delete(schema.suggestionShows).where(eq(schema.suggestionShows.viewerId, sam));
     await db.delete(schema.follows).where(eq(schema.follows.followerId, sam));
+    }
 
     // A report from a video.
     const open = await V.openPost(await idOf(20));

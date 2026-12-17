@@ -20,7 +20,7 @@ import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { averagesFor } from "@/lib/ratings/ratings";
 import type { ShownAverage } from "@/lib/ratings/rules";
 import { reallyPaidCall } from "@/lib/safety/paid-call";
-import { hasOpenTime, inPlaces, mostPointsFirst, type OpenTime, openPoints, peoplePoints, ratingPoints, rests, shortlist, type Sighting, SUGGEST, suggestionDay, votesOf } from "./rules";
+import { hasOpenTime, inPlaces, mostPointsFirst, type OpenTime, openPoints, peoplePoints, ratingPoints, rests, shortlist, type Sighting, SUGGEST, SUGGESTIONS_ON, suggestionDay, votesOf } from "./rules";
 
 const DAY = 24 * 3_600_000;
 const hostId = schema.hostProfiles.userId;
@@ -115,6 +115,8 @@ export async function votesBehind(viewerId: string, hostIds: string[], now: Date
  * reads; nothing is marked as seen.
  */
 export async function suggestedToday(viewerId: string, now: Date): Promise<string[]> {
+  // Switched off: nobody has a suggested host, so no card of one comes by its number either (a day made before the switch may still be written).
+  if (!SUGGESTIONS_ON) return [];
   const shows = await db
     .select({ hostId: schema.suggestionShows.hostId })
     .from(schema.suggestionShows)
@@ -230,6 +232,8 @@ const today = (viewerId: string, day: string) => and(eq(schema.suggestionDays.vi
  * is shared with other work, whose hosts would otherwise turn up in its results.
  */
 export async function makeSuggestions(viewerId: string, now: Date, among?: string[]): Promise<void> {
+  // Switched off: nothing is written, also when an older phone app or a page left open still asks.
+  if (!SUGGESTIONS_ON) return;
   const day = suggestionDay(now);
   const [made] = await db.select({ day: schema.suggestionDays.day }).from(schema.suggestionDays).where(today(viewerId, day));
   if (made) return;

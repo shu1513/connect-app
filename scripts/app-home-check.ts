@@ -37,6 +37,7 @@ import http from "node:http";
 import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
+import { SUGGESTIONS_ON } from "../src/lib/suggestions/rules";
 import type { AppBooking, AppCalls, AppContacts, AppHome, AppRequests, AppResults, Refusal } from "../src/lib/app-door/types";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
@@ -603,7 +604,8 @@ async function main() {
 
     // ----------------------------------------------------------------------
     console.log("\n7. Suggested hosts: the four steps");
-    {
+    if (!SUGGESTIONS_ON) console.log("  suggested hosts are off (SUGGESTIONS_ON): skipped");
+    else {
       const fresh = await newPerson("fresh");
       const sug = await asHost(await person("sug"), "sug", `Suggested ${RUN}`);
       await goOnline(sug.id);

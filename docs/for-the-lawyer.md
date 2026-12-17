@@ -5068,3 +5068,26 @@ calls still to come "end".
    booked before. Must calls booked before that day keep the old rule (a block is free)?
 4. Should section 9.2 of the Terms of Service say what a block's cancellations cost, or is the
    Payment Terms' section 6.1a enough?
+
+## 89. Suggested hosts are switched off, and the documents still describe them (new, 17 December 2026; the founder's decision)
+
+**What changed.** The founder switched "Suggested hosts" off for now, so that customers focus
+on the hosts they already talk to (`SUGGESTIONS_ON = false` in `src/lib/suggestions/rules.ts`;
+`plans/37-suggested-hosts.md`). Nobody is shown a suggested host or a "Suggested" video, on the
+website or in the phone apps, and no new suggestions are made. The code is kept, and the
+feature may come back by changing that one line. What was written down before the switch is
+still deleted after 90 days; the hosts a person hid stay, as before.
+
+**What the documents still say.** The Privacy Policy describes suggestions as something that
+is made and used (sections 2.2, 3, "Steps taken without a person", 7 and 9). The Host Agreement
+says how suggested hosts are chosen (section 12) and names "any place in search or suggestions"
+among what is not promised. The Terms of Service say the same about how hosts are ordered
+(section 22.8). None of these texts was changed.
+
+**Question.**
+
+1. Should the three documents keep describing a feature that is off but may come back, or must
+   they be changed while it is off (and changed back when it returns)? A text that describes
+   more than is done seems the safer side for privacy, but section 12 of the Host Agreement and
+   section 22.8 of the Terms tell hosts and people in Europe how hosts are ordered, and a part
+   of that order is not in use now.

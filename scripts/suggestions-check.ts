@@ -36,6 +36,10 @@ function check(label: string, ok: boolean, detail = "") {
 }
 
 async function main() {
+  if (!(await import("../src/lib/suggestions/rules")).SUGGESTIONS_ON) {
+    console.log("suggested hosts are off (SUGGESTIONS_ON): skipped");
+    process.exit(0);
+  }
   requireLocalDatabase();
   const { db, schema } = await import("../src/db");
   const { removeTestsOf } = await import("../src/lib/connection/tests");

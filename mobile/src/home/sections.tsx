@@ -25,7 +25,8 @@ import { type, useColors } from "@/ui/theme";
  * that reading does not come, what was answered offers nothing more.
  *
  * No sentence that counts the requests, and no button "Answer requests": with more times than are shown, the
- * server's small link ("See all 8 requests") opens the whole list.
+ * server's small link ("See all 8 requests") opens the whole list. The link is also there right after she proposed
+ * other times for her last request, under the sentence that says so: the box itself is gone by then.
  */
 export function RequestsForYou({ toAnswer, onChanged }: { toAnswer: AppHome["toAnswer"]; onChanged: () => Promise<unknown> | void }) {
   const colors = useColors();
@@ -39,7 +40,13 @@ export function RequestsForYou({ toAnswer, onChanged }: { toAnswer: AppHome["toA
   useFocusEffect(useCallback(() => quiet, [quiet]));
   // Said over the box, and also when the box is gone with the last request. (A refused proposal is said beside its form.)
   const words = said && !atForm ? said : null;
-  if (groups.length === 0) return words ? <Notice>{words}</Notice> : null;
+  const all = typeof toAnswer.all === "string" && toAnswer.all !== "" ? <TextLink label={toAnswer.all} onPress={() => router.push("/requests")} /> : null;
+  // The box is gone with the last request. When that answer was other times she proposed, the link stays under the
+  // sentence: "Times you proposed", where a proposal is taken back, is on the Requests screen alone.
+  if (groups.length === 0) return words ? <>
+    <Notice>{words}</Notice>
+    {requests.saidAt ? all : null}
+  </> : null;
   return (
     <>
       {words ? <Notice>{words}</Notice> : null}
@@ -50,7 +57,7 @@ export function RequestsForYou({ toAnswer, onChanged }: { toAnswer: AppHome["toA
             <RequestGroup group={group} requests={requests} availableNowOn={availableNowOn} frame={false} />
           </View>
         ))}
-        {typeof toAnswer.all === "string" && toAnswer.all !== "" ? <TextLink label={toAnswer.all} onPress={() => router.push("/requests")} /> : null}
+        {all}
       </View>
     </>
   );

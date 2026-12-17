@@ -392,3 +392,41 @@ screen already did. Two points were not taken: (3) a request answered on the Req
 keeps its buttons on Home until Home is read again, and (4) after Accept a clashing request keeps
 Accept until Home is read again; both happen only when that reading fails, and the server refuses
 the second answer, so nothing wrong can happen.
+
+## What CodeRabbit's read of part 2 changed (#473)
+
+Seven points. One is taken:
+
+1. **No way to "Times you proposed" after the last request** (`RequestsForYou` in
+   `mobile/src/home/sections.tsx`). Maya has one request, from Ava, and proposes other times for
+   it on her home screen. The box "Requests for you" is then gone, and with it the link "The
+   requests page", so Maya had no way in the app to the list "Times you proposed", the only place
+   where she can take the proposal back. Now the link stands under the sentence that says the
+   times were sent, until she leaves the home screen. Before this plan she proposed on the
+   Requests screen itself and saw that list at once, so this only gives back what part 2 took
+   away. Nothing changes after "Accept" or "Decline", and nothing on the server.
+
+Six are not taken:
+
+- **Blocking a host and going back before the block has arrived** (named twice). Ava opens her
+  request, goes to Maya's page, blocks her and is back on the request within the second the
+  block takes to reach the server. The request can then show Maya's name and picture until its
+  next reading, 20 seconds later (the home screen: a minute). Ava sees only what she saw a moment
+  before, of her own request, and the fix proposed moves the gap to the other side without
+  closing it; closing it needs every screen to listen for blocks.
+- **A cancellation and a block in the same second.** Ava presses "Cancel request", and before
+  the answer comes goes to Maya's page, blocks her and comes back. The screen can then say
+  "Loading" until she leaves it or opens the app again. The request is cancelled all the same.
+  Nobody does all of that in one second.
+- **A cancellation whose answer comes after Ava left the screen.** She presses "Cancel request"
+  and taps Maya's name before the answer comes. Back on the request it is read again and she is
+  led on to the home screen. Only when that reading fails too does "Pending" stay, with the line
+  that Connect cannot be reached, until the next reading 20 seconds later.
+- **Another day on the calendar while an answer travels.** Maya presses "Decline" and, within
+  the second it takes, scrolls down and taps another day on the calendar. The calendar can jump
+  back to the day before; tapping the day again puts it right, and so does the next reading.
+  Every other button on the home screen ("Cancel request", the calendar's own) has always
+  behaved so.
+- **"Accept" on a clashing request when the home could not be read again.** The helper's read
+  already named this one (its point 4): the server refuses the second "Accept" and says so, and
+  no call is booked twice.
