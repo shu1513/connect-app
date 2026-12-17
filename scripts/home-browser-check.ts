@@ -8,8 +8,9 @@
  *     is; a time people asked for is a block in the colour of the Accept button with bold words, and its box holds the people who asked, with
  *     Accept and Decline: an answer given there comes back to the same days, said in the box while people are left for
  *     that time and over the days once the box has closed;
- *   - a request the person sent herself is a dashed block; its box says how it stands and has the link to it;
- *     the link is in the List view too, and a request on a day not in view is named under the calendar with its link;
+ *   - a request the person sent herself is a dashed block; its box says how it stands; the list "Your requests"
+ *     over the calendar holds the requests of every day, each with "Cancel request", which asks first
+ *     (plans/141-requests-on-the-home-page.md);
  *   - while the card of an urgent call is shown, that call's customer details are on the page once, whichever
  *     view is open; without the card, the call's row has them;
  *   - plans/75-easier-to-use.md, part 4: on a computer a day's column is at least 100 pixels wide; a call that is
@@ -40,7 +41,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { and, desc, eq, inArray, like, or } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, like, or } from "drizzle-orm";
 import { addDays, CALENDAR } from "../src/lib/home/calendar";
 import { dayOf } from "../src/lib/home/rules";
 import { TERMS_VERSION } from "../src/lib/terms";
@@ -230,14 +231,22 @@ async function main() {
     check('her own request is a dashed block that says "Request: Carla"', plain(await htmlOf(own(ownSoon.id))) === "Request: Carla" && (await inPage<string>(`getComputedStyle(document.querySelector('${own(ownSoon.id)}')).borderTopStyle`)) === "dashed", plain(await htmlOf(own(ownSoon.id))));
     await tap(own(ownSoon.id));
     const chosen = await htmlOf("[data-calendar-chosen]");
-    check("a press opens a box that says whom she asked, how it stands, and has the link to the request", (await boxPlace()).inside && chosen.includes(`href="/bookings/${ownSoon.id}"`) && plain(chosen).includes("Carla Display") && plain(chosen).includes("Your request: waiting for the host's answer"), plain(chosen).slice(0, 140));
+    check("a press opens a box that says whom she asked and how it stands, with no link to the request's old page (plans/141)", (await boxPlace()).inside && !chosen.includes("/bookings/") && plain(chosen).includes("Carla Display") && plain(chosen).includes("Your request: waiting for the host's answer"), plain(chosen).slice(0, 140));
     await closeBox();
     check("the X closes the box, and it then holds nothing", !(await boxPlace()).open && (await htmlOf(BOX)) === "" && (await inPage<string>(`document.querySelector(${JSON.stringify(BOX)}).getAttribute("data-calendar-chosen")`)) === "");
-    const elsewhere = await htmlOf("[data-own-asks-elsewhere]");
-    check("her request on a day that is not in view is named in a line under the calendar, with its link; the one in view is not in that line", plain(elsewhere).startsWith("Your requests on other days:") && elsewhere.includes(`href="/bookings/${ownFar.id}"`) && !elsewhere.includes(ownSoon.id) && (await count(own(ownFar.id))) === 0, plain(elsewhere).slice(0, 120));
+    // plans/141-requests-on-the-home-page.md: the list "Your requests" holds her requests of every day, each with "Cancel request".
+    const ownRow = (id: string) => `[data-own-request="${id}"]`;
+    check('"Your requests" holds both of her requests, the one on a day in view and the one on a day that is not, each with "Cancel request"; the line under the calendar is gone', plain(await htmlOf("[data-own-requests]")).startsWith("Your requests") && plain(await htmlOf(ownRow(ownSoon.id))).includes("Cancel request") && plain(await htmlOf(ownRow(ownFar.id))).includes("Cancel request") && (await count("[data-own-asks-elsewhere]")) === 0 && (await count(own(ownFar.id))) === 0, plain(await htmlOf("[data-own-requests]")).slice(0, 160));
+    check("a waiting request has no status line: its row is the host's name, the time and \"Cancel request\"", !plain(await htmlOf(ownRow(ownSoon.id))).toLowerCase().includes("waiting") && !plain(await htmlOf(ownRow(ownSoon.id))).toLowerCase().includes("pending"), plain(await htmlOf(ownRow(ownSoon.id))));
+    await inPage(`document.querySelector('${ownRow(ownFar.id)} button').click()`);
+    for (let i = 0; i < 40 && (await count("[data-cancel-request-sure][open]")) !== 1; i++) await pause(250);
+    const sure = plain(await htmlOf("[data-cancel-request-sure][open]"));
+    check('"Cancel request" asks first, by the host\'s name, and says that it is free', sure.includes("Are you sure you want to cancel this request with Carla Display?") && sure.includes("Cancelling a request is free") && sure.includes("Keep it"), sure.slice(0, 200));
+    await inPage(`[...document.querySelectorAll("[data-cancel-request-sure][open] button")].find((b) => b.textContent.trim() === "Keep it").click()`);
+    check('"Keep it" closes the question and the request is still there', (await count("[data-cancel-request-sure][open]")) === 0 && (await count(ownRow(ownFar.id))) === 1);
     await tapView("List");
     const list = await htmlOf("[data-calendar-list]");
-    check("the List view holds her request with its link, and the line for other days is still there", list.includes(`data-own-ask="${ownSoon.id}"`) && list.includes(`href="/bookings/${ownSoon.id}"`) && (await htmlOf("[data-own-asks-elsewhere]")).includes(`href="/bookings/${ownFar.id}"`));
+    check("the List view holds her request, without a link", list.includes(`data-own-ask="${ownSoon.id}"`) && !list.includes("/bookings/"));
 
     // ----------------------------------------------------------------------
     console.log("\n2. The urgent call's customer details: once on the page, whichever view is open");
@@ -255,7 +264,7 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n3. Another week, and a phone-sized window");
     await open(1280, weekOf(ownFar));
-    check("moved to the far request's week, that one is the block and the near one is named in the line", (await count(own(ownFar.id))) >= 1 && (await count(own(ownSoon.id))) === 0 && (await htmlOf("[data-own-asks-elsewhere]")).includes(`href="/bookings/${ownSoon.id}"`));
+    check('moved to the far request\'s week, that one is the block, and the near one is still in "Your requests" over the calendar (plans/141)', (await count(own(ownFar.id))) >= 1 && (await count(own(ownSoon.id))) === 0 && (await count(`[data-own-request="${ownSoon.id}"]`)) === 1 && (await count("[data-own-asks-elsewhere]")) === 0);
     // Three days are the day asked for and the two after it: her request's own day is always the first of them.
     await open(390, weekOf(ownSoon));
     check("phone-sized: three days, her request's block is there, and nothing is wider than the screen", (await inPage<string>("document.querySelector('[data-calendar-columns]').getAttribute('data-calendar-columns')")) === "3" && (await count(own(ownSoon.id))) >= 1 && (await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth + 1")));
@@ -362,7 +371,8 @@ async function main() {
     const beside = await callAt(sam, new Date(slot.getTime() + (slotHour < 20 ? 2 : -3) * 60 * MINUTE), 30, `Beside the slot ${RUN}`);
     const weekLooks = () =>
       inPage<string>(`JSON.stringify((() => {
-        const strips = document.querySelectorAll("[data-slot-strip]");
+        // Only the small weeks of the requests sent to her: her own requests have one each too (plans/141).
+        const strips = document.querySelectorAll("[data-requests-to-answer] [data-slot-strip]");
         const strip = strips[0];
         const day = strip.querySelector("[data-slot-day]:has([data-slot-ask])");
         const ask = day?.querySelector("[data-slot-ask]");
@@ -677,6 +687,11 @@ async function main() {
 
     // Maria, a host with a link to share, in a week far ahead that holds nothing. (Still her cookies.)
     await open(1280, `/?day=${dayOf(new Date(Date.now() + 100 * DAY), ZONE)}`);
+    // plans/141: while she has a call coming on another day, the empty days have the short grid without the box.
+    check('with a call coming on another day, the empty week has the short grid and no box: "Nothing booked this week" would not be true', (await gridHours()).join("-") === "9-17" && (await count("[data-calendar-empty]")) === 0 && !(await calendarWords()).includes("Nothing booked this week"), await seen());
+    // For the checks of the box she has no call coming: the calls she still has are set aside, straight in the database, and put back after them.
+    const setAside = await db.update(schema.calls).set({ cancelledAt: new Date() }).where(and(or(eq(schema.calls.hostId, maria.id), eq(schema.calls.customerId, maria.id)), isNull(schema.calls.cancelledAt), gt(schema.calls.endsAt, new Date()))).returning({ id: schema.calls.id });
+    await open(1280, `/?day=${dayOf(new Date(Date.now() + 100 * DAY), ZONE)}`);
     const hostBox = await textOf("[data-calendar-empty]");
     check('a host, in a week far ahead that holds nothing: the short grid with no shaded column, and the box says "Nothing booked this week" with "Share your link" and no "Find a host"', (await shortGrid(7)) && (await shaded()) === "" && hostBox === "Nothing booked this week Share your link" && (await count("[data-calendar-empty] [data-share-link]")) === 1 && (await count("[data-calendar-empty] a")) === 0, await seen());
     // A stand-in clipboard, and no share menu, as in scripts/share-link-check.ts: what the press hands over is written down.
@@ -695,6 +710,8 @@ async function main() {
     await until(async () => (await textOf("[data-calendar-empty]")).includes("Link copied."));
     const copied = JSON.parse(await inPage<string>("JSON.stringify(window.__copied)")) as string[];
     check('a press on it and on "Copy link" copies her page\'s full address, the very one the button at the top of the page copies, and the box says "Link copied. Paste it in your bio."', copied.length === 2 && copied[1] === copied[0] && new RegExp(`^https?://[^/]+/h/hb${RUN}maria$`).test(copied[1]) && (await textOf("[data-calendar-empty]")) === "Nothing booked this week Share your link Link copied. Paste it in your bio.", `${JSON.stringify(copied)} / ${await textOf("[data-calendar-empty]")}`);
+    // Her calls are back: the checks further down count them.
+    if (setAside.length > 0) await db.update(schema.calls).set({ cancelledAt: null }).where(inArray(schema.calls.id, setAside.map((call) => call.id)));
 
     // Cory, a customer whose one call is over.
     const cory = await signUp("Cory");

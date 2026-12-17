@@ -20,6 +20,7 @@ import { and, asc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type { ListedCall } from "@/components/call-row";
 import { db, schema } from "@/db";
 import { requestsOfCustomer, waitingForHost } from "@/lib/booking/bookings";
+import { gotANo } from "@/lib/booking/rules";
 import { keptTimeOver, keptTimesOfHost } from "@/lib/booking/kept-times";
 import { followerCountOf } from "@/lib/follows/followers";
 import { diaryNews, followedHosts } from "@/lib/follows/follows";
@@ -46,6 +47,9 @@ import { todaysSuggestions } from "@/lib/suggestions/suggestions";
  * time is over no card is asked for, as on the request's page (`over`); and one that did not go through was not
  * booked (nobody left it unanswered).
  */
+/** How many coming calls "Upcoming calls" on the home page shows (plans/141). */
+const UPCOMING_SHOWN = 5;
+
 export async function requestStanding(booking: { source: string; stage: string; endedReason: string | null; keptTimeId: string | null }, now: Date): Promise<{ words: string; over: boolean }> {
   if (booking.keptTimeId && booking.stage === "card") {
     const over = await keptTimeOver(booking.keptTimeId, now);
@@ -88,7 +92,8 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   const [soonest, hostedOne, nearby] = await Promise.all([
     // For the card of the next call: this person's soonest calls that are not over (rules.ts, `notOver`, said here to the
     // database). A few, not one: the first may be over a moment later, when the page is drawn.
-    db.select().from(schema.calls).where(and(mine, notOverYet)).orderBy(asc(schema.calls.startsAt), asc(schema.calls.endsAt)).limit(3),
+    // (One more than "Upcoming calls" shows, plans/141, to know whether some are left out.)
+    db.select().from(schema.calls).where(and(mine, notOverYet)).orderBy(asc(schema.calls.startsAt), asc(schema.calls.endsAt)).limit(UPCOMING_SHOWN + 1),
     // Whether this person hosts a call that is not over, wherever in time: one of the ways to have hosting to do.
     db.select({ id: schema.calls.id }).from(schema.calls).where(and(eq(schema.calls.hostId, user.id), notOverYet)).limit(1),
     // For the calendar: this person's calls that touch the days around the day asked for, also the ones that are over.
@@ -150,8 +155,13 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   for (const { booking, hostName } of requests) {
     if (booking.stage !== "card" && booking.stage !== "waiting" && booking.stage !== "paying") continue;
     const standing = await requestStanding(booking, now);
-    if (!standing.over) ownAsks.push({ id: booking.id, name: hostName, startsAt: booking.startsAt.toISOString(), endsAt: booking.endsAt.toISOString(), words: standing.words });
+    if (!standing.over) ownAsks.push({ id: booking.id, name: hostName, startsAt: booking.startsAt.toISOString(), endsAt: booking.endsAt.toISOString(), words: standing.words, stage: booking.stage, answerBy: booking.stage === "waiting" && booking.source === "now" && booking.respondBy ? booking.respondBy.toISOString() : null });
   }
+  // The requests that got a "no" in the last 24 hours, for the list "Your requests" (plans/141; which ones: `gotANo`).
+  // In the words the phone app has for them (`requestWords`), which never say that someone else was chosen (plans/135).
+  const ownEnded = requests
+    .filter(({ booking }) => gotANo(booking, now))
+    .map(({ booking, hostName, handle, hostStatus, hostHidden }) => ({ id: booking.id, name: hostName, startsAt: booking.startsAt.toISOString(), words: requestWords(booking), handle: hostStatus === "approved" && !hostHidden ? handle : null }));
   const ownProfile = ownProfiles[0] ?? null;
   // Who has hosting to do. Not only an approved profile: a host whose page is not live (her last confirmed account
   // was taken off, say), or was declined or suspended, can still have calls booked.
@@ -189,6 +199,11 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     around,
   );
   const next = nextCall(soonest, drawn);
+  // "Upcoming calls" (plans/141): this person's soonest calls that are not over, wherever the calendar is looking.
+  // `openEnded`: a call now that is paid for afterwards (plans/85) has no booked end, so none is shown for it.
+  // (One that ended in the moment between the read and now is left out first, so five are shown whenever five are left.)
+  const coming = soonest.map((call) => ({ ...listed.find((one) => one.id === call.id)!, openEnded: (paymentsOf.get(call.id) ?? []).some((payment) => payment.payAfter) })).filter((call) => !call.finished);
+  const upcoming = coming.slice(0, UPCOMING_SHOWN);
   const nextListed = next ? listed.find((call) => call.id === next.id)! : null;
   return {
     /** The moment the page was put together: what the countdown counts from, and by which a room counts as open. */
@@ -205,11 +220,16 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     soonest,
     next,
     nextListed,
+    /** The soonest calls that are not over, as the page draws them, for "Upcoming calls" (plans/141); `upcomingMore`: there are more than these. */
+    upcoming,
+    upcomingMore: coming.length > UPCOMING_SHOWN,
     /** The next call is urgent: it starts within 15 minutes or is under way. Only then is its card on the page (plans/69, decision 1). */
     urgent: next ? urgent(next, drawn) : false,
     listed,
     asks,
     ownAsks,
+    /** This person's requests that got a "no" in the last 24 hours (plans/141), the soonest time asked for first. `handle`: the host's page, when it is open. */
+    ownEnded,
     /** Her dated notes of the days around the day in view: for her calendar, and for nobody but her. */
     datedNotes,
     /** Whom each of those notes is about, by the note's id. Never handed to a page: the phone app's door makes the person's mark from it. */

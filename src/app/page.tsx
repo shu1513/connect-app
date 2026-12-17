@@ -23,7 +23,7 @@ import { FOLLOW } from "@/lib/follows/rules";
 import { gatherHome } from "@/lib/home/gather";
 import { notPaidYet } from "@/lib/home/payment-line";
 import { HOME, notHeldWords } from "@/lib/home/rules";
-import { noCallWords } from "@/lib/home/words";
+import { HOME_LIST_WORDS, noCallWords } from "@/lib/home/words";
 import { timeWords } from "@/lib/membership/rules";
 import { FOLLOWERS_WORDS } from "@/lib/people/people-words";
 import { feedFor } from "@/lib/posts/views";
@@ -37,6 +37,13 @@ import { CallsPauseBox } from "@/components/calls-pause-box";
 import { visitLinesFor } from "@/lib/visits/line";
 import { RequestList, requestBoxes, timesAskedFor } from "./host/requests/request-list";
 import { moreFeedAction } from "./posts/actions";
+import { continueMemberAction, takeBackAction } from "./bookings/[id]/actions";
+import { NowWaiting } from "./bookings/[id]/now-waiting";
+import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
+import { SlotStrip } from "@/components/slot-strip";
+import { CancelRequestLink } from "@/components/cancel-request-link";
+import { weeksOfOwnAsks } from "@/lib/booking/own-ask-weeks";
+import { REQUEST_WORDS } from "@/lib/booking/request-words";
 import { APP_NAME } from "@/lib/home/app-name";
 
 /**
@@ -144,7 +151,7 @@ export default async function HomePage(props: PageProps<"/">) {
   const query = await props.searchParams;
   const notice = readNotice("/", query);
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/home/gather.ts).
-  const { drawn, day, cut, earnedAllTimeCents, followerCount, hasCalls, next, nextListed, urgent, listed, asks, ownAsks, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
+  const { drawn, day, cut, earnedAllTimeCents, followerCount, hasCalls, next, nextListed, upcoming, upcomingMore, urgent, listed, asks, ownAsks, ownEnded, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
   // The card of the next call is only on the page while that call is urgent (plans/69, decision 1).
   const card = urgent && next && nextListed ? { call: next, listed: nextListed } : null;
   // The price of the next call is not held on the customer's card yet: nobody can enter, and the card says who waits for what.
@@ -179,6 +186,10 @@ export default async function HomePage(props: PageProps<"/">) {
   // Two columns from 1280 pixels wide, for a person who has something for the right one. The page is then 1248 pixels
   // wide at most, which leaves the left column, and the calendar in it, exactly the 848 pixels it had before.
   const twoColumns = followed.length > 0 || Boolean(suggested && suggested.hosts.length > 0);
+  // The small week beside each of this person's own requests (plans/141): what they already have that week.
+  const ownWeeks = await weeksOfOwnAsks(user.id, ownAsks.filter((ask) => !ask.answerBy).map((ask) => ask.startsAt));
+  // A call this person asked for right now waits for its answer: its row asks the server by itself, and nothing else reloads the page meanwhile.
+  const nowWaits = ownAsks.some((ask) => ask.answerBy);
   const sectionTitle = "text-lg font-bold";
   const plainLink = "inline-flex min-h-11 items-center underline underline-offset-2";
 
@@ -190,7 +201,12 @@ export default async function HomePage(props: PageProps<"/">) {
         a call all appear without a reload: the page asks the server again every minute while it is in front (and
         every few seconds while the card of the next call waits for the hold on the customer's card).
       */}
-      <RefreshEvery seconds={notHeld ? HOME.notHeldRefreshSeconds : FOLLOW.refreshSeconds} />
+      {/*
+        Not while a call asked for right now waits for its answer (plans/141): that row asks by itself every two
+        seconds and takes the person into the call. A reload of the page in between could take the row away in the
+        moment the host accepts, before the row has seen it. When the wait is over the row reloads the page itself.
+      */}
+      {!nowWaits && <RefreshEvery seconds={notHeld ? HOME.notHeldRefreshSeconds : FOLLOW.refreshSeconds} />}
       {/* The greeting is in the top bar, on every page (plans/89-available-now-everywhere.md). This page's own heading is for a screen reader. */}
       <h1 className="sr-only">Home</h1>
 
@@ -328,6 +344,104 @@ export default async function HomePage(props: PageProps<"/">) {
         </section>
       )}
 
+      {/* The calls still to come (plans/141; the founder, 16 December 2026): the soonest few, wherever the calendar is looking. An accepted request moves here from "Your requests". */}
+      {upcoming.length > 0 && (
+        <section className={`${warm.card} mt-6`} data-upcoming-calls>
+          <h2 className={sectionTitle}>{HOME_LIST_WORDS.upcoming}</h2>
+          <ul className="mt-2">
+            {upcoming.map((call) => (
+              <li key={call.id} className="flex items-center gap-3 border-t border-[#e7e5e4] py-3 first:border-t-0" data-upcoming-call={call.id}>
+                <HostPhoto photoId={call.photoId} name={call.name} small />
+                <div className="min-w-0 flex-1 text-sm">
+                  <p className="text-base font-bold">{call.name}</p>
+                  <p>
+                    {/* A call now that is paid for afterwards has no booked end (plans/85): only its start. */}
+                    <LocalTime iso={call.startsAt} minutes={call.openEnded ? undefined : call.minutes} />
+                  </p>
+                  {call.hosting && <p className="text-[#57534e]">{HOME_LIST_WORDS.hosting}</p>}
+                </div>
+                <Link href={`/calls/${call.id}`} className={`${plainLink} shrink-0`}>
+                  {HOME_LIST_WORDS.open}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {upcomingMore && <p className="mt-2 text-sm text-[#57534e]">{HOME_LIST_WORDS.more}</p>}
+        </section>
+      )}
+
+      {/* The requests this person sent (plans/141): what can be done with each is right here. First the ones still alive, by the time asked for; then the ones that got a "no" in the last 24 hours. */}
+      {(ownAsks.length > 0 || ownEnded.length > 0) && (
+        <section className={`${warm.card} mt-6`} data-own-requests>
+          <h2 className={sectionTitle}>{HOME_LIST_WORDS.requests}</h2>
+          <ul className="mt-2">
+            {[...ownAsks]
+              .sort((a, b) => (a.startsAt < b.startsAt ? -1 : a.startsAt > b.startsAt ? 1 : 0))
+              .map((ask) => (
+                <li key={ask.id} className="flex items-center gap-3 border-t border-[#e7e5e4] py-3 first:border-t-0" data-own-request={ask.id}>
+                  <div className="min-w-0 flex-1 text-sm">
+                    <p className="text-base font-bold">{ask.name}</p>
+                    {/* A call asked for right now: who is being asked and the countdown, and the way into the call when the host accepts. Any other request: its day and time. */}
+                    {ask.answerBy ? (
+                      <NowWaiting plain bookingId={ask.id} respondBy={ask.answerBy} hostName={ask.name} />
+                    ) : (
+                      <p>
+                        <LocalTime iso={ask.startsAt} />
+                      </p>
+                    )}
+                    {/* No status under a request that waits (the founder, 16 December 2026): with "Upcoming calls" over this box, whatever is here is still waiting. The two rare other standings say what is to do. */}
+                    {ask.stage === "card" && <p className="text-[#57534e]">{HOME_LIST_WORDS.cardNotSaved}</p>}
+                    {ask.stage === "paying" && <p className="text-[#57534e]">{HOME_LIST_WORDS.paying}</p>}
+                  </div>
+                  {ask.stage === "waiting" ? (
+                    <form action={takeBackAction} className="shrink-0">
+                      <input type="hidden" name="id" value={ask.id} />
+                      <input type="hidden" name="from" value="home" />
+                      {/* Small grey text, not a button, and a question first (the founder, 16 December 2026). */}
+                      <CancelRequestLink label={REQUEST_WORDS.takeBack} sure={{ title: REQUEST_WORDS.takeBackAskTitle, words: REQUEST_WORDS.takeBackAsk(ask.name), yes: REQUEST_WORDS.takeBackYes, no: REQUEST_WORDS.takeBackNo }} />
+                    </form>
+                  ) : ask.stage === "card" ? (
+                    // The card step is on the request's old page, which Stripe leads back to as well.
+                    <Link href={`/bookings/${ask.id}`} className={`${plainLink} shrink-0`}>
+                      {HOME_LIST_WORDS.finishCard}
+                    </Link>
+                  ) : (
+                    <form action={continueMemberAction} className="shrink-0">
+                      <input type="hidden" name="id" value={ask.id} />
+                      <input type="hidden" name="from" value="home" />
+                      <button type="submit" className={plainLink}>
+                        {MEMBER_BOOK_WORDS.finish}
+                      </button>
+                    </form>
+                  )}
+                  {/* Only where there is room beside the request, as on a host's list of requests: on a phone the row would only get taller. Not for a call asked for right now. */}
+                  {ownWeeks && !ask.answerBy && (
+                    <div className="hidden w-56 shrink-0 border-l border-[#e7e5e4] pl-4 md:block">
+                      <SlotStrip start={ask.startsAt} ends={[ask.endsAt]} taken={ownWeeks(ask.startsAt)} />
+                    </div>
+                  )}
+                </li>
+              ))}
+            {ownEnded.map((ended) => (
+              <li key={ended.id} className="flex items-center gap-3 border-t border-[#e7e5e4] py-3 first:border-t-0" data-own-ended={ended.id}>
+                <div className="min-w-0 flex-1 text-sm">
+                  <p className="text-base font-bold">{ended.name}</p>
+                  <p>
+                    <LocalTime iso={ended.startsAt} />
+                  </p>
+                  <p className="text-[#57534e]">{ended.words.charAt(0).toUpperCase() + ended.words.slice(1)}</p>
+                </div>
+                {ended.handle && (
+                  <Link href={`/h/${ended.handle}`} className={`${plainLink} shrink-0`}>
+                    {HOME_LIST_WORDS.chooseAnother}
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {/* The calendar (plans/43): the calls of the days in view, also the ones that are over. Not for someone who has nothing on it. */}
       {/* Also for a host whose first requests wait before she has had any call, and for someone who has only sent a request or has only a dated note, on whatever day (plans/69, choice F2). */}
       {hasCalendar && (
@@ -336,7 +450,7 @@ export default async function HomePage(props: PageProps<"/">) {
           <div className="mt-2">
             {/* Told which call is next only while its card is shown: without the card, that call's row keeps the customer's details (choice F4). */}
             {/* Her page's address, for the same hosts as "Share your link" above: the button in the box of days that hold nothing (plans/76-empty-week-grid.md, choice E). */}
-            <CallsCalendar calls={listed} asks={asks} askBoxes={askBoxes} notice={saidInCalendar ? notice : null} noticeKey={typeof query.n === "string" ? query.n : null} own={ownAsks} notes={datedNotes} kept={keptTimes} serverNow={drawn.toISOString()} day={day} nextId={card?.call.id ?? null} cut={cut} allTimeCents={earnedAllTimeCents} shareAddress={ownProfile && ownPageOpen ? hostPageAddress(ownProfile.handle) : null} />
+            <CallsCalendar calls={listed} asks={asks} askBoxes={askBoxes} notice={saidInCalendar ? notice : null} noticeKey={typeof query.n === "string" ? query.n : null} own={ownAsks} notes={datedNotes} kept={keptTimes} serverNow={drawn.toISOString()} day={day} nextId={card?.call.id ?? null} callComing={next !== null} cut={cut} allTimeCents={earnedAllTimeCents} shareAddress={ownProfile && ownPageOpen ? hostPageAddress(ownProfile.handle) : null} />
           </div>
         </section>
       )}
@@ -400,7 +514,8 @@ export default async function HomePage(props: PageProps<"/">) {
       )}
 
       {/* Today's suggestions are made by the browser's own request, a moment after the page is there; drawing the page never writes. */}
-      {suggested && !suggested.made && <MakeSuggestions key={suggested.day} />}
+      {/* Not while a call asked for right now waits either: making them reloads the page (see the note at the top). They are made on the next look. */}
+      {suggested && !suggested.made && !nowWaits && <MakeSuggestions key={suggested.day} />}
       {suggested && <SuggestedHosts day={suggested.day} hosts={suggested.hosts} />}
 
       <p className="mt-8 flex flex-wrap gap-x-6 text-sm">

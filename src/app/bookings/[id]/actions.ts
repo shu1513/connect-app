@@ -34,7 +34,8 @@ export async function takeBackAction(formData: FormData) {
   } catch (error) {
     notice = problem(error);
   }
-  redirect(withNotice(`/bookings/${id}`, notice));
+  // Back to the page the button was on: the home page's list of requests (plans/141), or the request's own page.
+  redirect(withNotice(origin(formData, id), notice));
 }
 
 export async function acceptAction(formData: FormData) {
@@ -116,5 +117,6 @@ export async function continueMemberAction(formData: FormData) {
     if (!(error instanceof BookingError)) console.error("[membership] could not continue a member's booking", error);
   }
   if (!mine) redirect("/");
-  redirect(withNotice(`/bookings/${id}`, notice));
+  // Back to the page the button was on: the home page's list of requests (plans/141), or the request's own page.
+  redirect(withNotice(origin(formData, id), notice));
 }

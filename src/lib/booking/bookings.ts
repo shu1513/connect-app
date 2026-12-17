@@ -26,7 +26,7 @@ import { switches } from "@/lib/safety/switches";
 import { BOOK_WORDS } from "./book-words";
 import { queueBookingEmails } from "./emails";
 import { bookedSoon, cardAllowedForPayAfter, fittingLengths, instantAnswerBy, instantStart, isAvailableNow, latestInstantStart, NOW, PAY_AFTER, payAfterEnd, takenNow } from "./now-rules";
-import { AFTER_CALL_MINUTES, answerDeadline, CARD_CONSENT_VERSION, PAY_AFTER_CARD_VERSION, cardStaysInAccount, cardStepOpen, earliestStartFor, isUuid, keptStartBookable, LIMITS, PASSED_OVER, payByAtYes, readLengths, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, takenUntil, touches, TIME_TAKEN } from "./rules";
+import { AFTER_CALL_MINUTES, answerDeadline, CARD_CONSENT_VERSION, PAY_AFTER_CARD_VERSION, cardStaysInAccount, cardStepOpen, earliestStartFor, isUuid, keptStartBookable, LIMITS, NOT_ANSWERED, PASSED_OVER, payByAtYes, readLengths, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, takenUntil, touches, TIME_TAKEN } from "./rules";
 import { ownDaysOf } from "./own-days";
 // (The two files name each other; neither uses the other while it is being loaded.)
 import { keptForProposal, proposalChosen } from "./proposals";
@@ -42,7 +42,6 @@ export class BookingError extends Error {}
 const DAY = 24 * 3_600_000;
 const DECLINED_BY_HOST = "declined by the host";
 /** Why a request ended that the host did not answer in her time. Also read back: the wait after an unanswered request for a call now. */
-const NOT_ANSWERED = "not answered in time";
 /** Said to a customer who is already taken at the time they ask for, the time kept free after each call included. */
 export const TAKEN_THEN = `You already have a request or a call at that time, or within ${AFTER_CALL_MINUTES} minutes of it.`;
 const TAKEN_NOW = `You already have a request or a call at this time, or within ${AFTER_CALL_MINUTES} minutes of it.`;
@@ -1690,7 +1689,7 @@ export async function waitingForHost(hostId: string) {
 /** A customer's requests that are still open or ended lately. */
 export async function requestsOfCustomer(customerId: string, now: Date) {
   return db
-    .select({ booking: schema.bookings, hostName: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle })
+    .select({ booking: schema.bookings, hostName: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle, hostStatus: schema.hostProfiles.status, hostHidden: schema.hostProfiles.hidden })
     .from(schema.bookings)
     .innerJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, schema.bookings.hostId))
     .where(

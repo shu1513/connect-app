@@ -12,8 +12,11 @@ const POLL_MS = 2_000;
  * The customer's wait for an instant request. Asks every couple of seconds
  * where things stand; when the host accepts, goes to the call page (which
  * shows the hold being placed, then the Join button).
+ *
+ * `plain`: inside a row of "Your requests" on the home page (plans/141-requests-on-the-home-page.md), where the
+ * person waits after asking: the same words and the same way into the call, without the box around them.
  */
-export function NowWaiting(props: { bookingId: string; respondBy: string; hostName: string }) {
+export function NowWaiting(props: { bookingId: string; respondBy: string; hostName: string; plain?: boolean }) {
   const router = useRouter();
   // Empty until the page is running in the browser, so the server and the browser draw the same thing first.
   const [now, setNow] = useState<number | null>(null);
@@ -51,6 +54,12 @@ export function NowWaiting(props: { bookingId: string; respondBy: string; hostNa
             router.refresh();
             return;
           }
+        } else if (response.status === 401 || response.status === 404) {
+          // No longer signed in as this request's customer (signed out, or another account, in another tab): the page
+          // is asked for again, which shows whose it is now. Nothing more is asked from here.
+          stopped = true;
+          if (!left) router.refresh();
+          return;
         }
       } catch {
         // The next poll tries again.
@@ -74,11 +83,21 @@ export function NowWaiting(props: { bookingId: string; respondBy: string; hostNa
   }, [props.bookingId, router]);
 
   const seconds = now === null ? null : Math.max(0, Math.round((new Date(live?.respondBy ?? props.respondBy).getTime() - now) / 1000));
+  const waitWords = seconds === null ? "" : seconds > 0 ? `${NOW_WORDS.theyHaveBefore}${clockOf(seconds)}${NOW_WORDS.theyHaveAfter}` : NOW_WORDS.theirTimeUp;
+  if (props.plain) {
+    return (
+      <p aria-live="polite" data-now-waiting={props.bookingId}>
+        {/* The row's first line is the host's name already, so "Asking …" is not said a second time. */}
+        {waitWords}
+        {NOW_WORDS.whileWaiting("website")}
+      </p>
+    );
+  }
   return (
     <section className="mt-6 rounded border-2 border-green-700 p-4" aria-live="polite">
       <p className="text-lg font-semibold">{NOW_WORDS.asking(props.hostName)}</p>
       <p className="mt-1 text-sm">
-        {seconds === null ? "" : seconds > 0 ? `${NOW_WORDS.theyHaveBefore}${clockOf(seconds)}${NOW_WORDS.theyHaveAfter}` : NOW_WORDS.theirTimeUp}
+        {waitWords}
         {NOW_WORDS.whileWaiting("website")}
       </p>
     </section>
