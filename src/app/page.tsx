@@ -361,13 +361,16 @@ export default async function HomePage(props: PageProps<"/">) {
                   </p>
                   {call.hosting && <p className="text-[#57534e]">{HOME_LIST_WORDS.hosting}</p>}
                   {call.move && (
-                    <p data-call-move={call.move.id}>
-                      {call.move.name}
-                      {HOME_LIST_WORDS.asksToMove} ·{" "}
+                    // The link stands under the words, on a line of its own: beside them it broke off on a phone, behind a lone dot.
+                    <div data-call-move={call.move.id}>
+                      <p>
+                        {call.move.name}
+                        {HOME_LIST_WORDS.asksToMove}
+                      </p>
                       <Link href={call.move.href} className={plainLink}>
                         {HOME_LIST_WORDS.seeTimes}
                       </Link>
-                    </p>
+                    </div>
                   )}
                 </div>
                 <Link href={`/calls/${call.id}`} className={`${plainLink} shrink-0`}>

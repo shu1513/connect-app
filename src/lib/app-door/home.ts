@@ -194,7 +194,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
       // The first few times as her list of requests has them, each request with Accept, Decline and "Propose another
       // time" (plans/143, rule B); and the way to the whole list when there are more times than these.
       groups: await requestGroups(person.id, listed, aboutListed),
-      all: times.length > HOME.requestTimesShown ? HOME_LIST_WORDS.seeAllRequests(home.toAnswer.length) : null,
+      all: times.length > HOME.requestTimesShown ? HOME_LIST_WORDS.seeAllRequests(home.toAnswer.length) : HOME_LIST_WORDS.requestsPage,
       // What an app built before plans/143 draws: the same requests, with no buttons.
       shown: listed
         .flatMap(([, rows]) => rows)
