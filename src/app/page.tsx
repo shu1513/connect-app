@@ -43,6 +43,7 @@ import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
 import { SlotStrip } from "@/components/slot-strip";
 import { CancelRequestLink } from "@/components/cancel-request-link";
 import { weeksOfOwnAsks } from "@/lib/booking/own-ask-weeks";
+import { detailsWithheld } from "@/lib/booking/details-withheld";
 import { openRequestPath } from "@/lib/booking/request-onward";
 import { REQUEST_WORDS } from "@/lib/booking/request-words";
 import { APP_NAME } from "@/lib/home/app-name";
@@ -191,6 +192,10 @@ export default async function HomePage(props: PageProps<"/">) {
   const ownWeeks = await weeksOfOwnAsks(user.id, ownAsks.filter((ask) => !ask.answerBy).map((ask) => ask.startsAt));
   // A call this person asked for right now waits for its answer: its row asks the server by itself, and nothing else reloads the page meanwhile.
   const nowWaits = ownAsks.some((ask) => ask.answerBy);
+  // The waiting requests whose details are held back (plans/143, rule C1): the host is paused or closed, or there is a
+  // block between the two. Such a request keeps the row it had: "Cancel request", and no "Pending" or "Open".
+  const heldBack = new Set<string>();
+  for (const { booking } of requests) if (ownAsks.some((ask) => ask.id === booking.id && ask.stage === "waiting") && (await detailsWithheld(user, booking))) heldBack.add(booking.id);
   const sectionTitle = "text-lg font-bold";
   const plainLink = "inline-flex min-h-11 items-center underline underline-offset-2";
 
@@ -425,20 +430,21 @@ export default async function HomePage(props: PageProps<"/">) {
                       <p>
                         <LocalTime iso={ask.startsAt} />
                         {/* A request that waits for the host's answer says so after its time (plans/143, rule C2; the founder, 17 December 2026). */}
-                        {ask.stage === "waiting" && ` · ${HOME_LIST_WORDS.pending}`}
+                        {ask.stage === "waiting" && !heldBack.has(ask.id) && ` · ${HOME_LIST_WORDS.pending}`}
                       </p>
                     )}
                     {/* The two rare other standings say what is to do. */}
                     {ask.stage === "card" && <p className="text-[#57534e]">{HOME_LIST_WORDS.cardNotSaved}</p>}
                     {ask.stage === "paying" && <p className="text-[#57534e]">{HOME_LIST_WORDS.paying}</p>}
                   </div>
-                  {ask.stage === "waiting" && !ask.answerBy ? (
+                  {ask.stage === "waiting" && !ask.answerBy && !heldBack.has(ask.id) ? (
                     // "Open", as on a call (plans/143, rule C1): the request's page shows it, and "Cancel request" is there.
                     <Link href={openRequestPath(ask.id)} className={`${plainLink} shrink-0`}>
                       {HOME_LIST_WORDS.open}
                     </Link>
                   ) : ask.stage === "waiting" ? (
                     // A call asked for right now keeps "Cancel request" on its row: in its two minutes there is no time to open anything.
+                    // So does a request whose details are held back (plans/143, rule C1): its page would not show it.
                     <form action={takeBackAction} className="shrink-0">
                       <input type="hidden" name="id" value={ask.id} />
                       <input type="hidden" name="from" value="home" />

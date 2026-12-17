@@ -219,9 +219,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
   // Block: the other person of the request, once it was really sent (never from one that stopped at its card step).
   if (!mayBlockThrough(booking)) return refuse("not_found");
   try {
-    const { callsNotCancelled } = await block({ blockerId: me.id, blockedId: role === "host" ? booking.customerId : booking.hostId, now });
+    const did = await block({ blockerId: me.id, blockedId: role === "host" ? booking.customerId : booking.hostId, now });
     // When a call between the two could not be cancelled yet, the sentence says to try again: the button stays for that.
-    return callsNotCancelled > 0 ? page(BLOCK_WORDS.notCancelled(callsNotCancelled), { blockAgain: true }) : page(BLOCK_WORDS.done);
+    return did.callsNotCancelled > 0 ? page(BLOCK_WORDS.after(did), { blockAgain: true }) : page(BLOCK_WORDS.after(did));
   } catch (error) {
     if (!(error instanceof BlockError)) console.error("[safety] could not block from the app", error);
     return refuse("not_valid", error instanceof BlockError ? error.message : BLOCK_WORDS.wrong);

@@ -298,8 +298,9 @@ async function main() {
       const p = guest.body;
       check("someone not signed in can open an approved, visible host's page", guest.reply.status === 200 && p?.handle === maya.handle && p.name === maya.displayName, `${guest.reply.status}`);
       check(
+        // ("intro": her intro video, plans/136-host-intro-video.md. She has set none, so it is empty here; scripts/app-intro-video-check.ts checks one that is set.)
         "it has exactly the parts the app knows, no time kept for anyone (nobody is signed in), and no account id",
-        Object.keys(p ?? {}).sort().join(",") === "about,ask,block,callWords,confirmId,follow,handle,heading,kept,languages,membership,name,now,own,photoId,price,rating,report,seller,shareUrl,socials,tellVisit,verifiedOnly,videos" && p?.kept === null && !guest.reply.text.includes(maya.id),
+        Object.keys(p ?? {}).sort().join(",") === "about,ask,block,callWords,confirmId,follow,handle,heading,intro,kept,languages,membership,name,now,own,photoId,price,rating,report,seller,shareUrl,socials,tellVisit,verifiedOnly,videos" && p?.kept === null && p.intro === null && !guest.reply.text.includes(maya.id),
         Object.keys(p ?? {}).sort().join(","),
       );
       check("with her confirmed social account as a link, and not the one she only claimed", p?.socials.length === 1 && p.socials[0].label === "Instagram" && p.socials[0].url.startsWith("https://") && !guest.reply.text.includes(`unproven${RUN}`), JSON.stringify(p?.socials));
@@ -482,7 +483,7 @@ async function main() {
       check("choices for a name that does not exist and for a host not followed are refused with the same words", choiceNone.status === 400 && choiceNone.text === choiceHidden.text, `${choiceNone.text.slice(0, 80)} / ${choiceHidden.text.slice(0, 80)}`);
       // Blocking her from her page (plans/120, decision 29). Last among these: a block ends what is between the two.
       const offered = (await page(maya.handle, cust.jar)).body?.block;
-      check("someone signed in is offered to block her from her page, with the question to ask first", offered?.label === `Block ${maya.displayName}` && offered.sure.startsWith(`${maya.displayName} and you will have no more calls`) && offered.yes === "Block" && offered.no === "Not now", JSON.stringify(offered));
+      check("someone signed in is offered to block her from her page, with the question to ask first", offered?.label === `Block ${maya.displayName}` && offered.sure.startsWith(`You will have no more calls with ${maya.displayName}, and ${maya.displayName} can no longer write to you. Your calls with ${maya.displayName} that are still to come are cancelled as if you had cancelled them yourself`) && offered.yes === "Block" && offered.no === "Not now", JSON.stringify(offered));
       check("someone not signed in is not", (await page(maya.handle)).body?.block === null);
       const blockedNobody = await asApp(`/api/app/hosts/nobody${RUN}/block`, { body: {}, jar: cust.jar });
       const blockedHer = await asApp(`/api/app/hosts/${maya.handle}/block`, { body: {}, jar: cust.jar });

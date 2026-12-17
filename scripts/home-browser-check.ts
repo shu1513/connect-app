@@ -242,12 +242,15 @@ async function main() {
     // "Open" shows the request, and "Cancel request" is there (plans/143, rule C1).
     await chromeDo("Page.navigate", { url: `${BASE}/bookings/${ownFar.id}?open=1` });
     for (let i = 0; i < 80 && (await count("[data-opened-request] button")) === 0; i++) await pause(250);
-    check('"Open" shows the request with "Pending" and "Cancel request" under it', plain(await htmlOf("[data-opened-request]")).startsWith("Pending") && plain(await htmlOf("[data-opened-request]")).includes("Cancel request"), plain(await htmlOf("[data-opened-request]")).slice(0, 120));
-    await inPage(`document.querySelector('[data-opened-request] button').click()`);
-    for (let i = 0; i < 40 && (await count("[data-cancel-request-sure][open]")) !== 1; i++) await pause(250);
+    check('"Open" shows the request with "Pending" and "Cancel request" under it', plain(await htmlOf("[data-opened-request] > p")) === "Pending" && plain(await htmlOf("[data-opened-request]")).includes("Cancel request"), plain(await htmlOf("[data-opened-request]")).slice(0, 120));
+    // The button is in the server's HTML, so a press can come before the page's script is ready: press again until the question is open.
+    for (let i = 0; i < 40 && (await count("[data-cancel-request-sure][open]")) !== 1; i++) {
+      await inPage(`document.querySelector('[data-opened-request] button')?.click()`);
+      await pause(250);
+    }
     const sure = plain(await htmlOf("[data-cancel-request-sure][open]"));
     check('"Cancel request" asks first, by the host\'s name, and says that it is free', sure.includes("Are you sure you want to cancel this request with Carla Display?") && sure.includes("Cancelling this request is free.") && sure.includes("Keep it"), sure.slice(0, 200));
-    await inPage(`[...document.querySelectorAll("[data-cancel-request-sure][open] button")].find((b) => b.textContent.trim() === "Keep it").click()`);
+    await inPage(`[...document.querySelectorAll("[data-cancel-request-sure][open] button")].find((b) => b.textContent.trim() === "Keep it")?.click()`);
     check('"Keep it" closes the question and the request is still there', (await count("[data-cancel-request-sure][open]")) === 0 && (await count("[data-opened-request]")) === 1);
     // Back on the home page, for what follows.
     await open(1280, weekOf(ownSoon));

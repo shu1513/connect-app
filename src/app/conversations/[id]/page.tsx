@@ -157,7 +157,7 @@ export default async function ConversationPage(props: PageProps<"/conversations/
 
       {!view.facts.blockedByMe && (
         <div className="mt-8 text-sm opacity-70">
-          <BlockButton userId={other.id} name={other.name} back={here} />
+          <BlockButton userId={other.id} name={other.name} back={here} other={role === "host" ? "customer" : "host"} />
         </div>
       )}
     </SitePage>

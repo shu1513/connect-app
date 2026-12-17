@@ -122,18 +122,26 @@ export const END_WORDS = {
    * phone app's, so that the two cannot drift apart (plans/45-phone-apps/09a-what-is-built-put-right.md, decision 2).
    * `forApp`: the app's sentence. It never names a contribution (projects are not in the apps), and names a
    * membership only while memberships are on for the apps.
+   * `other`: who is being blocked. A host does not ask a customer for calls, so a customer who blocks a host is told
+   * it the other way round. And his calls with her are cancelled as his own cancellations, not for free
+   * (plans/143-a-block-follows-the-cancelling-rule.md): the sentence says so before he blocks.
    */
   blockWhat: (name: string, forApp?: { memberships: boolean }, other: "host" | "customer" = "customer") => {
-    const also = !forApp ? ", and any membership or monthly contribution between you ends" : forApp.memberships ? ", and any membership between you ends" : "";
-    // `other`: who is being blocked. A host does not ask a customer for calls, so a customer who blocks a host is told it the other way round.
-    const first = other === "host" ? `You will have no more calls with ${name}, and ${name} can no longer write to you.` : `${name} can no longer ask you for calls or write to you.`;
-    return `${first} Your other calls with ${name} that are still to come are cancelled at no charge${also}. ${name} is told that those have ended, never that you blocked them.`;
+    const ends = !forApp ? "membership or monthly contribution between you ends" : forApp.memberships ? "membership between you ends" : null;
+    const told = `${name} is told that those have ended, never that you blocked them.`;
+    if (other === "host") {
+      const calls = `Your calls with ${name} that are still to come are cancelled as if you had cancelled them yourself: one you can no longer cancel for free is charged in full.`;
+      return `You will have no more calls with ${name}, and ${name} can no longer write to you. ${calls} ${ends ? `Any ${ends}. ` : ""}${told}`;
+    }
+    return `${name} can no longer ask you for calls or write to you. Your other calls with ${name} that are still to come are cancelled at no charge${ends ? `, and any ${ends}` : ""}. ${told}`;
   },
   /** The block stands. Nothing more is claimed: whether every call still to come was cancelled is said when the block is made. */
   blocked: (name: string) => `You have blocked ${name}.`,
   blockAgain: (name: string) => `Block ${name} again`,
   /** Under that button: what blocking again does, with nothing claimed about what the first block managed. */
-  blockAgainWhat: (name: string) => `Blocking again tries once more to cancel any calls with ${name} that are still to come. ${name} is not told.`,
+  // (For a customer the try can cost what the first block would have: a call of his past its free time, plans/143.)
+  blockAgainWhat: (name: string, other: "host" | "customer" = "customer") =>
+    `Blocking again tries once more to cancel any calls with ${name} that are still to come.${other === "host" ? " One you can no longer cancel for free is charged in full." : ""} ${name} is not told.`,
   /** On the phone app's page of a call that is over: the way to the same choices later. */
   reportOrBlock: (name: string) => `Report or block ${name}`,
   neither: "Neither",

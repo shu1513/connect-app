@@ -13,6 +13,7 @@ import { db, schema } from "@/db";
 import { gatherBookPage } from "@/lib/booking/book-page";
 import { PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
 import { proposalForRequest } from "./proposals";
+import { detailsWithheld } from "@/lib/booking/details-withheld";
 import { BOOK_WORDS, bookPoints, CARD_WORDS, cardTermsMore, cardTermsWords, CONFIRM_ID_FIRST, pointsInView, whatIsAskedFor } from "@/lib/booking/book-words";
 import { MAX_SAVED_CARDS } from "@/lib/booking/saved-card-rules";
 import { savedCardsOf } from "@/lib/booking/saved-cards";
@@ -26,8 +27,8 @@ import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
 import { NOTE_MAX, openAndUnblocked } from "@/lib/people/contacts";
 import { callStillToCome } from "@/lib/safety/block-check";
+import { END_WORDS } from "@/lib/call-page/end-words";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
-import { mayActWith } from "@/lib/safety/may-act";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { conversationsOn } from "@/lib/safety/switches";
 import { stripePublishableKey } from "@/lib/payments/stripe";
@@ -140,28 +141,9 @@ export function mayEnterCard(booking: { source: string }, switches: AppSwitches)
   return booking.source !== "now" || switches.availableNow;
 }
 
-/**
- * Whether a request's details are withheld from the one of its two people who is reading it
- * (plans/45-phone-apps/09a-what-is-built-put-right.md, decision 6): the two may no longer act (an
- * account closed or paused, or a block between them), and the step that ends such a request may
- * not have run yet. The reader then gets "This request is no longer available." and nothing about
- * the other person: no name, no step, and for the host no note.
- *
- * One exception, as on the website: a person whose own account is paused keeps what is theirs.
- * They still read their requests as before, can take one back or decline one, and a host can go
- * on with her note. **Only while that pause of their own is the one thing in the way:** if the
- * other person's account is paused or closed as well, or there is a block between the two, the
- * reader's own pause gives them nothing of the other person. And not at the card step: entering
- * a card is refused to a paused person, so nothing is left to do with such a request, and its
- * page says the one sentence.
- *
- * The one decision for reading the request and for saving the host's note on it.
- */
-export async function detailsWithheld(person: { id: string; paused: boolean }, booking: { hostId: string; customerId: string; stage: string }): Promise<boolean> {
-  const otherId = person.id === booking.hostId ? booking.customerId : booking.hostId;
-  const ownPauseAside = person.paused && booking.stage !== "card";
-  return !(await mayActWith(person.id, [otherId], undefined, { ownPauseAside })).has(otherId);
-}
+// Whether a request's details are withheld from the one reading it: the rule is in src/lib/booking/details-withheld.ts,
+// which the website asks too (plans/143). Handed on from here for the apps' door.
+export { detailsWithheld };
 
 /** The host's part of a request whose details are withheld: nothing about the person who asked, not even the name. */
 const NOBODY: NonNullable<AppBooking["host"]> = { customerName: "", photoId: null, known: false, rating: null, ratingWords: null, idConfirmed: false, words: null, note: null, answer: null };
@@ -297,7 +279,14 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
     // details are withheld: the step itself works whoever the other person is, and the label then names nobody.)
     block:
       mayBlockThrough(booking) && !onHerPage && (otherName || withheld) && (!blockedByMe || stillBooked || options.blockAgain)
-        ? { label: BLOCK_WORDS.label(otherName || REQUEST_WORDS.nobody), sure: BLOCK_WORDS.sure(otherName || REQUEST_WORDS.nobodyFirst), yes: BLOCK_WORDS.yes, no: BLOCK_WORDS.no }
+        ? {
+            label: BLOCK_WORDS.label(otherName || REQUEST_WORDS.nobody),
+            // The full sentence, as on a call's page (plans/143): what ends, and what the calls still to come cost.
+            // Where the other person cannot be named, the short one that starts with "This person".
+            sure: otherName ? END_WORDS.blockWhat(otherName, { memberships: switches.memberships !== "off" }, mine ? "host" : "customer") : BLOCK_WORDS.sure(REQUEST_WORDS.nobodyFirst),
+            yes: BLOCK_WORDS.yes,
+            no: BLOCK_WORDS.no,
+          }
         : null,
     // What else the call's own page is for is said once the app has that page (part 08).
     call: booking.callId ? { id: booking.callId } : null,
