@@ -126,10 +126,10 @@ export function RequestGroup({ group, requests, availableNowOn, frame = true, on
       {/* Accept ends the other requests for this time at once: so propose first, accept last (choice O3). */}
       {group.requests.map((request) => (
         <View key={request.id} style={[styles.one, { borderTopColor: colors.line }]}>
-          <Pressable accessibilityRole="link" accessibilityLabel={`${request.name}, ${lineOf(request)}. Open this request.`} onPress={leave(() => router.push({ pathname: "/bookings/[id]", params: { id: request.id } }))} style={styles.open}>
+          {/* Who asks, with no way on: everything that can be done with the request is in this row (plans/141, part 3). */}
+          <View style={styles.open}>
             <Asker name={request.name} photoId={request.photoId} accounts={request.accounts} rating={request.rating} ratingWords={request.ratingWords} idConfirmed={request.idConfirmed} line={lineOf(request)} />
-            <Text style={[styles.small, { color: colors.accent }]}>›</Text>
-          </Pressable>
+          </View>
           {/* She has talked with this person before (plans/100): how often, and when last. Nothing for someone new. */}
           {request.callsBefore > 0 ? (
             <Text style={[styles.small, { color: colors.soft }]}>

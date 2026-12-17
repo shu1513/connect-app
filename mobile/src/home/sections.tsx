@@ -25,7 +25,7 @@ function leftWords(untilMs: number): string {
  * "Requests for you" (plans/38, and plans/69-home-page-in-order.md, decision 1): the requests other
  * people sent to this person as a host, newest first as the server sends them, under one heading for
  * each time asked for (with how many asked, when it is more than one), each with the time left to
- * answer it. The rows lead to the request's own screen, where Accept and Decline are.
+ * answer it. The rows lead to her list of requests, where Accept and Decline are (plans/141, part 3).
  */
 export function RequestsForYou({ toAnswer, serverNow }: { toAnswer: AppHome["toAnswer"]; serverNow: string }) {
   const colors = useColors();
@@ -49,7 +49,7 @@ export function RequestsForYou({ toAnswer, serverNow }: { toAnswer: AppHome["toA
               const before = request.callsBefore > 0 ? `${callsBeforeWords(request.callsBefore)}${request.lastCallAt ? ` ${dateOnly(request.lastCallAt)}` : ""}` : null;
               return (
               // The row's label is what a screen reader says in place of its words, so it says the line about earlier calls too.
-              <Pressable key={request.id} accessibilityRole="link" accessibilityLabel={`${request.name}, ${localTime(request.startsAt)}.${before ? ` ${before}.` : ""} Open this request.`} onPress={() => router.push({ pathname: "/bookings/[id]", params: { id: request.id } })} style={styles.asker}>
+              <Pressable key={request.id} accessibilityRole="link" accessibilityLabel={`${request.name}, ${localTime(request.startsAt)}.${before ? ` ${before}.` : ""} Open your requests.`} onPress={() => router.push("/requests")} style={styles.asker}>
                 <Text style={[styles.small, { color: colors.text }]}>
                   <Text style={styles.bold}>{request.name}</Text> · {typeof request.line === "string" && request.line !== "" ? request.line : `${request.minutes} minutes · ${request.price}`}
                 </Text>

@@ -18,7 +18,9 @@ import { CALENDAR } from "@/lib/home/calendar";
 import { gatherHome } from "@/lib/home/gather";
 import { notPaidYet } from "@/lib/home/payment-line";
 import { HOME } from "@/lib/home/rules";
-import { noCallWords } from "@/lib/home/words";
+import { HOME_LIST_WORDS, noCallWords } from "@/lib/home/words";
+import { REQUEST_WORDS } from "@/lib/booking/request-words";
+import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
 import { timeWords } from "@/lib/membership/rules";
 import { formatMoney } from "@/lib/payments/access";
 import { FOLLOWERS_WORDS } from "@/lib/people/people-words";
@@ -27,6 +29,7 @@ import { hostHeading } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
 import { SUGGEST, SUGGEST_WHY } from "@/lib/suggestions/rules";
 import { visitLinesFor } from "@/lib/visits/line";
+import { detailsWithheld } from "./booking";
 import { callsPauseFor } from "./calls-pause";
 import { waitingDisputeFor } from "./disputes";
 import { contactKey } from "./people";
@@ -70,6 +73,16 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
   const listedRows = listedTimes.flatMap(([, rows]) => rows);
   const aboutListed = listedRows.length > 0 ? await aboutWaiting(person.id, listedRows, home.drawn) : new Map<string, { callsBefore: number; lastCallAt: Date | null }>();
   const listed = regularsFirst(listedTimes, aboutListed);
+  // A member's booking that waits for its month's payment can be carried on from its row only where the request's
+  // own screen offered it (bookingPageFor in ./booking.ts): where the apps may take a month's money, never for a
+  // paused person, and not across a block, a host's pause or a closed account (the step itself would refuse).
+  const mayFinish = new Set<string>();
+  if (!person.paused && mayInApp(switches.memberships, "book_held")) {
+    for (const ask of home.ownAsks.filter((one) => one.stage === "paying")) {
+      const booking = home.requests.find((one) => one.booking.id === ask.id)?.booking;
+      if (booking && !(await detailsWithheld(person, booking))) mayFinish.add(ask.id);
+    }
+  }
   // Her page's handle, while the page is approved and not hidden: only then is there a link to share (plans/70, choice O).
   const ownPage = home.ownProfile?.status === "approved" && !home.ownProfile.hidden ? home.ownProfile.handle : null;
   // The box of a host who is not taking calls after missed calls, as on the website's home page (plans/99): for
@@ -113,6 +126,36 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
       // "All time" in the line over the calendar (plans/95): everything she has earned as a host, as one sum. A tip or a
       // project's money is counted in and never named, as in her totals on the earnings screen (earnings-shown.ts).
       allTimeCents: home.earnedAllTimeCents,
+    },
+    // "Upcoming calls" and "Your requests", as on the website's home page (plans/141), field by field.
+    upcoming: {
+      title: HOME_LIST_WORDS.upcoming,
+      open: HOME_LIST_WORDS.open,
+      hosting: HOME_LIST_WORDS.hosting,
+      more: home.upcomingMore ? HOME_LIST_WORDS.more : null,
+      // A call now that is paid for afterwards has no booked end (plans/85): only its start.
+      calls: home.upcoming.map((call) => ({ id: call.id, name: call.name, photoId: call.photoId, startsAt: call.startsAt, minutes: call.openEnded ? null : call.minutes, hosting: call.hosting })),
+    },
+    ownRequests: {
+      title: HOME_LIST_WORDS.requests,
+      rows: [...home.ownAsks]
+        .sort((a, b) => (a.startsAt < b.startsAt ? -1 : a.startsAt > b.startsAt ? 1 : 0))
+        .map((ask) => ({
+          id: ask.id,
+          name: ask.name,
+          startsAt: ask.startsAt,
+          // No status under a request that waits (the founder, 16 December 2026). The two rare other standings say what is to do.
+          line: ask.stage === "card" ? HOME_LIST_WORDS.cardNotSaved : ask.stage === "paying" ? HOME_LIST_WORDS.paying : null,
+          now: ask.answerBy !== null,
+          // Small grey words and a question first, which names the host and says that cancelling a request is free.
+          cancel: ask.stage === "waiting" ? { label: REQUEST_WORDS.takeBack, title: REQUEST_WORDS.takeBackAskTitle, words: REQUEST_WORDS.takeBackAsk(ask.name), yes: REQUEST_WORDS.takeBackYes, no: REQUEST_WORDS.takeBackNo } : null,
+          // The card step is on the request's own screen, which says so itself where the app may not take the card.
+          card: ask.stage === "card" ? HOME_LIST_WORDS.finishCard : null,
+          // Carrying a member's booking on takes the month's money: offered as on the request's screen before (above).
+          finish: mayFinish.has(ask.id) ? MEMBER_BOOK_WORDS.finish : null,
+        })),
+      ended: home.ownEnded.map((ended) => ({ id: ended.id, name: ended.name, startsAt: ended.startsAt, words: ended.words.charAt(0).toUpperCase() + ended.words.slice(1), handle: ended.handle })),
+      chooseAnother: HOME_LIST_WORDS.chooseAnother,
     },
     toAnswer: {
       count: home.toAnswer.length,

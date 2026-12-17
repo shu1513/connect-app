@@ -5,6 +5,7 @@ import { dayOf } from "../../../../src/lib/home/rules";
 import type { AppHostingDone } from "../../../../src/lib/app-door/types";
 import { Calendar } from "@/home/calendar";
 import { NextCall } from "@/home/next-call";
+import { UpcomingCalls, YourRequests } from "@/home/own-requests";
 import { GreetingWithNow } from "@/home/now-row";
 import { HostsYouFollow, MemberTime, RequestsForYou, SuggestedHosts } from "@/home/sections";
 import { useHome } from "@/home/use-home";
@@ -159,6 +160,9 @@ export default function HomePlace() {
       ) : null}
 
       <RequestsForYou toAnswer={home.toAnswer} serverNow={home.serverNow} />
+      {/* The calls that are coming, and the requests this person sent, each with what can be done with it (plans/141, part 3). */}
+      <UpcomingCalls upcoming={home.upcoming} />
+      <YourRequests requests={home.ownRequests} onChanged={reload} refused={refused} />
 
       {home.calendar.shown ? (
         <Card>
@@ -181,6 +185,8 @@ export default function HomePlace() {
             nextId={card?.id ?? null}
             // Her page's full address, for a host who has a link to share: the button in the box of days that hold nothing (plans/76-empty-week-grid.md).
             shareUrl={home.hosting?.shareUrl}
+            // While a call is coming, days that hold nothing do not say "Nothing booked this week" (plans/141).
+            callComing={home.next !== null}
             // Asking for the same days again (after they did not come) asks the server again.
             onDay={(next) => (next === day ? void reload() : setDay(next))}
             // "Remove" on a note was answered, or a request in the box of its time: what the calendar holds is read again.

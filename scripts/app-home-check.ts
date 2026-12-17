@@ -276,7 +276,7 @@ async function main() {
       check("the last line offers to take calls", body?.takeCalls === true);
       check(
         "the answer has exactly the parts the app knows",
-        Object.keys(body ?? {}).sort().join(",") === "calendar,calls,dispute,feed,firstName,followed,hosting,memberTime,next,noCall,refreshSeconds,serverNow,suggested,takeCalls,toAnswer" && Object.keys(body?.calendar ?? {}).sort().join(",") === "allTimeCents,asks,cut,day,kept,most,notes,own,shown" && body?.dispute === null,
+        Object.keys(body ?? {}).sort().join(",") === "calendar,calls,dispute,feed,firstName,followed,hosting,memberTime,next,noCall,ownRequests,refreshSeconds,serverNow,suggested,takeCalls,toAnswer,upcoming" && Object.keys(body?.calendar ?? {}).sort().join(",") === "allTimeCents,asks,cut,day,kept,most,notes,own,shown" && body?.dispute === null,
         Object.keys(body ?? {}).sort().join(","),
       );
       // Someone who has not done "18 and terms" is sent to that step.
@@ -308,6 +308,12 @@ async function main() {
       check("nothing scheduled on a call they booked, and an all-time total of nothing: they hosted no call", one !== undefined && !("scheduled" in one) && body?.calendar.allTimeCents === 0, `${body?.calendar.allTimeCents}`);
       const mine = body?.calendar.own.find((r) => r.id === asked.id);
       check("their own request is in the calendar: the host's name as on her page, the time, how it stands, and nothing else", mine?.name === hostB.displayName && mine.words === "waiting for the host's answer" && mine.startsAt === asked.startsAt.toISOString() && mine.endsAt === asked.endsAt.toISOString() && Object.keys(mine).sort().join(",") === "endsAt,id,name,startsAt,words", JSON.stringify(mine ?? null));
+      // "Upcoming calls" and "Your requests" (plans/141, part 3), field by field.
+      const coming = body?.upcoming?.calls.find((c) => c.id === booked.id);
+      check("\"Upcoming calls\" has the call: the host's name, her photo, the start, the length, not hosted, and nothing else", body?.upcoming?.title === "Upcoming calls" && body.upcoming.more === null && coming?.name === hostA.displayName && coming.startsAt === booked.startsAt.toISOString() && coming.photoId === hostAPhoto && coming.minutes === 30 && coming.hosting === false && Object.keys(coming).sort().join(",") === "hosting,id,minutes,name,photoId,startsAt", JSON.stringify(body?.upcoming ?? null));
+      const row = body?.ownRequests?.rows.find((r) => r.id === asked.id);
+      check("\"Your requests\" has the request that waits: no status line, not a call now, and \"Cancel request\" with a question that names the host and says it is free", body?.ownRequests?.title === "Your requests" && row?.name === hostB.displayName && row.line === null && row.now === false && row.card === null && row.finish === null && row.cancel?.label === "Cancel request" && row.cancel.title === "Cancel this request?" && row.cancel.words === `Are you sure you want to cancel this request with ${hostB.displayName}? Cancelling a request is free: nothing was held or charged.` && row.cancel.no === "Keep it" && Object.keys(row).sort().join(",") === "cancel,card,finish,id,line,name,now,startsAt", JSON.stringify(row ?? null));
+      check("nothing has ended with a \"no\"", body?.ownRequests?.ended.length === 0);
       check("the hosts they follow, the one who is available first", body?.followed.total === 2 && body.followed.hosts[0]?.name === hostB.displayName && body.followed.hosts[0].available === true && body.followed.hosts[1]?.available === false);
       check("a followed host is a name, a page, 'available' and a photo, and nothing else", body?.followed.hosts.every((h) => Object.keys(h).sort().join(",") === "available,handle,name,photoId") === true);
       check("they are not a host: no hosting line, nothing to answer", body?.hosting === null && body.toAnswer.count === 0 && body.takeCalls === false);
@@ -725,7 +731,7 @@ async function main() {
       const mineSoon = await waitingRequest(hostB.id, both.id, 3 * 24 * 60, "");
       const mineFar = await waitingRequest(hostB.id, both.id, 20 * 24 * 60, "");
       const mineEnded = await waitingRequest(hostB.id, both.id, 4 * 24 * 60, "");
-      await db.update(schema.bookings).set({ stage: "declined", endedAt: new Date(), endedReason: "declined by host" }).where(eq(schema.bookings.id, mineEnded.id));
+      await db.update(schema.bookings).set({ stage: "declined", endedAt: new Date(), endedReason: "declined by the host" }).where(eq(schema.bookings.id, mineEnded.id));
       seen = await look();
       const handed = seen.site.handed;
       const asLines = (list: unknown[] | undefined, parts: string[]) => (list ?? []).map((one) => parts.map((part) => String((one as Record<string, unknown>)[part])).join("|")).join("\n");
@@ -734,9 +740,13 @@ async function main() {
       const ownParts = ["id", "name", "startsAt", "endsAt", "words"];
       check(
         "and the same requests of her own: the one in three days and the one far ahead, each with the host's name and how it stands; never the one that has ended",
-        seen.app?.calendar.own.length === 2 && seen.app.calendar.own.map((ask) => ask.id).sort().join() === [mineSoon.id, mineFar.id].sort().join() && asLines(seen.app.calendar.own, ownParts) === asLines(handed?.own, ownParts) && seen.app.calendar.own.every((ask) => ask.name === hostB.displayName && ask.words === "waiting for the host's answer") && !seen.text.includes(mineEnded.id),
+        // (The ended one is in "Your requests", among those that got a "no": checked below. It is never in the calendar.)
+        seen.app?.calendar.own.length === 2 && seen.app.calendar.own.map((ask) => ask.id).sort().join() === [mineSoon.id, mineFar.id].sort().join() && asLines(seen.app.calendar.own, ownParts) === asLines(handed?.own, ownParts) && seen.app.calendar.own.every((ask) => ask.name === hostB.displayName && ask.words === "waiting for the host's answer") && !JSON.stringify(seen.app.calendar).includes(mineEnded.id),
         asLines(seen.app?.calendar.own, ["id", "words"]),
       );
+      // plans/141, part 3: the one that got a "no" a moment ago is listed under her requests, with how it ended and the way to the host's page.
+      const gotNo = seen.app?.ownRequests?.ended ?? [];
+      check("\"Your requests\" lists the two that wait, soonest first, and the one that got a \"no\" with how it ended and the host's page", seen.app?.ownRequests?.rows.map((r) => r.id).join() === [mineSoon.id, mineFar.id].join() && gotNo.length === 1 && gotNo[0].id === mineEnded.id && gotNo[0].name === hostB.displayName && gotNo[0].words.length > 5 && gotNo[0].words[0] === gotNo[0].words[0].toUpperCase() && typeof gotNo[0].handle === "string" && Object.keys(gotNo[0]).sort().join(",") === "handle,id,name,startsAt,words", JSON.stringify(gotNo));
       check("the old list of a person's requests is gone from the app's answer", seen.app !== null && !("requests" in seen.app));
 
       // Someone who has nothing but a request of their own (choice F2).

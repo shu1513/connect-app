@@ -112,6 +112,7 @@ export function Calendar({
   allTimeCents,
   nextId,
   shareUrl,
+  callComing,
   onDay,
   onChanged,
   onAnswered,
@@ -133,6 +134,8 @@ export function Calendar({
   nextId: string | null;
   /** The full address of her own page, for a host who has a link to share; null or nothing for everybody else. */
   shareUrl: string | null | undefined;
+  /** A call of this person's is still to come, on whatever day: the box "Nothing booked this week" then stays away (plans/141). */
+  callComing: boolean;
   onDay: (day: string | null) => void;
   /** A note was removed, or could not be, or a request was answered in its box: the home screen reads the server again. */
   onChanged: () => void;
@@ -148,7 +151,7 @@ export function Calendar({
   const [removing, setRemoving] = useState(false);
   const [noteSaid, setNoteSaid] = useState<string | null>(null);
   const zone = phoneZone();
-  const { days, today, hours: usualHours, pieces, notesInView, empty, inView, firstDayOf, ownInView, firstDayOfOwn, ownElsewhere, total } = calendarView({ calls, asks, own, notes, kept, day, serverNow, zone });
+  const { days, today, hours: usualHours, pieces, notesInView, empty, inView, firstDayOf, ownInView, firstDayOfOwn, total } = calendarView({ calls, asks, own, notes, kept, day, serverNow, zone });
   const shown = day ?? today;
   // The line over the calendar, in the website's own words (plans/95): never an amount that is nothing.
   const line = totalWords(total, { days: days.length, holdsToday: days.includes(today) }, allTimeCents);
@@ -262,7 +265,6 @@ export function Calendar({
                   </Text>
                   <Text style={[styles.small, { color: colors.soft }]}>Your request: {chosenOwn.words}</Text>
                 </View>
-                <Button label="Open your request" onPress={leave(() => router.push({ pathname: "/bookings/[id]", params: { id: chosenOwn.id } }))} />
               </>
             ),
           }
@@ -484,7 +486,7 @@ export function Calendar({
               </View>
             ))}
             {/* The box in the middle of the short grid, over the hours and beside their names. */}
-            {empty ? (
+            {empty && !callComing ? (
               <View style={styles.emptyOver}>
                 <View style={[styles.emptyBox, { backgroundColor: colors.surface, borderColor: colors.edge }]}>
                   <Text maxFontSizeMultiplier={1.5} style={[styles.small, styles.bold, styles.emptyWords, { color: colors.text }]}>
@@ -543,19 +545,6 @@ export function Calendar({
           })}
         </View>
       ) : null}
-      {/* A request of hers on a day that is not in view: named here with the way to it, so it is never out of sight on the home screen. */}
-      {ownElsewhere.length > 0 ? (
-        <View>
-          <Text style={[styles.small, { color: colors.soft }]}>Your requests on other days:</Text>
-          {ownElsewhere.map((ask) => (
-            <Pressable key={ask.id} accessibilityRole="link" accessibilityLabel={`${ask.name}, ${localTime(ask.startsAt)}. Open your request.`} onPress={() => router.push({ pathname: "/bookings/[id]", params: { id: ask.id } })} style={styles.elsewhere} hitSlop={4}>
-              <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>
-                {ask.name}, {localTime(ask.startsAt)}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
       <CalendarBox open={inBox !== null} title={inBox?.title ?? ""} onClose={() => (answering ? undefined : close())}>
         {inBox?.body}
       </CalendarBox>
@@ -566,25 +555,19 @@ export function Calendar({
 /** "1 request", "2 requests": the words of a time asked for, on its block and over its box. */
 const requestsWords = (count: number) => (count === 1 ? "1 request" : `${count} requests`);
 
-/** A request this person sent herself, as a row: when, whom she asked, how it stands, and the way to its own screen. */
+/** A request this person sent herself, as a row: when, whom she asked, how it stands. What can be done with it is in "Your requests", over the calendar (plans/141). */
 function OwnAskRow({ ask, withTimeOnly = false, alone = false }: { ask: AppOwnAsk; withTimeOnly?: boolean; alone?: boolean }) {
   const colors = useColors();
   const when = withTimeOnly ? timeOnly(ask.startsAt) : localTime(ask.startsAt);
   return (
-    <Pressable
-      accessibilityRole="link"
-      accessibilityLabel={`${when}, ${ask.name}. Your request: ${ask.words}. Open your request.`}
-      onPress={() => router.push({ pathname: "/bookings/[id]", params: { id: ask.id } })}
-      style={[styles.ownRow, { borderTopColor: colors.line }, alone ? styles.ownRowAlone : null]}
-    >
+    <View accessible accessibilityLabel={`${when}, ${ask.name}. Your request: ${ask.words}.`} style={[styles.ownRow, { borderTopColor: colors.line }, alone ? styles.ownRowAlone : null]}>
       <View style={styles.ownWords}>
         <Text style={[styles.ownTitle, { color: colors.text }]}>
           {when} · {ask.name}
         </Text>
         <Text style={[styles.small, { color: colors.soft }]}>Your request: {ask.words}</Text>
       </View>
-      <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>Open</Text>
-    </Pressable>
+    </View>
   );
 }
 

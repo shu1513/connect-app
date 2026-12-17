@@ -4769,7 +4769,8 @@ Ben is a customer and has connected his Instagram account "ben.bakes". Anna is a
   page and not in the search.
 - **What is shown.** The network, the account's name and a link. Never the network's own number
   for the account. Only accounts Ben connected by signing in at the network.
-- **Where.** Wherever Anna sees Ben's photo: her list of requests, a request's page, a request
+- **Where.** Wherever Anna sees Ben's photo: her list of requests (a request no longer has a
+  page of its own, plan 141), a request
   to call right now (there as words without a link), her list of followers, the card of a
   person she keeps a time for, and a coming call on her home page and calendar.
 - **How Ben is told.** The sentence above his photo reads "Hosts you ask for a call see your
@@ -4974,3 +4975,26 @@ answered.
 8. The phone apps would load YouTube's player when a host's page opens, without a press. Do
    the privacy forms of Apple's and Google's stores, which the apps have not filled in yet,
    have to name that?
+
+## 86. A host can no longer report or block someone who only sent a request (new, plan 141, 16 December 2026; follows from what the founder asked for)
+
+**What changed.** The founder asked for a customer's requests to be on the home page, in place
+of a page of its own for each request (`plans/141-requests-on-the-home-page.md`). That page, and
+the same screen in the phone apps, was also where a host could press "Report" and "Block" about
+a person who had only sent her a request, and write her private note about that person. With the
+page gone, a host can still decline the request. She can report or block the person once there
+is a call or a conversation between the two. A customer whose request has ended, and whose
+host's page is closed, could report or block the host from that page; that is gone too.
+
+**What exists.** "Decline" on her list of requests. "Report" and "Block" on a call's page, in a
+conversation, and for a customer on a host's page. A request holds only a time and, where the
+customer wrote any, a few words to the host ("what they want to talk about").
+
+**Questions.**
+
+1. A customer can write words to a host in a request. If those words are abusive, the host has
+   no "Report" beside them any more. Does Connect need one there (for the rules of the app
+   stores, or for the law on online safety in the countries where hosts are), or is declining
+   enough until the founder decides whether to put "Report" and "Block" on the list?
+2. People with a phone app from before this change keep the old screen, with both buttons,
+   until they update. Is that difference between people a problem?
