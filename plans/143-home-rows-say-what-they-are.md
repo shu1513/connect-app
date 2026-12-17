@@ -243,3 +243,13 @@ So "See the times" is nowhere any more. On the website and in the apps.
   "Cancelling a request is free: nothing was held or charged."). The founder: cancelling can
   cost money elsewhere, so the sentence speaks of this request only; and the second half goes.
 
+
+## The small week picture on the opened request (the founder, 17 December 2026)
+
+The page of a request opened by "Open" has the small picture of that week, the same one the home
+page shows beside a waiting request on a wide screen: the person's own taken times in grey and
+the time asked for in orange. It stands under the time and the price, above "Pending". The home
+page hides it on a phone; this page has the room, so it is shown at every width. It is the home
+page's own picture and its own reading of the week (`SlotStrip`, `weeksOfOwnAsks`), so, as there,
+none is drawn for a person with more calls around that week than are read; nothing changes for
+the card step or for anyone who is sent on.

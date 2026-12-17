@@ -6,6 +6,7 @@ import { cardFormSecret, gatherRequest } from "@/lib/booking/request-page";
 import { REQUEST_WORDS, requestPrice, requestTitle, stageWords } from "@/lib/booking/request-words";
 import { cardStepOpen } from "@/lib/booking/rules";
 import { onwardFrom, openedFromHome } from "@/lib/booking/request-onward";
+import { weeksOfOwnAsks } from "@/lib/booking/own-ask-weeks";
 import { HOME_LIST_WORDS } from "@/lib/home/words";
 import { readNotice, withNotice } from "@/lib/notice";
 import { stripePublishableKey } from "@/lib/payments/stripe";
@@ -15,6 +16,7 @@ import { CardStep } from "./card-step";
 import { CancelRequestLink } from "@/components/cancel-request-link";
 import { SitePage } from "@/components/site-page";
 import { HostPhoto } from "@/components/host-photo";
+import { SlotStrip } from "@/components/slot-strip";
 
 // True of both things the page can be: a request at its card step, and one opened from the home page (plans/143). It read "Finish your request".
 export const metadata: Metadata = { title: "Your request" };
@@ -28,7 +30,7 @@ export const metadata: Metadata = { title: "Your request" };
  *  1. For the customer of a request whose card is not saved yet, it is the card step, as it always was.
  *  2. For the customer of a request that waits for the host's answer, opened by "Open" on the home page
  *     (plans/143-home-rows-say-what-they-are.md, rule C1; the link says so with `?open=1`): the request itself, who,
- *     when, how long, the price, "Pending", and under them "Cancel request". Only that link shows it: right after a
+ *     when, how long, the price, the small picture of that week, "Pending", and under them "Cancel request". Only that link shows it: right after a
  *     request is sent, and after the card step, this address still leads on as in 3.
  *  3. Everyone else is sent on to where they belong (`onwardFrom`): to the call the request became, to the home
  *     page (the customer), to the list of requests (the host). A message that came along goes with them.
@@ -62,6 +64,9 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
   // Where the request stands, in one sentence. The card step itself has none (the founder, 14 December 2026), so no line is drawn there.
   // (An opened request says "Pending" under its time and price, below.)
   const standing = opened ? "" : cardTooLate ? REQUEST_WORDS.cardTooLate : (cardTooSoon ?? stageWords({ ...booking, keptOver }, role));
+  // The small week of an opened request (plans/143; the founder, 17 December 2026): what the person already has that
+  // week, read as the home page reads it for "Your requests". Null when there are more calls than are read: then none is drawn.
+  const ownWeek = opened ? await weeksOfOwnAsks(user.id, [booking.startsAt.toISOString()]) : null;
 
   return (
     <SitePage className="mx-auto w-full max-w-xl px-4 py-12">
@@ -109,6 +114,12 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
       {/* A request that waits, opened from the home page (plans/143, rule C1). "Cancel request" is small grey words with the home page's own question, which names the host and says that cancelling is free; after it she is on the home page. */}
       {opened && (
         <section className="mt-2 text-sm" data-opened-request>
+          {/* The same small week the home page has beside a waiting request, under the time and the price (plans/143; the founder, 17 December 2026). The home page hides it on a phone, where the row would only get taller; this page has the room, so it is shown at every width. */}
+          {ownWeek && (
+            <div className="my-4 w-56" data-opened-week>
+              <SlotStrip start={booking.startsAt.toISOString()} ends={[booking.endsAt.toISOString()]} taken={ownWeek(booking.startsAt.toISOString())} />
+            </div>
+          )}
           <p className="font-medium">{HOME_LIST_WORDS.pending}</p>
           <form action={takeBackAction} className="mt-4">
             <input type="hidden" name="id" value={booking.id} />
