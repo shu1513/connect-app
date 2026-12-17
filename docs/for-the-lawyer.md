@@ -5048,7 +5048,11 @@ call or the amount. After the block a sentence says how many calls were charged.
 Terms have a new draft of 17 December 2026 with section 6.1a ("Blocking a host cancels your
 calls with that host") and a changed 6.3. One case is not said before the block: a person who
 hosts someone and has also booked a call with that same person, and blocks from a page where
-she is the host, reads "cancelled at no charge" and is charged for her own late booking. The Terms of Service, section 9.2, still say only that
+she is the host, reads "cancelled at no charge" and is charged for her own late booking.
+And a question: "Report" and "Block" on a call's own page work for a person who has not yet
+accepted the newest Payment Terms (on purpose, so that nobody is kept from blocking). Such a
+person can now be charged by section 6.1a without having accepted it. Is the sentence in the
+box enough, or must that block stay free until the terms are accepted? The Terms of Service, section 9.2, still say only that
 calls still to come "end".
 
 **Questions.**

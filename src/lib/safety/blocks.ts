@@ -90,8 +90,9 @@ export async function block(input: { blockerId: string; blockedId: string; now: 
   for (const { call, payment } of upcoming) {
     // The blocker's own booking is his own cancellation, with its rule; anything else is Connect's, and free.
     // (A booking of his that a report of his covers is Connect's too: a report's block is free.)
-    const by = call.customerId === blockerId && (await cancelsAsOwn(call)) ? "customer" : "admin";
-    await cancelCall({ call, payment, by, now }).then(
+    // (Asked inside the same catch as the cancelling: one call that cannot be judged must not stop the others.)
+    const own = call.customerId === blockerId ? cancelsAsOwn(call, db, { hisBlockStands: true }) : Promise.resolve(false);
+    await own.then((yes) => cancelCall({ call, payment, by: yes ? "customer" : "admin", now })).then(
       (outcome) => {
         if (outcome === "late_charge") callsChargedLate++;
       },

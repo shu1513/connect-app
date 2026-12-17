@@ -98,6 +98,16 @@ and the seconds a block takes. Not taken as not part of this change: the sentenc
 that those have ended" is not quite true for a monthly contribution (the host gets no email
 about it after a block); it stood before this plan.
 
+CodeRabbit read both commits. Taken: "Block this person" on a report's receipt now opens the
+box too and says the charge (an old report's receipt can block anew, and that block can now
+cost money); the block does not read its own block line again while it cancels (an "unblock"
+a moment later made the remaining calls free); a call that cannot be judged no longer stops
+the cancelling of the others. Not taken: the same points as Astra's under "Not built"; the
+count in the sentence after a block when the membership's clean-up or a second try did the
+cancelling (the money is right, only the sentence says less); "charged in full" said while
+the card's capture is still on its way. One point went to the lawyer's file: the call's
+safety page lets a person block who has not yet accepted the newest Payment Terms.
+
 ## Not built, and why
 
 1. **The box does not name the real calls or the amount** ("your call on Friday at 3 PM costs
@@ -118,8 +128,10 @@ about it after a block); it stood before this plan.
    late call is charged.
 4. **Closing one's own account** still cancels every call for free. A customer could get round
    the late charge that way, at the price of his account.
-5. **"Block this person" on a report's receipt** has no box: the report has blocked already, and
-   the button only tries the cancelling again.
+5. **The clean-up of a membership after an unblock.** The block's own step never reads its own
+   block again, so an "unblock" sent right after cannot make the calls free. The membership's
+   clean-up does read it: if the block was cut off before it got to a late member call, and
+   the member unblocks before the helper comes by, that call is cancelled for free.
 6. **A person who is both.** Ana hosts Ben, and has also booked a call with Ben as her host. When
    she blocks him from a page where she is the host, the box says "cancelled at no charge",
    which is true for the calls she hosts; her own booking with him follows point 1, and she

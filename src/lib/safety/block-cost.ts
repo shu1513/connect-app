@@ -31,12 +31,16 @@ export async function reportCovers(call: OfCall, reader: Reader = db): Promise<b
  * Whether cancelling this call across the block between its two people is the customer's own cancellation, with
  * its rule: he blocked the host, she did not block him, and no report of his covers the call. In every other case
  * it is Connect's cancellation, and free.
+ *
+ * `hisBlockStands`: said by the block itself, which has just written the customer's block. It does not read that
+ * line again, so an "unblock" sent a moment after the block cannot make the calls it is still cancelling free.
  */
-export async function cancelsAsOwn(call: OfCall, reader: Reader = db): Promise<boolean> {
+export async function cancelsAsOwn(call: OfCall, reader: Reader = db, known: { hisBlockStands?: boolean } = {}): Promise<boolean> {
   const blocks = await reader
     .select({ blockerId: schema.blocks.blockerId })
     .from(schema.blocks)
     .where(or(and(eq(schema.blocks.blockerId, call.customerId), eq(schema.blocks.blockedId, call.hostId)), and(eq(schema.blocks.blockerId, call.hostId), eq(schema.blocks.blockedId, call.customerId))));
-  if (!blocks.some((block) => block.blockerId === call.customerId) || blocks.some((block) => block.blockerId === call.hostId)) return false;
+  const his = known.hisBlockStands || blocks.some((block) => block.blockerId === call.customerId);
+  if (!his || blocks.some((block) => block.blockerId === call.hostId)) return false;
   return !(await reportCovers(call, reader));
 }
