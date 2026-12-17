@@ -48,7 +48,7 @@ describe("what a notification on a phone says", () => {
   });
 
   it("a reminder says which it is, and an unknown one falls back to the plain sentence", () => {
-    expect(REMINDER_VARIANTS.map((variant) => noticeWords("reminder", variant).body)).toEqual(["You have a call tomorrow.", "You have a call in an hour.", "The room for your call is open."]);
+    expect(REMINDER_VARIANTS.map((variant) => noticeWords("reminder", variant).body)).toEqual(["You have a call tomorrow.", "You have a call soon.", "The room for your call is open."]);
     expect(noticeWords("reminder", "something else").body).toBe("You have a call coming up.");
     expect(noticeWords("reminder").body).toBe("You have a call coming up.");
   });

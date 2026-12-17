@@ -85,7 +85,8 @@ export const WROTE_OPENED = `${APP_NAME} has written to you. The message is in y
 export const REMINDER_VARIANTS = ["day", "hour", "open"] as const;
 const REMINDER_WORDS: Record<(typeof REMINDER_VARIANTS)[number], string> = {
   day: "You have a call tomorrow.",
-  hour: "You have a call in an hour.",
+  // "Soon", not "in an hour": it is sent any time between 60 and 30 minutes before the start (the founder, 16 December 2026).
+  hour: "You have a call soon.",
   open: "The room for your call is open.",
 };
 
