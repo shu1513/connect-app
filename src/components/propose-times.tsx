@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { type FormEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
 import { proposeTimesAction, proposeTimesNow } from "@/app/bookings/[id]/actions";
 import { proposeForCallAction, proposeForCallNow } from "@/app/calls/[id]/move/actions";
@@ -90,6 +90,9 @@ export function ProposeTimes({
   const [shown, setShown] = useState<string | null>(null);
   /** A time being typed instead of marked: a day, and a start and an end on its clock. */
   const [typed, setTyped] = useState({ day: "", from: "", to: "" });
+  /** The typed way is out of sight until its link is pressed, as in the phone apps: the calendar above does the same. */
+  const [typing, setTyping] = useState(false);
+  const typedId = useId();
   /** A stretch being dragged out with the mouse: where the press was, and where the pointer is now. */
   const [drag, setDrag] = useState<{ pointer: number; day: string; top: number; pressed: number; now: number } | null>(null);
   const lastPointer = useRef("mouse");
@@ -324,9 +327,17 @@ export function ProposeTimes({
           ))
         )}
       </ul>
-      {/* The same by typing: for a keyboard, a screen reader, and an exact time. Enter adds the time; it never sends the proposal. */}
+      {/* The same by typing: for a keyboard, a screen reader, and an exact time. Behind a link, so that it is not read as a second thing to fill in. */}
+      <p className="mt-1">
+        <button type="button" aria-expanded={typing} aria-controls={typedId} onClick={() => setTyping(!typing)} className="inline-flex min-h-11 items-center text-[#57534e] underline underline-offset-2" data-mark-typed-open>
+          {typing ? PROPOSAL_WORDS.typedClose : PROPOSAL_WORDS.typedLegend.replace(/:$/, "")}
+        </button>
+      </p>
+      {/* Enter adds the time; it never sends the proposal. */}
       <fieldset
-        className="mt-2 flex flex-wrap items-end gap-2"
+        id={typedId}
+        hidden={!typing}
+        className={typing ? "flex flex-wrap items-end gap-2" : undefined}
         data-mark-typed
         onKeyDown={(event) => {
           if (event.key !== "Enter" || !(event.target instanceof HTMLInputElement)) return;
@@ -334,7 +345,7 @@ export function ProposeTimes({
           addTyped();
         }}
       >
-        <legend className="mb-1 text-[#57534e]">{PROPOSAL_WORDS.typedLegend}</legend>
+        <legend className="sr-only">{PROPOSAL_WORDS.typedLegend}</legend>
         <label className="flex flex-col text-xs text-[#57534e]">
           {PROPOSAL_WORDS.typedDay}
           <input type="date" min={today} max={latestDay} value={typed.day} onChange={(event) => setTyped({ ...typed, day: event.target.value })} className="min-h-11 rounded-md border border-[#d6d3d1] bg-white px-2 text-sm text-[#1c1917]" />

@@ -15,6 +15,8 @@ export const PROPOSAL_WORDS = {
   howTouch: "Tap the calendar to add another hour, for this person only.",
   /** The same by typing, for a keyboard and for an exact time. */
   typedLegend: "Or type a time to add:",
+  /** The link that opens the typed way reads as the legend without its colon; this closes it again (the phone apps say the same). */
+  typedClose: "Close",
   typedDay: "Day",
   typedFrom: "From",
   typedTo: "To",
