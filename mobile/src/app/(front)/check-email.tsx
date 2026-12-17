@@ -41,7 +41,7 @@ export default function CheckEmail() {
       {unconfirmed ? <Notice>Your password was right, but this address is not confirmed yet. We have sent you a new link.</Notice> : null}
       <Words>{email ? `We sent a link to ${email}. Open it on this phone to confirm your address.` : "We sent you a link. Open it on this phone to confirm your address."}</Words>
       <Words>Then come back here and sign in with your password.</Words>
-      <Words soft>It can take a minute to arrive. Look in your spam folder too.</Words>
+      <Words soft>It can take a minute to arrive. Look in your spam or junk folder too.</Words>
       <Button label="I have confirmed it: sign in" onPress={() => router.push(email ? { pathname: "/sign-in", params: { email } } : "/sign-in")} />
       {sent ? <Notice>{sent}</Notice> : null}
       {email ? <Button label="Send the link again" kind="plain" busy={busy} onPress={() => void sendAgain()} /> : null}
