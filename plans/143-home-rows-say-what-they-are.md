@@ -231,3 +231,12 @@ Also changed after the builder's work, from the pictures: "See the times" stands
 its own under "Ben Ortiz asks to move this call" (beside the words it broke off on a phone,
 behind a lone dot).
 
+## The founder's two changes after the first pictures (17 December 2026)
+
+- "Proposed other times" is the link, in the place where "See the times" stood. The row reads
+  "Maya Lopez", under it "Cannot do Dec 22, 8:00 AM.", and beside it the link "Proposed other
+  times".
+- "Ben Ortiz asks to move this call" is itself the link to the times. No "See the times".
+
+So "See the times" is nowhere any more. On the website and in the apps.
+

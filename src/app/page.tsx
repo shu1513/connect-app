@@ -361,16 +361,13 @@ export default async function HomePage(props: PageProps<"/">) {
                   </p>
                   {call.hosting && <p className="text-[#57534e]">{HOME_LIST_WORDS.hosting}</p>}
                   {call.move && (
-                    // The link stands under the words, on a line of its own: beside them it broke off on a phone, behind a lone dot.
-                    <div data-call-move={call.move.id}>
-                      <p>
+                    // The sentence itself is the link to the times (the founder, 17 December 2026): no "See the times" beside it.
+                    <p data-call-move={call.move.id}>
+                      <Link href={call.move.href} className={plainLink}>
                         {call.move.name}
                         {HOME_LIST_WORDS.asksToMove}
-                      </p>
-                      <Link href={call.move.href} className={plainLink}>
-                        {HOME_LIST_WORDS.seeTimes}
                       </Link>
-                    </div>
+                    </p>
                   )}
                 </div>
                 <Link href={`/calls/${call.id}`} className={`${plainLink} shrink-0`}>
@@ -404,14 +401,14 @@ export default async function HomePage(props: PageProps<"/">) {
                     <p>
                       {HOME_LIST_WORDS.cannotDo}
                       <LocalTime iso={choice.askedAt} />
-                      {HOME_LIST_WORDS.proposedOther}
+                      {HOME_LIST_WORDS.cannotDoEnd}
                     </p>
                   ) : (
                     <p>{HOME_LIST_WORDS.proposed}</p>
                   )}
                 </div>
                 <Link href={choice.href} className={`${plainLink} shrink-0`}>
-                  {choice.startsAt ? HOME_LIST_WORDS.bookIt : HOME_LIST_WORDS.seeTimes}
+                  {choice.startsAt ? HOME_LIST_WORDS.bookIt : HOME_LIST_WORDS.proposedOther}
                 </Link>
               </li>
             ))}

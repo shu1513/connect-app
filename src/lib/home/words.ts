@@ -49,11 +49,14 @@ export const HOME_LIST_WORDS = {
    * answer: the word after its date and time (rule C2).
    */
   pending: "Pending",
-  /** Times a host proposed in place of a request (rule C3): `cannotDo`, the time that was asked for, `proposedOther`. */
+  /**
+   * Times a host proposed in place of a request (rule C3): `cannotDo`, the time that was asked for, a full stop; and
+   * `proposedOther` is the link to those times, where "See the times" first stood (the founder, 17 December 2026).
+   */
   cannotDo: "Cannot do ",
-  proposedOther: ". Proposed other times.",
-  seeTimes: "See the times",
-  /** On a booked call the other person proposed to move (rule A): after that person's name. */
+  cannotDoEnd: ".",
+  proposedOther: "Proposed other times",
+  /** On a booked call the other person proposed to move (rule A): after that person's name. The sentence itself is the link to the times (the founder, 17 December 2026). */
   asksToMove: " asks to move this call",
 } as const;
 
