@@ -44,6 +44,17 @@ export const HOME_LIST_WORDS = {
   keeping: "Keeping ",
   keptFor: " for you",
   bookIt: "Book it",
+  /**
+   * Rows that say what they are (plans/143-home-rows-say-what-they-are.md). A request that waits for the host's
+   * answer: the word after its date and time (rule C2).
+   */
+  pending: "Pending",
+  /** Times a host proposed in place of a request (rule C3): `cannotDo`, the time that was asked for, `proposedOther`. */
+  cannotDo: "Cannot do ",
+  proposedOther: ". Proposed other times.",
+  seeTimes: "See the times",
+  /** On a booked call the other person proposed to move (rule A): after that person's name. */
+  asksToMove: " asks to move this call",
 } as const;
 
 /**

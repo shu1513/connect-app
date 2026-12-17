@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 // The sentences write money with a helper whose file also reads the database: these tests need no database.
 vi.mock("@/db", () => ({ db: {}, schema: {} }));
 
-import { onwardFrom } from "./request-onward";
+import { onwardFrom, openedFromHome, openRequestPath } from "./request-onward";
 import { TIME_TAKEN } from "./rules";
 
 const asked = { source: "customer", stage: "waiting", endedReason: null, keptTimeId: null, keptOver: false, callId: null, totalCents: 2000, lengthMinutes: 30 };
@@ -48,5 +48,21 @@ describe("where a request's old address sends a person (plans/141)", () => {
       const notice = onwardFrom({ ...asked, ...ended }, "customer", null).notice ?? "";
       expect(notice).not.toMatch(/another request|someone else|other request/i);
     }
+  });
+});
+
+describe("a waiting request opened from the home page (plans/143, rule C1)", () => {
+  it("is shown only to its customer, only while it waits, and only when \"Open\" led there", () => {
+    expect(openRequestPath("b-1")).toBe("/bookings/b-1?open=1");
+    expect(openedFromHome(asked, "customer", "1")).toBe(true);
+    // Right after sending, and after the card step, the address comes without "open": it leads on as before.
+    expect(openedFromHome(asked, "customer", undefined)).toBe(false);
+    expect(openedFromHome(asked, "customer", ["1", "1"])).toBe(false);
+    expect(openedFromHome(asked, "host", "1")).toBe(false);
+    for (const stage of ["card", "paying", "accepted", "declined", "passed_over", "ran_out", "taken_back"]) expect(openedFromHome({ ...asked, stage }, "customer", "1")).toBe(false);
+  });
+
+  it("never a call asked for right now: its row keeps \"Cancel request\", and its address leads to the countdown", () => {
+    expect(openedFromHome({ ...asked, source: "now" }, "customer", "1")).toBe(false);
   });
 });

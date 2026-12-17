@@ -150,3 +150,72 @@ sentence above, not a new feature.
 6. Cancelling a waiting request is always free: the question is the home page's own, with no
    fee line (C1).
 7. The home shows the first five times asked for, not three (B).
+
+## Part 1 as built (the website)
+
+- **A move of a booked call is on the call** (`src/lib/home/gather.ts`, `src/app/page.tsx`). Ben
+  proposed other times for his call with Maya: Maya's row for that call in "Upcoming calls" has a
+  second line, "Ben Ortiz asks to move this call · See the times", and "Open" stays beside the
+  call. The other way round, Ava reads "Maya Lopez asks to move this call · See the times" on her
+  call. "See the times" opens the proposal's page, which is unchanged. The one who proposed sees
+  no such line. Only a proposal that can still be chosen from has the line: the rows come from
+  `choicesWaitingFor`, which now also says which call a proposal would move (`callId`).
+- **In neither box of requests.** "Requests for you" on the home page and the host's list of
+  requests (`/host/requests`) no longer have the row "Proposed another time", and the title of
+  the list counts only requests again. "Your requests" has no row for a move either.
+- **A later call with a move waiting is shown.** "Upcoming calls" shows the five soonest calls.
+  A call with a move waiting that is not among them is drawn under them, so the box can have more
+  than five rows. When the home page has not read that call (it reads the next six calls and the
+  calendar's days), it is read by its id. "More calls are on your calendar." is said as before.
+- **The line that counts is gone** ("You have 1 request for a call waiting for your answer."):
+  the requests, each with "Accept", "Decline" and "Propose another time", are right under
+  "Requests for you". The three buttons were there already and were not rebuilt.
+- **"Pending" and "Open"** (rules C1 and C2). A request that waits reads "Maya Lopez" and under
+  it "Dec 23, 9:00 AM PST · Pending", with the link "Open" where "Cancel request" stood. A
+  request at the card step and a member's request that is being paid keep their lines and links.
+  A call asked for right now keeps "Cancel request" on its row.
+- **The request's page** (`src/app/bookings/[id]/page.tsx`). "Open" leads to
+  `/bookings/<id>?open=1`. Opened so by its customer while it waits, the page shows the request:
+  "Call request to Maya Lopez", the host with the picture, the time and the length, the price,
+  "Pending", and under them "Cancel request" as small grey words. It asks the home page's own
+  question (it names the host and says that cancelling is free), and after cancelling the person
+  is on the home page, which says "Your request was cancelled. Nothing was held or charged."
+  Without `?open=1` the address does what it did: the card step, or on to the home page, the call
+  or the host's list. The one rule for it is `openedFromHome` in
+  `src/lib/booking/request-onward.ts`.
+- **Proposed times name what the host cannot do** (rule C3). The row reads "Maya Lopez" and
+  under it "Cannot do Dec 22, 8:00 AM PST. Proposed other times.", with "See the times". The time
+  is the one of the request the proposal answers (`askedAt` in `choicesWaitingFor`).
+- The words are in `src/lib/home/words.ts` (`HOME_LIST_WORDS`): "Pending", "Cannot do ",
+  ". Proposed other times.", "See the times", " asks to move this call". The old words
+  ("Proposed another time", "Choose a time") stay there: the phone apps are still sent them.
+- Nothing new in the database, no new page, no email, no message.
+
+What I chose myself, or left out, in part 1:
+
+- **The phone apps get what they got.** `ownChoices` and `hostChoices` are unchanged, so the
+  apps still show a move as a row in their two boxes until part 2; the website reads a new list
+  without the moves (`requestChoices`) and the rows of later calls (`upcomingMoving`). One thing
+  the apps can get more of: the list of calls for their calendar holds a later call with a move
+  waiting too, because the home page now reads it. That is one more of the person's own calls,
+  as the soonest calls outside the days in view already are.
+- **A later call stands under the five**, not in place of one of them. The plan says it is
+  "always among the rows shown" and does not say whether a row gives way.
+- **No request is "held back" on the website.** The apps' request screen says nothing about
+  the other person when the two may no longer act; the website's home page and request page have
+  always named the host to the customer. So on the website every waiting request has "Pending"
+  and "Open"; that sentence of rule C1 is for part 2.
+- **The tab's title** of the request's page is "Your request" (it was "Finish your request",
+  which is not true of an opened request).
+- **Times are written as everywhere on the home page**, with the time zone's short name
+  ("Dec 22, 8:00 AM PST").
+- **A person who has to sign in again after pressing "Open"** lands on the home page, not on
+  the opened request: the way back after signing in does not carry `?open=1`. Left as it is.
+- **The opened request does not ask the server again by itself.** When the host answers while
+  it is open, the next press shows it: "Cancel request" then says that it can no longer be
+  cancelled, and "Open" leads on to the call or the home page.
+- **A proposal with no request behind it** cannot exist (the table's rule), but the code must
+  say something for it: it keeps "Proposed another time".
+- Not looked at in a browser, and no pictures: this part was built without one. The rows and the
+  opened request are checked from the pages as the server sends them.
+

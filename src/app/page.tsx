@@ -43,6 +43,7 @@ import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
 import { SlotStrip } from "@/components/slot-strip";
 import { CancelRequestLink } from "@/components/cancel-request-link";
 import { weeksOfOwnAsks } from "@/lib/booking/own-ask-weeks";
+import { openRequestPath } from "@/lib/booking/request-onward";
 import { REQUEST_WORDS } from "@/lib/booking/request-words";
 import { APP_NAME } from "@/lib/home/app-name";
 
@@ -151,7 +152,7 @@ export default async function HomePage(props: PageProps<"/">) {
   const query = await props.searchParams;
   const notice = readNotice("/", query);
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/home/gather.ts).
-  const { drawn, day, cut, earnedAllTimeCents, followerCount, hasCalls, next, nextListed, upcoming, upcomingMore, urgent, listed, asks, ownAsks, ownEnded, ownChoices, hostChoices, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
+  const { drawn, day, cut, earnedAllTimeCents, followerCount, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
   // The card of the next call is only on the page while that call is urgent (plans/69, decision 1).
   const card = urgent && next && nextListed ? { call: next, listed: nextListed } : null;
   // The price of the next call is not held on the customer's card yet: nobody can enter, and the card says who waits for what.
@@ -319,7 +320,7 @@ export default async function HomePage(props: PageProps<"/">) {
 
       {/* Someone with no call coming, no request alive either way and nobody followed gets the search box (plans/69, choice C). Everyone else finds search in the top bar. */}
       {/* Someone new gets the box alone, with no line over it (the founder, 2026-12-11). A request that has ended is not on the page any more, so it does not take the search box away; a line over the box then says no call is coming. */}
-      {!next && followed.length === 0 && ownAsks.length === 0 && toAnswer.length === 0 && ownChoices.length === 0 && hostChoices.length === 0 && (
+      {!next && followed.length === 0 && ownAsks.length === 0 && toAnswer.length === 0 && requestChoices.length === 0 && (
         <section className={`${warm.card} mt-6`} data-welcome>
           {noCall && <p className="text-[#57534e]">{noCall}</p>}
           <SearchBox min={SEARCH.min} max={SEARCH.max} label="Find a host by name, handle or social media name" className={noCall ? "mt-4" : ""} />
@@ -327,57 +328,29 @@ export default async function HomePage(props: PageProps<"/">) {
       )}
 
       {/* The requests other people sent to this person as a host (plans/38), newest first (plans/69, choice E): the list of the requests page, its first few times. */}
-      {(toList.length > 0 || hostChoices.length > 0) && (
+      {toList.length > 0 && (
         <section className="mt-6 rounded-3xl border border-[#fed7aa] bg-[#fff7ed] p-5 text-sm" data-requests-to-answer>
           <h2 className={sectionTitle}>Requests for you</h2>
-          {/* On top: the times a customer proposed for a booked call, which wait for her choice (plans/142, rule C). */}
-          {hostChoices.length > 0 && (
-            <ul className="mt-1" data-host-choices>
-              {hostChoices.map((choice) => (
-              <li key={choice.id} className="flex items-center gap-3 border-t border-[#fed7aa] py-3 first:border-t-0" data-waiting-choice={choice.id}>
-                <div className="min-w-0 flex-1 text-sm">
-                  <p className="text-base font-bold">{choice.name}</p>
-                  {choice.startsAt ? (
-                    <p>
-                      {HOME_LIST_WORDS.keeping}
-                      <LocalTime iso={choice.startsAt} />
-                      {HOME_LIST_WORDS.keptFor}
-                    </p>
-                  ) : (
-                    <p>{HOME_LIST_WORDS.proposed}</p>
-                  )}
-                </div>
-                <Link href={choice.href} className={`${plainLink} shrink-0`}>
-                  {choice.startsAt ? HOME_LIST_WORDS.bookIt : HOME_LIST_WORDS.chooseTime}
-                </Link>
-              </li>
-            ))}
-            </ul>
-          )}
-          {toList.length > 0 && (
-            <>
-              <p className="mt-1">
-                You have {toList.length} {toList.length === 1 ? "request" : "requests"} for a call waiting for your answer.
-              </p>
-              <div className="mt-3">
-                <RequestList hostId={user.id} waiting={toList} everyone={toAnswer} from="home" times={HOME.requestTimesShown} />
-              </div>
-              <p>
-                <Link href="/host/requests" className={plainLink}>
-                  {requestTimes > HOME.requestTimesShown ? `See all ${toList.length} requests` : "The requests page"}
-                </Link>
-              </p>
-            </>
-          )}
+          {/* No sentence that counts them (plans/143, rule B): the requests, each with its three buttons, are right under the heading. */}
+          {/* Nor a row for times a customer proposed for a booked call (rule A): that is on the call, under "Upcoming calls". */}
+          <div className="mt-3">
+            <RequestList hostId={user.id} waiting={toList} everyone={toAnswer} from="home" times={HOME.requestTimesShown} />
+          </div>
+          <p>
+            <Link href="/host/requests" className={plainLink}>
+              {requestTimes > HOME.requestTimesShown ? `See all ${toList.length} requests` : "The requests page"}
+            </Link>
+          </p>
         </section>
       )}
 
       {/* The calls still to come (plans/141; the founder, 16 December 2026): the soonest few, wherever the calendar is looking. An accepted request moves here from "Your requests". */}
-      {upcoming.length > 0 && (
+      {/* A call the other person proposed to move says so, with the way to the times (plans/143, rule A). Such a call is shown also when it is later than the soonest few. */}
+      {upcoming.length + upcomingMoving.length > 0 && (
         <section className={`${warm.card} mt-6`} data-upcoming-calls>
           <h2 className={sectionTitle}>{HOME_LIST_WORDS.upcoming}</h2>
           <ul className="mt-2">
-            {upcoming.map((call) => (
+            {[...upcoming, ...upcomingMoving].map((call) => (
               <li key={call.id} className="flex items-center gap-3 border-t border-[#e7e5e4] py-3 first:border-t-0" data-upcoming-call={call.id}>
                 <HostPhoto photoId={call.photoId} name={call.name} small />
                 <div className="min-w-0 flex-1 text-sm">
@@ -387,6 +360,15 @@ export default async function HomePage(props: PageProps<"/">) {
                     <LocalTime iso={call.startsAt} minutes={call.openEnded ? undefined : call.minutes} />
                   </p>
                   {call.hosting && <p className="text-[#57534e]">{HOME_LIST_WORDS.hosting}</p>}
+                  {call.move && (
+                    <p data-call-move={call.move.id}>
+                      {call.move.name}
+                      {HOME_LIST_WORDS.asksToMove} ·{" "}
+                      <Link href={call.move.href} className={plainLink}>
+                        {HOME_LIST_WORDS.seeTimes}
+                      </Link>
+                    </p>
+                  )}
                 </div>
                 <Link href={`/calls/${call.id}`} className={`${plainLink} shrink-0`}>
                   {HOME_LIST_WORDS.open}
@@ -399,12 +381,12 @@ export default async function HomePage(props: PageProps<"/">) {
       )}
 
       {/* The requests this person sent (plans/141): what can be done with each is right here. First the ones still alive, by the time asked for; then the ones that got a "no" in the last 24 hours. */}
-      {(ownAsks.length > 0 || ownEnded.length > 0 || ownChoices.length > 0) && (
+      {(ownAsks.length > 0 || ownEnded.length > 0 || requestChoices.length > 0) && (
         <section className={`${warm.card} mt-6`} data-own-requests>
           <h2 className={sectionTitle}>{HOME_LIST_WORDS.requests}</h2>
           <ul className="mt-2">
-            {/* On top: what waits for this person's own choice (plans/142, rule C): times a host proposed, and a time a host keeps for them. */}
-            {ownChoices.map((choice) => (
+            {/* On top: what waits for this person's own choice (plans/142, rule C): times a host proposed in place of a request, and a time a host keeps for them. */}
+            {requestChoices.map((choice) => (
               <li key={choice.id} className="flex items-center gap-3 border-t border-[#e7e5e4] py-3 first:border-t-0" data-waiting-choice={choice.id}>
                 <div className="min-w-0 flex-1 text-sm">
                   <p className="text-base font-bold">{choice.name}</p>
@@ -414,12 +396,19 @@ export default async function HomePage(props: PageProps<"/">) {
                       <LocalTime iso={choice.startsAt} />
                       {HOME_LIST_WORDS.keptFor}
                     </p>
+                  ) : choice.askedAt ? (
+                    // The row names the time the host cannot do, with its hour (plans/143, rule C3).
+                    <p>
+                      {HOME_LIST_WORDS.cannotDo}
+                      <LocalTime iso={choice.askedAt} />
+                      {HOME_LIST_WORDS.proposedOther}
+                    </p>
                   ) : (
                     <p>{HOME_LIST_WORDS.proposed}</p>
                   )}
                 </div>
                 <Link href={choice.href} className={`${plainLink} shrink-0`}>
-                  {choice.startsAt ? HOME_LIST_WORDS.bookIt : HOME_LIST_WORDS.chooseTime}
+                  {choice.startsAt ? HOME_LIST_WORDS.bookIt : HOME_LIST_WORDS.seeTimes}
                 </Link>
               </li>
             ))}
@@ -435,13 +424,21 @@ export default async function HomePage(props: PageProps<"/">) {
                     ) : (
                       <p>
                         <LocalTime iso={ask.startsAt} />
+                        {/* A request that waits for the host's answer says so after its time (plans/143, rule C2; the founder, 17 December 2026). */}
+                        {ask.stage === "waiting" && ` · ${HOME_LIST_WORDS.pending}`}
                       </p>
                     )}
-                    {/* No status under a request that waits (the founder, 16 December 2026): with "Upcoming calls" over this box, whatever is here is still waiting. The two rare other standings say what is to do. */}
+                    {/* The two rare other standings say what is to do. */}
                     {ask.stage === "card" && <p className="text-[#57534e]">{HOME_LIST_WORDS.cardNotSaved}</p>}
                     {ask.stage === "paying" && <p className="text-[#57534e]">{HOME_LIST_WORDS.paying}</p>}
                   </div>
-                  {ask.stage === "waiting" ? (
+                  {ask.stage === "waiting" && !ask.answerBy ? (
+                    // "Open", as on a call (plans/143, rule C1): the request's page shows it, and "Cancel request" is there.
+                    <Link href={openRequestPath(ask.id)} className={`${plainLink} shrink-0`}>
+                      {HOME_LIST_WORDS.open}
+                    </Link>
+                  ) : ask.stage === "waiting" ? (
+                    // A call asked for right now keeps "Cancel request" on its row: in its two minutes there is no time to open anything.
                     <form action={takeBackAction} className="shrink-0">
                       <input type="hidden" name="id" value={ask.id} />
                       <input type="hidden" name="from" value="home" />
