@@ -1,5 +1,11 @@
 # Plan 37: Suggested hosts
 
+**Switched off since 17 December 2026**, by the founder's decision: customers should focus on the
+hosts they already talk to. Nobody is shown the "Suggested hosts" row or a "Suggested" video, on
+the website or in the phone apps, and no suggestions are made. All the code is still there. To
+bring suggested hosts back, set `SUGGESTIONS_ON` to `true` in `src/lib/suggestions/rules.ts`.
+(The same goes for `plans/41-suggestions-fewer-and-rotating.md`.)
+
 **Status:** built, 19 November 2026 (pull request 63; see `docs/module-record.md`). Written
 19 November 2026 by the builder alone, from the code as it is on `main` after pull request 58. It is part two of the home page (`plans/36`). Before it was
 written, the builder and Astra each researched, separately, how TikTok, Instagram, YouTube and

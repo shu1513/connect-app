@@ -238,7 +238,7 @@ async function main() {
     const home = async (who: Person) => (await asApp("/api/app/home", { who })).json as AppHome | null;
     check("someone who follows nobody has no feed on Home", (await home(sam))?.feed === null);
     // Suggested posts (part 7, C15): Anna is one of Sam's suggested hosts of the day, and she has open hours.
-    const { suggestionDay } = await import("../src/lib/suggestions/rules");
+    const { suggestionDay, SUGGESTIONS_ON } = await import("../src/lib/suggestions/rules");
     const today = suggestionDay(new Date());
     await db.insert(schema.hostCalendars).values({ userId: anna.id, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 4, breakMinutes: 5 }).onConflictDoNothing();
     await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: anna.id, weekday, startMinute: 0, endMinute: 1440 })));
@@ -246,6 +246,8 @@ async function main() {
     await db.insert(schema.hostSettings).values({ userId: anna.id, payoutsReady: true }).onConflictDoUpdate({ target: schema.hostSettings.userId, set: { payoutsReady: true } });
     await db.insert(schema.suggestionDays).values({ viewerId: sam.id, day: today, ruleVersion: 4, madeAt: new Date() });
     await db.insert(schema.suggestionShows).values({ viewerId: sam.id, day: today, place: 1, hostId: anna.id, kept: false });
+    if (!SUGGESTIONS_ON) console.log("  suggested hosts are off (SUGGESTIONS_ON): skipped");
+    else {
     const suggestedFeed = (await home(sam))?.feed ?? null;
     check(
       "with a suggested host, someone who follows nobody has a feed of its own name: her newest video, marked \"Suggested\"",
@@ -256,6 +258,7 @@ async function main() {
     check("asked for by number, only her newest video comes, marked the same; the app's own reader takes both answers", (suggestedMore.json as AppFeedMore).cards.map((card) => `${card.video.id} ${card.suggested}`).join() === `${shownIds[0]} ${POST_WORDS.suggested}` && isFeed(suggestedFeed) && isFeedMore(suggestedMore.json));
     check("someone she is not suggested to gets none of them", (await home(ben))?.feed === null && ((await asApp(`/api/app/feed?ids=${shownIds[0]}`, { who: ben })).json as AppFeedMore).cards.length === 0);
     check("nothing in a suggested card says why she is suggested, or names a call", !/people|follow|paid|call with/i.test(JSON.stringify(suggestedFeed?.cards[0]?.suggested)));
+    }
     await db.insert(schema.follows).values({ followerId: sam.id, hostId: anna.id, how: "self" });
     const samHome = await home(sam);
     const feed = samHome?.feed ?? null;

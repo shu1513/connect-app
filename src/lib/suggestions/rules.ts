@@ -7,6 +7,13 @@
  */
 import type { ShownAverage } from "@/lib/ratings/rules";
 
+/**
+ * Whether "Suggested hosts" is in use at all. Switched off by the founder on 2026-12-17, so that customers
+ * focus on the hosts they already talk to. Set to true to bring suggested hosts back: nothing else was removed.
+ * While it is false nobody is shown a suggested host or a "Suggested" post, and no suggestions are made.
+ */
+export const SUGGESTIONS_ON: boolean = false;
+
 export const SUGGEST = {
   /** Written with each day's suggestions, so a later look can tell which rule made them. Count it up when the rule changes. */
   // 2: a person counts toward the bar only once their account is `minAccountDays` old (19 November 2026).

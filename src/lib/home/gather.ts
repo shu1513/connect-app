@@ -39,6 +39,7 @@ import { memberBookingView } from "@/lib/membership/book";
 import { openPhotosOf } from "@/lib/profiles/photo";
 import { picturesOf } from "@/lib/projects/pictures";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
+import { SUGGESTIONS_ON } from "@/lib/suggestions/rules";
 import { todaysSuggestions } from "@/lib/suggestions/suggestions";
 
 /**
@@ -194,8 +195,8 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     openPhotosOf([...new Set([...myHostIds, ...shownHosts.filter((host) => host.handle).map((host) => host.hostId), ...news.map((post) => post.hostId)])]),
     // Only the pictures everyone may see. With no news (always so for the phone app) there is nothing to ask for, and nothing is read.
     picturesOf(news.map((post) => post.postId)),
-    // "Suggested hosts" (plans/37): only read here. A paused person gets none.
-    user.paused ? null : todaysSuggestions(user.id, now),
+    // "Suggested hosts" (plans/37): only read here. A paused person gets none; and nobody does while they are switched off.
+    user.paused || !SUGGESTIONS_ON ? null : todaysSuggestions(user.id, now),
   ]);
 
   // The time the countdown counts from, and by which a room counts as open: taken here, after everything was read,
