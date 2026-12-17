@@ -987,7 +987,16 @@ async function main() {
         check('"Your requests" holds every request that is alive; one that waits has "Cancel request" and no status line', home.words.includes("Your requests") && [waits, atCard, paying, farOff].every((b) => listRow(b.id) !== "") && words(listRow(waits.id)).includes("Cancel request") && words(listRow(farOff.id)).includes("Cancel request") && !words(listRow(waits.id)).toLowerCase().includes("waiting"), words(listRow(waits.id)).slice(0, 160));
         check('one at its card step says "Not finished yet" and has "Finish", the way to the card step; a member\'s month that is being paid has "Finish booking"; neither has "Cancel request"', words(listRow(atCard.id)).includes("Not finished yet") && listRow(atCard.id).includes(`href="/bookings/${atCard.id}"`) && words(listRow(paying.id)).includes("This month's payment is being taken") && words(listRow(paying.id)).includes("Finish booking") && !listRow(atCard.id).includes("data-cancel-request-sure") && !listRow(paying.id).includes("data-cancel-request-sure"), `${words(listRow(atCard.id)).slice(0, 80)} | ${words(listRow(paying.id)).slice(0, 80)}`);
         check("the host is never named by her account name", !home.text.includes(asked.name));
-        check("the request's page still opens from that link", (await page(`/bookings/${waits.id}`, asker.jar)).status === 200);
+        // plans/141, part 2: a request's old address sends its customer on to the home page. (The card step that stays on
+        // it is opened by scripts/journey-check.ts, and the host's way on by scripts/photo-check.ts.)
+        const oldOfWaiting = await page(`/bookings/${waits.id}`, asker.jar);
+        const oldOfPaying = await page(`/bookings/${paying.id}`, asker.jar);
+        const oldOfEnded = await page(`/bookings/${ended.id}`, asker.jar);
+        const sentOn = oldOfWaiting.location ?? "";
+        check("the old address of a request that waits sends its customer to the home page, which says it was sent", oldOfWaiting.status === 307 && sentOn.split("?")[0] === "/" && (await page(sentOn, asker.jar)).words.includes("Your request was sent."), `${oldOfWaiting.status} ${sentOn.slice(0, 80)}`);
+        const endedOn = (oldOfEnded.location ?? "").split("?")[0] === "/" ? (await page(oldOfEnded.location ?? "/", asker.jar)).html : "";
+        const endedSaid = endedOn.match(/<p role="status"[^>]*>([^<]*)</)?.[1] ?? "";
+        check("of a member's month being paid it sends on to the home page with no message, and of one that ended the home page says how it ended", oldOfPaying.status === 307 && oldOfPaying.location === "/" && oldOfEnded.status === 307 && endedSaid.length > 10 && !endedSaid.includes("was sent"), `${oldOfPaying.status} ${oldOfPaying.location} ${oldOfEnded.status} said: ${endedSaid}`);
         // The host removes the kept time while that request is still at the card step: it can no longer be booked.
         await db.update(schema.keptTimes).set({ endedAt: new Date(), endedHow: "removed" }).where(eq(schema.keptTimes.id, kept.id));
         const afterRemoval = await page("/", asker.jar);

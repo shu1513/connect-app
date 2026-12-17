@@ -294,7 +294,8 @@ async function main() {
       check("the host's home page says a request is waiting", hostHome.words.includes("1 request for a call waiting for your answer."));
       const requests = await page("/host/requests", host.jar);
       check("the host sees who asks, and the note that came with the request", requests.words.includes(customer.name) && requests.words.includes(`Hello from run ${RUN}`));
-      check("the customer got the \"request sent\" email", (await emailTo(customer.email, "was sent", 5)) !== null);
+      // (plans/140-fewer-emails-about-calls.md: no email says that a request was sent; the page after asking says it.)
+      check("the customer gets no \"request sent\" email", (await emailTo(customer.email, "was sent", 1)) === null);
 
       const { callId } = await B.accept({ bookingId: booking.id, hostId: host.id, now: new Date() });
       freeCallId = callId;
@@ -460,7 +461,7 @@ async function main() {
       jar,
       [
         ["/", 200], ["/account", 200], ["/contacts", 200], ["/search", 200], ["/host", 200], ["/host/calendar", 200], ["/host/requests", 200], ["/host/now", "/"], ["/identity", 200],
-        [`/bookings/${freeBookingId}`, 200], [`/calls/${freeCallId}`, 200], [`/calls/${freeCallId}/results`, 200], [`/report?call=${freeCallId}`, 200], [`/h/${handle}`, 200],
+        [`/bookings/${freeBookingId}`, `/calls/${freeCallId}`], [`/calls/${freeCallId}`, 200], [`/calls/${freeCallId}/results`, 200], [`/report?call=${freeCallId}`, 200], [`/h/${handle}`, 200],
         ["/rules", 200], ["/terms", 200], ["/privacy", 200], ["/unsubscribe", 200], ["/paused", "/"], ["/login", "/"], ["/signup", "/"], ["/welcome", "/"],
         [`/h/${handle}/now?length=15`, 200], ["/admin", 404], ["/admin/people", 404], ["/admin/reports", 404], ["/admin/outbox", 404], ["/admin/secure", 404], ["/calls/new", 404], [`/bookings/${randomUUID()}`, 404],
         // A contribution that is not this person's, or does not exist, and a summary page for no project: not found.

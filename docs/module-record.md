@@ -20839,3 +20839,34 @@ take it" with "Choose another time".
 The browser check's part about a host's empty week was changed to the new rule (no box while a
 call is coming) but could not be run: the script stops before it, as it does on the main code.
 Repairing that script's older checks is a job of its own.
+
+## Plan 141, part 2: the request's old page is the card step or a way on (2026-12-16)
+
+`plans/141-requests-on-the-home-page.md`. A request no longer has a page of its own on the
+website. Its address `/bookings/…` stays, because the request form, "Call now", a member's
+booking, Stripe's way back from a bank's own app, and every email about a request lead to it.
+
+- `src/app/bookings/[id]/page.tsx` does one of two things. For the customer of a request whose
+  card is not saved yet it is the card step, as before (title, time, price, the card field, "too
+  late", "could not load"). Everyone else is sent on by `onwardFrom`
+  (`src/lib/booking/request-onward.ts`, with tests): to the call the request became; the host
+  otherwise to "Requests for calls"; the customer otherwise to the home page. A message that came
+  with the visit goes along. Without one, a customer whose request waits reads "Your request was sent."; one whose request ended reads how and why, in the page's old words.
+- So after asking, a customer lands on the home page with that sentence and the request in "Your
+  requests". Emails and links were not changed: they keep the address.
+- A host who opens the old address of a request that has ended is told how it ended on her list
+  of requests ("The customer cancelled this request.", say). No sentence that travels this way
+  holds a person's name (the helper's point: the home page is everybody's).
+- Gone with the page: the host's "Accept" and "Decline" there (they are on her list of requests
+  and in her calendar's box), her note about the person, "Write to …", "Report" and "Block" for a
+  request that is no call, and "You will hear by …". The plan lists these under "What this leaves
+  out".
+- The phone apps are untouched: they have their own screen and their own address for a request.
+
+Checked for real, against a private database with a local website: `scripts/home-check.ts` (the
+old address of a waiting, a paying and an ended request): all pass. `scripts/photo-check.ts` (the
+host is sent to her list, which shows the customer's photo and accounts): all pass.
+`scripts/journey-check.ts` (a walk through 35 pages as customer and as host): passes; its check
+of a "request sent" email was out of date since plan 140 and now says that none is written; its
+paid part and the founder's pages were skipped (no Stripe test host, no test admin). In a hidden
+browser: opening the old address of a fresh request lands on the home page, which says "Your request was sent."; the call-now row, a yes and a no still work.

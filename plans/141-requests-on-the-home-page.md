@@ -106,7 +106,7 @@ things:
 2. **Everything else is sent on**, carrying along a message that came with the visit:
    - a request that became a call: both people to the call's page;
    - the customer otherwise: to the home page. With no message of its own, a request that waits
-     says "Your request was sent to Maya Lopez." there; one that has ended says how it ended, in
+     says "Your request was sent." there; one that has ended says how it ended, in
      today's words;
    - the host otherwise: to her list of requests ("Requests for calls").
 
@@ -118,21 +118,22 @@ What was only on the old page and is gone with it: see "What this leaves out".
 
 ## Emails and links
 
-- The customer's emails about a request ("accepted", "declined", "not answered") and the host's
-  email about new requests lead straight to where the old address would send them: the call's
-  page, the home page, the list of requests.
-- A link inside the app that led to the old page leads there directly too (a host's calendar
-  page). The founder's report page keeps its link. **The link after choosing a proposed time
-  stays as it is** (`src/lib/booking/proposals.ts`): the phone apps read the request's number out
-  of that very address (`src/lib/app-door/proposals.ts`), and the old address sends a person on
-  anyway.
+They keep the old address, and that address sends the person on. Changed on building part 2 (my
+choice): every email about a request and every link inside the app that led to the request's page
+(a host's calendar page, the page after choosing a proposed time, which the phone apps read the
+request's number out of) still leads to `/bookings/…`. One place then decides where a person
+belongs, also for an email that was sent before this change, and nothing can point at a place
+that no longer fits (an "accepted" email whose call was cancelled since, say). The person does
+not see the step in between.
 
 ## Parts
 
 1. **The website, the customer's home page.** "Upcoming calls", "Your requests" with every kind of
    row above, the calendar's changes. The old page is untouched: people still land on it after
    asking, and everything on it still works.
-2. **The website, the old page.** It becomes the card step or a way on; emails and links.
+2. **The website, the old page.** It becomes the card step or a way on
+   (`src/app/bookings/[id]/page.tsx`; where to: `onwardFrom` in
+   `src/lib/booking/request-onward.ts`, with its tests). Emails and links keep the address.
 3. **The phone apps.** "Upcoming calls" and "Your requests" on the home screen, with "Cancel
    request" (the apps already ask first) and the wait for a call now; the request's own screen
    goes, except for what the card step needs; a notification about a request opens the home
@@ -178,6 +179,17 @@ page too); a call asked for right now whose host stopped being available is in t
 the browser check's part about a host's empty week. Not taken: a way to cancel without the page's
 script. "Cancel request" opens its question with the page's script, like "End membership" and the
 box before a call is cancelled; without it a press does nothing, and nothing is cancelled unasked.
+
+## What the helper's read of part 2's code changed
+
+Five points. Taken, four: (1) the sentence after asking is "Your request was sent.", without the
+host's name. It travels in the home page's address, and the home page is everybody's: a host
+could have given herself a name that reads like an instruction and passed that address around.
+(2) A host who opens the old address of a request that has ended is told how it ended on her list
+of requests (the list itself no longer shows it). (3) and (4) Two checks that could pass wrongly
+now look at what the page really says. Not taken: "Report" and "Block" on a host's list of
+requests for a person who only sent a request. It is under "What this leaves out": the founder's
+decision.
 
 ## What CodeRabbit's read of part 1 changed (#458)
 
