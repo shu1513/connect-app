@@ -39,9 +39,16 @@ export async function connectMessagesFor(person: { id: string }): Promise<AppCon
   };
 }
 
-/** How many of them are new: the number beside the entry, and part of the number on the place "Messages". */
+/**
+ * How many of them are new: the number beside the entry, and part of the number on the place "Messages". It rides
+ * along with answers that worked before it existed (the list of conversations, the alerts switch, a report of what
+ * was shown): if it cannot be read, it is 0, and those answers are given as before.
+ */
 export async function connectNewFor(person: { id: string }): Promise<number> {
-  return appUnreadCount(person.id);
+  return appUnreadCount(person.id).catch((error: unknown) => {
+    console.error("[app messages] Connect's new messages could not be counted", error);
+    return 0;
+  });
 }
 
 /** The app has shown these messages: they count as read. Only this person's own, and only the kinds the apps show. */

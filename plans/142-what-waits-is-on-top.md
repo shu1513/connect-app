@@ -265,6 +265,16 @@ Two not taken. A moved call's message can name the call's own hold: that is abou
 the apps show everywhere, and not about a tip or a contribution. "Open" stays on a kept time
 that is over: as on the website, its screen says so.
 
+## What CodeRabbit's read of part 4 changed (#466)
+
+Four points. Three are one thing, taken: the new count of Connect's messages rides along with
+answers that worked before it (the list of conversations, the alerts switch, a report of what
+was shown). If it cannot be read it is now 0, and those answers are given as before.
+
+One not taken: when messages are switched off for the apps while the new screen is open, what
+is on it stays until the next reading (coming back to the app, or pulling down). Nothing new is
+sent meanwhile, and asking again right after a refusal could turn into asking in a loop.
+
 ## What the helper's read of this plan changed
 
 Eight points, all taken, in the shortest way: the message is not written through `tell()` and the
