@@ -151,8 +151,9 @@ export const CUT_FROM_EMAIL = "not sent by email (plans/140)";
  * once-only record of what happened, and the notification for the person's phones is written with it: taking the
  * row away would take the notification away, or send it again and again. So the email is stopped here, where every
  * email is looked at once more before it goes. (A row the helper did not reach before its end is marked "expired"
- * like any other; that only happens while the helper stands still.) Besides the reminders above: what a customer is told about his
- * request for a call NOW (accepted, declined, not answered). He is on the page that says so, or his phone tells him.
+ * like any other; that only happens while the helper stands still.) Two kinds: the reminders named in
+ * `reminderCutFromEmail`, and what a customer is told about his request for a call NOW (accepted, declined, not
+ * answered): he is on the page that says so, or his phone tells him.
  */
 async function cutFromEmail(key: string): Promise<string | null> {
   if (reminderCutFromEmail(key)) return CUT_FROM_EMAIL;
