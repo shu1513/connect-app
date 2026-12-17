@@ -282,3 +282,10 @@ Two are not taken:
   puts it right.
 - A later call with a move waiting reaches the phone apps' calendar before part 2: that ends when
   part 2 goes in, the same day.
+
+Its second read named four points; one is taken, that the browser check presses "Cancel request"
+again until the question is open (the first press can come before the page's script is ready), and
+three are not: the stale check of "You have 3 requests" in `scripts/app-home-check.ts` (part 2
+already removes it), the website's calendar now also showing a later call that has a move waiting
+(a real call of the person's, harmless), and the home page's cancel row depending on the held-back
+lookup (if that lookup fails, the whole home page's reading has failed too).
