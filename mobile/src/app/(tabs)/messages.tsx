@@ -4,7 +4,7 @@ import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppConversations } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
-import { isConversations } from "@/lib/conversation-rules";
+import { connectEntryOf, isConversations } from "@/lib/conversation-rules";
 import { localTime } from "@/lib/home-rules";
 import { useOpening } from "@/lib/opening";
 import { Card, Loading, Notice, Page, Problem, Tick, Words } from "@/ui/pieces";
@@ -13,8 +13,8 @@ import { type, useColors } from "@/ui/theme";
 /**
  * Messages (plans/45-phone-apps/17b-messages-between-two-people.md, decision 5): the list of a
  * person's conversations with hosts and customers, those with something new first. Each leads to
- * its own screen. At the foot: the person's own switch for alerts about new messages, and how to
- * reach Connect.
+ * its own screen. On top: "From Creator Blvd", the way to Connect's own messages (plans/142). At
+ * the foot: the person's own switch for alerts about new messages, and how to reach Connect.
  *
  * It shows what the server says and decides nothing itself. It is asked again when this place
  * comes in front, when the app comes back to the front, and when the person pulls it down.
@@ -96,9 +96,24 @@ export default function MessagesPlace() {
   }
 
   if (!page) return problem ? <Problem words={problem} onRetry={() => void load()} /> : <Loading />;
+  // On top (plans/142, rule D): the way to Connect's own messages, with how many are new.
+  const connect = connectEntryOf(page.connect);
   return (
     <Page title={page.title} refreshing={pulling} onRefresh={() => void pull()}>
       {problem ? <Notice>{problem}</Notice> : null}
+      {connect ? (
+        <Card>
+          <Pressable accessibilityRole="link" accessibilityLabel={`${connect.label}${connect.new ? `, ${connect.new}` : ""}. Open these messages.`} onPress={() => router.push("/connect-messages")} style={styles.row}>
+            <View style={styles.rowMain}>
+              <View style={styles.nameLine}>
+                <Text style={[styles.name, { color: colors.text }]}>{connect.label}</Text>
+                {connect.new ? <Text style={[styles.new, { backgroundColor: colors.accent, color: colors.onAccent }]}>{connect.new}</Text> : null}
+              </View>
+            </View>
+            <Text style={[styles.small, { color: colors.accent }]}>›</Text>
+          </Pressable>
+        </Card>
+      ) : null}
       {page.none ? <Words soft>{page.none}</Words> : null}
       {page.list.length > 0 ? (
         <Card>

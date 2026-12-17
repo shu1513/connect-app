@@ -5,6 +5,7 @@
  * database step and under one key. So what a person reads on their "Messages" page is what
  * was emailed to them, and neither exists twice.
  */
+import { APP_MESSAGE_KEYS } from "@/lib/app-door/connect-message-rules";
 import { and, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Message } from "@/db/schema";
@@ -62,6 +63,27 @@ export const MESSAGES_SHOWN = 50;
 /** A person's latest messages, newest first. */
 export async function messagesOf(userId: string): Promise<Message[]> {
   return db.select().from(schema.messages).where(eq(schema.messages.userId, userId)).orderBy(desc(schema.messages.createdAt), desc(schema.messages.id)).limit(MESSAGES_SHOWN);
+}
+
+/** Only the kinds the phone apps may show (plans/142, rule D): the one pattern that says which is in src/lib/app-door/connect-message-rules.ts. */
+const forApps = () => sql`${schema.messages.key} ~ ${APP_MESSAGE_KEYS}`;
+
+/** A person's latest messages of the kinds the apps show, newest first. */
+export async function appMessagesOf(userId: string): Promise<Message[]> {
+  return db.select().from(schema.messages).where(and(eq(schema.messages.userId, userId), forApps())).orderBy(desc(schema.messages.createdAt), desc(schema.messages.id)).limit(MESSAGES_SHOWN);
+}
+
+/** How many of those the person has not been shown yet. Only among the latest ones, which are all the app lists: a number for an older one could never be cleared. */
+export async function appUnreadCount(userId: string): Promise<number> {
+  const latest = db.select({ readAt: schema.messages.readAt }).from(schema.messages).where(and(eq(schema.messages.userId, userId), forApps())).orderBy(desc(schema.messages.createdAt), desc(schema.messages.id)).limit(MESSAGES_SHOWN).as("latest");
+  const [row] = await db.select({ unread: count() }).from(latest).where(isNull(latest.readAt));
+  return row?.unread ?? 0;
+}
+
+/** The person's phone app has shown these messages: only their own, only of those kinds, and only ones not read before. Exactly these, and no older ones. */
+export async function markShownInApp(userId: string, shownIds: string[], now: Date = new Date()): Promise<void> {
+  if (shownIds.length === 0) return;
+  await db.update(schema.messages).set({ readAt: now }).where(and(eq(schema.messages.userId, userId), isNull(schema.messages.readAt), forApps(), inArray(schema.messages.id, shownIds)));
 }
 
 /** How many messages this person has not been shown yet. */

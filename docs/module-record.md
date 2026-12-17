@@ -20974,3 +20974,23 @@ depend on which other hosts the database holds (mine now holds the seed's hosts)
 17 simulator: the customer's rows, "Choose a time" and "Book it" open their screens, an ended
 request has no link; the host's box alone and beside an ordinary request, her requests screen
 with "Requests for calls (2)", and "Choose a time" there. Not tried: Android.
+
+## Plan 142, part 4: Connect's messages in the phone apps (2026-12-17)
+
+`plans/142-what-waits-is-on-top.md`, "Part 4 as built".
+
+- `src/lib/app-door/connect-message-rules.ts` (new: which kinds, and the screen for a message's
+  page), `connect-messages.ts` (new: the list), `conversations.ts` (the entry and the second
+  number), `types.ts`, `addresses.ts`; `src/lib/messages/messages.ts` (`appMessagesOf`,
+  `appUnreadCount`, `markShownInApp`).
+- `src/app/api/app/messages/route.ts`, `src/app/api/app/messages/shown/route.ts` (new).
+- `mobile/src/app/connect-messages.tsx` (new), `mobile/src/app/(tabs)/messages.tsx` (the entry),
+  `mobile/src/lib/conversation-rules.ts`, `mobile/src/lib/messages-count.ts`.
+
+Checked (part 4): both type checks and style checks; the website's 2,426 tests and the app's 479
+tests; the app bundles (`expo export`). `scripts/app-conversations-check.ts` against a private
+database, with eleven new checks (part 11b): all pass. Two of its older checks were out of date
+(the list's parts; the fields of a person on Contacts since plans 138 and 139) and are put
+right. On the iPhone 17 simulator: the entry with "3 new" and the tab's number 3, the list,
+"Open" on a proposed time opens its screen, and after reading the entry and the tab show no
+number. `scripts/app-sweep-check.ts` (one line added) passes. Not tried: Android.

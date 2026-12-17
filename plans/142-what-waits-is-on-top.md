@@ -233,6 +233,47 @@ held against the number of requests listed. Taken.
 
 One point, taken: if the rows on top cannot be read, a host's list of requests is still sent
 without them, rather than failing as a whole.
+## Part 4 as built (Connect's messages in the phone apps)
+
+- **Which messages** (`APP_MESSAGE_KEYS` in `src/lib/app-door/connect-message-rules.ts`): only
+  the kinds that are always about a call: a request the host could not make, proposed times, and
+  a time kept for the person. Never a message about money. That one pattern is asked before the
+  latest 50 are taken, before counting, and before marking as shown
+  (`appMessagesOf`, `appUnreadCount`, `markShownInApp` in `src/lib/messages/messages.ts`).
+- **Two new addresses** behind the gate of the place "Messages": `GET /api/app/messages` (the
+  list) and `POST /api/app/messages/shown { ids }` (the app says which ones it showed; only the
+  person's own, only those kinds).
+- **The entry** "From Creator Blvd" on top of the apps' Messages place, with "2 new" while some
+  are new, and **its screen** (`mobile/src/app/connect-messages.tsx`): each message with its
+  subject, its day, its words, and "Open" where the app has a screen for it (a proposal, a kept
+  time, a call, a host's page).
+- **The number on "Messages"** adds Connect's new messages to the conversations with something
+  new. The server sends the two numbers apart (`count`, `connect`): an app built before reads
+  only `count`, so it never shows a number it cannot clear.
+- **The "Connect wrote" sentence stays true.** The screen that says "The message is in your
+  email, and on your Messages page on the website" opens only for kinds that are emailed. A
+  "no" to a request is no such notice: its own notice leads to the request.
+
+## What the helper's read of part 4's code changed
+
+Six points. Four taken: the number counts only among the latest 50, which are all the app lists
+(an older unread one could never be cleared); a host's message that none of her times worked
+opens the proposal's own screen, not her list of requests, which may be empty; an answer that
+comes after the screen is gone changes nothing; the check's last look reads the new answers too.
+
+Two not taken. A moved call's message can name the call's own hold: that is about a call, which
+the apps show everywhere, and not about a tip or a contribution. "Open" stays on a kept time
+that is over: as on the website, its screen says so.
+
+## What CodeRabbit's read of part 4 changed (#466)
+
+Four points. Three are one thing, taken: the new count of Connect's messages rides along with
+answers that worked before it (the list of conversations, the alerts switch, a report of what
+was shown). If it cannot be read it is now 0, and those answers are given as before.
+
+One not taken: when messages are switched off for the apps while the new screen is open, what
+is on it stays until the next reading (coming back to the app, or pulling down). Nothing new is
+sent meanwhile, and asking again right after a refusal could turn into asking in a loop.
 
 ## What the helper's read of this plan changed
 

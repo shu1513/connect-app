@@ -562,6 +562,7 @@ async function main() {
       get("feed", `feed?ids=${randomUUID()}`, "the feed's next cards"),
       get("conversations", "conversations"),
       get("conversations/count", "conversations/count"),
+      get("messages", "messages", "Connect's own messages"),
       get("conversations/[id]", `conversations/${conversation.id}`, "the conversation"),
       get("account", "account"),
       get("account/delete", "account/delete", "deleting the account"),

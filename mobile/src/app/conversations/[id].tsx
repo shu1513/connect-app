@@ -7,7 +7,7 @@ import type { AppConversation, AppConversationCount, AppMessageSent } from "../.
 import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
 import { sameId } from "@/lib/book-rules";
-import { afterSend, beginSend, boxLook, isConversation, isConversationCount, messagePlaceText, NO_DRAFT, shownToReport, Turns, typed, type Draft } from "@/lib/conversation-rules";
+import { afterSend, beginSend, boxLook, isConversation, isConversationCount, messagePlaceText, messagesTotal, NO_DRAFT, shownToReport, Turns, type Draft, typed } from "@/lib/conversation-rules";
 import { useWatch } from "@/lib/here";
 import { localTime } from "@/lib/home-rules";
 import { takeMessagesCount } from "@/lib/messages-count";
@@ -210,7 +210,7 @@ function Conversation({ id }: { id: string }) {
       if (!there.current) return;
       // The server answers with the number for the place "Messages" as it now stands.
       if (answer.ok && isConversationCount(answer.data)) {
-        takeMessagesCount(answer.data.count);
+        takeMessagesCount(messagesTotal(answer.data));
         return;
       }
       // Not told after all: the next reading brings the stretch again, and it is reported then.

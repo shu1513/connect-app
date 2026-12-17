@@ -142,6 +142,9 @@ export const APP_OPERATIONS: AppOperation[] = [
   read("conversations/[id]", "conversation-rules:isConversation"),
   change("conversations/[id]/[step]", "app-conversations-check"),
   change("conversations/alerts", "app-conversations-check"),
+  // Connect's own messages, the kinds that are always about a call (plans/142-what-waits-is-on-top.md, rule D).
+  read("messages", "conversation-rules:isConnectMessages"),
+  change("messages/shown", "app-conversations-check"),
 
   // The account page.
   read("account", "account-rules:isAccount"),

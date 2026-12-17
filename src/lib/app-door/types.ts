@@ -2872,10 +2872,32 @@ export type AppConversations = {
   alerts: { label: string; on: boolean };
   /** How to reach Connect. */
   reach: string;
+  /** The entry on top, "From Creator Blvd" (plans/142, rule D): its words, and "2 new" when some are new. A server from before sends none. */
+  connect?: { label: string; new: string | null };
 };
 
-/** In how many conversations the other person wrote something this person has not been shown: the number on the place "Messages". */
-export type AppConversationCount = { count: number };
+/**
+ * In how many conversations the other person wrote something this person has not been shown: the number on the place
+ * "Messages". `connect`: how many of Connect's own messages (the kinds the apps show) are new (plans/142, rule D); an
+ * app that has the list "From Creator Blvd" adds it to the number, and an app built before does not know it.
+ */
+export type AppConversationCount = { count: number; connect?: number };
+
+/** The screen the apps have for what a message from Connect is about. */
+export type AppMessageWay = { kind: "proposal"; id: string } | { kind: "call"; id: string } | { kind: "kept"; handle: string; id: string } | { kind: "host"; handle: string };
+
+/**
+ * "From Creator Blvd": Connect's own messages to this person, newest first (GET /api/app/messages; plans/142, rule D).
+ * Only the kinds that are always about a call. `new`: the word "New" on one not shown before. `open`: the button to
+ * the screen for what the message is about, or null. `latest`: the line under a full list. The app reports what it
+ * showed (POST /api/app/messages/shown { ids }), which answers an `AppConversationCount`.
+ */
+export type AppConnectMessages = {
+  title: string;
+  none: string | null;
+  list: Array<{ id: string; subject: string; words: string; at: string; new: string | null; open: { label: string; to: AppMessageWay } | null }>;
+  latest: string | null;
+};
 
 /** One message: its number in the conversation, whether it is the reader's own, when it was written, and its words exactly as written. */
 export type AppConversationMessage = { number: number; mine: boolean; at: string; words: string };
