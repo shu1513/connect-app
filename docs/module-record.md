@@ -20851,10 +20851,12 @@ booking, Stripe's way back from a bank's own app, and every email about a reques
   late", "could not load"). Everyone else is sent on by `onwardFrom`
   (`src/lib/booking/request-onward.ts`, with tests): to the call the request became; the host
   otherwise to "Requests for calls"; the customer otherwise to the home page. A message that came
-  with the visit goes along. Without one, a customer whose request waits reads "Your request was
-  sent to Maya Lopez."; one whose request ended reads how and why, in the page's old words.
+  with the visit goes along. Without one, a customer whose request waits reads "Your request was sent."; one whose request ended reads how and why, in the page's old words.
 - So after asking, a customer lands on the home page with that sentence and the request in "Your
   requests". Emails and links were not changed: they keep the address.
+- A host who opens the old address of a request that has ended is told how it ended on her list
+  of requests ("The customer cancelled this request.", say). No sentence that travels this way
+  holds a person's name (the helper's point: the home page is everybody's).
 - Gone with the page: the host's "Accept" and "Decline" there (they are on her list of requests
   and in her calendar's box), her note about the person, "Write to …", "Report" and "Block" for a
   request that is no call, and "You will hear by …". The plan lists these under "What this leaves
@@ -20867,5 +20869,4 @@ host is sent to her list, which shows the customer's photo and accounts): all pa
 `scripts/journey-check.ts` (a walk through 35 pages as customer and as host): passes; its check
 of a "request sent" email was out of date since plan 140 and now says that none is written; its
 paid part and the founder's pages were skipped (no Stripe test host, no test admin). In a hidden
-browser: opening the old address of a fresh request lands on the home page, which says "Your
-request was sent to Maya Lopez."; the call-now row, a yes and a no still work.
+browser: opening the old address of a fresh request lands on the home page, which says "Your request was sent."; the call-now row, a yes and a no still work.

@@ -1799,7 +1799,7 @@ async function main() {
     // A request to call right now, wherever it is listed: the words, with no link (opening it from the phone app
     // would switch "Available now" off; the website says it the same way).
     const listWithNow = await page2("/host/requests", who.jar);
-    check("on the list of requests, a request to call right now names the account without a link; the booked request keeps its link", listWithNow.html.split(`Instagram @${askerName}`).length - 1 >= 2 && listWithNow.html.split(link).length - 1 === 1, `${listWithNow.html.split(`Instagram @${askerName}`).length - 1} names, ${listWithNow.html.split(link).length - 1} links`);
+    check("on the list of requests, a request to call right now names the account without a link; the booked request keeps its link", listWithNow.html.replace(/<script[\s\S]*?<\/script>/g, "").split(`Instagram @${askerName}`).length - 1 >= 2 && listWithNow.html.split(link).length - 1 === 1, `${listWithNow.html.split(`Instagram @${askerName}`).length - 1} names, ${listWithNow.html.split(link).length - 1} links`);
     await db.insert(schema.blocks).values({ blockerId: asker.id, blockedId: who.id });
     const accountAfterBlock = await page2("/host/requests", who.jar);
     check("the customer blocks the host: her list of requests no longer names the account", accountAfterBlock.status === 200 && !accountAfterBlock.html.includes("data-customer-accounts") && !accountAfterBlock.html.includes(askerName));

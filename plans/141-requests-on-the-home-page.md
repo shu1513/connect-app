@@ -106,7 +106,7 @@ things:
 2. **Everything else is sent on**, carrying along a message that came with the visit:
    - a request that became a call: both people to the call's page;
    - the customer otherwise: to the home page. With no message of its own, a request that waits
-     says "Your request was sent to Maya Lopez." there; one that has ended says how it ended, in
+     says "Your request was sent." there; one that has ended says how it ended, in
      today's words;
    - the host otherwise: to her list of requests ("Requests for calls").
 
@@ -179,6 +179,17 @@ page too); a call asked for right now whose host stopped being available is in t
 the browser check's part about a host's empty week. Not taken: a way to cancel without the page's
 script. "Cancel request" opens its question with the page's script, like "End membership" and the
 box before a call is cancelled; without it a press does nothing, and nothing is cancelled unasked.
+
+## What the helper's read of part 2's code changed
+
+Five points. Taken, four: (1) the sentence after asking is "Your request was sent.", without the
+host's name. It travels in the home page's address, and the home page is everybody's: a host
+could have given herself a name that reads like an instruction and passed that address around.
+(2) A host who opens the old address of a request that has ended is told how it ended on her list
+of requests (the list itself no longer shows it). (3) and (4) Two checks that could pass wrongly
+now look at what the page really says. Not taken: "Report" and "Block" on a host's list of
+requests for a person who only sent a request. It is under "What this leaves out": the founder's
+decision.
 
 ## What CodeRabbit's read of part 1 changed (#458)
 

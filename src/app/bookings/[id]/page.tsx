@@ -35,7 +35,7 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
   const { booking, role, hostPhotoId, hostPageOpen, otherName, hostHandle, keptOver } = found;
   const notice = readNotice(`/bookings/${id}`, await props.searchParams);
   if (!(role === "customer" && booking.stage === "card")) {
-    const onward = onwardFrom({ ...booking, keptOver }, role, otherName ?? null, notice);
+    const onward = onwardFrom({ ...booking, keptOver }, role, notice);
     redirect(onward.notice ? withNotice(onward.path, onward.notice) : onward.path);
   }
   const price = requestPrice(booking, role);
