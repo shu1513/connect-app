@@ -21055,6 +21055,10 @@ line) and `scripts/home-browser-check.ts` (the rows of "Your requests") were bro
 not run: the first needs the Stripe test account, the second a browser. Not looked at in a
 browser.
 
+Added the same day (the founder): the opened request has the small picture of its week under the
+time and the price, above "Pending", at every width (`SlotStrip` and `weeksOfOwnAsks`, as on the
+home page); one new check in `scripts/home-check.ts`.
+
 ## Plan 143, part 2: home rows that say what they are, in the phone apps (2026-12-17)
 
 `plans/143-home-rows-say-what-they-are.md`, "Part 2 as built". Rules A, B and C in the apps,

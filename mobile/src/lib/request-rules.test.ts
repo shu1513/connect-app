@@ -41,7 +41,7 @@ describe("where a request's screen sends a person (plans/141, part 3)", () => {
 });
 
 describe("a waiting request opened by \"Open\" on the home screen (plans/143, rule C1)", () => {
-  const cancel = { label: "Cancel request", title: "Cancel this request?", words: "Are you sure you want to cancel this request with Maya Lopez? Cancelling a request is free: nothing was held or charged.", yes: "Cancel request", no: "Keep it" };
+  const cancel = { label: "Cancel request", title: "Cancel this request?", words: "Are you sure you want to cancel this request with Maya Lopez? Cancelling this request is free.", yes: "Cancel request", no: "Keep it" };
   const opened = { pending: "Pending", cancel };
 
   it("stays on the request's screen only when \"Open\" led there and the server sent what to show", () => {

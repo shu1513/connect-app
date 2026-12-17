@@ -1018,7 +1018,12 @@ async function main() {
           const opened = await page(`/bookings/${waits.id}?open=1`, asker.jar);
           const box = opened.html.match(/<section[^>]*data-opened-request[\s\S]*?<\/section>/)?.[0] ?? "";
           check('"Open" shows the request: the host by the name on her page, when, how long, the price and "Pending"', opened.status === 200 && opened.words.includes(`Call request to ${asked.displayName}`) && opened.html.includes(`dateTime="${waits.startsAt.toISOString()}"`) && opened.words.includes("(30 minutes)") && opened.words.includes("Free") && words(box).includes("Pending") && !opened.words.includes("Your card") && !opened.text.includes(asked.name), opened.words.slice(0, 240));
-          check('under them "Cancel request", which asks first, by the host\'s name, says that cancelling is free, and leads to the home page', words(box).includes("Cancel request") && box.includes("data-cancel-request-sure") && words(box).includes(`Are you sure you want to cancel this request with ${asked.displayName}?`) && words(box).includes("Cancelling a request is free: nothing was held or charged.") && /<input[^>]*name="from"[^>]*value="home"/.test(box), words(box).slice(0, 240));
+          check('under them "Cancel request", which asks first, by the host\'s name, says that cancelling is free, and leads to the home page', words(box).includes("Cancel request") && box.includes("data-cancel-request-sure") && words(box).includes(`Are you sure you want to cancel this request with ${asked.displayName}?`) && words(box).includes("Cancelling this request is free.") && /<input[^>]*name="from"[^>]*value="home"/.test(box), words(box).slice(0, 240));
+          // The small week of the request (plans/143; the founder, 17 December 2026): the home page's own picture, above
+          // "Pending", and not hidden on a phone as the home page hides it (its holder there has the class "hidden").
+          const week = box.match(/<div[^>]*data-opened-week[^>]*>/)?.[0] ?? "";
+          const strip = box.indexOf(`data-slot-strip="${waits.startsAt.toISOString()}"`);
+          check('the opened request has the small picture of its week, above "Pending", at every width', week !== "" && !/\bhidden\b/.test(week) && strip > box.indexOf(week) && strip < box.indexOf("Pending"), week.slice(0, 160));
           // Not opened by "Open", the address leads on as before (the check above). Nor does "Open" show anything else:
           // a request that has ended, another person's request, or the request to its host. (A request at its card step
           // is not opened here: its page asks Stripe for the card form, and this script needs no Stripe.)
