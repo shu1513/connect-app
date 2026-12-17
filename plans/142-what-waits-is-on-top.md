@@ -20,8 +20,9 @@ Asked for by the founder on 16 December 2026, after seeing plan 141 on a phone.
 **A. A request the host could not make.** Ava asked Maya for 22 December, 9:00 AM, and Maya said
 no. For 24 hours Ava's row in "Your requests" reads "The host could not take it", with no link.
 Ava also gets a message from Connect on her Messages page: "Maya Lopez could not make Dec 22,
-9:00 AM. Nothing was held or charged." The message stays, so weeks later Ava can still see it.
-No email is sent. The phone notification stays as it is.
+9:00 AM. Nothing was held or charged." The message stays among her messages (the page shows a
+person's latest 50), so weeks later Ava can still see it. No email is sent. The phone
+notification stays as it is.
 
 The same for the two other ways a request ends without a call: Maya did not answer in time, and
 the time is no longer open (plan 135: Ava is never told that someone else was chosen). Each in
@@ -56,11 +57,26 @@ else in their list, until they chose, said none works, or the time to choose is 
 - Ava, in "Your requests" (right under "Upcoming calls"): "Maya Lopez proposed another time",
   with "Choose a time". It opens the page that exists for choosing. This holds when Maya answered
   Ava's request with other times, and when Maya proposed to move a booked call.
+- Also for Ava: one time that Maya is keeping for her (Maya answered with a single time, or kept
+  a time for her). "Maya Lopez is keeping Dec 23, 10:00 AM for you", with "Book it", which opens
+  the booking page that exists for a kept time. To Ava it is the same thing as proposed times,
+  and today it is in Messages only. (Added after the helper's read; my choice.)
 - Maya, at the top of "Requests for you" on her home page and at the top of her list of
   requests: "Ava Chen proposed another time", with "Choose a time". A customer can propose only
   for a booked call, so that is the only case.
 
 No new box, no new page: a row in the lists that exist. The proposal stays in Messages too.
+
+Three things that keep these rows honest:
+
+- **Only what can still be chosen.** A row is shown only while the page it opens would offer at
+  least one time: not across a block, a pause or a closed account, and not once every time has
+  passed. The page's own question decides (`proposalPage` gives `canChoose` and `starts`).
+- **Never twice.** When Ava chose one of Maya's times and left before saving her card, she has a
+  request at its card step ("Finish"). While that row stands, the proposal's row is not shown.
+- **A list with only such a row is not empty.** "Your requests", "Requests for you" and a host's
+  list are drawn, counted and never say "nothing is waiting" when a proposed time is all there is,
+  on the website and in the apps.
 
 **D. Connect's messages in the phone apps.** On the website the Messages page has two lists:
 conversations between two people, and "From Creator Blvd". The apps have only the first
@@ -70,13 +86,18 @@ ones. It opens a list of Connect's messages, newest first: the subject, the word
 message about something the apps have a screen for (a call, proposed times) has a button to it;
 the others have none. Opening the list marks them read, as on the website.
 
-**Not every kind of message.** Some of Connect's messages are about a tip or a contribution, and
-the apps never show those (the stores' rules, plan 39). So the apps show a message only when its
-kind is on a short list of kinds that are known to be fine there: first the ones about calls,
-requests, proposed times and kept times. The money kinds (a bank dispute, money owed back, a
-membership) are looked at one by one in part 4, against plan 39 and the screens the apps have for
-them; a kind that is not on the list stays on the website and in the email, as today. The number
-on the tab counts only what the list shows.
+**Only the messages about calls.** Some of Connect's messages are about a tip or a contribution,
+and the apps never show those (the stores' rules, plan 39). They cannot be told apart by their
+kind alone: a message about a bank dispute, a take-back or a failed refund can be about a call
+or about a tip. So the apps show only the kinds that are always about a call: a request the host
+could not make (rule A), proposed times, and a kept time. Every money kind (a bank dispute, money
+owed back, a refund that failed, earnings sent or come back, a host's move to another country)
+stays on the website and in its email, as today. That is my choice, to keep this part small; the
+founder can ask for more kinds later, each looked at against plan 39.
+
+The list of kinds is applied before anything else: before the 50 that are shown, before the
+number of new ones, and before anything is marked read. Opening the list in the app marks only
+what the app showed. An app from before this part gets no number it could not clear.
 
 ## Parts
 
@@ -89,17 +110,39 @@ Each part goes through the build flow by itself.
 
 ## How (short)
 
-- A message without an email: `tell()` (`src/lib/messages/messages.ts`) writes a message and an
-  email as a pair under one key, and the phone notification hangs on the email's row. So the
-  pair is still written, and the email is stopped at sending, as plan 140 did (`cutFromEmail` in
-  `src/lib/notifications/delivery.ts`). No new table, no new column.
+- A message without an email. The phone notification hangs on the email's row
+  (`src/lib/booking/emails.ts`, `customerTold`), so that row is still written, under today's key,
+  and stopped at sending, as plan 140 did (`cutFromEmail` in `src/lib/notifications/delivery.ts`).
+  The message is written beside it in the same database step. Not through `tell()`
+  (`src/lib/messages/messages.ts`): that one insists on a message and an email written together,
+  and a request whose email was written before this change has no message; the step must not
+  fail for it. Only requests for a later time: a call asked for right now stays as plan 140 left
+  it. No "Connect wrote" notification is added: the one about the answer is enough. No new table,
+  no new column.
+- **The helper goes live before the website.** The helper is what sends emails, so it must know
+  to stop these before the website writes the first one.
+- The link "Choose another time" must also go for people who have not updated their app: the
+  server keeps sending the link's words (an installed app refuses the whole box without them)
+  and sends no host to open, so the app draws no link.
+- Two sentences about emails are put right with rule A: "Older ones were emailed to you" under
+  the 50 messages, and "Emails about things that happen (an answer to a request …) are always
+  sent" on the Account page.
 - The rows of rule C: one question for the open proposals a person has to choose from
   (`time_proposals`: the chooser is the one who did not propose), read by `gatherHome` and by the
   host's list, and sent to the apps field by field (`src/lib/app-door/home.ts`).
 - Rule D: a door for the list (`/api/app/messages`) over `messagesOf` and `markShown`, and a
   screen in the apps.
 
-## For the helper and the build to check
+## What the helper's read of this plan changed
+
+Eight points, all taken, in the shortest way: the message is not written through `tell()` and the
+helper goes live first (1); the apps show only the kinds that are always about a call (2); a row
+only while a time can still be chosen (3); the list of kinds comes before counting and marking
+read (4); one kept time counts as a proposed time (5); never the same proposal twice (6); a list
+with only such a row is not empty, and installed apps lose the link too (7); the two sentences
+about emails (8).
+
+## For the build to check
 
 - Rule A cuts an email. Wherever the app says "the message is in your email" (the apps' screen
   after a "Connect wrote" notification says "in your email, and on your Messages page on the
