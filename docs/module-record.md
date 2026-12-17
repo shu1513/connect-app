@@ -21049,3 +21049,16 @@ closed it. Astra read the first commit; what was taken and what was not is in th
 Not walked on a phone. Two older check scripts fail in places this change does not touch
 (`app-hosts-check`: the part "intro" is missing from its list; `app-results-check`: three
 checks of the host's answer).
+
+## Two older check scripts brought up to date (2026-12-17)
+
+`scripts/app-hosts-check.ts` and `scripts/app-results-check.ts` failed four checks, found
+while checking plan 143 (the block rule). The app was right each time; the checks' lists of
+parts were behind. A host's page answer has the part `intro` since plan 136 (her intro
+video), and a host's results answer has `callAt` since plan 139 (the call's start, for her
+notes; never in a customer's answer). The lists now have them, with one small check each.
+Nothing in the app changed.
+
+Built by a terminal run on the API credit (Fable 5.2, effort high), read and run again by the
+session. Checked: both scripts pass on a private copy of the test database, the type check
+and the style check.
