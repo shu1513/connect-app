@@ -15,8 +15,7 @@ function open(to: AppMessageWay) {
   if (to.kind === "proposal") router.push({ pathname: "/proposals/[id]", params: { id: to.id } });
   else if (to.kind === "call") router.push({ pathname: "/calls/[id]", params: { id: to.id } });
   else if (to.kind === "kept") router.push({ pathname: "/book/[handle]", params: { handle: to.handle, kept: to.id } });
-  else if (to.kind === "host") router.push({ pathname: "/h/[handle]", params: { handle: to.handle } });
-  else router.push("/requests");
+  else router.push({ pathname: "/h/[handle]", params: { handle: to.handle } });
 }
 
 /**
@@ -37,6 +36,14 @@ export default function ConnectMessages() {
   const inFront = useRef(false);
   /** The messages already reported as shown: each once. */
   const reported = useRef(new Set<string>());
+  /** Whether this screen still exists: an answer that comes after it is gone changes nothing (the next person's number least of all). */
+  const there = useRef(true);
+  useEffect(() => {
+    there.current = true;
+    return () => {
+      there.current = false;
+    };
+  }, []);
 
   const load = useCallback(async () => {
     const mine = ++newest.current;
@@ -73,6 +80,7 @@ export default function ConnectMessages() {
     if (ids.length === 0) return;
     for (const id of ids) reported.current.add(id);
     void ask<AppConversationCount>("/api/app/messages/shown", { body: { ids } }).then((answer) => {
+      if (!there.current) return;
       if (answer.ok && isConversationCount(answer.data)) takeMessagesCount(messagesTotal(answer.data));
       // Not told after all: they are reported with the next reading.
       else for (const id of ids) reported.current.delete(id);

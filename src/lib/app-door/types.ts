@@ -2884,7 +2884,7 @@ export type AppConversations = {
 export type AppConversationCount = { count: number; connect?: number };
 
 /** The screen the apps have for what a message from Connect is about. */
-export type AppMessageWay = { kind: "proposal"; id: string } | { kind: "call"; id: string } | { kind: "kept"; handle: string; id: string } | { kind: "host"; handle: string } | { kind: "requests" };
+export type AppMessageWay = { kind: "proposal"; id: string } | { kind: "call"; id: string } | { kind: "kept"; handle: string; id: string } | { kind: "host"; handle: string };
 
 /**
  * "From Creator Blvd": Connect's own messages to this person, newest first (GET /api/app/messages; plans/142, rule D).

@@ -15,7 +15,9 @@ describe("Connect's own messages in the apps (plans/142, rule D)", () => {
     expect(wayFor(`/calls/${ID}`)).toEqual({ kind: "call", id: ID });
     expect(wayFor(`/h/maya.lopez/book?kept=${ID}`)).toEqual({ kind: "kept", handle: "maya.lopez", id: ID });
     expect(wayFor("/h/maya.lopez")).toEqual({ kind: "host", handle: "maya.lopez" });
-    expect(wayFor("/host/requests")).toEqual({ kind: "requests" });
+    // A host told that none of her times worked: the proposal's own screen, not her list of requests.
+    expect(wayFor("/host/requests", `proposal:${ID}:none`)).toEqual({ kind: "proposal", id: ID });
+    expect(wayFor("/host/requests")).toBeNull();
     for (const none of [null, "", "/account", "/hosting", "/proposals/not-an-id", `/calls/${ID}/results`, `/h/maya/book?kept=${ID}&x=1`, "/h/maya/projects"]) expect(wayFor(none), String(none)).toBeNull();
   });
 });

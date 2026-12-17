@@ -381,8 +381,8 @@ describe("Connect's own messages (plans/142, rule D)", () => {
   it("follows a button to a screen it knows, and draws none for one it does not", () => {
     expect(wayOf({ label: "Open", to: { kind: "proposal", id: ID } })).toEqual({ kind: "proposal", id: ID });
     expect(wayOf({ label: "Open", to: { kind: "kept", handle: "hana", id: ID } })).toEqual({ kind: "kept", handle: "hana", id: ID });
-    expect(wayOf({ label: "Open", to: { kind: "requests" } })).toEqual({ kind: "requests" });
-    for (const none of [null, { label: "Open", to: { kind: "later-screen" } }, { label: "Open", to: { kind: "call", id: "../x" } }, { label: "Open", to: { kind: "kept", id: ID } }, { label: "", to: { kind: "requests" } }]) expect(wayOf(none)).toBeNull();
+    expect(wayOf({ label: "Open", to: { kind: "host", handle: "hana" } })).toEqual({ kind: "host", handle: "hana" });
+    for (const none of [null, { label: "Open", to: { kind: "later-screen" } }, { label: "Open", to: { kind: "call", id: "../x" } }, { label: "Open", to: { kind: "kept", id: ID } }, { label: "", to: { kind: "host", handle: "hana" } }]) expect(wayOf(none)).toBeNull();
     // A list with a button for a screen of a later app is still a whole list.
     expect(isConnectMessages(list({ list: [message({ open: { label: "Open", to: { kind: "later-screen" } } })] }))).toBe(true);
   });

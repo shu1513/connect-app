@@ -32,7 +32,7 @@ export async function connectMessagesFor(person: { id: string }): Promise<AppCon
     title: CONNECT_MESSAGES_WORDS.title,
     none: messages.length === 0 ? CONNECT_MESSAGES_WORDS.none : null,
     list: messages.map((message) => {
-      const to = wayFor(message.path);
+      const to = wayFor(message.path, message.key);
       return { id: message.id, subject: message.subject, words: message.body, at: message.createdAt.toISOString(), new: message.readAt ? null : CONVERSATION_WORDS.isNew, open: to ? { label: CONNECT_MESSAGES_WORDS.open, to } : null };
     }),
     latest: messages.length === MESSAGES_SHOWN ? CONNECT_MESSAGES_WORDS.latest : null,

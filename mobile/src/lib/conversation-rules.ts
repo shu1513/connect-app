@@ -58,7 +58,7 @@ export function connectEntryOf(value: unknown): { label: string; new: string | n
 
 const isWay = (value: unknown): value is AppMessageWay =>
   isThing(value) &&
-  ((value.kind === "proposal" && isId(value.id)) || (value.kind === "call" && isId(value.id)) || (value.kind === "kept" && isId(value.id) && said(value.handle)) || (value.kind === "host" && said(value.handle)) || value.kind === "requests");
+  ((value.kind === "proposal" && isId(value.id)) || (value.kind === "call" && isId(value.id)) || (value.kind === "kept" && isId(value.id) && said(value.handle)) || (value.kind === "host" && said(value.handle)));
 
 /** The screen a message's button leads to, or null: also for a screen this app does not know yet, and then the message is drawn without a button. */
 export function wayOf(open: unknown): AppMessageWay | null {

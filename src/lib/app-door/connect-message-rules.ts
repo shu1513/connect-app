@@ -14,9 +14,17 @@ import type { AppMessageWay } from "./types";
  */
 export const APP_MESSAGE_KEYS = "^((declined|ran_out|passed_over):[^:]+:customer$|proposal:|kept-time:)";
 
-/** The screen the apps have for a message's page, or null: then the message has no button. */
-export function wayFor(path: string | null): AppMessageWay | null {
+/**
+ * The screen the apps have for a message's page, or null: then the message has no button. A host's message that a
+ * customer chose none of her times leads, on the website, to her list of requests, which may hold nothing: in the
+ * apps it leads to the proposal's own screen, which says how it stands (as the phone's notice about it does).
+ */
+export function wayFor(path: string | null, key = ""): AppMessageWay | null {
   if (!path) return null;
+  if (path === "/host/requests") {
+    const about = /^proposal:([^:]+):/.exec(key)?.[1];
+    return about && isUuid(about) ? { kind: "proposal", id: about } : null;
+  }
   const proposal = /^\/proposals\/([^/?#]+)$/.exec(path)?.[1];
   if (proposal && isUuid(proposal)) return { kind: "proposal", id: proposal };
   const call = /^\/calls\/([^/?#]+)$/.exec(path)?.[1];
@@ -25,6 +33,5 @@ export function wayFor(path: string | null): AppMessageWay | null {
   if (kept && isUuid(kept[2])) return { kind: "kept", handle: kept[1], id: kept[2] };
   const host = /^\/h\/([A-Za-z0-9_.-]+)$/.exec(path)?.[1];
   if (host) return { kind: "host", handle: host };
-  if (path === "/host/requests") return { kind: "requests" };
   return null;
 }

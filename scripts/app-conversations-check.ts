@@ -118,7 +118,7 @@ async function asApp(path: string, options: { body?: unknown; jar?: Jar; version
     if (kept) headers.cookie = kept;
   }
   const reply = await plain(path, { body: options.body, jar: options.jar, headers });
-  if (path.startsWith("/api/app/conversations") || path.startsWith("/api/app/contacts")) answered.push({ path, status: reply.status, json: reply.json, text: reply.text });
+  if (path.startsWith("/api/app/conversations") || path.startsWith("/api/app/contacts") || path.startsWith("/api/app/messages")) answered.push({ path, status: reply.status, json: reply.json, text: reply.text });
   return reply;
 }
 /** A request the way a browser on our own site sends it. */
@@ -954,6 +954,12 @@ async function main() {
       const crowded = await fromConnect(cory);
       check("fifty newer messages about money push none of them off the list", crowded.list.map((one) => one.id).join() === [proposed.id, no.id].join() && crowded.latest === null && (await counted(cory)).connect === 1);
       check("someone else's list holds only their own", (await fromConnect(nina)).list.map((one) => one.id).join() === kits.id);
+
+      // Fifty newer ones about a call, read already: the older unread one is no longer listed, and no longer counted.
+      const newer = await db.insert(schema.messages).values(Array.from({ length: 50 }, () => ({ userId: cory.id, subject: "A call moved", body: "A call moved.", path: null, key: `proposal:${randomUUID()}:moved:customer`, readAt: new Date() }))).returning({ id: schema.messages.id });
+      const full = await fromConnect(cory);
+      check("past the latest fifty an unread message is not listed and not counted, so no number stays that cannot be cleared", full.list.length === 50 && !full.list.some((one) => one.id === no.id) && typeof full.latest === "string" && (await counted(cory)).connect === 0 && (await entryOf(cory))?.new === null);
+      await db.delete(schema.messages).where(inArray(schema.messages.id, newer.map((one) => one.id)));
 
       await setSwitches({ appConversations: false });
       const off = await asApp("/api/app/messages", { jar: cory.jar });

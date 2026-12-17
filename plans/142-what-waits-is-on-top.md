@@ -236,13 +236,24 @@ held against the number of requests listed. Taken.
 - **The entry** "From Creator Blvd" on top of the apps' Messages place, with "2 new" while some
   are new, and **its screen** (`mobile/src/app/connect-messages.tsx`): each message with its
   subject, its day, its words, and "Open" where the app has a screen for it (a proposal, a kept
-  time, a call, a host's page, a host's requests).
+  time, a call, a host's page).
 - **The number on "Messages"** adds Connect's new messages to the conversations with something
   new. The server sends the two numbers apart (`count`, `connect`): an app built before reads
   only `count`, so it never shows a number it cannot clear.
 - **The "Connect wrote" sentence stays true.** The screen that says "The message is in your
   email, and on your Messages page on the website" opens only for kinds that are emailed. A
   "no" to a request is no such notice: its own notice leads to the request.
+
+## What the helper's read of part 4's code changed
+
+Six points. Four taken: the number counts only among the latest 50, which are all the app lists
+(an older unread one could never be cleared); a host's message that none of her times worked
+opens the proposal's own screen, not her list of requests, which may be empty; an answer that
+comes after the screen is gone changes nothing; the check's last look reads the new answers too.
+
+Two not taken. A moved call's message can name the call's own hold: that is about a call, which
+the apps show everywhere, and not about a tip or a contribution. "Open" stays on a kept time
+that is over: as on the website, its screen says so.
 
 ## What the helper's read of this plan changed
 

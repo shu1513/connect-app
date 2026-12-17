@@ -73,12 +73,10 @@ export async function appMessagesOf(userId: string): Promise<Message[]> {
   return db.select().from(schema.messages).where(and(eq(schema.messages.userId, userId), forApps())).orderBy(desc(schema.messages.createdAt), desc(schema.messages.id)).limit(MESSAGES_SHOWN);
 }
 
-/** How many of those this person has not been shown yet. */
+/** How many of those the person has not been shown yet. Only among the latest ones, which are all the app lists: a number for an older one could never be cleared. */
 export async function appUnreadCount(userId: string): Promise<number> {
-  const [row] = await db
-    .select({ unread: count() })
-    .from(schema.messages)
-    .where(and(eq(schema.messages.userId, userId), isNull(schema.messages.readAt), forApps()));
+  const latest = db.select({ readAt: schema.messages.readAt }).from(schema.messages).where(and(eq(schema.messages.userId, userId), forApps())).orderBy(desc(schema.messages.createdAt), desc(schema.messages.id)).limit(MESSAGES_SHOWN).as("latest");
+  const [row] = await db.select({ unread: count() }).from(latest).where(isNull(latest.readAt));
   return row?.unread ?? 0;
 }
 
