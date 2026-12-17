@@ -240,7 +240,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     /** The soonest calls that are not over, as the page draws them, for "Upcoming calls" (plans/141); `upcomingMore`: there are more than these. */
     upcoming,
     upcomingMore: coming.length > UPCOMING_SHOWN,
-    /** The calls later than those that have a move waiting (plans/143, rule A): the website draws them under the others. The phone apps get them with part 2. */
+    /** The calls later than those that have a move waiting (plans/143, rule A): drawn under the others, on the website and in the phone apps. */
     upcomingMoving,
     /** The next call is urgent: it starts within 15 minutes or is under way. Only then is its card on the page (plans/69, decision 1). */
     urgent: next ? urgent(next, drawn) : false,
@@ -250,13 +250,10 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     /** This person's requests that got a "no" in the last 24 hours (plans/141), the soonest time asked for first. `handle`: the host's page, when it is open. */
     ownEnded,
     /**
-     * Times proposed to this person, and a time a host keeps for them, that wait for their choice (plans/142). With
-     * the proposals to move a booked call still among them: so the phone apps get these two until part 2 of plans/143.
+     * The top rows of "Your requests" (plans/142, rule C): times a host proposed in place of a request, and a time a
+     * host keeps for this person, that wait for their choice. Not a proposal to move a booked call, whoever has to
+     * choose: that has its line on the call, under "Upcoming calls" (plans/143, rule A; `move` in `upcoming`).
      */
-    ownChoices: choices.own,
-    /** Times a customer proposed for a booked call that wait for this host's choice (plans/142). Only the phone apps read it, until part 2 of plans/143. */
-    hostChoices: choices.asHost,
-    /** The top rows of "Your requests" on the website (plans/143): those of `ownChoices` that are not about a booked call, which has its line under "Upcoming calls". */
     requestChoices: choices.own.filter((choice) => !choice.callId),
     /** Her dated notes of the days around the day in view: for her calendar, and for nobody but her. */
     datedNotes,

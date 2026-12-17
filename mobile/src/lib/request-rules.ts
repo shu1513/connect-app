@@ -7,9 +7,13 @@ export const REQUEST_SENT = "Your request was sent.";
 /**
  * Where a person who opens one request's screen belongs (plans/141-requests-on-the-home-page.md, part 3). A request
  * no longer has a screen of its own: a customer's requests are on the home screen, a host's on her list of requests.
- * The screen stays for one thing, the card step, and sends everyone else on:
+ * The screen stays for two things, the card step and a waiting request opened by "Open" on the home screen
+ * (plans/143-home-rows-say-what-they-are.md, rule C1), and sends everyone else on:
  *
  *  - the customer of a request whose card is not saved yet: stays (the card step);
+ *  - the customer who pressed "Open" on a request the server still shows (`opened`: the link said so, and the
+ *    server sent what the screen shows, `openedOf`): stays. Without the link's word the same request leads on, as
+ *    right after it was sent and after the card step;
  *  - a request that became a call: both people to the call's page;
  *  - the host otherwise: to her list of requests;
  *  - a customer whose request was answered with other times: to the screen where one is chosen;
@@ -19,8 +23,9 @@ export const REQUEST_SENT = "Your request was sent.";
  */
 export type Onward = { to: "stay" } | { to: "call"; id: string } | { to: "requests" } | { to: "proposal"; id: string } | { to: "home"; say: string | null };
 
-export function onwardFromRequest(page: AppBooking): Onward {
+export function onwardFromRequest(page: AppBooking, opened = false): Onward {
   if (page.role === "customer" && page.stage === "card") return { to: "stay" };
+  if (opened && openedOf(page.opened)) return { to: "stay" };
   if (page.call) return { to: "call", id: page.call.id };
   if (page.role === "host") return { to: "requests" };
   const choose = chooseTimeOf(page.chooseTime);
@@ -37,11 +42,24 @@ const isText = (value: unknown): value is string => typeof value === "string" &&
 const isMoment = (value: unknown): value is string => isText(value) && !Number.isNaN(Date.parse(value));
 const isTextOrNull = (value: unknown): value is string | null => value === null || isText(value);
 
+/**
+ * What the screen of a request opened by "Open" shows under its time and price (plans/143, rule C1), as the server
+ * sent it, or null: the word "Pending", and "Cancel request" with the home screen's own question. The server sends
+ * it only to the customer of a request that waits for a later time; a server from before the plan sends none.
+ */
+export function openedOf(value: unknown): NonNullable<AppBooking["opened"]> | null {
+  if (!isThing(value) || !isText(value.pending) || !isThing(value.cancel)) return null;
+  const { label, title, words, yes, no } = value.cancel;
+  return [label, title, words, yes, no].every(isText) ? (value as NonNullable<AppBooking["opened"]>) : null;
+}
+
 /** "Upcoming calls" as the server sent it, or null: a server from before plans/141 sends none, and the screen then draws no box. */
 export function upcomingOf(value: unknown): NonNullable<AppHome["upcoming"]> | null {
   if (!isThing(value) || !isText(value.title) || !isText(value.open) || !isText(value.hosting) || !isTextOrNull(value.more) || !Array.isArray(value.calls)) return null;
+  // `move`: the line of a call the other person proposed to move (plans/143, rule A); a server from before that plan sends none.
+  const move = (one: unknown) => one === undefined || one === null || (isThing(one) && isText(one.id) && isText(one.words));
   const whole = (call: unknown): call is AppUpcomingCall =>
-    isThing(call) && isText(call.id) && isText(call.name) && isTextOrNull(call.photoId) && isMoment(call.startsAt) && (call.minutes === null || (typeof call.minutes === "number" && call.minutes > 0)) && typeof call.hosting === "boolean";
+    isThing(call) && isText(call.id) && isText(call.name) && isTextOrNull(call.photoId) && isMoment(call.startsAt) && (call.minutes === null || (typeof call.minutes === "number" && call.minutes > 0)) && typeof call.hosting === "boolean" && move(call.move);
   return value.calls.every(whole) ? (value as unknown as NonNullable<AppHome["upcoming"]>) : null;
 }
 
@@ -49,8 +67,10 @@ export function upcomingOf(value: unknown): NonNullable<AppHome["upcoming"]> | n
 export function ownRequestsOf(value: unknown): NonNullable<AppHome["ownRequests"]> | null {
   if (!isThing(value) || !isText(value.title) || !isText(value.chooseAnother) || !Array.isArray(value.rows) || !Array.isArray(value.ended)) return null;
   const sure = (cancel: unknown) => cancel === null || (isThing(cancel) && isText(cancel.label) && isText(cancel.title) && isText(cancel.words) && isText(cancel.yes) && isText(cancel.no));
+  // `pending` and `open`: "Pending" after the time and the link "Open" (plans/143, rules C1 and C2); a server from before that plan sends neither.
+  const word = (one: unknown) => one === undefined || isTextOrNull(one);
   const row = (one: unknown): one is AppOwnRequest =>
-    isThing(one) && isText(one.id) && isText(one.name) && isMoment(one.startsAt) && isTextOrNull(one.line) && typeof one.now === "boolean" && sure(one.cancel) && isTextOrNull(one.card) && isTextOrNull(one.finish);
+    isThing(one) && isText(one.id) && isText(one.name) && isMoment(one.startsAt) && isTextOrNull(one.line) && typeof one.now === "boolean" && sure(one.cancel) && isTextOrNull(one.card) && isTextOrNull(one.finish) && word(one.pending) && word(one.open);
   const ended = (one: unknown): one is AppOwnEnded => isThing(one) && isText(one.id) && isText(one.name) && isMoment(one.startsAt) && isText(one.words) && isTextOrNull(one.handle);
   return value.rows.every(row) && value.ended.every(ended) ? (value as unknown as NonNullable<AppHome["ownRequests"]>) : null;
 }

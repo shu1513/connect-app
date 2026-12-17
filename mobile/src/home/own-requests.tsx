@@ -17,6 +17,10 @@ import { type, useColors } from "@/ui/theme";
  * "Upcoming calls" on the home screen (plans/141-requests-on-the-home-page.md, part 3): the next few calls, soonest
  * first, each with "Open", the way to the call's page. It draws what the server sent and decides nothing; a server
  * from before the plan sends none, and no box is drawn.
+ *
+ * A call the other person proposed to move has a second line (plans/143-home-rows-say-what-they-are.md, rule A):
+ * "Ben Ortiz asks to move this call", itself the link that opens the proposal's screen. "Open" stays beside
+ * the call. The server sends such a call also when it is later than the soonest few.
  */
 export function UpcomingCalls({ upcoming }: { upcoming: AppHome["upcoming"] }) {
   const colors = useColors();
@@ -34,6 +38,12 @@ export function UpcomingCalls({ upcoming }: { upcoming: AppHome["upcoming"] }) {
               {/* A call that is paid for afterwards has no booked end: only its start. */}
               <Text style={[styles.small, { color: colors.text }]}>{call.minutes === null ? localTime(call.startsAt) : localSpan(call.startsAt, call.minutes)}</Text>
               {call.hosting ? <Text style={[styles.small, { color: colors.soft }]}>{box.hosting}</Text> : null}
+              {call.move ? (
+                // The sentence itself is the link to the times (the founder, 17 December 2026): no "See the times" beside it.
+                <Pressable accessibilityRole="link" accessibilityLabel={call.move.words} onPress={() => router.push({ pathname: "/proposals/[id]", params: { id: call.move!.id } })} style={styles.move} hitSlop={4}>
+                  <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>{call.move.words}</Text>
+                </Pressable>
+              ) : null}
             </View>
             <Pressable accessibilityRole="link" accessibilityLabel={`${box.open}: your call with ${call.name}`} onPress={() => router.push({ pathname: "/calls/[id]", params: { id: call.id } })} style={styles.end} hitSlop={4}>
               <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>{box.open}</Text>
@@ -51,7 +61,10 @@ export function UpcomingCalls({ upcoming }: { upcoming: AppHome["upcoming"] }) {
  * under them the ones that got a "no" in the last 24 hours. What can be done with a request is in its row, as on
  * the website's home page:
  *
- *  - one that waits for the host: "Cancel request", small and grey, with a question first;
+ *  - one that waits for the host: "Pending" after its date and time, and "Open", the way to the request's own
+ *    screen, where "Cancel request" is (plans/143-home-rows-say-what-they-are.md, rules C1 and C2). Where the server
+ *    sends no "Open" (a call asked for right now, a request whose details are withheld, a server from before that
+ *    plan): "Cancel request" in the row, small and grey, with a question first;
  *  - one whose card is not saved: "Finish", the way to the card step (the request's own screen);
  *  - a member's booking that waits for its month's payment: "Finish booking";
  *  - a call asked for right now: the wait, counted down, and the call's page by itself when the host accepts;
@@ -146,11 +159,24 @@ export function YourRequests({ requests, onChanged, refused }: { requests: AppHo
               <View key={row.id} style={[styles.row, { borderTopColor: colors.line }, index === 0 && choices.length === 0 ? styles.first : null]}>
                 <View style={styles.words}>
                   <Text style={[styles.name, { color: colors.text }]}>{row.name}</Text>
-                  {row.now ? <NowWait id={row.id} lead={lead} onAnswered={onChanged} /> : <Text style={[styles.small, { color: colors.text }]}>{localTime(row.startsAt)}</Text>}
-                  {/* No status under a request that waits (the founder, 16 December 2026). The two rare other standings say what is to do. */}
+                  {row.now ? (
+                    <NowWait id={row.id} lead={lead} onAnswered={onChanged} />
+                  ) : (
+                    <Text style={[styles.small, { color: colors.text }]}>
+                      {localTime(row.startsAt)}
+                      {/* A request that waits for the host's answer says so after its time (plans/143, rule C2; the founder, 17 December 2026). */}
+                      {row.pending ? ` · ${row.pending}` : ""}
+                    </Text>
+                  )}
+                  {/* The two rare other standings say what is to do. */}
                   {row.line ? <Text style={[styles.small, { color: colors.soft }]}>{row.line}</Text> : null}
                 </View>
-                {row.cancel ? (
+                {row.open ? (
+                  // "Open", as on a call (plans/143, rule C1): the request's own screen shows it, told that "Open" led there, and "Cancel request" is on it.
+                  <Pressable accessibilityRole="link" accessibilityLabel={`${row.open}: your request to ${row.name}, ${localTime(row.startsAt)}`} onPress={() => router.push({ pathname: "/bookings/[id]", params: { id: row.id, open: "1" } })} style={styles.end} hitSlop={4}>
+                    <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>{row.open}</Text>
+                  </Pressable>
+                ) : row.cancel ? (
                   // Small grey words, not a button (the founder, 16 December 2026): cancelling is not what the row is for.
                   <Pressable accessibilityRole="button" accessibilityLabel={`${row.cancel.label}: ${row.name}, ${localTime(row.startsAt)}`} accessibilityState={{ disabled: busy !== null, busy: busy === row.id }} disabled={busy !== null} onPress={() => cancel(row)} style={styles.end} hitSlop={4}>
                     <Text style={[styles.small, { color: colors.soft, textDecorationLine: "underline" }]}>{row.cancel.label}</Text>
@@ -285,4 +311,6 @@ const styles = StyleSheet.create({
   name: { fontSize: type.body, fontWeight: "700", lineHeight: 22 },
   small: { fontSize: type.small, lineHeight: 20 },
   end: { minHeight: 44, justifyContent: "center" },
+  // The line about a move, which is a link: tall enough for a finger.
+  move: { minHeight: 32, justifyContent: "center", alignItems: "flex-start" },
 });

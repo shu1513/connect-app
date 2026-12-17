@@ -7,6 +7,7 @@ import { UNREACHABLE, type Answer } from "@/lib/api-rules";
 import { isHome } from "@/lib/home-rules";
 import { forgetKeptFeed, keepFeed, keptFeedRound } from "@/lib/kept-feed";
 import { useOpening } from "@/lib/opening";
+import { blocksSent } from "@/lib/requests-fresh";
 
 /** The door's refusals that mean "this person may not see this": no sign-in, an address not confirmed, "18 and terms" to do, a copy too old, not the app. */
 const SHUT_OUT: readonly string[] = ["not_signed_in", "confirm_email", "welcome_needed", "update_needed", "not_the_app"];
@@ -37,6 +38,8 @@ export function useHome(day: string | null) {
   const letIn = useRef(0);
   /** Only the newest question counts. */
   const newest = useRef(0);
+  /** How many blocks had been sent when this page was last emptied or first shown (see lib/requests-fresh.ts). */
+  const blocksSeen = useRef(blocksSent());
 
   /**
    * What a refusal does, whichever request of the page met it (reading the page, a step of the
@@ -107,6 +110,15 @@ export function useHome(day: string | null) {
   const every = home?.refreshSeconds ?? 60;
   useFocusEffect(
     useCallback(() => {
+      // Someone was blocked elsewhere in the app since this page was read (plans/143-home-rows-say-what-they-are.md):
+      // what it held, that person's request with their details, is not shown again, not while the fresh reading is on
+      // its way and not if that reading fails. The page then waits as it does when it has nothing yet.
+      if (blocksSent() !== blocksSeen.current) {
+        blocksSeen.current = blocksSent();
+        newest.current++;
+        setHome(null);
+        setProblem(null);
+      }
       void load();
       const listener = AppState.addEventListener("change", (state) => {
         if (state === "active") void load();

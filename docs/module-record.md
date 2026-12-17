@@ -21095,7 +21095,51 @@ line) and `scripts/home-browser-check.ts` (the rows of "Your requests") were bro
 not run: the first needs the Stripe test account, the second a browser. Not looked at in a
 browser.
 
-
 Added the same day (the founder): the opened request has the small picture of its week under the
 time and the price, above "Pending", at every width (`SlotStrip` and `weeksOfOwnAsks`, as on the
 home page); one new check in `scripts/home-check.ts`.
+
+## Plan 143, part 2: home rows that say what they are, in the phone apps (2026-12-17)
+
+`plans/143-home-rows-say-what-they-are.md`, "Part 2 as built". Rules A, B and C in the apps,
+through the apps' door. The apps draw what the server sends and decide nothing.
+
+- `src/lib/app-door/home.ts`: a call under "Upcoming calls" carries `move` (the line and "See
+  the times"), and a later call with a move waiting is among the rows; a waiting request has
+  `pending` and `open`, except a call asked for right now and a request whose details are held
+  back; "Requests for you" gets `groups` (the first five times as the list of requests has
+  them) and `all` ("See all 8 requests"); `toAnswer.choices` is empty.
+- `src/lib/app-door/requests.ts`: `requestGroups`, the one function that makes a host's requests
+  with their answers, for her list and for the home; `withChoices` is no longer sent.
+- `src/lib/app-door/choices.ts`: times a host proposed are "Cannot do ", the time asked for,
+  ". Proposed other times.", "See the times".
+- `src/lib/app-door/booking.ts`: `opened`, what the request's screen shows when "Open" led
+  there: "Pending", and "Cancel request" with the home screen's own question.
+- `src/lib/app-door/types.ts`; `src/lib/home/words.ts` ("See all … requests"; "Choose a time"
+  taken out); `src/lib/home/gather.ts` (`ownChoices` and `hostChoices` taken out).
+- `mobile/src/home/sections.tsx` (`RequestsForYou`: each request with "Accept", "Decline" and
+  "Propose another time"; no counting sentence, no "Answer requests"),
+  `mobile/src/requests/list.tsx` (`useRequestList` on the home screen: reads the home again
+  after an answer, never the list), `mobile/src/home/own-requests.tsx` (the move's line;
+  "Pending" and "Open"), `mobile/src/app/bookings/[id].tsx` (the opened request and "Cancel
+  request"), `mobile/src/app/requests.tsx` (no row on top), `mobile/src/app/(tabs)/index.tsx`.
+- `mobile/src/lib/request-rules.ts` (`onwardFromRequest` with "Open led here", `openedOf`),
+  `mobile/src/lib/book-rules.ts` (`requestGroupsOf`), `mobile/src/lib/home-rules.ts`
+  (`byTimeAsked` taken out), with their tests.
+- Nothing new in the database, no new address. The website's pages are as part 1 left them.
+
+Checked (part 2): both type checks and style checks; the website's 2,428 tests and the app's 484
+tests (the rule of the opened request, the move's line, "Pending" and "Open", the groups); the
+app bundles (`expo export`). `scripts/app-home-check.ts` against a private database, with seven
+checks rewritten and twenty-one new ones (a move on its call for the host and for the customer
+and in neither box nor on the list, nothing for the one who proposed, later calls with a move
+among the rows, the request's time on proposed times, "Pending" and "Open", a call right now
+and a held-back request keeping "Cancel request", what the opened screen is sent, cancelling
+from it, the home's groups being the list's own, the link to all requests, a call right now
+refused through the buttons): all pass. Two older checks there fail as on `main` (the address
+of "Share your link", which the script reads from another setting than the server it asks; the
+notepad on the website's results page), and one that had failed since part 1 (the website's
+counting sentence) is put right. `scripts/app-requests-check.ts` was run too, because the list
+is now made by `requestGroups`: 91 pass, and one older line fails for a reason outside this
+part (it asks the website's request page for a sentence, and that page leads a host on since
+plan 141). Not looked at on a phone or a simulator.

@@ -1,84 +1,65 @@
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppHome, AppSuggestedHost } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import type { Answer } from "@/lib/api-rules";
-import { byTimeAsked, callsBeforeWords, dateOnly, localTime, ratingWords } from "@/lib/home-rules";
+import { requestGroupsOf } from "@/lib/book-rules";
+import { dateOnly, localTime, ratingWords } from "@/lib/home-rules";
+import { useOpening } from "@/lib/opening";
 import { seeAllWords } from "@/lib/people-rules";
-import { choicesOf } from "@/lib/request-rules";
-import { ChoiceRows } from "@/home/own-requests";
-import { Button, Card, Heading, TextLink, usePageView, Words } from "@/ui/pieces";
+import { RequestGroup, useRequestList } from "@/requests/list";
+import { Button, Card, Heading, Notice, TextLink, usePageView, Words } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
 import { type, useColors } from "@/ui/theme";
 
-/** How long is left, in words, until a moment: "2 hours 5 minutes", "12 minutes", "under a minute". */
-function leftWords(untilMs: number): string {
-  const minutes = Math.floor(untilMs / 60_000);
-  if (minutes < 1) return "under a minute";
-  const hours = Math.floor(minutes / 60);
-  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-  if (hours >= 48) return plural(Math.floor(hours / 24), "day");
-  if (hours >= 1) return minutes % 60 > 0 ? `${plural(hours, "hour")} ${plural(minutes % 60, "minute")}` : plural(hours, "hour");
-  return plural(minutes, "minute");
-}
-
 /**
- * "Requests for you" (plans/38, and plans/69-home-page-in-order.md, decision 1): the requests other
- * people sent to this person as a host, newest first as the server sends them, under one heading for
- * each time asked for (with how many asked, when it is more than one), each with the time left to
- * answer it. The rows lead to her list of requests, where Accept and Decline are (plans/141, part 3).
+ * "Requests for you" (plans/38, and plans/69-home-page-in-order.md, decision 1): the requests other people sent to
+ * this person as a host, the first few times asked for, newest first as the server sends them. Each request has
+ * "Accept", "Decline" and "Propose another time" right here (plans/143-home-rows-say-what-they-are.md, rule B): the
+ * very pieces of her list of requests (`requests/list.tsx`), with their questions and their refusals. A request for
+ * a call right now has none of the three: it is answered on "Available now", and its row leads there.
+ *
+ * The rows are the ones the home's own answer holds. After an answer the home is read again (`onChanged`) and the
+ * box shows what comes back: an accepted request is gone, its call is under "Upcoming calls". Until then, and if
+ * that reading does not come, what was answered offers nothing more.
+ *
+ * No sentence that counts the requests, and no button "Answer requests": with more times than are shown, the
+ * server's small link ("See all 8 requests") opens the whole list. The link is also there right after she proposed
+ * other times for her last request, under the sentence that says so: the box itself is gone by then.
  */
-export function RequestsForYou({ toAnswer, serverNow }: { toAnswer: AppHome["toAnswer"]; serverNow: string }) {
+export function RequestsForYou({ toAnswer, onChanged }: { toAnswer: AppHome["toAnswer"]; onChanged: () => Promise<unknown> | void }) {
   const colors = useColors();
-  // On top: times a customer proposed for a booked call, which wait for her choice (plans/142). The box is drawn for one alone.
-  const choices = choicesOf(toAnswer.choices);
-  if (toAnswer.count === 0 && choices.length === 0) return null;
-  const now = Date.parse(serverNow);
+  const { opening, refresh: askOpening } = useOpening();
+  const availableNowOn = opening.kind === "ready" && opening.start.switches.availableNow;
+  // (A server from before plans/143 sends no groups: no box is drawn.)
+  const groups = requestGroupsOf(toAnswer.groups) ?? [];
+  const requests = useRequestList(askOpening, { groups, reload: onChanged });
+  const { said, atForm, quiet } = requests;
+  // What the server said about the last answer is said once: gone when the home screen is left.
+  useFocusEffect(useCallback(() => quiet, [quiet]));
+  // Said over the box, and also when the box is gone with the last request. (A refused proposal is said beside its form.)
+  const words = said && !atForm ? said : null;
+  const all = typeof toAnswer.all === "string" && toAnswer.all !== "" ? <TextLink label={toAnswer.all} onPress={() => router.push("/requests")} /> : null;
+  // The box is gone with the last request. When that answer was other times she proposed, the link stays under the
+  // sentence: "Times you proposed", where a proposal is taken back, is on the Requests screen alone.
+  if (groups.length === 0) return words ? <>
+    <Notice>{words}</Notice>
+    {requests.saidAt ? all : null}
+  </> : null;
   return (
-    <View style={[styles.waiting, { backgroundColor: colors.notice, borderColor: colors.noticeLine }]}>
-      <Heading>Requests for you</Heading>
-      {choices.length > 0 ? (
-        <View>
-          <ChoiceRows choices={choices} line={colors.noticeLine} />
-        </View>
-      ) : null}
-      {toAnswer.count === 0 ? null : (
-        <View style={styles.gap}>
-          <Text style={[styles.small, { color: colors.text }]}>
-            You have {toAnswer.count} {toAnswer.count === 1 ? "request" : "requests"} for a call waiting for your answer.
-          </Text>
-          {byTimeAsked(toAnswer.shown).map((time) => (
-            <View key={time.startsAt} style={[styles.line, { borderTopColor: colors.noticeLine }]}>
-              <Text accessibilityRole="header" style={[styles.rowTitle, { color: colors.text }]}>
-                {localTime(time.startsAt)}
-                {time.requests.length > 1 ? ` · ${time.requests.length} people asked` : ""}
-              </Text>
-              {time.requests.map((request) => {
-                // She has talked with this person before (plans/100): how often, and when last. Nothing for someone new.
-                const before = request.callsBefore > 0 ? `${callsBeforeWords(request.callsBefore)}${request.lastCallAt ? ` ${dateOnly(request.lastCallAt)}` : ""}` : null;
-                return (
-                // The row's label is what a screen reader says in place of its words, so it says the line about earlier calls too.
-                <Pressable key={request.id} accessibilityRole="link" accessibilityLabel={`${request.name}, ${localTime(request.startsAt)}.${before ? ` ${before}.` : ""} Open your requests.`} onPress={() => router.push("/requests")} style={styles.asker}>
-                  <Text style={[styles.small, { color: colors.text }]}>
-                    <Text style={styles.bold}>{request.name}</Text> · {typeof request.line === "string" && request.line !== "" ? request.line : `${request.minutes} minutes · ${request.price}`}
-                  </Text>
-                  {before ? <Text style={[styles.small, { color: colors.soft }]}>{before}</Text> : null}
-                  {request.respondBy ? (
-                    <Text style={[styles.small, { color: colors.accentDeep }]}>
-                      {Date.parse(request.respondBy) > now ? `Answer within ${leftWords(Date.parse(request.respondBy) - now)} (by ${localTime(request.respondBy)})` : `Answer by ${localTime(request.respondBy)}`}
-                    </Text>
-                  ) : null}
-                </Pressable>
-                );
-              })}
-            </View>
-          ))}
-          {toAnswer.shown.length < toAnswer.count ? <Text style={[styles.small, { color: colors.soft }]}>And {toAnswer.count - toAnswer.shown.length} more.</Text> : null}
-          <Button label="Answer requests" kind="plain" onPress={() => router.push("/requests")} />
-        </View>
-      )}
-    </View>
+    <>
+      {words ? <Notice>{words}</Notice> : null}
+      <View style={[styles.waiting, { backgroundColor: colors.notice, borderColor: colors.noticeLine }]}>
+        <Heading>Requests for you</Heading>
+        {groups.map((group) => (
+          <View key={group.startsAt} style={[styles.line, { borderTopColor: colors.noticeLine }]}>
+            <RequestGroup group={group} requests={requests} availableNowOn={availableNowOn} frame={false} />
+          </View>
+        ))}
+        {all}
+      </View>
+    </>
   );
 }
 
@@ -290,9 +271,7 @@ export function SuggestedHosts({ suggested, onChanged, refused }: { suggested: N
 
 const styles = StyleSheet.create({
   waiting: { borderWidth: 1, borderRadius: 24, padding: 20, gap: 12 },
-  gap: { gap: 6 },
-  line: { borderTopWidth: 1, paddingTop: 8, gap: 2 },
-  asker: { minHeight: 44, justifyContent: "center" },
+  line: { borderTopWidth: 1, paddingTop: 12 },
   small: { fontSize: type.small, lineHeight: 20 },
   bold: { fontWeight: "700" },
   rowTitle: { fontSize: type.body, fontWeight: "700", lineHeight: 22 },

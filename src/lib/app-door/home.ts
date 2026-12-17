@@ -12,7 +12,7 @@ import { appChoices } from "./choices";
 import { feedForApp } from "./posts";
 import type { ListedCall } from "@/components/call-row";
 import { NOW_WORDS } from "@/lib/booking/now-words";
-import { aboutWaiting, byTime, regularsFirst } from "@/lib/booking/waiting-list";
+import { aboutWaiting, byTime, regularsFirst, type WaitingAbout } from "@/lib/booking/waiting-list";
 import { roomOpensAt } from "@/lib/calls";
 import { FOLLOW } from "@/lib/follows/rules";
 import { CALENDAR } from "@/lib/home/calendar";
@@ -34,6 +34,7 @@ import { detailsWithheld } from "./booking";
 import { callsPauseFor } from "./calls-pause";
 import { waitingDisputeFor } from "./disputes";
 import { contactKey } from "./people";
+import { requestGroups } from "./requests";
 import { mayInApp } from "./rules";
 import type { AppCall, AppHome, AppSwitches } from "./types";
 
@@ -72,7 +73,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
   // for the requests that are listed, from the place that answers it for the website's list.
   const listedTimes = times.slice(0, HOME.requestTimesShown);
   const listedRows = listedTimes.flatMap(([, rows]) => rows);
-  const aboutListed = listedRows.length > 0 ? await aboutWaiting(person.id, listedRows, home.drawn) : new Map<string, { callsBefore: number; lastCallAt: Date | null }>();
+  const aboutListed = listedRows.length > 0 ? await aboutWaiting(person.id, listedRows, home.drawn) : new Map<string, WaitingAbout>();
   const listed = regularsFirst(listedTimes, aboutListed);
   // A member's booking that waits for its month's payment can be carried on from its row only where the request's
   // own screen offered it (bookingPageFor in ./booking.ts): where the apps may take a month's money, never for a
@@ -83,6 +84,15 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
       const booking = home.requests.find((one) => one.booking.id === ask.id)?.booking;
       if (booking && !(await detailsWithheld(person, booking))) mayFinish.add(ask.id);
     }
+  }
+  // "Pending" and "Open" (plans/143-home-rows-say-what-they-are.md, rules C1 and C2) stand on a request that waits
+  // for a later time, where its own screen shows it when opened (bookingPageFor in ./booking.ts). Not on a call
+  // asked for right now, which has no time to open anything; and not across a block, a host's pause or a closed
+  // account, where that screen names nobody. Those two keep the row they had, with "Cancel request" in it.
+  const mayOpen = new Set<string>();
+  for (const ask of home.ownAsks.filter((one) => one.stage === "waiting")) {
+    const booking = home.requests.find((one) => one.booking.id === ask.id)?.booking;
+    if (booking && booking.source !== "now" && !(await detailsWithheld(person, booking))) mayOpen.add(ask.id);
   }
   // Her page's handle, while the page is approved and not hidden: only then is there a link to share (plans/70, choice O).
   const ownPage = home.ownProfile?.status === "approved" && !home.ownProfile.hidden ? home.ownProfile.handle : null;
@@ -109,7 +119,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
     // Whether the next call is urgent is the server's yes or no, by its own clock: the card is on the screen only then (plans/69, decision 1).
     next: home.next ? { id: home.next.id, opensAt: roomOpensAt(home.next).toISOString(), notPaid: notPaidYet(home.paymentsOf.get(home.next.id) ?? []), urgent: home.urgent } : null,
     // The website's welcome line, for the same people: no call coming, no request alive either way, nobody followed (choice C).
-    noCall: !home.next && home.followed.length === 0 && home.ownAsks.length === 0 && home.toAnswer.length === 0 && home.ownChoices.length === 0 && home.hostChoices.length === 0 ? noCallWords(home.requests.length === 0, person.paused) : null,
+    noCall: !home.next && home.followed.length === 0 && home.ownAsks.length === 0 && home.toAnswer.length === 0 && home.requestChoices.length === 0 ? noCallWords(home.requests.length === 0, person.paused) : null,
     calendar: {
       // Drawn for whoever has something on it, as on the website: also a request of her own, a dated note or a kept time alone (choice F2).
       shown: home.hasCalls || home.toAnswer.length > 0 || home.ownAsks.length > 0 || home.hasNotes || home.keptTimes.length > 0,
@@ -135,7 +145,18 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
       hosting: HOME_LIST_WORDS.hosting,
       more: home.upcomingMore ? HOME_LIST_WORDS.more : null,
       // A call now that is paid for afterwards has no booked end (plans/85): only its start.
-      calls: home.upcoming.map((call) => ({ id: call.id, name: call.name, photoId: call.photoId, startsAt: call.startsAt, minutes: call.openEnded ? null : call.minutes, hosting: call.hosting })),
+      // A call the other person proposed to move says so, with the way to the times (plans/143, rule A); such a call
+      // is among the rows also when it is later than the soonest few (`upcomingMoving`), under them as on the website.
+      calls: [...home.upcoming, ...home.upcomingMoving].map((call) => ({
+        id: call.id,
+        name: call.name,
+        photoId: call.photoId,
+        startsAt: call.startsAt,
+        minutes: call.openEnded ? null : call.minutes,
+        hosting: call.hosting,
+        // The sentence itself is the link to the times (the founder, 17 December 2026).
+        move: call.move ? { id: call.move.id, words: `${call.move.name}${HOME_LIST_WORDS.asksToMove}` } : null,
+      })),
     },
     ownRequests: {
       title: HOME_LIST_WORDS.requests,
@@ -145,11 +166,15 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
           id: ask.id,
           name: ask.name,
           startsAt: ask.startsAt,
-          // No status under a request that waits (the founder, 16 December 2026). The two rare other standings say what is to do.
+          // The two rare other standings say what is to do.
           line: ask.stage === "card" ? HOME_LIST_WORDS.cardNotSaved : ask.stage === "paying" ? HOME_LIST_WORDS.paying : null,
           now: ask.answerBy !== null,
           // Small grey words and a question first, which names the host and says that cancelling a request is free.
+          // In the row only where "Open" is not (below). Still sent with every waiting request: an app built before plans/143 draws it.
           cancel: ask.stage === "waiting" ? { label: REQUEST_WORDS.takeBack, title: REQUEST_WORDS.takeBackAskTitle, words: REQUEST_WORDS.takeBackAsk(ask.name), yes: REQUEST_WORDS.takeBackYes, no: REQUEST_WORDS.takeBackNo } : null,
+          // "Pending" after the date and time, and "Open" where "Cancel request" stood (plans/143, rules C1 and C2; the founder, 17 December 2026).
+          pending: mayOpen.has(ask.id) ? HOME_LIST_WORDS.pending : null,
+          open: mayOpen.has(ask.id) ? HOME_LIST_WORDS.open : null,
           // The card step is on the request's own screen, which says so itself where the app may not take the card.
           card: ask.stage === "card" ? HOME_LIST_WORDS.finishCard : null,
           // Carrying a member's booking on takes the month's money: offered as on the request's screen before (above).
@@ -159,12 +184,19 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
       ended: home.ownEnded.map((ended) => ({ id: ended.id, name: ended.name, startsAt: ended.startsAt, words: ended.words.charAt(0).toUpperCase() + ended.words.slice(1), handle: null })),
       // The link's words stay: an app built before refuses the whole box without them.
       chooseAnother: HOME_LIST_WORDS.chooseAnother,
-      choices: appChoices(home.ownChoices),
+      // Times a host proposed in place of a request, and a time a host keeps (plans/142). Not a proposal to move a booked call: that is on its call (plans/143, rule A).
+      choices: appChoices(home.requestChoices),
     },
     toAnswer: {
       count: home.toAnswer.length,
       times: times.length,
-      choices: appChoices(home.hostChoices),
+      // Empty since plans/143 (rule A): times a customer proposed for a booked call are on that call, under "Upcoming calls". The part stays for apps built before.
+      choices: [],
+      // The first few times as her list of requests has them, each request with Accept, Decline and "Propose another
+      // time" (plans/143, rule B); and the way to the whole list when there are more times than these.
+      groups: await requestGroups(person.id, listed, aboutListed),
+      all: times.length > HOME.requestTimesShown ? HOME_LIST_WORDS.seeAllRequests(home.toAnswer.length) : HOME_LIST_WORDS.requestsPage,
+      // What an app built before plans/143 draws: the same requests, with no buttons.
       shown: listed
         .flatMap(([, rows]) => rows)
         .map(({ booking, customerName }) => ({

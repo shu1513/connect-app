@@ -37,9 +37,12 @@ export const HOME_LIST_WORDS = {
   /** A member's first booking of the month, while the month's payment goes through. */
   paying: "This month's payment is being taken",
   chooseAnother: "Choose another time",
-  /** Rows for what waits for the person's own choice (plans/142, rule C). */
+  /**
+   * Rows for what waits for the person's own choice (plans/142, rule C). Since plans/143 a proposal names the time
+   * the host cannot do (`cannotDo` below); this one is left for a proposal with no request behind it, which cannot
+   * exist. ("Choose a time", the old words of its link, went with part 2 of plans/143: "Proposed other times" is the link now.)
+   */
   proposed: "Proposed another time",
-  chooseTime: "Choose a time",
   /** A time a host keeps for the person: followed by the time, and then `keptFor`. */
   keeping: "Keeping ",
   keptFor: " for you",
@@ -58,6 +61,13 @@ export const HOME_LIST_WORDS = {
   proposedOther: "Proposed other times",
   /** On a booked call the other person proposed to move (rule A): after that person's name. The sentence itself is the link to the times (the founder, 17 December 2026). */
   asksToMove: " asks to move this call",
+  /**
+   * Under the first few times of "Requests for you", when a host has more (rule B): the way to all of them. The
+   * website's page writes the same sentence itself (src/app/page.tsx); the phone apps are sent this one.
+   */
+  seeAllRequests: (count: number) => `See all ${count} requests`,
+  /** The same link while every time asked for is shown: her list of requests also holds "Times you proposed", which is nowhere else in the apps. */
+  requestsPage: "The requests page",
 } as const;
 
 /**
