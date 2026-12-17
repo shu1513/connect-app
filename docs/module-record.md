@@ -20993,4 +20993,4 @@ database, with eleven new checks (part 11b): all pass. Two of its older checks w
 (the list's parts; the fields of a person on Contacts since plans 138 and 139) and are put
 right. On the iPhone 17 simulator: the entry with "3 new" and the tab's number 3, the list,
 "Open" on a proposed time opens its screen, and after reading the entry and the tab show no
-number. Not tried: Android; `scripts/app-sweep-check.ts` (one line added, not run).
+number. `scripts/app-sweep-check.ts` (one line added) passes. Not tried: Android.
