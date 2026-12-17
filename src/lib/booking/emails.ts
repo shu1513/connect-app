@@ -136,7 +136,8 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
   const hostShown = await hostName(tx, host.id, host.name);
   // A card typed for one call was removed when the request ended, and the email said so. A card that stays in the
   // person's account (plans/121-saved-cards.md, decision 12) is not removed, so nothing is said of it.
-  const nothingKept = cardStaysInAccount(booking.cardConsentVersion) ? "Nothing was held or charged." : "Nothing was held or charged, and your card details have been removed.";
+  // (A free request never asked for a card, so there is none to speak of.)
+  const nothingKept = booking.totalCents === 0 || cardStaysInAccount(booking.cardConsentVersion) ? "Nothing was held or charged." : "Nothing was held or charged, and your card details have been removed.";
   const length = `${booking.lengthMinutes}-minute`;
   const page = `${appUrl()}/bookings/${booking.id}`;
   const footer = `—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}`;
@@ -312,6 +313,12 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
       // Her time was taken when she declined (plans/135): he is told only that.
       if (booking.endedReason === TIME_TAKEN) {
         await noLongerAvailable();
+        break;
+      }
+      // She stopped hosting, or her page was closed (bookings.ts, "the host is no longer available"): nobody said
+      // no, and she cannot be asked again, so there is no invitation to.
+      if (booking.endedReason !== "declined by the host") {
+        await noInMessages(`${hostShown} could not take your request`, `${hostShown} is no longer available, so your request for ${whenC} has ended. ${nothingKept}`);
         break;
       }
       // A "no" is a no to that time, not to the person (plans/101-booking-on-short-notice.md, rule 10).

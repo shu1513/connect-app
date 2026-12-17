@@ -152,10 +152,19 @@ Each part goes through the build flow by itself.
   after they declined").
 - **The link** "Choose another time" is gone from the home page's row. (The apps: part 3.)
 - **Two sentences about emails:** the Messages page no longer says "Older ones were emailed to
-  you", and the Account page says "a request that was accepted" where it said "an answer to a
+  you", and the Account page says "a request for a later time that was accepted" where it said "an answer to a
   request for a booked call".
 - Not changed: a call asked for right now (plan 140 cut its emails; no message is written for
   it), a member's booking that was not made (its own email), and the host's own words.
+
+## What the helper's read of part 1's code changed
+
+Five points. Taken, four: a free request's message no longer speaks of card details that were
+never asked for; a request that ended because the host stopped hosting says that she is no longer
+available, without "You are welcome to ask for another time"; the Account page's sentence says "a
+request for a later time that was accepted" (a call right now is not emailed); a check that
+claimed more than it looked at. Not taken: two messages written in the very same moment at the
+edge of the 50 that are shown (an old, rare point of the Messages page, not of this part).
 
 ## What the helper's read of this plan changed
 
