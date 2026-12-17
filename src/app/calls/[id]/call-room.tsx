@@ -48,12 +48,6 @@ type Props = {
    */
   heldWords?: string | null;
   /**
-   * "During the call Connect may measure how good each person's connection is. …" Shown in the camera check, the
-   * step from which a person enters the call. Null while the hidden member's switch is "off"
-   * (plans/77-bad-connection-refund.md, decision 15).
-   */
-  measuredWords?: string | null;
-  /**
    * A call now that is paid for after the call (plans/85-call-now-pay-after.md): it has no fixed length. Its end
    * moves by itself, later or sooner; the screen shows how long the call has run, when it ends and why, and a
    * 2-minute countdown that always has its reason. The price, written out: "$20.00" and "$1.33".
@@ -658,11 +652,6 @@ export function CallRoom(props: Props) {
         {props.whileWaiting}
         <p className="mt-2 text-sm opacity-70">{ROOM_WORDS.check}</p>
         <Lobby userName={props.userName} joining={joining} onJoin={join} onProblem={setNotice} />
-        {props.measuredWords ? (
-          <p className="mt-3 max-w-xl text-sm opacity-70" data-connection-line>
-            {props.measuredWords}
-          </p>
-        ) : null}
       </section>
     );
   }

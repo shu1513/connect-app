@@ -4998,3 +4998,32 @@ customer wrote any, a few words to the host ("what they want to talk about").
    enough until the founder decides whether to put "Report" and "Block" on the list?
 2. People with a phone app from before this change keep the old screen, with both buttons,
    until they update. Is that difference between people a problem?
+
+## 87. The line about the connection before a call is gone (new, 16 December 2026; the founder's decision)
+
+**What changed.** Before a call, the website and the phone apps showed one grey line: "During
+the call Connect may measure how good each person's connection is. No sound or picture of your
+call is sent to Connect." (plan 77, decision 15; section 42, point 18, of this file). The
+founder asked for it to be removed: the page should carry as little text as possible. It is
+removed on the website and in the apps. Nothing about the measuring itself changed.
+
+**What still tells people.** The Privacy Policy (the part "Connection grades") and the Terms of
+Service ("Measuring the connection"), which every person accepts. Neither promises a line on
+the call's page.
+
+**What the review of 3 December 2026 said.** "People are told in three places, and agree by
+joining a call: PP 2.2, ToS 7.3, and the line before each call. Keep all three." and "The line
+before a call stays in any case." (`docs/legal/lawyer-review-2026-12-03.md`, the answers on the
+hidden member, points 1 and 7). That review was written by Claude, not by a licensed lawyer.
+
+**Questions.**
+
+1. Are the two agreements enough as the notice and the consent, without a line at the door of
+   each call? The laws in question (the federal wiretap law, California Penal Code sections 631,
+   632 and 638.51) are most likely not touched at all, since no sound and no picture is
+   received; the line was the extra safety.
+2. People who signed up before the versions of 3 December 2026 are asked to accept the new
+   Terms at their next visit. The review counted on the line for the time before they do. Is
+   anything needed for them?
+3. If a line is wanted again, it comes back with one small change. Would a shorter one do, for
+   example "Connection quality may be measured."?

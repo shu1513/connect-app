@@ -452,6 +452,11 @@ in the room closes as without it (`scripts/quality-member-real-check.ts`;
 part 2, where it is used. The same look on the call screens of the two phone apps was made
 on 3 December 2026 ("The look at the phone apps").
 
+*The line before a call was taken out on 16 December 2026.* The founder saw it on a call's page
+in the phone app and asked for it to be removed ("remove this grey text"). It is gone from the
+website and the apps; the Privacy Policy and the Terms of Service still say it. What part 1b says
+below is the record of what was built. For the lawyer: section 87 of `docs/for-the-lawyer.md`.
+
 *Part 1b (built 3 December 2026).* The one line before a call (decision 15), shown only while
 the switch is not "off": on the website in the camera and microphone check, in the phone apps
 on the call's page, under the box with "Go to the call". The words are the ones of

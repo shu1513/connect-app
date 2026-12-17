@@ -44,14 +44,12 @@ import { RoomServiceClient } from "livekit-server-sdk";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
-import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
 const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const RUN = randomUUID().slice(0, 8);
 const MINUTE = 60_000;
 /** The line before a call, word for word as it was decided (docs/legal/bad-connection-refund-proposed-wording.md, point 5). Written out here on purpose: a change of the app's own copy must fail this tool. */
-const THE_LINE = `During the call ${APP_NAME} may measure how good each person's connection is. No sound or picture of your call is sent to ${APP_NAME}.`;
 const STARTED = Date.now();
 
 let failures = 0;
@@ -310,7 +308,7 @@ async function main() {
     };
 
     // ----------------------------------------------------------------------
-    console.log("\n0. The line before a call, and only while the switch is not \"off\"");
+    console.log("\n0. No line about the connection before a call, in any position of the switch (the founder took it out, 16 December 2026)");
     await setQualityMember("off");
     const first = await newCall();
     await toLobby(tom, tomChrome, first);
@@ -321,8 +319,8 @@ async function main() {
     execFileSync("go", ["build", "-o", join(built, "quality-member"), "."], { cwd: "quality-member", stdio: "inherit" });
     await setQualityMember("record");
     await toLobby(tom, tomChrome, first);
-    check("on \"record only\" the camera check shows the line, word for word", (await lineIn(tomChrome)) === THE_LINE, await lineIn(tomChrome));
-    check("and the phone app is sent the same line with the call's page, for the host and for the customer", (await lineForPhone(maria, first)).note === THE_LINE && (await lineForPhone(tom, first)).note === THE_LINE, JSON.stringify((await lineForPhone(maria, first)).note));
+    check("on \"record only\" the camera check says nothing about the connection being measured either", (await lineIn(tomChrome)) === "", await lineIn(tomChrome));
+    check("and the phone app is sent no such line, for the host and for the customer", !(await lineForPhone(maria, first)).there && !(await lineForPhone(tom, first)).there);
     // (It is handed none of this script's other settings: no key of the video service and no database address.)
     const settings: NodeJS.ProcessEnv = { NODE_ENV: process.env.NODE_ENV, PATH: process.env.PATH, HOME: process.env.HOME, CONNECT_APP_URL: BASE, QUALITY_MEMBER_SECRET: secret };
     const started = spawn(join(built, "quality-member"), [], { env: settings, stdio: ["ignore", "pipe", "pipe"] });

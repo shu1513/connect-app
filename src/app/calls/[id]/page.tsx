@@ -13,7 +13,6 @@ import { CALL_WORDS, cancelRuleSentence, cancelWords, hostCancelMemberWords, owe
 import { roomOpensAt } from "@/lib/calls";
 import { readNotice } from "@/lib/notice";
 import { payOpensAt } from "@/lib/payments/rules";
-import { connectionLine } from "@/lib/quality-member/switch";
 import { requireUser } from "@/lib/session";
 import { cancelCallAction } from "./actions";
 import { CancelCallButton } from "./cancel-button";
@@ -223,8 +222,6 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
           whileWaiting={about?.text ? <AboutCustomer name={other?.name ?? "this customer"} text={about.text} /> : null}
           // The customer, once the hold is in place: what is held, under the countdown, until the booked start (plans/63-three-small-decisions.md).
           heldWords={page.heldWords}
-          // "During the call Connect measures…": only while the hidden member's switch is not "off" (plans/77-bad-connection-refund.md, decision 15).
-          measuredWords={await connectionLine()}
           // With how the call stands at this moment, so that the line under the clock is right from the first look, before the screen has asked.
           payAfter={page.payAfter && page.pricePer15 ? { per15: page.pricePer15, perMinute: page.payAfter.perMinute, first: now < call.endsAt ? await payAfterLive(call, now) : null } : null}
         />

@@ -494,8 +494,6 @@ function Countdown({ page, room, onDue, onEnter }: { page: AppCallPage; room: No
         </>
       )}
     </View>
-    {/* "During the call Connect may measure how good each person's connection is. …": the server sends it only while that is so (plans/77-bad-connection-refund.md, decision 15). */}
-    {room.note ? <Words soft>{room.note}</Words> : null}
     </>
   );
 }
