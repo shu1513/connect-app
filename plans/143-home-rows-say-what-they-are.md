@@ -32,7 +32,9 @@ asks to move this call · See the times" on that call in her "Upcoming calls".
   (website `/host/requests`, apps "Requests"), nor in "Your requests". The title of the list of
   requests counts only requests again.
 - "Upcoming calls" shows the soonest few calls. A call with a move waiting is always among the
-  rows shown, also when it is later than those few.
+  rows shown, also when it is later than those few. The home page reads only the next six calls
+  and the calendar's days (`src/lib/home/gather.ts`), so such a call can be missing from what
+  was read: it is then read by its id. The line "more calls" counts as before.
 - Only a proposal the person can still choose from gets the line (the rule
   `choicesWaitingFor` has today).
 
@@ -41,8 +43,16 @@ today lists the requests and has one button, "Answer requests". Each request the
 "Accept", "Decline" and "Propose another time", the same pieces, questions and refusals the
 apps' "Requests" screen has (a request for a call right now has no "Propose another time"; a
 host who still needs the ID check gets that line in place of "Accept"; and so on). The home
-shows the requests for the first three times asked for, as today; when there are more, a small
-link "See all 5 requests" opens the "Requests" screen. The button "Answer requests" goes.
+shows the requests for the first five times asked for, as today (`HOME.requestTimesShown`, the
+same number as the website); when there are more, a small link "See all 8 requests" opens the
+"Requests" screen. The button "Answer requests" goes.
+
+- A request for a call right now cannot be answered through those pieces (the server refuses
+  it there): its row keeps the way it has today, to "Available now".
+- After an answer on the home screen, the home asks the server again and shows what comes
+  back: an accepted request is gone, its call is under "Upcoming calls", and a request that
+  clashed with it has no "Accept" any more. Nothing answered stays pressable.
+
 The website's home page already has the three buttons on each request (it draws the list of the
 requests page): it is only checked, not rebuilt.
 
@@ -55,10 +65,17 @@ are right under the heading. (My reading of the drawing.)
 - **C1. "Open" in place of "Cancel request".** Ava's waiting request reads "Maya Lopez" and
   under it "Dec 23, 9:00 AM · Pending", with the link "Open". "Open" shows the request: who,
   when, how long, the price, "Pending", and under them "Cancel request" as small grey words,
-  with the question it asks today ("Are you sure…", and the fee line where one applies).
-  Website: the request's page `/bookings/[id]` shows a waiting request to its customer again
-  (today it sends her on to the home page; it is the card step's page only). Apps: the
-  request's screen `bookings/[id]`. After cancelling she is on the home page.
+  with the question the home page asks today (it names the host and says that cancelling is
+  free: a waiting request never costs anything to cancel). After cancelling she is on the home
+  page.
+- **Only "Open" shows it.** The request's page (website `/bookings/[id]`, apps `bookings/[id]`)
+  is also where the app goes right after a request is sent and after the card step, and from
+  there it leads on to the home page, or to the countdown of a call asked for right now. That
+  stays exactly so. The page shows a waiting request only when it was opened by "Open" (the
+  link says so, for example `?open=1`).
+- **Where "Pending" and "Open" stand.** Exactly where "Cancel request" stands on the home page
+  today. A request whose details are held back (the host is paused or blocked, as
+  `src/lib/app-door/booking.ts` decides) keeps the row it has today.
 - **C2. "Pending".** The word stands after the date and time of a request that waits for the
   host's answer. (The founder on 16 December took the status line away; this is the newer word.)
   A request at the card step, and a member's request that is being paid, keep their own lines
@@ -116,3 +133,20 @@ are right under the heading. (My reading of the drawing.)
 
 1. The website: rules A and C, the removed line of B, and the request's page.
 2. The apps: rules A, B and C, through the door.
+
+## What the helper's read of the plan changed
+
+Astra read the plan against the code and named seven points. All seven are taken; each is a
+sentence above, not a new feature.
+
+1. The request's page is also the step after sending a request and after the card: it shows a
+   waiting request only when opened by "Open" (C1).
+2. A later call with a move waiting can be missing from what the home page reads: it is read
+   by its id (A).
+3. An answer given on the apps' home screen is followed by a fresh reading of the home (B).
+4. A request for a call right now keeps its way to "Available now" (B).
+5. A request whose details are held back keeps its row; "Pending" and "Open" stand only where
+   "Cancel request" stands today (C1).
+6. Cancelling a waiting request is always free: the question is the home page's own, with no
+   fee line (C1).
+7. The home shows the first five times asked for, not three (B).
