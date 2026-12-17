@@ -1,0 +1,118 @@
+# Plan 143: home rows that say what they are
+
+Asked for by the founder on 17 December 2026, after seeing plan 142 on the Android test phone.
+The founder saw a drawing of the rows below and said: "I like your design, only 2 things"
+(those two are rules C1 and C2).
+
+## What the founder saw and said
+
+1. A customer's proposal to move a **booked** call stood on top of "Requests for you". "Since
+   Ava already accepted the call, that shouldn't be in 'Requests for you' but in 'Upcoming
+   calls'."
+2. "Instead of a button that says 'Answer requests', shouldn't there just be 3 buttons
+   'Accept', 'Decline', and 'Propose another time'?"
+3. "Proposed another time" does not say which request it is about, and "Choose a time" hides
+   that the customer can also say that none of the times work.
+4. "Cancel request" on the home page "is way too encouraging to cancel. How about the 'Open'
+   link (just like upcoming calls) and they can cancel it once they open the request."
+5. "On the list, we can say 'pending' after the date and time."
+6. The row about proposed times should name the hour the host cannot do, not only the day:
+   "if she can't do 8 AM maybe she can do 10 AM".
+
+## The rules, with Maya (a host) and Ava, Ben, Cara (customers)
+
+**A. A move of a booked call is on that call, under "Upcoming calls".** Ben has a booked call
+with Maya on 19 December and proposes other times. On Maya's home page, Ben's row in "Upcoming
+calls" gets a second line: "Ben Ortiz asks to move this call" with the link "See the times",
+which opens the proposal's screen (as "Choose a time" does today). "Open" stays beside the call.
+The same the other way round: when Maya proposes to move a booked call, Ava sees "Maya Lopez
+asks to move this call · See the times" on that call in her "Upcoming calls".
+
+- Such a row is no longer in "Requests for you", nor on top of the host's list of requests
+  (website `/host/requests`, apps "Requests"), nor in "Your requests". The title of the list of
+  requests counts only requests again.
+- "Upcoming calls" shows the soonest few calls. A call with a move waiting is always among the
+  rows shown, also when it is later than those few.
+- Only a proposal the person can still choose from gets the line (the rule
+  `choicesWaitingFor` has today).
+
+**B. Three buttons on each request, on the host's home screen.** In the apps, "Requests for you"
+today lists the requests and has one button, "Answer requests". Each request there gets
+"Accept", "Decline" and "Propose another time", the same pieces, questions and refusals the
+apps' "Requests" screen has (a request for a call right now has no "Propose another time"; a
+host who still needs the ID check gets that line in place of "Accept"; and so on). The home
+shows the requests for the first three times asked for, as today; when there are more, a small
+link "See all 5 requests" opens the "Requests" screen. The button "Answer requests" goes.
+The website's home page already has the three buttons on each request (it draws the list of the
+requests page): it is only checked, not rebuilt.
+
+The line "You have 1 request for a call waiting for your answer." goes from the box, on the
+website and in the apps: the drawing the founder agreed to has no such line, and the requests
+are right under the heading. (My reading of the drawing.)
+
+**C. "Your requests", for the customer.**
+
+- **C1. "Open" in place of "Cancel request".** Ava's waiting request reads "Maya Lopez" and
+  under it "Dec 23, 9:00 AM · Pending", with the link "Open". "Open" shows the request: who,
+  when, how long, the price, "Pending", and under them "Cancel request" as small grey words,
+  with the question it asks today ("Are you sure…", and the fee line where one applies).
+  Website: the request's page `/bookings/[id]` shows a waiting request to its customer again
+  (today it sends her on to the home page; it is the card step's page only). Apps: the
+  request's screen `bookings/[id]`. After cancelling she is on the home page.
+- **C2. "Pending".** The word stands after the date and time of a request that waits for the
+  host's answer. (The founder on 16 December took the status line away; this is the newer word.)
+  A request at the card step, and a member's request that is being paid, keep their own lines
+  and links as today.
+- **C3. Proposed times name what the host cannot do.** Maya could not do Ava's request for 22
+  December, 8:00 AM, and proposed other times. The row reads "Maya Lopez" and under it "Cannot
+  do Dec 22, 8:00 AM. Proposed other times.", with the link "See the times" (today: "Proposed
+  another time" and "Choose a time"). The screen it opens is unchanged: the times, and "None of
+  these work".
+- A request for a call right now (two minutes, with its countdown) keeps "Cancel request" on
+  the row: there is no time to open anything. (My choice.)
+- The row of a time a host keeps ("Keeping Dec 25, 9:00 AM for you · Book it") and the row of a
+  request the host could not take stay as they are.
+
+## Where it is, for the builder
+
+- The rows that wait for a choice: `src/lib/booking/waiting-choices.ts` (`choicesWaitingFor`
+  gives `own` and `asHost`; a proposal has `bookingId` or `callId`, exactly one). A row needs
+  two more facts: the call it would move (`callId`), or the time of the request it answers.
+- Website home: `src/app/page.tsx` ("Requests for you", "Upcoming calls", "Your requests");
+  words in `src/lib/home/words.ts` (`HOME_LIST_WORDS`); the host's list
+  `src/app/host/requests/` (the top rows and the counted title of plan 142, part 2); the
+  request's page `src/app/bookings/[id]/page.tsx` with `onwardFrom`.
+- Apps: the door `src/lib/app-door/home.ts`, `choices.ts`, `requests.ts`, `types.ts`; the home
+  screen `mobile/src/app/(tabs)/index.tsx`, `mobile/src/home/sections.tsx` (`RequestsForYou`,
+  `UpcomingCalls`), `mobile/src/home/own-requests.tsx`; the request rows with their buttons
+  `mobile/src/requests/list.tsx` (`RequestGroup`, `useRequestList`); the request's screen
+  `mobile/src/app/bookings/[id].tsx`.
+- The phone bundler reads three folders (`src/lib/home`, `src/lib/app-door`,
+  `src/lib/connection`): nothing in them imports from outside them.
+- An app from before this plan keeps working: fields it reads stay, with the rows that moved
+  simply no longer in them (the call's own screen shows a waiting move as before).
+
+## Checks
+
+- `scripts/home-check.ts` and `scripts/app-home-check.ts` (private `_check` database): a move
+  of a booked call is on its call for both people and in neither requests box; a later call
+  with a move waiting is among the upcoming rows; a proposal for a request carries the
+  request's time; a waiting request reads "Pending" and opens; cancelling from the request's
+  page works and leads home.
+- Type check, style check and tests on both sides; the apps bundle.
+- Real pictures, website and a phone: the host's home with three buttons, a call with a move
+  waiting, the customer's "Your requests", the opened request with "Cancel request".
+
+## Not built, and why
+
+- No "Propose another time" link on a call's row in "Upcoming calls": it is on the call's own
+  screen, one tap in ("Open").
+- No change to the Calls tab of the apps or to the calendar: only the home page's boxes and the
+  list of requests.
+- The row of a kept time does not name the time it replaces: not asked for.
+- No email and no new message: nothing here tells anybody anything new.
+
+## Parts
+
+1. The website: rules A and C, the removed line of B, and the request's page.
+2. The apps: rules A, B and C, through the door.
