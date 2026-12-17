@@ -80,7 +80,9 @@ export const REPORT_WORDS = {
   savedBlockUnknown: (reference: number) => `Your report was saved: R-${reference}. We could not confirm the block. Please block this person to make sure.`,
   receiptTitle: "Your report",
   /** On the website's receipt, above its button. */
-  receiptBlock: "The button below blocks the person this report is about, or tries again.",
+  // (The second sentence, plans/143: this report keeps free only the calls booked before it. The website's box and
+  // the phone app's screen both show these words before the button can be pressed.)
+  receiptBlock: "The button below blocks the person this report is about, or tries again. A call you booked with them after this report, and can no longer cancel for free, is charged in full.",
   receiptBlockButton: "Block this person",
   reportMessage: "Report",
   wrong: "Something went wrong. Please try again.",

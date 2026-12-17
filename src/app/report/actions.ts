@@ -44,8 +44,7 @@ export async function blockAction(formData: FormData) {
   const back = String(formData.get("back") ?? "/account");
   let notice: string = BLOCK_WORDS.done;
   try {
-    const { callsNotCancelled } = await block({ blockerId: user.id, blockedId, now: new Date() });
-    if (callsNotCancelled > 0) notice = BLOCK_WORDS.notCancelled(callsNotCancelled);
+    notice = BLOCK_WORDS.after(await block({ blockerId: user.id, blockedId, now: new Date() }));
   } catch (error) {
     notice = error instanceof BlockError ? error.message : BLOCK_WORDS.wrong;
   }

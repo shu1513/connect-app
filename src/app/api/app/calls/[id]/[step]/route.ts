@@ -278,8 +278,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
     if (!access) return refuse("not_found");
     const otherId = access.role === "host" ? access.call.customerId : access.call.hostId;
     try {
-      const { callsNotCancelled } = await block({ blockerId: me.id, blockedId: otherId, now: new Date() });
-      const body: AppBlocked = { notice: callsNotCancelled > 0 ? BLOCK_WORDS.notCancelled(callsNotCancelled) : BLOCK_WORDS.done };
+      const body: AppBlocked = { notice: BLOCK_WORDS.after(await block({ blockerId: me.id, blockedId: otherId, now: new Date() })) };
       return answer(body);
     } catch (error) {
       // Blocking saves the block first and cleans up afterwards: whether it stands cannot be told from here.

@@ -66,10 +66,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
       // made that the list of blocked people would then show.
       let words: string = BLOCK_WORDS.done;
       const open = await publicProfile(handle);
-      if (open && open.userId !== me.id) {
-        const { callsNotCancelled } = await block({ blockerId: me.id, blockedId: open.userId, now });
-        if (callsNotCancelled > 0) words = BLOCK_WORDS.notCancelled(callsNotCancelled);
-      }
+      if (open && open.userId !== me.id) words = BLOCK_WORDS.after(await block({ blockerId: me.id, blockedId: open.userId, now }));
       const body: AppBlockDone = { words };
       return answer(body);
     } catch (error) {

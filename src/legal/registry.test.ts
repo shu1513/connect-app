@@ -291,11 +291,12 @@ describe("which version is in effect", () => {
     expect(generalStamp(at("2026-12-15T00:00:00Z"))).toBe("terms-of-service@2026-12-15|payment-terms@2026-12-15|community-rules@2026-12-03");
     // (And the Terms have one of 17 December 2026: plans/132, section 14, a host sees the accounts a customer connected.)
     expect(generalStamp(at("2026-12-16T23:59:59Z"))).toBe("terms-of-service@2026-12-15|payment-terms@2026-12-15|community-rules@2026-12-03");
+    // (And the Payment Terms have one that day too: plans/143, section 6.1a, what a customer's block costs.)
     const latest = generalStamp(at("2026-12-17T00:00:00Z"));
-    expect(latest).toBe("terms-of-service@2026-12-17|payment-terms@2026-12-15|community-rules@2026-12-03");
+    expect(latest).toBe("terms-of-service@2026-12-17|payment-terms@2026-12-17|community-rules@2026-12-03");
     withExtra(extra({}), () => {
       expect(generalStamp(at("2027-04-14T12:00:00Z"))).toBe(latest);
-      expect(generalStamp(at("2027-04-15T12:00:00Z"))).toBe("terms-of-service@2027-03-01|payment-terms@2026-12-15|community-rules@2026-12-03");
+      expect(generalStamp(at("2027-04-15T12:00:00Z"))).toBe("terms-of-service@2027-03-01|payment-terms@2026-12-17|community-rules@2026-12-03");
     });
     // A new Host Agreement sends nobody back to the welcome step.
     DOCUMENTS["host-agreement"].versions.push(extra({}));
@@ -304,6 +305,18 @@ describe("which version is in effect", () => {
     } finally {
       DOCUMENTS["host-agreement"].versions.pop();
     }
+  });
+
+  it("the newest Payment Terms say that a customer's block cancels his calls as his own cancellations (plans/143)", () => {
+    const flat = (version: string) => textOf("payment-terms", version)!.replace(/\s+/g, " ");
+    const terms = flat(DOCUMENTS["payment-terms"].versions.at(-1)!.version);
+    expect(terms).toContain("6.1a **Blocking a host cancels your calls with that host.**");
+    expect(terms).toContain("is cancelled as if you had cancelled it yourself at that moment, so 6.1 applies to it: in time you pay nothing, **later than that you pay the full booked price**");
+    expect(terms).toContain("It is different when you report the host, or when the host blocks you: then you pay nothing for the calls you had booked by then (6.3).");
+    expect(terms).toContain("because you reported the host or the host blocked you, or for safety), you pay nothing.");
+    // The draft before keeps its words: a shown version is never edited.
+    expect(flat("2026-12-15")).not.toContain("6.1a");
+    expect(flat("2026-12-15")).toContain("(for example because an account was paused or closed, or for safety), you pay nothing.");
   });
 
   it("the newest Payment Terms and Privacy Policy say that a card typed for a call stays in the account (plans/121)", () => {
@@ -360,7 +373,7 @@ describe("which version is in effect", () => {
 
   it("the newest Payment Terms and Host Agreement say that a tip's payment fee comes out of the tip (plans/117)", () => {
     const terms = textOf("payment-terms", DOCUMENTS["payment-terms"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
-    expect(DOCUMENTS["payment-terms"].versions.at(-1)!.version).toBe("2026-12-15");
+    expect(DOCUMENTS["payment-terms"].versions.at(-1)!.version).toBe("2026-12-17");
     expect(terms).toContain("You pay the tip you choose, and nothing is added on top.");
     expect(terms).toContain("at 2.9% plus 30 cents the host receives US $4.55 of a US $5.00 tip");
     const host = textOf("host-agreement", DOCUMENTS["host-agreement"].versions.at(-1)!.version)!.replace(/\s+/g, " ");

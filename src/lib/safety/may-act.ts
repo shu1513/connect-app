@@ -18,8 +18,12 @@ type Reader = Pick<typeof db, "select">;
  * `ownPauseAside`: the same question with this person's own pause left out of it, and nothing else: the answer
  * then holds the people for whom that pause is the ONLY thing in the way (their account open and not paused, no
  * block either way, and this person's own account not closed). For what a paused person may still read of their own.
+ *
+ * `ownBlocksAside`: the same question with the blocks this person made themselves left out of it, and nothing else:
+ * a block the other person made still counts. For what cancelling costs a customer who blocked the host himself
+ * (plans/143-a-block-follows-the-cancelling-rule.md).
  */
-export async function mayActWith(personId: string, otherIds: string[], reader: Reader = db, options: { ownPauseAside?: boolean } = {}): Promise<Set<string>> {
+export async function mayActWith(personId: string, otherIds: string[], reader: Reader = db, options: { ownPauseAside?: boolean; ownBlocksAside?: boolean } = {}): Promise<Set<string>> {
   const ids = [...new Set(otherIds)];
   if (ids.length === 0) return new Set();
   // One after the other, not side by side: the reader may be a transaction, which has one connection.
@@ -35,7 +39,7 @@ export async function mayActWith(personId: string, otherIds: string[], reader: R
     .select({ blockerId: schema.blocks.blockerId, blockedId: schema.blocks.blockedId })
     .from(schema.blocks)
     .where(or(and(eq(schema.blocks.blockerId, personId), inArray(schema.blocks.blockedId, ids)), and(eq(schema.blocks.blockedId, personId), inArray(schema.blocks.blockerId, ids))));
-  const blocked = new Set(blocks.map((block) => (block.blockerId === personId ? block.blockedId : block.blockerId)));
+  const blocked = new Set(blocks.filter((block) => !(options.ownBlocksAside && block.blockerId === personId)).map((block) => (block.blockerId === personId ? block.blockedId : block.blockerId)));
   // (Asked about themselves, with their own pause set aside, a person is only held to their own account being open.)
   return new Set(ids.filter((id) => (fine.has(id) || (id === personId && options.ownPauseAside)) && !blocked.has(id)));
 }

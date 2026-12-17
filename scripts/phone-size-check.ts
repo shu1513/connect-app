@@ -333,7 +333,7 @@ async function main() {
     const report = await placeOf("[data-report-page]");
     const askNow = await placeOf("#ask");
     check('"Report this page" is there once, under her calendar, as the last thing of the page, and leads to the report of this page', (await count("[data-report-page]")) === 1 && Boolean(report && askNow) && askNow!.bottom <= report!.top && (await inPage<boolean>(`(() => { const line = document.querySelector("[data-report-page]"); return line.parentElement.lastElementChild === line; })()`)) && (await inPage<string>(`document.querySelector("[data-report-page] a").getAttribute("href")`)) === `/report?profile=${mia.handle}` && (await textOf("[data-report-page] a")) === "Report this page", JSON.stringify({ report, askNow }));
-    check('"Block" stands beside it, in the same last line (plans/120, decision 29)', (await count("[data-report-page] [data-block-host] button")) === 1 && (await textOf("[data-block-host] button")).startsWith("Block "), await textOf("[data-report-page]"));
+    check('"Block" stands beside it, in the same last line (plans/120, decision 29)', (await count("[data-report-page] [data-block-host] form > button")) === 1 && (await textOf("[data-block-host] button")).startsWith("Block "), await textOf("[data-report-page]"));
     check("it is at least 44 pixels tall", await inPage<boolean>(`document.querySelector("[data-report-page] a").getBoundingClientRect().height >= 44`));
 
     // ----------------------------------------------------------------------
