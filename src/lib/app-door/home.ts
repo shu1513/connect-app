@@ -154,7 +154,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
         startsAt: call.startsAt,
         minutes: call.openEnded ? null : call.minutes,
         hosting: call.hosting,
-        move: call.move ? { id: call.move.id, words: `${call.move.name}${HOME_LIST_WORDS.asksToMove}`, button: HOME_LIST_WORDS.seeTimes } : null,
+        // The sentence itself is the link to the times (the founder, 17 December 2026).
+        move: call.move ? { id: call.move.id, words: `${call.move.name}${HOME_LIST_WORDS.asksToMove}` } : null,
       })),
     },
     ownRequests: {

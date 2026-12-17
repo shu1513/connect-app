@@ -322,3 +322,12 @@ in the apps, and the website keeps a link there too. So the small link is always
 requests: "See all 8 requests" with more than five times, "The requests page" otherwise (the
 website's own words).
 
+## The founder's two changes after the first pictures (17 December 2026)
+
+- "Proposed other times" is the link, in the place where "See the times" stood. The row reads
+  "Maya Lopez", under it "Cannot do Dec 22, 8:00 AM.", and beside it the link "Proposed other
+  times".
+- "Ben Ortiz asks to move this call" is itself the link to the times. No "See the times".
+
+So "See the times" is nowhere any more. On the website and in the apps.
+

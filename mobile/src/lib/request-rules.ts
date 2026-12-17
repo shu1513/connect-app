@@ -57,7 +57,7 @@ export function openedOf(value: unknown): NonNullable<AppBooking["opened"]> | nu
 export function upcomingOf(value: unknown): NonNullable<AppHome["upcoming"]> | null {
   if (!isThing(value) || !isText(value.title) || !isText(value.open) || !isText(value.hosting) || !isTextOrNull(value.more) || !Array.isArray(value.calls)) return null;
   // `move`: the line of a call the other person proposed to move (plans/143, rule A); a server from before that plan sends none.
-  const move = (one: unknown) => one === undefined || one === null || (isThing(one) && isText(one.id) && isText(one.words) && isText(one.button));
+  const move = (one: unknown) => one === undefined || one === null || (isThing(one) && isText(one.id) && isText(one.words));
   const whole = (call: unknown): call is AppUpcomingCall =>
     isThing(call) && isText(call.id) && isText(call.name) && isTextOrNull(call.photoId) && isMoment(call.startsAt) && (call.minutes === null || (typeof call.minutes === "number" && call.minutes > 0)) && typeof call.hosting === "boolean" && move(call.move);
   return value.calls.every(whole) ? (value as unknown as NonNullable<AppHome["upcoming"]>) : null;

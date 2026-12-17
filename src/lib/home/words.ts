@@ -40,7 +40,7 @@ export const HOME_LIST_WORDS = {
   /**
    * Rows for what waits for the person's own choice (plans/142, rule C). Since plans/143 a proposal names the time
    * the host cannot do (`cannotDo` below); this one is left for a proposal with no request behind it, which cannot
-   * exist. ("Choose a time", the old words of its link, went with part 2 of plans/143: "See the times" took its place.)
+   * exist. ("Choose a time", the old words of its link, went with part 2 of plans/143: "Proposed other times" is the link now.)
    */
   proposed: "Proposed another time",
   /** A time a host keeps for the person: followed by the time, and then `keptFor`. */
@@ -52,11 +52,14 @@ export const HOME_LIST_WORDS = {
    * answer: the word after its date and time (rule C2).
    */
   pending: "Pending",
-  /** Times a host proposed in place of a request (rule C3): `cannotDo`, the time that was asked for, `proposedOther`. */
+  /**
+   * Times a host proposed in place of a request (rule C3): `cannotDo`, the time that was asked for, a full stop; and
+   * `proposedOther` is the link to those times, where "See the times" first stood (the founder, 17 December 2026).
+   */
   cannotDo: "Cannot do ",
-  proposedOther: ". Proposed other times.",
-  seeTimes: "See the times",
-  /** On a booked call the other person proposed to move (rule A): after that person's name. */
+  cannotDoEnd: ".",
+  proposedOther: "Proposed other times",
+  /** On a booked call the other person proposed to move (rule A): after that person's name. The sentence itself is the link to the times (the founder, 17 December 2026). */
   asksToMove: " asks to move this call",
   /**
    * Under the first few times of "Requests for you", when a host has more (rule B): the way to all of them. The

@@ -317,11 +317,11 @@ export type AppOwnAsk = { id: string; name: string; startsAt: string; endsAt: st
 /**
  * One call still to come, as a row of "Upcoming calls" on the home screen (plans/141). `minutes` is null for a call that is paid for afterwards: it has no booked end.
  * `move`: the other person proposed to move this call, and this person can still choose a time
- * (plans/143-home-rows-say-what-they-are.md, rule A): the line under the call ("Ben Ortiz asks to move this call") and
- * the words of its link ("See the times"), which opens the proposal's screen by `id`. Null without one; a server from
+ * (plans/143-home-rows-say-what-they-are.md, rule A): the line under the call ("Ben Ortiz asks to move this call"). The
+ * line itself is the link (the founder, 17 December 2026), which opens the proposal's screen by `id`. Null without one; a server from
  * before the plan sends none.
  */
-export type AppUpcomingCall = { id: string; name: string; photoId: string | null; startsAt: string; minutes: number | null; hosting: boolean; move?: { id: string; words: string; button: string } | null };
+export type AppUpcomingCall = { id: string; name: string; photoId: string | null; startsAt: string; minutes: number | null; hosting: boolean; move?: { id: string; words: string } | null };
 
 /**
  * One request this person sent that is still alive, as a row of "Your requests" on the home screen (plans/141,
@@ -357,8 +357,8 @@ export type AppOwnRequest = {
  * `kind` "proposal": times a host proposed in place of a request; the row opens the proposal's screen by `id`. "kept":
  * a time a host keeps for them; the row opens its booking screen by `handle` and `id`. Under the name: `before`, then
  * the moment `at` on the phone's clock when there is one, then `after`. `button`: the words of the way on.
- * Since plans/143 (rule C3) a proposal's `at` is the time that was asked for: "Cannot do ", that time, ". Proposed
- * other times.", with "See the times". A proposal to move a booked call is no such row: it is on its call (`AppUpcomingCall`).
+ * Since plans/143 (rule C3) a proposal's `at` is the time that was asked for: "Cannot do ", that time, a full stop, and
+ * "Proposed other times" as the words of its link. A proposal to move a booked call is no such row: it is on its call (`AppUpcomingCall`).
  */
 export type AppWaitingChoice = { id: string; kind: "proposal" | "kept"; name: string; before: string; at: string | null; after: string; button: string; handle: string | null };
 

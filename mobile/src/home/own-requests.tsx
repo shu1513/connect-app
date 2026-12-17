@@ -19,7 +19,7 @@ import { type, useColors } from "@/ui/theme";
  * from before the plan sends none, and no box is drawn.
  *
  * A call the other person proposed to move has a second line (plans/143-home-rows-say-what-they-are.md, rule A):
- * "Ben Ortiz asks to move this call", with "See the times", which opens the proposal's screen. "Open" stays beside
+ * "Ben Ortiz asks to move this call", itself the link that opens the proposal's screen. "Open" stays beside
  * the call. The server sends such a call also when it is later than the soonest few.
  */
 export function UpcomingCalls({ upcoming }: { upcoming: AppHome["upcoming"] }) {
@@ -39,12 +39,10 @@ export function UpcomingCalls({ upcoming }: { upcoming: AppHome["upcoming"] }) {
               <Text style={[styles.small, { color: colors.text }]}>{call.minutes === null ? localTime(call.startsAt) : localSpan(call.startsAt, call.minutes)}</Text>
               {call.hosting ? <Text style={[styles.small, { color: colors.soft }]}>{box.hosting}</Text> : null}
               {call.move ? (
-                <View style={styles.move}>
-                  <Text style={[styles.small, { color: colors.text }]}>{call.move.words}</Text>
-                  <Pressable accessibilityRole="link" accessibilityLabel={`${call.move.button}: ${call.move.words}`} onPress={() => router.push({ pathname: "/proposals/[id]", params: { id: call.move!.id } })} style={styles.end} hitSlop={4}>
-                    <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>{call.move.button}</Text>
-                  </Pressable>
-                </View>
+                // The sentence itself is the link to the times (the founder, 17 December 2026): no "See the times" beside it.
+                <Pressable accessibilityRole="link" accessibilityLabel={call.move.words} onPress={() => router.push({ pathname: "/proposals/[id]", params: { id: call.move!.id } })} style={styles.move} hitSlop={4}>
+                  <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>{call.move.words}</Text>
+                </Pressable>
               ) : null}
             </View>
             <Pressable accessibilityRole="link" accessibilityLabel={`${box.open}: your call with ${call.name}`} onPress={() => router.push({ pathname: "/calls/[id]", params: { id: call.id } })} style={styles.end} hitSlop={4}>
@@ -313,6 +311,6 @@ const styles = StyleSheet.create({
   name: { fontSize: type.body, fontWeight: "700", lineHeight: 22 },
   small: { fontSize: type.small, lineHeight: 20 },
   end: { minHeight: 44, justifyContent: "center" },
-  // The line about a move, and its link under it on a line of its own (beside the words it broke off on a phone, behind a lone dot).
-  move: { alignItems: "flex-start" },
+  // The line about a move, which is a link: tall enough for a finger.
+  move: { minHeight: 32, justifyContent: "center", alignItems: "flex-start" },
 });

@@ -92,7 +92,7 @@ describe("what the server sends for the two boxes of the home screen", () => {
   });
 
   it("takes a call with a move waiting, and a waiting request with \"Pending\" and \"Open\" (plans/143)", () => {
-    const move = { id: PROPOSAL, words: "Ben Ortiz asks to move this call", button: "See the times" };
+    const move = { id: PROPOSAL, words: "Ben Ortiz asks to move this call" };
     expect(upcomingOf({ ...upcoming, calls: [{ ...upcoming.calls[0], move }, { ...upcoming.calls[0], id: ID, move: null }] })).not.toBeNull();
     // A line that is not whole takes the box away, as any other part does.
     expect(upcomingOf({ ...upcoming, calls: [{ ...upcoming.calls[0], move: { ...move, button: "" } }] })).toBeNull();
@@ -101,7 +101,7 @@ describe("what the server sends for the two boxes of the home screen", () => {
     expect(ownRequestsOf({ ...requests, rows: [{ ...row, pending: 1 }] })).toBeNull();
     expect(ownRequestsOf({ ...requests, rows: [{ ...row, open: true }] })).toBeNull();
     // Times a host proposed name the time that was asked for (rule C3): the same parts as before, with a moment in them.
-    const cannot = { id: ID, kind: "proposal", name: "Maya Lopez", before: "Cannot do ", at: "2026-12-22T16:00:00.000Z", after: ". Proposed other times.", button: "See the times", handle: null };
+    const cannot = { id: ID, kind: "proposal", name: "Maya Lopez", before: "Cannot do ", at: "2026-12-22T16:00:00.000Z", after: ".", button: "Proposed other times", handle: null };
     expect(choicesOf([cannot])).toEqual([cannot]);
   });
 

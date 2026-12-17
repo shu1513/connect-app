@@ -3,7 +3,7 @@
  * website's rows (src/lib/booking/waiting-choices.ts) in the website's words, field by field. It decides nothing.
  *
  * Times a host proposed name the time she cannot do (plans/143-home-rows-say-what-they-are.md, rule C3): "Cannot do ",
- * the time that was asked for, ". Proposed other times.", with "See the times". An app built before that plan draws
+ * the time that was asked for, a full stop, and the link "Proposed other times" (the founder, 17 December 2026). An app built before that plan draws
  * the same row from the same parts. (A proposal with no request behind it cannot exist; it would keep "Proposed
  * another time", as on the website.)
  */
@@ -15,6 +15,6 @@ export function appChoices(choices: WaitingChoice[]): AppWaitingChoice[] {
   return choices.map((choice) =>
     choice.kind === "kept"
       ? { id: choice.id, kind: "kept", name: choice.name, before: HOME_LIST_WORDS.keeping, at: choice.startsAt, after: HOME_LIST_WORDS.keptFor, button: HOME_LIST_WORDS.bookIt, handle: choice.handle }
-      : { id: choice.id, kind: "proposal", name: choice.name, before: choice.askedAt ? HOME_LIST_WORDS.cannotDo : HOME_LIST_WORDS.proposed, at: choice.askedAt, after: choice.askedAt ? HOME_LIST_WORDS.proposedOther : "", button: HOME_LIST_WORDS.seeTimes, handle: null },
+      : { id: choice.id, kind: "proposal", name: choice.name, before: choice.askedAt ? HOME_LIST_WORDS.cannotDo : HOME_LIST_WORDS.proposed, at: choice.askedAt, after: choice.askedAt ? HOME_LIST_WORDS.cannotDoEnd : "", button: HOME_LIST_WORDS.proposedOther, handle: null },
   );
 }

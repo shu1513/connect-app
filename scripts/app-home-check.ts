@@ -868,8 +868,8 @@ async function main() {
         const keys = (one: object | undefined) => Object.keys(one ?? {}).sort().join(",");
         // Rule C3: the row names the time the host cannot do, the one that was asked for, with its hour.
         check(
-          "\"Your requests\" has the proposed times first, with the time of the request they answer: the host's name, \"Cannot do \", that time, \". Proposed other times.\", \"See the times\", and nothing else",
-          own.length === 2 && own[0].id === proposal.id && own[0].kind === "proposal" && own[0].name === hostB.displayName && own[0].before === "Cannot do " && own[0].at === mineEnded.startsAt.toISOString() && own[0].after === ". Proposed other times." && own[0].button === "See the times" && own[0].handle === null && keys(own[0]) === "after,at,before,button,handle,id,kind,name",
+          "\"Your requests\" has the proposed times first, with the time of the request they answer: the host's name, \"Cannot do \", that time, a full stop, the link \"Proposed other times\", and nothing else",
+          own.length === 2 && own[0].id === proposal.id && own[0].kind === "proposal" && own[0].name === hostB.displayName && own[0].before === "Cannot do " && own[0].at === mineEnded.startsAt.toISOString() && own[0].after === "." && own[0].button === "Proposed other times" && own[0].handle === null && keys(own[0]) === "after,at,before,button,handle,id,kind,name",
           JSON.stringify(own),
         );
         check("then the time the host keeps for her: its moment, \"Book it\", and the host's page to book it on", own[1]?.id === keptOpen.id && own[1].kind === "kept" && own[1].name === hostB.displayName && own[1].before === "Keeping " && own[1].at === keptOpen.startsAt.toISOString() && own[1].after === " for you" && own[1].button === "Book it" && own[1].handle === hostB.handle, JSON.stringify(own[1] ?? null));
@@ -878,8 +878,8 @@ async function main() {
         const asHost = rows.find((c) => c.id === hosted.id);
         const asCustomer = rows.find((c) => c.id === bookedByHer.id);
         check(
-          "a move of a call she hosts is on that call under \"Upcoming calls\": the customer's name, \"asks to move this call\", \"See the times\", and the proposal to open",
-          asHost?.hosting === true && asHost.move?.id === toMove.id && asHost.move.words === `${cust.name} asks to move this call` && asHost.move.button === "See the times" && keys(asHost.move) === "button,id,words" && keys(asHost) === "hosting,id,minutes,move,name,photoId,startsAt",
+          "a move of a call she hosts is on that call under \"Upcoming calls\": the customer's name, \"asks to move this call\" as the link, and the proposal to open",
+          asHost?.hosting === true && asHost.move?.id === toMove.id && asHost.move.words === `${cust.name} asks to move this call` && keys(asHost.move) === "id,words" && keys(asHost) === "hosting,id,minutes,move,name,photoId,startsAt",
           JSON.stringify(asHost ?? null),
         );
         check("the same the other way round: a move her host proposed is on the call she booked, by the name on the host's page", asCustomer?.hosting === false && asCustomer.move?.id === fromHost.id && asCustomer.move.words === `${hostB.displayName} asks to move this call` && asCustomer.move.button === "See the times", JSON.stringify(asCustomer ?? null));
