@@ -20870,3 +20870,32 @@ host is sent to her list, which shows the customer's photo and accounts): all pa
 of a "request sent" email was out of date since plan 140 and now says that none is written; its
 paid part and the founder's pages were skipped (no Stripe test host, no test admin). In a hidden
 browser: opening the old address of a fresh request lands on the home page, which says "Your request was sent."; the call-now row, a yes and a no still work.
+
+## Plan 141, part 3: the phone apps' home screen has "Upcoming calls" and "Your requests" (2026-12-16)
+
+`plans/141-requests-on-the-home-page.md`, "Part 3 as built".
+
+- The server's home answer for the apps has two new parts, `upcoming` and `ownRequests`
+  (`src/lib/app-door/home.ts`, `types.ts`), in the website's words. Nothing else of the apps'
+  server side changed; the door for one request is as it was, for apps built before.
+- `mobile/src/home/own-requests.tsx`: the two boxes. "Cancel request" (small grey words, a
+  question first), "Finish" (to the card step), "Finish booking" (a member's month), the wait
+  of a call asked for right now with its way into the call, and "Choose another time" under a
+  request that got a "no" in the last 24 hours.
+- `mobile/src/app/bookings/[id].tsx` is the card step only (588 lines before, 398 now); everyone
+  else is sent on by `onwardFromRequest` (`mobile/src/lib/request-rules.ts`, with tests).
+- The apps' calendar: no way on from a person's own request, no "Your requests on other days",
+  no "Nothing booked this week" while a call is coming. A host's rows open her list of requests.
+- For the lawyer: section 86 (a host can no longer report or block someone who only sent a
+  request), for the website and the apps.
+
+Checked: the apps' type check, style check and 473 tests pass; the website's type check passes.
+`scripts/app-home-check.ts` against a private database: the new checks of both boxes pass; the
+two failures left are older ones that main has too (her page's address to share; the notepad on
+the website's results page). On the iPhone simulator, as a test customer: the two boxes; the
+question before cancelling, "Keep it", and a real cancel ("Your request was cancelled. Nothing
+was held or charged."); the screen of a waiting request sends her home with "Your request was
+sent."; the screen of an accepted one opens the call; a call asked for right now counts down
+and opens the call after the host's yes; "Finish" opens the card step, Stripe's test card is
+taken, and she is sent home with the server's sentence. Not tried on a phone: a host's side
+(sent to her list of requests), "Finish booking" of a member's month, and the Android phone.

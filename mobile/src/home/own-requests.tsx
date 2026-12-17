@@ -232,7 +232,8 @@ function NowWait({ id, lead, onAnswered }: { id: string; lead: (callId: string) 
   const left = secondsLeft(countdown.by, countdown.now, Math.max(tick, readAt) - readAt);
   return (
     <Text accessibilityLiveRegion="polite" style={[styles.small, { color: colors.text }]}>
-      {left > 0 ? `${countdown.before}${clockWords(left)}${countdown.after}` : countdown.up} {countdown.words}
+      {left > 0 ? `${countdown.before}${clockWords(left)}${countdown.after}` : countdown.up}
+      {countdown.words}
     </Text>
   );
 }

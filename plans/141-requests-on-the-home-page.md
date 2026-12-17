@@ -144,6 +144,33 @@ not see the step in between.
 
 Each part goes through the build flow by itself.
 
+## Part 3 as built (the phone apps)
+
+- **What the server sends** (`src/lib/app-door/home.ts`): `upcoming` and `ownRequests`, field by
+  field, in the website's words. (Not `requests`: an older list of that name was taken out of
+  the answer, and apps built before it went still know the name.) Each row of a person's own
+  request says what can be done with it: `cancel` (with the question), `card` ("Finish"),
+  `finish` ("Finish booking", only where the apps may take a member's month and the person is
+  not paused, as before), `now` (a call asked for right now).
+- **The home screen** (`mobile/src/home/own-requests.tsx`): "Upcoming calls" and "Your
+  requests" under "Requests for you" and over the calendar, as on the website. "Cancel request"
+  is small grey words with the question first. A call asked for right now counts down in its
+  row, asking the request itself every couple of seconds; when the host accepts, the call's
+  page opens by itself, also when the minute's reading of the home screen saw the "yes" first.
+- **The request's screen** (`mobile/src/app/bookings/[id].tsx`) is the card step and nothing
+  else. Everyone else is sent on by `onwardFromRequest` (`mobile/src/lib/request-rules.ts`,
+  with tests): to the call; a host to her list of requests; a customer whose request was
+  answered with other times to the screen where one is chosen; a customer otherwise to the home
+  screen, which says "Your request was sent." or how the request ended. So the request form, a
+  member's booking, the calendar and a notification still lead to the screen, and one place
+  decides where the person belongs, as on the website.
+- **The calendar**: a person's own request has no way on any more in its box or in the list,
+  the line "Your requests on other days" is gone, and "Nothing booked this week" stays away
+  while a call is coming.
+- **A host's rows** ("Requests for you" on the home screen, and her list of requests) no longer
+  open the request's screen: the home rows open her list, and the list's rows hold everything.
+- **The server's door for one request is unchanged.** Apps built before this keep their screen.
+
 ## For the builder (part 1)
 
 - `src/lib/home/gather.ts`: the soonest calls are read six at a time (five shown, one to know
@@ -225,3 +252,10 @@ when a person has seven or more calls and the first one has just ended.
   host from the request's page. After part 2 that is gone too; with a call or a conversation there
   is a way.
 - People with an installed phone app keep the request's own screen until they update.
+- In the apps a host loses the same things with the request's screen as on the website: "Report",
+  "Block" and her note for a person who only sent a request. For the lawyer: section 86 of
+  `docs/for-the-lawyer.md`.
+- The apps' list of requests does not tell a host how a request ended when she opens an old
+  notification about it (the website's list does, in one sentence). The notification itself said it.
+- Not looked at on the Android test phone: part 3 adds no piece of the phone's own (no card
+  field, no camera), only rows of words. Looked at on the iPhone simulator.
