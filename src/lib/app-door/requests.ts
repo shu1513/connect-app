@@ -127,7 +127,12 @@ export async function requestsFor(host: { id: string }, now: Date): Promise<AppR
   // The requests a call of hers has taken the time of: they stay, without Accept (plans/135-a-clashing-request-stays.md).
   const taken = await requestsWithTimeTaken(waiting.map((row) => row.booking.id));
   // Times a customer proposed for a booked call, which wait for her choice (plans/142, rule C): on top, and counted.
-  const choices = appChoices((await choicesWaitingFor(host.id, now)).asHost);
+  // If they cannot be read, the requests that wait for her answer are still sent: only those rows are missing.
+  const waitingChoices = await choicesWaitingFor(host.id, now).catch((error: unknown) => {
+    console.error("[app requests] the times that wait for her choice could not be read", error);
+    return null;
+  });
+  const choices = appChoices(waitingChoices?.asHost ?? []);
   return {
     title: WAITING_WORDS.title(waiting.length),
     // No lines of explanation under the title any more (the founder, 15 December 2026). The part stays, empty, for apps built before.

@@ -229,6 +229,11 @@ Three points, all about the check script (none about the app): its clean-up take
 before calls, an answer must be a real list before a missing part counts, and the two titles are
 held against the number of requests listed. Taken.
 
+## What CodeRabbit's read of part 3 changed (#465)
+
+One point, taken: if the rows on top cannot be read, a host's list of requests is still sent
+without them, rather than failing as a whole.
+
 ## What the helper's read of this plan changed
 
 Eight points, all taken, in the shortest way: the message is not written through `tell()` and the
