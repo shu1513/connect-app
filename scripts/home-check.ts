@@ -1043,12 +1043,25 @@ async function main() {
           // (A customer's proposal offers only the times the customer marked: two hours, three days on.)
           const marked = new Date(Math.ceil((Date.now() + 3 * DAY) / (15 * MINUTE)) * 15 * MINUTE);
           await db.insert(schema.timeProposalStretches).values({ proposalId: toMove.id, startsAt: marked, endsAt: new Date(marked.getTime() + 120 * MINUTE) });
+          const countOn = async () => Number((await page("/host/requests", cal.jar)).words.match(/Requests for calls \((\d+)\)/)?.[1] ?? NaN);
+          await db.update(schema.timeProposals).set({ endedAt: new Date(), endedHow: "taken_back" }).where(eq(schema.timeProposals.id, toMove.id));
+          const countBefore = await countOn();
+          await db.update(schema.timeProposals).set({ endedAt: null, endedHow: null }).where(eq(schema.timeProposals.id, toMove.id));
           const hostHome = await page("/", cal.jar);
           const forYou = hostHome.html.match(/<section[^>]*data-requests-to-answer[\s\S]*?<\/section>/)?.[0] ?? "";
           const hostRow = choiceRow(forYou, toMove.id);
-          check('a host finds times a customer proposed for a booked call at the top of "Requests for you", with "Choose a time"', words(hostRow).includes("Proposed another time") && words(hostRow).includes("Choose a time") && hostRow.includes(`href="/proposals/${toMove.id}"`) && !words(hostRow).includes(`Account guest`), words(forYou).slice(0, 200));
+          check('a host finds times a customer proposed for a booked call at the top of "Requests for you", with "Choose a time"', words(hostRow).includes("Proposed another time") && words(hostRow).includes("Choose a time") && hostRow.includes(`href="/proposals/${toMove.id}"`) && words(hostRow).includes(guest.name), words(forYou).slice(0, 200));
           const requestsPage = await page("/host/requests", cal.jar);
-          check("and at the top of her requests page, which counts it and does not say that nothing is waiting", choiceRow(requestsPage.html, toMove.id) !== "" && !requestsPage.words.includes("Nothing is waiting for your answer.") && !requestsPage.words.includes("Requests for calls (0)"), requestsPage.words.slice(0, 160));
+          check("and at the top of her requests page, whose title counts it: one more than without it", choiceRow(requestsPage.html, toMove.id) !== "" && countBefore >= 0 && (await countOn()) === countBefore + 1, `${countBefore} | ${requestsPage.words.slice(0, 120)}`);
+          // A kept time at which she already has a request of her own: its booking page would have no button, so it gets no row.
+          const [clashing] = await db.insert(schema.keptTimes).values({ hostId: asked.id, customerId: asker.id, startsAt: waits.startsAt, lengthMinutes: 30 }).returning();
+          const [apart] = await db.insert(schema.keptTimes).values({ hostId: asked.id, customerId: asker.id, startsAt: new Date(waits.startsAt.getTime() + 5 * 60 * MINUTE), lengthMinutes: 30 }).returning();
+          // (What a sent request takes of her own time, as the sending writes it.)
+          await db.insert(schema.busyEntries).values({ bookingId: waits.id, userId: asker.id, startsAt: waits.startsAt, endsAt: waits.endsAt });
+          const withClash = (await page("/", asker.jar)).html;
+          check("a time kept for her when she is already taken herself has no row; one at a free time has", choiceRow(withClash, clashing.id) === "" && choiceRow(withClash, apart.id) !== "");
+          await db.delete(schema.keptTimes).where(inArray(schema.keptTimes.id, [clashing.id, apart.id]));
+          await db.delete(schema.busyEntries).where(eq(schema.busyEntries.bookingId, waits.id));
           check("the customer who proposed has no such row: only the one who chooses", !(await page("/", guest.jar)).html.includes(`data-waiting-choice="${toMove.id}"`));
           await db.delete(schema.timeProposals).where(eq(schema.timeProposals.id, toMove.id));
         }

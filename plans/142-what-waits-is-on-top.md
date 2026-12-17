@@ -193,6 +193,14 @@ phone notification and the home page's row say it too). Noted in "What this leav
 - Not built here: the phone apps (part 3). The calendar does not mark these rows: a proposal has
   no single time, and a kept time's booking page shows its time.
 
+## What the helper's read of part 2's code changed
+
+Five points. Taken, three: a time kept for Ava at which she already has a request or a call of
+her own gets no row (its booking page would have no button); two checks made stricter. Not taken:
+fewer database questions per proposal (a proposal is rare, and someone with none pays two short
+questions); "See all 6 requests" on the home page beside "Requests for calls (7)" on the page it
+opens (the first counts requests, the second counts the proposed time too, as rule C asks).
+
 ## What the helper's read of this plan changed
 
 Eight points, all taken, in the shortest way: the message is not written through `tell()` and the

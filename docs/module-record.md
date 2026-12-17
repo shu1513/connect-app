@@ -20951,7 +20951,7 @@ of the customer's home page, and the same for a host when a customer proposes.
 - Nothing new in the database, no new page.
 
 Checked (part 2): type check, style check, the unit tests. `scripts/home-check.ts` against a
-private database with nine new checks (the rows and their links, never twice, gone once nothing
+private database with ten new checks (the rows and their links, never twice, gone once nothing
 can be chosen, a list with only such a row, the host's box and requests page, nothing for the
 one who proposed): all pass. In a hidden browser, with the proposals made through the app's own
 steps: the customer's list, the host's box (with a request beside it, and alone), her requests

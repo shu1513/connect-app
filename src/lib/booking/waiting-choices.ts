@@ -10,7 +10,7 @@
 import "server-only";
 import { and, asc, eq, or } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { keptOpenAt, keptTimeToBook, offerOf, type Offer } from "./bookings";
+import { customerTakenThen, keptOpenAt, keptTimeToBook, offerOf, type Offer } from "./bookings";
 import { keptTimePath } from "./kept-times";
 import { proposalOpenAt, proposalPage, proposalPath } from "./proposals";
 
@@ -31,7 +31,7 @@ export async function choicesWaitingFor(personId: string, now: Date, atCardStep:
       .where(and(proposalOpenAt(now), or(and(eq(proposals.proposedBy, "host"), eq(proposals.customerId, personId)), and(eq(proposals.proposedBy, "customer"), eq(proposals.hostId, personId)))))
       .orderBy(asc(proposals.expiresAt)),
     db
-      .select({ id: schema.keptTimes.id, hostId: schema.keptTimes.hostId, startsAt: schema.keptTimes.startsAt, proposalId: schema.keptTimes.proposalId })
+      .select({ id: schema.keptTimes.id, hostId: schema.keptTimes.hostId, startsAt: schema.keptTimes.startsAt, lengthMinutes: schema.keptTimes.lengthMinutes, proposalId: schema.keptTimes.proposalId })
       .from(schema.keptTimes)
       .where(and(eq(schema.keptTimes.customerId, personId), keptOpenAt(now)))
       .orderBy(asc(schema.keptTimes.startsAt)),
@@ -52,6 +52,8 @@ export async function choicesWaitingFor(personId: string, now: Date, atCardStep:
     if (!offers.has(one.hostId)) offers.set(one.hostId, await offerOf(one.hostId));
     const offer = offers.get(one.hostId);
     if (!offer || !(await keptTimeToBook(db, { keptTimeId: one.id, customerId: personId, offer, now }))) continue;
+    // The person has a request or a call of their own then: the booking page would say so and have no button (book-page.ts, `ownTaken`).
+    if (await customerTakenThen(db, personId, one.startsAt, new Date(one.startsAt.getTime() + one.lengthMinutes * 60_000))) continue;
     own.push({ id: one.id, kind: "kept", name: offer.displayName, startsAt: one.startsAt.toISOString(), href: keptTimePath(offer.handle, one.id) });
   }
   return { own, asHost };
