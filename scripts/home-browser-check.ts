@@ -264,7 +264,7 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n3. Another week, and a phone-sized window");
     await open(1280, weekOf(ownFar));
-    check("moved to the far request's week, that one is the block and the near one is named in the line", (await count(own(ownFar.id))) >= 1 && (await count(own(ownSoon.id))) === 0 && (await htmlOf("[data-own-asks-elsewhere]")).includes(`href="/bookings/${ownSoon.id}"`));
+    check('moved to the far request\'s week, that one is the block, and the near one is still in "Your requests" over the calendar (plans/141)', (await count(own(ownFar.id))) >= 1 && (await count(own(ownSoon.id))) === 0 && (await count(`[data-own-request="${ownSoon.id}"]`)) === 1 && (await count("[data-own-asks-elsewhere]")) === 0);
     // Three days are the day asked for and the two after it: her request's own day is always the first of them.
     await open(390, weekOf(ownSoon));
     check("phone-sized: three days, her request's block is there, and nothing is wider than the screen", (await inPage<string>("document.querySelector('[data-calendar-columns]').getAttribute('data-calendar-columns')")) === "3" && (await count(own(ownSoon.id))) >= 1 && (await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth + 1")));
@@ -371,7 +371,8 @@ async function main() {
     const beside = await callAt(sam, new Date(slot.getTime() + (slotHour < 20 ? 2 : -3) * 60 * MINUTE), 30, `Beside the slot ${RUN}`);
     const weekLooks = () =>
       inPage<string>(`JSON.stringify((() => {
-        const strips = document.querySelectorAll("[data-slot-strip]");
+        // Only the small weeks of the requests sent to her: her own requests have one each too (plans/141).
+        const strips = document.querySelectorAll("[data-requests-to-answer] [data-slot-strip]");
         const strip = strips[0];
         const day = strip.querySelector("[data-slot-day]:has([data-slot-ask])");
         const ask = day?.querySelector("[data-slot-ask]");
