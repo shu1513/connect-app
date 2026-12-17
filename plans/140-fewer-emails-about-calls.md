@@ -24,8 +24,9 @@ Ava is a customer, Maya is a host.
 
 (Later the same day, the founder: the reminder that stays is written any time between 60 and 30
 minutes before a call, so for a call booked 45 minutes ahead "In an hour" is wrong. Its subject is
-now "Soon: your call with …", and the phone reads "You have a call soon." The email's text names
-the time, as before. Where this plan says "In an hour", that reminder is meant.)
+now "You have a call with Maya Lopez today at 2:00 PM EST" (the founder's wording; the time zone
+and leaving "today" out for a call just after midnight are mine), and the phone reads "You have a
+call soon." Where this plan says "In an hour", that reminder is meant.)
 
 ## Still sent by email
 
