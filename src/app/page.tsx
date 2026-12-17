@@ -38,6 +38,8 @@ import { visitLinesFor } from "@/lib/visits/line";
 import { RequestList, requestBoxes, timesAskedFor } from "./host/requests/request-list";
 import { moreFeedAction } from "./posts/actions";
 import { takeBackAction } from "./bookings/[id]/actions";
+import { SlotStrip } from "@/components/slot-strip";
+import { weeksOfOwnAsks } from "@/lib/booking/own-ask-weeks";
 import { REQUEST_WORDS } from "@/lib/booking/request-words";
 import { APP_NAME } from "@/lib/home/app-name";
 
@@ -181,6 +183,8 @@ export default async function HomePage(props: PageProps<"/">) {
   // Two columns from 1280 pixels wide, for a person who has something for the right one. The page is then 1248 pixels
   // wide at most, which leaves the left column, and the calendar in it, exactly the 848 pixels it had before.
   const twoColumns = followed.length > 0 || Boolean(suggested && suggested.hosts.length > 0);
+  // The small week beside each of this person's own requests (plans/141): what they already have that week.
+  const ownWeeks = await weeksOfOwnAsks(user.id, ownAsks.map((ask) => ask.startsAt));
   const sectionTitle = "text-lg font-bold";
   const plainLink = "inline-flex min-h-11 items-center underline underline-offset-2";
 
@@ -359,6 +363,12 @@ export default async function HomePage(props: PageProps<"/">) {
                     <Link href={`/bookings/${ask.id}`} className={`${plainLink} shrink-0`}>
                       Finish booking
                     </Link>
+                  )}
+                  {/* Only where there is room beside the request, as on a host's list of requests: on a phone the row would only get taller. */}
+                  {ownWeeks && (
+                    <div className="hidden w-56 shrink-0 border-l border-[#e7e5e4] pl-4 md:block">
+                      <SlotStrip start={ask.startsAt} ends={[ask.endsAt]} taken={ownWeeks(ask.startsAt)} />
+                    </div>
                   )}
                 </li>
               ))}

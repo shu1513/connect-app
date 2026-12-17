@@ -6,7 +6,7 @@ of call requests (with each request and its status) and he can just interact wit
 home page." And, about the request's own page: "I don't know if we need 66" (66 was the number of
 its picture). Then: "do it".
 
-**Only the list is built so far, on a branch, for the picture. Nothing is merged.** The rest waits
+**Only the list, with its small week, is built so far, on a branch, for the pictures. Nothing is merged.** The rest waits
 for the founder's yes to the pictures.
 
 ## Today
@@ -25,6 +25,12 @@ day is not in view, a small line under the calendar ("Your requests on other day
    is still alive: the host's name, the day and time, how it stands ("Waiting for the host's
    answer"), and the button "Cancel request". After a press she is still on the home page, which
    says "Your request was cancelled. Nothing was held or charged."
+   **A small week beside each row** (the founder, 16 December 2026: "for hosts, we have Your
+   requests where you have a mini calendar where you can see the time slot of the request on the
+   mini calendar, how about using the same concept for customers"). The same small picture a host
+   has beside the requests sent to her: the week of the time asked for, the time itself in orange,
+   and what the customer already has that week (their calls) as grey bars. As for hosts, it is
+   shown only where there is room beside the row: on a computer, not on a phone.
 2. **After asking, the home page.** Ava presses "Request to book" on Maya's page and lands on her
    home page, which says the request was sent. The new row is at the top.
 3. **A call now.** Today Ava waits on the request's own page for the 2 minutes Maya has to answer,
@@ -66,6 +72,8 @@ day is not in view, a small line under the calendar ("Your requests on other day
 - The list sits over the calendar, and the order is by the time asked for.
 - The old web address is kept and sends people on (point 6).
 - The row shows the host's name without her photo. A photo is easy to add.
+- The small week is not shown on a phone, as on a host's list. Under the row it would make each
+  request about twice as tall.
 
 ## What this leaves out
 
