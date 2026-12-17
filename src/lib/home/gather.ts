@@ -150,7 +150,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   for (const { booking, hostName } of requests) {
     if (booking.stage !== "card" && booking.stage !== "waiting" && booking.stage !== "paying") continue;
     const standing = await requestStanding(booking, now);
-    if (!standing.over) ownAsks.push({ id: booking.id, name: hostName, startsAt: booking.startsAt.toISOString(), endsAt: booking.endsAt.toISOString(), words: standing.words });
+    if (!standing.over) ownAsks.push({ id: booking.id, name: hostName, startsAt: booking.startsAt.toISOString(), endsAt: booking.endsAt.toISOString(), words: standing.words, waiting: booking.stage === "waiting" });
   }
   const ownProfile = ownProfiles[0] ?? null;
   // Who has hosting to do. Not only an approved profile: a host whose page is not live (her last confirmed account

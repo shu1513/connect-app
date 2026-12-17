@@ -37,6 +37,8 @@ import { CallsPauseBox } from "@/components/calls-pause-box";
 import { visitLinesFor } from "@/lib/visits/line";
 import { RequestList, requestBoxes, timesAskedFor } from "./host/requests/request-list";
 import { moreFeedAction } from "./posts/actions";
+import { takeBackAction } from "./bookings/[id]/actions";
+import { REQUEST_WORDS } from "@/lib/booking/request-words";
 import { APP_NAME } from "@/lib/home/app-name";
 
 /**
@@ -325,6 +327,42 @@ export default async function HomePage(props: PageProps<"/">) {
               {requestTimes > HOME.requestTimesShown ? `See all ${toList.length} requests` : "The requests page"}
             </Link>
           </p>
+        </section>
+      )}
+
+      {/* The requests this person sent and that are still alive (plans/141): each with how it stands, and "Cancel request" right here. */}
+      {ownAsks.length > 0 && (
+        <section className={`${warm.card} mt-6`} data-own-requests>
+          <h2 className={sectionTitle}>Your requests</h2>
+          <ul className="mt-2">
+            {[...ownAsks]
+              .sort((a, b) => (a.startsAt < b.startsAt ? -1 : a.startsAt > b.startsAt ? 1 : 0))
+              .map((ask) => (
+                <li key={ask.id} className="flex items-center gap-3 border-t border-[#e7e5e4] py-3 first:border-t-0" data-own-request={ask.id}>
+                  <div className="min-w-0 flex-1 text-sm">
+                    <p className="text-base font-bold">{ask.name}</p>
+                    <p>
+                      <LocalTime iso={ask.startsAt} />
+                    </p>
+                    {/* (The calendar writes these words after "Your request:"; here they stand alone, so they start with a capital.) */}
+                    <p className="text-[#57534e]">{ask.words.charAt(0).toUpperCase() + ask.words.slice(1)}</p>
+                  </div>
+                  {ask.waiting ? (
+                    <form action={takeBackAction} className="shrink-0">
+                      <input type="hidden" name="id" value={ask.id} />
+                      <input type="hidden" name="from" value="home" />
+                      <button type="submit" className="min-h-11 rounded border border-neutral-500 px-3 py-1.5 text-sm">
+                        {REQUEST_WORDS.takeBack}
+                      </button>
+                    </form>
+                  ) : (
+                    <Link href={`/bookings/${ask.id}`} className={`${plainLink} shrink-0`}>
+                      Finish booking
+                    </Link>
+                  )}
+                </li>
+              ))}
+          </ul>
         </section>
       )}
 

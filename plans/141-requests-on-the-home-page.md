@@ -1,0 +1,80 @@
+# Plan 141: a customer's requests on the home page
+
+The founder, 16 December 2026: "the customer, after he asks for a call from a host, I think the
+customer should be taken to the home page, and on the customer's home page, there should be a list
+of call requests (with each request and its status) and he can just interact with there in his
+home page." And, about the request's own page: "I don't know if we need 66" (66 was the number of
+its picture). Then: "do it".
+
+**Only the list is built so far, on a branch, for the picture. Nothing is merged.** The rest waits
+for the founder's yes to the pictures.
+
+## Today
+
+Ava asks Maya for a call. She lands on a page of its own, "Call request to Maya Lopez" (web address
+`/bookings/…`). It says "Sent. Waiting for the host's answer.", the time, the price, until when she
+will hear, and has the button "Cancel request".
+
+On her home page the request is only inside the calendar: a dashed block on its day, or, when its
+day is not in view, a small line under the calendar ("Your requests on other days: Maya Lopez, Dec
+19, 2:00 PM"). To cancel she must open the request's own page first.
+
+## After
+
+1. **A list on the home page.** "Your requests", over the calendar. One row for each request that
+   is still alive: the host's name, the day and time, how it stands ("Waiting for the host's
+   answer"), and the button "Cancel request". After a press she is still on the home page, which
+   says "Your request was cancelled. Nothing was held or charged."
+2. **After asking, the home page.** Ava presses "Request to book" on Maya's page and lands on her
+   home page, which says the request was sent. The new row is at the top.
+3. **A call now.** Today Ava waits on the request's own page for the 2 minutes Maya has to answer,
+   and is taken into the call from there. After: she waits on the home page. Her row shows the
+   countdown, and she is taken into the call from there.
+4. **An answer.** Accepted: the row leaves the list and the call is on her calendar. Declined or
+   not answered in time: the row stays for 24 hours and says what happened, with "Choose another
+   time" (the way to the host's page).
+5. **Two rare leftovers** keep a button in the row in place of "Cancel request":
+   - **A card that was not saved.** A request is only sent to the host once Ava's card is saved.
+     Usually that is one press. It can go wrong halfway: her bank asks her to confirm in its own
+     app and she never comes back, or she closes the browser at that moment. Then the request
+     exists but was never sent. For 30 minutes she can still finish it; after that it disappears
+     by itself. Row: "Not sent yet: your card was not saved", button "Finish".
+   - **A member's first booking of the month**, while the month's payment is going through. Row
+     as today's page says it, button "Finish booking".
+6. **The request's own page goes.** Nothing leads to it any more. Emails that are already in
+   people's inboxes still point at its web address, so that address stays and sends the person
+   on: a customer to the home page, a host to her list of requests, and both to the call's page
+   once the request became a call.
+7. **Emails.** The customer's emails about a request lead to the home page. Once a call is booked,
+   both people's emails lead to the call's page.
+8. **The calendar** keeps the dashed block for a request on a day in view; its box gets "Cancel
+   request" in place of "Open your request". The line "Your requests on other days" goes: the
+   list holds them.
+
+## Parts
+
+1. The website, for the customer: points 1 to 5 and 8.
+2. The website: points 6 and 7 (the old address sends people on; emails and every other link).
+3. The phone apps: the same list on the home screen, "Cancel request" there, and the request's
+   own screen goes. A notification about a request opens the home screen.
+
+## Which points are mine
+
+- A declined or unanswered request stays in the list for 24 hours (point 4). The founder asked
+  for "each request and its status"; how long an ended one stays is my choice. It matches how long
+  the phone's notification about a "no" lives.
+- The list sits over the calendar, and the order is by the time asked for.
+- The old web address is kept and sends people on (point 6).
+- The row shows the host's name without her photo. A photo is easy to add.
+
+## What this leaves out
+
+- **A host loses "Report" and "Block" for a person who only sent a request.** Today those two are
+  on the request's own page, which nothing leads a host to. Her list of requests has "Accept",
+  "Decline" and "Propose another time" only. After this plan she can decline, and report or block
+  once there is a call or a conversation. Adding the two to her list of requests is a separate
+  decision.
+- **"You will hear by …"** is on today's page and not in the row (the row would get long). It
+  can be added as a second grey line if wanted.
+- **The price** is not in the row either; it was on the page where she asked.
+- People with an installed phone app keep the request's own screen until they update.

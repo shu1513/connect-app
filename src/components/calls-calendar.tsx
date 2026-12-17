@@ -272,11 +272,10 @@ export function CallsCalendar({
   const chosenCall = inView.find((call) => call.id === chosen) ?? null;
   const chosenAsk = asks.find((ask) => `ask:${ask.startsAt}` === chosen) ?? null;
   const chosenKept = kept.find((time) => `kept:${time.id}` === chosen) ?? null;
-  // Her own requests the same way: the first day in view each has a part in. One with no part in these days is named under the calendar.
+  // Her own requests the same way: the first day in view each has a part in. (One with no part in these days is in "Your requests", over the calendar.)
   const firstDayOfOwn = new Map<string, string>();
   for (const segment of [...ownSegments].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))) if (!firstDayOfOwn.has(segment.call.ask.id)) firstDayOfOwn.set(segment.call.ask.id, segment.day);
   const ownInView = own.filter((ask) => firstDayOfOwn.has(ask.id));
-  const ownElsewhere = own.filter((ask) => !firstDayOfOwn.has(ask.id));
   const chosenOwn = ownInView.find((ask) => ask.id === chosen) ?? null;
   const chosenNote = notesInView.find((note) => note.id === chosen) ?? null;
   // The key names a kind of call only when one is in view.
@@ -716,20 +715,7 @@ export function CallsCalendar({
           })}
         </div>
       )}
-      {/* A request of hers on a day that is not in view: named here with its link, so it is never out of sight on the home page. */}
-      {ownElsewhere.length > 0 && (
-        <p className="mt-3 text-sm text-[#57534e]" data-own-asks-elsewhere>
-          Your requests on other days:{" "}
-          {ownElsewhere.map((ask, index) => (
-            <Fragment key={ask.id}>
-              {index > 0 && " · "}
-              <Link href={`/bookings/${ask.id}`} className="inline-flex min-h-11 items-center underline underline-offset-2" data-own-ask={ask.id}>
-                {ask.name}, {new Date(ask.startsAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
-              </Link>
-            </Fragment>
-          ))}
-        </p>
-      )}
+      {/* (A request of hers on a day that is not in view is in "Your requests", over the calendar: plans/141.) */}
       <CalendarBox chosen={inBox ? (chosen ?? "") : ""} title={inBox?.title ?? ""} onClose={() => choose(null)}>
         {inBox?.body}
       </CalendarBox>

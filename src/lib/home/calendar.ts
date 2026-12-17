@@ -220,7 +220,8 @@ export type Ask = { startsAt: string; endsAt: string; count: number };
  * host's answer, for her card, or for a member's month's payment. With the host's name as on her page, how the request
  * stands in words, and nothing else. Its page, where "Finish booking" is, is `/bookings/<id>`.
  */
-export type OwnAsk = { id: string; name: string; startsAt: string; endsAt: string; words: string };
+/** `waiting`: sent and not answered yet, so it can still be cancelled (plans/141). Not so at the card step, or while a member's month is being paid. */
+export type OwnAsk = { id: string; name: string; startsAt: string; endsAt: string; words: string; waiting: boolean };
 
 /**
  * A time this host is keeping for one person and that is still open (plans/56), a time she proposed in place of a
