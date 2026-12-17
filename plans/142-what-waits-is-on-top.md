@@ -201,6 +201,12 @@ fewer database questions per proposal (a proposal is rare, and someone with none
 questions); "See all 6 requests" on the home page beside "Requests for calls (7)" on the page it
 opens (the first counts requests, the second counts the proposed time too, as rule C asks).
 
+## What CodeRabbit's read of part 2 changed (#464)
+
+One point, taken. A time Ava chose from a proposal was never a row of its own: it counted as
+the proposal's row, or as the request at its card step. With neither (she chose the last time
+and never got through the card step) nothing was left on her list. Now such a time has its own
+row, "Keeping ... for you" with "Book it".
 ## Part 3 as built (the phone apps' rows)
 
 - **What the server sends** (`src/lib/app-door/choices.ts`, new): the rows of part 2, field by
