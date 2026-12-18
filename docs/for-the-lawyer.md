@@ -5309,7 +5309,8 @@ removed. One new yes/no is kept on a person: whether their emails carry such fil
 service it is; the number of the calendar Connect made and writes into; a lasting key from
 Google, kept locked (it cannot be read without a secret that is not in the database); when
 the person connected and, if Google stopped taking the key, since when; and, for each call,
-the number of the entry it wrote and the start it wrote. Not the address of the person's
+the number of the entry it wrote, the start it wrote and when Google said the entry is
+there. Not the address of the person's
 Google account: Connect does not ask for it, and does not learn it. All of it is deleted when
 the person unlinks and when their account is wiped. Connect reads nothing from anybody's
 calendar, and asks Google for one permission only: to make a calendar of its own in the

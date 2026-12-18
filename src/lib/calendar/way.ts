@@ -162,7 +162,9 @@ export async function calendarOnPage(button: CalendarEntry | null, callId: strin
   const state = await connectionStateOf(db, userId);
   if (state === "none") return { button, inCalendar: false };
   const entries = schema.calendarEntries;
-  const [written] = await db.select({ entryId: entries.entryId }).from(entries).where(and(eq(entries.callId, callId), eq(entries.userId, userId)));
-  if (state === "working") return { button: null, inCalendar: Boolean(written) };
+  // Only an entry Google said is there counts: one that was asked for and never confirmed does not.
+  const [entry] = await db.select({ writtenAt: entries.writtenAt }).from(entries).where(and(eq(entries.callId, callId), eq(entries.userId, userId)));
+  const written = Boolean(entry?.writtenAt);
+  if (state === "working") return { button: null, inCalendar: written };
   return { button: written ? null : button, inCalendar: false };
 }

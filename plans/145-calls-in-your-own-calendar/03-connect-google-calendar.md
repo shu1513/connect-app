@@ -137,7 +137,8 @@ Three new tables (the plan had two; the third is small and came with decision 7)
   permission alone does not hand it to us, and asking for it would mean one more permission.
 - **Calendar entries:** one row for each call and person whose entry we wrote. It holds the
   entry's number at the outside service and the start we wrote, so the helper knows what to
-  move and what to remove.
+  move and what to remove, and when the service said the entry is there (empty while it was
+  asked for and the answer is not known: "What the second reviewer found", below).
 - **Tries at connecting from the phone app:** one row for each try started in the app. The
   phone's browser sheet has no sign-in of ours, so the try says who it is for. It holds the
   person, the fingerprint of the random value Google hands back (never the value), until when
@@ -376,7 +377,9 @@ feature is in the phone apps too; no new email; no new package.
    5 to 1024 characters, the letters a to v and digits). Ours is the fingerprint of the call
    and the person, written in the digits 0 to 9 and the letters a to f. A request that is
    repeated after a lost answer cannot make a second entry: Google refuses a number it has
-   (409), and that counts as written.
+   (409). The entry is then set to the time the call has now, because the call may have
+   been moved since the first request (read on Google's own page on 17 December 2026: the
+   number's rule is as written here, and so is the permission's name).
 3. **An entry the person deleted is not put back** (rule 6). Our row for it stays, which is
    what keeps the round from writing it again. When that call is moved, Google is asked once
    to move the entry, says it is gone (404 or 410), and the new start is written down so the
@@ -541,6 +544,46 @@ computer that writes down what it was asked.
   rule 5).
 
 The counts are in `docs/module-record.md`, "Plan 145, part 3".
+
+### What the second reviewer found, and what was done (17 December 2026)
+
+A second reviewer (another model, reading only) found six points. None was about who can
+reach whose calendar, and none about a key getting out. Five were fixed; one was left on
+purpose.
+
+1. **A person who unlinks while the helper's round is under way** could get one more entry
+   written into her calendar afterwards, which then stayed. Fixed: before Google is asked
+   to add an entry, the round looks again whether the connection still stands (and holds
+   it for that moment); and when our own row is gone once Google has answered, the entry
+   that was just written is taken out again.
+2. **An answer from Google that gets lost, and the call is cancelled before the next
+   round:** the entry stayed in the calendar for ever, because nothing of ours remembered
+   it. Fixed: our own row is now written BEFORE Google is asked, marked "asked, not known",
+   and marked "written" only on Google's yes (one new column, the moment of that yes). A
+   row that is not known is asked for again, or its entry is removed if the call was
+   cancelled. The call's page says "In your Google Calendar." only for a row that is
+   marked written.
+3. **An answer that gets lost, and the call is moved before the next round:** Google kept
+   the old time while we wrote down the new one. Fixed: when Google says it has the entry
+   already, the entry is set to the call's time as it is now.
+4. **Left on purpose.** A call that was written into her Google Calendar; then she takes
+   our permission away at Google; then the call is moved. The email about the move carries
+   a calendar file (her switch for those is on), so she can have the new time from the
+   email and the old one still in Google's calendar. We cannot touch the old entry any
+   more: Google no longer takes our key. Sending no file would leave her with only the
+   wrong time, so the file is sent. (Rule 5, "no call shows twice", gives way here to
+   "she has the right time".)
+5. **An entry Google refuses to change or remove** was asked about again every round, for
+   ever, and held up the person's other entries. Fixed: a refusal of one entry is passed
+   over and the round goes on to her next entry; only when Google cannot be asked at all
+   does the rest wait for the next round. A cancelled call's entry is no longer asked
+   about once a day has passed since the call's time.
+6. **On an iPhone, any link into the app closed Google's page.** Fixed: only the link of
+   the page Google's sign-in ends on does.
+
+`scripts/calendar-connect-check.ts` has seven new lines for points 1, 2, 3 and 5: its
+stand-in for Google can now lose an answer, refuse a removal, and be interrupted in the
+middle of a request.
 
 ### What only a real Google account, a real browser or a real phone can show
 

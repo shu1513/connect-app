@@ -4031,6 +4031,12 @@ export const calendarEntries = pgTable(
     entryId: text("entry_id").notNull(),
     /** The start the entry was last written with. Another start on the call means the entry is to be moved. */
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    /**
+     * When the service said the entry is there. The row is written BEFORE the service is asked, with this empty:
+     * an answer that got lost then leaves a row that says "asked, not known", and the round asks again (or, if
+     * the call was cancelled meanwhile, takes the entry out). Without the row a lost answer would be forgotten.
+     */
+    writtenAt: timestamp("written_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.callId, t.userId] }), index("calendar_entries_user_idx").on(t.userId)],

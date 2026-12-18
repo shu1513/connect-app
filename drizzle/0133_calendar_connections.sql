@@ -23,6 +23,7 @@ CREATE TABLE "calendar_entries" (
 	"user_id" text NOT NULL,
 	"entry_id" text NOT NULL,
 	"starts_at" timestamp with time zone NOT NULL,
+	"written_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "calendar_entries_call_id_user_id_pk" PRIMARY KEY("call_id","user_id")
 );

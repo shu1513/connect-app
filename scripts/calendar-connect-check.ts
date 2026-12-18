@@ -99,6 +99,12 @@ const google = {
   failing: new Set<string>(),
   /** When set: every request about an entry is answered with this status. */
   entriesDown: null as number | null,
+  /** The next so many entries added to this calendar are taken, and the answer "gets lost" (a 500 instead). */
+  lose: null as { calendar: string; times: number } | null,
+  /** Entries "Google" will not remove: answered with 403. */
+  wontRemove: new Set<string>(),
+  /** Run once while the next entry is being added to this calendar, before it is taken and answered. */
+  duringWrite: null as { calendar: string; run: () => Promise<unknown> } | null,
   made: 0,
 };
 const sinceMark = () => google.asked.length;
@@ -159,7 +165,20 @@ function standIn(): Promise<http.Server> {
             if (!calendar) return answer(404, { error: { code: 404 } });
             const entry = json as Entry;
             if (calendar.has(entry.id)) return answer(409, { error: { code: 409 } });
+            const hook = google.duringWrite?.calendar === path[4] ? google.duringWrite : null;
+            if (hook) {
+              google.duringWrite = null;
+              void hook.run().then(() => {
+                calendar.set(entry.id, entry);
+                answer(200, entry);
+              });
+              return;
+            }
             calendar.set(entry.id, entry);
+            if (google.lose?.calendar === path[4] && google.lose.times > 0) {
+              google.lose.times--;
+              return answer(500, { error: { code: 500 } });
+            }
             return answer(200, entry);
           }
           const entry = calendar?.get(path[6]);
@@ -169,6 +188,7 @@ function standIn(): Promise<http.Server> {
             return answer(200, entry);
           }
           if (request.method === "DELETE" && path.length === 7) {
+            if (google.wontRemove.has(path[6])) return answer(403, { error: { code: 403 } });
             if (!calendar || !entry) return answer(410, { error: { code: 410 } });
             calendar.delete(path[6]);
             return answer(204);
@@ -579,7 +599,7 @@ async function main() {
       google.entriesDown = 500;
       const down = sinceMark();
       await round();
-      check("while Google fails nothing is written down as done, and nobody's connection is marked", askedSince(down).some((one) => one.method === "PATCH") && (await entryRow(tom, both.callId))?.startsAt.getTime() === at(8, 20).getTime() && (await entryRow(maya, third.callId)) === undefined && (await connectionOf(tom))?.stoppedAt === null && (await connectionOf(maya))?.stoppedAt === null);
+      check("while Google fails nothing is written down as done, and nobody's connection is marked", askedSince(down).some((one) => one.method === "PATCH") && (await entryRow(tom, both.callId))?.startsAt.getTime() === at(8, 20).getTime() && (await entryRow(maya, third.callId))?.writtenAt === null && (await connectionOf(tom))?.stoppedAt === null && (await connectionOf(maya))?.stoppedAt === null);
       google.entriesDown = null;
       const tomLasting = K.unlockKey((await connectionOf(tom))!.lockedKey, CHECK_SECRET)!;
       google.failing.add(tomLasting);
@@ -641,7 +661,7 @@ async function main() {
       const goneCall = await bookedCall(gone, maya, at(12, 9, 35));
       google.calendars.delete(goneCalendar);
       await round();
-      check("the person removed our calendar on purpose: the connection is marked as no longer working, and no new calendar is made", (await connectionOf(gone))?.stoppedAt != null && (await entryRow(gone, goneCall.callId)) === undefined && !google.calendars.has(goneCalendar) && (await onPage(gone, goneCall.callId)).button !== null);
+      check("the person removed our calendar on purpose: the connection is marked as no longer working, and no new calendar is made", (await connectionOf(gone))?.stoppedAt != null && (await entryRow(gone, goneCall.callId))?.writtenAt === null && !google.calendars.has(goneCalendar) && (await onPage(gone, goneCall.callId)).button !== null);
 
       console.log("   …she connects again");
       const comingOld = entriesIn(mayaCalendar).length;
@@ -738,6 +758,60 @@ async function main() {
       check("while a return is still asking Google, the app is told to ask again in a moment", JSON.stringify(await C.connectTryState({ userId: tom.id, tryId: under.tryId, now: new Date() })) === JSON.stringify({ said: "", again: true }));
       check("and not for ever: after a minute it is told that nothing was connected", JSON.stringify(await C.connectTryState({ userId: tom.id, tryId: under.tryId, now: new Date(Date.now() + 61_000) })) === JSON.stringify({ said: ACCOUNT_WORDS.calendarNotConnected, again: false }));
       check("a try's id that is none, or no id at all, says nothing", JSON.stringify(await C.connectTryState({ userId: tom.id, tryId: randomUUID(), now: new Date() })) === JSON.stringify({ said: "", again: false }) && JSON.stringify(await C.connectTryState({ userId: tom.id, tryId: "not-an-id", now: new Date() })) === JSON.stringify({ said: "", again: false }));
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n7b. Answers that get lost, an unlink in between, and an entry Google will not remove");
+    {
+      // A host of their own, so that no time here meets a call from the steps above.
+      const host = await person("second-host");
+      await makeHost(host, "Second Host");
+      const late = await person("late");
+      await connectOnWebsite(late, "web-late");
+      const lateCalendar = (await connectionOf(late))!.calendarId;
+      const inLate = (callId: string) => entriesIn(lateCalendar).find((one) => one.location.endsWith(callId));
+
+      const lost = await bookedCall(late, host, at(6, 9));
+      google.lose = { calendar: lateCalendar, times: 1 };
+      await round();
+      check('Google takes an entry and its answer gets lost: our row says "asked, not known", and the page does not say the call is in the calendar', inLate(lost.callId) !== undefined && (await entryRow(late, lost.callId))?.writtenAt === null && (await onPage(late, lost.callId)).inCalendar === false);
+      await move(lost.callId, host, late, 6, 10);
+      await round();
+      const lostRow = await entryRow(late, lost.callId);
+      check("the call was moved before the next round: still one entry, now at the call's new time, and our row says it is written", entriesIn(lateCalendar).length === 1 && inLate(lost.callId)?.start.dateTime === at(6, 10).toISOString() && lostRow?.writtenAt != null && lostRow.startsAt.getTime() === at(6, 10).getTime() && (await onPage(late, lost.callId)).inCalendar === true);
+
+      const lostThenOff = await bookedCall(late, host, at(7, 9));
+      google.lose = { calendar: lateCalendar, times: 1 };
+      await round();
+      const there = inLate(lostThenOff.callId) !== undefined;
+      await cancel(lostThenOff.callId, "customer");
+      await round();
+      check("an answer got lost and the call was cancelled before the next round: the entry is taken out all the same", there && inLate(lostThenOff.callId) === undefined && (await entryRow(late, lostThenOff.callId)) === undefined);
+      google.lose = null;
+
+      const between = await bookedCall(late, host, at(8, 9));
+      google.duringWrite = { calendar: lateCalendar, run: () => C.unlinkCalendar(late.id, new Date()) };
+      await round();
+      check("she unlinks while Google is being asked: the entry that was just written is taken out again, and nothing of hers is left with us", google.duringWrite === null && inLate(between.callId) === undefined && (await entryRows(late)).length === 0 && (await connectionOf(late)) === undefined);
+
+      const stuck = await person("stuck");
+      await connectOnWebsite(stuck, "web-stuck");
+      const stuckCalendar = (await connectionOf(stuck))!.calendarId;
+      const inStuck = (callId: string) => entriesIn(stuckCalendar).find((one) => one.location.endsWith(callId));
+      const off = await bookedCall(stuck, host, at(10, 9));
+      await round();
+      const offId = inStuck(off.callId)?.id ?? "";
+      await cancel(off.callId, "customer");
+      const next = await bookedCall(stuck, host, at(11, 9));
+      google.wontRemove.add(offId);
+      await round();
+      check("an entry Google will not remove does not hold up the person's other entries, and marks nothing", offId !== "" && inStuck(next.callId) !== undefined && (await entryRow(stuck, next.callId))?.writtenAt != null && (await entryRow(stuck, off.callId)) !== undefined && (await connectionOf(stuck))?.stoppedAt === null);
+      const dayLater = sinceMark();
+      await runCalendarRound(new Date(at(10, 9).getTime() + 25 * 60 * 60_000));
+      check("a day after that call's time the round has stopped asking about it", !askedSince(dayLater).some((one) => one.path.includes(encodeURIComponent(stuckCalendar))));
+      google.wontRemove.delete(offId);
+      await round();
+      check("once Google takes the removal, the entry of the cancelled call is gone", inStuck(off.callId) === undefined && (await entryRow(stuck, off.callId)) === undefined);
     }
 
     // ----------------------------------------------------------------------

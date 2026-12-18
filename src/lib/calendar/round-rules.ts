@@ -7,6 +7,7 @@
  *   - A coming call with no entry, whose invitation was not written for this person by email: the entry is made.
  *   - An entry whose coming call has another start now: the entry is moved.
  *   - An entry whose call was cancelled: the entry is removed.
+ *   - An entry that was asked for but never confirmed (the answer got lost): asked for again.
  *
  * That is all. A call that has started or is over is left alone, and so is its entry: a call that is over stays in
  * the calendar. A call that travels by email stays with the email (rule 5: no call shows twice). An entry the
@@ -24,8 +25,11 @@ export type RoundCall = {
   byEmail: boolean;
 };
 
-/** One entry we wrote: for which call, and with which start. */
-export type RoundEntry = { callId: string; startsAt: Date };
+/**
+ * One entry we wrote: for which call, and with which start. `sure`: the service said the entry is there. Not sure
+ * means it was asked and the answer got lost: the entry may be there or not, with that start or an older one.
+ */
+export type RoundEntry = { callId: string; startsAt: Date; sure: boolean };
 
 export type RoundStep = { callId: string; what: "write" | "move" | "remove" };
 
@@ -42,6 +46,9 @@ export function roundSteps(calls: RoundCall[], entries: RoundEntry[], now: Date)
     if (call.startsAt.getTime() <= now.getTime()) continue;
     if (!entry) {
       if (!call.byEmail) steps.push({ callId: call.callId, what: "write" });
+    } else if (!entry.sure) {
+      // Asked before, answer lost: written again. The service takes the same number only once, so no second entry.
+      steps.push({ callId: call.callId, what: "write" });
     } else if (entry.startsAt.getTime() !== call.startsAt.getTime()) {
       steps.push({ callId: call.callId, what: "move" });
     }

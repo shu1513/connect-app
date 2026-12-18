@@ -182,8 +182,11 @@ export default function AccountPlace() {
       });
       // The page Google's sign-in ends on has a link back into the app. On an iPhone the sheet is still up when
       // that link is pressed: it is closed, and the step that waits for it then asks about the try.
-      const link = Linking.addEventListener("url", () => {
-        if (atGoogle && Platform.OS === "ios") void Promise.resolve(WebBrowser.dismissBrowser()).catch(() => {});
+      // Only that link (it leads to this very screen): another link into the app must not close Google's page
+      // under the person's hands.
+      const link = Linking.addEventListener("url", ({ url }) => {
+        const toHere = /(^|[/:])account$/.test(url.replace(/[?#].*$/, "").replace(/\/+$/, ""));
+        if (atGoogle && Platform.OS === "ios" && toHere) void Promise.resolve(WebBrowser.dismissBrowser()).catch(() => {});
       });
       return () => {
         focused.current = false;

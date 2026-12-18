@@ -21688,3 +21688,24 @@ Calendar." under the time line, where the button was. No other words anywhere.
 **Not tried, and why.** Anything with a real Google account: it needs the founder's steps
 in Google Cloud (the plan lists them). Connecting from a real phone. Whether the "Creator
 Blvd" calendar shows by itself in the phone's calendar app (decision 1 stands on it).
+
+**What the second reviewer found (17 December 2026).** A second reviewer (another model,
+reading only) found six points; none about who can reach whose calendar, none about a key
+getting out. Five were fixed, one left on purpose; the plan's "What the second reviewer
+found" has each. In short: our own row for an entry is now written before Google is asked
+and marked "written" only on Google's yes (one new column, `written_at`, in the same
+migration), so an answer that gets lost is never forgotten; an entry Google already has is
+set to the call's time as it is now; a person who unlinks in the middle of a round gets
+no entry written after it; an entry Google refuses does not hold up the person's others,
+and is not asked about for ever; on an iPhone only the link of our own "done" page closes
+Google's page. Left on purpose: after she takes our permission away at Google, a moved
+call's email still carries its file, although the old entry stays in Google's calendar,
+because otherwise she would have only the wrong time. Two facts the builder had written
+from memory were read on Google's own pages the same day and are right: the permission's
+name, and the rule for an entry's number.
+
+**Checked again after the fixes (17 December 2026).** Types and style clean; 2,535 unit
+tests on the website and 491 in the phone apps pass. Against the test website with the
+stand-in for Google: `calendar-connect-check` 151 lines, all pass (seven new);
+`app-account-check` 100, `app-sweep-check` 81 and `add-to-calendar-browser-check` 13, all
+pass; `app-calls-check` 127 pass and the same 2 older lines.

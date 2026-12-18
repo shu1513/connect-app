@@ -234,24 +234,34 @@ export async function makeGoogleCalendar(shortKey: string, settings: GoogleCalen
 const entriesOf = (settings: GoogleCalendarSettings, calendarId: string) => `${settings.at.calendar}/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events`;
 
 /**
- * Adds an entry. "written" also when Google says it has that number already (409): the same request went through
- * before and its answer was lost. "no_calendar" (404): our calendar is gone at Google. "failed": try again.
+ * What a request about one entry came to when the answer was not a yes. "failed": Google could not be asked (no
+ * answer, a fault of its own, too many requests, a short key it did not take), so the rest of this person's work
+ * waits for the next round. "refused": Google answered and will not do this one thing, so the round goes on to
+ * the person's next entry instead of waiting behind this one.
  */
-export async function writeGoogleEntry(shortKey: string, settings: GoogleCalendarSettings, calendarId: string, entry: GoogleEntry): Promise<"written" | "no_calendar" | "failed"> {
+const notDone = (answer: Answer | null): "refused" | "failed" => (!answer || answer.status >= 500 || answer.status === 429 || answer.status === 401 ? "failed" : "refused");
+
+/**
+ * Adds an entry. "exists" (409): Google has that number already, because the same request went through before
+ * and its answer was lost; the entry may still hold an older time, so the caller sets its time. "no_calendar"
+ * (404): our calendar is gone at Google.
+ */
+export async function writeGoogleEntry(shortKey: string, settings: GoogleCalendarSettings, calendarId: string, entry: GoogleEntry): Promise<"written" | "exists" | "no_calendar" | "refused" | "failed"> {
   const answer = await send(entriesOf(settings, calendarId), { method: "POST", headers: withKey(shortKey), body: JSON.stringify(googleEntryBody(entry)) });
-  if (answer?.status === 200 || answer?.status === 409) return "written";
-  return answer?.status === 404 ? "no_calendar" : "failed";
+  if (answer?.status === 200) return "written";
+  if (answer?.status === 409) return "exists";
+  return answer?.status === 404 ? "no_calendar" : notDone(answer);
 }
 
 /** Moves an entry to another time. "gone" (404 or 410): the person deleted the entry themselves; it is not put back. */
-export async function moveGoogleEntry(shortKey: string, settings: GoogleCalendarSettings, calendarId: string, entry: Pick<GoogleEntry, "id" | "startsAt" | "endsAt">): Promise<"moved" | "gone" | "failed"> {
+export async function moveGoogleEntry(shortKey: string, settings: GoogleCalendarSettings, calendarId: string, entry: Pick<GoogleEntry, "id" | "startsAt" | "endsAt">): Promise<"moved" | "gone" | "refused" | "failed"> {
   const answer = await send(`${entriesOf(settings, calendarId)}/${entry.id}`, { method: "PATCH", headers: withKey(shortKey), body: JSON.stringify({ start: moment(entry.startsAt), end: moment(entry.endsAt) }) });
   if (answer?.status === 200) return "moved";
-  return answer?.status === 404 || answer?.status === 410 ? "gone" : "failed";
+  return answer?.status === 404 || answer?.status === 410 ? "gone" : notDone(answer);
 }
 
-/** Removes an entry. True when it is gone: removed now, or gone already (404 or 410), which is as good. */
-export async function removeGoogleEntry(shortKey: string, settings: GoogleCalendarSettings, calendarId: string, entryId: string): Promise<boolean> {
+/** Removes an entry. "removed" when it is gone: removed now, or gone already (404 or 410), which is as good. */
+export async function removeGoogleEntry(shortKey: string, settings: GoogleCalendarSettings, calendarId: string, entryId: string): Promise<"removed" | "refused" | "failed"> {
   const answer = await send(`${entriesOf(settings, calendarId)}/${entryId}`, { method: "DELETE", headers: { authorization: `Bearer ${shortKey}` } });
-  return answer !== null && (answer.status === 200 || answer.status === 204 || answer.status === 404 || answer.status === 410);
+  return answer !== null && (answer.status === 200 || answer.status === 204 || answer.status === 404 || answer.status === 410) ? "removed" : notDone(answer);
 }

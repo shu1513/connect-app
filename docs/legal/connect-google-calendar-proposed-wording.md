@@ -44,8 +44,8 @@ the documents do, and "Creator Blvd" only for the calendar's name.
 > - **For a connected calendar:** which service it is (Google); the number of the calendar
 >   Connect made there; the key Google gave us to write into it; when you connected, and,
 >   if Google stopped accepting the key, since when; and, for each call, the number of the
->   entry we wrote and the start time we wrote it with, so that we can move the entry when
->   the call is moved and remove it when the call is cancelled.
+>   entry we wrote, the start time we wrote it with and when Google confirmed it, so that we
+>   can move the entry when the call is moved and remove it when the call is cancelled.
 
 ## 3. Section 3, "What we use it for": a new point, and what an entry holds
 

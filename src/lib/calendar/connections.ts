@@ -59,7 +59,7 @@ const comingEntriesOf = (userId: string, now: Date) => db.select({ entryId: entr
 
 /** Removes entries at Google, all at once, each request with its own time limit. What Google answers changes nothing here. */
 async function removeAtGoogle(shortKey: string, settings: GoogleCalendarSettings, calendarId: string, entryIds: string[]): Promise<void> {
-  await Promise.all(entryIds.map((entryId) => removeGoogleEntry(shortKey, settings, calendarId, entryId).catch(() => false)));
+  await Promise.all(entryIds.map((entryId) => removeGoogleEntry(shortKey, settings, calendarId, entryId).catch(() => null)));
 }
 
 /**
