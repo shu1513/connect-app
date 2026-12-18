@@ -281,14 +281,17 @@ export async function letTextPostGo(input: { postId: string; adminId: string }):
 /**
  * The founder's "Let her post again", for a host whose posting was stopped (M7). Her posts that were taken down
  * stay taken down, so the next one that is taken down stops her again.
+ *
+ * `since`: the moment of the stop the founder was looking at; given, only that very stop is lifted (a page left
+ * open cannot lift a later stop of the same host), as with a pause (`liftPause`).
  */
-export async function letPostAgain(input: { hostUserId: string; adminId: string }): Promise<boolean> {
+export async function letPostAgain(input: { hostUserId: string; adminId: string; since?: Date }): Promise<boolean> {
   return db.transaction(async (tx) => {
     await holdHost(tx, input.hostUserId);
     const [page] = await tx
       .update(profiles)
       .set({ textPostsStoppedAt: null })
-      .where(and(eq(profiles.userId, input.hostUserId), isNotNull(profiles.textPostsStoppedAt)))
+      .where(and(eq(profiles.userId, input.hostUserId), isNotNull(profiles.textPostsStoppedAt), input.since ? eq(profiles.textPostsStoppedAt, input.since) : undefined))
       .returning({ handle: profiles.handle });
     if (!page) return false;
     await recordAdminAction({ adminId: input.adminId, action: "text posting allowed again", targetUserId: input.hostUserId, detail: `@${page.handle}` }, tx);

@@ -925,6 +925,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                 </span>
                 <form action={letPostAgainAction}>
                   <input type="hidden" name="hostUserId" value={host.userId} />
+                  <input type="hidden" name="since" value={host.stoppedAt.toISOString()} />
                   <button type="submit" className={button}>
                     Let her post again
                   </button>

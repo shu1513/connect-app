@@ -21494,3 +21494,10 @@ Two last points from the founder: the founder's button for a text post is "Resto
 "Show again" (its answer "That post is restored.", the record "text post restored"; a host's
 own "Show again" for a video keeps its name), and a row's buttons stand together after the
 words.
+
+CodeRabbit read pull request 483: five points, all minor. Taken: "Let her post again" lifts
+only the stop the page showed. Answered by the order of going online, now written in the
+plan under part 2: the switch is turned on only once the website AND the helper are online
+with this part, because an older release reads a report about a text post as a report about
+a person. Not taken, each with its reason in the plan: a report under way while the founder
+restores a post, and a report about a post counting as a report back (plan 52's rule).
