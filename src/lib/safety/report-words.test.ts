@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { NO_PICTURE_REASONS, REPORT_PICTURE_MONTHS, REPORT_PICTURE_WORDS, reportedBackWords, reportNotice, takesPicture } from "./report-words";
+import { ABOUT_A_POST, isAboutAPost, NO_PICTURE_REASONS, REPORT_PICTURE_MONTHS, REPORT_PICTURE_WORDS, reportedBackWords, reportNotice, takesPicture } from "./report-words";
 import { isLiveKey, STAND_IN_WORDS, standInReferenceOf, standInReviewReason, stripeIdentityUrl } from "./stand-in-words";
 import { APP_NAME } from "@/lib/home/app-name";
+
+// plans/144-text-posts-by-hosts.md, F7: this list also decides which reports never count toward the automatic pause.
+describe("a report about a post of a host", () => {
+  it("is one about a post of her diary or one of her videos; a call, a request, a page and a message are about a person", () => {
+    expect(ABOUT_A_POST).toEqual(["post", "video"]);
+    for (const context of ABOUT_A_POST) expect(isAboutAPost(context)).toBe(true);
+    for (const context of ["call", "booking", "profile", "message"]) expect(isAboutAPost(context)).toBe(false);
+  });
+});
 
 // plans/62-stand-in-hosts.md, part 2.
 describe("the one picture a reporter may add", () => {

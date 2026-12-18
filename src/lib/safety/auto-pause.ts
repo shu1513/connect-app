@@ -16,6 +16,7 @@ import { countedUpTo, type CountedRating, RATING, shownAverage, type ShownAverag
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { AUTO_PAUSE, AUTO_PAUSE_WORDS, ratingsPause, ratingsWarn, reportsPause, warnedLongEnough } from "./auto-pause-rules";
 import { paidCallOf } from "./paid-call";
+import { ABOUT_A_POST } from "./report-words";
 import { pauseByItself, pausedListUrl } from "./reports";
 import { STAND_IN } from "./stand-in-words";
 
@@ -31,6 +32,10 @@ const since90 = (now: Date) => new Date(now.getTime() - AUTO_PAUSE.withinDays * 
  * has an account that is not closed, and the account has no open report of its own about that
  * reporter from those 90 days. Accounts that are paused, closed or an admin's are left out.
  *
+ * A report about a post of a host (one of her videos shown as a post, a post of her diary) never
+ * counts, whoever makes it: the founder's rule of 17 December 2026 (plans/144-text-posts-by-hosts.md,
+ * F7). Only reports about a person count: from a call, a request, a page or a message.
+ *
  * A report "Someone else took my call" counts here like any other, with one difference: a report
  * of the host's own about that customer does not take it out (plans/62-stand-in-hosts.md, part 1,
  * decision 9). That reason also has a pause of its own, at the second customer (reports.ts).
@@ -44,6 +49,7 @@ const countedRows = (now: Date, only?: string) => sql`
       and r.created_at > ${since90(now)}::timestamptz
       and r.created_at <= ${now.toISOString()}::timestamptz
       and r.reporter_id <> r.reported_id
+      and r.context not in (${sql.join(ABOUT_A_POST.map((place) => sql`${place}`), sql`, `)})
       and reported.paused_at is null
       and reported.closed_at is null
       and reporter.closed_at is null

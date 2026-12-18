@@ -121,7 +121,9 @@ async function hasPassedIn(tx: Tx, userId: string): Promise<boolean> {
 /**
  * A report that counts toward the automatic pause is still open about this person: one that
  * nobody on the team has closed, from someone who had a really paid call with them (the rule of
- * plans/52, without its 90 days: this asks about a person who has left).
+ * plans/52, without its 90 days: this asks about a person who has left). One difference since
+ * plans/144 (F7): a report about a post of a host no longer counts toward that pause, and still
+ * holds here. This question was not changed with it.
  */
 async function hasCountingReport(reader: Reader, userId: string): Promise<boolean> {
   const rows = await reader.execute<{ held: boolean }>(sql`

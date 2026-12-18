@@ -21143,3 +21143,26 @@ counting sentence) is put right. `scripts/app-requests-check.ts` was run too, be
 is now made by `requestGroups`: 91 pass, and one older line fails for a reason outside this
 part (it asks the website's request page for a sentence, and that page leads a host on since
 plan 141). Not looked at on a phone or a simulator.
+
+## Plan 144, the small part: a report about a post does not pause an account (2026-12-17)
+
+The founder: "for number8, I want to be more lenient. so report of the host's post doesn't
+count." and "video posts also doesn't count". Then: "build it part by part carefully".
+
+- A report about a post of a host (one of her videos shown as a post, a post of a project's
+  diary) no longer counts toward the pause the app makes by itself (plan 52). Reports about a
+  call, a request, a page or a message count as before. The numbers, the pause for ratings and
+  a pause that already stands are unchanged.
+- One list, `ABOUT_A_POST` in `src/lib/safety/report-words.ts`, read by `isAboutAPost` and by
+  the one question `countedRows` in `src/lib/safety/auto-pause.ts`. Text posts (part 2) add
+  their place to that list.
+- The founder's page "Reports and safety" says so in a few words. Lawyer file: sections 26
+  and 90. No legal document was changed.
+- Not changed: the kept ID mark of a deleted account still holds on an open report about a
+  post (plan 86); it is in the plan's list of what is not built.
+
+Checked: `scripts/auto-pause-check.ts` on a private copy of the test database, with one new
+case of three checks (five paying customers report a video: none counted, no pause; the same
+five report a diary post: the same; a report about her page from one of them counts as one).
+The new case failed against the code as it was; all 57 pass now. The tests, the type check and
+the style check. No screen changed, so nothing was looked at in a browser or on a phone.
