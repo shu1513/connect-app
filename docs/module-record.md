@@ -21160,6 +21160,13 @@ count." and "video posts also doesn't count". Then: "build it part by part caref
   and 90. No legal document was changed.
 - Not changed: the kept ID mark of a deleted account still holds on an open report about a
   post (plan 86); it is in the plan's list of what is not built.
+- CodeRabbit's one point (minor), answered in words only: between the website and the helper
+  going online (minutes), the old helper can run one more round by the old rule. True, and no
+  code or new release step was added for it. The rule holds from the new helper on; the
+  website tells no host or customer about it; and it would take a host's fifth counted
+  reporter arriving in exactly those minutes, with post reports making the difference, which
+  the old rule would have paused the same way ten minutes earlier. The plan says so under
+  "When this goes onto the live site".
 
 Checked: `scripts/auto-pause-check.ts` on a private copy of the test database, with one new
 case of three checks (five paying customers report a video: none counted, no pause; the same
