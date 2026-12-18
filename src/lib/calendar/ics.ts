@@ -10,14 +10,18 @@
  * address of the call's page, and one sentence. Nothing about money, so it can never say "pay" where the app says
  * "held". It names one guest, the person the email goes to: a host never sees a customer's address and a customer
  * never sees a host's.
+ *
+ * The file behind the "Add to calendar" button (part 2a of the plan) is a third kind, a plain entry: it is no
+ * invitation, so it names no sender and no guest, and holds no address at all.
  */
 import { APP_NAME } from "@/lib/home/app-name";
 import { shownName } from "@/lib/people/people-words";
 
+/** The two kinds of file that travel with an email. */
 export type CalendarFileKind = "invitation" | "cancellation";
 
-export type CalendarFileFacts = {
-  kind: CalendarFileKind;
+/** What every kind of file says. */
+type CalendarEntryFacts = {
   /** The call's own number for this person (`calendarUid`): the same in every file about the call, wherever it moves to. */
   uid: string;
   /**
@@ -25,10 +29,6 @@ export type CalendarFileFacts = {
    * can never undo a newer one. An invitation carries how often the call has moved; a cancellation one more.
    */
   count: number;
-  /** The one guest: the person the email goes to. */
-  to: { name: string; email: string };
-  /** The sender's address: the mailbox the email itself is sent from. (The file asks for no answer, and none is ever read.) */
-  from: string;
   title: string;
   startsAt: Date;
   endsAt: Date;
@@ -37,6 +37,19 @@ export type CalendarFileFacts = {
   /** The moment the file is written. */
   writtenAt: Date;
 };
+
+export type CalendarFileFacts = CalendarEntryFacts &
+  (
+    | {
+        kind: CalendarFileKind;
+        /** The one guest: the person the email goes to. */
+        to: { name: string; email: string };
+        /** The sender's address: the mailbox the email itself is sent from. (The file asks for no answer, and none is ever read.) */
+        from: string;
+      }
+    /** The plain entry of the "Add to calendar" button: the person fetches it themselves, so nobody sends it and nobody is invited. */
+    | { kind: "entry" }
+  );
 
 /** The one sentence of an entry. */
 export const CALENDAR_SENTENCE = `To move or cancel this call, open it on ${APP_NAME}.`;
@@ -61,6 +74,9 @@ export const calendarUid = (callId: string, role: "host" | "customer"): string =
 
 /** The file's name in the email, and the kind the sending service is told (amazon-send.ts). */
 export const CALENDAR_FILE_NAME = "invite.ics";
+
+/** The name of the file the "Add to calendar" button hands out. */
+export const CALENDAR_ENTRY_FILE_NAME = "call.ics";
 
 /** Which of the two kinds a written file is, as the standard names them. Read from the file itself, so nothing is kept beside it. */
 export function methodOf(file: string): "REQUEST" | "CANCEL" {
@@ -114,7 +130,8 @@ export function calendarFile(facts: CalendarFileFacts): string {
     `PRODID:-//${text(APP_NAME)}//Calls//EN`,
     "VERSION:2.0",
     "CALSCALE:GREGORIAN",
-    `METHOD:${cancelled ? "CANCEL" : "REQUEST"}`,
+    // A plain entry is "published": a calendar adds it as the person's own, and shows no "from" and no "Accept".
+    `METHOD:${facts.kind === "entry" ? "PUBLISH" : cancelled ? "CANCEL" : "REQUEST"}`,
     "BEGIN:VEVENT",
     `UID:${text(facts.uid)}`,
     `DTSTAMP:${moment(facts.writtenAt)}`,
@@ -124,9 +141,13 @@ export function calendarFile(facts: CalendarFileFacts): string {
     // The address stands under the sentence too: not every calendar makes the place of an entry a link.
     `DESCRIPTION:${text(`${CALENDAR_SENTENCE}\n${facts.page}`)}`,
     `LOCATION:${text(facts.page)}`,
-    `ORGANIZER;CN=${named(APP_NAME)}:mailto:${address(facts.from)}`,
-    // No answer is asked for (RSVP=FALSE): none is ever read, and whatever a person presses changes nothing.
-    `ATTENDEE;CN=${named(facts.to.name)};ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:${address(facts.to.email)}`,
+    ...(facts.kind === "entry"
+      ? []
+      : [
+          `ORGANIZER;CN=${named(APP_NAME)}:mailto:${address(facts.from)}`,
+          // No answer is asked for (RSVP=FALSE): none is ever read, and whatever a person presses changes nothing.
+          `ATTENDEE;CN=${named(facts.to.name)};ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:${address(facts.to.email)}`,
+        ]),
     `SEQUENCE:${facts.count}`,
     `STATUS:${cancelled ? "CANCELLED" : "CONFIRMED"}`,
     "END:VEVENT",

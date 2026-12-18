@@ -1,11 +1,12 @@
 /**
  * For the check scripts: what a calendar file says, read back from its text
  * (plans/145-calls-in-your-own-calendar/01-invitation-in-the-emails.md). The scripts look at the file that was
- * saved with an email in the outbox, so no email leaves.
+ * saved with an email in the outbox, so no email leaves. They read the file of the "Add to calendar" button the
+ * same way (02-add-to-calendar.md, part 2a).
  */
 
 export type CalendarFileFacts = {
-  /** "REQUEST" for an invitation, "CANCEL" for a cancellation. */
+  /** "REQUEST" for an invitation, "CANCEL" for a cancellation, "PUBLISH" for the button's plain entry. */
   method: string;
   uid: string;
   /** The count a calendar orders the files of one call by. */
@@ -84,6 +85,31 @@ export function isOwnFile(
     file.addresses[0] === want.sender &&
     file.addresses[1] === want.to &&
     file.everyAddress.every((found) => found === want.sender || found === want.to) &&
+    file.text.includes(`/calls/${want.callId}`) &&
+    file.text.includes("To move or cancel this call\\, open it on ") &&
+    !saysMoney(file)
+  );
+}
+
+/**
+ * Whether a file is the plain entry the "Add to calendar" button hands this person for this call, whole
+ * (part 2a of the plan): no invitation, so no sender and no guest; the same number as the file in their emails;
+ * the count of the call's moves; the time; a title that names the other person; no address anywhere in it; and
+ * nothing about money.
+ */
+export function isOwnEntry(file: CalendarFileFacts | null, want: { callId: string; role: "host" | "customer"; count: number; startsAt: Date; minutes: number; otherName: string }): boolean {
+  if (!file) return false;
+  return (
+    file.method === "PUBLISH" &&
+    file.status === "CONFIRMED" &&
+    file.uid === `call-${want.callId}-${want.role}` &&
+    file.count === want.count &&
+    file.startsAt.getTime() === want.startsAt.getTime() &&
+    file.endsAt.getTime() === want.startsAt.getTime() + want.minutes * 60_000 &&
+    file.title.startsWith(`Call with ${want.otherName} (`) &&
+    !/ORGANIZER|ATTENDEE|mailto:/i.test(file.text) &&
+    file.addresses.length === 0 &&
+    file.everyAddress.length === 0 &&
     file.text.includes(`/calls/${want.callId}`) &&
     file.text.includes("To move or cancel this call\\, open it on ") &&
     !saysMoney(file)

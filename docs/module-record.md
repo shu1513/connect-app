@@ -21416,3 +21416,111 @@ slowly that evening and the script needed about two minutes. The same lines pass
 of the builder's runs earlier the same day. Making that step independent of the clock is a
 small change to the check script, and is not done here.
 
+**In CodeRabbit's place.** The pull request (#482) asked CodeRabbit for a full review; it had
+used up its free reviews and its check row said "skipping". As agreed for that case, the
+change was read in its place: after Astra's six points, the whole change once more by the
+session that ran the build, with the Account switch on the website and in the phone app, the
+app's new step, the founder's "Emails" page and the migration. Nothing further was changed.
+Merged on 17 December 2026 with the three automatic checks green. The live site gets it with
+the next "Manual Deploy" at Render (the website first, then the helper); migration 0132 runs
+then by itself. It was not run on the shared local test database.
+
+## Plan 145, part 2a: "Add to calendar" on a call's page, website and phone apps (2026-12-17)
+
+`plans/145-calls-in-your-own-calendar/02-add-to-calendar.md`, "2a as built". The fallback
+for a person whose mail service did not put the call into their calendar by itself: one
+button on a booked call's page, "Add to calendar", with three choices, "Google Calendar",
+"Outlook" and "Apple Calendar or another (file)". It takes a press for each call and keeps
+nothing in step, and the page says no more than those words. Nothing changed in the
+database.
+
+Decided by the founder: an "Add to calendar" button on the call's page; the phone apps
+write nothing into a phone's calendar and ask for no permission, so they get the website's
+button (decision 6 of the overview); Outlook for private accounts first (decision 3); no
+over-engineering, and no explaining text beside the button. Everything else here is the
+builder's choice, listed in the plan's "2a as built", to be overruled freely. The main ones:
+
+- **The two links are written from memory**, not read on Google's or Microsoft's page, and
+  were not opened in a real browser by the builder. They are two functions in one file,
+  with a unit test of the exact address each makes.
+- **The file is a plain entry, not an invitation:** no sender and no guest, so no address
+  in it at all; the same number as the person's entry in part 1's emails; nothing about
+  money.
+- **The file's address** answers one of the call's two people, signed in. Everybody else
+  gets "not found", a visitor who is not signed in too.
+- **For the phone app, a key in the file's address.** The app's sign-in is not a browser's
+  and is never handed to one, and a phone takes a calendar file only from a browser. So
+  the app is given the address with a key, good for this one call, this one person and 5
+  minutes, made with the secret the server already has (`markFor`); nothing is saved. The
+  app opens it in the phone's own browser, not in the sheet over the app: whether the
+  sheet takes a download differs from phone to phone.
+- **Where the button shows:** rule 1 of the plan and nothing added. A booked call that has
+  not started and is not cancelled; never a "call now"; a request that waits is no call.
+
+What was built:
+
+- `src/lib/calendar/ics.ts`: a third kind of file, the plain entry (`METHOD:PUBLISH`, no
+  `ORGANIZER`, no `ATTENDEE`), in the one writer. `ics.test.ts`: the new kind line by line.
+- `src/lib/calendar/button.ts` (new), `button.test.ts` (new): the two links, the file's
+  address, the key (made and checked).
+- `src/lib/calendar/way.ts`: which calls have the button and the entry it adds
+  (`calendarEntryOf`); "a booked call" is one line for the emails and the button.
+- `src/lib/call-page/calendar-file.ts` (new): the file for one person of one call, by
+  sign-in or by key. `src/lib/call-page/other-name.ts` (new): `otherNameOf`, moved out of
+  `gather.ts` word for word so that a check script can load the code behind the address.
+- `src/app/calls/[id]/calendar/route.ts` (new): the address. A download named `call.ics`,
+  `text/calendar; charset=utf-8`, never kept.
+- `src/app/calls/[id]/add-to-calendar.tsx` (new), `page.tsx`: the button, under the line
+  with the time. It is the browser's own fold; no script of ours.
+- `src/lib/call-page/gather.ts`, `words.ts`: whether the page has the button, and its words.
+- `src/lib/app-door/types.ts`, `calls.ts`: the app's answer for a call's screen carries the
+  button, its three choices, the file's address with its key, and their words.
+- `mobile/src/app/calls/[id].tsx`, `mobile/src/lib/call-rules.ts` (with its test),
+  `mobile/src/lib/website.ts`: the fold with its three links under the time. Before an
+  address is opened it is checked: Google's or Outlook's own calendar page, or a page of
+  our own server. No new package and no permission.
+- `scripts/calendar-file-facts.ts`: reads a plain entry back (`isOwnEntry`).
+
+Checked, on the private database (`influencer_app_p145_check`), with no email leaving:
+
+- Top folder: type check, style check, 2,517 unit tests pass. `mobile/`: type check, style
+  check, 488 tests, and the Android bundle (`expo export`; its folder removed again).
+- `scripts/booking-check.ts`: all pass, 202 lines (9 new). Its step 10, which depends on
+  the clock, passed in this run.
+- `scripts/app-calls-check.ts`, against the builder's own test site on port 3450: 125 pass,
+  among them all 27 new ones (its new step 7). Two older lines fail, in steps 1 and 2:
+  "which the home page does not load", and "it has exactly the parts the app knows", whose
+  own output shows the part `move` that plan 131 added. Neither is about what this part
+  changed. They were not compared with a site running `main`.
+- `scripts/add-to-calendar-browser-check.ts` (new, a hidden Chrome): all 12 lines pass. The
+  page was also looked at in two pictures from that Chrome, wide and phone-sized.
+- `scripts/move-call-check.ts`: 138 pass (1 new: the file after two moves), and the same
+  two older lines fail. `scripts/now-check.ts`: all 123 pass (1 new: a "call now" has no
+  file). `scripts/kept-time-check.ts`, untouched: 177 pass and the same one older line
+  fails.
+- `scripts/home-browser-check.ts` was run once and is not part of this: on this database
+  it fails five lines in its step 6 (the box with three requests) and then stops with an
+  error at its line 459, before its later steps. That step is about the home page, which
+  this part does not touch; it was not compared with `main`. The file is as it was.
+
+Not built, and why: no "In your Google Calendar." line and no hiding of the button (there is
+no connected calendar before part 3); no second Outlook choice for an account from an
+employer or a school (the file serves them); nothing that moves or removes an entry the
+button made (the plan says so plainly); nothing saved, nothing counted.
+
+Checked and left as it was: `/bookings/<id>`, the address in the customer's "accepted"
+email, leads an accepted booking on to the call's page for both people (`onwardFrom`), so
+the email's link ends where the button is.
+
+Only a real browser, a real calendar or a real phone can show these, and the builder did
+none of them: that the two links open "new event" filled in at Google and at Outlook.com,
+with the right time; the file in Apple's Calendar (Mac and iPhone), in Google Calendar's
+import and in Outlook, also after a move, and that a calendar which has the call from an
+email does not add it twice; from inside the app on an iPhone and on the Android test
+phone, that the phone's browser takes the file (an iPhone's "Add to Calendar", Chrome's
+download) and that the two links open well in the browser sheet. The app's screen was not
+looked at on a phone or a simulator.
+
+For the lawyer: section 91 of `docs/for-the-lawyer.md` has two new questions (13: the two
+links send the call's title, time and address to Google or Microsoft through the person's
+own browser; 14: the key in the file's address for the phone app).

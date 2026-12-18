@@ -1,7 +1,9 @@
 # Plan 145: calls in your own calendar
 
 **Status:** written on 17 December 2026. **Part 1 is built** (the invitation inside the
-emails; `01-invitation-in-the-emails.md`, "As built"). The other parts are a plan only. **No
+emails; `01-invitation-in-the-emails.md`, "As built"), **and so is part 2** (the "Add to
+calendar" button, on the website and in the phone apps; `02-add-to-calendar.md`, "2a as
+built"). The other parts are a plan only. **No
 question waits for the founder.** The last one, what the phone app may do in the phone's
 calendar, was answered on 17 December 2026: the phone apps write nothing into a phone's
 calendar, and our server is the only writer (decision 6 in "Decided by the founder"). Five
@@ -456,7 +458,8 @@ aside (decision 6). Why the phone's own way was given up:
 1. **A calendar invitation inside the emails we already send** (`01-invitation-in-the-emails.md`).
    Website and helper, and one switch on the app's Account screen. **Built.**
 2. **"Add to calendar", a button on a call's page, on the website and in the phone apps**
-   (`02-add-to-calendar.md`, part 2a). Waits for no answer.
+   (`02-add-to-calendar.md`, part 2a). **Built.** Its two links and its file are still to be
+   tried in a real browser, a real calendar and on a real phone.
 3. **Connect Google Calendar** (`03-connect-google-calendar.md`). Brings the two new tables and
    the helper's round that parts 4 and 5 use too. Decided (decisions 1, 2 and 5). It waits for
    the founder's steps in Google Cloud, and, before everybody can use it, for the lawyer's
@@ -539,7 +542,7 @@ Mine, to be overruled freely:
 
 ## What is not built, and why (kept up to date)
 
-- **Only part 1 is built.** Parts 2 to 5 are a plan.
+- **Parts 1 and 2 are built.** Parts 3 to 5 are a plan.
 - **Part 2b, the phone apps adding calls to the phone's calendar, is not built** (decision 6:
   our server is the only writer). It is looked at again only if the other ways turn out not
   to be enough. Nothing in the code of part 1 is there for it.

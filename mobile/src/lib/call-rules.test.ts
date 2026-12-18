@@ -1,4 +1,4 @@
-import { approveOf, callScreen, isBankReturn, isCallPage, isCalls, isPayStep } from "./call-rules";
+import { approveOf, calendarOf, callScreen, isBankReturn, isCalendarFilePage, isCallPage, isCalls, isPayStep } from "./call-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
@@ -58,6 +58,41 @@ describe("a call's page", () => {
     expect(isCallPage({ ...page, cancel: { ...page.cancel, shown: "maybe" } })).toBe(false);
     expect(isCallPage({ ...page, words: [{ link: "https://example.com" }] })).toBe(false);
     expect(isCallPage({ ...page, refreshSeconds: 0 })).toBe(false);
+  });
+});
+
+describe("\"Add to calendar\" on a call's page (plans/145-calls-in-your-own-calendar/02-add-to-calendar.md, part 2a)", () => {
+  const filePage = `/calls/${ID}/calendar?key=1797530400000.q3Zk0XJm5a8dWcP1nYb7Lr2Vt9sUeHf4GiKoAxCzMw0`;
+  const calendar = {
+    button: "Add to calendar",
+    google: { label: "Google Calendar", address: "https://calendar.google.com/calendar/render?action=TEMPLATE&text=Call%20with%20Maya" },
+    outlook: { label: "Outlook", address: "https://outlook.live.com/calendar/0/deeplink/compose?path=/calendar/action/compose&rru=addevent&subject=Call%20with%20Maya" },
+    file: { label: "Apple Calendar or another (file)", page: filePage },
+    notOpened: "The calendar could not be opened on this phone. Please try again.",
+  };
+  it("is read as the server sent it, and a page with or without it is a call's page", () => {
+    expect(calendarOf(calendar)).toEqual(calendar);
+    expect(isCallPage({ ...page, calendar })).toBe(true);
+    expect(isCallPage(page)).toBe(true);
+  });
+  it("a server from before it, or a call that has none, gives no button", () => {
+    expect(calendarOf(undefined)).toBeNull();
+    expect(calendarOf(null)).toBeNull();
+  });
+  it("one that is not whole gives no button", () => {
+    expect(calendarOf({ ...calendar, button: "" })).toBeNull();
+    expect(calendarOf({ ...calendar, notOpened: undefined })).toBeNull();
+    expect(calendarOf({ ...calendar, google: null })).toBeNull();
+    expect(calendarOf({ ...calendar, outlook: { label: "", address: calendar.outlook.address } })).toBeNull();
+    expect(calendarOf({ ...calendar, file: { label: "Apple Calendar or another (file)" } })).toBeNull();
+  });
+  it("opens only each calendar's own page, and only our own page for the file", () => {
+    expect(calendarOf({ ...calendar, google: { label: "Google Calendar", address: "https://calendar.google.com.example.test/calendar/render?action=TEMPLATE" } })).toBeNull();
+    expect(calendarOf({ ...calendar, google: { label: "Google Calendar", address: "http://calendar.google.com/calendar/render?action=TEMPLATE" } })).toBeNull();
+    expect(calendarOf({ ...calendar, outlook: { label: "Outlook", address: "https://example.test/?https://outlook.live.com/calendar/" } })).toBeNull();
+    expect(calendarOf({ ...calendar, file: { label: "File", page: `https://example.test${filePage}` } })).toBeNull();
+    expect(isCalendarFilePage(filePage)).toBe(true);
+    for (const odd of [`/calls/${ID}/calendar`, `/calls/${ID}/calendar?key=`, `/calls/${ID}?key=1.${"a".repeat(43)}`, `/calls/not-an-id/calendar?key=1.${"a".repeat(43)}`, `${filePage}&next=/`, `//example.test${filePage}`, `/calls/${ID}/calendar?key=1.${"a".repeat(43)}#x`, null, 7]) expect(isCalendarFilePage(odd)).toBe(false);
   });
 });
 

@@ -21,7 +21,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, inArray, isNull, like, or, sql } from "drizzle-orm";
 import { sendingMailbox } from "../src/lib/notifications/amazon-send";
 import { SUPPORT_EMAIL, TERMS_VERSION } from "../src/lib/terms";
-import { isOwnFile, readCalendarFile, saysMoney } from "./calendar-file-facts";
+import { isOwnEntry, isOwnFile, readCalendarFile, saysMoney } from "./calendar-file-facts";
 import { requireLocalDatabase } from "./local-only";
 import { refusalWhileDisputed, whileDisputed } from "./stopped-customer";
 
@@ -54,6 +54,9 @@ async function main() {
   const { cancelCall } = await import("../src/lib/payments/cancel");
   const { settleCancelledCalls, reconcileOperations } = await import("../src/lib/payments/jobs");
   const { refreshPayoutsReady } = await import("../src/lib/payments/hosts");
+  // What the address of the "Add to calendar" button's file answers with, for one person (plans/145, part 2a).
+  const { calendarFileOf } = await import("../src/lib/call-page/calendar-file");
+  const buttonFile = async (callId: string, userId: string) => readCalendarFile(await calendarFileOf(callId, userId, new Date()));
 
   const now = new Date();
   const refused = async (work: Promise<unknown>) => (await work.then(() => null).catch((e) => e)) instanceof BookingError;
@@ -147,6 +150,8 @@ async function main() {
       await runBookingJobs(now);
       await runBookingJobs(now);
       check("the host is told once", (await emailsTo(host.email, "new call request")) === 1);
+      // "Add to calendar" is for a booked call (plans/145, part 2a, rule 1): a request that waits is no call yet.
+      check("a request that waits has no calendar file: it is no call, and its own number opens nothing", booking.callId === null && (await buttonFile(booking.id, ann.id)) === null && (await buttonFile(booking.id, host.id)) === null);
 
       const { callId } = await B.accept({ bookingId: booking.id, hostId: host.id, now });
       const [call] = await db.select().from(schema.calls).where(eq(schema.calls.id, callId));
@@ -170,11 +175,24 @@ async function main() {
       check("the short email is no message on her Messages page", (await db.select().from(schema.messages).where(eq(schema.messages.userId, host.id))).length === 0);
       check("accepting twice does nothing more", (await refused(B.accept({ bookingId: booking.id, hostId: host.id, now }))) && (await emailsTo(host.email, "Call with")) === 1);
 
+      console.log("   …the \"Add to calendar\" button's file (plans/145, part 2a)");
+      const button = { callId, startsAt: slot, minutes: 30, count: 0 };
+      const hisEntry = await buttonFile(callId, ann.id);
+      const herEntry = await buttonFile(callId, host.id);
+      check("the customer gets his own file: a plain entry that names the host, with no sender, no guest and no address in it, and nothing about money", isOwnEntry(hisEntry, { ...button, role: "customer", otherName: shownName(host) }), hisEntry?.text ?? "no file");
+      check("the host gets her own: it names the customer, and holds no address either", isOwnEntry(herEntry, { ...button, role: "host", otherName: ann.name }) && !herEntry!.text.includes(ann.email) && !hisEntry!.text.includes(host.email), herEntry?.text ?? "no file");
+      check("each has the number of that person's entry in the emails, so a calendar that has the call from an email does not add it twice", hisEntry?.uid === readCalendarFile(yes?.calendarFile)?.uid && herEntry?.uid === readCalendarFile(forHer?.calendarFile)?.uid && hisEntry?.uid !== herEntry?.uid);
+      const eve = await customer("eve1");
+      check("a third person gets nothing, for a call that exists and for one that does not", (await calendarFileOf(callId, eve.id, new Date())) === null && (await calendarFileOf(randomUUID(), eve.id, new Date())) === null && (await calendarFileOf("not-a-call", ann.id, new Date())) === null);
+      check("the file is there with the switch for calendar emails off, too: the button is for the person the emails do not reach", await (async () => { await calendarSwitch(ann.id, false); const off = await buttonFile(callId, ann.id); await calendarSwitch(ann.id, true); return isOwnEntry(off, { ...button, role: "customer", otherName: shownName(host) }); })());
+      check("once the call has started there is no file any more", (await calendarFileOf(callId, ann.id, new Date(slot.getTime() + 1000))) === null && (await calendarFileOf(callId, ann.id, new Date(slot.getTime() - 1000))) !== null);
+
       console.log("   …the customer cancels; the time is open again");
       await cancelCall({ call, payment: null, by: "customer", now });
       check("the booking ends and both people are free again", (await reload(booking.id)).stage === "cancelled" && (await busyOf(host.id)).length === 0 && (await busyOf(ann.id)).length === 0);
       check("the time is open again", (await times(host.id)).some((t) => t.getTime() === slot.getTime()));
       check("the host is told", (await emailsTo(host.email, "cancelled their call")) === 1);
+      check("a cancelled call has no calendar file, for either of its two people", (await buttonFile(callId, ann.id)) === null && (await buttonFile(callId, host.id)) === null);
       // The entry goes out of both calendars again (plans/145, part 1).
       check("the host's email carries the cancellation of her entry: the same number, a count one higher", isOwnFile(await fileOf(`cancelled_by_customer:${booking.id}:host`), { ...entry, kind: "cancellation", role: "host", count: 1, otherName: ann.name, to: host.email }));
       const own = await emailOf(`cancelled_by_customer:${booking.id}:customer`);
@@ -992,6 +1010,8 @@ async function main() {
       const hostWhen = whenFor({ timeZone: "America/New_York" }, seventh.entry.startsAt);
       const toHer7 = await emailOf(`accepted:${seventh.booking.id}:host`);
       check("the host's file and her short email call him \"your customer\", and hold his address nowhere", toHer7?.subject === `Call with your customer, ${hostWhen}` && toHer7.body.includes("\nYour 30-minute call with your customer is booked. This email puts it into your calendar.\n") && !`${toHer7.subject}\n${toHer7.body}\n${toHer7.calendarFile}`.includes(yul.email) && isOwnFile(readCalendarFile(toHer7.calendarFile), { ...seventh.entry, kind: "invitation", role: "host", count: 0, otherName: "your customer", to: host.email }), `${toHer7?.subject}\n${toHer7?.calendarFile}`);
+      const herButton = await buttonFile(seventh.entry.callId, host.id);
+      check("so does the file of her \"Add to calendar\" button (plans/145, part 2a)", isOwnEntry(herButton, { callId: seventh.entry.callId, startsAt: seventh.entry.startsAt, minutes: seventh.entry.minutes, count: 0, role: "host", otherName: "your customer" }) && !herButton!.text.includes(yul.email), herButton?.text ?? "no file");
       // A second call of his stands, and its invitation goes out below.
       const eighth = await booked(yul, 7);
       await cancelCall({ call: seventh.call, payment: null, by: "host", now });

@@ -8,17 +8,29 @@
  *
  * The second question is about one call: was its invitation already written for this person by email? The
  * outbox itself is the record (no table of its own): the row of that email holds the file.
+ *
+ * And the fallback for a person no way reaches by itself, the "Add to calendar" button on a call's page (part 2a,
+ * 02-add-to-calendar.md): which calls have it, and the entry it adds (`calendarEntryOf`).
  */
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Booking } from "@/db/schema";
 import { appUrl } from "@/lib/messages/messages";
 import { sendingMailbox } from "@/lib/notifications/amazon-send";
+import type { Call } from "@/db/schema";
+import type { CalendarEntry } from "./button";
 import { calendarFile, calendarTitle, calendarUid, otherPersonNamed, type CalendarFileKind } from "./ics";
 
 type Reader = Pick<typeof db, "select">;
 
 export type CalendarWay = "email" | "none";
+
+/**
+ * Only a booked call goes into a calendar (rule 2 of the plan's overview): a request the host said yes to, a time
+ * she kept that was booked, a member's own booking. Never a "call now", never a request that still waits, and
+ * never a call a check script made.
+ */
+const bookedForATime = (booking: Pick<Booking, "callId" | "source">): boolean => Boolean(booking.callId) && (booking.source === "customer" || booking.source === "member");
 
 /** How this person's calls reach their calendar: by email while their switch on the Account page is on, otherwise not at all. */
 export async function calendarWayOf(reader: Reader, userId: string): Promise<CalendarWay> {
@@ -68,7 +80,7 @@ export async function calendarFileFor(
   input: { booking: Booking; to: { id: string; name: string; email: string }; role: "host" | "customer"; otherName: string; kind: CalendarFileKind },
 ): Promise<string | null> {
   const { booking, to, role, kind } = input;
-  if (!booking.callId || (booking.source !== "customer" && booking.source !== "member")) return null;
+  if (!booking.callId || !bookedForATime(booking)) return null;
   if ((await calendarWayOf(reader, to.id)) !== "email") return null;
   if (kind === "cancellation" && !(await invitedByEmail(reader, booking, role))) return null;
   return calendarFile({
@@ -85,4 +97,26 @@ export async function calendarFileFor(
     page: `${appUrl()}/calls/${booking.callId}`,
     writtenAt: new Date(),
   });
+}
+
+/**
+ * What the "Add to calendar" button on a call's page adds for the person looking, or null when the call has no
+ * button (part 2a of the plan, rule 1): only a booked call that has not started and is not cancelled.
+ *
+ * The entry is the person's own, as in the emails: the same number and the same title, which names the other
+ * person and holds no address (`otherPersonNamed`), the count of the call's moves, and nothing about money.
+ * `otherName`: the other person of the call, as this person knows them.
+ */
+export async function calendarEntryOf(call: Call, role: "host" | "customer", otherName: string | null, now: Date): Promise<CalendarEntry | null> {
+  if (call.cancelledAt || call.safetyEndedAt || now >= call.startsAt) return null;
+  const [booking] = await db.select({ callId: schema.bookings.callId, source: schema.bookings.source, moves: schema.bookings.moves }).from(schema.bookings).where(eq(schema.bookings.callId, call.id));
+  if (!booking || !bookedForATime(booking)) return null;
+  return {
+    uid: calendarUid(call.id, role),
+    count: booking.moves,
+    title: calendarTitle(otherPersonNamed(otherName, role === "host" ? "customer" : "host")),
+    startsAt: call.startsAt,
+    endsAt: call.endsAt,
+    page: `${appUrl()}/calls/${call.id}`,
+  };
 }

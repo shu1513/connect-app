@@ -1,9 +1,9 @@
 # Plan 145, part 2: "Add to calendar" on the website, and in the phone apps
 
-**Status:** a plan only (17 December 2026). **Part 2 is now 2a alone:** the "Add to calendar"
-button on a call's page, on the website and in the phone apps. It needs part 1's file writer
-(built), waits for no answer, and is built next. **2b, the phone apps adding calls to the
-phone's calendar, is not built.** The founder decided on 17 December 2026 that our server is
+**Status:** **2a is built** (17 December 2026; "2a as built", further down, says what was
+built, what was decided on that day, and what nobody has tried yet). **Part 2 is 2a alone:**
+the "Add to calendar" button on a call's page, on the website and in the phone apps. **2b,
+the phone apps adding calls to the phone's calendar, is not built.** The founder decided on 17 December 2026 that our server is
 the only writer of a calendar entry (decision 6 of `00-overview.md`); 2b stays below as a
 record, and is looked at again only if the other ways turn out not to be enough. **The
 button of 2a is the fallback only:** it takes a tap for every call and keeps nothing in
@@ -32,13 +32,14 @@ same button, "Add to calendar", and it opens the same three choices. "Google Cal
 "Outlook" open that calendar's "new event" page in the phone's browser sheet. "Apple Calendar
 or another (file)" hands the calendar file to the phone, which deals with it in its own way
 (on an iPhone, the Calendar's "Add" sheet). The app asks the phone for no calendar
-permission. The details are for the day 2a is built: how the file reaches the phone from
-inside the app (the app's sign-in is not a browser's), and what an Android phone does with
-such a file.
+permission. How the file reaches the phone from inside the app (the app's sign-in is not a
+browser's) was decided on the day of the build: "2a as built", point 5. What an Android phone
+does with such a file is still to be tried.
 
 For a call that a connected calendar holds (parts 3 to 5) the button is not shown. In its
 place the page says "In your Google Calendar." once the entry is written. The button shows
 again whenever no entry was written for the call and the connection is not working (part 3).
+(Not built in 2a: nobody can connect a calendar yet, so every booked call has the button.)
 
 ### The rules of 2a
 
@@ -97,13 +98,177 @@ more than "Add to calendar".
 - `npm run typecheck`, `npm run lint`, `npm test`.
 - `scripts/booking-check.ts` gets lines for the file's address: the customer and the host each
   get their own file; a third person and a signed-out visitor get nothing; a waiting request
-  and a cancelled call have no file.
+  and a cancelled call have no file. (As built: `booking-check` asks the code behind the
+  address, with real bookings. It talks to no running website, so the address itself, the
+  signed-out visitor and the phone app's key are in `scripts/app-calls-check.ts`.)
 - A browser check on the test site (as `scripts/home-browser-check.ts` does it): the button
-  shows on a booked call and not on a cancelled one.
+  shows on a booked call and not on a cancelled one. (As built: a script of its own,
+  `scripts/add-to-calendar-browser-check.ts`.)
 - By hand: the file opened in Apple's Calendar on a Mac and on an iPhone (Safari), imported
   into Google Calendar, and opened in Outlook; then the same after a move. The two links
   opened while signed in at Google and at Outlook.com. On an Android phone in Chrome: what the
   file choice does there.
+
+### 2a as built (17 December 2026)
+
+Built as the plan above says, on the website and in the phone apps. Nothing changed in the
+database. Where the plan left a point for the day of the build, the choice is the builder's
+and is listed here, to be overruled freely.
+
+**What a person sees.** On the page of a booked call that has not started, right under the
+line with the call's time: one button, "Add to calendar". A press opens three choices,
+"Google Calendar", "Outlook" and "Apple Calendar or another (file)". No sentence stands
+beside them. The phone app's call screen has the same, under the box with the time.
+
+**The files.**
+
+- `src/lib/calendar/ics.ts`: the writer learned a third kind of file, the plain entry. It is
+  still one function. `ics.test.ts` has the new kind line by line.
+- New: `src/lib/calendar/button.ts`, with `button.test.ts`. The two links, the file's
+  address and the key for the phone app. Plain logic.
+- `src/lib/calendar/way.ts`: which calls have the button, and the entry it adds
+  (`calendarEntryOf`). The rule "a booked call" is now one line that part 1's emails and the
+  button both ask.
+- New: `src/lib/call-page/calendar-file.ts`: the file for one person of one call, by their
+  sign-in or by the app's key. New: `src/lib/call-page/other-name.ts`: the few lines that say
+  what the other person of a call is called, moved out of `gather.ts` unchanged (point 9).
+- New: `src/app/calls/[id]/calendar/route.ts`, the file's address. New:
+  `src/app/calls/[id]/add-to-calendar.tsx`, the button.
+- Changed: `src/app/calls/[id]/page.tsx`, `src/lib/call-page/gather.ts`,
+  `src/lib/call-page/words.ts`.
+- For the phone apps: `src/lib/app-door/types.ts` and `calls.ts` (the answer for a call's
+  screen carries the button, its three choices and their words);
+  `mobile/src/app/calls/[id].tsx`, `mobile/src/lib/call-rules.ts` with its test, and
+  `mobile/src/lib/website.ts`. No new package, no permission, no new build of the apps
+  needed for it beyond the next ordinary one.
+
+**Decided on the day of the build.**
+
+1. **The two links are written from memory.** Nobody opened them in a real browser during
+   the build (the builder had no way to; they are tried by hand right after). They are two
+   small functions in `src/lib/calendar/button.ts`, and nowhere else, and `button.test.ts`
+   holds the exact address each makes. For the call of the plan's example:
+   - Google: `https://calendar.google.com/calendar/render?action=TEMPLATE&text=Call%20with%20Maya%20Lopez%20(Creator%20Blvd)&dates=20261223T220000Z/20261223T223000Z&details=<the sentence, a line break, the call's address>&location=<the call's address>`
+   - Outlook: `https://outlook.live.com/calendar/0/deeplink/compose?path=/calendar/action/compose&rru=addevent&subject=Call%20with%20Maya%20Lopez%20(Creator%20Blvd)&startdt=2026-12-23T22:00:00Z&enddt=2026-12-23T22:30:00Z&body=<the sentence, a line break, the call's address>&location=<the call's address>`
+
+   Both moments are in world time, so each calendar should show them in the person's own
+   time zone. The words are the file's: the title, the one sentence, the call's web address.
+   If one of the two does not work when tried, rule 4 above holds: that choice is taken out
+   and the file serves.
+2. **"Outlook" is for a private account** (outlook.com, hotmail.com), as decision 3 of the
+   overview puts private accounts first. Someone whose Outlook is from an employer or a
+   school has another address there (outlook.office.com); for them the link will ask for a
+   private Microsoft account, and the third choice, the file, is what serves them. A second
+   Outlook choice was not built: it would be a fourth thing to read for a fallback.
+3. **The plain file.** `METHOD:PUBLISH`; no sender (`ORGANIZER`) and no guest (`ATTENDEE`),
+   so no address at all; the same number (`UID`) as the person's entry in part 1's emails;
+   `SEQUENCE` is the count of the call's moves; `STATUS:CONFIRMED`; the same title, sentence
+   and address as in the emails; nothing about money.
+4. **The file's address** is `/calls/<the call>/calendar`. It answers one of the call's two
+   people, signed in, with the file as a download named `call.ics`, of the kind
+   `text/calendar; charset=utf-8`, never kept by a browser or anything on the way. Everybody
+   else gets "not found": a third person, a visitor who is not signed in (he is not sent to
+   the sign-in page: an address that hands out a file is not where a person signs in), a
+   call that does not exist, and a call that has no button.
+5. **The file from inside a phone app: a key in the address.** The app's sign-in is not a
+   browser's and is never handed to a browser (`mobile/src/lib/website.ts`), and a phone
+   deals with a calendar file only when a browser brings it. Nothing in the repository did
+   the whole of this already. What it had is the mark only this server can make (`markFor`
+   in `src/lib/app-door/mark.ts`, made with the secret the server already has), and that is
+   what the key is built from. So:
+   - The app door's answer for a call's screen carries the file's address with a key in it:
+     `/calls/<the call>/calendar?key=<a moment>.<a mark>`. The key is good for this one
+     call, this one person and 5 minutes, and for this file only. Nothing is saved for it.
+     The screen asks the server again every half minute while it is in front, so the key on
+     the screen is fresh.
+   - The address then accepts either the website's sign-in or a key. A key decides alone: a
+     wrong one, or one that is too old, is "not found", also in a browser that is signed in.
+   - The app opens that address **in the phone's own browser, not in the sheet over the
+     app** (`openCalendarFile`). The sheet is made for reading pages, and whether it takes a
+     download differs from phone to phone; Safari and Chrome are what an iPhone and an
+     Android phone hand a calendar file to. The cost: the person leaves the app for a
+     moment. If the try on real phones shows that the sheet does it too, this is one line.
+     ("Google Calendar" and "Outlook" open in the sheet, as the plan says.)
+   - What somebody who got hold of such an address could do: fetch that one small file
+     (the other person's name, the time, the call's address) until the 5 minutes are over.
+     Nothing else.
+6. **Where the button shows: rule 1, exactly.** A booked call (a request the host said yes
+   to, a kept time that was booked, a member's booking) that has not started and is not
+   cancelled. So it also shows while a customer has not confirmed his card yet, as part 1's
+   email goes out at the host's yes. And it shows on a call whose two people may no longer
+   act (a paused account, a block) until that call is cancelled: the emails do not take
+   such a call out of a calendar earlier either. Not on a "call now", not on a call a check
+   script made, and a request that waits is no call.
+7. **On the website the button is the browser's own fold** (a `details` element, as
+   elsewhere on the site): no script of ours runs for it. The two links open in a new tab
+   (`rel="noopener noreferrer"`); the file is a plain download link.
+8. **In the apps** the button is a fold like the one for a host's note, with the three
+   choices as links under it. Every word comes from the server. One more sentence comes
+   with them and is shown only when the phone opened nothing: "The calendar could not be
+   opened on this phone. Please try again." Before the app opens an address it checks it: a
+   link must be Google's or Outlook's own calendar page, the file a page of our own server.
+9. **`otherNameOf` moved to a file of its own** (`src/lib/call-page/other-name.ts`), word
+   for word. `gather.ts` can only be loaded by the website itself, and `booking-check` has
+   to load the code behind the file's address. `gather.ts` still hands it on, so nothing
+   that used it changed.
+10. **The booking's page was checked and not changed.** `/bookings/<the booking>`, the
+    address in the customer's "accepted" email, leads an accepted booking on to
+    `/calls/<the call>` for both people (`onwardFrom`), so the email's link ends where the
+    button is. `app-calls-check` now has a line for it.
+
+**How it was checked** (on the private database `influencer_app_p145_check`; no email left).
+
+- Type check, style check and the unit tests in the top folder (2,517 tests). In `mobile/`:
+  type check, style check, 488 tests, and the bundle (`expo export`, Android).
+- `scripts/booking-check.ts`: all pass (202 lines; 9 new: the customer's and the host's own
+  file after "Accept", the same number as in their emails, a third person, the switch for
+  calendar emails off, a request that waits, a call that has started, a cancelled call, a
+  customer whose name is his email address).
+- `scripts/app-calls-check.ts`, against a running test site: 27 new lines in a step of
+  their own, all pass (the button in the app's answer for customer and host; both links
+  field by field; the file by the app's key with no sign-in; keys that were changed, are
+  too old, or belong to another call or another person; the file by the website's sign-in;
+  a third person and a visitor who is not signed in; a cancelled call, a call that has
+  started, a "call now", a call with no request behind it, a request that waits; the
+  website's page; the booking's address leading on). Two older lines of that script fail,
+  in steps this part does not touch: one expects a call's answer without the part `move`,
+  which plan 131 added, and one is about the app's home page.
+- `scripts/add-to-calendar-browser-check.ts` (new; a hidden Chrome): all 12 lines pass. The
+  button is shut at first, stands right under the time, opens three choices and no
+  sentence, the browser gets the file, the button fits a phone-sized window, and a
+  cancelled call's page has none. `scripts/home-browser-check.ts` was not used for it: on
+  this database it stops in its step 6, an older step about the home page.
+- One line each in `scripts/move-call-check.ts` (after two moves the file gives the new
+  time, with the count 2; 138 pass, the same two older lines fail) and `scripts/now-check.ts`
+  (a "call now" has no file; all 123 pass).
+
+**Not built, and why.**
+
+- **No line "In your Google Calendar." and no hiding of the button** for a call a connected
+  calendar holds: there is no connected calendar before part 3.
+- **No second Outlook choice for work accounts** (point 2).
+- **Nothing that keeps the entry in step** (the section above this one): the button does
+  one thing at one moment.
+- **No count of presses, nothing saved.** The database is untouched.
+
+**Only a real browser, a real calendar or a real phone can show these. None was tried by
+the builder.**
+
+- That the two links open "new event" filled in, while signed in at Google and at
+  Outlook.com; that the time is right in the person's own time zone; that the line break
+  between the sentence and the address reads well in each (if Outlook swallows it, the two
+  still stand apart by a space).
+- The file in Apple's Calendar on a Mac and on an iPhone (Safari), imported into Google
+  Calendar, and opened in Outlook: that a plain entry is added without "from an unknown
+  contact", and that a calendar which already has the call from an email does not add it
+  twice. Then the same after a move.
+- On an iPhone and on the Android test phone, from inside the app: that the phone's browser
+  opens with the file's address, that the iPhone offers "Add to Calendar" for a file that
+  comes as a download, and what Chrome on Android does with it. Whether the two links open
+  well in the browser sheet (the sheet may not know the person's Google or Microsoft
+  sign-in, and then asks for it).
+- The app's screen itself was not looked at on a phone or a simulator: the fold, its three
+  links, the sentence when nothing opens.
 
 ## 2b. The phone apps add calls to the phone's calendar: not built
 
@@ -279,7 +444,9 @@ phone's calendar after asking once", with "add only" on the iPhone.)
 
 Mine: that the phone apps get the website's button, with the same three choices; the three
 choices behind the button; a plain entry in place of an invitation for the button's file; no
-button for a call a connected calendar holds. In the record of 2b, which is not built: the
+button for a call a connected calendar holds; and every point of "2a as built", above all
+the key in the file's address for the phone app and that the app hands the file to the
+phone's own browser. In the record of 2b, which is not built: the
 app's own question before the phone's; adding when the app is open; that emails carry no file
 for calls booked while a phone adds them, and that this is a yes/no of its own; the two
 "please remove it" sentences.
