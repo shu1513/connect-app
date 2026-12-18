@@ -8,6 +8,8 @@ import { bookableUntil, monthIsFrozen } from "@/lib/membership/calls";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { zoneFor } from "@/lib/booking/emails";
+import type { CalendarEntry } from "@/lib/calendar/button";
+import { calendarEntryOf } from "@/lib/calendar/way";
 import { perMinuteCents } from "@/lib/booking/now-rules";
 import { latestStretch } from "@/lib/booking/pay-after";
 import { cardKeptForTheCall, wholeBookingSaid } from "@/lib/booking/rules";
@@ -19,6 +21,7 @@ import { mayActWith } from "@/lib/safety/may-act";
 import { syncHold } from "@/lib/payments/hold";
 import { owedPaymentOf } from "@/lib/payments/owing";
 import { paymentBlocksJoin, payWindow, type CancellationOutcome } from "@/lib/payments/rules";
+import { otherNameOf } from "./other-name";
 import { CALL_WORDS, dayWords } from "./words";
 
 /** The hold may land any second when the call is this close: the page then follows it by itself. */
@@ -109,20 +112,16 @@ export type CallPage = {
    * the call's end). Until it has, the page of the ended call can still turn into the step to pay, so it keeps looking.
    */
   settling: boolean;
+  /**
+   * What "Add to calendar" adds for the person looking: their own entry of this call
+   * (plans/145-calls-in-your-own-calendar/02-add-to-calendar.md, part 2a). Null when the page has no such button:
+   * only a booked call that has not started and is not cancelled has one, never a "call now".
+   */
+  calendar: CalendarEntry | null;
 };
 
-/**
- * The other person of a call, as the one looking knows them: a customer knows their host by the
- * display name on the host's page, never by the host's account name.
- */
-export async function otherNameOf(call: Pick<Call, "hostId" | "customerId">, role: "host" | "customer"): Promise<string | null> {
-  if (role === "customer") {
-    const [hostProfile] = await db.select({ displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, call.hostId));
-    return hostProfile?.displayName ?? null;
-  }
-  const [person] = await db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, call.customerId));
-  return person?.name ?? null;
-}
+// (It lives in a file of its own, which a check script can read too; the importers that knew it here still find it.)
+export { otherNameOf };
 
 /**
  * The page of one call, for one of its two people; null for anyone else, whether or not the call
@@ -217,6 +216,7 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
     owed,
     owedSoon,
     settling,
+    calendar: await calendarEntryOf(call, role, otherName, now),
     heldWords: role === "customer" && state === "room" && payment?.kind === "card" && payment.status === "held" && bookedPrice !== null && now < call.startsAt ? CALL_WORDS.held(bookedPrice) : null,
   };
 }

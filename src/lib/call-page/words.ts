@@ -225,6 +225,16 @@ export const CALL_WORDS = {
   /** One word for a call that is over, as the call's row and the calendar say it (plans/61-walk-findings.md). */
   statusEnded: "Finished",
   aboutTitle: (customerName: string) => `My notes with ${customerName}`,
+  /**
+   * "Add to calendar" on a booked call's page, and its three choices
+   * (plans/145-calls-in-your-own-calendar/02-add-to-calendar.md, part 2a). No sentence stands beside them.
+   */
+  addToCalendar: "Add to calendar",
+  calendarGoogle: "Google Calendar",
+  calendarOutlook: "Outlook",
+  calendarFile: "Apple Calendar or another (file)",
+  /** For the phone app, when the phone opened neither its browser sheet nor its browser. */
+  calendarNotOpened: "The calendar could not be opened on this phone. Please try again.",
   /** What cancelling means changed between the page being shown and the button being pressed. */
   cancelChanged: "Cancelling this call is no longer free: it would now be charged in full. Nothing was cancelled. Please read what cancelling means now.",
   /** The website's form was sent without saying what its page showed. */

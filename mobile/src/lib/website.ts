@@ -6,6 +6,7 @@
 import * as WebBrowser from "expo-web-browser";
 import { Linking } from "react-native";
 import { SERVER_USABLE } from "./auth";
+import { isCalendarFilePage } from "./call-rules";
 import { SERVER } from "./config";
 
 /**
@@ -68,4 +69,22 @@ export async function openOutside(address: string, still: () => boolean = () => 
       () => false,
     );
   }
+}
+
+/**
+ * Hands a call's calendar file to the phone ("Add to calendar", its third choice;
+ * plans/145-calls-in-your-own-calendar/02-add-to-calendar.md, part 2a). The app adds nothing to a phone's
+ * calendar itself and asks for no permission: it opens the file's address in the phone's own browser, which
+ * knows what to do with such a file (an iPhone offers to add it to Calendar, an Android phone downloads it).
+ *
+ * The phone's own browser, not the sheet over the app: the sheet is made for reading pages, and whether it takes
+ * a download differs from phone to phone. Nothing of the app's sign-in goes along. The address holds the server's
+ * key for this one file, good for a few minutes. False when the phone opened nothing.
+ */
+export async function openCalendarFile(page: string): Promise<boolean> {
+  if (!SERVER_USABLE || !isCalendarFilePage(page)) return false;
+  return Linking.openURL(`${SERVER}${page}`).then(
+    () => true,
+    () => false,
+  );
 }

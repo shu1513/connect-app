@@ -38,6 +38,31 @@ export function isCallPage(data: unknown): data is AppCallPage {
   return cancel === null || (isThing(cancel) && isText(cancel.words) && isText(cancel.button) && (cancel.shown === "free" || cancel.shown === "late_charge") && isText(cancel.yes) && isText(cancel.no));
 }
 
+/**
+ * The page of this server that hands out a call's calendar file to the phone's browser
+ * (plans/145-calls-in-your-own-calendar/02-add-to-calendar.md, part 2a): the call's own address with "/calendar",
+ * and the server's key, which is a moment and a mark. Nothing else is ever opened as one.
+ */
+const CALENDAR_FILE_PAGE = /^\/calls\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/calendar\?key=[0-9]{1,16}\.[A-Za-z0-9_-]{20,100}$/;
+
+export function isCalendarFilePage(page: unknown): page is string {
+  return isText(page) && CALENDAR_FILE_PAGE.test(page);
+}
+
+/**
+ * "Add to calendar" on a call's page, as the server sent it; null when it sent none, or when it is not whole: the
+ * screen then has no such button. Each of the two links must be that calendar's own "new event" page, and the file
+ * a page of our own server, so the app never opens an address it was merely handed.
+ */
+export function calendarOf(value: unknown): NonNullable<AppCallPage["calendar"]> | null {
+  if (!isThing(value) || !isText(value.button) || value.button === "" || !isText(value.notOpened)) return null;
+  const { google, outlook, file } = value;
+  if (!isThing(google) || !isText(google.label) || google.label === "" || !isText(google.address) || !google.address.startsWith("https://calendar.google.com/calendar/render?")) return null;
+  if (!isThing(outlook) || !isText(outlook.label) || outlook.label === "" || !isText(outlook.address) || !outlook.address.startsWith("https://outlook.live.com/calendar/")) return null;
+  if (!isThing(file) || !isText(file.label) || file.label === "" || !isCalendarFilePage(file.page)) return null;
+  return { button: value.button, google: { label: google.label, address: google.address }, outlook: { label: outlook.label, address: outlook.address }, file: { label: file.label, page: file.page }, notOpened: value.notOpened };
+}
+
 /** Whether an answer really is a page of a person's calls, with the parts the screen reads. */
 export function isCalls(data: unknown): data is AppCalls {
   if (!isThing(data) || !(data.kind === "coming" || data.kind === "past") || !isMoment(data.serverNow) || !isText(data.title) || !isTextOrNull(data.empty)) return false;

@@ -5,12 +5,13 @@ import type { AppApprove, AppCallPage, AppPayStep } from "../../../../src/lib/ap
 import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
 import { sameId } from "@/lib/book-rules";
-import { approveOf, isCallPage, isPayStep } from "@/lib/call-rules";
+import { approveOf, calendarOf, isCallPage, isPayStep } from "@/lib/call-rules";
 import { approveHold, placeHold, type CardOutcome } from "@/lib/card";
 import { useWatch } from "@/lib/here";
 import { countdownWords, localTime, startLine } from "@/lib/home-rules";
 import { useOpening } from "@/lib/opening";
 import { moveOf } from "@/lib/proposal-rules";
+import { openCalendarFile, openOutside } from "@/lib/website";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 import { type, useColors } from "@/ui/theme";
@@ -63,6 +64,9 @@ function OneCall({ id }: { id: string }) {
   const dueAsked = useRef(0);
   const dueTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [aboutOpen, setAboutOpen] = useState(false);
+  /** "Add to calendar": whether its three choices are shown, and whether the phone opened nothing at the last press. */
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [calendarFailed, setCalendarFailed] = useState(false);
   const [pulling, setPulling] = useState(false);
   /** Every question gets a number when it is asked; only the answer to the newest is used. A step takes one as it begins. */
   const newest = useRef(0);
@@ -310,6 +314,18 @@ function OneCall({ id }: { id: string }) {
     afterStep(!done && still());
   }
 
+  /**
+   * One choice of "Add to calendar" (plans/145, part 2a). The app writes nothing into the phone's calendar and asks
+   * for no permission: a calendar's own page is opened in the browser sheet, and the file is handed to the phone's
+   * browser. If the phone opened nothing, the server's sentence says so.
+   */
+  async function addToCalendar(open: (still: () => boolean) => Promise<boolean>) {
+    const still = watch();
+    setCalendarFailed(false);
+    const opened = await open(still);
+    if (!opened && still()) setCalendarFailed(true);
+  }
+
   const back = () => (router.canGoBack() ? router.back() : router.replace("/calls"));
   if (gone) {
     return (
@@ -326,6 +342,7 @@ function OneCall({ id }: { id: string }) {
   const mayCheck = unchecked && page.pay !== null;
   const cancelling = page.cancel;
   const move = moveOf(page.move);
+  const calendar = calendarOf(page.calendar);
   return (
     <Page refreshing={pulling} onRefresh={() => void pull()}>
       <BackLink onBack={back} />
@@ -348,6 +365,25 @@ function OneCall({ id }: { id: string }) {
         </View>
         <Words soft>{page.paidHow}</Words>
       </Card>
+
+      {/* "Add to calendar", under the time (plans/145, part 2a): one button that opens three choices. Every word is the server's. */}
+      {calendar ? (
+        <View>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: calendarOpen }} accessibilityLabel={calendar.button} onPress={() => setCalendarOpen(!calendarOpen)} style={styles.fold}>
+            <Text style={[styles.bodyBold, { color: colors.text }]}>
+              {calendarOpen ? "▾" : "▸"} {calendar.button}
+            </Text>
+          </Pressable>
+          {calendarOpen ? (
+            <>
+              <TextLink label={calendar.google.label} onPress={() => void addToCalendar((still) => openOutside(calendar.google.address, still))} />
+              <TextLink label={calendar.outlook.label} onPress={() => void addToCalendar((still) => openOutside(calendar.outlook.address, still))} />
+              <TextLink label={calendar.file.label} onPress={() => void addToCalendar(() => openCalendarFile(calendar.file.page))} />
+              {calendarFailed ? <Notice>{calendar.notOpened}</Notice> : null}
+            </>
+          ) : null}
+        </View>
+      ) : null}
 
       {/* What is owed for such a call (decision 8): for the host, that the payment did not go through; for the customer, that it is being worked out, or paid. */}
       {typeof page.owedNote === "string" && page.owedNote !== "" ? <Notice>{page.owedNote}</Notice> : null}

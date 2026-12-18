@@ -17,7 +17,7 @@ import { Temporal } from "@js-temporal/polyfill";
 import { and, eq, like } from "drizzle-orm";
 import { sendingMailbox } from "../src/lib/notifications/amazon-send";
 import { TERMS_VERSION } from "../src/lib/terms";
-import { isOwnFile, readCalendarFile } from "./calendar-file-facts";
+import { isOwnEntry, isOwnFile, readCalendarFile } from "./calendar-file-facts";
 import { requireLocalDatabase } from "./local-only";
 
 let failures = 0;
@@ -588,6 +588,12 @@ async function main() {
     const second = await propose(sam, callId, [{ start: typed(7, 20), end: typed(7, 22) }]);
     await choose(maya, second.id, at(7, 20));
     check("moved a second time, by the customer's proposal: the count is 2", isOwnFile(await fileOf(`proposal:${second.id}:moved:customer`), { ...his, kind: "invitation", count: 2, startsAt: at(7, 20) }) && isOwnFile(await fileOf(`proposal:${second.id}:moved:host`), { ...hers, kind: "invitation", count: 2, startsAt: at(7, 20) }));
+
+    // The "Add to calendar" button's file after the moves (plans/145, part 2a): the new time, the same number, the count of the moves.
+    const { calendarFileOf } = await import("../src/lib/call-page/calendar-file");
+    const hisButton = readCalendarFile(await calendarFileOf(callId, sam.id, new Date()));
+    const herButton = readCalendarFile(await calendarFileOf(callId, maya.id, new Date()));
+    check("the button's file gives the new time after the moves, with the entry's own number and the count 2, for each of the two", isOwnEntry(hisButton, { callId, role: "customer", otherName: shown, count: 2, startsAt: at(7, 20), minutes: 30 }) && isOwnEntry(herButton, { callId, role: "host", otherName: sam.name, count: 2, startsAt: at(7, 20), minutes: 30 }), hisButton?.text ?? "no file");
 
     await cancelCallWith({ call: await callRow(callId), payment: null, by: "customer", now });
     check("cancelled by the customer: the host's email takes her entry out, with a count above every invitation", isOwnFile(await fileOf(`cancelled_by_customer:${bookingId}:host`), { ...hers, kind: "cancellation", count: 3, startsAt: at(7, 20) }));
