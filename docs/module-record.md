@@ -21870,5 +21870,19 @@ Looked at in a real browser (hidden Chrome, wide and at a phone's width): the Ac
 with the two buttons, connected to Outlook, and no longer connected; a call's page with "In
 your Outlook calendar.". No extra text anywhere.
 
+What the second reviewer found (Astra, 2 high, 4 medium, 1 low; "sound enough to merge once
+the high and medium points are fixed: yes"): six taken, each in the plan's "What the second
+reviewer found, and what was done". In short: the stand-in can no longer be reached with a
+database address that names another database after a question mark; "Unlink" and replacing
+delete our rows first with the connection locked, so an entry the helper is adding at that
+moment is not left behind; only the very connection that was asked about is marked as
+stopped; a lost answer no longer costs the event's number; a service that cannot be asked
+right now is not replaced; another account of the same service is cleaned with its own key.
+Not taken: an empty box in an older phone app with only Outlook switched on.
+
+Checked again after the fixes: type check and style check; all tests (2,554);
+`calendar-connect-check` 185 lines alone and 236 with the website, `app-account-check` (100)
+and `app-sweep-check` (81), all passing.
+
 Not tried: anything with a real Microsoft account or a real phone.
 

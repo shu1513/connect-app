@@ -28,9 +28,8 @@ import { db, schema } from "@/db";
 import type { CalendarConnection } from "@/db/schema";
 import { otherNameOf } from "@/lib/call-page/other-name";
 import { appUrl } from "@/lib/messages/messages";
-import { markStopped } from "./connections";
+import { markStopped, shortKeyFor } from "./connections";
 import { calendarTitle, otherPersonNamed } from "./ics";
-import { lockKey, unlockKey } from "./key-lock";
 import { roundSteps } from "./round-rules";
 import { calendarSecrets, serviceOf, type CalendarService, type EntryFacts } from "./services";
 import { BOOKED_SOURCES, invitedByEmail } from "./way";
@@ -100,25 +99,23 @@ async function roundFor(connection: CalendarConnection, service: CalendarService
   const renew = service.name === "microsoft" && now.getTime() - (connection.keyUsedAt ?? connection.connectedAt).getTime() > RENEW_AFTER_MS;
   if (steps.length === 0 && !renew) return;
 
-  // Something is to be done: only now is the service asked, first for a fresh short key.
-  const lastingKey = unlockKey(connection.lockedKey, keySecret);
-  if (!lastingKey) {
+  // Something is to be done: only now is the service asked, first for a fresh short key. (A new lasting key
+  // that comes with it is kept in place of the old: connections.ts.)
+  const fresh = await shortKeyFor(connection, service, keySecret, now);
+  if (fresh.kind === "locked") {
     // The secret is not the one this key was locked with. Nothing is marked: with the right secret set again
     // the connection works as before.
     console.error("[calendar] a stored key could not be unlocked: is CALENDAR_KEY_SECRET the secret it was locked with?");
     return;
   }
-  const fresh = await service.freshKey(lastingKey);
   if (fresh.kind === "refused") {
     console.error("[calendar] the service no longer takes a person's key: the connection is marked as no longer working");
-    await markStopped(userId, now);
+    await markStopped(connection, now);
     return;
   }
-  if (fresh.kind === "failed") return;
-  // The key was used. A new lasting key that came with the short one is kept in place of the old (locked), for
-  // this very connection only: a person who connected anew meanwhile keeps their new key.
-  const same = and(eq(connections.userId, userId), eq(connections.calendarId, connection.calendarId), eq(connections.connectedAt, connection.connectedAt));
-  await db.update(connections).set({ keyUsedAt: now, ...(fresh.lastingKey ? { lockedKey: lockKey(fresh.lastingKey, keySecret) } : {}) }).where(same);
+  // "failed": next round. Not standing: the person unlinked or connected anew meanwhile, and this round is not theirs any more.
+  if (fresh.kind !== "key" || !fresh.stands) return;
+  const same = and(eq(connections.userId, userId), eq(connections.service, connection.service), eq(connections.calendarId, connection.calendarId), eq(connections.connectedAt, connection.connectedAt));
 
   const shortKey = fresh.shortKey;
   const mine = (callId: string) => and(eq(entries.callId, callId), eq(entries.userId, userId));
@@ -152,11 +149,13 @@ async function roundFor(connection: CalendarConnection, service: CalendarService
     if (said.said === "no_calendar") {
       // Our calendar is gone at the service: the person removed it on purpose. As for a refused key.
       console.error("[calendar] our calendar is gone at the service: the connection is marked as no longer working");
-      await markStopped(userId, now);
+      await markStopped(connection, now);
       return "stop";
     }
     if (said.said !== "written") return said.said === "failed" ? "stop" : "skip";
-    const [kept] = await db.update(entries).set({ entryId: said.entryId, startsAt: row.startsAt, writtenAt: now }).where(mine(row.callId)).returning({ callId: entries.callId });
+    // The start is the call's own, unless the service says the entry may still have the start it was first asked with
+    // (Microsoft, asked a second time): then the start written down stays, and the next round moves the entry.
+    const [kept] = await db.update(entries).set({ entryId: said.entryId, writtenAt: now, ...(said.startKnown ? { startsAt: row.startsAt } : {}) }).where(mine(row.callId)).returning({ callId: entries.callId });
     if (!kept) {
       // Our row is gone: the person unlinked while the service was being asked. The entry is taken out again.
       if (said.entryId !== "") await service.remove(shortKey, connection.calendarId, said.entryId);

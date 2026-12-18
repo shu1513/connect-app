@@ -77,18 +77,38 @@ export async function yourCalendarOf(reader: Reader, person: { id: string; email
   return { state, line: state === "working" ? (service?.words.connected ?? null) : state === "stopped" ? (service?.words.stopped ?? null) : null, unlinkAsk: state === "working" ? (service?.words.unlinkAsk ?? ACCOUNT_WORDS.calendarUnlinkAsk) : null, buttons };
 }
 
+/** This very connection: a person who unlinked, or connected anew, since it was read is not meant. */
+const sameAs = (connection: CalendarConnection) =>
+  and(eq(connections.userId, connection.userId), eq(connections.service, connection.service), eq(connections.calendarId, connection.calendarId), eq(connections.connectedAt, connection.connectedAt));
+
 /**
  * The connection no longer works: the service refused the key, or our calendar is gone there. From this moment
  * the person's emails carry calendar files again, the Account page says so, and the round asks the service
- * nothing more for them. No email is sent about it.
+ * nothing more for them. No email is sent about it. Only this very connection is marked: a person who connected
+ * anew while the service was being asked keeps their new connection.
  */
-export async function markStopped(userId: string, now: Date): Promise<void> {
-  await db.update(connections).set({ stoppedAt: now }).where(and(eq(connections.userId, userId), isNull(connections.stoppedAt)));
+export async function markStopped(connection: CalendarConnection, now: Date): Promise<void> {
+  await db.update(connections).set({ stoppedAt: now }).where(and(sameAs(connection), isNull(connections.stoppedAt)));
+}
+
+/**
+ * A fresh short key for a connection, from its lasting one. The key was used: that is written down, and a new
+ * lasting key that came with the short one (Microsoft) is kept in place of the old, locked, for this very
+ * connection only. `stands`: the connection is still there as it was read. "locked": the stored key does not
+ * open with our secret.
+ */
+export async function shortKeyFor(connection: CalendarConnection, service: CalendarService, keySecret: string, now: Date): Promise<{ kind: "key"; shortKey: string; stands: boolean } | { kind: "refused" | "failed" | "locked" }> {
+  const lastingKey = unlockKey(connection.lockedKey, keySecret);
+  if (!lastingKey) return { kind: "locked" };
+  const fresh = await service.freshKey(lastingKey);
+  if (fresh.kind !== "key") return fresh;
+  const kept = await db.update(connections).set({ keyUsedAt: now, ...(fresh.lastingKey ? { lockedKey: lockKey(fresh.lastingKey, keySecret) } : {}) }).where(sameAs(connection)).returning({ userId: connections.userId });
+  return { kind: "key", shortKey: fresh.shortKey, stands: kept.length > 0 };
 }
 
 /** The entries of calls that have not started, as we wrote them, whose number at the service we know. */
-async function comingEntriesOf(userId: string, now: Date): Promise<string[]> {
-  const rows = await db.select({ entryId: entries.entryId }).from(entries).where(and(eq(entries.userId, userId), gt(entries.startsAt, now)));
+async function comingEntriesOf(reader: Reader, userId: string, now: Date): Promise<string[]> {
+  const rows = await reader.select({ entryId: entries.entryId }).from(entries).where(and(eq(entries.userId, userId), gt(entries.startsAt, now)));
   return rows.map((one) => one.entryId).filter((entryId) => entryId !== "");
 }
 
@@ -98,36 +118,46 @@ async function removeAtService(service: CalendarService, shortKey: string, calen
 }
 
 /**
- * Takes the coming entries of a connection out of the person's calendar, with the connection's own key: asked
- * only while the key still works, and only when there is something to remove.
+ * The short key to take a connection's entries out with: its own, while it works. `otherwise`: a key to use when
+ * its own is no longer taken (the new key of the same service, at connecting again). Null when there is none;
+ * "failed" when the service could not be asked right now.
  */
-async function removeComingWithOwnKey(connection: CalendarConnection, now: Date): Promise<void> {
+async function keyToRemoveWith(connection: CalendarConnection, now: Date, otherwise: string | null): Promise<{ service: CalendarService; shortKey: string } | null | "failed"> {
   const service = serviceOf(connection.service);
   const secrets = calendarSecrets();
-  if (!service || !secrets || !service.ready() || connection.stoppedAt) return;
-  const coming = await comingEntriesOf(connection.userId, now);
-  if (coming.length === 0) return;
-  const lastingKey = unlockKey(connection.lockedKey, secrets.keySecret);
-  const fresh = lastingKey ? await service.freshKey(lastingKey).catch(() => null) : null;
-  if (fresh?.kind === "key") await removeAtService(service, fresh.shortKey, connection.calendarId, coming);
+  if (!service || !secrets || !service.ready()) return null;
+  if (!connection.stoppedAt) {
+    const own = await shortKeyFor(connection, service, secrets.keySecret, now).catch(() => ({ kind: "failed" as const }));
+    if (own.kind === "key") return { service, shortKey: own.shortKey };
+    if (own.kind === "failed") return "failed";
+  }
+  return otherwise ? { service, shortKey: otherwise } : null;
 }
 
 /**
- * "Unlink" (rule 8): the entries of coming calls are removed from the person's calendar, then our rows and our
- * copy of the key are deleted, whether or not the service answered. From then on we can write nothing more, and
+ * "Unlink" (rule 8): our rows and our copy of the key are deleted, and the entries of coming calls are removed
+ * from the person's calendar, whether or not the service answers. From then on we can write nothing more, and
  * the person's new calls travel in the email again. Entries of calls that are over stay in the calendar.
+ *
+ * Our rows go first, in one step with the connection, which is locked for it: an entry the round is adding at
+ * this very moment either has its row by then, and its number is taken along here, or finds its row gone
+ * afterwards and is taken out by the round itself (round.ts).
  *
  * The key is NOT handed back to the service: sign-in with Google and "Connect your YouTube" use the same Google
  * keys, and Google ends everything a person allowed an app when one key is handed back.
  */
 export async function unlinkCalendar(userId: string, now: Date): Promise<void> {
-  const connection = await connectionOf(db, userId);
-  if (!connection) return;
-  await removeComingWithOwnKey(connection, now);
-  await db.transaction(async (tx) => {
+  const gone = await db.transaction(async (tx) => {
+    const [connection] = await tx.select().from(connections).where(eq(connections.userId, userId)).for("update");
+    if (!connection) return null;
+    const coming = await comingEntriesOf(tx, userId, now);
     await tx.delete(entries).where(eq(entries.userId, userId));
     await tx.delete(connections).where(eq(connections.userId, userId));
+    return { connection, coming };
   });
+  if (!gone || gone.coming.length === 0) return;
+  const key = await keyToRemoveWith(gone.connection, now, null);
+  if (key && key !== "failed") await removeAtService(key.service, key.shortKey, gone.connection.calendarId, gone.coming);
 }
 
 // ---------------------------------------------------------------------------
@@ -226,10 +256,11 @@ export async function connectTryState(input: { userId: string; tryId: string; no
  * lasting key locked. True when connected; otherwise nothing was changed.
  *
  * A person who connects again, or connects the other service, has an earlier connection. Its coming entries are
- * taken out first, as "Unlink" would, so that a call never shows twice; the round then writes the coming calls
- * through the new connection. For the same service the new short key is used (the earlier key may be the very
- * reason for connecting again; if the earlier calendar is gone, or belongs to another account, the service says
- * "not found" and nothing is lost). For the other service, the earlier connection's own key.
+ * taken out, as "Unlink" would, so that a call is never in two calendars; the round then writes the coming calls
+ * through the new connection. They are taken out with the earlier connection's own key while it works (it may be
+ * another account's than the new one); when it is no longer taken, with the new key if the service is the same.
+ * If the earlier service cannot be asked for its key right now, nothing is changed and the person tries again:
+ * replacing it then would leave the calls in both calendars.
  */
 async function connect(userId: string, code: string, service: CalendarService, now: Date): Promise<boolean> {
   const secrets = calendarSecrets();
@@ -247,12 +278,20 @@ async function connect(userId: string, code: string, service: CalendarService, n
     return false;
   }
   const earlier = await connectionOf(db, userId);
-  if (earlier && earlier.service === service.name) await removeAtService(service, swapped.shortKey, earlier.calendarId, await comingEntriesOf(userId, now));
-  else if (earlier) await removeComingWithOwnKey(earlier, now);
+  const oldKey = earlier ? await keyToRemoveWith(earlier, now, earlier.service === service.name ? swapped.shortKey : null) : null;
+  if (oldKey === "failed") {
+    console.error("[calendar] connecting was not finished: the earlier calendar's service could not be asked");
+    return false;
+  }
   const fresh = { service: service.name, calendarId, lockedKey: lockKey(swapped.lastingKey, secrets.keySecret), connectedAt: now, stoppedAt: null, keyUsedAt: now };
-  await db.transaction(async (tx) => {
+  // Our rows go in one step with the new connection, the earlier one locked for it (see `unlinkCalendar`).
+  const coming = await db.transaction(async (tx) => {
+    await tx.select({ userId: connections.userId }).from(connections).where(eq(connections.userId, userId)).for("update");
+    const ids = await comingEntriesOf(tx, userId, now);
     await tx.delete(entries).where(eq(entries.userId, userId));
     await tx.insert(connections).values({ userId, ...fresh }).onConflictDoUpdate({ target: connections.userId, set: fresh });
+    return ids;
   });
+  if (earlier && oldKey) await removeAtService(oldKey.service, oldKey.shortKey, earlier.calendarId, coming);
   return true;
 }

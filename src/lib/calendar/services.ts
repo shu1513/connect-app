@@ -43,9 +43,10 @@ export type CalendarService = {
   /**
    * Adds the entry, or, when the service has it already from a request whose answer got lost, sets it to the
    * call's time as it is now. `entryId`: the entry's number; "" when the service has the entry and did not say
-   * its number. `again`: this entry was asked for before and the answer is not known.
+   * its number. `again`: this entry was asked for before and the answer is not known. `startKnown`: the entry
+   * has the call's start as it is now; false when it may still have the start it was first asked with.
    */
-  write(shortKey: string, connection: { calendarId: string; connectedAt: Date }, entry: EntryFacts, again: boolean): Promise<{ said: "written"; entryId: string } | { said: "no_calendar" | NotDone }>;
+  write(shortKey: string, connection: { calendarId: string; connectedAt: Date }, entry: EntryFacts, again: boolean): Promise<{ said: "written"; entryId: string; startKnown: boolean } | { said: "no_calendar" | NotDone }>;
   move(shortKey: string, calendarId: string, entry: { id: string; startsAt: Date; endsAt: Date }): Promise<"moved" | "gone" | NotDone>;
   remove(shortKey: string, calendarId: string, entryId: string): Promise<"removed" | NotDone>;
 };
@@ -84,13 +85,13 @@ const google: CalendarService = {
     if (!settings) return { said: "failed" };
     const id = G.googleEntryId(entry.callId, entry.userId);
     const said = await G.writeGoogleEntry(shortKey, settings, connection.calendarId, { id, title: entry.title, startsAt: entry.startsAt, endsAt: entry.endsAt, page: entry.page });
-    if (said === "written") return { said, entryId: id };
+    if (said === "written") return { said, entryId: id, startKnown: true };
     if (said !== "exists") return { said };
     // Google has that number already: an earlier request went through and its answer was lost. The call may
     // have been moved since, so the entry is set to the time the call has now. ("gone" cannot well be; it counts
     // as written and is not put back.)
     const moved = await G.moveGoogleEntry(shortKey, settings, connection.calendarId, { id, startsAt: entry.startsAt, endsAt: entry.endsAt });
-    return moved === "moved" || moved === "gone" ? { said: "written", entryId: id } : { said: moved };
+    return moved === "moved" || moved === "gone" ? { said: "written", entryId: id, startKnown: true } : { said: moved };
   },
   async move(shortKey, calendarId, entry) {
     const settings = G.googleCalendarSettings();
@@ -130,11 +131,9 @@ const microsoft: CalendarService = {
     const settings = M.microsoftCalendarSettings();
     if (!settings) return { said: "failed" };
     const written = await M.writeMicrosoftEvent(shortKey, settings, { transactionId: M.microsoftTransactionId(entry.callId, entry.userId, connection.connectedAt), title: entry.title, startsAt: entry.startsAt, endsAt: entry.endsAt, page: entry.page });
-    if (written.said !== "written" || !again || written.eventId === "") return written.said === "written" ? { said: "written", entryId: written.eventId } : written;
     // Asked before, answer lost: the event Microsoft answers with may be the first request's, with an older
-    // time. It is set to the time the call has now.
-    const moved = await M.moveMicrosoftEvent(shortKey, settings, { id: written.eventId, startsAt: entry.startsAt, endsAt: entry.endsAt });
-    return moved === "moved" || moved === "gone" ? { said: "written", entryId: written.eventId } : { said: moved };
+    // start. Its number is what matters here; the round moves it afterwards if the call has moved.
+    return written.said === "written" ? { said: "written", entryId: written.eventId, startKnown: !again } : written;
   },
   async move(shortKey, _calendarId, entry) {
     const settings = M.microsoftCalendarSettings();

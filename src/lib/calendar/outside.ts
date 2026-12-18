@@ -54,7 +54,10 @@ export function standInOf(setting: string | undefined): string | "none" | null {
   try {
     const address = new URL(standIn);
     const ownComputer = address.protocol === "http:" && (address.hostname === "127.0.0.1" || address.hostname === "localhost");
-    const forChecking = new URL(process.env.DATABASE_URL ?? "").pathname.endsWith("_check");
+    // The database's name is in the address's path, unless the address names another one after a question mark
+    // (the driver takes that one first). Such an address is never one for checking.
+    const database = new URL(process.env.DATABASE_URL ?? "");
+    const forChecking = database.pathname.endsWith("_check") && !database.searchParams.has("database") && !database.searchParams.has("db");
     return ownComputer && forChecking ? address.origin : null;
   } catch {
     return null;

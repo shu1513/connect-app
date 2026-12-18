@@ -1012,7 +1012,9 @@ async function main() {
       check("an answer that gets lost: Microsoft has the event, and our row says \"asked, not known\"", eventsOf("ms-pat").length === 1 && (await entryRow(pat, lost.callId))?.writtenAt === null && (await entryRow(pat, lost.callId))?.entryId === "");
       await move(lost.callId, pat, olive, 4, 10);
       await round();
-      check("asked again (and the call moved in between): no second event, the one event is at the call's time now, and its number is written down", eventsOf("ms-pat").length === 1 && eventsOf("ms-pat")[0].start.dateTime === local(at(4, 10)) && (await entryRow(pat, lost.callId))?.entryId === eventsOf("ms-pat")[0].id && (await entryRow(pat, lost.callId))?.writtenAt != null);
+      check("asked again (and the call moved in between): no second event, and its number is written down, with the start it was first asked with", eventsOf("ms-pat").length === 1 && (await entryRow(pat, lost.callId))?.entryId === eventsOf("ms-pat")[0].id && (await entryRow(pat, lost.callId))?.writtenAt != null && (await entryRow(pat, lost.callId))?.startsAt.getTime() === at(4, 9).getTime());
+      await round();
+      check("the next round moves that one event to the call's time as it is now", eventsOf("ms-pat").length === 1 && eventsOf("ms-pat")[0].start.dateTime === local(at(4, 10)) && (await entryRow(pat, lost.callId))?.startsAt.getTime() === at(4, 10).getTime());
       await cancel(lost.callId, "customer");
       await round();
       check("and it is removed when the call is cancelled", eventsOf("ms-pat").length === 0);
@@ -1021,8 +1023,9 @@ async function main() {
       microsoft.lose = 1;
       await round();
       await cancel(lostThenOff.callId, "customer");
+      const takingOut = sinceMark();
       await round();
-      check("an answer that gets lost, and the call cancelled before the next round: the event is found again and taken out", eventsOf("ms-pat").length === 0 && (await entryRow(pat, lostThenOff.callId)) === undefined);
+      check("an answer that gets lost, and the call cancelled before the next round: the event is found again and taken out, with no request to move it first", eventsOf("ms-pat").length === 0 && (await entryRow(pat, lostThenOff.callId)) === undefined && !atMicrosoft(askedSince(takingOut)).some((one) => one.method === "PATCH"));
 
       // The other answer Microsoft may give to a repeated request.
       microsoft.onRepeat = "conflict";
@@ -1085,6 +1088,36 @@ async function main() {
       await round();
       check("the call is then in the new Google calendar alone", entriesIn((await connectionOf(sam))!.calendarId).length === 1 && eventsOf("ms-sam").length === 0);
       await C.unlinkCalendar(sam.id, new Date());
+
+      // Replacing, when the earlier service cannot be asked; another account of the same service; a mark for a connection that is gone.
+      const ruth = await person("ruth");
+      await connectOnWebsite(ruth, "web-ruth");
+      const ruthGoogle = (await connectionOf(ruth))!;
+      const kept = await bookedCall(ruth, olive, at(12, 9));
+      await round();
+      const ruthLasting = K.unlockKey(ruthGoogle.lockedKey, CHECK_SECRET)!;
+      google.failing.add(ruthLasting);
+      const notNow = await connectOnWebsite(ruth, "ms-ruth", undefined, outlookService);
+      check("while Google cannot be asked for its key, Outlook does not replace it: nothing is changed, and she is told to try again", notNow.said === ACCOUNT_WORDS.outlookNotConnected && (await connectionOf(ruth))?.service === "google" && (await connectionOf(ruth))?.lockedKey === ruthGoogle.lockedKey && entriesIn(ruthGoogle.calendarId).length === 1 && (await entryRow(ruth, kept.callId))?.writtenAt != null && eventsOf("ms-ruth").length === 0);
+      google.failing.delete(ruthLasting);
+      await connectOnWebsite(ruth, "ms-ruth", undefined, outlookService);
+      await round();
+      check("once Google answers again, Outlook replaces it and the call is in Outlook alone", entriesIn(ruthGoogle.calendarId).length === 0 && eventsOf("ms-ruth").length === 1);
+      const firstAccount = (await connectionOf(ruth))!;
+      await connectOnWebsite(ruth, "ms-ruth-other", undefined, outlookService);
+      check("connecting another Outlook account takes the event out of the first account, with the first account's own key", eventsOf("ms-ruth").length === 0 && (await entryRows(ruth)).length === 0);
+      await round();
+      check("and the round writes the call into the new account alone", eventsOf("ms-ruth-other").length === 1 && eventsOf("ms-ruth").length === 0);
+      await C.markStopped(firstAccount, new Date());
+      check("a refusal that comes back for a connection she has since replaced does not mark her new one", (await connectionOf(ruth))?.stoppedAt === null);
+      await C.unlinkCalendar(ruth.id, new Date());
+      check("\"Unlink\" takes the event out of the account that is connected", eventsOf("ms-ruth-other").length === 0);
+
+      const real = process.env.DATABASE_URL!;
+      process.env.DATABASE_URL = `${real}${real.includes("?") ? "&" : "?"}database=another_database`;
+      check("a database address that names another database after a question mark is never one for checking: the stand-in is refused", Ms.microsoftCalendarSettings() === null && G.googleCalendarSettings() === null);
+      process.env.DATABASE_URL = real;
+      check("with the address as it was, the settings are back", Ms.microsoftCalendarSettings() !== null && G.googleCalendarSettings() !== null);
 
       // From the phone app.
       const una = await person("una");

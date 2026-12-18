@@ -241,10 +241,45 @@ address to register with Microsoft is `https://creatorblvd.com/api/calendar/micr
 - **Handing the key back to Microsoft at "Unlink".** As with Google, our copy is deleted and
   the person can remove the app at account.microsoft.com.
 
+### What the second reviewer found, and what was done
+
+The second reviewer (Astra) read the commit and named two high points, four medium and one
+low. It found nothing wrong in who a return belongs to, the cookies, the app's tries, the
+logs, Google's behaviour from part 3, or the migration. Six points were taken:
+
+1. **The stand-in for a service could be reached with a real database** (high; in part 3
+   too). The check looked at the name in the database address's path, but the driver takes a
+   name written after a question mark first. Such an address is now never one for checking.
+2. **"Unlink", or the other service, pressed while the helper is adding an entry** (high).
+   The entry's number came back after the clean-up had looked, and the entry stayed in the
+   old calendar. Now our rows are deleted first, in one step with the connection, which is
+   locked for it: an entry being added is either taken along, or the helper finds its row gone
+   and takes the entry out itself.
+3. **A refusal for a connection that was replaced meanwhile marked the new one** (medium).
+   Only the very connection that was asked about is marked now, and a round whose connection
+   is gone stops.
+4. **A lost answer, then a cancellation, and Microsoft refusing to set the time** (medium).
+   The event's number was thrown away with the failed step. Asking again now only fetches the
+   number; the next round moves the event if the call moved, and a cancelled call's event is
+   removed without being moved first.
+5. **Replacing a service that cannot be asked right now** (medium). If the earlier service
+   does not give out its key at that moment, nothing is changed and the person reads
+   "…was not connected. Nothing was changed. Please try again." Before, the call stayed in
+   the old calendar and was written into the new one as well. (If the key is given out and
+   one single removal then fails, the replacing goes on: that entry stays behind. Stopping
+   half-way would leave more wrong than it mends.)
+6. **Connecting another account of the same service** (medium). The earlier entries are now
+   taken out with the earlier connection's own key while it works, and with the new key only
+   when the earlier one is no longer taken.
+
+Not taken: **an older phone app, with only Outlook switched on and nothing connected, shows
+an empty "Your calendar" box** (low). No app with part 3's screen has been released without
+this part, and both switches are off.
+
 ### How it was checked
 
-`scripts/calendar-connect-check.ts`, on a private check database: 176 lines without the
-website, 227 with it, all passing. New for Outlook: the switch; connecting and each way it is
+`scripts/calendar-connect-check.ts`, on a private check database: 185 lines without the
+website, 236 with it, all passing (after the second reviewer's points; 176 and 227 before). New for Outlook: the switch; connecting and each way it is
 stopped; the event's fields (no guest, no address, nothing about money); the new key kept at
 every use; move and cancel; a lost answer under both of Microsoft's possible answers; a
 failing Microsoft; the monthly renewal, and none for Google; one service replacing the other,
