@@ -50,6 +50,48 @@ export const POST_WORDS = {
   feedEnd: "That is everything new from your hosts.",
 } as const;
 
+/**
+ * The words of a host's short text posts (plans/144-text-posts-by-hosts.md, "The words on the screen"). The numbers
+ * in them are handed in from src/lib/posts/text-rules.ts.
+ */
+export const TEXT_WORDS = {
+  /** The box on her own page. Only she sees it. */
+  boxTitle: "Write a post",
+  boxEmpty: "Tell your followers what is new.",
+  boxUnder: (max: number) => `Everyone can see a post. Up to ${max} characters, no web addresses.`,
+  count: (has: number, max: number) => `${has} / ${max}`,
+  post: "Post",
+  posted: "Posted. Your followers see it on their home page.",
+
+  /** When it is not posted. */
+  nothing: "Write something first.",
+  tooLong: (max: number, has: number) => `A post can be up to ${max} characters. This one has ${has}.`,
+  webAddress: "Your post was not posted. Posts cannot hold web addresses. If yours has none, check that a space follows every full stop.",
+  /** The sentence a message gets (src/lib/conversations/words.ts), with "post". */
+  notAllowed: `Your post was not posted. It has words that ${APP_NAME} does not allow. Please take them out and post again.`,
+  tooMany: (most: number, hours: number) => `You have posted ${most} times in the last ${hours} hours. Please try again later.`,
+  /** The support address follows it. */
+  stopped: "You cannot post at the moment, because two of your posts were removed. Write to us if you think this is a mistake.",
+  /** The plan has no sentence for these: a press from a page that was open while something changed. */
+  notNow: "You cannot post at the moment.",
+  signedOut: "You are not signed in any more. Copy what you wrote, sign in again, and then post it.",
+  wrong: "We could not post that right now. Please try again in a few minutes.",
+
+  /** Under one of her own posts, and the box that asks first. */
+  remove: "Delete",
+  removeTitle: "Delete this post?",
+  removeWords: "It is removed for everyone and cannot be brought back.",
+  removeYes: "Delete",
+  removeNo: "Keep it",
+  removed: "Your post was deleted.",
+  /** A press on "Delete" that changed nothing: the post is gone already, or the founder took it down in the meantime. */
+  notRemoved: "This made no change. Look at your posts below to see where they stand.",
+
+  /** On her own page, on a post the founder took down (greyed, only she sees it). The founder's few words follow the first. */
+  takenDown: `Removed by ${APP_NAME}: `,
+  onlyYou: "Only you see this.",
+} as const;
+
 /** After the slide was moved: what became of it. `code` is her proof code, when it has to go back into the channel's description. */
 export function slideWords(outcome: string, networkName: string, nameKey: string, canSignIn = true): string {
   const words: Record<string, string> = {

@@ -5095,7 +5095,7 @@ among what is not promised. The Terms of Service say the same about how hosts ar
    section 22.8 of the Terms tell hosts and people in Europe how hosts are ordered, and a part
    of that order is not in use now.
 
-## 90. Hosts write short text posts that everyone can read (new, plan 144, 17 December 2026; asked about by the founder, who answered the plan's questions that day; text posts are a plan only; the part about reports that do not count is built)
+## 90. Hosts write short text posts that everyone can read (new, plan 144, 17 December 2026; asked about by the founder, who answered the plan's questions that day; built so far: the part about reports that do not count, and part 1 of the text posts, on the website, switched off)
 
 **What is planned.** The founder asked whether hosts should be able to write text posts, as on
 Twitter, and what to do about a host who posts "an inappropriate link" or says "inappropriate
@@ -5116,8 +5116,9 @@ a host does not count toward the automatic pause of her whole account (section 9
 Terms; section 26 of this file): "I want to be more lenient. so report of the host's post
 doesn't count." and, asked about videos, "video posts also doesn't count". That holds for a
 text post and for one of her videos shown as a post (section 56). Reports about a call, a
-request, her page or a message count as today. Text posts do not exist yet, but reports about
-videos do, and until now they counted: that half is a change to how Connect behaves now. It
+request, her page or a message count as today. When this was decided text posts did not
+exist, but reports about videos did, and until then they counted: that half is a change to
+how Connect behaves now. It
 is built (17 December 2026; the founder: "build it part by part carefully"), ahead of the text
 posts. A report about one of her videos, or about a post of a project's diary, is left out of
 the count. An open report about a video that counted before no longer counts; an account that
@@ -5126,6 +5127,18 @@ do not count has a line for it. The Terms were not changed (question 3). One thi
 it was: the ID mark of a deleted account is still kept while a report from someone who paid
 for a call with that person is open (section 49, point 3), also when that report is about a
 post.
+
+**What is built of the text posts (part 1 of four, 17 December 2026; switched off).** On the
+website only. A host who has passed the ID check writes a post in a box on her own page; it is
+checked before it is saved, as planned; it stands on her page among her videos; she can
+delete it. The founder's switch "Hosts can write text posts" is off: nobody can post and no
+text post is shown anywhere until the founder turns it on. The founder has the list of the
+newest posts, "Take down" with the few words she reads, and "Show again"; each step is
+written into the record of staff actions. Closing an account deletes its text posts at once.
+Not built yet: "Report" under a post, the hiding after three reports, the stop after two
+removals, the home feed, and the phone apps. So for now a post she deletes is deleted at
+once, without the exception described under "What is kept", because no report about a text
+post can exist yet.
 
 **What exists.** Private messages between a host and a customer, with the same word filter,
 "Report" and "Block" (plan 49, plan 60). A host's YouTube videos shown as posts with their

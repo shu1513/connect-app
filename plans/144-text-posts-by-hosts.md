@@ -3,7 +3,9 @@
 **Status:** the founder answered the plan's eight questions on 17 December 2026 (see "The
 founder's answers") and then said: "build it part by part carefully". Built: the small part
 that goes first, reports about a post no longer count toward the pause of an account (see "The
-parts"). Not built yet: parts 1 to 4, the text posts themselves.
+parts"), and part 1, the website: writing, her page, "Delete", the founder's switch (off),
+"Take down" and "Show again" (see "Part 1 as built"). Not built yet: parts 2 to 4 ("Report"
+and the strikes, the home feed, the phone apps). The switch stays off until then.
 Written 17 December 2026 by Fable, from the code as it is on `main` (545ade78). A point marked
 "mine" is Fable's choice; the founder left those to Fable and can still change any of them.
 
@@ -288,6 +290,7 @@ paused accounts. No legal document was changed.
    without the ID check, a paused host, a blocked reader, a closed account, "Take down" and
    "Show again"; and a look in a real browser at the box, the count and the box before "Delete"
    (the Escape key deletes nothing, a double click is not a yes).
+   **Built (17 December 2026), switched off.** See "Part 1 as built".
 2. **The website: "Report", three reports hide, two strikes, and no pause of her account for
    reports about a post (F7).** Checked by the same script: two
    people do not hide a post and three do; three sent at the same moment do; one person twice
@@ -408,6 +411,57 @@ and projects are switched off. Text posts are not tied to projects in any way.
   (`client.version` in `src/lib/app-door/gate.ts`). That decides only what is sent, never what
   a person may do.
 
+## Part 1 as built (17 December 2026)
+
+Built as planned, with these differences. Each is mine and can be changed.
+
+1. **The website reads text posts its own way.** The plan had `postsOfHost` in
+   `src/lib/posts/views.ts` read both tables. That reading is shared with the phone apps
+   (through `gatherHostPage`), and an older copy of the app throws its whole answer away when a
+   card is not a video. So the page asks `textPostsOnPage` in `src/lib/posts/text.ts` itself,
+   and nothing the apps are handed changed. That reading holds its rules itself (the switch, a
+   page open to everyone, no pause, no block either way), so the check script proves a blocked
+   reader without a website. `openPost`, `feedFor` and `feedCards` are not touched.
+2. **The order at "Post".** Nothing written and too long are said first, before the database
+   is asked. Then the plan's order: the switch, her page, the pause, the ID check, stopped, the
+   three in 24 hours, a web address, a refused word. So a fourth post that also holds a web
+   address reads the sentence about three posts.
+3. **"Delete" deletes for good.** No text post can be reported before part 2, so there is
+   nothing to keep for the founder yet. It already refuses a post the founder took down (M9):
+   otherwise "Delete" would undo the founder's step.
+4. **"Take down" counts no strike yet.** It is one statement on the post's own line, with no
+   host's lock; part 2 adds the count under that lock, and "Let her post again". Writing a
+   post already asks `text_posts_stopped_at` and says the plan's sentence, followed by the
+   support address as plain text. Nothing sets that column before part 2.
+5. **"Show again" empties the founder's few words** and leaves the post as `cleared`. The
+   words stay in the record of staff actions.
+6. **The record of staff actions is written in the same database step** as "Take down" and
+   "Show again": both are saved, or neither.
+7. **The founder's few words** are kept as one line of at most 200 characters.
+8. **Characters that are no writing** (the control characters) are left out of a post: the
+   database refuses one of them.
+9. **The box before "Delete" is the box before "Block" itself** (`BlockSure`), not a copy. As
+   there, a press before the page's script has loaded does nothing.
+10. **The count is made with the server's reading**, so "512" in the box is the "512" in the
+    sentence. The field has no limit of its own: she can write past 500 and is told.
+    "Post" also works before the page's script has loaded; the count then stands still.
+11. **A text post stands in the same two columns as her videos.** "Show more" comes after six
+    posts, both kinds counted.
+12. **Sentences the plan did not have.** "You cannot post at the moment." (the switch was
+    turned off, her page was hidden or her account paused while her page was open). "You are
+    not signed in any more. Copy what you wrote, sign in again, and then post it." "We could
+    not post that right now. Please try again in a few minutes." "This made no change. Look at
+    your posts below to see where they stand." (a "Delete" on a post that is gone or taken
+    down). And the founder's page: its paragraph under "Hosts' text posts" and its answers
+    after a press.
+13. **The check script has one more case than planned:** six presses of "Post" at the same
+    moment with one place left; one goes through. It fails when the lock is taken out.
+
+Checked by `src/lib/posts/text-rules.test.ts` (51 tests) and `scripts/text-posts-check.ts`
+(67 checks) against a private check database, with `scripts/posts-check.ts` and
+`scripts/intro-video-check.ts` still passing. Not checked by a machine: the look of the box,
+the count and the box before "Delete" in a real browser.
+
 ## What the automatic checks cannot test
 
 - Whether the mild filter is enough against what real hosts write.
@@ -456,6 +510,13 @@ and projects are switched off. Text posts are not tied to projects in any way.
 17. **The Terms still say what they said.** Section 9.3a does not say which reports count.
     Connect is now milder than its text; whether the text must change is the lawyer's
     question (section 90, question 3).
+
+18. **Between the parts, the switch stays off.** Part 1 has no "Report" under a text post
+    and no strikes (part 2), and the sentence after "Post" promises the home page, which is
+    part 3. With the switch on before then, a reader could only report her page, and a host's
+    followers would not find her post on their home page.
+19. **A sentence on a paused host's own page** that says why she has no box. A paused person
+    is told about the pause elsewhere, and nothing of hers is shown meanwhile.
 
 ## Points for the lawyer
 

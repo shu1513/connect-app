@@ -13,6 +13,8 @@ import { useId, useRef } from "react";
  * button stands in; the button on the page sends nothing by itself, so a press before the scripts have loaded is
  * lost and not a block without the question.
  *
+ * "Delete" under a host's own text post asks through this same box (plans/144-text-posts-by-hosts.md).
+ *
  * The box opens in the middle of the screen, which can be right where the button was pressed. So its own "Block"
  * does nothing for the first half second: the second press of a double click is not a "yes".
  */
