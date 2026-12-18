@@ -9,6 +9,8 @@
 export const TEXT_POSTS = {
   /** A post holds at most this many characters. */
   wordsMax: 500,
+  /** The count beside "Post" turns red when so many characters are left, or fewer. */
+  countRedFrom: 20,
   /** At most this many posts within `withinHours` (M6). A deleted post does not count. */
   most: 3,
   withinHours: 24,
@@ -106,5 +108,5 @@ export type WriteRefusal =
   /** The founder's switch is off, her page is not open to everyone, or her account is paused or closed. */
   | "not_now";
 
-/** What the box "Write a post" holds after the server's answer: a sentence, and the words that stay in the box. */
+/** What the line she writes in holds after the server's answer: a sentence, and the words that stay in the line. */
 export type WriteBoxState = { error: string | null; done: string | null; draft: string };

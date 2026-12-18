@@ -5137,7 +5137,8 @@ and no text post is shown anywhere until the founder turns it on. The founder ha
 the newest posts, "Take down" with the few words she reads, and "Restore"; each step is
 written into the record of staff actions. Closing an account deletes its text posts at once.
 
-With part 2: a signed-in person who is not the host has "Report" under each text post. The
+With part 2: a signed-in person who is not the host has "Report" on each text post (since
+17 December 2026 behind a small "…" at the post's top right). The
 report keeps the post's words as they were, blocks nobody, and never counts toward the pause
 of her account. Someone she blocked, or who blocked her, cannot report her post. When three
 different people have an open report about a post, made within 7 days (the founder's own
