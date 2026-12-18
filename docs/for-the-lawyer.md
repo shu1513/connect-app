@@ -5108,11 +5108,15 @@ looking, until the founder decides "Show again" or "Take down". After a second p
 the host cannot post until the founder lets her again. She is told about a hidden or removed
 post by one line on her own page, not by an email: for a removed post, "Removed by Connect: "
 and a few words the founder types about which rule. She can object only by writing to support.
-She can delete a post but not change it. The founder's own decision: a report about a text
-post does not count toward the automatic pause of a host's whole account (section 9.3a of the
-Terms): "I want to be more lenient. so report of the host's post doesn't count." A text post
-can only ever cost her posting. Reports about a video were not asked about and count toward
-that pause as today.
+She can delete a post but not change it. The founder's own decision: a report about a post of
+a host does not count toward the automatic pause of her whole account (section 9.3a of the
+Terms; section 26 of this file): "I want to be more lenient. so report of the host's post
+doesn't count." and, asked about videos, "video posts also doesn't count". That holds for a
+text post and for one of her videos shown as a post (section 56). Reports about a call, a
+request, her page or a message count as today. Text posts do not exist yet, but reports about
+videos do, and in the live app they count today: that half is a change to how Connect behaves
+now. It is not built yet, and the founder has not said when to build it. Section 26's list of
+reports that do not count has no line about posts; it gets one when this is built.
 
 **What exists.** Private messages between a host and a customer, with the same word filter,
 "Report" and "Block" (plan 49, plan 60). A host's YouTube videos shown as posts with their
@@ -5149,9 +5153,9 @@ its title, also after the post is deleted.
 3. A post hides itself after three reports, and her posting stops after two removals, both
    without a person deciding at that moment. Must both be added to the list of steps "taken by
    the Service itself" in section 9.3a of the Terms and in the Community Rules? Reports about
-   a text post will not count toward the pause of her whole account, while reports about a
-   video still do: must 9.3a say which reports count, or may Connect be milder than its text
-   without changing it?
+   a post, a text post or a video, will not count toward the pause of her whole account, while
+   reports about a call, a request, her page or a message still do: must 9.3a say which
+   reports count, or may Connect be milder than its text without changing it?
 4. Does section 10 of the Terms, as it stands, cover a post (it names "what you write on your
    page") and Connect's removal of one, or must posts be named? What is certainly new and
    written nowhere: no web addresses, three posts a day, and that Connect may stop a host's

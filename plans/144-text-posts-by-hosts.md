@@ -40,13 +40,20 @@ own decision, and it is the opposite of what was planned.
 7. **The numbers.** 500 characters a post, 3 posts in 24 hours. (Mine.) What Twitter does, as
    told to the founder: X (Twitter) allows 280 characters to an ordinary account (it was 140
    until 2017) and long posts only to paying subscribers; Threads allows 500. So 500 stays.
-8. **Reports about a text post never pause her whole account.** (The founder's.) Today a host's
-   whole account is paused by itself when 5 different customers who paid her for a call have an
-   open report about her within 90 days, and those 5 are at least one in ten of all the
-   customers who paid her in that time (plan 52). That count does not ask what a report is
-   about. From this plan on, a report about a text post is left out of it: a text post can only
-   ever cost her posting. The founder's sentence was about text posts; reports about a video
-   were not asked about, are not changed by this plan, and count as today.
+8. **Reports about a post never pause her whole account, a text post or a video.** (The
+   founder's.) Today a host's whole account is paused by itself when 5 different customers who
+   paid her for a call have an open report about her within 90 days, and those 5 are at least
+   one in ten of all the customers who paid her in that time (plan 52). That count does not ask
+   what a report is about. The founder's first sentence was written in as being about text
+   posts only, with reports about a video counting as today. A few minutes later the founder
+   added: "video posts also doesn't count". So a report about any post of hers, a text post or
+   one of her videos shown as a post, is left out of that count. Reports about anything else (a
+   call, a request, her page, a message) count as today.
+
+   **The video half changes the live app.** Text posts do not exist yet, but reports about
+   videos do, and today they count. Leaving them out needs nothing else of this plan and can
+   be built by itself, before text posts (see "The parts"). **Open, the founder's to say:**
+   whether to build that small part now or together with text posts.
 
 ## For the founder: what this is
 
@@ -67,7 +74,8 @@ Ana is a host. Ben is a customer who follows her.
    hidden by itself until the founder has looked.
 6. **The founder decides** on the page "Reports and safety": "Show again" or "Take down". Ana
    reads on her own page what became of the post. After a second post taken down she cannot post
-   until the founder lets her again. Her calls go on: a post can only ever cost her posting.
+   until the founder lets her again. Her calls go on: reports about her posts, text or video,
+   never count toward the pause of her whole account.
 7. **Ana can delete a post** with "Delete", after a box that asks first. She cannot change one.
    A post that someone has reported is gone for everyone at once too, but the founder still
    gets to look at it.
@@ -100,9 +108,13 @@ before it shows).
 
 **The founder's, on this plan (17 December 2026):**
 
-- F7. "for number8, I want to be more lenient. so report of the host's post doesn't count." A
-  report about a text post does not count toward the automatic pause of her whole account
-  (plan 52). Reports about a video are not touched.
+- F7. "for number8, I want to be more lenient. so report of the host's post doesn't count."
+  And, asked whether that holds for videos: "video posts also doesn't count". A report about a
+  post of hers, a text post or one of her videos shown as a post, does not count toward the
+  automatic pause of her whole account (plan 52). Reports about a call, a request, her page or
+  a message count as today. (Mine, a small point: the diary posts of projects, which are
+  switched off, are posts too and are left out with them; the code already groups them with
+  videos in `isAboutAPost`.)
 
 **Mine (each can be changed; "question 1" to "question 7" below are the answers above, left to
 me by the founder):**
@@ -129,7 +141,8 @@ me by the founder):**
   have posts left.
 - M7. A second post taken down stops her posting until the founder presses "Let her post again"
   (question 4). Nothing else of hers changes: her page, her calls and her videos go on, and
-  reports about her posts never count toward the pause of her whole account (F7).
+  reports about her posts, text or video, never count toward the pause of her whole account
+  (F7).
 - M8. "Delete" with a box that asks first. No changing a post (question 5): a changed post would
   have to be checked again, and reports would point at words that are gone.
 - M9. "Delete" on a post that has an open report takes it away for everyone at once, but the
@@ -250,6 +263,15 @@ must change before the apps show text posts: the notes for Apple's reviewer in
 Each part is one pull request and goes through the build flow by itself. The switch stays off
 until the founder turns it.
 
+**A small part of its own, which can go first: reports about a video no longer count toward
+the pause of an account (F7).** It changes the live app, touches nothing else of this plan, and
+has no screen, so there is nothing for the phone apps to do. When to build it is the founder's
+to say. Checked by `scripts/auto-pause-check.ts`: every report in that script is about a host's
+page (`context: "profile"`), so no case in it counts a video report today and none must change.
+One case is added: five customers who each paid a host for a call report one of her videos;
+none is counted (`countedReporters`), the round (`runAutoPauses`) does not pause her, and a
+report about her page from one of them counts as one.
+
 1. **The website: writing, showing on her page, deleting, the switch, "Take down".** Nothing can
    be posted before the founder can remove it. Checked by: tests of the plain rules (length, the
    list of sentences that are and are not a web address); a new script, `scripts/text-posts-check.ts`,
@@ -263,9 +285,9 @@ until the founder turns it.
    counts once; an account made today does not count; a blocked person cannot report; after
    "Show again" more reports do not hide; "Delete" on a reported post hides and keeps it; the
    second "Take down" stops her; "Let her post again"; and five customers who each paid Ana for
-   a call report one of her posts: none of them is counted (`countedReporters`), the round
-   (`runAutoPauses`) does not pause her, and a sixth report, about one of her videos, counts as
-   one. `scripts/auto-pause-check.ts` still passes unchanged.
+   a call report one of her text posts: none of them is counted (`countedReporters`), the round
+   (`runAutoPauses`) does not pause her, and a sixth report, about her page, counts as one.
+   (The video half of F7 is the small part above; if it was not built before, it comes here.)
 3. **The website: the home feed.** Checked by `scripts/posts-check.ts`, extended: Ben sees Ana's
    post among the videos in the right order, three of one host in ten across both kinds, nothing
    older than 30 days, nothing after "Unfollow" or a block; the card leaves an open home page
@@ -339,12 +361,19 @@ and projects are switched off. Text posts are not tied to projects in any way.
   one per reporter, so three reporters at the same moment could each count one. The post's line
   is held (`for update`) before the report is written and counted. The count leaves out
   reporters whose account is younger than 3 days, paused or closed.
-- `src/lib/safety/auto-pause.ts` (F7, built with part 2): one more line in the question
-  `countedRows`, `and r.context <> 'textpost'`. Both readings of the pause go through that one
-  question (`countedReporters` for the round, `reportFacts` for the count that is made again
-  inside the step that pauses), so one line is enough. The numbers in
+- `src/lib/safety/auto-pause.ts` (F7). The reports call a video shown as a post `video` and a
+  diary post `post`, and `isAboutAPost` in `src/lib/safety/report-words.ts` already tells those
+  two apart from everything else (a report about a post blocks nobody). The small part: the
+  two names become one list in `report-words.ts` that `isAboutAPost` reads, and the question
+  `countedRows` gets one more line that leaves out a report whose `context` is in that list
+  (`and r.context not in ('post', 'video')`). Part 2 adds `textpost` to the list, which covers
+  both places at once. Both readings of the pause go through that one question
+  (`countedReporters` for the round, `reportFacts` for the count that is made again inside
+  the step that pauses), so one line is enough. The numbers in
   `src/lib/safety/auto-pause-rules.ts` do not change. The pause for "Someone else took my call"
-  is about calls only and is not touched.
+  is about calls only and is not touched. An open report about a video that counts today stops
+  counting the moment this is live; an account that is paused already stays paused until the
+  founder lifts it.
 - `src/app/admin/reports/page.tsx` and `actions.ts`: the section, with `recordAdminAction`.
 - `src/lib/profiles/closing.ts`: her text posts are deleted beside `deleteSourcesInStep`.
 
@@ -461,5 +490,8 @@ Four points, all marked minor, all right in fact.
 - Question 8 turned round. Planned was: a report about a text post counts toward the automatic
   pause of her whole account, as a report about a video does. The founder decided it does not
   (F7). M7 says so, part 2 builds and checks it, and "For the builder" names the one line in
-  `src/lib/safety/auto-pause.ts`. Reports about a video count as before.
+  `src/lib/safety/auto-pause.ts`. At that moment reports about a video still counted.
+- A few minutes later the founder widened it: "video posts also doesn't count". F7, answer 8
+  and M7 now say posts of both kinds. The video half changes the live app and is a small part
+  of its own that can be built before text posts; when is the one open point.
 - Section 90 of `docs/for-the-lawyer.md` states the decision in place of the open question.
