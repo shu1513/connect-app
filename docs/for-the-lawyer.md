@@ -993,6 +993,9 @@ that have reached one of two lines, and pauses them with no person deciding.
   reporter's account is closed, if the two reported each other, if a bank took the call's money
   back, or if a person on the team has closed it. Money the host gave back does not take a
   report out.
+  Since 17 December 2026 a report about a post of a host does not count either, whoever makes
+  it: one of her videos shown as a post, or a post of a project's diary (the founder's
+  decision, plan 144, section 90). Reports about a call, a request, a page or a message count.
 - **Ratings:** an average of 2.0 or lower from 11 or more different people, counting only
   ratings of calls that were paid for. At 2.5 or lower the person gets a warning email (one for
   their ratings as a host, one for their ratings as a customer), and the pause comes no sooner
@@ -5092,7 +5095,7 @@ among what is not promised. The Terms of Service say the same about how hosts ar
    section 22.8 of the Terms tell hosts and people in Europe how hosts are ordered, and a part
    of that order is not in use now.
 
-## 90. Hosts write short text posts that everyone can read (new, plan 144, 17 December 2026; asked about by the founder, who answered the plan's questions that day; a plan only, nothing is built)
+## 90. Hosts write short text posts that everyone can read (new, plan 144, 17 December 2026; asked about by the founder, who answered the plan's questions that day; text posts are a plan only; the part about reports that do not count is built)
 
 **What is planned.** The founder asked whether hosts should be able to write text posts, as on
 Twitter, and what to do about a host who posts "an inappropriate link" or says "inappropriate
@@ -5114,9 +5117,15 @@ Terms; section 26 of this file): "I want to be more lenient. so report of the ho
 doesn't count." and, asked about videos, "video posts also doesn't count". That holds for a
 text post and for one of her videos shown as a post (section 56). Reports about a call, a
 request, her page or a message count as today. Text posts do not exist yet, but reports about
-videos do, and in the live app they count today: that half is a change to how Connect behaves
-now. It is not built yet, and the founder has not said when to build it. Section 26's list of
-reports that do not count has no line about posts; it gets one when this is built.
+videos do, and until now they counted: that half is a change to how Connect behaves now. It
+is built (17 December 2026; the founder: "build it part by part carefully"), ahead of the text
+posts. A report about one of her videos, or about a post of a project's diary, is left out of
+the count. An open report about a video that counted before no longer counts; an account that
+was paused already stays paused until the founder lifts it. Section 26's list of reports that
+do not count has a line for it. The Terms were not changed (question 3). One thing was left as
+it was: the ID mark of a deleted account is still kept while a report from someone who paid
+for a call with that person is open (section 49, point 3), also when that report is about a
+post.
 
 **What exists.** Private messages between a host and a customer, with the same word filter,
 "Report" and "Block" (plan 49, plan 60). A host's YouTube videos shown as posts with their
@@ -5153,7 +5162,7 @@ its title, also after the post is deleted.
 3. A post hides itself after three reports, and her posting stops after two removals, both
    without a person deciding at that moment. Must both be added to the list of steps "taken by
    the Service itself" in section 9.3a of the Terms and in the Community Rules? Reports about
-   a post, a text post or a video, will not count toward the pause of her whole account, while
+   a post, a text post or a video, do not count toward the pause of her whole account, while
    reports about a call, a request, her page or a message still do: must 9.3a say which
    reports count, or may Connect be milder than its text without changing it?
 4. Does section 10 of the Terms, as it stands, cover a post (it names "what you write on your

@@ -1,7 +1,9 @@
 # Plan 144: hosts write short text posts
 
-**Status:** a plan only. Nothing is built, and the founder has not yet said to build. The
-founder answered the plan's eight questions on 17 December 2026 (see "The founder's answers").
+**Status:** the founder answered the plan's eight questions on 17 December 2026 (see "The
+founder's answers") and then said: "build it part by part carefully". Built: the small part
+that goes first, reports about a post no longer count toward the pause of an account (see "The
+parts"). Not built yet: parts 1 to 4, the text posts themselves.
 Written 17 December 2026 by Fable, from the code as it is on `main` (545ade78). A point marked
 "mine" is Fable's choice; the founder left those to Fable and can still change any of them.
 
@@ -52,8 +54,8 @@ own decision, and it is the opposite of what was planned.
 
    **The video half changes the live app.** Text posts do not exist yet, but reports about
    videos do, and today they count. Leaving them out needs nothing else of this plan and can
-   be built by itself, before text posts (see "The parts"). **Open, the founder's to say:**
-   whether to build that small part now or together with text posts.
+   be built by itself, before text posts (see "The parts"). The founder: "build it part by
+   part carefully". So it was built first, by itself (17 December 2026).
 
 ## For the founder: what this is
 
@@ -265,12 +267,27 @@ until the founder turns it.
 
 **A small part of its own, which can go first: reports about a video no longer count toward
 the pause of an account (F7).** It changes the live app, touches nothing else of this plan, and
-has no screen, so there is nothing for the phone apps to do. When to build it is the founder's
-to say. Checked by `scripts/auto-pause-check.ts`: every report in that script is about a host's
+has no screen, so there is nothing for the phone apps to do. Checked by
+`scripts/auto-pause-check.ts`: every report in that script is about a host's
 page (`context: "profile"`), so no case in it counts a video report today and none must change.
 One case is added: five customers who each paid a host for a call report one of her videos;
 none is counted (`countedReporters`), the round (`runAutoPauses`) does not pause her, and a
 report about her page from one of them counts as one.
+
+**Built (17 December 2026).** As planned: one list, `ABOUT_A_POST` in
+`src/lib/safety/report-words.ts`, and one line in the question `countedRows`. The script's new
+case also has the five report a post of her diary, which counts as little. Against the code as
+it was, the new case failed (the five video reports paused her); the 54 checks that were there
+pass unchanged. The founder's page "Reports and safety" says the rule in a few words, over the
+paused accounts. No legal document was changed.
+
+**When this goes onto the live site.** Only the helper pauses accounts, so the rule holds from
+the moment the new helper is online, not from the website's start. The order stays as always:
+the website first, the helper right after (`plans/111-going-online-on-render.md`, step 4). In
+the minutes between, the old helper can run one more round by the old rule, as it did every
+ten minutes until now. No host or customer is told the rule (only the founder's own page names
+it), so nothing said to them is untrue in those minutes. A host paused in them stands in the
+founder's list like one paused the day before, and the founder lifts the pause.
 
 1. **The website: writing, showing on her page, deleting, the switch, "Take down".** Nothing can
    be posted before the founder can remove it. Checked by: tests of the plain rules (length, the
@@ -287,7 +304,8 @@ report about her page from one of them counts as one.
    second "Take down" stops her; "Let her post again"; and five customers who each paid Ana for
    a call report one of her text posts: none of them is counted (`countedReporters`), the round
    (`runAutoPauses`) does not pause her, and a sixth report, about her page, counts as one.
-   (The video half of F7 is the small part above; if it was not built before, it comes here.)
+   (The video half of F7 is the small part above, which is built. This part adds `textpost`
+   to its list.)
 3. **The website: the home feed.** Checked by `scripts/posts-check.ts`, extended: Ben sees Ana's
    post among the videos in the right order, three of one host in ten across both kinds, nothing
    older than 30 days, nothing after "Unfollow" or a block; the card leaves an open home page
@@ -363,8 +381,8 @@ and projects are switched off. Text posts are not tied to projects in any way.
   reporters whose account is younger than 3 days, paused or closed.
 - `src/lib/safety/auto-pause.ts` (F7). The reports call a video shown as a post `video` and a
   diary post `post`, and `isAboutAPost` in `src/lib/safety/report-words.ts` already tells those
-  two apart from everything else (a report about a post blocks nobody). The small part: the
-  two names become one list in `report-words.ts` that `isAboutAPost` reads, and the question
+  two apart from everything else (a report about a post blocks nobody). The small part (built):
+  the two names become one list in `report-words.ts` that `isAboutAPost` reads, and the question
   `countedRows` gets one more line that leaves out a report whose `context` is in that list
   (`and r.context not in ('post', 'video')`). Part 2 adds `textpost` to the list, which covers
   both places at once. Both readings of the pause go through that one question
@@ -437,6 +455,15 @@ and projects are switched off. Text posts are not tied to projects in any way.
     days old still hide a post once, until the founder looks. Asking for an ID check or a paid
     call before a report counts would leave most honest readers out.
 15. **A "Take down" for the founder on a host's own page.** The founder's list is the place.
+16. **The kept ID mark does not follow F7.** A person who deletes an account keeps the mark of
+    their ID while a report from someone who paid them for a call is open (plan 86, decision
+    11, `hasCountingReport` in `src/lib/safety/id-claims.ts`). That question has its own copy
+    of the rule and was not changed: a report about a post still holds the mark until staff
+    close it. The founder's rule is about the pause, and nobody asked for this. If it should
+    follow, it is the same one line there.
+17. **The Terms still say what they said.** Section 9.3a does not say which reports count.
+    Connect is now milder than its text; whether the text must change is the lawyer's
+    question (section 90, question 3).
 
 ## Points for the lawyer
 

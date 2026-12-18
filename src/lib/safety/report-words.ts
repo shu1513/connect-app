@@ -118,12 +118,16 @@ export const REPORT_PICTURE_WORDS = {
 } as const;
 
 /**
- * A report about something a host put up, not about a person the reporter met: a post of her diary ("post") or one of
- * her videos shown as a post ("video", plans/103-new-videos-as-posts.md). Such a report blocks nobody, carries no
- * picture, and is thanked for on the home page.
+ * The places of a report about something a host put up, not about a person the reporter met: a post of her diary
+ * ("post") or one of her videos shown as a post ("video", plans/103-new-videos-as-posts.md). Such a report blocks
+ * nobody, carries no picture, is thanked for on the home page, and does not count toward the pause the app makes
+ * by itself (the founder, 17 December 2026: plans/144-text-posts-by-hosts.md, F7). That count reads this list in
+ * its own question (auto-pause.ts), so a new kind of post is added here and nowhere else.
  */
+export const ABOUT_A_POST: readonly string[] = ["post", "video"];
+
 export function isAboutAPost(context: string): boolean {
-  return context === "post" || context === "video";
+  return ABOUT_A_POST.includes(context);
 }
 
 /** Whether a report made from this place for this reason may carry a picture at all: a report about a person, and not for one of the two reasons. */
