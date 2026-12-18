@@ -5092,7 +5092,7 @@ among what is not promised. The Terms of Service say the same about how hosts ar
    section 22.8 of the Terms tell hosts and people in Europe how hosts are ordered, and a part
    of that order is not in use now.
 
-## 90. Booked calls are put into people's own calendars (new, plan 145, 17 December 2026; asked for by the founder; a plan only, nothing is built)
+## 91. Booked calls are put into people's own calendars (new, plan 145, 17 December 2026; asked for by the founder; a plan only, nothing is built)
 
 **What is planned.** When a call is booked, it is also put into the calendar each of the two
 people already uses (Google Calendar, Outlook, Apple's Calendar), and the entry is moved or
@@ -5107,29 +5107,39 @@ removed when the call is. The founder asked for three ways, all of them
   own calendar.
 - **A connected calendar.** A person presses "Connect Google Calendar" or "Connect Outlook",
   allows it on Google's or Microsoft's own screen, and from then on Connect writes, moves and
-  removes the entries itself. For Apple's iCloud there is no such screen; the founder chooses
-  between three ways (question 6 below).
+  removes the entries itself. For Apple's iCloud, Apple's page says a person can allow
+  "supported third-party apps" with their Apple Account; how a service like Connect becomes
+  one is not known. So the founder chooses between three other ways (question 6 below).
 
 **What an entry holds.** The words "Call with Maya Lopez (Creator Blvd)", the start and the
 end, the web address of the call's page, and one sentence saying that the call is moved or
 cancelled on Connect. The other person's email address is never in it; each of the two gets an
 entry of their own. Nothing about money, and nothing of the note a customer wrote.
 
-**What Connect would keep for a connected calendar.** Which service it is; the address of the
-person's account there (to show them which account is connected); which calendar Connect
-writes into; a lasting key from Google or Microsoft, kept locked; and, for each call, the
-number of the entry it wrote. All of it is deleted when the person unlinks and when their
+**What Connect would keep for a connected calendar.** Which service it is; which calendar
+Connect writes into; a lasting key from Google or Microsoft, kept locked; and, for each call,
+the number of the entry it wrote. Not the address of the person's Google or Microsoft account:
+Connect does not ask for it. All of it is deleted when the person unlinks and when their
 account is wiped. Connect reads nothing from anybody's calendar.
+
+**What "Unlink" does not do.** Connect deletes its copy of the key and removes the coming
+entries, but it does not ask Google to cancel the key. Google's page says that cancelling
+"removes all OAuth 2.0 scopes previously granted to a project", and signing in with Google
+and "Connect your YouTube" use the same project. So Connect stays in the person's Google
+account's list of apps with access until they remove it there, although Connect holds no key
+any more. This is the same as for YouTube (section 57, question 4).
 
 **What is not planned:** reading calendars, free times taken from them, changing a booking
 because of anything done in a calendar.
 
 The questions:
 
-1. **A call appears in someone's calendar without their asking.** With Google's usual setting
-   an invitation in an email is added to the calendar by itself. The plan has this on for
-   everybody from the first day, with a switch on the Account page to stop it (the founder is
-   asked). Is a switch that starts on enough, or must a person be asked first? Does the answer
+1. **A call appears in someone's calendar without their asking.** With the setting the test
+   mailbox had, which as far as the builder knows is the one Google starts everybody with, an
+   invitation in an email is added to the calendar by itself. This is on for everybody from
+   the first day, with a switch on the Account page to stop it (the founder's decision of 17
+   December 2026: it should run by itself, with nothing to click). Is a switch that starts on
+   enough, or must a person be asked first? Does the answer
    differ for people in the United Kingdom and the European Union? Do the Terms or the Privacy
    Policy have to say it?
 
@@ -5166,15 +5176,18 @@ The questions:
    Microsoft's "publisher verification" needs a company, which does not exist yet.
 
 6. **Apple's iCloud: three ways, with different risks.**
-   - *A private web address* that lists a person's coming calls, which Apple's Calendar
-     fetches by itself (the builder's recommendation). Anyone who has the address can read the
-     call times and the names. It is long, shown to the person only, and ended by "Unlink". Is
-     that an acceptable way to hand out this information, and what must the page say?
+   - *A private web address* that lists a person's booked calls, the coming ones and those of
+     the last 12 months, which Apple's Calendar fetches by itself (the builder's
+     recommendation). Anyone who has the address can read the call times and the names. It is
+     long, shown to the person only, and ended by "Unlink"; the subscription itself stays in
+     Apple's Calendar until the person removes it there. Is that an acceptable way to hand out
+     this information, and what must the page say?
    - *A special password* the person makes at Apple and gives to Connect (what Calendly did,
-     and stopped offering to new people in 2024). As far as the builder knows it opens the
-     person's iCloud mail and contacts too, not only the calendar. What would Connect owe a
-     person whose password it keeps, and what would it have to tell them? The builder
-     recommends against this way.
+     and stopped offering to new people in 2024). Apple's page says apps ask for this sign-in
+     "so that the app can access information like mail, contacts, and calendars that you
+     store in iCloud"; as far as the builder knows such a password cannot be limited to the
+     calendar. What would Connect owe a person whose password it keeps, and what would it
+     have to tell them? The builder recommends against this way.
    - *Neither.*
 
 7. **The phone's calendar permission.** On an iPhone the app would ask for permission to add
@@ -5185,11 +5198,11 @@ The questions:
    the app uses, and is the Android wording honest enough?
 
 8. **Naming the services.** The Privacy Policy lists the outside companies Connect works with
-   (section 4.3, "Companies that work for us").
-   Google (calendar), Microsoft (calendar) and Apple (the phone's calendar and iCloud) would
-   be new there, each receiving the call's time and the other person's name. Which of them is
-   a company Connect "shares" with, and which is only the person's own tool? A new version of
-   the Privacy Policy is needed either way; does it have to be accepted again by everybody?
+   (section 4.3, "Companies that work for us"). Google (calendar), Microsoft (calendar) and
+   Apple (the phone's calendar and iCloud) would be new there, each receiving the call's time
+   and the other person's name. Which of them is a company Connect "shares" with, and which is
+   only the person's own tool? A new version of the Privacy Policy is needed either way; does
+   it have to be accepted again by everybody?
 
 9. **An answer to an invitation changes nothing.** Gmail and Outlook show "Yes / No" or
    "Accept / Decline" on an invitation. Connect reads no answer: pressing "Decline", or
@@ -5199,14 +5212,23 @@ The questions:
    customer who pressed "Decline" in his calendar, and was then charged for a late
    cancellation or a missed call, argue that he had cancelled?
 
-10. **Two new emails, if the founder says yes.** One to a host after she accepts a request,
-    and one to a person who cancels their own call, each only to carry the calendar entry.
-    Both are about the person's own call and stop with the switch of question 1. Are they
-    service emails that need no separate consent, like the other emails about a call (section
-    5)?
+10. **Two new emails (decided by the founder on 17 December 2026).** One to a host after she
+    accepts a request, sent only when her calendar can be reached no other way: she has not
+    connected a calendar, no phone adds her calls, and her switch is on. One to a person who
+    cancels their own call, customer or host, sent only when the invitation for that very
+    call was emailed to them. Each is there only to carry the calendar entry. Once a calendar
+    can be connected, the host's email also says in one line that connecting a calendar on
+    the Account page stops these emails (the builder's addition, not the founder's). Both are
+    about the person's own call and stop with the switch of question 1. Are they service
+    emails that need no separate consent, like the other emails about a call (section 5)?
 
 11. **A calendar entry can be wrong.** The button's file and the iPhone's "add only" entry are
     not moved when a call is moved, and Apple may fetch a subscribed calendar late. A person
     could miss a call because their calendar showed the old time, and a customer who misses a
-    booked call can be charged for it. The pages say plainly what each way can and cannot do. Should the Terms
-    say that the time on Connect is the one that counts?
+    booked call can be charged for it. The pages say plainly what each way can and cannot do.
+    Should the Terms say that the time on Connect is the one that counts?
+
+12. **After "Unlink", Connect stays listed at Google.** See "What 'Unlink' does not do" above.
+    Should the page tell the person this, and where they can remove Connect in their Google
+    account, given that removing it there also ends "Sign in with Google" and a connected
+    YouTube channel?

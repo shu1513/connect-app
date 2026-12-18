@@ -1,8 +1,9 @@
 # Plan 145: calls in your own calendar
 
 **Status:** a plan only, written on 17 December 2026. Nothing is built, no code is changed, no
-email was sent for it. Nine questions wait for the founder (the section "Only the founder can
-decide"). The five parts each have a file of their own in this folder.
+email was sent for it. Six questions wait for the founder (the section "Only the founder can
+decide"); three more were answered on 17 December 2026 and are now rules 9 and 11. The five
+parts each have a file of their own in this folder.
 
 ## For the founder: what this is
 
@@ -37,6 +38,31 @@ After reading the three ways:
 
 > I want to do all 3 including Outlook and iCloud and Google.
 
+After the plan was written, the same day:
+
+> just to make sure, this process is automatic right? once a booking is confirmed (or canceled
+> or changed) then this calendar thing automatically runs yes? I don't want the user to have
+> to click around or do extra work
+
+Asked about the person who cancels their own call, who gets no email today:
+
+> when Tom cancels a call himself, his own calendar should also cancel that event
+
+> but if Tom cancels a call himself, he really doesn't need an extra email to be sent to his
+> inbox. he knew what he did
+
+Told that an email is the only way into a calendar that is not connected, and that in the real
+test Gmail took the entry out although the email was never opened:
+
+> ok let's do that then. better to take it off TOm's calendar
+
+> yes same for Maya when she cancels
+
+About Maya after she presses "Accept":
+
+> I don't want the hosts to get extra emails. but if an email is the only way to put it on
+> her calendar, then we have no other choice
+
 That is the whole scope. **Not wanted, and not in this plan:** reading people's calendars to
 find free times, keeping two calendars in step in both directions, cancelling a call because
 someone deleted a calendar entry, a paid outside calendar service.
@@ -55,13 +81,18 @@ Every fact says where it comes from:
 
 - **Someone with Gmail.** The invitation in the email already does everything: Google added
   the call, moved it and removed it by itself (tried). This needs Google's setting "Add
-  invitations to my calendar" to be "From everyone", which is how Google sets it; with another
-  setting the person taps once (tried).
+  invitations to my calendar" to be "From everyone". The test account had it so (tried); that
+  this is the setting Google starts everybody with is from memory. With another setting the
+  person taps once (tried).
 - **Someone with Outlook or Hotmail.** Outlook also adds and moves the call by itself, and on a
   cancellation keeps the entry renamed "Cancelled: ..." (tried). But Outlook puts our emails
-  into Junk, and nothing in Junk reaches the calendar (tried). Why it does is being looked at
-  apart from this plan. **Until that is solved, the invitation by email cannot be relied on for
-  Outlook people.** The button, the phone app and "Connect Outlook" do not depend on it.
+  into Junk, and nothing in Junk reaches the calendar (tried). Where that stands (the
+  builder's notes of 17 December 2026 from that work; not looked at again for this plan):
+  Amazon's and the domain's set-up were found correct, and the likely cause is that the domain
+  is new to Microsoft. A request to Microsoft's sender support was sent on 17 December 2026
+  and its answer is awaited; nothing is promised. **Until that is solved, the invitation by
+  email cannot be relied on for Outlook people.** The button, the phone app and "Connect
+  Outlook" do not depend on it.
 - **Someone with Apple's Calendar.** A file opened by hand adds the call, as an invitation
   "from an unknown contact". A second file for a moved call did **not** move it. A cancellation
   file struck the entry through, with a "Remove" button (all tried on a Mac). An email arriving
@@ -69,6 +100,46 @@ Every fact says where it comes from:
 
 So part 1 alone already serves Gmail people fully. The other parts are for everybody else, and
 for people who want it certain.
+
+## What runs by itself, and what does not
+
+The founder's rule: once a call is booked, moved or cancelled, the calendar follows by itself.
+Here is where the plan meets that rule, and where it does not.
+
+**Nothing to press, ever.**
+
+- The invitation in the email, for someone whose calendar reads it: Gmail (tried), and
+  Outlook once our emails are no longer put into Junk (tried, with a sender Outlook trusted).
+  It is on for everybody from the first day (rule 11).
+- Maya after she presses "Accept", and whoever cancels their own call, get no email today, so
+  nothing would carry the calendar to them. Each now gets one short email that does (rule 9;
+  the founder, 17 December 2026). It goes only to someone whose calendar is reached by email.
+
+**One step, once; after that nothing.**
+
+- "Connect Google Calendar" and "Connect Outlook": one button and one "Allow" on Google's or
+  Microsoft's screen. From then on every call is written, moved and removed at once, whether
+  the person has Creator Blvd open or not.
+- "Subscribe in Apple Calendar", if the founder chooses it (question 5): one tap and
+  "Subscribe". From then on Apple's Calendar follows by itself, but not at once.
+- The phone app: "Add my calls" and the phone's own question, once. From then on calls are
+  added without a press, **but only when the app is opened**. A closed app adds nothing.
+
+**The fallback only.** The "Add to calendar" button on a call's page takes a tap for every
+call. It is there for someone no other way reaches, and it is not how the feature is meant to
+work.
+
+**Where a person still has to tidy their calendar by hand.** These are the weak points:
+
+- **The button, after a move or a cancellation.** The entry the button made is not moved and
+  not removed. The person removes the old one and, after a move, presses the button again.
+- **An iPhone with "add only"** (question 1). The app cannot touch an entry it added. After a
+  move the old entry stays beside the new one; after a cancellation the entry stays. The
+  person removes it.
+- **Outlook, by email, after a cancellation.** The entry stays, renamed "Cancelled: ...",
+  until the person removes it (tried).
+- **Google with a setting other than "From everyone".** The person taps once on each
+  invitation (tried).
 
 ## The rules that hold for every part
 
@@ -89,10 +160,15 @@ for people who want it certain.
    answer to an invitation.
 4. **We write, we never read.** Nothing in this plan looks at what else is in a person's
    calendar.
-5. **One way at a time for each person,** so that no call shows twice. If Tom has connected a
-   calendar (parts 3 to 5), his call goes there and nowhere else. If not, and his phone adds
-   his calls (part 2), it goes there. Otherwise it travels in the email (part 1). (This order
-   is my choice.)
+5. **One way at a time for each person, and a call stays with the way that first delivered
+   it,** so that no call shows twice. If Tom has connected a calendar (parts 3 to 5), his call
+   goes there and nowhere else. If not, and his phone adds his calls (part 2), it goes there.
+   Otherwise it travels in the email (part 1). When Tom changes his way, the new way applies
+   to calls booked from that moment on. A call for which an invitation email was already
+   written for him keeps travelling by email: its "moved" and "cancelled" emails carry the
+   file, the helper does not write it into a connected calendar, and it is not handed to his
+   phone. The server knows this from that email's own row in the outbox (part 1); no new table
+   is needed. (The order, and that a call stays with its first way, are my choices.)
 6. **What an entry says.** The title, "Call with Maya Lopez (Creator Blvd)". The start and the
    end. The web address of the call's page. One sentence: "To move or cancel this call, open
    it on Creator Blvd." Nothing about money, so the entry cannot say "pay" where the app says
@@ -100,11 +176,28 @@ for people who want it certain.
 7. **The exact moment, not a clock time.** An entry carries the start as one moment in world
    time, so each calendar shows it in its owner's own time zone.
 8. **A call that is over stays in the calendar.** Only a move or a cancellation changes an
-   entry.
+   entry. (A subscribed Apple calendar, part 5, shows a call for 12 months after it.)
 9. **No new email without the founder's yes** (`plans/140-fewer-emails-about-calls.md`). This
-   plan would add two short emails. Both are put to the founder below (questions 1 and 2) and
-   neither is assumed.
+   plan adds two short emails and no others. The founder said yes to both on 17 December
+   2026:
+   - **The person who cancels their own call gets one short email that takes the entry out
+     of their calendar.** Customer and host alike. Only when an invitation for that very call
+     was emailed to them, and only while their switch is on. Never for someone with a
+     connected calendar: their entry is removed directly, with no email.
+   - **Maya gets one short email after she presses "Accept", only when her calendar can be
+     reached no other way:** she has not connected a calendar, no phone adds her calls, and
+     her switch is on. A host with a connected calendar never gets it.
+
+   One case the founder's answer does not name, so this reading is mine: Tom got a call's
+   invitation by email and connected a calendar afterwards. That call stays with the email
+   (rule 5), so there is no entry of ours to remove directly. If he cancels that one call,
+   the short email is the only way to take it out, and it is sent. The words of both emails
+   are in part 1.
 10. **Website and phone apps.** Every part says what the apps show.
+11. **It runs by itself, and it is on for everybody from the first day** (the founder, 17
+    December 2026: "I don't want the user to have to click around or do extra work"). From the
+    day part 1 is live, every person's emails about a booked call carry the calendar file. One
+    switch on the Account page, "Email me calendar invitations for my calls", turns it off.
 
 ## Who is emailed today, and whether the calendar can follow
 
@@ -113,9 +206,10 @@ today (code: `src/lib/booking/emails.ts`, `src/lib/booking/move-call.ts`,
 `src/lib/membership/book.ts`, `src/lib/payments/cancel.ts`, `src/lib/booking/release.ts`, and
 `cutFromEmail` in `src/lib/notifications/delivery.ts`).
 
-1. **Maya presses "Accept".** Tom gets "Maya Lopez accepted your request". Maya gets nothing:
-   her "You accepted a call" email was cut by plan 140. *Tom's calendar can follow. Maya's
-   cannot: question 1.*
+1. **Maya presses "Accept".** Tom gets "Maya Lopez accepted your request". Maya gets nothing
+   today: her "You accepted a call" email was cut by plan 140. *Tom's calendar can follow.
+   Maya's follows through the new short email of rule 9, sent only when her calendar can be
+   reached no other way.*
 2. **Tom books a time Maya kept for him** (also a time he picked from her proposal). Tom gets
    "Your call with Maya Lopez is booked"; Maya gets "Tom Baker booked the time you kept for
    them". *Both can follow.*
@@ -123,10 +217,12 @@ today (code: `src/lib/booking/emails.ts`, `src/lib/booking/move-call.ts`,
    booked"; Maya gets "Tom Baker booked a call with you". *Both can follow.*
 4. **A booked call is moved** ("Propose another time", plan 131). Both get the message "Your
    call with ... is now ..." and its email. *Both can follow.*
-5. **Maya cancels.** Tom gets "Maya Lopez cancelled your call". Maya gets nothing. *Tom's can
-   follow. Maya's cannot: question 2.*
-6. **Tom cancels.** Maya gets "Tom Baker cancelled their call". Tom gets nothing. *Maya's can
-   follow. Tom's cannot: question 2.*
+5. **Maya cancels.** Tom gets "Maya Lopez cancelled your call". Maya gets nothing today.
+   *Tom's can follow. Maya's follows through the new short email of rule 9, if the invitation
+   for this call was emailed to her.*
+6. **Tom cancels.** Maya gets "Tom Baker cancelled their call". Tom gets nothing today.
+   *Maya's can follow. Tom's follows through the new short email of rule 9, if the invitation
+   for this call was emailed to him.*
 7. **Creator Blvd cancels** (an account is paused or closed, a block, a host's page is
    suspended). Both get "Your call was cancelled". *Both can follow.*
 8. **The card was not confirmed in time.** Both get "Your call ... was cancelled". *Both can
@@ -135,43 +231,27 @@ today (code: `src/lib/booking/emails.ts`, `src/lib/booking/move-call.ts`,
 A "call now" never goes into a calendar, so its emails play no part. The reminder "You have a
 call with ... today at ..." carries no calendar file: the entry is there already.
 
-The two gaps (Maya after "Accept", and the person who cancels their own call) exist only for
-the email way. A connected calendar and the phone app need no email at all.
+The two gaps (Maya after "Accept", and the person who cancels their own call) existed only for
+the email way. The two new emails of rule 9 close them. A connected calendar and the phone app
+need no email at all.
 
 ## Only the founder can decide
 
 Each question has my recommendation. Until you answer, the part it belongs to builds only what
-does not depend on it.
+does not depend on it. The two questions about new emails were answered on 17 December 2026
+and are now rule 9. The questions that are left were numbered again, from 1 to 6.
 
-1. **Maya presses "Accept". May she get one short email again, so that the call lands in her
-   calendar?** Without it Tom has the call in his calendar and Maya does not, and you asked for
-   both. The email would be one line and the calendar file, and it would go only to a host
-   whose calendar is reached by email: not to one who connected a calendar, and not to one
-   whose phone adds her calls. *My recommendation: yes.* It is not the email you cut (that one
-   only repeated what she had just pressed); this one does something. (Part 1.)
-
-2. **Someone cancels their own call. May they get one short email, so that the entry leaves
-   their calendar?** Today the person who cancels gets no email, so the cancelled call would
-   stay in their calendar until they remove it by hand. The email would go only to someone who
-   was sent the invitation for that call by email. *My recommendation: yes.* A wrong entry in a
-   calendar is worse than one short email. (Part 1.)
-
-3. **Is the calendar file in the emails on for everybody from the first day?** Google adds an
-   invitation by itself, so Tom would find a call in his Google Calendar without having asked
-   for that. One switch on the Account page, "Email me calendar invitations for my calls",
-   turns it off. *My recommendation: on for everybody,* because that is what you described
-   ("whenever you accept an event, it marks it in your own calendar"). (Part 1.)
-
-4. **On an iPhone: "add only", or full access to the calendar?** With "add only" the iPhone
+1. **On an iPhone: "add only", or full access to the calendar?** With "add only" the iPhone
    lets the app add a call and nothing else: we cannot see the calendar, but we also cannot
    move or remove the entry we added (page, Apple; to be tried on a real iPhone). When a call
    moves, the app would add the new time and tell the person to remove the old entry
    themselves. With full access the app can move and remove its own entries, but the iPhone
    asks for "full access to your calendar" (the iPhone's words, from memory), and the app
-   could read everything there. *My recommendation: "add only",* as you read it, with the plain sentence about a
-   moved call. People who want it always right connect a calendar. (Part 2.)
+   could read everything there. *My recommendation: "add only",* as you read it, with the
+   plain sentence about a moved call. People who want it always right connect a calendar.
+   (Part 2.)
 
-5. **Google: a calendar of our own, or the person's main calendar?** Google has a permission
+2. **Google: a calendar of our own, or the person's main calendar?** Google has a permission
    that only lets us make a calendar named "Creator Blvd" in the person's Google Calendar and
    write there. We cannot see or touch anything else (page). The calls then show in their own
    colour beside the person's other entries. The other permission writes into the person's
@@ -180,40 +260,45 @@ does not depend on it.
    calendar of our own,* after one try on a real iPhone and a real Android phone that such a
    calendar shows there by itself. (Part 3.)
 
-6. **Google's check of our app comes before everybody can connect. Wait for it?** Until Google
+3. **Google's check of our app comes before everybody can connect. Wait for it?** Until Google
    has checked the app, people who connect see a warning screen ("Google hasn't verified this
    app"), and only 100 people can pass it at all (page). Google's own estimate for the check is
    10 working days, "not guaranteed" (page). *My recommendation: build it, try it with a few
    named test people, and switch it on for everybody only when Google has said yes.* (Part 3.)
 
-7. **Outlook: start with private accounts?** "Connect Outlook" works for a private Outlook.com
+4. **Outlook: start with private accounts?** "Connect Outlook" works for a private Outlook.com
    or Hotmail account as soon as it is built. For an account from someone's employer or school,
    the organisation can refuse apps whose publisher Microsoft has not verified (page), and
    that verification needs a company, which Creator Blvd does not have yet. *My recommendation:
    go ahead for private accounts, say plainly on the page that a work account may be refused,
    and do the verification when there is a company.* (Part 4.)
 
-8. **iCloud: which of three?** There is no "Connect iCloud" button that works like Google's.
-   Apple offers a service only one door into a person's iCloud calendar: the person makes a
-   special password on Apple's site and pastes it to us (page). Calendly did this and stopped
-   taking new iCloud connections in August 2024 (not read on Calendly's own page, see the end
-   of this file). The choices:
+5. **iCloud: which of three?** There is no "Connect iCloud" button that we know how to get.
+   Apple's page names two doors into a person's iCloud calendar for an app that is not
+   Apple's. One: the person makes a special password on Apple's site and pastes it to us. The
+   other: "For supported third-party apps that access your iCloud Mail, Calendar, and
+   Contacts, you can authorize the app using your Apple Account instead of using an
+   app-specific password" (page). So a screen like Google's exists for some apps. How an app
+   becomes "supported", and whether a service like ours can, I could not find out. Calendly
+   used the special password and stopped taking new iCloud connections in August 2024 (not
+   read on Calendly's own page, see the end of this file). The choices:
    - **A. No iCloud connection.** iPhone and Mac people use the email, the button and the
      phone app. Nothing more is built.
    - **B. "Subscribe in Apple Calendar".** We give each person a private web address that
-     lists their coming calls. They tap it once; Apple's Calendar then fetches it by itself
+     lists their booked calls. They tap it once; Apple's Calendar then fetches it by itself
      and shows it on all their Apple devices (page). A moved or cancelled call is right the
      next time Apple looks. No password. Not instant.
    - **C. The special password, as Calendly had it.** About eight steps for the person, and we
-     would keep a password that opens more of their iCloud than the calendar (memory).
+     would keep a password of the kind Apple describes as giving an app access to "mail,
+     contacts, and calendars" in iCloud (page), not to the calendar alone (memory).
    *My recommendation: B, after a real try on an iPhone. Not C.* (Part 5.)
 
-9. **May the privacy text be changed for this?** Connecting a calendar means Creator Blvd keeps
+6. **May the privacy text be changed for this?** Connecting a calendar means Creator Blvd keeps
    a key to it, and the other person's name goes to Google, Microsoft or Apple inside the
    entry. Google checks that the privacy page says so before it approves the app (page). The
    Privacy Policy is still a draft "not in force yet". *My recommendation: yes, a new draft
    dated on the day part 3 is built, and the lawyer's look before Google is asked.* The
-   questions for the lawyer are in `docs/for-the-lawyer.md`, section 90.
+   questions for the lawyer are in `docs/for-the-lawyer.md`, section 91.
 
 ## Steps somebody must do by hand, outside the code
 
@@ -264,7 +349,7 @@ secret that locks the stored calendar keys, Microsoft's two keys, and one switch
 Google and Outlook, off until the outside steps are done. The website is deployed before the
 helper, as with plan 131.
 
-**The lawyer:** the Privacy Policy before Google is asked (question 9).
+**The lawyer:** the Privacy Policy before Google is asked (question 6).
 
 ## The parts, in order
 
@@ -274,42 +359,51 @@ website, then the apps), as plan 93 was, because the apps need a new build and a
 phones and the website's button does not.
 
 1. **A calendar invitation inside the emails we already send** (`01-invitation-in-the-emails.md`).
-   Website and helper. Needs questions 1, 2 and 3.
+   Website and helper. Waits for no answer: its two new emails are decided (rule 9).
 2. **"Add to calendar"** (`02-add-to-calendar.md`): a button on the website, and the phone apps
-   add calls to the phone's calendar. Needs question 4.
+   add calls to the phone's calendar. Needs question 1.
 3. **Connect Google Calendar** (`03-connect-google-calendar.md`). Brings the two new tables and
-   the helper's round that parts 4 and 5 use too. Needs questions 5, 6 and 9.
-4. **Connect Outlook** (`04-connect-outlook.md`). Needs question 7.
-5. **iCloud** (`05-icloud.md`). Needs question 8.
+   the helper's round that parts 4 and 5 use too. Needs questions 2, 3 and 6.
+4. **Connect Outlook** (`04-connect-outlook.md`). Needs question 4.
+5. **iCloud** (`05-icloud.md`). Needs question 5.
 
 ## What changes in the database, over all parts
 
 - Part 1: one new column on the email outbox (the calendar file that goes with an email), and
   one new yes/no on a person ("Email me calendar invitations for my calls").
-- Part 2: nothing on the server. The phone keeps one small file of its own.
+- Part 2: one more yes/no on a person ("a phone adds my calls"). The phone keeps one small
+  file of its own.
 - Part 3: two new tables. One holds a person's calendar connection (which service, which
   calendar, the locked key). One holds, for each call and person, the entry we wrote, so it
   can be moved and removed.
-- Parts 4 and 5: no new table; a new kind of connection in the same two.
+- Parts 4 and 5: no new table; a new kind of connection in the same two. With choice B of part
+  5, a connection also keeps the date Apple last fetched the list.
 
 No migration is run on the shared test database without asking first.
 
 ## What is mine, as against the founder's
 
 The founder's: that both people have the call in their own calendar; all three ways; Google,
-Outlook and iCloud.
+Outlook and iCloud; that it runs by itself, with nothing to click, and is on for everybody
+from the first day; the two new emails of rule 9, who gets each one and when.
 
 Mine, to be overruled freely:
 
-- One way at a time for each person, and the order (connected calendar, then the phone, then
-  the email).
+- The words of the two new emails (part 1), and one more line in Maya's email once she can
+  connect a calendar: "Connect your calendar on your Account page and these emails stop."
+- That the person who cancels still gets the short email for the one call that stayed with
+  the email after they connected a calendar (rule 9).
+- One way at a time for each person, the order (connected calendar, then the phone, then the
+  email), and that a call stays with the way that first delivered it.
 - What an entry says (rule 6), and that it names the other person.
 - One calendar connection for each person, not several.
 - The two new tables and the helper's own round for calendars, in place of hooks in the
   booking code.
 - No outside package for Google or Microsoft: plain web requests.
-- A connected calendar that stops working falls back to the invitation in the email, with a
-  line on the Account page and no new email.
+- A connected calendar that stops working: emails written from then on carry the file again,
+  a call that got no entry shows "Add to calendar" again, the Account page says so, and no new
+  email is sent.
+- "Unlink" deletes our copy of the key and does not cancel it at Google (part 3, rule 8).
 - Connecting is done on the website; the apps show the state and can unlink. That is how
   connecting an Instagram or YouTube account works today.
 
@@ -336,7 +430,11 @@ Mine, to be overruled freely:
   page says "add only" is for an app that saves an entry "without the user making any later
   changes", and names editing, deleting and fetching only under full access. Expo's page does
   not say. To be tried on a real iPhone.
-- **An invitation arriving at an @icloud.com address.** Not tried.
+- **How an app becomes one of Apple's "supported third-party apps",** which a person can allow
+  with their Apple Account in place of the special password (Apple's page names them and says
+  no more), and whether a service like ours can become one.
+- **An invitation arriving at an @icloud.com address.** Not tried; what it waits for is in
+  part 1's list of checks by hand.
 - **Whether pressing "Accept" on our invitation sends an answer to contact@creatorblvd.com.**
   Not tried.
 - **How often Apple's Calendar fetches a subscribed calendar.** Apple's page does not say.
@@ -347,8 +445,6 @@ Mine, to be overruled freely:
 - **Google's full list of reasons a stored key stops working.** The page's part with the list
   did not load. What I read: the key works "until the user revokes access or the refresh token
   expires", and Google limits how many keys one person can hold for one app.
-- **Whether the Amazon package in this repository's version knows the "Attachments" field.**
-  The test of 17 December used another folder's copy of the package.
 
 ## The pages read on 17 December 2026
 
@@ -373,8 +469,8 @@ Google:
   `developers.google.com/terms/api-services-user-data-policy`: the "Limited Use" rules and what
   the privacy page must say.
 - "Using OAuth 2.0 for Web Server Applications",
-  `developers.google.com/identity/protocols/oauth2/web-server`: how a lasting key is asked for
-  and how it is handed back.
+  `developers.google.com/identity/protocols/oauth2/web-server`: how a lasting key is asked
+  for, and that handing a key back to Google ends everything the person allowed the app.
 
 Microsoft:
 

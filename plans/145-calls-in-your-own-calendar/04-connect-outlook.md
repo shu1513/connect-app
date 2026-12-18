@@ -2,13 +2,14 @@
 
 **Status:** a plan only (17 December 2026). Stands on part 3: the same two tables, the same
 round in the helper, the same part of the Account page. Waits for the founder's answer to
-question 7 of `00-overview.md` and for the founder's steps at Microsoft. The marks (page),
+question 4 of `00-overview.md` and for the founder's steps at Microsoft. The marks (page),
 (code), (tried) and (memory) are explained in the overview.
 
 ## Why this part matters more than its place in the list suggests
 
 For Outlook and Hotmail people the invitation by email (part 1) cannot be relied on today,
-because Outlook puts our emails into Junk (tried). "Connect Outlook" does not go through
+because Outlook puts our emails into Junk (tried; where that stands is in the overview,
+"Which way works for whom"). "Connect Outlook" does not go through
 anybody's inbox, so it works whatever Outlook thinks of our emails.
 
 ## What Maya and Tom see and do
@@ -21,10 +22,12 @@ Tom's address is at Hotmail.
 2. Tom presses it. Microsoft's own screen opens. He signs in and is asked whether Creator Blvd
    may "Have full access to user calendars" and keep that access while he is away (Microsoft's
    words for the calendar permission; page). He allows it.
-3. Back on the Account page: **"Connected to Outlook (tom@hotmail.com)."** with the small grey
-   "Unlink".
-4. His booked calls appear in his Outlook calendar, "Call with Maya Lopez (Creator Blvd)", and
-   from there on his phone. A moved call moves; a cancelled call is gone.
+3. Back on the Account page: **"Connected to Outlook."** with the small grey "Unlink".
+4. The calls he books from now on appear in his Outlook calendar, "Call with Maya Lopez
+   (Creator Blvd)", and from there on his phone. So do earlier calls that never went out to
+   him as an invitation by email; a call whose invitation he already got by email stays with
+   the email (rule 5 of the overview). A moved call moves; a cancelled call is gone. The
+   emails about a move or a cancellation come as today, without a calendar file.
 
 Maya connects hers in the same way. The phone apps show the state and "Unlink", as in part 3.
 
@@ -46,7 +49,7 @@ Everything in part 3 holds, with these differences.
 4. **Private and work accounts both, from one registration.** At Microsoft the app is
    registered for "Any Entra ID Tenant + Personal Microsoft accounts" (page: "for example,
    Skype, Xbox, Live, Hotmail").
-5. **A work account can be refused, and that is not ours to fix yet** (question 7).
+5. **A work account can be refused, and that is not ours to fix yet** (question 4).
    Microsoft's page: where an organisation has switched on a certain protection, its people
    "can't consent to most newly registered multitenant apps that aren't publisher verified",
    and the screen warns that the app comes from an unverified publisher. Getting verified is
@@ -70,8 +73,10 @@ Everything in part 3 holds, with these differences.
   that comes back: the date goes into the founder's calendar when the secret is made.
   (Microsoft's page recommends a certificate in place of a secret for an app that is live. A
   secret is simpler and is what the plan takes; the build looks at this once more.)
-- **A key that Microsoft refuses** is handled as in part 3: the connection is marked, the
-  calls travel in the email again, the Account page says so, no email is sent.
+- **A key that Microsoft refuses** is handled as in part 3: the connection is marked; emails
+  written from then on carry the calendar file again; a call booked in between, for which no
+  entry was written, shows "Add to calendar" on its page again; the Account page says so; no
+  email is sent.
 
 ## What changes in the database
 
@@ -120,8 +125,8 @@ As in part 3: the helper's round moves or removes the entry, usually within a mi
 - **Microsoft's publisher verification.** It needs a company and a Microsoft partner account
   (page). Until then some work accounts are refused (rule 5).
 - **A calendar of our own inside Outlook.** It would narrow nothing (rule 2).
-- **Fixing Outlook's Junk folder.** Looked at apart from this plan; this part does not depend
-  on it.
+- **Fixing Outlook's Junk folder.** Where that stands is in the overview; this part does not
+  depend on it.
 - **Everything part 3 leaves out,** for the same reasons.
 
 ## What I could not find out
@@ -136,6 +141,6 @@ As in part 3: the helper's round moves or removes the entry, usually within a mi
 
 The founder's: Outlook, connected like Google.
 
-Mine: the main calendar; private accounts first (question 7 asks); a secret and not a
+Mine: the main calendar; private accounts first (question 4 asks); a secret and not a
 certificate; renewing an unused key once a month; that connecting one service replaces the
 other.

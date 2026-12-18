@@ -1,7 +1,7 @@
 # Plan 145, part 3: Connect Google Calendar
 
 **Status:** a plan only (17 December 2026). Website, helper and a little in the phone apps.
-Waits for the founder's answers to questions 5, 6 and 9 of `00-overview.md`, and for the
+Waits for the founder's answers to questions 2, 3 and 6 of `00-overview.md`, and for the
 founder's steps in Google Cloud. This part also brings what parts 4 and 5 stand on: the two
 tables and the helper's calendar round. The marks (page), (code), (tried) and (memory) are
 explained in the overview.
@@ -17,19 +17,23 @@ in her Google Calendar without thinking about it.
 2. Maya presses it. Google's own screen opens. She picks her Google account. Google asks
    whether Creator Blvd may "Make secondary Google calendars, and see, create, change, and
    delete events on them" (Google's words for this permission; page). She allows it.
-3. She is back on the Account page: **"Connected to Google Calendar (maya@gmail.com)."** Beside
-   it, small and grey: **"Unlink"**.
-4. Within about a minute, every call she has booked already is in her Google Calendar, in a
-   calendar named "Creator Blvd" with its own colour. Each new call appears when it is booked.
+3. She is back on the Account page: **"Connected to Google Calendar."** Beside it, small and
+   grey: **"Unlink"**.
+4. From now on each call appears in her Google Calendar when it is booked, in a calendar named
+   "Creator Blvd" with its own colour. Of the calls she had booked already, those that never
+   went out to her as an invitation by email are written too, within about a minute. A call
+   whose invitation she already got by email is not written a second time; it stays with the
+   email (rule 5 of the overview).
 5. Tom moves a call with her to Thursday. The entry moves. Tom cancels another. That entry is
-   gone. Maya pressed nothing and got no email for either.
+   gone. Maya pressed nothing. The emails about the move and the cancellation came as they do
+   today; for Maya, connected, they carried no calendar file.
 
 Tom can connect his own Google Calendar in the same way. His entries read "Call with Maya
 Lopez (Creator Blvd)". Maya's and Tom's entries know nothing of each other.
 
-**In the phone apps.** The Account screen shows "Connected to Google Calendar
-(maya@gmail.com)" and the small grey "Unlink", which asks "Unlink Google Calendar?" first, as
-unlinking a social account does (plan 137). Connecting is done on the website; the app says
+**In the phone apps.** The Account screen shows "Connected to Google Calendar." and the small
+grey "Unlink", which asks "Unlink Google Calendar?" first, as unlinking a social account does
+(plan 137). Connecting is done on the website; the app says
 so in one line. That is how connecting an Instagram or YouTube account works today, because
 signing in at an outside company from inside the apps waits for the apps' own identities at
 Apple and Google (plan 45, part 20).
@@ -41,7 +45,7 @@ Apple and Google (plan 45, part 20).
    signs in with a password can connect one. The Google account may be a different one from
    the sign-in's. (code: sign-in is set up in `src/lib/auth.ts` and asks Google for no
    calendar permission.)
-2. **The narrowest permission that does the job** (question 5). Google's page says to "choose
+2. **The narrowest permission that does the job** (question 2). Google's page says to "choose
    the most narrowly focused scope possible". The two candidates, in Google's words (page):
    - `calendar.app.created`: "Make secondary Google calendars, and see, create, change, and
      delete events on them." We can touch only the calendar we made.
@@ -51,16 +55,32 @@ Apple and Google (plan 45, part 20).
 3. **Each person's entry is their own. No guests.** Maya's entry has no guest, so Google
    sends nobody an invitation and Tom's address is never in it.
 4. **One connection for each person.** Connecting Outlook later replaces Google.
-5. **While connected, no email carries a calendar file for this person,** and the phone app
-   does not add their calls (rule 5 of the overview).
+5. **While connected, no email about a newly booked call carries a calendar file for this
+   person,** and the phone app does not add their calls (rule 5 of the overview). **A call
+   stays with the way that first delivered it:** a call whose invitation was already written
+   for this person by email keeps travelling by email, also after they connect. Its "moved"
+   and "cancelled" emails carry the file, and the helper's round leaves it alone. Otherwise
+   someone whose Gmail had already added three calls would get all three a second time. The
+   server knows this from the email's row in the outbox. (Mine.)
 6. **Deleting an entry in Google changes nothing.** If Maya removes an entry herself, the call
    stands. We do not put the entry back: she removed it on purpose.
 7. **The key is kept locked.** What Google gives us to write later (a "refresh token": a
    lasting key for this one permission) is stored in a form that cannot be read without a
    secret that is not in the database.
-8. **"Unlink" takes everything back.** The entries of coming calls are removed from her
-   calendar, the key is handed back to Google to be cancelled, and our copy is deleted. From
-   then on her calls travel in the email again.
+8. **"Unlink" removes the coming entries and deletes our copy of the key. It does not hand
+   the key back to Google.** The entries of coming calls are removed from her calendar and our
+   copy of the key is deleted, so we can write nothing more. From then on her new calls travel
+   in the email again. Why the key is not handed back: sign-in with Google and "Connect your
+   YouTube" use the same Google keys as this would (code: `src/lib/auth.ts`; `youtubeSettings`
+   in `src/lib/profiles/youtube.ts`), and Google's page says of handing a key back:
+   "Revocation removes all OAuth 2.0 scopes previously granted to a project," "invalidating
+   any issued access or refresh tokens for all clients registered under that project" (page).
+   So it could take her sign-in's or her YouTube's permission away with it. "Connect your
+   YouTube" hands nothing back either (code: no such request in `src/lib/profiles/youtube.ts`
+   or `youtube-login.ts`). The page tells her: "You can also remove Creator Blvd in your
+   Google account, under the apps that have access." (That would end sign-in with Google and
+   YouTube too, which is hers to choose.) The other way, a Google project of its own for the
+   calendar, is not taken: it would mean a second set of keys and a second check by Google.
 9. **Google's rules for apps.** Google's "Limited Use" rules apply to permissions Google
    marks as sensitive or restricted (page). In short: use the data only for the feature the
    person sees; pass it to nobody; never for advertising; no person at Creator Blvd reads it
@@ -73,9 +93,9 @@ Apple and Google (plan 45, part 20).
 Two new tables.
 
 - **Calendar connections:** one row for a person who connected. It holds which service
-  ("google"), the address of the outside account (shown on the Account page, so she knows
-  which Google account it is), which calendar we write into, the locked key, when it was
-  connected, and whether it still works.
+  ("google"), which calendar we write into, the locked key, when it was connected, and whether
+  it still works and since when. The address of the outside account is not kept: the calendar
+  permission alone does not hand it to us, and asking for it would mean one more permission.
 - **Calendar entries:** one row for each call and person whose entry we wrote. It holds the
   entry's number at the outside service and the start we wrote, so the helper knows what to
   move and what to remove.
@@ -95,12 +115,13 @@ money.
 Each round, for every person with a working connection, it compares two lists: the person's
 coming booked calls, and the entries we wrote.
 
-- A call with no entry: the entry is made.
+- A call with no entry, and for which no invitation was written for this person by email
+  (rule 5): the entry is made.
 - An entry whose call has another start now: the entry is moved.
 - An entry whose call was cancelled: the entry is removed.
 
-That is all. It also means a person who connects today gets the calls they booked last week,
-and a round that failed is simply done again the next time.
+That is all. It also means a person who connects today gets the calls booked earlier that
+never went out as an invitation, and a round that failed is simply done again the next time.
 
 ## Which files change
 
@@ -110,8 +131,9 @@ New:
   working, lock and unlock the key.
 - `src/lib/calendar/google.ts`: the few requests to Google, as plain web requests with no new
   package: swap the code Google sends back for the keys, get a fresh short key from the
-  lasting one, make the "Creator Blvd" calendar, add, move and remove an entry, hand the key
-  back.
+  lasting one, make the "Creator Blvd" calendar, add, move and remove an entry. For the day of
+  the build: each Google entry gets a number of our own made from the call and the person, so
+  a request that is repeated after a lost answer cannot make a second entry.
 - `src/lib/calendar/round.ts`: the comparison above. `src/lib/calendar/round-rules.ts` with
   its test: the plain rule (two lists in, what to do out).
 - `src/app/api/calendar/google/start/route.ts` and `src/app/api/calendar/google/return/route.ts`:
@@ -125,10 +147,14 @@ Changed:
 - `src/db/schema.ts` and one migration.
 - `worker/closer.ts`: the new round.
 - `src/lib/calendar/way.ts` (part 1): a working connection comes first.
+- `src/lib/booking/emails.ts`: Maya's short email after "Accept" (part 1) gets one more line
+  for a host who can use the button: "Connect your calendar on your Account page and these
+  emails stop." (The builder's line, not the founder's.)
 - `src/app/account/page.tsx`, `src/app/account/actions.ts`, `src/lib/account/account-words.ts`:
   the part "Your calendar".
 - `src/lib/call-page/gather.ts`: the call's page says "In your Google Calendar." in place of
-  the button of part 2.
+  the button of part 2, and shows the button again whenever no entry was written for the call
+  and the connection is not working.
 - `src/lib/app-door/account.ts`, `src/lib/app-door/types.ts`, a step for "Unlink" under
   `src/app/api/app/account/`, and `mobile/src/app/(tabs)/account.tsx`.
 - `src/lib/profiles/wiping.ts`: the two tables are emptied for a wiped account.
@@ -140,7 +166,10 @@ screen again (`prompt=consent`).
 
 ## When a call is moved or cancelled
 
-The round does it, usually within a minute. Nothing is emailed for it. If Google cannot be
+The round does it, usually within a minute. The emails about a move or a cancellation are
+unchanged: they go out as they do today (code: `tellMoved` in `src/lib/booking/move-call.ts`;
+the cancellation emails in `src/lib/booking/emails.ts`). For a connected person they carry no
+calendar file, except for a call that stays with the email (rule 5). If Google cannot be
 reached, the round tries again; the call itself is never held up by its calendar entry.
 
 ## When the connection stops working
@@ -149,7 +178,12 @@ Maya can take the permission away in her Google account, and Google can end a ke
 key works "until the user revokes access or the refresh token expires"). When Google refuses
 the key, the connection is marked as no longer working. From that moment:
 
-- her calls travel in the email again (part 1), so nothing is lost;
+- emails written after the connection was marked carry the calendar file again (part 1);
+- **a call in between is not lost, but it needs her.** A booking email can be written without
+  a file because she was connected, and only then does the helper find the key refused. No
+  email delivers that call. So a call's page shows "Add to calendar" again whenever no entry
+  was written for it and the connection is not working. She presses it, or connects again,
+  and the round writes the entry;
 - the Account page says "Your Google Calendar is no longer connected." with "Connect again";
 - **no email is sent about it.** (Mine. A new email would need the founder's yes.)
 
@@ -177,17 +211,19 @@ So the order is: build; try with the founder and a few named people while the ap
   key).
 - `scripts/calendar-connect-check.ts`, with a stand-in for Google that writes down what it was
   asked: a booked call makes one entry; a second round makes no second one; a move moves it; a
-  cancellation removes it; a waiting request and a "call now" make none; the entry has no
-  guest and no address of the other person; a refused key marks the connection and the next
-  email carries a file again; "Unlink" removes the coming entries and the key; a wiped account
-  leaves nothing in either table.
+  cancellation removes it; a waiting request and a "call now" make none; a call whose
+  invitation was already written by email gets no entry, and its "moved" email still carries
+  the file; the entry has no guest and no address of the other person; a refused key marks
+  the connection, the next email carries a file again, and a call booked in between shows the
+  button; "Unlink" removes the coming entries and our copy of the key and asks Google to
+  cancel nothing; a wiped account leaves nothing in either table.
 - `scripts/accounts-check.ts` and `scripts/app-account-check.ts` for the Account page and the
   apps' answer.
 - By hand, with a real Google account while the app is in "Testing": connect; book, move and
   cancel a call and watch the calendar on the web; **look at the same calendar on a real
   iPhone (Apple's Calendar app with the Google account, and Google's own app) and on the
   Android test phone, to see that a calendar we made shows there by itself** (this decides
-  question 5); delete an entry in Google and see that the call stands; take the permission
+  question 2); delete an entry in Google and see that the call stands; take the permission
   away in the Google account and see the Account page and the next email; unlink.
 
 ## What is not built, and why
@@ -200,14 +236,22 @@ So the order is: build; try with the founder and a few named people while the ap
 - **Several Google accounts, or choosing among her calendars:** one calendar, ours.
 - **An alarm in the entry:** the person's calendar decides; Creator Blvd reminds by itself.
 - **Until Google's check is through, it is switched off for everybody but the test people**
-  (question 6).
+  (question 3).
+- **Handing the key back to Google at "Unlink", and a Google project of its own for the
+  calendar** (rule 8).
+- **Knowing what a phone already added.** A call that Tom's phone added (part 2) is written
+  again when he later connects a calendar, because the server cannot know what a phone added.
+  He then has it twice, and removes the phone's entry. Not built, to keep it simple.
+- **Showing which Google account is connected.** We do not keep its address.
 
 ## What is mine, as against the founder's
 
 The founder's: "Connect Google Calendar", like Calendly; we write, move and remove the entry
 ourselves so it is always right.
 
-Mine: the narrow permission and a calendar of our own (question 5 asks); the helper's round in
-place of hooks in the booking code; keeping the outside account's address to show it; one
-connection for each person; that a deleted entry is not put back; what "Unlink" does; no email
-when a connection breaks; the words on the pages; connecting on the website only.
+Mine: the narrow permission and a calendar of our own (question 2 asks); the helper's round in
+place of hooks in the booking code; not keeping the outside account's address; one connection
+for each person; that a call already sent by email stays with the email; that a deleted entry
+is not put back; what "Unlink" does, and that it hands no key back; no email when a
+connection breaks, and the button back on a call that got no entry; the words on the pages;
+connecting on the website only.

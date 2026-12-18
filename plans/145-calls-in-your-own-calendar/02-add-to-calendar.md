@@ -2,7 +2,9 @@
 
 **Status:** a plan only (17 December 2026). Two pull requests: **2a**, the button on the
 website; **2b**, the phone apps add calls to the phone's calendar. 2a needs part 1's file
-writer. 2b waits for the founder's answer to question 4 of `00-overview.md`. The marks (page),
+writer. 2b waits for the founder's answer to question 1 of `00-overview.md`. **The button of
+2a is the fallback only:** it takes a tap for every call and keeps nothing in step. The ways
+that run by themselves are the email, the phone app and a connected calendar. The marks (page),
 (code), (tried) and (memory) are explained there.
 
 ## 2a. The website: what Maya and Tom see and do
@@ -21,8 +23,9 @@ email of part 1 did not put the call into his calendar.
 Maya sees the same button on the same page. Her entry reads "Call with Tom Baker (Creator
 Blvd)".
 
-For someone who has connected a calendar (parts 3 to 5) the button is not shown. In its place
-the page says "In your Google Calendar." once the entry is written.
+For a call that a connected calendar holds (parts 3 to 5) the button is not shown. In its
+place the page says "In your Google Calendar." once the entry is written. The button shows
+again whenever no entry was written for the call and the connection is not working (part 3).
 
 ### The rules of 2a
 
@@ -97,14 +100,14 @@ Tom has the app on his iPhone.
 2. The first time, the app asks in its own words: **"Add your calls to this phone's
    calendar?"** with "Every call you book is added when you open the app." and the buttons
    **"Add my calls"** and **"Not now"**.
-3. After "Add my calls" the iPhone asks its own question, once. With "add only" (question 4)
+3. After "Add my calls" the iPhone asks its own question, once. With "add only" (question 1)
    it reads roughly "Creator Blvd would like to add events to your calendar" (the iPhone's own
    words, from memory), with our sentence under it: "Creator Blvd adds your booked calls to
    your calendar. It cannot see what else is in it."
 4. Tom allows it. The call is in his iPhone's Calendar at once, and the button turns into "In
    your calendar".
-5. From then on Tom presses nothing. Each time he opens the app, every booked call that is not
-   in the phone's calendar yet is added.
+5. From then on Tom presses nothing. Each time he opens the app, every call that is the
+   phone's to add (rule 4) and is not in the phone's calendar yet is added.
 6. On the app's Account screen there is a switch, **"Add my calls to this phone's calendar"**,
    to turn it off again.
 
@@ -116,18 +119,28 @@ Maya has the same on her phone, for the calls she hosts and the calls she booked
 2. **Added when the app is open.** A closed app adds nothing. A call Maya accepted while Tom's
    app was closed is in his calendar the next time he opens the app, for example by tapping
    the notification about her yes.
-3. **One way at a time.** While this switch is on, Tom's emails carry no calendar file: the
-   app turns his "Email me calendar invitations for my calls" off, and turns it on again when
-   the switch goes off. The app says so in one line. If Tom has connected a calendar (parts 3
-   to 5), the app offers neither button nor switch; it says "Your calls are in your Google
-   Calendar."
-4. **We never read the phone's calendar.** On an iPhone with "add only" we cannot (page:
+3. **One way at a time, and two separate yes/nos.** "A phone adds my calls" is a yes/no of its
+   own on the person, set when Tom says "Add my calls" and cleared when he turns the switch
+   off. While it is on, the emails about calls he books from then on carry no calendar file;
+   the app says so in one line. His choice "Email me calendar invitations for my calls" is not
+   touched by the phone, in either direction: turning the phone's switch off does not turn
+   emails on for someone who had said no. The website's Account page shows the phone's yes
+   when it is on, "Your phone adds your calls to its calendar.", with a small "Stop", so a
+   person who deleted the app is not stuck with emails that carry no file. If Tom has
+   connected a calendar (parts 3 to 5), the app offers neither button nor switch; it says
+   "Your calls are in your Google Calendar."
+4. **A call stays with the way that first delivered it** (rule 5 of the overview). A call
+   whose invitation was already written for Tom by email is not handed to his phone, so it
+   cannot show twice. It keeps travelling by email: a later "moved" or "cancelled" email
+   carries the file. The phone gets the calls booked after he said "Add my calls", and
+   earlier ones that never went out as an invitation.
+5. **We never read the phone's calendar.** On an iPhone with "add only" we cannot (page:
    Expo's page says "add only" allows "creating calendar events without reading existing
    calendars or events"). On Android the phone has one permission for the whole calendar, and
    the app needs it to learn which calendar to write into (page: Android "does not expose a
    single system-managed default calendar"; the list of calendars is asked for and the main
    one picked). The app reads that list and nothing else.
-5. **The app remembers what it added** in one small file on the phone: for each call, the
+6. **The app remembers what it added** in one small file on the phone: for each call, the
    entry it made and the start it wrote. No name is in that file.
 
 ### Moved and cancelled calls on a phone (2b)
@@ -140,12 +153,14 @@ Maya has the same on her phone, for the calls she hosts and the calls she booked
   on a real iPhone at the build). So after a move the app adds the call at its new time, and
   the call's screen says: **"This call moved. Your calendar still shows the old time too:
   please remove it there."** After a cancellation: **"This call was cancelled. Please remove
-  it from your calendar."**
-- **iPhone with full access** (the other answer to question 4): as on Android.
+  it from your calendar."** This is a place where the person tidies their calendar by hand,
+  and the plan says so plainly (overview, "What runs by itself, and what does not").
+- **iPhone with full access** (the other answer to question 1): as on Android.
 
 ### What changes in the database (2b)
 
-Nothing new. The app's switch uses the yes/no of part 1.
+One new yes/no on a person (`user`): "a phone adds my calls", off at the start. It is apart
+from part 1's "calendar invitations by email" (rule 3).
 
 ### Which files change (2b)
 
@@ -159,7 +174,10 @@ Nothing new. The app's switch uses the yes/no of part 1.
 - New: `mobile/src/lib/phone-calendar.ts` (asks for the permission, adds, and on Android moves
   and removes), `mobile/src/lib/phone-calendar-rules.ts` with its test (a plain rule: given the
   server's list and the phone's file, what to add, move and remove), and the small file's
-  keeping, done the way the kept feed is kept (code: `mobile/src/lib/kept-feed.ts`).
+  keeping.
+- For the day of the build: the small file must not sit in the folder for things that may be
+  thrown away, where `mobile/src/lib/kept-feed.ts` keeps its file (code), and it belongs to
+  one account.
 - Changed: `mobile/src/app/calls/[id].tsx` (the button and the two sentences),
   `mobile/src/app/(tabs)/account.tsx` (the switch), and the place where the app has loaded a
   person's coming calls (the step runs after it).
@@ -167,6 +185,13 @@ Nothing new. The app's switch uses the yes/no of part 1.
   the person's coming booked calls as the calendar needs them (the entry's title, its
   sentence, the call's web address, start and end), with the words made on the server. Its
   shape goes into `src/lib/app-door/types.ts`, and its gathering into `src/lib/app-door/calls.ts`.
+- For the day of the build: with rule 4, that list holds only calls that did not go out as an
+  invitation by email.
+- Server, for the yes/no of rule 3: `src/db/schema.ts` and one migration;
+  `src/app/api/app/account/[step]/route.ts` gets a step that sets and clears it;
+  `src/lib/calendar/way.ts` (part 1) reads it; `src/app/account/page.tsx`,
+  `src/app/account/actions.ts` and `src/lib/account/account-words.ts` show the line and its
+  small "Stop".
 - **The phone's bundler.** The apps read only three folders of the website's code
   (`src/lib/home`, `src/lib/app-door`, `src/lib/connection`; code: `mobile/metro.config.js`).
   This part puts only a shape into `src/lib/app-door/types.ts` and imports nothing new there.
@@ -179,7 +204,10 @@ Nothing new. The app's switch uses the yes/no of part 1.
 - In `mobile/`: `npm run typecheck`, `npm run lint`, `npm test` (the new rule's test), and the
   bundle export above.
 - `scripts/app-calls-check.ts` gets lines for the new address: only booked calls, the right
-  words, nothing of the other person's address, nothing about money.
+  words, nothing of the other person's address, nothing about money, and no call whose
+  invitation went out by email. `scripts/app-account-check.ts` and `scripts/accounts-check.ts`
+  get lines for the yes/no: the phone's switch leaves the email choice as it was, and "Stop"
+  on the website clears it.
 - By hand, on the Android test phone and on a real iPhone (the simulator has a calendar, but
   the permission's real behaviour is what matters): allow; see the call in the phone's own
   Calendar app; book a second call and open the app; move a call; cancel a call; say "Don't
@@ -206,9 +234,10 @@ Nothing new. The app's switch uses the yes/no of part 1.
 
 The founder's: an "Add to calendar" button on the booking's page; the phone apps add the call
 to the phone's calendar after asking once; "add only" on the iPhone as they read it (the
-consequence for moved calls is question 4).
+consequence for moved calls is question 1).
 
 Mine: the three choices behind the website's button; a plain entry in place of an invitation
 for the button's file; the app's own question before the phone's; adding when the app is open;
-that the phone's switch turns the email's file off; the two "please remove it" sentences; no
-button for someone who connected a calendar.
+that emails carry no file for calls booked while a phone adds them, and that this is a yes/no
+of its own; that a call already sent by email stays with the email; the two "please remove
+it" sentences; no button for a call a connected calendar holds.
