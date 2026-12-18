@@ -104,6 +104,38 @@ For the table in section 4.3, the line for Google gets one more purpose:
 >   away at Google, or Google ended it), Connect keeps the key it can no longer use until you
 >   connect again or unlink.
 
+## Outlook (plan 145, part 4): the same points, where they differ
+
+Written on 17 December 2026 with part 4 (`plans/145-calls-in-your-own-calendar/04-connect-outlook.md`).
+Open questions: `docs/for-the-lawyer.md`, section 91, questions 20 to 22.
+
+For section 2.3, beside the point about Google:
+
+> - **From Microsoft, when you connect Outlook:** a key that lets Connect add entries to your
+>   Outlook calendar. When you press "Connect Outlook" and allow it on Microsoft's own screen,
+>   Connect adds your booked calls to your main calendar. Microsoft has no narrower permission
+>   than the one its screen names, which would also allow reading and changing your calendar.
+>   Connect does not use it for that: it adds, moves and removes only the entries of your own
+>   calls, and reads nothing from your calendar. We do not learn, and do not keep, the address
+>   of the Microsoft account you connected.
+
+For section 2.2: the same as for Google, with "which service it is (Google or Microsoft)",
+no number of a calendar for Outlook, and "when the key was last used".
+
+For section 3: the same entry (the other person's name, the time, the address of the call's
+page; nothing about money, and nobody's email address). You can have one calendar connected:
+connecting Outlook replaces Google Calendar, and the other way round, and we ask the earlier
+service to take the coming entries out. If it does not answer, an entry can stay there, and
+you remove it yourself.
+
+For section 9.1: "Unlink" on your Account page always deletes our copy of the key, and asks
+Microsoft to remove the entries of your coming calls. If Microsoft does not answer, an entry
+can stay in your calendar, and you remove it yourself. You can also remove Connect at account.microsoft.com, under the apps
+you have given access.
+
+For section 7: Microsoft replaces the key every time it is used. We keep only the newest,
+and use it at least once a month so that it does not run out.
+
 ## What the builder is unsure about
 
 - **The last sentence of section 7.** A key Google no longer takes is kept until the person

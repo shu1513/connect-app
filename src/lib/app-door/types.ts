@@ -2930,7 +2930,20 @@ export type AppAccount = {
    * otherwise. `notOpened`: what to say when the phone could not open Google's page. Absent for a person with no
    * connection for whom connecting is not open, and from a server before this: the screen then has no such part.
    */
-  yourCalendar?: { title: string; line: string | null; connect: string | null; unlink: { label: string; ask: string } | null; notOpened: string };
+  yourCalendar?: {
+    title: string;
+    line: string | null;
+    connect: string | null;
+    unlink: { label: string; ask: string } | null;
+    notOpened: string;
+    /**
+     * The same for Outlook (plans/145-calls-in-your-own-calendar/04-connect-outlook.md): the words of its button
+     * ("Connect Outlook", or "Connect again"), null when no such button shows, and what to say when the phone
+     * could not open Microsoft's page. Absent from a server before this. `line` and `unlink` are of whichever
+     * calendar is connected: a person has one.
+     */
+    outlook?: { connect: string | null; notOpened: string };
+  };
   close: string;
 };
 /**

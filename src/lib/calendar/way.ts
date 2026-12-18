@@ -21,7 +21,8 @@ import { appUrl } from "@/lib/messages/messages";
 import { sendingMailbox } from "@/lib/notifications/amazon-send";
 import type { Call } from "@/db/schema";
 import type { CalendarEntry } from "./button";
-import { connectionStateOf } from "./connections";
+import { connectionShownOf, connectionStateOf } from "./connections";
+import type { ServiceName } from "./services";
 import { calendarFile, calendarTitle, calendarUid, otherPersonNamed, type CalendarFileKind } from "./ics";
 
 type Reader = Pick<typeof db, "select">;
@@ -157,14 +158,14 @@ export async function calendarEntryOf(call: Call, role: "host" | "customer", oth
  *
  * Asked only for a call that has a button at all (`button`: what `calendarEntryOf` gave).
  */
-export async function calendarOnPage(button: CalendarEntry | null, callId: string, userId: string): Promise<{ button: CalendarEntry | null; inCalendar: boolean }> {
-  if (!button) return { button: null, inCalendar: false };
-  const state = await connectionStateOf(db, userId);
-  if (state === "none") return { button, inCalendar: false };
+export async function calendarOnPage(button: CalendarEntry | null, callId: string, userId: string): Promise<{ button: CalendarEntry | null; /** The service whose calendar holds this call, or null. */ inCalendar: ServiceName | null }> {
+  if (!button) return { button: null, inCalendar: null };
+  const { state, service } = await connectionShownOf(db, userId);
+  if (state === "none") return { button, inCalendar: null };
   const entries = schema.calendarEntries;
   // Only an entry Google said is there counts: one that was asked for and never confirmed does not.
   const [entry] = await db.select({ writtenAt: entries.writtenAt }).from(entries).where(and(eq(entries.callId, callId), eq(entries.userId, userId)));
   const written = Boolean(entry?.writtenAt);
-  if (state === "working") return { button: null, inCalendar: written };
-  return { button: written ? null : button, inCalendar: false };
+  if (state === "working") return { button: null, inCalendar: written ? (service?.name ?? null) : null };
+  return { button: written ? null : button, inCalendar: null };
 }

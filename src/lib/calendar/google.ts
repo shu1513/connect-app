@@ -19,6 +19,7 @@ import { createHash } from "node:crypto";
 import { APP_NAME } from "@/lib/home/app-name";
 import { CALENDAR_SENTENCE } from "./ics";
 import { calendarKeySecret } from "./key-lock";
+import { form, notDone, send, siteOrigin, standInOf, switchedOnFor, text, withKey } from "./outside";
 
 /** The one permission asked for. Google's own words for it: "Make secondary Google calendars, and see, create, change, and delete events on them." */
 export const GOOGLE_CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.app.created";
@@ -27,8 +28,6 @@ export const GOOGLE_CALENDAR_RETURN_PATH = "/api/calendar/google/return";
 /** The cookie that remembers who started on the website. Sent only to the two addresses of this part. */
 export const GOOGLE_CALENDAR_COOKIE = "connect_calendar_google";
 export const GOOGLE_CALENDAR_COOKIE_PATH = "/api/calendar/google";
-/** How long a person has to finish at Google. */
-export const GOOGLE_CALENDAR_MINUTES = 10;
 
 /** Google's three addresses: its screen, where keys are handed out, and the calendar service. */
 const GOOGLE = { screen: "https://accounts.google.com", keys: "https://oauth2.googleapis.com", calendar: "https://www.googleapis.com" };
@@ -38,31 +37,15 @@ export type GoogleCalendarSettings = {
   clientSecret: string;
   /** The one return address, built from the site's own setting and never from a request. */
   returnUrl: string;
-  /** Signs the cookie that remembers who started. */
-  signingSecret: string;
-  /** Locks the lasting keys (key-lock.ts). */
-  keySecret: string;
   /** Where Google is reached. Google's own addresses, except in a check (below). */
   at: { screen: string; keys: string; calendar: string };
 };
 
-/**
- * ONLY FOR A CHECK SCRIPT: a small server on this computer that stands in for Google, so that no check ever asks
- * Google. It is taken only when it is an address of this very computer AND the database is one made for checking
- * (its name ends in "_check"), which no real database's does. Set to anything else, the whole feature is off:
- * a key is never sent to an address somebody typed by mistake.
- */
+/** Where Google is reached: its own addresses; a check script's stand-in; or null (the feature is off: outside.ts). */
 function reached(): GoogleCalendarSettings["at"] | null {
-  const standIn = process.env.GOOGLE_CALENDAR_STAND_IN?.trim();
-  if (!standIn) return GOOGLE;
-  try {
-    const address = new URL(standIn);
-    const ownComputer = address.protocol === "http:" && (address.hostname === "127.0.0.1" || address.hostname === "localhost");
-    const forChecking = new URL(process.env.DATABASE_URL ?? "").pathname.endsWith("_check");
-    return ownComputer && forChecking ? { screen: address.origin, keys: address.origin, calendar: address.origin } : null;
-  } catch {
-    return null;
-  }
+  const standIn = standInOf(process.env.GOOGLE_CALENDAR_STAND_IN);
+  if (standIn === "none") return GOOGLE;
+  return standIn ? { screen: standIn, keys: standIn, calendar: standIn } : null;
 }
 
 /**
@@ -77,21 +60,12 @@ function reached(): GoogleCalendarSettings["at"] | null {
 export function googleCalendarSettings(): GoogleCalendarSettings | null {
   const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
-  const signingSecret = process.env.BETTER_AUTH_SECRET;
-  const keySecret = calendarKeySecret();
-  const site = (process.env.PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "").trim().replace(/\/$/, "");
+  const site = siteOrigin();
   const at = reached();
-  if (!clientId || !clientSecret || !signingSecret || !keySecret || !site || !at) return null;
-  let address: URL;
-  try {
-    address = new URL(site);
-  } catch {
-    return null;
-  }
-  const ownComputer = address.protocol === "http:" && (address.hostname === "localhost" || address.hostname === "127.0.0.1");
-  if ((address.protocol !== "https:" && !ownComputer) || address.username || address.password || address.pathname !== "/" || address.search || address.hash) return null;
+  // The secret that signs the note of who started, and the one that locks the stored keys, are read where they are used (services.ts).
+  if (!clientId || !clientSecret || !process.env.BETTER_AUTH_SECRET || !calendarKeySecret() || !site || !at) return null;
   // Built from the tidied address. This exact address is the one to register with Google.
-  return { clientId, clientSecret, returnUrl: `${address.origin}${GOOGLE_CALENDAR_RETURN_PATH}`, signingSecret, keySecret, at };
+  return { clientId, clientSecret, returnUrl: `${site}${GOOGLE_CALENDAR_RETURN_PATH}`, at };
 }
 
 /**
@@ -105,11 +79,7 @@ export function googleCalendarSettings(): GoogleCalendarSettings | null {
  * With neither, or while a setting above is missing, nothing of this part shows anywhere.
  */
 export function calendarConnectOpenFor(email: string): boolean {
-  if (!googleCalendarSettings()) return false;
-  if (process.env.GOOGLE_CALENDAR?.trim().toLowerCase() === "on") return true;
-  const testers = (process.env.GOOGLE_CALENDAR_TESTERS ?? "").split(",").map((one) => one.trim().toLowerCase());
-  const own = email.trim().toLowerCase();
-  return own !== "" && testers.includes(own);
+  return googleCalendarSettings() !== null && switchedOnFor(email, process.env.GOOGLE_CALENDAR, process.env.GOOGLE_CALENDAR_TESTERS);
 }
 
 /**
@@ -159,32 +129,6 @@ export const googleEntryBody = (entry: GoogleEntry) => ({
 // The requests
 // ---------------------------------------------------------------------------
 
-/** How long one request may take, waiting for the answer and reading it: a slow Google never holds anything up for longer. */
-const TIME_LIMIT_MS = 8_000;
-
-type Answer = { status: number; body: Record<string, unknown> };
-
-/** One request and its answer, or null when there was none. Never throws, follows no redirect, and is not tried again. */
-async function send(url: string, request: { method: "POST" | "PATCH" | "DELETE"; headers: Record<string, string>; body?: string }): Promise<Answer | null> {
-  try {
-    const answer = await fetch(url, { ...request, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(TIME_LIMIT_MS) });
-    const text = await answer.text();
-    let body: unknown = null;
-    try {
-      body = text ? JSON.parse(text) : null;
-    } catch {
-      // An answer that is no JSON has nothing we read.
-    }
-    return { status: answer.status, body: body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : {} };
-  } catch {
-    return null;
-  }
-}
-
-const form = { "content-type": "application/x-www-form-urlencoded" };
-const withKey = (shortKey: string) => ({ authorization: `Bearer ${shortKey}`, "content-type": "application/json" });
-const text = (value: unknown): string | null => (typeof value === "string" && value.length > 0 ? value : null);
-
 /** Why a request to Google came to nothing, as one of a fixed list. These, and nothing Google wrote, are what is logged. */
 export type GoogleProblem = "no answer" | "an answer that could not be read" | "the code was not accepted" | "permission missing" | "no lasting key";
 
@@ -232,14 +176,6 @@ export async function makeGoogleCalendar(shortKey: string, settings: GoogleCalen
 }
 
 const entriesOf = (settings: GoogleCalendarSettings, calendarId: string) => `${settings.at.calendar}/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events`;
-
-/**
- * What a request about one entry came to when the answer was not a yes. "failed": Google could not be asked (no
- * answer, a fault of its own, too many requests, a short key it did not take), so the rest of this person's work
- * waits for the next round. "refused": Google answered and will not do this one thing, so the round goes on to
- * the person's next entry instead of waiting behind this one.
- */
-const notDone = (answer: Answer | null): "refused" | "failed" => (!answer || answer.status >= 500 || answer.status === 429 || answer.status === 401 ? "failed" : "refused");
 
 /**
  * Adds an entry. "exists" (409): Google has that number already, because the same request went through before

@@ -25,8 +25,7 @@ import { saidAtPhoto } from "@/lib/profiles/photo-address";
 import { ACCOUNT_LIMITS, ACCOUNT_WORDS } from "@/lib/account/account-words";
 import { PhotoPart } from "@/components/photo-part";
 import { saveAccount, saveCalendarEmails, saveFollowEmails, saveReminders, stopFacebookSignIn, unlinkGoogleCalendar } from "./actions";
-import { connectionStateOf } from "@/lib/calendar/connections";
-import { calendarConnectOpenFor } from "@/lib/calendar/google";
+import { yourCalendarOf } from "@/lib/calendar/connections";
 import { facebookSignInConfigured, googleSignInConfigured } from "@/lib/auth";
 import { FACEBOOK, FACEBOOK_WORDS, facebookSwitchProblem, hasAnotherWayIn } from "@/lib/facebook-sign-in";
 import { signInWaysOf } from "@/lib/facebook-sign-in-store";
@@ -114,11 +113,9 @@ export default async function AccountPage(props: PageProps<"/account">) {
   // "Your photo" (plans/35, plans/129): one part for everyone. A host has here what her Hosting page has, to the letter
   // (the founder, 15 December 2026); someone with no host profile also connects an account in it.
   const [hostProfile] = await db.select({ userId: schema.hostProfiles.userId, displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
-  // "Your calendar" (plans/145-calls-in-your-own-calendar/03-connect-google-calendar.md). The button only while
-  // connecting is open for this person (the switch, or a named test person), and not for a paused account. A
-  // connection that is there is always shown, whatever the switch says.
-  const calendar = await connectionStateOf(db, user.id);
-  const mayConnect = !user.paused && calendarConnectOpenFor(user.email);
+  // "Your calendar" (plans/145-calls-in-your-own-calendar, parts 3 and 4): Google Calendar or Outlook. What shows
+  // when is `yourCalendarOf`'s to say.
+  const calendar = await yourCalendarOf(db, { id: user.id, email: user.email, paused: user.paused });
   const deletion = (await switches()).accountDeletion;
   const field = "mt-1 w-full rounded border border-neutral-400 bg-transparent px-3 py-2";
 
@@ -370,32 +367,34 @@ export default async function AccountPage(props: PageProps<"/account">) {
         )}
       </section>
 
-      {/* No sentence explains the button (the founder, 17 December 2026): what connecting does is on the privacy page. */}
-      {(calendar !== "none" || mayConnect) && (
-        <section id="calendar" className="mt-10 scroll-mt-4" data-account-calendar={calendar}>
+      {/* No sentence explains the buttons (the founder, 17 December 2026): what connecting does is on the privacy page. */}
+      {calendar && (
+        <section id="calendar" className="mt-10 scroll-mt-4" data-account-calendar={calendar.state}>
           <h2 className="text-lg font-semibold">{ACCOUNT_WORDS.yourCalendarTitle}</h2>
-          {calendar === "working" ? (
+          {calendar.line && (
             <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
-              <span>{ACCOUNT_WORDS.calendarConnected}</span>
+              <span>{calendar.line}</span>
               {/* Small and grey, as beside a connected social account (plans/137): taking away is the quiet thing here. */}
-              <form action={unlinkGoogleCalendar}>
-                <button type="submit" className="underline underline-offset-2 opacity-70 hover:opacity-100" aria-label={ACCOUNT_WORDS.calendarUnlinkAsk.replace("?", "")}>
-                  {ACCOUNT_WORDS.calendarUnlink}
-                </button>
-              </form>
-            </div>
-          ) : (
-            <>
-              {calendar === "stopped" && <p className="mt-2 text-sm">{ACCOUNT_WORDS.calendarStopped}</p>}
-              {/* A plain form to an address of its own, which sends the person on to Google's screen. */}
-              {mayConnect && (
-                <form method="post" action="/api/calendar/google/start" className="mt-3">
-                  <button type="submit" className="rounded border border-neutral-500 px-3 py-1.5 text-sm">
-                    {calendar === "stopped" ? ACCOUNT_WORDS.calendarAgain : ACCOUNT_WORDS.calendarConnect}
+              {calendar.unlinkAsk && (
+                <form action={unlinkGoogleCalendar}>
+                  <button type="submit" className="underline underline-offset-2 opacity-70 hover:opacity-100" aria-label={calendar.unlinkAsk.replace("?", "")}>
+                    {ACCOUNT_WORDS.calendarUnlink}
                   </button>
                 </form>
               )}
-            </>
+            </div>
+          )}
+          {/* Each a plain form to an address of its own, which sends the person on to the service's own screen. */}
+          {calendar.buttons.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-3">
+              {calendar.buttons.map((button) => (
+                <form key={button.service} method="post" action={`/api/calendar/${button.service}/start`}>
+                  <button type="submit" className="rounded border border-neutral-500 px-3 py-1.5 text-sm" data-calendar-connect={button.service}>
+                    {button.label}
+                  </button>
+                </form>
+              ))}
+            </div>
           )}
         </section>
       )}

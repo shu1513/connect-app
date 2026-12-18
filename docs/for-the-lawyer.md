@@ -5585,3 +5585,23 @@ The questions:
     stays on Google's list of apps with access (question 12). The founder wants no sentence
     about any of this on a screen; the draft of the privacy text says it. Is that enough,
     and should a person who deletes their account be told that the calendar stays at Google?
+20. **"Connect Outlook": a wider permission than Google's (built and switched off, 17
+    December 2026).** Microsoft has no permission for "only the entries this app made". The
+    one that lets an app add an event, `Calendars.ReadWrite`, would also let it read, change
+    and delete everything in the person's calendars, and Microsoft's own screen says so to
+    the person. Connect uses it to add, move and remove its own events and for nothing else;
+    no part of the code reads a calendar. The events go into the person's main calendar,
+    not into one of our own. The founder wants no sentence about this on the Account page.
+    Is Microsoft's screen, with the privacy text
+    (`docs/legal/connect-google-calendar-proposed-wording.md`, "Outlook"), enough, and must
+    the privacy text promise, in so many words, that nothing else is read or changed?
+21. **An event Connect can no longer remove (Outlook).** If Microsoft's answer to "add this
+    event" gets lost and Microsoft then answers the repeated request with "this exists
+    already" and no number, Connect knows the event is there and cannot move or remove it:
+    after a cancellation it stays in the person's calendar. Whether Microsoft ever answers so
+    is not known yet. Should the privacy text or the terms say that an entry in a person's
+    own calendar can, in rare cases, be out of date, and that the call's page is what counts?
+22. **Microsoft's key is replaced at every use, and used once a month for a person with no
+    calls,** so that the connection does not run out after 90 days. That is a request to
+    Microsoft in the person's name with nothing to write. Does the privacy text need to say
+    so?

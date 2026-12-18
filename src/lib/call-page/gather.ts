@@ -120,7 +120,7 @@ export type CallPage = {
    */
   calendar: CalendarEntry | null;
   /**
-   * "In your Google Calendar.", in the button's place: for a person with a connected calendar that works, once the
+   * "In your Google Calendar." or "In your Outlook calendar.", in the button's place: for a person with a connected calendar that works, once the
    * helper's round has written this call there (plans/145-calls-in-your-own-calendar/03-connect-google-calendar.md).
    * Null otherwise.
    */
@@ -225,7 +225,7 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
     owedSoon,
     settling,
     calendar: calendar.button,
-    inCalendar: calendar.inCalendar ? CALL_WORDS.inGoogleCalendar : null,
+    inCalendar: calendar.inCalendar === "google" ? CALL_WORDS.inGoogleCalendar : calendar.inCalendar === "microsoft" ? CALL_WORDS.inOutlookCalendar : null,
     heldWords: role === "customer" && state === "room" && payment?.kind === "card" && payment.status === "held" && bookedPrice !== null && now < call.startsAt ? CALL_WORDS.held(bookedPrice) : null,
   };
 }

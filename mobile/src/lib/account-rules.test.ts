@@ -150,4 +150,21 @@ describe("\"Your calendar\" on the Account screen (plans/145, part 3)", () => {
     }
     for (const broken of [null, "x", {}, { url: google }, { url: google, tryId: "" }, { said: "Something." }]) expect(calendarStart(broken)).toBeNull();
   });
+
+  it("takes Outlook's button beside Google's, and refuses one that is not whole (part 4)", () => {
+    const outlook = { connect: "Connect Outlook", notOpened: "Microsoft's page could not be opened on this phone. Nothing was changed. Please try again." };
+    expect(isAccount(account({ yourCalendar: { ...part, outlook } }))).toBe(true);
+    expect(isAccount(account({ yourCalendar: { ...part, connect: null, line: "Connected to Outlook.", unlink: { label: "Unlink", ask: "Unlink Outlook?" }, outlook: { ...outlook, connect: null } } }))).toBe(true);
+    for (const broken of [null, "x", {}, { ...outlook, connect: 1 }, { ...outlook, connect: "" }, { ...outlook, notOpened: "" }]) expect(isAccount({ ...account(), yourCalendar: { ...part, outlook: broken } })).toBe(false);
+  });
+
+  it("opens Microsoft's own sign-in page for Outlook, and never one service's page for the other", () => {
+    const tryId = "1b4e28ba-2fa1-41d2-883f-0016d3cca427";
+    const microsoft = "https://login.microsoftonline.com/common/oauth2/v2.0/authorize?client_id=x&state=app.abc";
+    const google = "https://accounts.google.com/o/oauth2/v2/auth?client_id=x&state=app.abc";
+    expect(calendarStart({ url: microsoft, tryId }, "outlook")).toEqual({ url: microsoft, tryId });
+    expect(calendarStart({ url: google, tryId }, "outlook")).toBeNull();
+    expect(calendarStart({ url: microsoft, tryId }, "google")).toBeNull();
+    for (const url of ["http://login.microsoftonline.com/common/oauth2/v2.0/authorize", "https://login.microsoftonline.com.example.test/", "https://user:pw@login.microsoftonline.com/"]) expect(calendarStart({ url, tryId }, "outlook")).toBeNull();
+  });
 });

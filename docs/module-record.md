@@ -21829,6 +21829,69 @@ and `scripts/posts-check.ts` (90) on a private check database. Walked in a hidde
 finding of the walk was taken: the line no longer grows for having the keyboard alone,
 because it shrank under a press on "Post" and the press was lost.
 
+## Plan 145, part 4: "Connect Outlook", website, helper and phone apps (2026-12-17)
+
+`plans/145-calls-in-your-own-calendar/04-connect-outlook.md`, "As built". A second button,
+"Connect Outlook", beside "Connect Google Calendar": pressed once and allowed on Microsoft's
+own screen, and from then on the helper writes each booked call into the person's Outlook
+calendar, moves it and removes it, as it does for Google. **Switched off:** nothing shows
+until `OUTLOOK_CALENDAR=on` is set or a person is named in `OUTLOOK_CALENDAR_TESTERS`.
+**Microsoft itself has not been asked once:** every check ran against a stand-in on the
+builder's computer, and Microsoft's addresses were written from memory. Built in the desktop
+session: the API credit had run out.
+
+- New: `src/lib/calendar/microsoft.ts` (Microsoft's requests), `services.ts` (the two
+  services in one shape), `outside.ts` (what both share, moved out of `google.ts`),
+  `web-steps.ts` and `src/lib/app-door/calendar-steps.ts` (the website's two addresses and
+  the app's three steps, written once), the routes under `src/app/api/calendar/microsoft/`
+  and `src/app/api/app/account/outlook-calendar/`, `microsoft.test.ts`.
+- Changed: `connections.ts` (a service is handed in; one service replaces the other; a try
+  belongs to one service), `round.ts` (asks the connection's service, keeps the new key,
+  renews a key that rested 30 days), `way.ts`, the Account page and its words, the call
+  page's line, the app's answer (`yourCalendar.outlook`) and the app's Account screen.
+- Migration 0134: `service` may be "microsoft"; new column `key_used_at`.
+- The founder's rules kept: no sentence under the buttons; no new email; nothing read from a
+  calendar; nobody's address in an event.
+- Mine: the choices 1 to 9 in the plan's "As built". Not built, with the reasons there: the
+  sentence for a refused work account; finding an event whose number Microsoft never told us.
+- Lawyer file: section 91, questions 20 to 22. Privacy draft: a part "Outlook" in
+  `docs/legal/connect-google-calendar-proposed-wording.md`. The live privacy page is not
+  changed.
+
+Checked: the type check and the style check, website and phone app; all tests (2,554
+website, 493 phone app); on a private check database, with a test website on it:
+`calendar-connect-check` (176 lines alone, 227 with the website), `app-account-check` (100),
+`app-sweep-check` (81), `accounts-check` (219), `booking-check` (210), all passing;
+`app-calls-check` 127 with its 2 older failures that are not of this part. One line of
+`calendar-connect-check` from part 3 depended on the order the database hands rows back in,
+and failed once: it now takes either order.
+
+Looked at in a real browser (hidden Chrome, wide and at a phone's width): the Account page
+with the two buttons, connected to Outlook, and no longer connected; a call's page with "In
+your Outlook calendar.". No extra text anywhere.
+
+What the second reviewer found (Astra, 2 high, 4 medium, 1 low; "sound enough to merge once
+the high and medium points are fixed: yes"): six taken, each in the plan's "What the second
+reviewer found, and what was done". In short: the stand-in can no longer be reached with a
+database address that names another database after a question mark; "Unlink" and replacing
+delete our rows first with the connection locked, so an entry the helper is adding at that
+moment is not left behind; only the very connection that was asked about is marked as
+stopped; a lost answer no longer costs the event's number; a service that cannot be asked
+right now is not replaced; another account of the same service is cleaned with its own key.
+Not taken: an empty box in an older phone app with only Outlook switched on.
+
+Checked again after the fixes: type check and style check; all tests (2,554);
+`calendar-connect-check` 185 lines alone and 236 with the website, `app-account-check` (100)
+and `app-sweep-check` (81), all passing.
+
+CodeRabbit read it (six small points): four taken, two left, each in the plan's "What
+CodeRabbit found, and what was done". Taken: Microsoft's lasting event number; a "this
+exists already" only when the answer speaks of a duplicate; two returns at the same moment;
+the privacy draft's wording about removal. Checked again: type check, style check, all tests
+(2,567), `calendar-connect-check` 185 alone and 236 with the website.
+
+Not tried: anything with a real Microsoft account or a real phone.
+
 ## Plan 144, part 3: text posts in the home feed, and writing from her home page (2026-12-17)
 
 The plan's part 3, with one thing the founder asked about that day: "so maybe the posting
