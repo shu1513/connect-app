@@ -89,7 +89,8 @@ Everything in part 3 holds, with these differences.
 
 ## What changes in the database
 
-No new table and no new column. A connection's service can now be "microsoft".
+No new table. A connection's service can now be "microsoft". (As built: one new column,
+`key_used_at`, for renewing a key that rests; see "As built", point 4.)
 
 New settings on the website and the helper: Microsoft's two keys (the app's number and its
 secret), and the switch `OUTLOOK_CALENDAR=on`.
@@ -157,3 +158,105 @@ is a company.
 Mine: the main calendar; a secret and not a
 certificate; renewing an unused key once a month; that connecting one service replaces the
 other.
+
+## As built (17 December 2026)
+
+Built as the rules above say, by the same founder's rules as part 3: no over-engineering;
+once connected a person presses nothing; no explaining text on screens; nobody's email
+address is shown to the other person; a calendar answer never changes a booking or money;
+nothing is read from a calendar; in the phone apps too; no new email; no new package.
+**Switched off:** nothing of it shows until `OUTLOOK_CALENDAR=on` is set, or a person is named
+in `OUTLOOK_CALENDAR_TESTERS`. **Microsoft itself has not been asked once:** every check ran
+against a stand-in for Microsoft on the builder's computer.
+
+### What a person sees
+
+- **The Account page, website and phone app.** In "Your calendar", with nothing connected:
+  two buttons, "Connect Google Calendar" and "Connect Outlook", and nothing under them.
+  Connected: the line "Connected to Outlook." with the small grey "Unlink" (the app asks
+  "Unlink Outlook?" first), and no button: a person has one calendar connected. When
+  Microsoft no longer takes the key: "Your Outlook calendar is no longer connected.", with
+  "Connect Google Calendar" and "Connect again".
+- **A call's page.** "In your Outlook calendar." in the place of the "Add to calendar"
+  button, once the helper has written the event.
+- **In the phone app,** "Connect Outlook" opens Microsoft's own sign-in page in the phone's
+  browser sheet, as "Connect Google Calendar" opens Google's. The app opens no other
+  address for it than `https://login.microsoftonline.com`.
+
+### What was decided in the build (the builder's choices)
+
+1. **One shape for both services.** `src/lib/calendar/services.ts` puts Google and Microsoft
+   side by side; connecting, "Unlink", the helper's round, the two website addresses
+   (`web-steps.ts`) and the app's three steps (`src/lib/app-door/calendar-steps.ts`) are
+   written once and take a service. What both services' requests share (the time limit, what
+   counts as "failed" and as "refused", the stand-in rule, the switch) moved from `google.ts`
+   to `src/lib/calendar/outside.ts`.
+2. **Microsoft chooses an event's number,** where with Google we choose it. So our row is
+   written first with an empty number and "asked, not known", and gets the number with
+   Microsoft's answer.
+3. **A request whose answer gets lost.** Every request to add an event carries Microsoft's
+   `transactionId`, made from the call, the person and the moment they connected. Microsoft's
+   page says it is there "to avoid redundant POST operations in case of client retries", but
+   **not what a repeated request is answered with**. The code takes both answers: the event
+   that was made before (then its number is written down, and it is set to the call's time as
+   it is now), or "this exists already" (then the row is marked written **without a number**).
+   An event without a number can be neither moved nor removed by us: if the call is moved or
+   cancelled, it stays in the person's calendar as it was. This can only happen after a lost
+   answer, and only if Microsoft answers the second way. **Which way it answers is to be seen
+   with a real account.**
+4. **Renewing a key that rests needs to know when it was last used:** one new column,
+   `calendar_connections.key_used_at` (migration 0134, which also lets `service` be
+   "microsoft"). A Microsoft key not used for 30 days is used once by the round, also for a
+   person with no calls; the new key Microsoft hands out is stored, locked, in place of the
+   old at every use. Google's keys are not renewed so.
+5. **Connecting one service replaces the other.** The earlier connection's coming entries are
+   taken out with that connection's own key before the new one is saved, so a call is never
+   in two calendars. The button for the other service is not shown while one is connected:
+   "Unlink" first, or the other service's address replaces it.
+6. **A try in the phone app belongs to one service.** The fingerprint a try is found by
+   includes the service, so a value made for Google connects nothing at Microsoft's return
+   address, and the other way round. The website's note is labelled for its service too.
+7. **"Unlink" has one address in the app.** A person has one connection, so either
+   service's "unlink" step removes it.
+8. **The sentence for a refused work account is not built.** Microsoft's return says "error"
+   for a person's own "no" and for an employer's refusal alike, and a wrong guess would be a
+   wrong sentence. Both read "You did not connect Outlook. Nothing was changed." (More under
+   "What is not built".)
+9. **The host's short email line** ("Connect your calendar on your Account page and these
+   emails stop.") now shows while either service is open for her.
+
+### Settings
+
+On the website **and** the helper: `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` (the app's
+number and its secret at Microsoft), `OUTLOOK_CALENDAR=on` or `OUTLOOK_CALENDAR_TESTERS`
+(account emails, with commas), and `CALENDAR_KEY_SECRET`, which part 3 already has. The return
+address to register with Microsoft is `https://creatorblvd.com/api/calendar/microsoft/return`.
+
+### What is not built, and why (added in the build)
+
+- **"Your organisation does not allow this."** See point 8. It can be built once it is known,
+  from a real work account, what Microsoft's return holds in that case.
+- **Reading the calendar to find an event without a number** (point 3). Nothing is ever read
+  from a calendar; and the permission to look an event up by our own mark was not confirmed.
+- **Handing the key back to Microsoft at "Unlink".** As with Google, our copy is deleted and
+  the person can remove the app at account.microsoft.com.
+
+### How it was checked
+
+`scripts/calendar-connect-check.ts`, on a private check database: 176 lines without the
+website, 227 with it, all passing. New for Outlook: the switch; connecting and each way it is
+stopped; the event's fields (no guest, no address, nothing about money); the new key kept at
+every use; move and cancel; a lost answer under both of Microsoft's possible answers; a
+failing Microsoft; the monthly renewal, and none for Google; one service replacing the other,
+both ways; a try for one service at the other's return; "Unlink"; a refused key; and, through
+the running website, the two buttons, Outlook's two addresses and its cookie, the call's page
+and the app's steps. Real pictures of the Account page (three states) and a call's page, wide
+and at a phone's width.
+
+### What only a real Microsoft account can show
+
+Everything Microsoft answers: its addresses and field names were written from memory. And:
+what a repeated request is answered with (point 3); whether a private Outlook.com person sees
+a warning about an unverified publisher; what a work account's refusal looks like; how soon
+an event shows on a phone.
+

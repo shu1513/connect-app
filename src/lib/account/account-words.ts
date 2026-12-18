@@ -79,6 +79,15 @@ export const ACCOUNT_WORDS = {
   calendarNotConnected: "Google Calendar was not connected. Nothing was changed. Please try again.",
   // Said by the phone app only, when the phone could not open Google's page.
   calendarNotOpened: "Google's page could not be opened on this phone. Nothing was changed. Please try again.",
+  // The same for Outlook (plans/145-calls-in-your-own-calendar/04-connect-outlook.md). One connection for each
+  // person: connecting one replaces the other.
+  outlookConnect: "Connect Outlook",
+  outlookConnected: "Connected to Outlook.",
+  outlookUnlinkAsk: "Unlink Outlook?",
+  outlookStopped: "Your Outlook calendar is no longer connected.",
+  outlookSaidNo: "You did not connect Outlook. Nothing was changed.",
+  outlookNotConnected: "Outlook was not connected. Nothing was changed. Please try again.",
+  outlookNotOpened: "Microsoft's page could not be opened on this phone. Nothing was changed. Please try again.",
 
   // People you have blocked.
   blockedTitle: "People you have blocked",

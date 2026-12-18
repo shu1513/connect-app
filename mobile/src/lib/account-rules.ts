@@ -54,20 +54,29 @@ export function isAccount(value: unknown): value is AppAccount {
 function isYourCalendar(value: unknown): value is NonNullable<AppAccount["yourCalendar"]> {
   if (!isThing(value) || !isWords(value.title) || !isWords(value.notOpened)) return false;
   if ((value.line !== null && !isWords(value.line)) || (value.connect !== null && !isWords(value.connect))) return false;
+  // Outlook's button (plans/145, part 4): a server from before it sends none. One that is sent must be whole.
+  if (value.outlook !== undefined && (!isThing(value.outlook) || (value.outlook.connect !== null && !isWords(value.outlook.connect)) || !isWords(value.outlook.notOpened))) return false;
   return value.unlink === null || (isThing(value.unlink) && isWords(value.unlink.label) && isWords(value.unlink.ask));
 }
 
+/** The two calendars a person can connect from the app, with the service's own sign-in page and the app's address for each. */
+export const CALENDAR_WAYS = {
+  google: { host: "accounts.google.com", door: "/api/app/account/google-calendar" },
+  outlook: { host: "login.microsoftonline.com", door: "/api/app/account/outlook-calendar" },
+} as const;
+export type CalendarWay = keyof typeof CALENDAR_WAYS;
+
 /**
- * The answer to "Connect Google Calendar" (plans/145, part 3): Google's own page for the app to open, and the try
- * to ask about afterwards. Null for anything else. The page must be Google's own sign-in page: locked (`https`),
- * on Google's own name for it, with no name and password in the address. The app opens no other page for this,
- * whatever the server's answer says.
+ * The answer to "Connect Google Calendar" or "Connect Outlook" (plans/145, parts 3 and 4): the service's own page
+ * for the app to open, and the try to ask about afterwards. Null for anything else. The page must be that
+ * service's own sign-in page: locked (`https`), on the service's own name for it, with no name and password in
+ * the address. The app opens no other page for this, whatever the server's answer says.
  */
-export function calendarStart(data: unknown): { url: string; tryId: string } | null {
+export function calendarStart(data: unknown, way: CalendarWay = "google"): { url: string; tryId: string } | null {
   if (!isThing(data) || !isWords(data.url) || !isWords(data.tryId)) return null;
   try {
     const url = new URL(data.url);
-    return url.protocol === "https:" && url.hostname === "accounts.google.com" && !url.username && !url.password ? { url: data.url, tryId: data.tryId } : null;
+    return url.protocol === "https:" && url.hostname === CALENDAR_WAYS[way].host && !url.username && !url.password ? { url: data.url, tryId: data.tryId } : null;
   } catch {
     return null;
   }

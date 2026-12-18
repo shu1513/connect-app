@@ -7,7 +7,7 @@ import { eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Booking } from "@/db/schema";
 import { otherPersonNamed, type CalendarFileKind } from "@/lib/calendar/ics";
-import { calendarConnectOpenFor } from "@/lib/calendar/google";
+import { anyCalendarOpenFor } from "@/lib/calendar/services";
 import { calendarFileFor } from "@/lib/calendar/way";
 import { queueEmail } from "@/lib/email";
 import { SUPPORT_EMAIL } from "@/lib/terms";
@@ -346,7 +346,7 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
         // 17 December 2026: "if an email is the only way to put it on her calendar, then we have no other choice"):
         // one short email that is there to carry the call's calendar file. With her switch off it is not written.
         // One more line while she can connect a calendar (part 3 of the plan): connected, she gets no such email.
-        const stops = calendarConnectOpenFor(host.email) ? ["Connect your calendar on your Account page and these emails stop."] : [];
+        const stops = anyCalendarOpenFor(host.email) ? ["Connect your calendar on your Account page and these emails stop."] : [];
         await toHost(`Call with ${customerNamed}, ${whenH}`, [`Your ${length} call with ${customerNamed} is booked. This email puts it into your calendar.`, ...stops], callPage, booking.endsAt);
       }
       break;

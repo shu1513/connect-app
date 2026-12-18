@@ -476,8 +476,9 @@ aside (decision 6). Why the phone's own way was given up:
    look and Google's yes. Connecting is offered inside the phone app too (decision 7), which
    is still to be tried on a real phone.
 4. **Connect Outlook** (`04-connect-outlook.md`). Decided (decision 3): private accounts
-   first. It waits for the founder's steps at Microsoft. Inside the phone app too (decision
-   7).
+   first. **Built and switched off** (17 December 2026; "As built" in that file), inside the
+   phone app too (decision 7). It waits for the founder's steps at Microsoft, and for a try
+   with a real Microsoft account.
 5. **iCloud: "Subscribe in Apple Calendar"** (`05-icloud.md`). Decided (decision 4). Before it
    is built: the step about Apple's "supported third-party apps", and one real try on an
    iPhone.

@@ -3992,7 +3992,7 @@ export const calendarConnections = pgTable(
     userId: text("user_id")
       .primaryKey()
       .references(() => user.id, { onDelete: "cascade" }),
-    /** Which service: "google". (Outlook comes with part 4 of the plan.) */
+    /** Which service: "google" or "microsoft" (Outlook). */
     service: text("service").notNull(),
     /** The calendar we made there and write into: its number at the service. Never another calendar of the person's. */
     calendarId: text("calendar_id").notNull(),
@@ -4008,8 +4008,13 @@ export const calendarConnections = pgTable(
      * the service nothing for them.
      */
     stoppedAt: timestamp("stopped_at", { withTimezone: true }),
+    /**
+     * When the lasting key was last used. Microsoft's key runs out when it is not used for 90 days, so the round
+     * uses a key that rested for a month once (src/lib/calendar/round.ts). Empty for a connection from before this.
+     */
+    keyUsedAt: timestamp("key_used_at", { withTimezone: true }),
   },
-  (t) => [check("calendar_connections_service", sql`${t.service} in ('google')`)],
+  (t) => [check("calendar_connections_service", sql`${t.service} in ('google', 'microsoft')`)],
 );
 
 /**

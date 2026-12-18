@@ -12,8 +12,8 @@ const nextConfig: NextConfig = {
   // sends a host back to holds a one-time code, which does not belong in a log. Neither does the address
   // Google's hub reaches us at for YouTube's messages: it carries the mark that says "this is the hub". Nor does
   // the address of a call's calendar file: for the phone app it carries a key (src/lib/calendar/button.ts). Nor
-  // the address Google sends a person back to after "Connect Google Calendar": it holds a one-time code too.
-  logging: { incomingRequests: { ignore: [/\/api\/social\/tiktok\/return/, /\/api\/social\/instagram\/return/, /\/api\/social\/youtube\/return/, /\/api\/youtube\/feed/, /\/calls\/[^/]+\/calendar/, /\/api\/calendar\/google\/return/] } },
+  // the address Google or Microsoft sends a person back to after connecting a calendar: it holds a one-time code too.
+  logging: { incomingRequests: { ignore: [/\/api\/social\/tiktok\/return/, /\/api\/social\/instagram\/return/, /\/api\/social\/youtube\/return/, /\/api\/youtube\/feed/, /\/calls\/[^/]+\/calendar/, /\/api\/calendar\/google\/return/, /\/api\/calendar\/microsoft\/return/] } },
   // The framework has an address of its own (/_next/image) that fetches a picture of the site, makes a smaller
   // copy and keeps that copy for hours. The app uses it for nothing, and a diary picture must never be kept
   // anywhere that does not ask again who may see it (plans/24, "Showing a picture"). So no path of the app is

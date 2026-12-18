@@ -46,8 +46,14 @@ describe("the account page, as the website and the app both say it", () => {
   it("the website's files read these sentences from here, so the two cannot drift apart", () => {
     const page = source("src/app/account/page.tsx");
     // Every sentence the page itself shows. (What a form answers, and the app's own sentence, are read elsewhere.)
-    // (The three about a calendar: what a try at connecting answers is said where the try ends, and one is the app's own.)
-    const readElsewhere = ["emailLead", "emailChange", "remindersAlso", "passwordNotKnown", "unblocked", "passwordCurrent", "passwordNew", "passwordButton", "passwordWrong", "passwordChanged", "calendarSaidNo", "calendarNotConnected", "calendarNotOpened"];
+    // The words of each calendar service (Google Calendar, Outlook) are read where the two services stand side by
+    // side, for the page and the app alike; the page shows what that hands it.
+    const ofAService = Object.keys(ACCOUNT_WORDS).filter((key) => /^(calendar|outlook)(Connect|Connected|UnlinkAsk|Stopped|SaidNo|NotConnected|NotOpened)$/.test(key));
+    expect(ofAService.length).toBe(14);
+    const services = source("src/lib/calendar/services.ts");
+    for (const key of ofAService) expect(services, key).toContain(`ACCOUNT_WORDS.${key}`);
+    expect(source("src/lib/calendar/connections.ts")).toContain("ACCOUNT_WORDS.calendarAgain");
+    const readElsewhere = ["emailLead", "emailChange", "remindersAlso", "passwordNotKnown", "unblocked", "passwordCurrent", "passwordNew", "passwordButton", "passwordWrong", "passwordChanged", "calendarAgain", ...ofAService];
     const onThePage = Object.keys(ACCOUNT_WORDS).filter((key) => !readElsewhere.includes(key));
     expect(onThePage.length).toBe(Object.keys(ACCOUNT_WORDS).length - readElsewhere.length);
     for (const key of onThePage) expect(page, key).toContain(`ACCOUNT_WORDS.${key}`);
@@ -69,8 +75,9 @@ describe("the account page, as the website and the app both say it", () => {
     // The app's own sentence is said by nobody on the website.
     for (const file of [page, form, actions]) for (const key of ["remindersAlso", "passwordNotKnown", "calendarNotOpened"]) expect(file).not.toContain(key);
     // What a try at connecting a calendar answers, for the website's return and the app's question alike.
+    // (Read where the two services stand side by side; connecting says the words of the service that was pressed.)
     const connecting = source("src/lib/calendar/connections.ts");
-    for (const key of ["calendarSaidNo", "calendarNotConnected"]) expect(connecting, key).toContain(`ACCOUNT_WORDS.${key}`);
+    for (const key of ["saidNo", "notConnected"]) expect(connecting, key).toContain(`words.${key}`);
   });
 
   it("\"Your calendar\" (plans/145, part 3): a button, a line with \"Unlink\", and no sentence that explains", () => {
@@ -80,6 +87,11 @@ describe("the account page, as the website and the app both say it", () => {
     expect(ACCOUNT_WORDS.calendarUnlink).toBe("Unlink");
     expect(ACCOUNT_WORDS.calendarUnlinkAsk).toBe("Unlink Google Calendar?");
     expect(ACCOUNT_WORDS.calendarStopped).toBe("Your Google Calendar is no longer connected.");
+    // Outlook, in the same words (plans/145, part 4).
+    expect(ACCOUNT_WORDS.outlookConnect).toBe("Connect Outlook");
+    expect(ACCOUNT_WORDS.outlookConnected).toBe("Connected to Outlook.");
+    expect(ACCOUNT_WORDS.outlookUnlinkAsk).toBe("Unlink Outlook?");
+    expect(ACCOUNT_WORDS.outlookStopped).toBe("Your Outlook calendar is no longer connected.");
     expect(ACCOUNT_WORDS.calendarAgain).toBe("Connect again");
     expect(ACCOUNT_WORDS.calendarSaidNo).toBe("You did not connect Google Calendar. Nothing was changed.");
     expect(ACCOUNT_WORDS.calendarNotConnected).toBe("Google Calendar was not connected. Nothing was changed. Please try again.");

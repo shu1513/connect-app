@@ -21828,3 +21828,47 @@ and `scripts/posts-check.ts` (90) on a private check database. Walked in a hidde
 1280 and 390 wide (79 checks each), also with script switched off and by keyboard only. One
 finding of the walk was taken: the line no longer grows for having the keyboard alone,
 because it shrank under a press on "Post" and the press was lost.
+
+## Plan 145, part 4: "Connect Outlook", website, helper and phone apps (2026-12-17)
+
+`plans/145-calls-in-your-own-calendar/04-connect-outlook.md`, "As built". A second button,
+"Connect Outlook", beside "Connect Google Calendar": pressed once and allowed on Microsoft's
+own screen, and from then on the helper writes each booked call into the person's Outlook
+calendar, moves it and removes it, as it does for Google. **Switched off:** nothing shows
+until `OUTLOOK_CALENDAR=on` is set or a person is named in `OUTLOOK_CALENDAR_TESTERS`.
+**Microsoft itself has not been asked once:** every check ran against a stand-in on the
+builder's computer, and Microsoft's addresses were written from memory. Built in the desktop
+session: the API credit had run out.
+
+- New: `src/lib/calendar/microsoft.ts` (Microsoft's requests), `services.ts` (the two
+  services in one shape), `outside.ts` (what both share, moved out of `google.ts`),
+  `web-steps.ts` and `src/lib/app-door/calendar-steps.ts` (the website's two addresses and
+  the app's three steps, written once), the routes under `src/app/api/calendar/microsoft/`
+  and `src/app/api/app/account/outlook-calendar/`, `microsoft.test.ts`.
+- Changed: `connections.ts` (a service is handed in; one service replaces the other; a try
+  belongs to one service), `round.ts` (asks the connection's service, keeps the new key,
+  renews a key that rested 30 days), `way.ts`, the Account page and its words, the call
+  page's line, the app's answer (`yourCalendar.outlook`) and the app's Account screen.
+- Migration 0134: `service` may be "microsoft"; new column `key_used_at`.
+- The founder's rules kept: no sentence under the buttons; no new email; nothing read from a
+  calendar; nobody's address in an event.
+- Mine: the choices 1 to 9 in the plan's "As built". Not built, with the reasons there: the
+  sentence for a refused work account; finding an event whose number Microsoft never told us.
+- Lawyer file: section 91, questions 20 to 22. Privacy draft: a part "Outlook" in
+  `docs/legal/connect-google-calendar-proposed-wording.md`. The live privacy page is not
+  changed.
+
+Checked: the type check and the style check, website and phone app; all tests (2,554
+website, 493 phone app); on a private check database, with a test website on it:
+`calendar-connect-check` (176 lines alone, 227 with the website), `app-account-check` (100),
+`app-sweep-check` (81), `accounts-check` (219), `booking-check` (210), all passing;
+`app-calls-check` 127 with its 2 older failures that are not of this part. One line of
+`calendar-connect-check` from part 3 depended on the order the database hands rows back in,
+and failed once: it now takes either order.
+
+Looked at in a real browser (hidden Chrome, wide and at a phone's width): the Account page
+with the two buttons, connected to Outlook, and no longer connected; a call's page with "In
+your Outlook calendar.". No extra text anywhere.
+
+Not tried: anything with a real Microsoft account or a real phone.
+

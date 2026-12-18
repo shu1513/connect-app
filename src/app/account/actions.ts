@@ -83,7 +83,7 @@ export async function removeConnected(formData: FormData) {
 }
 
 /**
- * "Unlink" beside "Connected to Google Calendar." (plans/145-calls-in-your-own-calendar/03-connect-google-calendar.md,
+ * "Unlink" beside "Connected to Google Calendar." or "Connected to Outlook." (plans/145-calls-in-your-own-calendar/03-connect-google-calendar.md,
  * rule 8): the coming entries are removed from the person's calendar and our copy of the key is deleted. A paused
  * person can do it too: taking our key away is never refused. Nothing is said afterwards: the line is gone, and
  * the button is back. The step itself is the one the phone app sends (`unlinkCalendar`).

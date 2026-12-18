@@ -240,6 +240,7 @@ export const CALL_WORDS = {
    * (plans/145-calls-in-your-own-calendar/03-connect-google-calendar.md).
    */
   inGoogleCalendar: "In your Google Calendar.",
+  inOutlookCalendar: "In your Outlook calendar.",
   /** What cancelling means changed between the page being shown and the button being pressed. */
   cancelChanged: "Cancelling this call is no longer free: it would now be charged in full. Nothing was cancelled. Please read what cancelling means now.",
   /** The website's form was sent without saying what its page showed. */

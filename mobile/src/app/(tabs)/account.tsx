@@ -3,7 +3,7 @@ import * as WebBrowser from "expo-web-browser";
 import { Fragment, useCallback, useRef, useState } from "react";
 import { Alert, AppState, Linking, Platform, View } from "react-native";
 import type { AppAccount, AppAccountDone, AppConnectCalendarDone } from "../../../../src/lib/app-door/types";
-import { calendarStart, isAccount, NOT_KNOWN, saidAfterStep, startZone } from "@/lib/account-rules";
+import { CALENDAR_WAYS, calendarStart, isAccount, NOT_KNOWN, saidAfterStep, startZone, type CalendarWay } from "@/lib/account-rules";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { APP_VERSION, SERVER, TEST_SCREENS } from "@/lib/config";
@@ -27,12 +27,14 @@ function phoneTimeZone(): string | null {
 }
 
 /**
- * The try the person is at Google for, to connect their Google Calendar, if any (the server's id of it). Kept
+ * The try the person is at Google or Microsoft for, to connect their calendar, if any (the server's id of it). Kept
  * here, not in the screen: the way back from Google's page can draw this screen anew, and whichever drawing the
  * person is on when they are back asks what became of the try, once.
  */
 let atGoogle: {
   tryId: string;
+  /** Which calendar: the try is asked about at that service's address. */
+  way: CalendarWay;
   /** Who pressed the button: nobody else's sign-in ever asks about this try. */
   owner: string;
   /** The question under way, so that two reasons to ask at the same moment ask once. */
@@ -145,7 +147,7 @@ export default function AccountPlace() {
         return false;
       }
       if (mine.sheetUp) return false;
-      const asking = (mine.asking ??= ask<AppConnectCalendarDone>("/api/app/account/google-calendar/done", { body: { tryId: mine.tryId } }));
+      const asking = (mine.asking ??= ask<AppConnectCalendarDone>(`${CALENDAR_WAYS[mine.way].door}/done`, { body: { tryId: mine.tryId } }));
       const answer = await asking;
       if (mine.asking === asking) mine.asking = null;
       const unreachable = !answer.ok && answer.code === "unreachable";
@@ -219,18 +221,18 @@ export default function AccountPlace() {
   }
 
   /**
-   * "Connect Google Calendar" (plans/145, part 3; decision 7 of the plan's overview): the server starts the try
-   * and names Google's own page, which opens in the phone's browser sheet. Only ever an address of Google's own
-   * (`calendarStart`). On an iPhone the step waits until the sheet is closed; an Android phone comes back to the
+   * "Connect Google Calendar" or "Connect Outlook" (plans/145, parts 3 and 4; decision 7 of the plan's overview):
+   * the server starts the try and names the service's own page, which opens in the phone's browser sheet. Only
+   * ever an address of Google's or Microsoft's own sign-in (`calendarStart`). On an iPhone the step waits until the sheet is closed; an Android phone comes back to the
    * app by itself, and the question about the try is asked then. `notOpened`: the server's sentence for a phone
    * that opened nothing.
    */
-  async function connectCalendar(notOpened: string) {
+  async function connectCalendar(notOpened: string, way: CalendarWay) {
     if (busy || !myId) return;
-    setBusy("google-calendar");
+    setBusy(`${way}-calendar`);
     setSaid(null);
-    const answer = await ask<unknown>("/api/app/account/google-calendar/start", { body: {} });
-    const started = answer.ok ? calendarStart(answer.data) : null;
+    const answer = await ask<unknown>(`${CALENDAR_WAYS[way].door}/start`, { body: {} });
+    const started = answer.ok ? calendarStart(answer.data, way) : null;
     if (!started) {
       // Refused, not reached, or an answer that names no page of Google's: nothing was opened and nothing changed.
       if (!(await read())) setAccount(null);
@@ -238,7 +240,7 @@ export default function AccountPlace() {
       setBusy(null);
       return;
     }
-    const mine = (atGoogle = { tryId: started.tryId, owner: myId, asking: null, waits: 0, sheetUp: Platform.OS === "ios" });
+    const mine = (atGoogle = { tryId: started.tryId, way, owner: myId, asking: null, waits: 0, sheetUp: Platform.OS === "ios" });
     // Only ever the phone's browser sheet, never its ordinary browser: the app must know when the page is closed.
     // (An iPhone answers when the sheet is closed; an Android phone as soon as the page is open.)
     const opened = await WebBrowser.openBrowserAsync(started.url, { createTask: false }).then(
@@ -267,7 +269,8 @@ export default function AccountPlace() {
             if (busy) return;
             setBusy("google-calendar-unlink");
             setSaid(null);
-            const answer = await ask<AppAccountDone>("/api/app/account/google-calendar/unlink", { body: {} });
+            // One address unlinks whichever calendar is connected: a person has one.
+            const answer = await ask<AppAccountDone>(`${CALENDAR_WAYS.google.door}/unlink`, { body: {} });
             if (!(await read())) setAccount(null);
             setSaid(answer.ok ? null : answer.code === "unreachable" ? NOT_KNOWN : answer.message);
             setBusy(null);
@@ -450,7 +453,8 @@ export default function AccountPlace() {
                   {yourCalendar.unlink ? <QuietLink label={yourCalendar.unlink.label} says={yourCalendar.unlink.ask.replace("?", "")} busy={busy === "google-calendar-unlink"} disabled={busy !== null} onPress={() => unlinkCalendar(yourCalendar.unlink!)} /> : null}
                 </View>
               ) : null}
-              {yourCalendar.connect ? <Button label={yourCalendar.connect} kind="plain" busy={busy === "google-calendar"} disabled={busy !== null} onPress={() => void connectCalendar(yourCalendar.notOpened)} /> : null}
+              {yourCalendar.connect ? <Button label={yourCalendar.connect} kind="plain" busy={busy === "google-calendar"} disabled={busy !== null} onPress={() => void connectCalendar(yourCalendar.notOpened, "google")} /> : null}
+              {yourCalendar.outlook?.connect ? <Button label={yourCalendar.outlook.connect} kind="plain" busy={busy === "outlook-calendar"} disabled={busy !== null} onPress={() => void connectCalendar(yourCalendar.outlook!.notOpened, "outlook")} /> : null}
             </Card>
           ) : null}
 
