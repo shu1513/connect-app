@@ -22,7 +22,9 @@ config({ path: ".env.local", quiet: true });
 import { randomUUID } from "node:crypto";
 import { Temporal } from "@js-temporal/polyfill";
 import { and, eq, inArray, isNotNull, like, or, sql } from "drizzle-orm";
+import { sendingMailbox } from "../src/lib/notifications/amazon-send";
 import { TERMS_VERSION } from "../src/lib/terms";
+import { isOwnFile, readCalendarFile } from "./calendar-file-facts";
 import { requireLocalDatabase } from "./local-only";
 import { refusalWhileDisputed } from "./stopped-customer";
 
@@ -338,6 +340,12 @@ async function main() {
     check("the person is told the call is booked, without \"accepted your request\"", toPerson?.subject === `Your call with ${offer.displayName} is booked` && toPerson.to === anna.email, toPerson?.subject);
     check("she is told who booked the time she kept, and that there was nothing to accept", toHost?.subject === `${anna.name} booked the time you kept for them` && toHost.body.includes("You kept this time for them, so there was nothing for you to accept."), toHost?.subject);
     check("the \"your request was sent, others can still ask\" email is not written for it", !(await email(`sent:${made.id}:customer`)));
+    // Calls in your own calendar (plans/145, part 1): a booked kept time emails both people already, so each of
+    // those two emails carries the receiver's own entry, and the host gets no further email for it.
+    const entry = { callId: call.id, startsAt: T, minutes: 30, sender: sendingMailbox() };
+    check("the person's email carries an invitation: their own entry of the call, which names the host and no address but their own", isOwnFile(readCalendarFile(toPerson?.calendarFile), { ...entry, kind: "invitation", role: "customer", count: 0, otherName: offer.displayName, to: anna.email }), toPerson?.calendarFile ?? "no file");
+    check("the host's email carries hers, which names the person and no address but her own; there is no short email besides", isOwnFile(readCalendarFile(toHost?.calendarFile), { ...entry, kind: "invitation", role: "host", count: 0, otherName: anna.name, to: nina.email }) && (await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, nina.email), like(schema.emailOutbox.subject, "Call with %")))).length === 0, toHost?.calendarFile ?? "no file");
+    check("the email that said a time was kept, when nothing was booked yet, carries no file", (await email(`kept-time:${kept.id}:kept`))?.calendarFile === null);
     check("it never waits for her answer: not on her list of requests, and not marked for her hourly email", !(await B.waitingForHost(nina.id)).some((row) => row.booking.id === made.id) && made.hostNotifiedAt === null);
 
     console.log("   …sent twice, booked twice, cancelled");
@@ -345,6 +353,8 @@ async function main() {
     check("the same form sent again finds the call it made, and makes no second one", again.booking.id === made.id && (await db.select().from(schema.calls).where(and(eq(schema.calls.hostId, nina.id), eq(schema.calls.customerId, anna.id), eq(schema.calls.startsAt, T)))).length === 1);
     check("a kept time is booked once: a new try is refused, and it is gone from her page and from the host's list", (await refusal(ask(anna, nina.id, { kept: kept.id }))) === NOT_OPEN && (await shownTo(anna, nina.id)).length === 0 && (await K.keptTimesOfHost(nina.id, now)).length === 0);
     await cancelCall({ call, payment: null, by: "customer", now });
+    const short = await email(`cancelled_by_customer:${made.id}:customer`);
+    check("cancelled by the person: the host's email takes the call out of her calendar, and one short email takes it out of theirs", isOwnFile(readCalendarFile((await email(`cancelled_by_customer:${made.id}:host`))?.calendarFile), { ...entry, kind: "cancellation", role: "host", count: 1, otherName: anna.name, to: nina.email }) && Boolean(short?.body.includes("You cancelled this call. This email takes it out of your calendar.")) && isOwnFile(readCalendarFile(short?.calendarFile), { ...entry, kind: "cancellation", role: "customer", count: 1, otherName: offer.displayName, to: anna.email }), short?.body);
     check("cancelling the call later does not bring the kept time back; the time is simply open to everyone again", (await booking(made.id)).stage === "cancelled" && (await keptRow(kept.id)).endedHow === "booked" && (await shownTo(anna, nina.id)).length === 0 && (await isOpen(nina.id, T)));
   });
 

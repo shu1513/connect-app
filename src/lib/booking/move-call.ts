@@ -27,6 +27,7 @@ import { completeMoneyOperation, lockPayment, OutcomeUnknownError, startMoneyOpe
 import { ownPaymentOf } from "@/lib/payments/own";
 import { holdServesMove, payOpensAt } from "@/lib/payments/rules";
 import { mayStillAct } from "@/lib/safety/may-act";
+import { calendarFileFor } from "@/lib/calendar/way";
 import { busyOf, endRequestsInTheWay, isOverlap, lockCalendars, offerOf, slotInput, takenAsHost, type Offer } from "./bookings";
 import { CalendarError, momentIn } from "./calendar";
 import { whenFor, zoneFor } from "./emails";
@@ -352,7 +353,8 @@ async function tellMoved(tx: Tx, input: { proposal: TimeProposal; booking: Booki
   const customer = people.find((one) => one.id === call.customerId);
   for (const to of people) {
     const other = to.id === call.hostId ? (customer?.name ?? "your customer") : (host?.displayName ?? "your host");
-    const key = `proposal:${proposal.id}:moved:${to.id === call.hostId ? "host" : "customer"}`;
+    const role = to.id === call.hostId ? "host" : "customer";
+    const key = `proposal:${proposal.id}:moved:${role}`;
     const told = await tell(tx, {
       to,
       key,
@@ -361,6 +363,9 @@ async function tellMoved(tx: Tx, input: { proposal: TimeProposal; booking: Booki
       text: MOVE_WORDS.movedText(whenFor(to, input.from), to.id === call.customerId && input.holdLetGo ? input.amount : null),
       path: `/calls/${call.id}`,
       emailExpiresAt: input.to,
+      // The email carries an invitation for the new time, under the call's own number and with a count one higher,
+      // so the person's calendar moves the entry it has (plans/145, part 1). The words are as they were.
+      calendarFile: await calendarFileFor(tx, { booking: input.booking, to, role, otherName: other, kind: "invitation" }),
     });
     if (told) await queueConnectWrote(tx, { to: to.id, key, cause: "call_moved", aboutId: proposal.id, expiresAt: input.to });
   }

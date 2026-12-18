@@ -81,6 +81,13 @@ export const user = pgTable("user", {
   /** Reminder emails before calls (and, on phones, reminders about requests too: plans/140). Emails about things that happened are always sent. */
   reminderEmails: boolean("reminder_emails").notNull().default(true),
   /**
+   * "Email me calendar invitations for my calls" (plans/145-calls-in-your-own-calendar, part 1): while on, this
+   * person's emails about a booked call carry a small calendar file, so the call is in the calendar they already
+   * use. On for everybody from the first day (the founder, 17 December 2026). Off: no email carries a file, and
+   * the two short emails that are only there to carry one are not written for this person.
+   */
+  calendarEmails: boolean("calendar_emails").notNull().default(true),
+  /**
    * Emails about hosts this person follows (plans/31). On to begin with, and still nothing is sent without a yes
    * for that host (follows.tellOnline, tellPosts). The stop link in those emails switches this off.
    */
@@ -182,6 +189,12 @@ export const emailOutbox = pgTable(
     dedupeKey: text("dedupe_key").unique(),
     /** Extra headers for the sending service, as JSON (the one-click unsubscribe headers on reminders). */
     headers: text("headers"),
+    /**
+     * The calendar file that goes with this email, whole, as it is handed to the sending service (plans/145, part 1):
+     * an invitation for a booked or moved call, or the cancellation of one. Written with the email, in the step of
+     * the event itself. Empty for every other email, and emptied with the email's text when an old email is emptied.
+     */
+    calendarFile: text("calendar_file"),
     /** queued, sending, sent or failed. */
     status: text("status").notNull().default("queued"),
     attempts: integer("attempts").notNull().default(0),

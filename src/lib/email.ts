@@ -94,7 +94,18 @@ type Writer = Pick<typeof db, "insert">;
  */
 export async function queueEmail(
   tx: Writer,
-  message: { to: string; subject: string; text: string; key: string; expiresAt?: Date; headers?: Record<string, string>; /** "follow" for an email to a follower (plans/31), so that those can be counted on their own. */ kind?: "booking" | "follow" },
+  message: {
+    to: string;
+    subject: string;
+    text: string;
+    key: string;
+    expiresAt?: Date;
+    headers?: Record<string, string>;
+    /** "follow" for an email to a follower (plans/31), so that those can be counted on their own. */
+    kind?: "booking" | "follow";
+    /** The calendar file that goes with an email about a booked call (plans/145, part 1; src/lib/calendar). Saved with the email, in the same step. */
+    calendarFile?: string | null;
+  },
 ): Promise<boolean> {
   // These emails carry deadlines and instructions but no login links, so their text is kept:
   // it is what the sending service delivers.
@@ -108,6 +119,7 @@ export async function queueEmail(
       dedupeKey: message.key,
       expiresAt: message.expiresAt ?? null,
       headers: message.headers ? JSON.stringify(message.headers) : null,
+      calendarFile: message.calendarFile ?? null,
     })
     .onConflictDoNothing()
     .returning({ id: schema.emailOutbox.id });

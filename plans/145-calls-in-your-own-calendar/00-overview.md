@@ -1,11 +1,14 @@
 # Plan 145: calls in your own calendar
 
-**Status:** a plan only, written on 17 December 2026. Nothing is built, no code is changed, no
-email was sent for it. **One question waits for the founder:** what the iPhone app may do in
-the phone's calendar, and whether that way is built now or last (the section "Only the founder
-can decide"). Five more were decided on 17 December 2026 (the section "Decided by the
-founder"). Three before them, the same day, are now rules 9 and 11. The five parts each have a
-file of their own in this folder. They are built in this order: 1, 2a, 3, 4, 5, and 2b last.
+**Status:** written on 17 December 2026. **Part 1 is built** (the invitation inside the
+emails; `01-invitation-in-the-emails.md`, "As built"). The other parts are a plan only. **No
+question waits for the founder.** The last one, what the phone app may do in the phone's
+calendar, was answered on 17 December 2026: the phone apps write nothing into a phone's
+calendar, and our server is the only writer (decision 6 in "Decided by the founder"). Five
+more were decided the same day (decisions 1 to 5), and one more about connecting a calendar
+from inside the app (decision 7). Three before them are rules 9 and 11. The parts each have a
+file of their own in this folder. They are built in this order: 1, 2, 3, 4, 5. Part 2b, the
+app adding calls to the phone's calendar, is set aside and not built.
 
 ## For the founder: what this is
 
@@ -24,7 +27,9 @@ There are three ways to get a call into somebody's calendar, and you asked for a
    calendar file. Google Calendar reads it and adds the call by itself. The call's page also
    gets a button, "Add to calendar".
 2. **The phone app writes into the phone's calendar.** The app asks once, then adds each booked
-   call. (This way is now last in line, and the one open question is about it.)
+   call. (Set aside on 17 December 2026: you chose our server as the only writer, decision 6.
+   Someone who only ever uses the phone app still gets every call in their calendar, through
+   ways 1 and 3.)
 3. **"Connect your calendar", like Calendly.** Tom or Maya presses "Connect Google Calendar"
    once. From then on Creator Blvd writes, moves and removes the entries itself, so the
    calendar is always right. You asked for this for Google, Outlook and iCloud.
@@ -72,8 +77,19 @@ After reading the six questions that were left, each with my recommendation:
 
 Astra is the second reviewer (GPT-6.3 Astra). It was asked for its own opinion on each of the
 six, without being told my recommendations. On five it chose the same as I had. On one, the
-iPhone app's calendar permission, it chose differently. So five are decided ("Decided by the
-founder"), and that one is still open ("Only the founder can decide").
+iPhone app's calendar permission, it chose differently. So five were decided at once
+("Decided by the founder", decisions 1 to 5), and that one was put to the founder again.
+
+Shown what happens on an iPhone with "add only" (the app cannot change Wednesday 2:00 PM to
+Thursday 4:00 PM; it can only add a second entry beside the old one), and that a calendar
+entry has two possible writers, our server or our app on one phone:
+
+> so just use writer 1, our server to do it instead of the phone app? so the users still get
+> the calendar things yes?
+
+Yes. That is decision 6: the server is the only writer. The same day the founder also said
+that someone who uses the phone app should not have to leave it, open the website and sign in
+there to connect a calendar. That is decision 7.
 
 What the founder asked for is the whole scope. **Not wanted, and not in this plan:** reading
 people's calendars to find free times, keeping two calendars in step in both directions,
@@ -106,8 +122,8 @@ as the reviewer's.
   Amazon's and the domain's set-up were found correct, and the likely cause is that the domain
   is new to Microsoft. A request to Microsoft's sender support was sent on 17 December 2026
   and its answer is awaited; nothing is promised. **Until that is solved, the invitation by
-  email cannot be relied on for Outlook people.** The button, the phone app and "Connect
-  Outlook" do not depend on it.
+  email cannot be relied on for Outlook people.** The button and "Connect Outlook" do not
+  depend on it.
 - **Someone with Apple's Calendar.** A file opened by hand adds the call, as an invitation
   "from an unknown contact". A second file for a moved call did **not** move it. A cancellation
   file struck the entry through, with a "Remove" button (all tried on a Mac). An email arriving
@@ -137,9 +153,12 @@ Here is where the plan meets that rule, and where it does not.
   the person has Creator Blvd open or not.
 - "Subscribe in Apple Calendar" (decision 4; after one real try on an iPhone): one tap and
   "Subscribe". From then on Apple's Calendar follows by itself, but not at once.
-- The phone app (part 2b, built last; the open question asks whether it is still needed
-  then): "Add my calls" and the phone's own question, once. From then on calls are added
-  without a press, **but only when the app is opened**. A closed app adds nothing.
+
+Each of these runs on our server, so it works whether the person has Creator Blvd open or
+not, and wherever the booking was made: on the website or in the phone app. **The phone app
+itself writes nothing into a phone's calendar** (decision 6). Someone who only ever uses the
+app still gets every call in their calendar, by the email or by a connected or subscribed
+calendar, which their phone shows.
 
 **The fallback only.** The "Add to calendar" button on a call's page takes a tap for every
 call. It is there for someone no other way reaches, and it is not how the feature is meant to
@@ -149,12 +168,6 @@ work.
 
 - **The button, after a move or a cancellation.** The entry the button made is not moved and
   not removed. The person removes the old one and, after a move, presses the button again.
-- **An iPhone with "add only"** (choice a of the open question). The app cannot touch an
-  entry it added. After a move the old entry stays beside the new one; after a cancellation
-  the entry stays. The person removes it.
-- **Any phone whose app is closed** (part 2b, with any permission). The app adds, moves and
-  removes only while it is open. Until Tom opens it again, his phone's calendar can show a
-  call at its old time, or a call that was cancelled. (The second reviewer's point.)
 - **Outlook, by email, after a cancellation.** The entry stays, renamed "Cancelled: ...",
   until the person removes it (tried).
 - **Google with a setting other than "From everyone".** The person taps once on each
@@ -181,12 +194,12 @@ work.
    calendar.
 5. **One way at a time for each person, and a call stays with the way that first delivered
    it,** so that no call shows twice. If Tom has connected a calendar (parts 3 to 5), his call
-   goes there and nowhere else. If not, and his phone adds his calls (part 2), it goes there.
-   Otherwise it travels in the email (part 1). When Tom changes his way, the new way applies
+   goes there and nowhere else. Otherwise it travels in the email (part 1). There is no third
+   way: no phone adds calls (decision 6). When Tom changes his way, the new way applies
    to calls booked from that moment on. A call for which an invitation email was already
    written for him keeps travelling by email: its "moved" and "cancelled" emails carry the
-   file, the helper does not write it into a connected calendar, and it is not handed to his
-   phone. The server knows this from that email's own row in the outbox (part 1); no new table
+   file, and the helper does not write it into a connected calendar. The server knows this
+   from that email's own row in the outbox (part 1); no new table
    is needed. (The order, and that a call stays with its first way, are my choices.)
 6. **What an entry says.** The title, "Call with Maya Lopez (Creator Blvd)". The start and the
    end. The web address of the call's page. One sentence: "To move or cancel this call, open
@@ -204,8 +217,8 @@ work.
      was emailed to them, and only while their switch is on. Never for someone with a
      connected calendar: their entry is removed directly, with no email.
    - **Maya gets one short email after she presses "Accept", only when her calendar can be
-     reached no other way:** she has not connected a calendar, no phone adds her calls, and
-     her switch is on. A host with a connected calendar never gets it.
+     reached no other way:** she has not connected a calendar and her switch is on. A host
+     with a connected calendar never gets it.
 
    One case the founder's answer does not name, so this reading is mine: Tom got a call's
    invitation by email and connected a calendar afterwards. That call stays with the email
@@ -251,72 +264,55 @@ A "call now" never goes into a calendar, so its emails play no part. The reminde
 call with ... today at ..." carries no calendar file: the entry is there already.
 
 The two gaps (Maya after "Accept", and the person who cancels their own call) existed only for
-the email way. The two new emails of rule 9 close them. A connected calendar and the phone app
-need no email at all.
+the email way. The two new emails of rule 9 close them. A connected calendar needs no email
+at all.
 
 ## Only the founder can decide
 
-One question is left. Six stood here, each with my recommendation. The founder answered all
-six on 17 December 2026 ("go with your recommendations for all 6", after asking the second
-reviewer). Five are decided and stand in "Decided by the founder" below. On this one the
-second reviewer chose differently, and my own recommendation has changed since. So your yes to
-"add only" is not taken as given, and the question is put to you again. The plan calls it
-**the open question**. The question numbers 1 to 6 are no longer used anywhere.
+**Nothing is left.** Six questions stood here, each with my recommendation. Five were decided
+on 17 December 2026 ("go with your recommendations for all 6", after asking the second
+reviewer); they are decisions 1 to 5 below. The sixth was put to the founder again, because
+the second reviewer had chosen differently and my own recommendation had changed. It is
+answered now, and is decision 6.
 
-**On an iPhone, how much may the app do in the phone's calendar, and is the phone's own way
-built now or last?** (Part 2b. It was question 1.)
+**The question that was open, kept here as a record.** On an iPhone, how much may the app do
+in the phone's calendar, and is the phone's own way built now or last? (Part 2b. It was
+question 1, and the plan called it "the open question".)
 
-What is known:
+What was known:
 
 - **"Add only".** The iPhone lets the app add a call and nothing else. We cannot see the
-  calendar, but we also cannot move or remove the entry we added (page, Apple; to be tried on
-  a real iPhone). The second reviewer says Apple's page on EventKit confirms it: an app with
+  calendar, but we also cannot move or remove the entry we added (page, Apple; not tried on a
+  real iPhone). The second reviewer says Apple's page on EventKit confirms it: an app with
   write-only access cannot fetch even the events it made (the reviewer's reading; I did not
   read the page again for this).
 - **Full access.** The app can move and remove its own entries. But the iPhone asks for "full
   access to your calendar" (the iPhone's words, from memory), and the app could read
   everything there.
 - **Either way, the app works only while it is open.** A call that is moved or cancelled while
-  Tom's app is closed stays wrong in his phone's calendar until he opens the app again (part
-  2b, rule 2).
+  Tom's app is closed stays wrong in his phone's calendar until he opens the app again.
 
-The three choices. (The small letters belong to this question. The capital A, B and C are the
-iCloud choices of part 5.)
+The three choices that were put:
 
-- **a. "Add only", as planned.** The app adds each call. When a call moves, it adds the new
-  time and tells the person to remove the old entry themselves. After a cancellation it asks
-  them to remove the entry. It asks the least of the person, and it leaves a calendar that can
-  show a call at a time that is no longer true.
+- **a. "Add only".** The app adds each call. When a call moves, it adds the new time and tells
+  the person to remove the old entry themselves.
 - **b. Full access.** The app moves and removes its own entries the next time it is open, as
-  on Android. The iPhone's question is a big one to say yes to, and the app could read the
-  whole calendar, though it would touch only the entries it made.
-- **c. Build part 2b last, after parts 3 to 5, and decide then whether it is still needed.**
-  For now the app asks nothing of the phone's calendar. By the time 2b's turn comes, a person
-  can connect Google Calendar or Outlook, or subscribe in Apple's Calendar. Those stay right
-  while the app is closed, and a phone shows them when it shows that calendar. If the phone's
-  own way is still wanted then, a and b are put to you again. Part 2b is both apps, so Android
-  waits too.
+  on Android. The iPhone's question is a big one to say yes to.
+- **c. Build part 2b last, and decide then whether it is still needed.** My recommendation at
+  the end. The second reviewer went further: leave the phone apps' automatic writing out.
 
-*My recommendation now: c.* It keeps your "all three": the phone's own way stays in the plan,
-last in line. And it takes the second reviewer's point that a calendar that is wrong is worse
-than one that is empty. *My recommendation before, the one you read: a.*
-
-*The second reviewer's choice:* neither "add only" nor full access. It would leave the phone
-apps' automatic writing out for now and keep only the button. Its reasons: "add only" cannot
-move or remove what it added; full access is a lot to ask; and either way the app adds only
-while it is open, so a calendar can end up wrong.
-
-Until you answer, the parts are built in this order: 1, 2a, 3, 4, 5, and 2b last ("The parts,
-in order"). That is the order of choice c too, so nothing waits for this answer. With a or b,
-2b is built with that permission, and can move back to its place after 2a.
+**The founder's answer (17 December 2026):** none of the three as written. "So just use
+writer 1, our server to do it instead of the phone app?" The phone apps write nothing into a
+phone's calendar (decision 6). Part 2b stays in `02-add-to-calendar.md` as a record, marked
+"not built; looked at again only if the other ways turn out not to be enough".
 
 ## Decided by the founder (17 December 2026)
 
-These five were questions 2 to 6. Each had my recommendation, and the founder said: "go with
-your recommendations for all 6", after asking the second reviewer. The second reviewer was
-asked without being told my recommendations, and on each of these five it chose the same on
-its own. The plan calls them decision 1 to decision 5. (Before these, the same day: the two
-new emails, rule 9, and that it runs by itself, rule 11.)
+Decisions 1 to 5 were questions 2 to 6. Each had my recommendation, and the founder said: "go
+with your recommendations for all 6", after asking the second reviewer. The second reviewer
+was asked without being told my recommendations, and on each of these five it chose the same
+on its own. Decisions 6 and 7 came later the same day, after the plan was merged. (Before all
+of these, the same day: the two new emails, rule 9, and that it runs by itself, rule 11.)
 
 1. **Google: a calendar of our own, named "Creator Blvd"** (it was question 2). We ask Google
    only for the permission to make that one calendar in the person's Google Calendar and write
@@ -357,18 +353,42 @@ new emails, rule 9, and that it runs by itself, rule 11.)
    "not in force yet". The new draft is dated on the day part 3 is built. The questions for
    the lawyer are in `docs/for-the-lawyer.md`, section 91.
 
+6. **The phone apps do not write into the phone's calendar. Our server is the only writer**
+   (it was the open question). The founder was shown what "add only" means on an iPhone: the
+   app cannot change Wednesday 2:00 PM to Thursday 4:00 PM, it can only add a second entry
+   beside the old one. And that a calendar entry has two possible writers: our server (the
+   invitation in the email, a connected calendar, a subscribed calendar), or our app on one
+   phone. The founder's words: "so just use writer 1, our server to do it instead of the phone
+   app? so the users still get the calendar things yes?" Yes. Someone who only ever uses the
+   phone app still gets every call in their calendar, because the server acts wherever the
+   booking was made. So part 2b is set aside: not built, and looked at again only if the
+   other ways turn out not to be enough. Part 2 is 2a alone, and the phone apps get the same
+   "Add to calendar" button on a call's screen as the website. In the code of part 1 nothing
+   is built for a phone that adds calls: a person's calls reach their calendar "by email" or
+   "not at all" (`src/lib/calendar/way.ts`).
+
+7. **Connecting a calendar happens inside the phone app too.** The founder does not want
+   someone who uses the phone app to have to leave it, open the website and sign in there to
+   connect a calendar. So the goal for parts 3 and 4 is a "Connect Google Calendar" and a
+   "Connect Outlook" button on the app's Account screen. It opens Google's or Microsoft's own
+   page in the phone's browser sheet, the way "Use my TikTok photo" works today (code:
+   `mobile/src/ui/photo-screen.tsx`: the server starts a try and names the outside page, the
+   app opens it with `WebBrowser.openBrowserAsync`, then asks the server what the try came
+   to). **Not tried yet for Google or Microsoft.** It is tried on the day part 3 is built. If
+   Google or Microsoft refuses its page from a browser sheet, connecting on the website is the
+   fallback, and the app says so in one line. (Parts 3 and 4.)
+
 ## Steps somebody must do by hand, outside the code
 
 **Part 1 (emails): nothing.** Amazon's sending key works as it is for an email with a file
 attached (tried).
 
-**Part 2a (the website's button): nothing.**
+**Part 2 (the "Add to calendar" button, on the website and in the phone apps): nothing.** The
+apps ask the phone for no calendar permission (decision 6), so the stores have no sentence
+about one to read.
 
-**Part 2b (phone apps, built last): a new build of the apps.** The calendar piece is a new
-part of the phone's own machinery, so the test builds on the Android test phone and the iPhone
-simulator must be made again (the builder does this). When the apps go to the stores (plan 45,
-part 20), Apple and Google read the sentence that explains the calendar permission, with the
-rest of the app. For the founder: the answer to the open question.
+**Part 2b (the app adding calls to the phone's calendar): set aside, not built** (decision
+6). Had it been built, the apps would have needed a new build and a calendar permission.
 
 **Part 3 (Google): the founder, in Google Cloud,** because the Google account, its password and
 its codes are the founder's.
@@ -419,48 +439,46 @@ helper, as with plan 131.
 ## The parts, in order
 
 Each part can be built and merged alone. This is the cut that was suggested to me; the code
-gave no reason to change it. Part 2 is two pull requests (the website, then the apps), as plan
-93 was, because the apps need a new build and a walk on real phones and the website's button
-does not.
+gave no reason to change it.
 
-**The order is now 1, 2a, 3, 4, 5, and 2b last.** Before, 2b came straight after 2a. It went
-to the end because of the open question, and it stays there until the founder answers it.
-Why:
+**The order is 1, 2, 3, 4, 5.** Part 2 is now 2a alone: the "Add to calendar" button, on the
+website and in the phone apps. Part 2b, the app adding calls to the phone's calendar, is set
+aside (decision 6). Why the phone's own way was given up:
 
 - With "add only" the iPhone app cannot move or remove what it added, and full access is a
   lot to ask of a person.
 - With either, the app adds only while it is open, so a phone's calendar can end up wrong. A
   calendar that is wrong is worse than one that is empty (the second reviewer's point).
-- Parts 3 to 5 do not have that weakness. A connected or subscribed calendar is kept right
-  while the app is closed, and a phone shows it when it shows that calendar. Once they are
-  live, it can be seen whether the phone's own way is still needed.
-- Nothing in parts 3 to 5 stands on 2b, so the move costs nothing. The founder's "all three"
-  is kept: 2b stays in the plan.
+- The server's ways do not have that weakness. An invitation by email, a connected calendar
+  and a subscribed calendar are kept right while the app is closed, and a phone shows them
+  when it shows that calendar.
 
 1. **A calendar invitation inside the emails we already send** (`01-invitation-in-the-emails.md`).
-   Website and helper. Waits for no answer: its two new emails are decided (rule 9).
-2. **2a: "Add to calendar", a button on the website** (`02-add-to-calendar.md`, first half).
-   Waits for no answer.
+   Website and helper, and one switch on the app's Account screen. **Built.**
+2. **"Add to calendar", a button on a call's page, on the website and in the phone apps**
+   (`02-add-to-calendar.md`, part 2a). Waits for no answer.
 3. **Connect Google Calendar** (`03-connect-google-calendar.md`). Brings the two new tables and
    the helper's round that parts 4 and 5 use too. Decided (decisions 1, 2 and 5). It waits for
    the founder's steps in Google Cloud, and, before everybody can use it, for the lawyer's
-   look and Google's yes.
+   look and Google's yes. Connecting is offered inside the phone app too (decision 7), which
+   is tried on the day this part is built.
 4. **Connect Outlook** (`04-connect-outlook.md`). Decided (decision 3): private accounts
-   first. It waits for the founder's steps at Microsoft.
+   first. It waits for the founder's steps at Microsoft. Inside the phone app too (decision
+   7).
 5. **iCloud: "Subscribe in Apple Calendar"** (`05-icloud.md`). Decided (decision 4). Before it
    is built: the step about Apple's "supported third-party apps", and one real try on an
    iPhone.
-6. **2b: the phone apps add calls to the phone's calendar** (`02-add-to-calendar.md`, second
-   half). Last. It waits for the open question; with choice c, whether it is built at all is
-   decided when its turn comes.
+
+**Not built:** 2b, the phone apps adding calls to the phone's calendar
+(`02-add-to-calendar.md`, second half, kept as a record). Looked at again only if the other
+ways turn out not to be enough (decision 6).
 
 ## What changes in the database, over all parts
 
 - Part 1: one new column on the email outbox (the calendar file that goes with an email), and
   one new yes/no on a person ("Email me calendar invitations for my calls").
-- Part 2a: nothing.
-- Part 2b (last, if it is built): one more yes/no on a person ("a phone adds my calls"). The
-  phone keeps one small file of its own.
+- Part 2: nothing.
+- (Part 2b, not built, would have added one more yes/no on a person, "a phone adds my calls".)
 - Part 3: two new tables. One holds a person's calendar connection (which service, which
   calendar, the locked key). One holds, for each call and person, the entry we wrote, so it
   can be moved and removed.
@@ -488,19 +506,25 @@ recommendations"), each chosen by the second reviewer too, on its own:
   first the step about Apple's "supported third-party apps" (decision 4).
 - A new draft of the privacy text, and the lawyer's look before Google is asked (decision 5).
 
-The founder's, and not answered yet: what the iPhone app may do in the phone's calendar (the
-open question).
+Also the founder's, decided on 17 December 2026 after the plan was merged:
+
+- The phone apps write nothing into a phone's calendar; our server is the only writer
+  (decision 6).
+- Connecting a calendar is offered inside the phone app too, so nobody has to leave the app
+  for the website (decision 7).
 
 Mine, to be overruled freely:
 
-- That part 2b is built last until the open question is answered, and my recommendation of
-  choice c.
+- That the phone apps get the same "Add to calendar" button as the website (part 2a), which
+  follows from decision 6.
+- That connecting from inside the app opens Google's or Microsoft's page in the phone's
+  browser sheet, as "Use my TikTok photo" does, with the website as the fallback (decision 7).
 - The words of the two new emails (part 1), and one more line in Maya's email once she can
   connect a calendar: "Connect your calendar on your Account page and these emails stop."
 - That the person who cancels still gets the short email for the one call that stayed with
   the email after they connected a calendar (rule 9).
-- One way at a time for each person, the order (connected calendar, then the phone, then the
-  email), and that a call stays with the way that first delivered it.
+- One way at a time for each person, the order (a connected calendar, then the email), and
+  that a call stays with the way that first delivered it.
 - What an entry says (rule 6), and that it names the other person.
 - One calendar connection for each person, not several.
 - The two new tables and the helper's own round for calendars, in place of hooks in the
@@ -510,14 +534,17 @@ Mine, to be overruled freely:
   a call that got no entry shows "Add to calendar" again, the Account page says so, and no new
   email is sent.
 - "Unlink" deletes our copy of the key and does not cancel it at Google (part 3, rule 8).
-- Connecting is done on the website; the apps show the state and can unlink. That is how
-  connecting an Instagram or YouTube account works today.
+- (Overruled by decision 7: "Connecting is done on the website; the apps show the state and
+  can unlink.")
 
 ## What is not built, and why (kept up to date)
 
-- **Nothing is built yet.** This is a plan.
-- **Part 2b, the phone apps adding calls, is put last and may not be built at all.** The open
-  question decides. Until then the apps add nothing to a phone's calendar.
+- **Only part 1 is built.** Parts 2 to 5 are a plan.
+- **Part 2b, the phone apps adding calls to the phone's calendar, is not built** (decision 6:
+  our server is the only writer). It is looked at again only if the other ways turn out not
+  to be enough. Nothing in the code of part 1 is there for it.
+- **Connecting a calendar from inside the phone app is not tried yet** for Google or
+  Microsoft (decision 7). It is tried on the day part 3 is built; the website is the fallback.
 - **The special password for iCloud** (choice C of part 5): not chosen (decision 4).
 - **Google's wider permission, into the person's main calendar:** not chosen (decision 1).
 - **Outlook for every work account:** it needs Microsoft's publisher verification, which
@@ -539,7 +566,11 @@ Mine, to be overruled freely:
   engine quoted Calendly's help centre as saying "Calendly no longer supports new connections
   to iCloud Calendar" for anyone who had not connected before 20 August 2024. Not read on the
   page itself.
-- **Whether an iPhone app with "add only" truly cannot move or remove its own entry.** Apple's
+- **Whether Google and Microsoft let a person allow the calendar permission on a page opened
+  in a phone's browser sheet** (decision 7). TikTok's sign-in works that way in the apps today
+  (code). Not tried for Google or Microsoft; tried on the day part 3 is built.
+- **Whether an iPhone app with "add only" truly cannot move or remove its own entry** (no
+  longer needed: part 2b is not built, decision 6; kept as a record). Apple's
   page says "add only" is for an app that saves an entry "without the user making any later
   changes", and names editing, deleting and fetching only under full access. Expo's page does
   not say. The second reviewer says Apple's page on EventKit confirms it: an app with

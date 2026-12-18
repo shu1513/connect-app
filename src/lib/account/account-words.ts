@@ -59,6 +59,9 @@ export const ACCOUNT_WORDS = {
   remindersSaved: "Your notification choice was saved.",
   // Said by the phone app only: the same switch rules the reminders sent to a person's phones.
   remindersAlso: "This also controls call and request reminders on your phones.",
+  // The second switch (plans/145-calls-in-your-own-calendar, part 1): on for everybody from the first day. While it
+  // is on, a person's emails about a booked call carry a small calendar file, which puts the call into their own calendar.
+  calendar: "Email me calendar invitations for my calls",
 
   // People you have blocked.
   blockedTitle: "People you have blocked",

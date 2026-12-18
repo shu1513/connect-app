@@ -1,7 +1,9 @@
 # Plan 145, part 3: Connect Google Calendar
 
-**Status:** a plan only (17 December 2026). Website, helper and a little in the phone apps.
-Built after part 2a, because part 2b now comes last. Its three questions were decided by the
+**Status:** a plan only (17 December 2026). Website, helper and the phone apps' Account
+screen, where connecting is offered too (decision 7 of the overview; not tried yet).
+Built after part 2. (Part 2b, the phone adding calls, is not built: decision 6.) Its three
+questions were decided by the
 founder on 17 December 2026 ("go with your recommendations"), and the second reviewer (GPT-6.3
 Astra) chose the same on each, on its own. They are decisions 1, 2 and 5 of `00-overview.md`:
 
@@ -44,10 +46,19 @@ Lopez (Creator Blvd)". Maya's and Tom's entries know nothing of each other.
 
 **In the phone apps.** The Account screen shows "Connected to Google Calendar." and the small
 grey "Unlink", which asks "Unlink Google Calendar?" first, as unlinking a social account does
-(plan 137). Connecting is done on the website; the app says
-so in one line. That is how connecting an Instagram or YouTube account works today, because
-signing in at an outside company from inside the apps waits for the apps' own identities at
-Apple and Google (plan 45, part 20).
+(plan 137).
+
+**Connecting happens inside the app too** (the founder, 17 December 2026; decision 7 of the
+overview): someone who uses the phone app should not have to leave it, open the website and
+sign in there to connect a calendar. So the goal is a "Connect Google Calendar" button on the
+app's Account screen. It opens Google's own page in the phone's browser sheet, the way "Use
+my TikTok photo" works today (code: `mobile/src/ui/photo-screen.tsx`: the server starts a try
+and names the outside page, the app opens it with `WebBrowser.openBrowserAsync`, then asks
+the server what the try came to). **Not tried yet for Google.** It is tried on the day this
+part is built. If Google refuses its page from a browser sheet, connecting on the website is
+the fallback, and the app then says so in one line. (Before decision 7 this part said:
+"Connecting is done on the website; the app says so in one line", as connecting an Instagram
+or YouTube account works today.)
 
 ## The rules
 
@@ -70,7 +81,7 @@ Apple and Google (plan 45, part 20).
    sends nobody an invitation and Tom's address is never in it.
 4. **One connection for each person.** Connecting Outlook later replaces Google.
 5. **While connected, no email about a newly booked call carries a calendar file for this
-   person,** and the phone app does not add their calls (rule 5 of the overview). **A call
+   person** (rule 5 of the overview). **A call
    stays with the way that first delivered it:** a call whose invitation was already written
    for this person by email keeps travelling by email, also after they connect. Its "moved"
    and "cancelled" emails carry the file, and the helper's round leaves it alone. Otherwise
@@ -249,8 +260,9 @@ sooner.
 
 - **Reading her calendar, showing her free times from it, two-way sync:** not wanted.
 - **Guests on an entry:** it would show an address (rule 1 of the overview).
-- **Connecting from inside the phone apps:** waits for the apps' identities, as every outside
-  sign-in from the apps does.
+- **Connecting from inside the phone apps: not tried yet.** It is the goal (decision 7 of
+  the overview), through the phone's browser sheet, and is tried on the day this part is
+  built. If Google refuses it there, the website is the fallback.
 - **An email when the connection breaks:** not without the founder's yes.
 - **Several Google accounts, or choosing among her calendars:** one calendar, ours.
 - **An alarm in the entry:** the person's calendar decides; Creator Blvd reminds by itself.
@@ -260,10 +272,8 @@ sooner.
   1 of the overview).
 - **Handing the key back to Google at "Unlink", and a Google project of its own for the
   calendar** (rule 8).
-- **Knowing what a phone already added.** A call that Tom's phone added (part 2b, which now
-  comes after this part, if it is built) is written
-  again when he later connects a calendar, because the server cannot know what a phone added.
-  He then has it twice, and removes the phone's entry. Not built, to keep it simple.
+- **Knowing what a phone already added.** No longer a case: the phone apps add nothing to a
+  phone's calendar (part 2b is not built; decision 6 of the overview).
 - **Showing which Google account is connected.** We do not keep its address.
 
 ## What is mine, as against the founder's
@@ -280,4 +290,6 @@ place of hooks in the booking code; not keeping the outside account's address; o
 for each person; that a call already sent by email stays with the email; that a deleted entry
 is not put back; what "Unlink" does, and that it hands no key back; no email when a
 connection breaks, and the button back on a call that got no entry; the words on the pages;
-connecting on the website only.
+that connecting from inside the app goes through the phone's browser sheet, with the website
+as the fallback. (That connecting is offered inside the app at all is the founder's: decision
+7 of the overview.)

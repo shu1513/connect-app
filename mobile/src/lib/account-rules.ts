@@ -39,6 +39,8 @@ export function isAccount(value: unknown): value is AppAccount {
 
   if (!isThing(notifications) || !isText(notifications.title) || !isText(notifications.words) || !isText(notifications.save) || !isThing(notifications.reminders)) return false;
   if (!isWords(notifications.reminders.label) || !isText(notifications.reminders.also) || typeof notifications.reminders.on !== "boolean") return false;
+  // The second switch (plans/145, part 1): a server from before it sends none. One that is sent must be whole.
+  if (notifications.calendar !== undefined && (!isThing(notifications.calendar) || !isWords(notifications.calendar.label) || typeof notifications.calendar.on !== "boolean")) return false;
 
   if (!isThing(blocked) || !isText(blocked.title) || !isTextOrNull(blocked.none) || !isWords(blocked.unblock) || !Array.isArray(blocked.list)) return false;
   return blocked.list.every((one) => isThing(one) && isWords(one.id) && isText(one.name));

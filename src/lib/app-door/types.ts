@@ -2802,7 +2802,7 @@ export type AppKeepCard = {
 
 /**
  * The website's account page, for the app's Account screen: a person's details, photo, ratings, ID,
- * the words of the password form, reminders, and the people they blocked. Every sentence and
+ * the words of the password form, reminders and calendar invitations by email, and the people they blocked. Every sentence and
  * every limit is the server's.
  *
  * Never in it: a project, a contribution, a diary or a tip (not a name, an amount, a date, a count
@@ -2842,7 +2842,11 @@ export type AppAccount = {
    * when the server cannot be reached). The change goes to the login tool, not through the door.
    */
   password: { title: string; current: string; next: string; min: number; max: number; button: string; wrong: string; changed: string; notKnown: string };
-  notifications: { title: string; words: string; reminders: { label: string; also: string; on: boolean }; save: string };
+  /**
+   * `calendar`: the second switch, "Email me calendar invitations for my calls" (plans/145-calls-in-your-own-calendar,
+   * part 1), saved by a step of its own. A server from before it sends none, and the app then shows no such switch.
+   */
+  notifications: { title: string; words: string; reminders: { label: string; also: string; on: boolean }; calendar?: { label: string; on: boolean }; save: string };
   blocked: { title: string; none: string | null; list: Array<{ id: string; name: string }>; unblock: string };
   close: string;
 };

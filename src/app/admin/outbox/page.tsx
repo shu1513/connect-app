@@ -3,6 +3,7 @@ import { desc, sql } from "drizzle-orm";
 import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
 import { db, schema } from "@/db";
+import { methodOf } from "@/lib/calendar/ics";
 import { readNotice } from "@/lib/notice";
 import { CUT_FROM_EMAIL, deliveryConfigured } from "@/lib/notifications/delivery";
 import { requireAdmin } from "@/lib/session";
@@ -99,6 +100,8 @@ export default async function OutboxPage(props: PageProps<"/admin/outbox">) {
                 To {email.to}, <LocalTime iso={email.createdAt.toISOString()} /> · {email.status}
                 {email.attempts > 0 ? ` after ${email.attempts} ${email.attempts === 1 ? "try" : "tries"}` : ""}
                 {email.lastError ? ` · ${email.lastError}` : ""}
+                {/* An email about a booked call that carries a calendar file (plans/145-calls-in-your-own-calendar, part 1), and which of the two kinds. */}
+                {email.calendarFile ? <span data-calendar-file> · with a calendar file ({methodOf(email.calendarFile) === "CANCEL" ? "takes the call out of the calendar" : "puts the call into the calendar"})</span> : null}
               </p>
               {!live && <pre className="mt-2 whitespace-pre-wrap break-all font-sans">{email.body}</pre>}
             </li>

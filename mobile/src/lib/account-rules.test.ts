@@ -45,6 +45,8 @@ describe("the Account screen's answer", () => {
     expect(isAccount(account({ blocked: { title: "People you have blocked", none: null, list: [{ id: "user-1", name: "Maya Hours" }], unblock: "Unblock" } }))).toBe(true);
     // An account with no time zone saved yet.
     expect(isAccount(account({ details: { ...account().details, zone: { ...account().details.zone, saved: null } } }))).toBe(true);
+    // With the second switch, "Email me calendar invitations for my calls" (plans/145, part 1); a server from before it sends none, as above.
+    expect(isAccount(account({ notifications: { ...account().notifications, calendar: { label: "Email me calendar invitations for my calls", on: false } } }))).toBe(true);
   });
 
   it("an answer that is not whole is treated as not reached", () => {
@@ -67,6 +69,9 @@ describe("the Account screen's answer", () => {
       { identity: { ...whole.identity, words: "" } },
       { notifications: { ...whole.notifications, reminders: { ...whole.notifications.reminders, on: "on" } } },
       { notifications: { ...whole.notifications, reminders: null } },
+      { notifications: { ...whole.notifications, calendar: null } },
+      { notifications: { ...whole.notifications, calendar: { label: "", on: true } } },
+      { notifications: { ...whole.notifications, calendar: { label: "Email me calendar invitations for my calls", on: "on" } } },
       { blocked: { ...whole.blocked, list: [{ id: "", name: "Maya" }] } },
       { blocked: { ...whole.blocked, list: [{ name: "Maya" }] } },
       { blocked: { ...whole.blocked, list: "nobody" } },

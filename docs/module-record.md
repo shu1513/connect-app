@@ -21228,6 +21228,194 @@ Not taken, each with its reason in the plan: the switch does not stop "Delete" o
 founder's steps; a block does not hide a public page from someone signed out; "。" is not a
 dot; the day without script. The changed screens were walked again in Chrome at both widths.
 
+## Plan 145, part 1: a calendar invitation inside the emails (2026-12-17)
+
+`plans/145-calls-in-your-own-calendar/01-invitation-in-the-emails.md`, "As built". The founder:
+when a host accepts a booking, both people should have the call in the calendar they already
+use, and it should run by itself. Part 1 is the first way: the emails Creator Blvd already
+sends about a booked, moved or cancelled call carry a small calendar file. Gmail and Outlook
+read it and add the call, move it, or take it out.
+
+Decided by the founder (17 December 2026): on for everybody from the first day, with one
+switch to stop it; two short new emails and no others (to a host after "Accept", and to the
+person who cancels their own call), each only when an email is the only way into that
+person's calendar. And two decisions made after the plan was merged, written into the plan's
+files with this part: the phone apps write nothing into a phone's calendar, our server is the
+only writer (part 2b is set aside); and connecting a calendar is to be offered inside the
+phone app too (parts 3 and 4, not tried yet). Everything else here is the builder's choice,
+listed in "As built".
+
+- `src/lib/calendar/ics.ts` (new): writes the file from plain facts. One guest, the receiver;
+  the title "Call with Maya Lopez (Creator Blvd)", the start and end in world time, the web
+  address of the call's page, one sentence; nothing about money. Its sender is the mailbox
+  the email comes from, and it asks for no answer. `ics.test.ts` (new).
+- `src/lib/calendar/way.ts` (new): how a person's calls reach their calendar ("by email" or
+  "not at all"), whether the invitation for one call was written for them by email (read from
+  the outbox), and which file, if any, goes with one person's email.
+- `src/lib/email.ts`, `src/lib/messages/messages.ts`: an email can be written with a file.
+- `src/lib/booking/emails.ts`: an invitation on the emails of "accepted" and a member's
+  booking, a cancellation on the emails of the four ways a call is cancelled, and the two
+  short emails. The words of the emails that went out before are untouched.
+- `src/lib/booking/move-call.ts`: both "moved" emails carry an invitation for the new time,
+  with the same number and a count one higher.
+- `src/lib/notifications/delivery.ts`, `amazon-send.ts`: the file travels from the outbox to
+  Amazon as an attached file "invite.ics" of the kind "text/calendar". An invitation that
+  has not gone out yet is dropped once its call was cancelled.
+- `src/lib/retention.ts`: the file is emptied with an old email's text.
+- `src/db/schema.ts`, `drizzle/0132_calendar_invitations_by_email.sql`: one column on the
+  outbox (`calendar_file`), one yes/no on a person (`calendar_emails`, on at the start).
+- The switch "Email me calendar invitations for my calls": `src/lib/account/account-words.ts`,
+  `account-steps.ts`, `src/app/account/page.tsx`, `actions.ts`; for the apps
+  `src/lib/app-door/types.ts`, `account.ts`, `src/app/api/app/account/[step]/route.ts` (the
+  step `calendar`), `mobile/src/app/(tabs)/account.tsx`, `mobile/src/lib/account-rules.ts`.
+- `src/app/admin/outbox/page.tsx`: the founder's "Emails" page marks an email with a file.
+- `scripts/calendar-file-facts.ts` (new): reads a file back, for the check scripts.
+
+Checked, on a private database (`influencer_app_p145_check`), with no email leaving: the
+scripts read the outbox, and a pretend sender stands in for Amazon.
+
+- Type check, style check and the unit tests in the top folder (2,440 tests after the second
+  review; the new ones are the file's own, what Amazon is handed, and the switch's words). In `mobile/`: type check,
+  style check, 484 tests, and the bundle (`expo export`).
+- `scripts/booking-check.ts`: all pass (193 lines after the second review; new: both people's
+  files after "Accept", the host's short email, the short email to the one who cancels, a
+  card that was never confirmed, Creator Blvd's cancellation, the switch off for the customer
+  and for the host, switched on or off after booking, a customer whose name is his email
+  address, an invitation that had not gone out when its call was cancelled, and that no
+  other email carries a file).
+- `scripts/member-calls-check.ts`: all pass (342 lines; new: a member's booking, the host
+  cancels, the member cancels, the membership ends, the member's own block).
+- `scripts/notifications-check.ts`: all pass (66 lines; new: the file reaches the sender whole
+  and Amazon as an attachment of the right kind, an email that is not sent takes its file with
+  it, a reminder carries none, an emptied email loses it).
+- `scripts/app-account-check.ts`: all pass (95 lines; new: the switch in the apps' answer and
+  its step).
+- `scripts/kept-time-check.ts`: 177 lines pass, the new ones among them (a booked kept time,
+  and its cancellation). One older line fails, and fails the same way on an untouched copy of
+  `main`. The likely reason, read from the code and not proven: it expects no message on the
+  Messages page for three people of whom one got a "no", and a "no" has been a message since
+  plan 142.
+- `scripts/move-call-check.ts`: 137 lines pass, the new ones among them (the count goes up
+  with each move, a dropped "booked" email never reaches the sender, a "moved" email as the
+  first to carry the entry, the switch off). Two older lines fail, the same on `main`: they
+  expect the "Tomorrow" reminder to be sent, which plan 140 stopped.
+- Also run, because their subject was touched: `retention-check` (13 lines), `now-check` (122
+  lines; a call now carries no file) and `journey-check` with the founder's pages (64 lines)
+  pass. `app-requests-check`: 92 pass and its one known older line fails. `accounts-check`:
+  214 pass and two lines about connected social accounts fail, which this part does not
+  touch (not run on `main` for comparison: it needs a second server).
+- By two throwaway scripts: the website's switch sent the way a browser sends its form (on,
+  off, the notice, the reminder switch untouched), and the founder's "Emails" page read as
+  the test admin (the mark for an invitation, for a cancellation, none without a file).
+
+Not built, and why: nothing for a phone that adds calls (the founder's decision); no line
+"Connect your calendar on your Account page and these emails stop" in the host's short email
+(part 3 adds it); no HTML or "raw" email; no reading of answers; no file on a reminder.
+The migration was run on the private database only. It was first made as 0131; plan 144,
+built at the same time, was merged first with that number, so this one was made anew as
+0132 after main was brought in (the same two changes).
+
+Only a real mailbox can show these, and the builder did none of them: that Gmail adds, moves
+and removes the entry through the real code, now with a file that asks for no answer;
+whether "Yes" in Gmail or "Accept" in Outlook still sends an answer to the mailbox the
+emails come from; a "moved" file as the first file a calendar sees; Outlook.com past its
+Junk folder; an @icloud.com address; an iPhone with Gmail in Apple's Mail. Most of them were
+tried right after the second review's changes: see "The real mailbox test" below. Also not
+done: the switch was not looked at on a phone or a simulator, and the Account page not in a
+browser with eyes.
+
+**What the second reviewer found, and what was done.** Six points, all taken.
+
+1. *A name that is an email address.* A person can save their address as their name, and
+   the file's title and the two short emails handed it to the other person. They now say
+   "your customer" or "your host" in its place (`otherPersonNamed` in `ics.ts`, which asks
+   `shownName`). The emails that went out before this part keep their words exactly.
+2. *An old invitation that goes out after the call was cancelled.* Maya accepts, Amazon
+   refuses the email for a while, Tom cancels: the cancellation went out, and the old
+   invitation was tried again later and put the call back. An email that carries an
+   invitation ("booked" or "moved") is now dropped once its call is marked cancelled, with
+   the reason "the call has been cancelled since". Nothing is dropped for a call that took
+   place.
+3. *The sender named inside the file* was the support address. It is now the mailbox the
+   email is sent from, as in the real test (`sendingMailbox` in `amazon-send.ts`: the
+   address inside `EMAIL_FROM`, without the name before it). The email's "reply to" stays
+   the support address.
+4. *The file asked for an answer* that nobody reads. It now asks for none (`RSVP=FALSE`).
+5. *The checks looked for addresses in the `mailto:` fields only.* The helper in
+   `scripts/calendar-file-facts.ts` now looks through the whole file for any address that
+   is not the receiver's or the sender's, and `booking-check` has a customer whose name is
+   his own email address: the host's file and her short emails hold it nowhere.
+6. *A missing count passed.* A file with no `SEQUENCE` line read as count 0. The count must
+   now be there in digits, or the file is not read as one.
+
+After these changes: type check, style check and the 2,440 unit tests pass. On the private
+database: `booking-check` all pass (193 lines), `member-calls-check` all pass (342),
+`notifications-check` all pass (66; run from a throwaway copy that asks the site on port
+3450, because the script has port 3000 written into it), `move-call-check` 137 pass and
+the same two older lines fail, `kept-time-check` 177 pass and the same one older line
+fails.
+
+**The real mailbox test (17 December 2026, after the six changes).** Four test calls were
+walked through the app's own code on the private database (asked, accepted, moved,
+cancelled), and the emails that code wrote were handed to Amazon by the helper's own sender,
+with the live site's sender (contact@creatorblvd.com) and the live site's address. They went
+only to the founder's two test mailboxes: the customer's emails to Gmail, the host's to
+Outlook.com. Nobody opened an email.
+
+- **Gmail, Google Calendar:** the call was added by itself from "Maya Lopez accepted your
+  request"; moved by itself from "Your call with Maya Lopez moved to ..."; taken out by
+  itself from "Maya Lopez cancelled your call", and equally from the new short email
+  "Cancelled: your call with Maya Lopez, ..." when the customer cancelled himself. So the
+  file that asks for no answer (`RSVP=FALSE`) works.
+- **A "moved" file as the first file:** a call was booked, its emails held back, the call
+  moved, and only then the emails sent. The helper dropped the two "booked" emails ("the
+  call has moved to another time since"), and the "moved" email alone put the call into
+  Google Calendar at the new time.
+- **"Yes" in Google Calendar still sends an answer.** Pressing "Yes" on the entry sent
+  "Accepted: Call with Maya Lopez (Creator Blvd) ..." to contact@creatorblvd.com, although
+  the file asks for none. Nothing reads it and the booking did not change; the later
+  cancellation still took the entry out. So the support mailbox gets one such email
+  whenever someone presses "Yes", "No" or "Maybe". Not built: a mailbox of its own for
+  these answers that throws them away. It needs a second address at the domain, and is
+  worth it only if the answers become a nuisance.
+- **The sender inside the file must stay the same for the whole life of a call.** By a slip
+  in the test's set-up, the first call's invitation was written in a command that did not
+  know the sender (`EMAIL_FROM`), so it named the stand-in "notifications@connect.example".
+  Google still added the call. But the "moved" and "cancelled" files, which named
+  contact@creatorblvd.com, were ignored by Google: the entry stayed where it was. With the
+  sender set from the start, everything worked. What follows: `EMAIL_FROM` must be set
+  wherever a call is booked, moved or cancelled, which is the website and the helper. On
+  the live site both read one settings group (`creatorblvd-settings` in `render.yaml`), so
+  they cannot differ. And if the sender's address is ever changed, entries made before the
+  change will no longer move or leave by email.
+- **Outlook.com:** this time the emails arrived in the Inbox and not in Junk (the request
+  to Microsoft was filed the same day; the sender is not on the mailbox's safe list). The
+  call was added and moved by itself. A cancelled call stays in Outlook's calendar as an
+  entry named after the email's subject ("Tom Baker cancelled their call", or "Cancelled:
+  your call with Tom Baker, ..."), and the person removes it, as in the first test.
+  Outlook moved the first call even though the sender inside the file had changed.
+- **Not tried:** "Accept" in Outlook; Google's setting "When I respond" (the test mailbox
+  has Google's own default); an @icloud.com address (there is none); an iPhone with Gmail
+  in Apple's Mail.
+
+Left behind in the founder's mailboxes: the test emails (unread), and in Outlook's calendar
+four entries in the week of 20 December 2026, three of them cancelled ones. Google Calendar
+is as it was: the one entry the emails could not remove (the slip above) was removed by
+hand.
+
+**After main was brought in (17 December 2026, late).** Plan 144's first part had been merged
+meanwhile with migration 0131, so this part's migration was made anew as 0132, and the
+private database was built again from nothing: all migrations ran. Type check, style check
+and the 2,506 unit tests pass. `move-call-check` and `kept-time-check`: as before (137 and
+177 pass, the same three older lines fail). `booking-check`: 190 pass, and three lines of
+its step 10 ("A card step that is never finished") fail, twice in a row. Those three depend
+on the clock, not on this part: the step expects the script to reach it within one minute
+of starting, because a booking's created time is the database's real clock while the
+jobs are run with the script's own clock plus 31 minutes. Stripe's test service answered
+slowly that evening and the script needed about two minutes. The same lines passed in both
+of the builder's runs earlier the same day. Making that step independent of the clock is a
+small change to the check script, and is not done here.
+
 ## Plan 144, part 2: "Report", three reports hide, two strikes, on the website (2026-12-17)
 
 The founder: "use the API key (fable 5.2 on high) and the build flow to build it part by part
