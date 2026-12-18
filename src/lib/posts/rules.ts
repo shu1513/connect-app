@@ -226,15 +226,19 @@ export function feedOrder(entries: readonly FeedEntry[], signs: { available: Rea
  * A text post does not get that exception (plans/144-text-posts-by-hosts.md): it stays only while the newest
  * answer knows it, so one she deleted, or that was hidden or taken down, leaves a full feed within a minute too.
  * Nor does a suggested host's post: she has one in the feed, near its start, so hers must always be known.
+ * Nor a video of a host who has no video in the newest answer at all (`videoHosts`): she is named only for her
+ * text posts, so her videos have not fallen behind, they are gone (she switched her channel off, or the founder
+ * the network).
  *
  * `known`: the numbers of the newest answer's posts, the first cards and the ones that follow.
  */
-export function cardsStill<T extends { post: { id: string; text?: true }; host: { id: string } }>(cards: readonly T[], newest: { hosts: Iterable<string>; suggestedHosts: Iterable<string>; known: Iterable<string> }): T[] {
+export function cardsStill<T extends { post: { id: string; text?: true }; host: { id: string } }>(cards: readonly T[], newest: { hosts: Iterable<string>; videoHosts: Iterable<string>; suggestedHosts: Iterable<string>; known: Iterable<string> }): T[] {
   const named = new Set(newest.hosts);
+  const withVideos = new Set(newest.videoHosts);
   const suggested = new Set(newest.suggestedHosts);
   const known = new Set(newest.known);
   const full = known.size >= FEED.most;
-  return cards.filter((card) => named.has(card.host.id) && (known.has(card.post.id) || (full && !card.post.text && !suggested.has(card.host.id))));
+  return cards.filter((card) => named.has(card.host.id) && (known.has(card.post.id) || (full && !card.post.text && withVideos.has(card.host.id) && !suggested.has(card.host.id))));
 }
 
 /**

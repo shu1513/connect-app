@@ -405,7 +405,7 @@ async function main() {
     // A card on an open home page. The page asks again every minute, and keeps a card while the newest answer knows
     // its post (`cardsStill`). A feed that is not full first.
     const stays = (onScreen: Awaited<ReturnType<typeof home>>["cards"], newest: Awaited<ReturnType<typeof home>>) =>
-      R.cardsStill(onScreen, { hosts: newest.hosts.map((one) => one.id), suggestedHosts: newest.hosts.filter((one) => one.suggested).map((one) => one.id), known: [...newest.cards.map((card) => card.post.id), ...newest.rest] }).map((card) => card.post.id);
+      R.cardsStill(onScreen, { hosts: newest.hosts.map((one) => one.id), videoHosts: newest.hosts.filter((one) => one.videos).map((one) => one.id), suggestedHosts: newest.hosts.filter((one) => one.suggested).map((one) => one.id), known: [...newest.cards.map((card) => card.post.id), ...newest.rest] }).map((card) => card.post.id);
     const t3 = await write(anna, "Words she deletes", new Date(feedAt.getTime() - 4 * MINUTE));
     const openPage = await home();
     check("(an open home page shows the post she is about to delete)", openPage.cards[0].post.id === t3);
@@ -433,6 +433,16 @@ async function main() {
     );
     check("(a video missing from a full answer stays while its host is named, as before this part: it may only have fallen behind)", left.includes(hiddenVideo) && ![...fullAgain.cards.map((card) => card.post.id), ...fullAgain.rest].includes(hiddenVideo));
     await setPostHidden(anna, hiddenVideo, false);
+    // All her videos gone at once (she switched her channel off), while a text post of hers keeps her named.
+    const [stillHers] = await db.insert(texts).values({ userId: anna, words: "Words that keep her named", createdAt: new Date(feedAt.getTime() - 2 * MINUTE) }).returning({ id: texts.id });
+    const hersShown = (await db.select({ id: posts.id }).from(posts).where(and(eq(posts.userId, anna), eq(posts.state, "shown")))).map((row) => row.id);
+    await db.update(posts).set({ state: "hidden" }).where(inArray(posts.id, hersShown));
+    const noVideos = await home();
+    check(
+      "in a full feed, when all her videos are gone and only a text post keeps her named, her videos leave the open page",
+      noVideos.cards.length + noVideos.rest.length === R.FEED.most && [...noVideos.cards.map((card) => card.post.id), ...noVideos.rest].includes(stillHers.id) && noVideos.hosts.some((one) => one.id === anna && !one.videos) && !stays(onScreen, noVideos).some((id) => annasOnScreen.some((card) => card.post.id === id)),
+    );
+    await db.update(posts).set({ state: "shown" }).where(inArray(posts.id, hersShown));
     await db.delete(texts).where(inArray(texts.userId, [anna, hal]));
     await db.delete(schema.follows).where(eq(schema.follows.followerId, sam));
     await setSwitches({ textPosts: before.textPosts });

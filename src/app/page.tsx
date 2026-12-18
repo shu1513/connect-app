@@ -620,14 +620,16 @@ export default async function HomePage(props: PageProps<"/">) {
         </section>
       )}
         {/* Where she writes a post: directly over the feed, and where the feed would be when she follows nobody. Under
-            everything of today (the call about to start, her requests, the calendar): the founder's order of this page is kept. */}
+            everything of today (the call about to start, her requests, the calendar): the founder's order of this page is kept.
+            The line belongs to the person signed in (`key`): when another host has signed in from another tab, the
+            page's next minute starts her an empty line, and words the first one typed are never posted as hers. */}
         {writeLine && (
           <section className={`${warm.card} mt-6`} data-home-write>
-            <WritePost locked={false} name={writeLine.name} photoId={writeLine.photoId} page={`/h/${writeLine.handle}#videos`} />
+            <WritePost key={user.id} locked={false} name={writeLine.name} photoId={writeLine.photoId} page={`/h/${writeLine.handle}#videos`} />
           </section>
         )}
         {/* A day's suggestions are made only after the page is there, and the page is then read again: the box starts afresh with them, so their posts are in it. */}
-        <HomeFeed key={`${suggested?.day ?? ""}:${suggested?.made ?? ""}`} first={feed.cards} rest={feed.rest} hosts={feed.hosts.map((host) => host.id)} suggestedHosts={feed.hosts.filter((host) => host.suggested).map((host) => host.id)} availableNow={availableNow} more={moreFeedAction} />
+        <HomeFeed key={`${suggested?.day ?? ""}:${suggested?.made ?? ""}`} first={feed.cards} rest={feed.rest} hosts={feed.hosts.map((host) => host.id)} videoHosts={feed.hosts.filter((host) => host.videos).map((host) => host.id)} suggestedHosts={feed.hosts.filter((host) => host.suggested).map((host) => host.id)} availableNow={availableNow} more={moreFeedAction} />
       </div>
       </div>
     </SitePage>

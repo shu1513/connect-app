@@ -25,7 +25,7 @@ const AT_A_TIME = 10;
  * and looking as they do on her page: her photo, her name, when, her words, and "Report" behind the "…". Under
  * every post, a video or words, is her price and the button to her page.
  */
-export function HomeFeed(props: { first: HomeCard[]; rest: string[]; hosts: string[]; suggestedHosts: string[]; availableNow: string[]; more: (ids: string[]) => Promise<HomeCard[]> }) {
+export function HomeFeed(props: { first: HomeCard[]; rest: string[]; hosts: string[]; /** Of those, the hosts with a video in the newest answer. */ videoHosts: string[]; suggestedHosts: string[]; availableNow: string[]; more: (ids: string[]) => Promise<HomeCard[]> }) {
   // The order was made when the page opened, and is kept: later answers of the server do not replace it.
   const [cards, setCards] = useState(props.first);
   const [rest, setRest] = useState(props.rest);
@@ -66,7 +66,7 @@ export function HomeFeed(props: { first: HomeCard[]; rest: string[]; hosts: stri
   // Whether a card is a suggested one is read from the newest answer too: a host followed since (in another tab)
   // loses the word.
   const suggestedNow = new Set(props.suggestedHosts);
-  const shown = cardsStill(cards, { hosts: props.hosts, suggestedHosts: props.suggestedHosts, known: [...props.first.map((card) => card.post.id), ...props.rest] }).map((card) =>
+  const shown = cardsStill(cards, { hosts: props.hosts, videoHosts: props.videoHosts, suggestedHosts: props.suggestedHosts, known: [...props.first.map((card) => card.post.id), ...props.rest] }).map((card) =>
     "text" in card.post || card.suggested === suggestedNow.has(card.host.id) ? card : { ...card, suggested: suggestedNow.has(card.host.id) },
   );
   // (With nothing to show but posts still waiting, the box stays: its end marker is what loads them.)

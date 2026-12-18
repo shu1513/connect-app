@@ -521,7 +521,7 @@ async function main() {
     await db.execute(sql`insert into text_posts (user_id, words, created_at) select ${ivy}, 'Same moment ' || n, timestamptz '2026-12-01 12:00:00.123+00' + n * interval '1 microsecond' from generate_series(1, 12) n`);
     const sameMoment = await presses(ivy, null);
     const byNumber = (await keptOf(ivy)).map((post) => post.id).sort().reverse().join();
-    check("twelve posts of the same moment: 6, then all 12, each once, ordered by their numbers", sameMoment.map((view) => view.length).join() === "6,12" && sameMoment[1].map((post) => post.id).join() === byNumber, sameMoment.map((view) => view.length).join());
+    check("twelve posts of the same moment: 6, then all 12, each once, ordered by their numbers", sameMoment.map((view) => view.length).join() === "6,12" && sameMoment[1].map((post) => post.id).join() === byNumber && sameMoment[0].map((post) => post.id).join() === byNumber.split(",").slice(0, 6).join(), sameMoment.map((view) => view.length).join());
     }
 
     // ---------------------------------------------------------------- closing an account

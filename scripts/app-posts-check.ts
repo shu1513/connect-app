@@ -291,7 +291,11 @@ async function main() {
       isHome(withWords) && isFeed(withWords?.feed) && withWords?.feed?.cards.map((card) => card.video.id).join() === shownIds.slice(0, 10).join() && withWords.feed.rest.join() === shownIds.slice(10).join() && !JSON.stringify(withWords).includes(words.id) && !JSON.stringify(withWords).includes("Words the apps"),
       JSON.stringify({ cards: withWords?.feed?.cards.length, rest: withWords?.feed?.rest.length }),
     );
-    check("asked for by its number, a text post gets no card in the apps; her page in the apps has her videos only", isFeedMore(wordsByNumber.json) && (wordsByNumber.json as AppFeedMore).cards.map((card) => card.video.id).join() === idOf(2) && !JSON.stringify(await page(sam)).includes(words.id));
+    const pageWithWords = await page(sam);
+    check(
+      "asked for by its number, a text post gets no card in the apps; her page in the apps really answers, with her videos as before and nothing of the text post",
+      isFeedMore(wordsByNumber.json) && (wordsByNumber.json as AppFeedMore).cards.map((card) => card.video.id).join() === idOf(2) && pageWithWords?.videos?.list.map((video) => video.id).join() === shownIds.join() && !JSON.stringify(pageWithWords).includes(words.id) && !JSON.stringify(pageWithWords).includes("Words the apps"),
+    );
     await db.delete(schema.textPosts).where(eq(schema.textPosts.id, words.id));
     await setSwitches({ textPosts: rowBefore?.textPosts ?? false });
     const many = await asApp(`/api/app/feed?ids=${[...shownIds, ...shownIds].join(",")}`, { who: sam });

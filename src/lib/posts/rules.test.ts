@@ -110,22 +110,26 @@ describe("the cards on an open home page (plans/144, part 3)", () => {
 
   it("keeps a card while the newest answer names its host and knows its post", () => {
     const cards = [video("v1", "anna"), text("t1", "anna"), video("v2", "ben")];
-    expect(ids(cardsStill(cards, { hosts: ["anna", "ben"], suggestedHosts: [], known: ["v1", "t1", "v2"] }))).toEqual(["v1", "t1", "v2"]);
+    expect(ids(cardsStill(cards, { hosts: ["anna", "ben"], videoHosts: ["anna", "ben"], suggestedHosts: [], known: ["v1", "t1", "v2"] }))).toEqual(["v1", "t1", "v2"]);
   });
   it("takes away every card of a host who is no longer named", () => {
     const cards = [video("v1", "anna"), text("t1", "anna"), video("v2", "ben")];
-    expect(ids(cardsStill(cards, { hosts: ["ben"], suggestedHosts: [], known: ["v1", "t1", "v2"] }))).toEqual(["v2"]);
+    expect(ids(cardsStill(cards, { hosts: ["ben"], videoHosts: ["anna", "ben"], suggestedHosts: [], known: ["v1", "t1", "v2"] }))).toEqual(["v2"]);
   });
   it("takes away a post the newest answer no longer knows, a video or a text post, while the feed is not full", () => {
     const cards = [video("v1", "anna"), text("t1", "anna"), text("t2", "anna")];
-    expect(ids(cardsStill(cards, { hosts: ["anna"], suggestedHosts: [], known: ["t2"] }))).toEqual(["t2"]);
+    expect(ids(cardsStill(cards, { hosts: ["anna"], videoHosts: ["anna", "ben"], suggestedHosts: [], known: ["t2"] }))).toEqual(["t2"]);
   });
   it("in a full feed keeps a video that is missing, and never a text post that is", () => {
     const cards = [video("v1", "anna"), text("t1", "anna"), text("t2", "anna")];
-    expect(ids(cardsStill(cards, { hosts: ["anna"], suggestedHosts: [], known: [...full.slice(1), "t2"] }))).toEqual(["v1", "t2"]);
+    expect(ids(cardsStill(cards, { hosts: ["anna"], videoHosts: ["anna", "ben"], suggestedHosts: [], known: [...full.slice(1), "t2"] }))).toEqual(["v1", "t2"]);
+  });
+  it("in a full feed takes away a missing video of a host who is named for her text posts alone", () => {
+    const cards = [video("v1", "anna"), text("t2", "anna"), video("v2", "ben")];
+    expect(ids(cardsStill(cards, { hosts: ["anna", "ben"], videoHosts: ["ben"], suggestedHosts: [], known: [...full.slice(1), "t2"] }))).toEqual(["t2", "v2"]);
   });
   it("in a full feed takes away a suggested host's video that is missing", () => {
-    expect(cardsStill([video("v1", "cara")], { hosts: ["cara"], suggestedHosts: ["cara"], known: full })).toEqual([]);
+    expect(cardsStill([video("v1", "cara")], { hosts: ["cara"], videoHosts: ["cara"], suggestedHosts: ["cara"], known: full })).toEqual([]);
   });
 });
 

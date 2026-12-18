@@ -303,7 +303,7 @@ async function newestOfSuggested(viewerId: string, now: Date, suggested: readonl
  * `texts`: with the text posts of the hosts the person follows among the videos, in one order: the website
  * (plans/144-text-posts-by-hosts.md, part 3). Without: videos only, which is all the phone apps are handed.
  */
-async function readFeed(viewerId: string, now: Date, available: ReadonlySet<string>, suggested: readonly string[], texts: boolean): Promise<{ cards: HomeCard[]; rest: string[]; hosts: Array<{ id: string; handle: string; suggested: boolean }> }> {
+async function readFeed(viewerId: string, now: Date, available: ReadonlySet<string>, suggested: readonly string[], texts: boolean): Promise<{ cards: HomeCard[]; rest: string[]; hosts: Array<{ id: string; handle: string; suggested: boolean; /** She has a video in this answer, not text posts alone. */ videos: boolean }> }> {
   // The newest post of each suggested host is mixed in below. Nothing here marks a suggestion as seen.
   const [videoRows, fromSuggested, textRows] = await Promise.all([feedRows(viewerId, now), newestOfSuggested(viewerId, now, suggested), texts ? textPostsForFeed(viewerId, now) : []]);
   // The posts of the hosts the person follows, both kinds: one order is made from all of them, so "three of one
@@ -328,7 +328,8 @@ async function readFeed(viewerId: string, now: Date, available: ReadonlySet<stri
   const inFeed = [...rows, ...fromSuggested];
   const marked = new Set(fromSuggested.map((row) => row.id));
   const byId = new Map(inFeed.map((row) => [row.id, row]));
-  return { cards: await asCards(first.flatMap((id) => byId.get(id) ?? []), available, marked), rest: order.slice(FEED.page), hosts: [...new Map(inFeed.map((row) => [row.hostId, { id: row.hostId, handle: row.handle, suggested: marked.has(row.id) }])).values()] };
+  const withVideos = new Set(inFeed.filter((row) => "network" in row).map((row) => row.hostId));
+  return { cards: await asCards(first.flatMap((id) => byId.get(id) ?? []), available, marked), rest: order.slice(FEED.page), hosts: [...new Map(inFeed.map((row) => [row.hostId, { id: row.hostId, handle: row.handle, suggested: marked.has(row.id), videos: withVideos.has(row.hostId) }])).values()] };
 }
 
 /** The feed of videos alone: what the phone apps are handed (src/lib/app-door/posts.ts). No text post is read for it. */

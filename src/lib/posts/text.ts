@@ -323,8 +323,7 @@ export type TextPostShown = {
  * press on "Show more" brings after it. The page puts them into one order with her videos and cuts there
  * (`pagePosts`); the one more tells it whether the button stays. The place is a moment and a post's number, so a
  * post that is deleted or hidden between two presses makes the list neither skip nor repeat one. (The address
- * carries the moment in whole milliseconds; a post of that very millisecond may be handed over once too often
- * here, and the cut, which knows the order, leaves it where it belongs.)
+ * carries the moment in whole milliseconds, so the reading orders and compares by whole milliseconds too.)
  */
 export async function textPostsOnPage(hostUserId: string, viewerId: string | null, after: After | null = null): Promise<{ posts: TextPostShown[]; box: { idStand: HostIdStand; /** Two of her posts were taken down: the box is closed, with the sentence. */ stopped: boolean } | null }> {
   const nothing = { posts: [], box: null };
@@ -333,16 +332,19 @@ export async function textPostsOnPage(hostUserId: string, viewerId: string | nul
   if (viewerId && !own && (await isBlockedEitherWay(viewerId, hostUserId))) return nothing;
   const [open] = await db.select({ userId: profiles.userId, stoppedAt: profiles.textPostsStoppedAt }).from(profiles).innerJoin(schema.user, eq(schema.user.id, profiles.userId)).where(and(eq(profiles.userId, hostUserId), pageIsOpen));
   if (!open) return nothing;
+  // The moment to the millisecond, as the page's address carries it and as the page orders (`pagePosts`): one order
+  // here and there, also for rows written with a finer moment than the website ever writes.
+  const moment = sql`date_trunc('milliseconds', ${posts.createdAt})`;
   const read = (range?: SQL, most?: number) => {
     const rows = db
       .select({ id: posts.id, words: posts.words, createdAt: posts.createdAt, state: posts.state, note: posts.decidedNote })
       .from(posts)
       .where(and(eq(posts.userId, hostUserId), inArray(posts.state, own ? [...SEEN, "taken_down", "waiting"] : SEEN), range))
-      .orderBy(desc(posts.createdAt), desc(posts.id));
+      .orderBy(desc(moment), desc(posts.id));
     return most ? rows.limit(most) : rows;
   };
   const place = after ? sql`(${after.at.toISOString()}::timestamptz, ${after.id}::uuid)` : null;
-  const rows = place ? [...(await read(sql`(${posts.createdAt}, ${posts.id}) >= ${place}`)), ...(await read(sql`(${posts.createdAt}, ${posts.id}) < ${place}`, HOST_PAGE.more + 1))] : await read(undefined, HOST_PAGE.first + 1);
+  const rows = place ? [...(await read(sql`(${moment}, ${posts.id}) >= ${place}`)), ...(await read(sql`(${moment}, ${posts.id}) < ${place}`, HOST_PAGE.more + 1))] : await read(undefined, HOST_PAGE.first + 1);
   return {
     posts: rows.map((row) => ({ id: row.id, words: row.words, createdAt: row.createdAt, takenDown: row.state === "taken_down" ? (row.note ?? "") : null, waiting: row.state === "waiting" })),
     box: own ? { idStand: hostIdStand(await identityState(hostUserId)), stopped: open.stoppedAt !== null } : null,

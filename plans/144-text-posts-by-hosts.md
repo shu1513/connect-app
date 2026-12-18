@@ -899,7 +899,8 @@ the founder's leave, like every point below, and each can be changed.
    "Report". The line about the player's cookies is said only while a video is on the screen.
 2. **A post that is deleted, hidden or taken down** leaves Ben's open home page with the
    page's next question to the server, which it asks every minute while it is in front: no
-   reload. So do all her cards after "Unfollow", a block, a pause, or the switch.
+   reload. (Not while his own "call now" request waits for its answer, two minutes at
+   most: point 45.) So do all her cards after "Unfollow", a block, a pause, or the switch.
 3. **Ana's home page.** Directly over the feed, in a box of its own: her photo and the quiet
    line "What's new, Ana?", the very line of her own page (one piece of code, the same
    rules, the same sentences when a post is refused, her words kept). It stands under
@@ -1019,6 +1020,41 @@ Chrome at 1280 and 390 wide (21 checks each): the first six; scrolling to the en
 nothing; press after press to her first post with three posts deleted in between; no
 reload, the page stays where it was; her own view; a post she writes while her list is
 long; keyboard only; and script switched off.
+
+## What Astra's check of part 3 changed (17 December 2026)
+
+Astra (GPT-6.3 Astra) read part 3's code: "ready with changes", seven points. Fable decided
+each one by hand (the API credit had run out).
+
+1. **A post stays up to two minutes longer while he waits for a "call now" answer.** Not
+   taken. The home page asks nothing again while his own "call now" request waits for its
+   answer (plan 141: a reload could take the row away in the moment she accepts). That wait
+   is two minutes at most, and its row reloads the page when it ends. A second, separate
+   question to the server only for the feed is new machinery for those two minutes. Point 45
+   under "What is not built".
+2. **Words typed by one host posted as another.** Taken, in its smallest form. Two hosts in
+   one browser: the second signs in from another tab, the first one's home page is told so
+   with its next minute, and the line kept the first one's words. The line now belongs to
+   the person signed in and starts empty for another. No second check on the server: the
+   post is always written as the person who is signed in when "Post" is pressed.
+3. **A full feed kept her videos after she switched her channel off.** Taken. In a full
+   feed (100 cards) a video missing from the newest answer stays, because it may only have
+   fallen behind. Since part 3 her text posts keep her named, so her videos stayed although
+   all of them were gone. A video now stays that way only while she still has a video in
+   the newest answer.
+4. **A made-up place in the address of her page reads all her posts at once.** Not taken.
+   It shows only what the reader may see anyway, and it is what pressing "Show more" to the
+   end reads too (point 44). A signed place is machinery for a cost nobody is harmed by.
+5. **Her line stays on the home page after her third post of the day.** Not taken. The box
+   on her own page stays open too, and the fourth "Post" answers with its sentence and
+   keeps her words. A line that is gone for a day without a word would be harder to
+   understand than one that says why.
+6. **Posts of the same moment could change places between two presses.** Taken. The
+   database ordered by millionths of a second and the page by thousandths. Both now order
+   by thousandths. The website never writes a finer moment, so no host met this; the check
+   with twelve posts of one moment now also proves that the first six stay the first six.
+7. **The check of her page in the apps passed on an error too.** Taken. It now needs her
+   page to answer with her twelve videos in their order, and nothing of the text post.
 
 ## What the automatic checks cannot test
 
@@ -1166,6 +1202,10 @@ long; keyboard only; and script switched off.
     down to where the list ended, and ten more. That keeps one way for a browser with and
     without script and lets a post she writes meanwhile come on top. A reader who presses
     very often on a host with hundreds of posts reads a longer list each time.
+
+45. **A card that leaves within a minute while he waits for a "call now" answer.** For
+    those two minutes at most his home page asks nothing again, so a post deleted or hidden
+    just then stays until the wait ends (Astra's point 1 on part 3).
 
 ## Points for the lawyer
 
