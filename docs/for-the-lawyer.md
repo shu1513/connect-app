@@ -5224,12 +5224,14 @@ its title, also after the post is deleted.
     Connect. What would the Privacy Policy have to say, and is a contract with that company
     needed?
 
-## 91. Booked calls are put into people's own calendars (new, plan 145, 17 December 2026; asked for by the founder; the first way, in the emails, is built and not sent to anyone real yet; the rest is a plan)
+## 91. Booked calls are put into people's own calendars (new, plan 145, 17 December 2026; asked for by the founder; the first way, in the emails, is built and not sent to anyone real yet; the "Add to calendar" button is built too; the rest is a plan)
 
 **What is built (17 December 2026).** The first way below, "In the emails", with the switch
 on the Account page and the two short emails of question 10. No such email has gone to a real
 person: the checks read the emails where they are written and send none. The button "Add to
-calendar" and a connected calendar are a plan only. Two more points were decided by the
+calendar" on a call's page is built as well (17 December 2026), on the website and in the
+phone apps; what it does is under "The button" below, with questions 13 and 14. A connected
+calendar is a plan only. Two more points were decided by the
 founder that day, after the plan was written, and are marked below: the phone apps write
 nothing into a phone's calendar (so question 7 falls away), and connecting a calendar is to
 be offered inside the phone app too.
@@ -5242,7 +5244,8 @@ removed when the call is. The founder asked for three ways, all of them
 - **In the emails.** The emails Connect already sends about a booked, moved or cancelled call
   carry a small calendar file. Google Calendar and Outlook read it and add the call by
   themselves, without the person pressing anything (tried with real mailboxes on 17 December
-  2026). A button "Add to calendar" on the call's page hands out the same kind of file.
+  2026). A button "Add to calendar" on the call's page is the fallback for a person whose
+  calendar the emails did not reach ("The button" below).
 - **In the phone apps: not built** (the founder, 17 December 2026). What was considered: after
   asking once, the app writes each booked call into the phone's own calendar. The founder was
   shown that an iPhone app with the narrow permission cannot move an entry it added, only add
@@ -5290,6 +5293,25 @@ told the recommendations, chose the same on its own.
 end, the web address of the call's page, and one sentence saying that the call is moved or
 cancelled on Connect. The other person's email address is never in it; each of the two gets an
 entry of their own. Nothing about money, and nothing of the note a customer wrote.
+
+**The button (built, 17 December 2026).** The page of a booked call that has not started has
+one button, "Add to calendar", with three choices and no sentence beside them. It is on the
+website and on the call's screen in the phone apps.
+
+- *"Google Calendar" and "Outlook"* open Google's or Microsoft's own "new event" page in the
+  person's browser, with the call filled in. The title ("Call with Maya Lopez (Creator
+  Blvd)", so the other person's name), the start and the end, the one sentence and the web
+  address of the call's page are in the address of that page. They go to Google or
+  Microsoft from the person's own browser when they press, and not before. Connect's
+  server sends nothing to either company, and learns nothing of what the person does there.
+- *"Apple Calendar or another (file)"* downloads a small calendar file with the same words.
+  Unlike the file in the emails it is no invitation: it names no sender and no guest, and
+  holds no email address at all.
+- The entry the button made is not moved or removed when the call is (question 11).
+- In the phone apps the app itself adds nothing to the phone's calendar. The two links
+  open in the phone's browser sheet. For the file, the app opens the phone's own browser
+  at an address on Connect's site that carries a key (question 14).
+- Connect keeps nothing about the button: not that it was pressed, not which choice.
 
 **What Connect keeps for the email way (built).** The calendar file is kept with its email,
 in the same record: it holds the address the email went to, that person's name, the other
@@ -5453,3 +5475,26 @@ The questions:
     Should the page tell the person this, and where they can remove Connect in their Google
     account, given that removing it there also ends "Sign in with Google" and a connected
     YouTube channel?
+
+13. **The two links hand the call to Google or Microsoft (built, 17 December 2026).** When a
+    person presses "Google Calendar" or "Outlook" under "Add to calendar", their own browser
+    opens that company's page with the call's title (which names the other person), its
+    time and the web address of the call's page. Connect's server sends nothing; the person
+    chooses it, press by press, and can then still decide not to save. Is this the person's
+    own use of their own calendar, or does Connect "share" the other person's name with
+    Google or Microsoft by building the link? Does the Privacy Policy have to say so, and
+    is the button's name enough on the page, or must a line there say that the call's
+    details go to that company? (The founder wants no explaining text on screens; the
+    builder put none.) It is the same kind of point as question 2, in a smaller way: here
+    nothing is kept by Connect and nothing runs by itself.
+
+14. **The file for the phone app is fetched with a key, not a sign-in (built, 17 December
+    2026).** A phone takes a calendar file only from its browser, and the phone's browser
+    is not signed in to Connect. So the app is given the file's web address with a key in
+    it, and opens that address in the browser. The key opens one file (the other person's
+    name, the call's time, the address of the call's page) for one person of that call, for
+    5 minutes; nothing is saved for it, and it opens nothing else. Anybody who got hold of
+    that address within those minutes could fetch that file. The address can stay in the
+    browser's history on that phone and in the records Connect's hosting company keeps of
+    requests; after the 5 minutes it opens nothing. Is that an acceptable way to hand a
+    person their own entry, and does the Privacy Policy have to mention it?

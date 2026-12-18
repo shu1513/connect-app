@@ -235,6 +235,9 @@ async function main() {
       check("the host is not emailed about accepting (they are on the page)", (await emailsTo(host.email, "You accepted")).length === 0);
       // A call now never goes into a calendar (plans/145, rule 2 of the overview): no file on its emails, and no short email for the host.
       check("a call now carries no calendar file, and the host gets no short email that would carry one", (await db.select().from(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `%:${booking.id}:%`))).every((row) => row.calendarFile === null) && (await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, `accepted:${booking.id}:host`))).length === 0);
+      // Nor does it have the "Add to calendar" button (plans/145, part 2a, rule 1): its file's address answers nobody, also before the call starts.
+      const { calendarFileOf } = await import("../src/lib/call-page/calendar-file");
+      check("a call now has no \"Add to calendar\" file, for either of its two people", (await calendarFileOf(callId, ann.id, acceptedAt)) === null && (await calendarFileOf(callId, host.id, acceptedAt)) === null && acceptedAt < call.startsAt);
       const spare = await person("spare2");
       await makeHost(spare, 0);
       await N.setAvailableNow({ hostId: spare.id, on: true, now: acceptedAt });

@@ -280,6 +280,16 @@ export type AppCallPage = {
    */
   move?: { propose: { label: string } | null; theirs: { words: string; label: string; proposal: string } | null; mine: { words: string; until: string; label: string; proposal: string } | null };
   /**
+   * "Add to calendar" for this booked call (plans/145-calls-in-your-own-calendar/02-add-to-calendar.md, part 2a):
+   * the button, which opens three choices. `google` and `outlook`: that calendar's own "new event" page with the
+   * call filled in, opened in the phone's browser sheet. `file`: the person's own entry as a file, at a page of
+   * this server; the address holds a key that is good for a few minutes, for this call and this person, because the
+   * phone's browser has no sign-in of ours, and the screen gets a fresh one each time it asks. `notOpened`: what
+   * to say when the phone opened nothing. Absent from a server before this, and for a call that has no such
+   * button: one that has started or was cancelled, a "call now".
+   */
+  calendar?: { button: string; google: { label: string; address: string }; outlook: { label: string; address: string }; file: { label: string; page: string }; notOpened: string };
+  /**
    * For a call that is over (run to its end, or ended with "End call now"): the way to the screen with "Report",
    * "Block" and "Neither" (plans/51-end-call-now.md). Null for a call that is not over, and for a cancelled one.
    */
