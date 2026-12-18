@@ -3,8 +3,10 @@
  * (plans/145-calls-in-your-own-calendar/00-overview.md, rule 5: one way at a time for each person, and a call
  * stays with the way that first delivered it).
  *
- * In part 1 there is one way, the email: the emails about a booked call carry a small calendar file (ics.ts).
- * So the answer here is "by email" or "not at all". Parts 3 to 5 of the plan (a connected calendar) add theirs.
+ * There are two ways. A connected calendar comes first (part 3 of the plan, 03-connect-google-calendar.md): the
+ * helper's round writes the person's calls there, and their emails about a newly booked call carry no file. Then
+ * the email (part 1): the emails about a booked call carry a small calendar file (ics.ts). Otherwise "not at all".
+ * A connection that Google no longer takes counts as none: from the moment it is marked, emails carry files again.
  *
  * The second question is about one call: was its invitation already written for this person by email? The
  * outbox itself is the record (no table of its own): the row of that email holds the file.
@@ -19,23 +21,34 @@ import { appUrl } from "@/lib/messages/messages";
 import { sendingMailbox } from "@/lib/notifications/amazon-send";
 import type { Call } from "@/db/schema";
 import type { CalendarEntry } from "./button";
+import { connectionStateOf } from "./connections";
 import { calendarFile, calendarTitle, calendarUid, otherPersonNamed, type CalendarFileKind } from "./ics";
 
 type Reader = Pick<typeof db, "select">;
 
-export type CalendarWay = "email" | "none";
+export type CalendarWay = "connected" | "email" | "none";
 
 /**
  * Only a booked call goes into a calendar (rule 2 of the plan's overview): a request the host said yes to, a time
  * she kept that was booked, a member's own booking. Never a "call now", never a request that still waits, and
- * never a call a check script made.
+ * never a call a check script made. These are the kinds of booking that make such a call.
  */
-const bookedForATime = (booking: Pick<Booking, "callId" | "source">): boolean => Boolean(booking.callId) && (booking.source === "customer" || booking.source === "member");
+export const BOOKED_SOURCES = ["customer", "member"] as const;
+const bookedForATime = (booking: Pick<Booking, "callId" | "source">): boolean => Boolean(booking.callId) && BOOKED_SOURCES.some((source) => source === booking.source);
 
-/** How this person's calls reach their calendar: by email while their switch on the Account page is on, otherwise not at all. */
+/**
+ * How this person's newly booked calls reach their calendar: through a connected calendar that works; otherwise
+ * by email while their switch on the Account page is on; otherwise not at all.
+ */
 export async function calendarWayOf(reader: Reader, userId: string): Promise<CalendarWay> {
+  if ((await connectionStateOf(reader, userId)) === "working") return "connected";
+  return (await emailsCarryFiles(reader, userId)) ? "email" : "none";
+}
+
+/** The person's switch on the Account page, "Email me calendar invitations for my calls". It rules every file in an email. */
+async function emailsCarryFiles(reader: Reader, userId: string): Promise<boolean> {
   const [person] = await reader.select({ byEmail: schema.user.calendarEmails }).from(schema.user).where(eq(schema.user.id, userId));
-  return person?.byEmail ? "email" : "none";
+  return Boolean(person?.byEmail);
 }
 
 /**
@@ -66,9 +79,13 @@ export async function invitedByEmail(reader: Reader, booking: Pick<Booking, "id"
  * email and says what was true at that moment.
  *
  *   - Only for a call that was booked for a time: never a "call now", never a request that still waits.
- *   - Only while the person's calls reach their calendar by email (their switch is on).
+ *   - Only while the person's switch for these files is on.
  *   - A cancellation only when the invitation for this very call was written for them by email: without one
  *     there is no entry of ours to take out.
+ *   - For a person with a connected calendar that works (part 3, rule 5): a newly booked call's email carries no
+ *     file, because the helper's round writes the call into their calendar. But a call stays with the way that
+ *     first delivered it: a call whose invitation was already written for them by email keeps its files, for a
+ *     move and for a cancellation, and the round leaves that call alone. So no call shows twice.
  *
  * `booking`: as it stands after the event (a moved call with its new time and its count of moves).
  * `otherName`: the other person of the call, as this person knows them. The file names nobody else, and holds
@@ -81,8 +98,9 @@ export async function calendarFileFor(
 ): Promise<string | null> {
   const { booking, to, role, kind } = input;
   if (!booking.callId || !bookedForATime(booking)) return null;
-  if ((await calendarWayOf(reader, to.id)) !== "email") return null;
-  if (kind === "cancellation" && !(await invitedByEmail(reader, booking, role))) return null;
+  const way = await calendarWayOf(reader, to.id);
+  if (way === "none" || (way === "connected" && !(await emailsCarryFiles(reader, to.id)))) return null;
+  if ((way === "connected" || kind === "cancellation") && !(await invitedByEmail(reader, booking, role))) return null;
   return calendarFile({
     kind,
     uid: calendarUid(booking.callId, role),
@@ -126,4 +144,27 @@ export async function calendarEntryOf(call: Call, role: "host" | "customer", oth
     endsAt: booking.endsAt,
     page: `${appUrl()}/calls/${call.id}`,
   };
+}
+
+/**
+ * What a call's page shows about the calendar of the person looking (part 3 of the plan): the "Add to calendar"
+ * button of part 2a, or the fact that the call is in their connected calendar, or neither.
+ *
+ *   - No connection: the button, as before.
+ *   - A connection that works: no button. Once the round has written the entry, the page says so in its place.
+ *   - A connection Google no longer takes: the button again for a call that got no entry, so that a call booked
+ *     in between is not lost (no email delivered it: its email was written while she was still connected).
+ *
+ * Asked only for a call that has a button at all (`button`: what `calendarEntryOf` gave).
+ */
+export async function calendarOnPage(button: CalendarEntry | null, callId: string, userId: string): Promise<{ button: CalendarEntry | null; inCalendar: boolean }> {
+  if (!button) return { button: null, inCalendar: false };
+  const state = await connectionStateOf(db, userId);
+  if (state === "none") return { button, inCalendar: false };
+  const entries = schema.calendarEntries;
+  // Only an entry Google said is there counts: one that was asked for and never confirmed does not.
+  const [entry] = await db.select({ writtenAt: entries.writtenAt }).from(entries).where(and(eq(entries.callId, callId), eq(entries.userId, userId)));
+  const written = Boolean(entry?.writtenAt);
+  if (state === "working") return { button: null, inCalendar: written };
+  return { button: written ? null : button, inCalendar: false };
 }

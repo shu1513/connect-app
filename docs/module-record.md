@@ -21591,6 +21591,125 @@ read too: no method, no sender, no guest, no address. Still not tried: the file 
 Apple's Calendar (nobody was at the Mac to allow it), in Google's import and in Outlook, and
 anything on a phone.
 
+**In CodeRabbit's place.** CodeRabbit had no free reviews left (its check row said
+"skipping"), so the change was read in its place, file by file, and a note saying so stands
+on pull request 484. Nothing more to change was found. Two things were checked on purpose:
+the phone app's key lasts five minutes and the call screen asks the server again every 30
+seconds while it is in front, so a key in hand is never stale; and the app opens only
+Google's or Outlook's own calendar page or a file page of our own server. Merged on 18
+December 2026 with its three checks green.
+
+## Plan 145, part 3: "Connect Google Calendar", website, helper and phone apps (2026-12-17)
+
+`plans/145-calls-in-your-own-calendar/03-connect-google-calendar.md`, "As built". A person
+presses "Connect Google Calendar" on the Account page once, allows it on Google's own
+screen, and from then on presses nothing: the helper writes each booked call into a
+calendar of our own in their Google Calendar, moves it when the call is moved and removes
+it when the call is cancelled, usually within a minute. **Switched off:** nothing of it
+shows anywhere until `GOOGLE_CALENDAR=on` is set or a person is named in
+`GOOGLE_CALENDAR_TESTERS`. **Google itself has not been asked once:** every check ran
+against a stand-in for Google on the builder's computer, and Google's addresses were
+written from memory.
+
+Decided by the founder: the feature itself, with Google, Outlook and iCloud as three ways;
+once connected a person presses nothing; our server is the only writer of calendar entries,
+never the phone app; connecting can be started inside the phone app; no extra emails; no
+explaining text on screens; no over-engineering. Everything else is the builder's choice,
+listed in the plan's "As built", to be overruled freely. The main ones:
+
+- **One permission, the narrowest:** to make a calendar of our own ("Creator Blvd") and
+  write there. Nothing is ever read from anybody's calendar.
+- **The switch and the named test people:** `GOOGLE_CALENDAR=on` for everybody;
+  `GOOGLE_CALENDAR_TESTERS` (account email addresses) for a few people while it is off. A
+  person who is connected is served whatever the switch says.
+- **The lasting key is kept locked** with a new setting, `CALENDAR_KEY_SECRET` (AES-256-GCM
+  from `node:crypto`, no package). `render.yaml` has Render make it once.
+- **No sentence under the button,** and none about removing Creator Blvd in the Google
+  account. Both went into the draft of the privacy text.
+- **A call stays with the way that first delivered it** (rule 5): a call whose invitation
+  already went by email keeps its emails' files and gets no entry, so no call shows twice.
+- **"Unlink" does not hand the key back to Google:** sign-in with Google and "Connect your
+  YouTube" use the same Google keys, and Google ends all of them together.
+- **From the phone app,** built like "Use my TikTok photo": the server writes the try down
+  and says who it is for; the app opens only Google's own page in the phone's browser
+  sheet, then asks the server what the try came to.
+
+What was built:
+
+- `src/lib/calendar/google.ts` (new): everything that knows Google, in one file.
+  `key-lock.ts` (new, with its test): locking the key. `connections.ts` (new): connecting
+  from the website and from the app, marking a connection as no longer working, "Unlink".
+  `round-rules.ts` (new, with its test) and `round.ts` (new): the helper's round.
+  `way.ts`: a connected calendar comes before the email; what a call's page shows.
+- `src/app/api/calendar/google/start` and `return` (new), `src/app/calendar/done` (new),
+  `src/app/api/app/account/google-calendar/[step]` (new). `src/app/account/page.tsx` and
+  `actions.ts`: the part "Your calendar". `src/app/calls/[id]/page.tsx`: "In your Google
+  Calendar." in the button's place.
+- `worker/closer.ts`: the round, in a loop of its own, about twice a minute.
+- `src/db/schema.ts`, `drizzle/0133_calendar_connections.sql`: three tables (connections,
+  entries, tries from the phone app). `src/lib/profiles/wiping.ts`: all three are emptied
+  when an account is wiped.
+- `src/lib/booking/emails.ts`: the host's short email gets the line "Connect your calendar
+  on your Account page and these emails stop." while connecting is open for her.
+- Phone apps: `mobile/src/app/(tabs)/account.tsx` (the part "Your calendar"),
+  `mobile/src/lib/account-rules.ts` (only a page on `accounts.google.com` is ever opened),
+  `mobile/src/app/calls/[id].tsx` (the line in the button's place).
+- `scripts/calendar-connect-check.ts` (new), with its own stand-in for Google; lines added
+  to `accounts-check`, `app-account-check` and `booking-check`.
+- `docs/legal/connect-google-calendar-proposed-wording.md` (new): the draft of the privacy
+  text. The live privacy page is not changed. `docs/for-the-lawyer.md`, section 91,
+  questions 15 to 19.
+
+**How it was built.** By a terminal run of Claude on the founder's API credit (Fable 5.2,
+effort high). The credit ran out at about 8:17 PM Pacific on 17 December 2026, when the
+code, the check script, the plan, the privacy draft and the lawyer's points were written
+and the last round of checks had begun. The run froze there; it was stopped, and the rest
+(the checks below, this entry, the reviews) was done in the desktop session.
+
+**Checked (17 December 2026, in the desktop session, on a private check database).**
+Types and style clean; 2,534 unit tests on the website and 491 in the phone apps pass.
+Against a test website with the stand-in for Google: `calendar-connect-check` 144 lines,
+all pass; `app-account-check` 100, all pass; `accounts-check` 219, all pass;
+`add-to-calendar-browser-check` 13, all pass; `app-sweep-check` 81, all pass after one
+repair (below); `app-calls-check` 127 pass and the 2 lines that failed before this part;
+`booking-check` 207 pass and the 3 lines of its step 10 that hang on the clock.
+
+**An older check script had fallen behind.** `app-sweep-check` failed 4 lines since part
+2a: the address of a call's calendar file carries a key that is new at every reading, and
+the script did not know that. The place is now on its short list of values that move by
+themselves. Nothing was wrong in the app.
+
+**Looked at in a real browser (pictures, hidden Chrome).** The Account page, wide and
+phone-sized, in its three states: the button "Connect Google Calendar" alone under "Your
+calendar"; "Connected to Google Calendar." with the small grey "Unlink"; "Your Google
+Calendar is no longer connected." with "Connect again". A call's page with "In your Google
+Calendar." under the time line, where the button was. No other words anywhere.
+
+**Not tried, and why.** Anything with a real Google account: it needs the founder's steps
+in Google Cloud (the plan lists them). Connecting from a real phone. Whether the "Creator
+Blvd" calendar shows by itself in the phone's calendar app (decision 1 stands on it).
+
+**What the second reviewer found (17 December 2026).** A second reviewer (another model,
+reading only) found six points; none about who can reach whose calendar, none about a key
+getting out. Five were fixed, one left on purpose; the plan's "What the second reviewer
+found" has each. In short: our own row for an entry is now written before Google is asked
+and marked "written" only on Google's yes (one new column, `written_at`, in the same
+migration), so an answer that gets lost is never forgotten; an entry Google already has is
+set to the call's time as it is now; a person who unlinks in the middle of a round gets
+no entry written after it; an entry Google refuses does not hold up the person's others,
+and is not asked about for ever; on an iPhone only the link of our own "done" page closes
+Google's page. Left on purpose: after she takes our permission away at Google, a moved
+call's email still carries its file, although the old entry stays in Google's calendar,
+because otherwise she would have only the wrong time. Two facts the builder had written
+from memory were read on Google's own pages the same day and are right: the permission's
+name, and the rule for an entry's number.
+
+**Checked again after the fixes (17 December 2026).** Types and style clean; 2,535 unit
+tests on the website and 491 in the phone apps pass. Against the test website with the
+stand-in for Google: `calendar-connect-check` 151 lines, all pass (seven new);
+`app-account-check` 100, `app-sweep-check` 81 and `add-to-calendar-browser-check` 13, all
+pass; `app-calls-check` 127 pass and the same 2 older lines.
+
 ## Plan 144, part 2: "Report", three reports hide, two strikes, on the website (2026-12-17)
 
 The founder: "use the API key (fable 5.2 on high) and the build flow to build it part by part

@@ -155,6 +155,9 @@ export const APP_OPERATIONS: AppOperation[] = [
   change("account/photo", "app-account-check"),
   change("account/photo/remove", "app-account-check"),
   change("account/accounts/[id]/disconnect", "app-account-check"),
+  // "Your calendar": connecting a Google Calendar from inside the app, asking what the try came to, and "Unlink"
+  // (plans/145-calls-in-your-own-calendar/03-connect-google-calendar.md).
+  change("account/google-calendar/[step]", "calendar-connect-check"),
 
   // Deleting one's own account (behind the founder's switch, born off).
   read("account/delete", "delete-rules:isDeleteAccount"),

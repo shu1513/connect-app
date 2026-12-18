@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import * as steps from "@/lib/account/account-steps";
+import { unlinkCalendar } from "@/lib/calendar/connections";
 import { setFollowEmails } from "@/lib/follows/emails";
 import { photoAddress } from "@/lib/profiles/photo-address";
 import { googleSignInConfigured } from "@/lib/auth";
@@ -79,4 +80,17 @@ export async function removeConnected(formData: FormData) {
   // an address with the same sentence as last time is one the person has been on, too.)
   revalidatePath("/account");
   redirect(photoAddress("/account", notice));
+}
+
+/**
+ * "Unlink" beside "Connected to Google Calendar." (plans/145-calls-in-your-own-calendar/03-connect-google-calendar.md,
+ * rule 8): the coming entries are removed from the person's calendar and our copy of the key is deleted. A paused
+ * person can do it too: taking our key away is never refused. Nothing is said afterwards: the line is gone, and
+ * the button is back. The step itself is the one the phone app sends (`unlinkCalendar`).
+ */
+export async function unlinkGoogleCalendar() {
+  const user = await requireUser("/account");
+  await unlinkCalendar(user.id, new Date()).catch((error: unknown) => console.error("[calendar] a calendar could not be unlinked", error instanceof Error ? error.name : "error"));
+  revalidatePath("/account");
+  redirect("/account#calendar");
 }

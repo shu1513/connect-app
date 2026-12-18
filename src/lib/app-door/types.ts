@@ -290,6 +290,12 @@ export type AppCallPage = {
    */
   calendar?: { button: string; google: { label: string; address: string }; outlook: { label: string; address: string }; file: { label: string; page: string }; notOpened: string };
   /**
+   * "In your Google Calendar.", in the button's place: for a person with a connected calendar, once this call was
+   * written there (plans/145-calls-in-your-own-calendar/03-connect-google-calendar.md). Absent otherwise, and from
+   * a server before this.
+   */
+  inCalendar?: string;
+  /**
    * For a call that is over (run to its end, or ended with "End call now"): the way to the screen with "Report",
    * "Block" and "Neither" (plans/51-end-call-now.md). Null for a call that is not over, and for a cancelled one.
    */
@@ -2915,8 +2921,25 @@ export type AppAccount = {
    */
   notifications: { title: string; words: string; reminders: { label: string; also: string; on: boolean }; calendar?: { label: string; on: boolean }; save: string };
   blocked: { title: string; none: string | null; list: Array<{ id: string; name: string }>; unblock: string };
+  /**
+   * "Your calendar" (plans/145-calls-in-your-own-calendar/03-connect-google-calendar.md): connecting a Google
+   * Calendar from inside the app. `line`: "Connected to Google Calendar.", or that it is no longer connected; null
+   * with nothing connected. `connect`: the words of the button that starts connecting ("Connect Google Calendar",
+   * or "Connect again"); null when connected, for a paused account, and while connecting is not open for this
+   * person. `unlink`: the small grey word beside a working connection and the question the app asks first; null
+   * otherwise. `notOpened`: what to say when the phone could not open Google's page. Absent for a person with no
+   * connection for whom connecting is not open, and from a server before this: the screen then has no such part.
+   */
+  yourCalendar?: { title: string; line: string | null; connect: string | null; unlink: { label: string; ask: string } | null; notOpened: string };
   close: string;
 };
+/**
+ * The answer to "Connect Google Calendar" from the app: Google's own page for the app to open in the phone's
+ * browser sheet, with the id of the try, which the app asks about once the person is back.
+ */
+export type AppConnectCalendarStart = { url: string; tryId: string };
+/** What the try came to: one sentence, or none when the calendar was connected. `again`: Google is still being asked, so the app asks once more in a moment. */
+export type AppConnectCalendarDone = { said: string; again: boolean };
 /** A step of the Account screen that was done: the sentence the website shows after the same step. The app then reads the whole answer again. */
 export type AppAccountDone = { said: string };
 

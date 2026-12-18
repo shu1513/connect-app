@@ -45,6 +45,10 @@ envVarGroups:
       # Never change this one after the first real ID check: it is what makes "one ID, one account" work.
       - key: ID_MARK_KEY
         generateValue: true
+      # Locks the keys of connected calendars (plans/145-calls-in-your-own-calendar, part 3). Made by Render once,
+      # and kept. Never change it once somebody has connected a calendar: every connection would have to be made again.
+      - key: CALENDAR_KEY_SECRET
+        generateValue: true
       - key: NODE_VERSION
         value: 24.24.0
 

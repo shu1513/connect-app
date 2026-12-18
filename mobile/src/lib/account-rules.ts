@@ -42,8 +42,35 @@ export function isAccount(value: unknown): value is AppAccount {
   // The second switch (plans/145, part 1): a server from before it sends none. One that is sent must be whole.
   if (notifications.calendar !== undefined && (!isThing(notifications.calendar) || !isWords(notifications.calendar.label) || typeof notifications.calendar.on !== "boolean")) return false;
 
+  // "Your calendar" (plans/145, part 3): a server from before it, or one where connecting is not open for this
+  // person, sends none. One that is sent must be whole.
+  if (value.yourCalendar !== undefined && !isYourCalendar(value.yourCalendar)) return false;
+
   if (!isThing(blocked) || !isText(blocked.title) || !isTextOrNull(blocked.none) || !isWords(blocked.unblock) || !Array.isArray(blocked.list)) return false;
   return blocked.list.every((one) => isThing(one) && isWords(one.id) && isText(one.name));
+}
+
+/** "Your calendar" as the server sent it: a title, a line or none, a button's words or none, "Unlink" with its question or none. */
+function isYourCalendar(value: unknown): value is NonNullable<AppAccount["yourCalendar"]> {
+  if (!isThing(value) || !isWords(value.title) || !isWords(value.notOpened)) return false;
+  if ((value.line !== null && !isWords(value.line)) || (value.connect !== null && !isWords(value.connect))) return false;
+  return value.unlink === null || (isThing(value.unlink) && isWords(value.unlink.label) && isWords(value.unlink.ask));
+}
+
+/**
+ * The answer to "Connect Google Calendar" (plans/145, part 3): Google's own page for the app to open, and the try
+ * to ask about afterwards. Null for anything else. The page must be Google's own sign-in page: locked (`https`),
+ * on Google's own name for it, with no name and password in the address. The app opens no other page for this,
+ * whatever the server's answer says.
+ */
+export function calendarStart(data: unknown): { url: string; tryId: string } | null {
+  if (!isThing(data) || !isWords(data.url) || !isWords(data.tryId)) return null;
+  try {
+    const url = new URL(data.url);
+    return url.protocol === "https:" && url.hostname === "accounts.google.com" && !url.username && !url.password ? { url: data.url, tryId: data.tryId } : null;
+  } catch {
+    return null;
+  }
 }
 
 /**

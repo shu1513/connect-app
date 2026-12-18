@@ -46,7 +46,8 @@ describe("the account page, as the website and the app both say it", () => {
   it("the website's files read these sentences from here, so the two cannot drift apart", () => {
     const page = source("src/app/account/page.tsx");
     // Every sentence the page itself shows. (What a form answers, and the app's own sentence, are read elsewhere.)
-    const readElsewhere = ["emailLead", "emailChange", "remindersAlso", "passwordNotKnown", "unblocked", "passwordCurrent", "passwordNew", "passwordButton", "passwordWrong", "passwordChanged"];
+    // (The three about a calendar: what a try at connecting answers is said where the try ends, and one is the app's own.)
+    const readElsewhere = ["emailLead", "emailChange", "remindersAlso", "passwordNotKnown", "unblocked", "passwordCurrent", "passwordNew", "passwordButton", "passwordWrong", "passwordChanged", "calendarSaidNo", "calendarNotConnected", "calendarNotOpened"];
     const onThePage = Object.keys(ACCOUNT_WORDS).filter((key) => !readElsewhere.includes(key));
     expect(onThePage.length).toBe(Object.keys(ACCOUNT_WORDS).length - readElsewhere.length);
     for (const key of onThePage) expect(page, key).toContain(`ACCOUNT_WORDS.${key}`);
@@ -66,7 +67,26 @@ describe("the account page, as the website and the app both say it", () => {
     expect(actions).toContain("steps.saveReminders(user.id");
     expect(actions).toContain("steps.saveCalendarEmails(user.id");
     // The app's own sentence is said by nobody on the website.
-    for (const file of [page, form, actions]) for (const key of ["remindersAlso", "passwordNotKnown"]) expect(file).not.toContain(key);
+    for (const file of [page, form, actions]) for (const key of ["remindersAlso", "passwordNotKnown", "calendarNotOpened"]) expect(file).not.toContain(key);
+    // What a try at connecting a calendar answers, for the website's return and the app's question alike.
+    const connecting = source("src/lib/calendar/connections.ts");
+    for (const key of ["calendarSaidNo", "calendarNotConnected"]) expect(connecting, key).toContain(`ACCOUNT_WORDS.${key}`);
+  });
+
+  it("\"Your calendar\" (plans/145, part 3): a button, a line with \"Unlink\", and no sentence that explains", () => {
+    expect(ACCOUNT_WORDS.yourCalendarTitle).toBe("Your calendar");
+    expect(ACCOUNT_WORDS.calendarConnect).toBe("Connect Google Calendar");
+    expect(ACCOUNT_WORDS.calendarConnected).toBe("Connected to Google Calendar.");
+    expect(ACCOUNT_WORDS.calendarUnlink).toBe("Unlink");
+    expect(ACCOUNT_WORDS.calendarUnlinkAsk).toBe("Unlink Google Calendar?");
+    expect(ACCOUNT_WORDS.calendarStopped).toBe("Your Google Calendar is no longer connected.");
+    expect(ACCOUNT_WORDS.calendarAgain).toBe("Connect again");
+    expect(ACCOUNT_WORDS.calendarSaidNo).toBe("You did not connect Google Calendar. Nothing was changed.");
+    expect(ACCOUNT_WORDS.calendarNotConnected).toBe("Google Calendar was not connected. Nothing was changed. Please try again.");
+    expect(ACCOUNT_WORDS.calendarNotOpened).toBe("Google's page could not be opened on this phone. Nothing was changed. Please try again.");
+    // The founder's rule of 17 December 2026: the two sentences the plan first had under the button are on no screen.
+    const everywhere = [source("src/app/account/page.tsx"), source("src/lib/app-door/account.ts"), Object.values(ACCOUNT_WORDS).filter((words) => typeof words === "string").join(" ")].join(" ");
+    for (const piece of ["adds your booked calls", "cannot see anything else", "under the apps that have access"]) expect(everywhere, piece).not.toContain(piece);
   });
 
   it("the page still writes its own sentence around the link to the ID check, in these pieces", () => {

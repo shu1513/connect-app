@@ -434,6 +434,12 @@ async function removeInStep(tx: Tx, file: PersonFile, cases: OpenCase[], needed:
   await tx.delete(s.phoneNotices).where(eq(s.phoneNotices.userId, me));
   await tx.delete(s.appPhones).where(eq(s.appPhones.userId, me));
   await tx.delete(s.appSignInAttempts).where(eq(s.appSignInAttempts.userId, me));
+  // A connected calendar (plans/145, part 3): our copy of the key, the entries we wrote down, and the tries at
+  // connecting from the phone app. Nothing is asked of Google here: the account's coming calls were cancelled when
+  // it was closed, and the helper's round took their entries out of the calendar then.
+  await tx.delete(s.calendarEntries).where(eq(s.calendarEntries.userId, me));
+  await tx.delete(s.calendarConnections).where(eq(s.calendarConnections.userId, me));
+  await tx.delete(s.calendarConnectTries).where(eq(s.calendarConnectTries.userId, me));
   // Social accounts and the tries at proving them; the photo's tries, and a photo that is not locked (the closing
   // deleted it already). A photo the founder locked for a report is never touched.
   await tx.delete(s.socialAccounts).where(eq(s.socialAccounts.userId, me));

@@ -385,6 +385,9 @@ function OneCall({ id }: { id: string }) {
         </View>
       ) : null}
 
+      {/* In the button's place, for a person whose connected calendar holds this call (plans/145, part 3). The server's words. */}
+      {typeof page.inCalendar === "string" && page.inCalendar !== "" ? <Words soft>{page.inCalendar}</Words> : null}
+
       {/* What is owed for such a call (decision 8): for the host, that the payment did not go through; for the customer, that it is being worked out, or paid. */}
       {typeof page.owedNote === "string" && page.owedNote !== "" ? <Notice>{page.owedNote}</Notice> : null}
 

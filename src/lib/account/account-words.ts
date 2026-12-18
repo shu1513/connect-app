@@ -63,6 +63,23 @@ export const ACCOUNT_WORDS = {
   // is on, a person's emails about a booked call carry a small calendar file, which puts the call into their own calendar.
   calendar: "Email me calendar invitations for my calls",
 
+  // Your calendar (plans/145-calls-in-your-own-calendar/03-connect-google-calendar.md). No sentence explains the
+  // button (the founder, 17 December 2026: no explaining text on screens): what connecting does is on the privacy page.
+  yourCalendarTitle: "Your calendar",
+  calendarConnect: "Connect Google Calendar",
+  calendarConnected: "Connected to Google Calendar.",
+  // Small and grey beside the line, as beside a connected social account (plans/137). The phone app asks first.
+  calendarUnlink: "Unlink",
+  calendarUnlinkAsk: "Unlink Google Calendar?",
+  // Google no longer takes our key, or our calendar is gone there.
+  calendarStopped: "Your Google Calendar is no longer connected.",
+  calendarAgain: "Connect again",
+  // What a try at connecting says when it did not connect. A try that connected says nothing: the line above does.
+  calendarSaidNo: "You did not connect Google Calendar. Nothing was changed.",
+  calendarNotConnected: "Google Calendar was not connected. Nothing was changed. Please try again.",
+  // Said by the phone app only, when the phone could not open Google's page.
+  calendarNotOpened: "Google's page could not be opened on this phone. Nothing was changed. Please try again.",
+
   // People you have blocked.
   blockedTitle: "People you have blocked",
   blockedNone: "Nobody. You can block someone from a request or a call's page.",

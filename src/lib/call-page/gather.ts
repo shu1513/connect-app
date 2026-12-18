@@ -9,7 +9,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { zoneFor } from "@/lib/booking/emails";
 import type { CalendarEntry } from "@/lib/calendar/button";
-import { calendarEntryOf } from "@/lib/calendar/way";
+import { calendarEntryOf, calendarOnPage } from "@/lib/calendar/way";
 import { perMinuteCents } from "@/lib/booking/now-rules";
 import { latestStretch } from "@/lib/booking/pay-after";
 import { cardKeptForTheCall, wholeBookingSaid } from "@/lib/booking/rules";
@@ -115,9 +115,16 @@ export type CallPage = {
   /**
    * What "Add to calendar" adds for the person looking: their own entry of this call
    * (plans/145-calls-in-your-own-calendar/02-add-to-calendar.md, part 2a). Null when the page has no such button:
-   * only a booked call that has not started and is not cancelled has one, never a "call now".
+   * only a booked call that has not started and is not cancelled has one, never a "call now". Null too for a person
+   * with a connected calendar that works, and for a call that is in a connected calendar already (part 3 of the plan).
    */
   calendar: CalendarEntry | null;
+  /**
+   * "In your Google Calendar.", in the button's place: for a person with a connected calendar that works, once the
+   * helper's round has written this call there (plans/145-calls-in-your-own-calendar/03-connect-google-calendar.md).
+   * Null otherwise.
+   */
+  inCalendar: string | null;
 };
 
 // (It lives in a file of its own, which a check script can read too; the importers that knew it here still find it.)
@@ -193,6 +200,7 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
     const [me] = until ? await db.select({ timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, userId)) : [];
     hostMemberCancel = { amount: formatMoney(payment.bookedCents), monthEnds: until ? dayWords(until, zoneFor({ timeZone: me?.timeZone ?? null })) : null };
   }
+  const calendar = await calendarOnPage(await calendarEntryOf(call, role, otherName, now), call.id, userId);
   return {
     call,
     role,
@@ -216,7 +224,8 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
     owed,
     owedSoon,
     settling,
-    calendar: await calendarEntryOf(call, role, otherName, now),
+    calendar: calendar.button,
+    inCalendar: calendar.inCalendar ? CALL_WORDS.inGoogleCalendar : null,
     heldWords: role === "customer" && state === "room" && payment?.kind === "card" && payment.status === "held" && bookedPrice !== null && now < call.startsAt ? CALL_WORDS.held(bookedPrice) : null,
   };
 }
