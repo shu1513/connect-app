@@ -283,6 +283,14 @@ it was, the new case failed (the five video reports paused her); the 54 checks t
 pass unchanged. The founder's page "Reports and safety" says the rule in a few words, over the
 paused accounts. No legal document was changed.
 
+**When this goes onto the live site.** Only the helper pauses accounts, so the rule holds from
+the moment the new helper is online, not from the website's start. The order stays as always:
+the website first, the helper right after (`plans/111-going-online-on-render.md`, step 4). In
+the minutes between, the old helper can run one more round by the old rule, as it did every
+ten minutes until now. No host or customer is told the rule (only the founder's own page names
+it), so nothing said to them is untrue in those minutes. A host paused in them stands in the
+founder's list like one paused the day before, and the founder lifts the pause.
+
 1. **The website: writing, showing on her page, deleting, the switch, "Take down".** Nothing can
    be posted before the founder can remove it. Checked by: tests of the plain rules (length, the
    list of sentences that are and are not a web address); a new script, `scripts/text-posts-check.ts`,
