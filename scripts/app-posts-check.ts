@@ -354,6 +354,8 @@ async function main() {
     check("a post with a web address is not taken, in the website's sentence, and nothing is written", refusedAddress.status === 400 && (refusedAddress.json as Refusal).error.message === TEXT_WORDS.webAddress && (await count()) === before, `${refusedAddress.status}`);
     const refusedEmpty = await write(anna, { words: "   \n " });
     check("nothing written is not taken either", refusedEmpty.status === 400 && (refusedEmpty.json as Refusal).error.message === TEXT_WORDS.nothing && (await count()) === before);
+    const pasted = await write(anna, { words: "a".repeat(20_500) });
+    check("a paste far too long is refused in the website's sentence, with its length", pasted.status === 400 && (pasted.json as Refusal).error.message === TEXT_WORDS.tooLong(500, 20_500) && (await count()) === before, `${pasted.status} ${(pasted.json as Refusal | null)?.error?.message}`);
     check("what is not words is refused", (await write(anna, { words: 7 })).status === 400 && (await write(anna, {})).status === 400 && (await count()) === before);
     const posted = await write(anna, { words: "Posted from the app.\r\nSecond line." });
     const [fromApp] = await db.select().from(schema.textPosts).where(and(eq(schema.textPosts.userId, anna.id), like(schema.textPosts.words, "Posted from the app.%")));

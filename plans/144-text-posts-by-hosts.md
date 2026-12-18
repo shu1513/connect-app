@@ -1161,6 +1161,39 @@ that went through, "See your post", her post on her page, "Delete" with its ques
 post in 24 hours (both are the website's sentences, and `scripts/app-posts-check.ts` plays
 the second). Videos' pictures were black: the test videos are made up.
 
+## What Astra's check of part 4 changed (18 December 2026)
+
+Astra (GPT-6.3 Astra, effort high) read the code: "ready with changes", nine points, decided
+by Fable.
+
+1. **After "Block", her posts stay on his screen when the page cannot be read again.** Not
+   taken. It needs the connection to fail between two questions a moment apart, it was so
+   for her videos before, and pulling the page down reads it again. Point 51.
+2. **After "Delete", the post stays on her screen when the page cannot be read again.** Not
+   taken, for the same reason; a second "Delete" answers that it is gone. Point 51.
+3. **A report about a post emptied Home, and with it words she had begun in her line.**
+   Taken. The report screen told the app to read everything afresh, as after a block. A
+   report about a video or a text post blocks nobody, so Home is now left as it is.
+4. **"Delete" was offered on a post that three reports have hidden,** where the server
+   always refuses it. Taken: no "•••" there, as on the website, and the sentence is the
+   website's alone ("Not shown. Our team is looking at this post.").
+5. **The box that asks before "Delete" did not say which post.** Taken: it quotes the
+   post's first 80 characters, as the website's box does.
+6. **The report screen did not say which post.** Taken in part: it shows her name and her
+   words, as the website's form does (carried from the card, shown only). Not taken:
+   refusing to open the form for a post that is gone meanwhile; sending the report says so,
+   as for a video.
+7. **A second step pressed while the first was under way was dropped without a word.**
+   Taken: while a change is under way no post offers its "•••".
+8. **An answer without the server's sentence emptied her line.** Taken: only "Posted. …"
+   from the server empties it; anything else keeps her words.
+9. **The apps' address refused a paste over 20,000 characters with a general sentence,**
+   where the website says how long a post may be. Taken: the limit of its own is gone, and
+   `scripts/app-posts-check.ts` plays such a paste.
+
+After the fixes: all tests, both type checks, both style checks, `scripts/app-posts-check.ts`
+(76), and a look at points 5 and 6 on the iPhone simulator.
+
 ## What the automatic checks cannot test
 
 - Whether the mild filter is enough against what real hosts write.
@@ -1327,6 +1360,12 @@ the second). Videos' pictures were black: the test videos are made up.
     other box of the apps.
 50. **The apps' own tests of the two new screens' drawing.** The rules behind them are
     tested; the drawing was looked at on the two phones.
+
+51. **Taking a post off the screen at once after "Block" or "Delete" when the page cannot be
+    read again.** The app shows what the server last said; with no connection it shows the
+    page as it was until it is pulled down (Astra's points 1 and 2 on part 4).
+52. **A report form in the apps that refuses to open for a post that is gone.** Sending it is
+    refused with the server's sentence, as for a video (Astra's point 6 on part 4).
 
 ## Points for the lawyer
 

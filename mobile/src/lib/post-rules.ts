@@ -119,6 +119,15 @@ export function isPosts(value: unknown): value is AppPosts {
 }
 
 /**
+ * The start of a post on one line, for the box that asks before "Delete": so that she sees which post it is
+ * (the website's `firstWords` in src/lib/posts/text-rules.ts; post-rules.test.ts holds the two together).
+ */
+export function firstWords(words: string, most = 80): string {
+  const letters = Array.from(words.replace(/\s+/g, " "));
+  return letters.length <= most ? letters.join("") : `${letters.slice(0, most).join("").trimEnd()}…`;
+}
+
+/**
  * The words she typed as the server keeps them, and how long they are: the reading of the website's line
  * (`readWords` and `lengthOf` in src/lib/posts/text-rules.ts, which the app cannot load; post-rules.test.ts holds
  * the two against each other). Only for the count beside "Post": what is posted is decided by the server.

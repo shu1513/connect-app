@@ -1,8 +1,9 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 import type { AppHostingDone, AppPostDone, AppPosts } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
+import { firstWords } from "@/lib/post-rules";
 import { Button, Card, Heading, Notice, Words } from "@/ui/pieces";
 import { useColors } from "@/ui/theme";
 import { PostTop, type PostAction } from "./post-top";
@@ -25,13 +26,17 @@ export function HostPosts({ posts, host, onChanged, onMore }: { posts: AppPosts;
   const [playing, setPlaying] = useState<string | null>(null);
   // The player stops when another screen comes over this one (the report screen): a covered player would go on sounding.
   useFocusEffect(useCallback(() => () => setPlaying(null), []));
+  // One change at a time. While it is under way no post offers its "•••": a second step pressed meanwhile would be
+  // dropped without a word.
   const [busy, setBusy] = useState<string | null>(null);
+  const sending = useRef(false);
   const [more, setMore] = useState(false);
   // What the server said about the last press, shown at the post that was pressed: the list can be long.
   const [said, setSaid] = useState<{ id: string | null; words: string } | null>(null);
 
   async function change(id: string, path: string, body: Record<string, unknown>, deleted: boolean) {
-    if (busy) return;
+    if (sending.current) return;
+    sending.current = true;
     setBusy(id);
     setSaid(null);
     const answer = await ask<AppHostingDone | AppPostDone>(path, { body });
@@ -40,6 +45,7 @@ export function HostPosts({ posts, host, onChanged, onMore }: { posts: AppPosts;
     await onChanged();
     // A deleted post is no longer in the list: its sentence stands on top.
     setSaid({ id: deleted ? null : id, words });
+    sending.current = false;
     setBusy(null);
   }
 
@@ -48,21 +54,24 @@ export function HostPosts({ posts, host, onChanged, onMore }: { posts: AppPosts;
       const id = one.text.id;
       if (posts.own) {
         const sure = posts.remove;
-        // A post that was taken down stays where it is, with the founder's words: it cannot be deleted away.
-        if (!sure || one.text.takenDown !== null) return [];
+        // A post that was taken down stays where it is, with the founder's words: it cannot be deleted away. Nor can
+        // one that three reports have hidden, until our team has looked (the website offers no "Delete" there either).
+        if (!sure || one.text.takenDown !== null || one.text.waiting) return [];
+        // Which post it is, in the box that asks: the box covers the list.
+        const which = `“${firstWords(one.text.words)}”\n\n${sure.words}`;
         return [
           {
             label: sure.label,
             danger: true,
             onPress: () =>
-              Alert.alert(sure.title, sure.words, [
+              Alert.alert(sure.title, which, [
                 { text: sure.no, style: "cancel" },
                 { text: sure.yes, style: "destructive", onPress: () => void change(id, `/api/app/posts/text/${id}/delete`, {}, true) },
               ]),
           },
         ];
       }
-      return posts.report ? [{ label: posts.report, onPress: () => router.push({ pathname: "/report", params: { textpost: id } }) }] : [];
+      return posts.report ? [{ label: posts.report, onPress: () => router.push({ pathname: "/report", params: { textpost: id, quote: `${host.name}: ${one.text.words}` } }) }] : [];
     }
     const video = one.video;
     if (posts.own) return [{ label: video.hidden ? posts.showAgain : posts.hide, onPress: () => void change(video.id, `/api/app/posts/${video.id}/hidden`, { hidden: !video.hidden }, false) }];
@@ -81,9 +90,9 @@ export function HostPosts({ posts, host, onChanged, onMore }: { posts: AppPosts;
         const onlyShe = "text" in one ? one.text.waiting || one.text.takenDown !== null : one.video.hidden;
         return (
           <View key={id} style={[styles.one, { borderColor: colors.line }, onlyShe ? [styles.onlyShe, { backgroundColor: colors.page, borderColor: colors.edge }] : null]}>
-            <PostTop name={host.name} photoId={host.photoId} iso={"text" in one ? one.text.publishedAt : one.video.publishedAt} network={"text" in one ? undefined : one.video.network} menu={posts.menu} actions={actionsFor(one)} soft={onlyShe} />
+            <PostTop name={host.name} photoId={host.photoId} iso={"text" in one ? one.text.publishedAt : one.video.publishedAt} network={"text" in one ? undefined : one.video.network} menu={posts.menu} actions={busy ? [] : actionsFor(one)} soft={onlyShe} />
             {"text" in one ? <TextCard post={one.text} soft={onlyShe} /> : <VideoCard video={one.video} playing={playing === one.video.id} onPlay={() => setPlaying(one.video.id)} plain />}
-            {"text" in one && one.text.waiting ? <Words>{`${posts.waiting} ${posts.onlyYou}`}</Words> : null}
+            {"text" in one && one.text.waiting ? <Words>{posts.waiting}</Words> : null}
             {"text" in one && one.text.takenDown !== null ? <Words>{`${posts.takenDown}${one.text.takenDown} ${posts.onlyYou}`}</Words> : null}
             {!("text" in one) && one.video.hidden ? <Words>{posts.hiddenNote}</Words> : null}
             {said?.id === id ? <Notice>{said.words}</Notice> : null}

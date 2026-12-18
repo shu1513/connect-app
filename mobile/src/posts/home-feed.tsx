@@ -86,7 +86,7 @@ export function HomeFeed({ feed, refused }: { feed: AppFeed; refused: (answer: A
           playing={playing === cardId(card)}
           onPlay={() => setPlaying(cardId(card))}
           onOpen={() => router.push({ pathname: "/h/[handle]", params: { handle: card.host.handle } })}
-          onReport={() => router.push({ pathname: "/report", params: "text" in card ? { textpost: card.text.id } : { video: card.video.id } })}
+          onReport={() => router.push({ pathname: "/report", params: "text" in card ? { textpost: card.text.id, quote: `${card.host.name}: ${card.text.words}` } : { video: card.video.id } })}
           feed={feed}
         />
       ))}

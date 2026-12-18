@@ -1,7 +1,7 @@
 import appJson from "../../app.json";
-import { APP_ID, cardId, cardsNow, friendlyTime, isAnyCard, isFeed, isFeedCard, isFeedMore, isFeedTextCard, isPosts, isTextPost, isVideo, isVideos, isVideosSlide, isWriteBox, nextIds, PLAYER_BASE, playerMove, playerPage, postCount, postLength, withMore } from "./post-rules";
+import { APP_ID, cardId, cardsNow, firstWords, friendlyTime, isAnyCard, isFeed, isFeedCard, isFeedMore, isFeedTextCard, isPosts, isTextPost, isVideo, isVideos, isVideosSlide, isWriteBox, nextIds, PLAYER_BASE, playerMove, playerPage, postCount, postLength, withMore } from "./post-rules";
 import { reportPlace } from "./room-rules";
-import { lengthOf, readWords } from "../../../src/lib/posts/text-rules";
+import { firstWords as serverFirstWords, lengthOf, readWords } from "../../../src/lib/posts/text-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -254,6 +254,10 @@ describe("a host's short text posts (plans/144, part 4)", () => {
 
   it("counts her words as the server reads them", () => {
     for (const typed of ["", "   ", "Hello", "  Hello  ", "a\r\nb", "a\n\n\n\n b  \n", "tab\there", "😀😀", "e\u0301", "\u200b", "x\u200by", "line\u2028break", "a".repeat(600)]) expect(postLength(typed)).toBe(lengthOf(readWords(typed)));
+  });
+  it("names a post by its first words as the website does", () => {
+    for (const words of ["Short.", "Two\n\nlines  here", "a".repeat(80), "a".repeat(81), `${"word ".repeat(16)}end`, "😀".repeat(90)]) expect(firstWords(words)).toBe(serverFirstWords(words));
+    expect(firstWords("a".repeat(81))).toBe(`${"a".repeat(80)}…`);
   });
   it("says how many are left, red near the end, and how many are over", () => {
     const b = box();

@@ -42,12 +42,14 @@ export function WritePost({ box, onPosted }: { box: AppWriteBox; /** A post went
     setBusy(true);
     setSaid(null);
     const answer = await ask<AppPostDone>("/api/app/posts/text", { body: { words } });
-    if (answer.ok) {
+    // Only the server's own sentence says that it was posted: any other answer leaves her words where they are.
+    if (answer.ok && typeof answer.data?.said === "string" && answer.data.said !== "") {
       setWords("");
       setPosted((count) => count + 1);
-      setSaid({ words: typeof answer.data?.said === "string" ? answer.data.said : "", done: true });
+      setSaid({ words: answer.data.said, done: true });
       await onPosted?.();
-    } else setSaid({ words: answer.code === "unreachable" ? NOT_KNOWN : answer.message, done: false });
+    } else if (answer.ok) setSaid({ words: NOT_KNOWN, done: false });
+    else setSaid({ words: answer.code === "unreachable" ? NOT_KNOWN : answer.message, done: false });
     sending.current = false;
     setBusy(false);
   }

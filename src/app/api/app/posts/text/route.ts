@@ -17,7 +17,8 @@ export async function POST(request: Request) {
   const asked = await appRequest(request, "active");
   if (asked instanceof Response) return asked;
   const sent = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
-  if (typeof sent.words !== "string" || sent.words.length > 20_000) return refuse("not_valid");
+  // How long a post may be is said by `writeTextPost`, in its own sentence, as on the website.
+  if (typeof sent.words !== "string") return refuse("not_valid");
   try {
     const result = await writeTextPost(asked.person!.id, sent.words.replace(/\r\n?/g, "\n"));
     if (!result.ok) return refuse("not_valid", writeRefusedWords(result));
