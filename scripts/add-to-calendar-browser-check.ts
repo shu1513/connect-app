@@ -11,16 +11,19 @@
  *   - the two links are Google's and Outlook's own "new event" pages, opened in a new tab; the third is a download
  *     of the file at the call's own address, and the browser, signed in, gets the person's own entry there;
  *   - phone-sized, the button and its choices are inside the window and tall enough for a finger;
- *   - a cancelled call's page has no such button.
+ *   - a cancelled call's page has no such button, and a page that was left open while its call was cancelled
+ *     loads again by itself and has none either.
  *
  * It does NOT open Google's or Outlook's page (that needs someone signed in there), and it does not hand the file
  * to a calendar. Both are tried by hand.
  *
  * It makes one host (a real sign-up) and two customers written straight to the database, needs no Stripe, and
- * removes what it made. It needs Google Chrome on this computer (CHROME=/path/to/chrome otherwise).
+ * removes what it made. Like the other tools of this kind it empties the count of sign-in attempts, so it only
+ * runs against a database made for checking (its name must end in "_check"), with the app running on that same
+ * database. It needs Google Chrome on this computer (CHROME=/path/to/chrome otherwise).
  *
- * Usage: npx tsx scripts/add-to-calendar-browser-check.ts            (the app on http://localhost:3000)
- *        npx tsx scripts/add-to-calendar-browser-check.ts --app=http://localhost:3210
+ * Usage: DATABASE_URL=…/something_check npx tsx scripts/add-to-calendar-browser-check.ts            (the app on http://localhost:3000)
+ *        DATABASE_URL=…/something_check npx tsx scripts/add-to-calendar-browser-check.ts --app=http://localhost:3210
  */
 import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
@@ -30,7 +33,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { and, desc, eq, inArray, like, or } from "drizzle-orm";
+import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -65,7 +68,13 @@ async function send(path: string, options: { body?: unknown; jar?: Jar } = {}) {
 
 async function main() {
   requireLocalDatabase();
+  const setting = new URL(process.env.DATABASE_URL ?? "");
+  for (const override of ["database", "dbname", "host", "hostaddr", "port", "service"]) {
+    if (setting.searchParams.has(override)) throw new Error(`DATABASE_URL must name its database in the address itself, not with "?${override}=".`);
+  }
   const { db, schema } = await import("../src/db");
+  const [{ name: database }] = (await db.execute(sql`select current_database() as name`)) as unknown as { name: string }[];
+  if (!database.endsWith("_check")) throw new Error(`This script empties the attempt limits, so it only runs against a database made for checking (a name ending in "_check"), not "${database}".`);
   if ((await send("/login").catch(() => 0)) !== 200) throw new Error(`The app is not running at ${BASE}. Start it first.`);
   const now = new Date();
   const made: string[] = [];
@@ -109,6 +118,7 @@ async function main() {
     };
     const toAdd = await bookedCall(sam, 3 * 24 * 60);
     const calledOff = await bookedCall(ben, 4 * 24 * 60, true);
+    const leftOpen = await bookedCall(ben, 5 * 24 * 60);
 
     // The hidden Chrome, steered over its debugging port.
     let target: { webSocketDebuggerUrl: string } | null = null;
@@ -187,7 +197,7 @@ async function main() {
     check("the third choice is a download of the file at the call's own address, in the same tab", (await attribute(choice("file"), "href")) === `/calls/${toAdd.id}/calendar` && (await attribute(choice("file"), "download")) === "call.ics" && (await attribute(choice("file"), "target")) === null);
     // What the browser gets at that address with the sign-in it has: asked from inside the page.
     const fetched = await inPage<{ status: number; kind: string | null; how: string | null; kept: string | null; text: string }>(`fetch(document.querySelector(${JSON.stringify(choice("file"))}).href).then((reply) => reply.text().then((text) => ({ status: reply.status, kind: reply.headers.get("content-type"), how: reply.headers.get("content-disposition"), kept: reply.headers.get("cache-control"), text })))`);
-    check("the browser gets her own entry there: a calendar file named call.ics that is not kept, a plain entry that names her customer and holds no address", fetched?.status === 200 && fetched.kind === "text/calendar; charset=utf-8" && fetched.how === 'attachment; filename="call.ics"' && String(fetched.kept).includes("no-store") && fetched.text.includes("METHOD:PUBLISH\r\n") && fetched.text.includes(`UID:call-${toAdd.id}-host\r\n`) && fetched.text.includes("SUMMARY:Call with Sam Person (") && !/ORGANIZER|ATTENDEE|mailto:|@/.test(fetched.text), `${fetched?.status} ${fetched?.kind} ${fetched?.how} ${fetched?.text.slice(0, 200)}`);
+    check("the browser gets her own entry there: a calendar file named call.ics that is not kept, a plain entry that names her customer and holds no address", fetched?.status === 200 && fetched.kind === "text/calendar; charset=utf-8" && fetched.how === 'attachment; filename="call.ics"' && String(fetched.kept).includes("no-store") && fetched.text.includes(`UID:call-${toAdd.id}-host\r\n`) && fetched.text.includes("SUMMARY:Call with Sam Person (") && !/METHOD|ORGANIZER|ATTENDEE|mailto:|@/.test(fetched.text), `${fetched?.status} ${fetched?.kind} ${fetched?.how} ${fetched?.text.slice(0, 200)}`);
     check("a second press shuts it again", await (async () => { await tap(`${ADD} summary`); return (await isOpen()) === false && !(await inSight(choice("google"))); })());
 
     // ----------------------------------------------------------------------
@@ -202,6 +212,20 @@ async function main() {
     await openCall(calledOff.id, 1280);
     check("it says that the call was cancelled, and has no such button", plain(await htmlOf("main")).includes("This call was cancelled.") && (await count(ADD)) === 0 && !plain(await htmlOf("main")).includes("Add to calendar"), plain(await htmlOf("main")).slice(0, 160));
     check("and its file's address gives the browser nothing", (await inPage<number>(`fetch("/calls/${calledOff.id}/calendar").then((reply) => reply.status)`)) === 404);
+
+    // ----------------------------------------------------------------------
+    console.log("\n4. A page that was left open while its call was cancelled");
+    await openCall(leftOpen.id, 1280);
+    const hadButton = (await count(ADD)) === 1;
+    await db.update(schema.calls).set({ cancelledAt: new Date(), cancelledBy: "customer" }).where(eq(schema.calls.id, leftOpen.id));
+    // The page looks once a minute, and when the person comes back to it: that second sign is given here.
+    await inPage(`document.dispatchEvent(new Event("visibilitychange"))`);
+    let goneByItself = false;
+    for (let i = 0; i < 60 && !goneByItself; i++) {
+      await pause(250);
+      goneByItself = (await inPage<boolean>(`document.readyState === "complete" && document.querySelector("${ADD}") === null && document.querySelector("main")?.textContent.includes("This call was cancelled.") === true`).catch(() => false)) === true;
+    }
+    check("it had the button, loads again by itself, says that the call was cancelled, and has no button any more", hadButton && goneByItself);
     socket.close();
   } finally {
     chrome.kill();

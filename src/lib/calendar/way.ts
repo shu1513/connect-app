@@ -106,17 +106,24 @@ export async function calendarFileFor(
  * The entry is the person's own, as in the emails: the same number and the same title, which names the other
  * person and holds no address (`otherPersonNamed`), the count of the call's moves, and nothing about money.
  * `otherName`: the other person of the call, as this person knows them.
+ *
+ * The start, the end and the count of moves come from one reading, the booking's (a move writes all three there
+ * in one step, as the emails' file reads them): the call handed in was read a moment earlier, and a file fetched
+ * in the instant of a move would otherwise carry the old time with the new count.
  */
 export async function calendarEntryOf(call: Call, role: "host" | "customer", otherName: string | null, now: Date): Promise<CalendarEntry | null> {
   if (call.cancelledAt || call.safetyEndedAt || now >= call.startsAt) return null;
-  const [booking] = await db.select({ callId: schema.bookings.callId, source: schema.bookings.source, moves: schema.bookings.moves }).from(schema.bookings).where(eq(schema.bookings.callId, call.id));
-  if (!booking || !bookedForATime(booking)) return null;
+  const [booking] = await db
+    .select({ callId: schema.bookings.callId, source: schema.bookings.source, moves: schema.bookings.moves, startsAt: schema.bookings.startsAt, endsAt: schema.bookings.endsAt })
+    .from(schema.bookings)
+    .where(eq(schema.bookings.callId, call.id));
+  if (!booking || !bookedForATime(booking) || now >= booking.startsAt) return null;
   return {
     uid: calendarUid(call.id, role),
     count: booking.moves,
     title: calendarTitle(otherPersonNamed(otherName, role === "host" ? "customer" : "host")),
-    startsAt: call.startsAt,
-    endsAt: call.endsAt,
+    startsAt: booking.startsAt,
+    endsAt: booking.endsAt,
     page: `${appUrl()}/calls/${call.id}`,
   };
 }

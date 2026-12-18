@@ -90,7 +90,7 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
         </p>
       )}
 
-      {/* A page left open notices when the call was moved to another time. */}
+      {/* A page left open notices when the call was moved to another time, or cancelled. */}
       {beforeStart && !page.payAfter && <MovedWatch callId={call.id} startsAt={call.startsAt.toISOString()} />}
       {beforeStart && move.theirs && (
         <p className="mt-4 rounded border border-neutral-400 p-3 text-sm" data-move="theirs">

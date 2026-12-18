@@ -21442,7 +21442,8 @@ builder's choice, listed in the plan's "2a as built", to be overruled freely. Th
 
 - **The two links are written from memory**, not read on Google's or Microsoft's page, and
   were not opened in a real browser by the builder. They are two functions in one file,
-  with a unit test of the exact address each makes.
+  with a unit test of the exact address each makes. (Tried since, and both work: "Tried
+  in a real browser", below.)
 - **The file is a plain entry, not an invitation:** no sender and no guest, so no address
   in it at all; the same number as the person's entry in part 1's emails; nothing about
   money.
@@ -21459,8 +21460,9 @@ builder's choice, listed in the plan's "2a as built", to be overruled freely. Th
 
 What was built:
 
-- `src/lib/calendar/ics.ts`: a third kind of file, the plain entry (`METHOD:PUBLISH`, no
-  `ORGANIZER`, no `ATTENDEE`), in the one writer. `ics.test.ts`: the new kind line by line.
+- `src/lib/calendar/ics.ts`: a third kind of file, the plain entry (no `METHOD` since the
+  second review, no `ORGANIZER`, no `ATTENDEE`), in the one writer. `ics.test.ts`: the new
+  kind line by line.
 - `src/lib/calendar/button.ts` (new), `button.test.ts` (new): the two links, the file's
   address, the key (made and checked).
 - `src/lib/calendar/way.ts`: which calls have the button and the entry it adds
@@ -21524,3 +21526,59 @@ looked at on a phone or a simulator.
 For the lawyer: section 91 of `docs/for-the-lawyer.md` has two new questions (13: the two
 links send the call's title, time and address to Google or Microsoft through the person's
 own browser; 14: the key in the file's address for the phone app).
+
+**What the second reviewer found, and what was done.** Six points. Five are taken whole;
+the second is taken for a cancelled call and left for a call that has started.
+
+1. *The key for the phone app showed up in logs.* The development log of incoming requests
+   now leaves the file's address out (`next.config.ts`, beside the addresses that carry a
+   one-time code), and `app-calls-check` prints no key in a check's detail. Whoever runs
+   the live site must not keep full web addresses, with their part after the "?", in access
+   logs for this address; Render's own request log is not ours to change, and an address
+   in it holds a key that is good for five minutes and for one small file.
+2. *The button stayed on a page that was left open.* Tom leaves the call's page open and
+   Maya cancels: the file's address answered "not found", but the two links still opened
+   Google's or Outlook's page. The piece that already loads such a page again when the
+   call was moved (`MovedWatch`: once a minute while the page is in front, and when the
+   person comes back to it) got one more condition, "or cancelled". Not done for a call
+   that has started: loading the page again at the start would put a person out of the
+   room they are already in, and anything else would be a new piece. The plan's "not
+   built, and why" says so.
+3. *The plain file named a method.* `METHOD:PUBLISH` asks for a sender in the standard for
+   invitations (RFC 5546, section 3.2.1; the reviewer's reading, not read again here), and
+   a strict calendar may refuse the file. The plain entry now has no `METHOD` line.
+   Everything else in it is as it was.
+4. *The old time with the new count.* `calendarEntryOf` read the call first and the
+   booking's count of moves afterwards, so a file fetched in the instant of a move could
+   carry the old time with the new count. The start, the end and the count now come from
+   one reading of the booking, which a move writes in one step.
+5. *Two weak spots in `app-calls-check`.* An email address inside a link is written `%40`,
+   which a search of the raw answer missed, and a key that happened to hold the letters
+   "pay" would have failed the line about money. That line now looks at the decoded fields
+   of the two links, and the file's line at the file. New: a customer whose saved name is
+   his own email address (two lines: the host's links and her file call him "your
+   customer" and hold his address nowhere).
+6. *The new browser check emptied every account's attempt limits,* on whatever local
+   database it was pointed at. It now runs only on a database whose name ends in `_check`,
+   as the app's check scripts do. (The refusal itself was not tried: that would have meant
+   pointing the script at the shared test database.)
+
+After these changes: type check, style check and the 2,517 unit tests pass (`mobile/` was
+not touched). On the private database: `booking-check` all pass in the first run (202
+lines); in a second run, after one last small edit to the page's watch, 199 pass and the
+three lines of its step 10 fail, the ones that depend on the clock (part 1's record,
+"After main was brought in"); `app-calls-check` 127 pass (29 of them in its step 7) and the same two
+older lines fail, `add-to-calendar-browser-check` all 13 pass (1 new: a page left open
+while its call is cancelled loads again by itself and has no button any more),
+`move-call-check` 138 pass and the same two older lines fail, `now-check` all pass (123 lines). After the run, the test site's development
+log held no line for the file's address, and the check's output held no key.
+
+**Tried in a real browser (17 December 2026, right after the first run, by someone else,
+signed in): both links work.** Google's address opened "new event" with the title, 23
+December 2:00 PM to 2:30 PM in the account's own time zone, and the call's address as the
+place. Outlook's address (a private hotmail.com account) opened "new event" with the title,
+the time in the account's time zone, the place, and the sentence with the address in the
+text; Outlook shows the line break between the sentence and the address as a space. Nothing
+was saved in either calendar. So the link formats are no longer "from memory" for these two
+cases. Not tried: the file in Apple's Calendar, in Google's import and in Outlook; anything
+on a phone.

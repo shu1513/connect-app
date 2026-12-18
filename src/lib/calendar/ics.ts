@@ -12,7 +12,7 @@
  * never sees a host's.
  *
  * The file behind the "Add to calendar" button (part 2a of the plan) is a third kind, a plain entry: it is no
- * invitation, so it names no sender and no guest, and holds no address at all.
+ * invitation, so it names no method, no sender and no guest, and holds no address at all.
  */
 import { APP_NAME } from "@/lib/home/app-name";
 import { shownName } from "@/lib/people/people-words";
@@ -130,8 +130,10 @@ export function calendarFile(facts: CalendarFileFacts): string {
     `PRODID:-//${text(APP_NAME)}//Calls//EN`,
     "VERSION:2.0",
     "CALSCALE:GREGORIAN",
-    // A plain entry is "published": a calendar adds it as the person's own, and shows no "from" and no "Accept".
-    `METHOD:${facts.kind === "entry" ? "PUBLISH" : cancelled ? "CANCEL" : "REQUEST"}`,
+    // A plain entry names no method: a method is for a file that is sent to somebody, and the standard for
+    // invitations then asks for a sender. A file a person fetches for themselves needs none, and a calendar adds
+    // it as the person's own.
+    ...(facts.kind === "entry" ? [] : [`METHOD:${cancelled ? "CANCEL" : "REQUEST"}`]),
     "BEGIN:VEVENT",
     `UID:${text(facts.uid)}`,
     `DTSTAMP:${moment(facts.writtenAt)}`,

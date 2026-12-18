@@ -47,7 +47,9 @@ again whenever no entry was written for the call and the connection is not worki
    request that waits, and not on a "call now".
 2. **The file is the person's own,** as in part 1: no address of the other person, nothing
    about money.
-3. **The button's file is a plain entry, not an invitation.** It has no sender and no guest.
+3. **The button's file is a plain entry, not an invitation.** It has no sender and no guest,
+   and it names no method (`METHOD`): a method is for a file that is sent to somebody, and
+   this one the person fetches for themselves.
    An invitation opened by hand showed in Apple's Calendar as "from an unknown contact"
    (tried); a plain entry should not. It keeps the call's own number, so a calendar that
    already has the call from part 1's email does not add it twice. (That a plain file behaves
@@ -55,9 +57,9 @@ again whenever no entry was written for the call and the connection is not worki
    list below.)
 4. **The two links send the call's title, time and web address to Google or Microsoft through
    the person's own browser,** when they press. Nothing is sent by our server. (That Google
-   Calendar and Outlook each have a web address that opens "new event" filled in is from
-   memory. If one of them does not work on the day of the build, that choice is left out and
-   the file serves.)
+   Calendar and Outlook each have a web address that opens "new event" filled in was from
+   memory when this plan was written. Both were tried on 17 December 2026 and work: "2a as
+   built", point 1.)
 5. **The file's web address works only for the two people of the call, signed in.**
 
 ### What changes in the database (2a)
@@ -88,7 +90,9 @@ The button does one thing at one moment. It keeps nothing in step.
 - **Moved:** the button now gives the new time. In Google and Outlook, Tom then has two
   entries and removes the old one. Apple's Calendar did not move an entry when handed a second
   file (tried, with an invitation file); whether a plain file does is in the list to try.
-- **Cancelled:** the button is gone. The entry stays until Tom removes it.
+- **Cancelled:** the button is gone, also from a page that was left open: such a page loads
+  again by itself within a minute while it is in front, or when Tom comes back to it. The
+  entry stays until Tom removes it.
 
 This is why the button is the weakest of the ways, and why the call's page does not promise
 more than "Add to calendar".
@@ -144,26 +148,31 @@ beside them. The phone app's call screen has the same, under the box with the ti
 
 **Decided on the day of the build.**
 
-1. **The two links are written from memory.** Nobody opened them in a real browser during
-   the build (the builder had no way to; they are tried by hand right after). They are two
+1. **The two links were written from memory, and then tried: both work.** The builder had
+   no way to open them in a real browser; someone else did right after the build ("Tried in
+   a real browser", further down). They are two
    small functions in `src/lib/calendar/button.ts`, and nowhere else, and `button.test.ts`
    holds the exact address each makes. For the call of the plan's example:
    - Google: `https://calendar.google.com/calendar/render?action=TEMPLATE&text=Call%20with%20Maya%20Lopez%20(Creator%20Blvd)&dates=20261223T220000Z/20261223T223000Z&details=<the sentence, a line break, the call's address>&location=<the call's address>`
    - Outlook: `https://outlook.live.com/calendar/0/deeplink/compose?path=/calendar/action/compose&rru=addevent&subject=Call%20with%20Maya%20Lopez%20(Creator%20Blvd)&startdt=2026-12-23T22:00:00Z&enddt=2026-12-23T22:30:00Z&body=<the sentence, a line break, the call's address>&location=<the call's address>`
 
-   Both moments are in world time, so each calendar should show them in the person's own
-   time zone. The words are the file's: the title, the one sentence, the call's web address.
-   If one of the two does not work when tried, rule 4 above holds: that choice is taken out
-   and the file serves.
+   Both moments are in world time, so each calendar shows them in the person's own time
+   zone (tried). The words are the file's: the title, the one sentence, the call's web
+   address.
 2. **"Outlook" is for a private account** (outlook.com, hotmail.com), as decision 3 of the
    overview puts private accounts first. Someone whose Outlook is from an employer or a
    school has another address there (outlook.office.com); for them the link will ask for a
    private Microsoft account, and the third choice, the file, is what serves them. A second
    Outlook choice was not built: it would be a fourth thing to read for a fallback.
-3. **The plain file.** `METHOD:PUBLISH`; no sender (`ORGANIZER`) and no guest (`ATTENDEE`),
+3. **The plain file.** No `METHOD` line (the first build wrote `METHOD:PUBLISH`; the second
+   reviewer read in the standard for invitations, RFC 5546, section 3.2.1, that this method
+   asks for a sender, so a strict calendar could refuse the file, and a file a person
+   fetches for themselves needs no method); no sender (`ORGANIZER`) and no guest (`ATTENDEE`),
    so no address at all; the same number (`UID`) as the person's entry in part 1's emails;
    `SEQUENCE` is the count of the call's moves; `STATUS:CONFIRMED`; the same title, sentence
-   and address as in the emails; nothing about money.
+   and address as in the emails; nothing about money. The start, the end and the count are
+   read together from the booking, so a file fetched in the instant of a move never has the
+   old time with the new count.
 4. **The file's address** is `/calls/<the call>/calendar`. It answers one of the call's two
    people, signed in, with the file as a download named `call.ics`, of the kind
    `text/calendar; charset=utf-8`, never kept by a browser or anything on the way. Everybody
@@ -192,6 +201,12 @@ beside them. The phone app's call screen has the same, under the box with the ti
    - What somebody who got hold of such an address could do: fetch that one small file
      (the other person's name, the time, the call's address) until the 5 minutes are over.
      Nothing else.
+   - The key is part of the address, so the address should not be written down anywhere.
+     The development log of incoming requests leaves this address out (`next.config.ts`),
+     and `app-calls-check` prints no key. Whoever runs the live site must not keep full web
+     addresses, with their part after the "?", in access logs for this address. Render's
+     own request log is not ours to change: an address in it holds a key that is good for 5
+     minutes and for one small file.
 6. **Where the button shows: rule 1, exactly.** A booked call (a request the host said yes
    to, a kept time that was booked, a member's booking) that has not started and is not
    cancelled. So it also shows while a customer has not confirmed his card yet, as part 1's
@@ -242,6 +257,20 @@ beside them. The phone app's call screen has the same, under the box with the ti
   time, with the count 2; 138 pass, the same two older lines fail) and `scripts/now-check.ts`
   (a "call now" has no file; all 123 pass).
 
+**After the second review (17 December 2026).** Six points from the second reviewer
+(`docs/module-record.md` has them one by one). What they changed is written into the points
+above: no `METHOD` line in the plain file (point 3), the start, the end and the count from
+one reading (point 3), the key kept out of logs (point 5), and a page left open that loads
+again when its call is cancelled ("Not built, and why", below, for a call that has
+started). In the checks: `app-calls-check` looks at the decoded fields of the two links and
+has a customer whose saved name is his own email address (29 lines in its step 7, all
+pass; the same two older lines fail), and prints no key;
+`add-to-calendar-browser-check` runs only on a database whose name ends in `_check`, and
+has a line for the page left open (13 lines, all pass). Type check, style check and the
+2,517 unit tests pass; `booking-check` all pass (202 lines) in one run, and in a second
+run the three lines of its step 10 that depend on the clock fail; `move-call-check` 138 pass and the same two older lines fail;
+`now-check` all pass (123 lines).
+
 **Not built, and why.**
 
 - **No line "In your Google Calendar." and no hiding of the button** for a call a connected
@@ -250,18 +279,31 @@ beside them. The phone app's call screen has the same, under the box with the ti
 - **Nothing that keeps the entry in step** (the section above this one): the button does
   one thing at one moment.
 - **No count of presses, nothing saved.** The database is untouched.
+- **Nothing that takes the button away at the moment a call starts.** A page left open
+  until the call has started still has the button, and its two links still open Google's
+  or Outlook's page for that call (the file's address answers "not found" by then). The
+  page is not loaded again at the start: a person may already be in the room on it, and a
+  new load would put them out. A call that was cancelled is another matter (a running call
+  cannot be cancelled): the page loads again by itself (`MovedWatch`, which already did so
+  for a moved call, got one more condition), within a minute while it is in front or when
+  the person comes back to it. Until then, for that minute at most, the two links still
+  open.
 
-**Only a real browser, a real calendar or a real phone can show these. None was tried by
-the builder.**
+**Tried in a real browser (17 December 2026, right after the first run, by someone else,
+signed in): both links work.** Google's address opened "new event" with the title, 23
+December 2:00 PM to 2:30 PM in the account's own time zone, and the call's address as the
+place. Outlook's address (a private hotmail.com account) opened "new event" with the title,
+the time in the account's time zone, the place, and the sentence with the address in the
+text; Outlook shows the line break between the sentence and the address as a space. Nothing
+was saved in either calendar. So for these two cases the link formats are no longer "from
+memory".
 
-- That the two links open "new event" filled in, while signed in at Google and at
-  Outlook.com; that the time is right in the person's own time zone; that the line break
-  between the sentence and the address reads well in each (if Outlook swallows it, the two
-  still stand apart by a space).
+**Only a real calendar or a real phone can show these. None was tried.**
+
 - The file in Apple's Calendar on a Mac and on an iPhone (Safari), imported into Google
-  Calendar, and opened in Outlook: that a plain entry is added without "from an unknown
-  contact", and that a calendar which already has the call from an email does not add it
-  twice. Then the same after a move.
+  Calendar, and opened in Outlook: that a plain entry with no method is added without
+  "from an unknown contact", and that a calendar which already has the call from an email
+  does not add it twice. Then the same after a move.
 - On an iPhone and on the Android test phone, from inside the app: that the phone's browser
   opens with the file's address, that the iPhone offers "Add to Calendar" for a file that
   comes as a download, and what Chrome on Android does with it. Whether the two links open

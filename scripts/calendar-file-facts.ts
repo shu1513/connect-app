@@ -6,7 +6,7 @@
  */
 
 export type CalendarFileFacts = {
-  /** "REQUEST" for an invitation, "CANCEL" for a cancellation, "PUBLISH" for the button's plain entry. */
+  /** "REQUEST" for an invitation, "CANCEL" for a cancellation, and empty for the button's plain entry, which names no method. */
   method: string;
   uid: string;
   /** The count a calendar orders the files of one call by. */
@@ -93,14 +93,15 @@ export function isOwnFile(
 
 /**
  * Whether a file is the plain entry the "Add to calendar" button hands this person for this call, whole
- * (part 2a of the plan): no invitation, so no sender and no guest; the same number as the file in their emails;
+ * (part 2a of the plan): no invitation, so no method, no sender and no guest; the same number as the file in their emails;
  * the count of the call's moves; the time; a title that names the other person; no address anywhere in it; and
  * nothing about money.
  */
 export function isOwnEntry(file: CalendarFileFacts | null, want: { callId: string; role: "host" | "customer"; count: number; startsAt: Date; minutes: number; otherName: string }): boolean {
   if (!file) return false;
   return (
-    file.method === "PUBLISH" &&
+    file.method === "" &&
+    !/^METHOD/im.test(file.text) &&
     file.status === "CONFIRMED" &&
     file.uid === `call-${want.callId}-${want.role}` &&
     file.count === want.count &&

@@ -99,7 +99,7 @@ describe("the calendar file that goes with an email about a booked call", () => 
     }
   });
 
-  it("the button's file is a plain entry: no sender, no guest, no address at all, and the call's own number", () => {
+  it("the button's file is a plain entry: no method, no sender, no guest, no address at all, and the call's own number", () => {
     const { kind: _kind, to: _to, from: _from, ...plain } = { ...facts };
     void [_kind, _to, _from];
     const file = calendarFile({ ...plain, kind: "entry", count: 1 });
@@ -108,7 +108,6 @@ describe("the calendar file that goes with an email about a booked call", () => 
       "PRODID:-//Creator Blvd//Calls//EN",
       "VERSION:2.0",
       "CALSCALE:GREGORIAN",
-      "METHOD:PUBLISH",
       "BEGIN:VEVENT",
       `UID:call-${CALL}-customer`,
       "DTSTAMP:20261217T180509Z",
@@ -123,7 +122,8 @@ describe("the calendar file that goes with an email about a booked call", () => 
       "END:VCALENDAR",
       "",
     ]);
-    expect(file).not.toMatch(/ORGANIZER|ATTENDEE|mailto:|@/);
+    // No method: that is for a file sent to somebody, and would ask for a sender.
+    expect(file).not.toMatch(/METHOD|ORGANIZER|ATTENDEE|mailto:|@/);
     expect(file).not.toMatch(/pay|paid|held|charge|price|\$|refund|card/i);
     // The same number as the file in the email, so a calendar that already has the call from there does not add it twice.
     expect(field(file, "UID")).toBe(field(calendarFile({ ...facts, count: 1 }), "UID"));

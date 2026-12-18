@@ -458,8 +458,9 @@ aside (decision 6). Why the phone's own way was given up:
 1. **A calendar invitation inside the emails we already send** (`01-invitation-in-the-emails.md`).
    Website and helper, and one switch on the app's Account screen. **Built.**
 2. **"Add to calendar", a button on a call's page, on the website and in the phone apps**
-   (`02-add-to-calendar.md`, part 2a). **Built.** Its two links and its file are still to be
-   tried in a real browser, a real calendar and on a real phone.
+   (`02-add-to-calendar.md`, part 2a). **Built.** Its two links were tried in a real browser
+   on 17 December 2026 and work. Its file is still to be tried in a real calendar, and all
+   of it on a real phone.
 3. **Connect Google Calendar** (`03-connect-google-calendar.md`). Brings the two new tables and
    the helper's round that parts 4 and 5 use too. Decided (decisions 1, 2 and 5). It waits for
    the founder's steps in Google Cloud, and, before everybody can use it, for the lawyer's

@@ -757,6 +757,17 @@ async function main() {
         return got.status === 404 && !got.text.includes("BEGIN:VCALENDAR");
       };
       const stamp = (at: Date) => at.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+      /** A text for a check's detail, with no key in it: a key that still holds is never printed. */
+      const noKey = (text: string | undefined) => (text ?? "").replace(/key=[^"&\s]*/g, "key=…");
+      /**
+       * What the two links hand a calendar, as that calendar reads it: their decoded fields. (Not the raw answer:
+       * there an "@" inside a link is written "%40", and the file's key is made of chance letters.)
+       */
+      const handed = (one: AppCallPage["calendar"]) => {
+        const google = new URL(one?.google.address ?? "https://none.example").searchParams;
+        const outlook = new URL(one?.outlook.address ?? "https://none.example").searchParams;
+        return [google.get("text"), google.get("details"), google.get("location"), outlook.get("subject"), outlook.get("body"), outlook.get("location")].map((field) => field ?? "").join("\n");
+      };
 
       // Moved twice already, so the file's count is 2.
       const { call: booked, bookingId } = await bookedCall({ startsIn: 3 * 24 * 60, moves: 2 });
@@ -768,21 +779,22 @@ async function main() {
       console.log("   …in the app's answer");
       const { reply, body } = await callPage(booked.id, cust.jar);
       const calendar = body?.calendar;
-      check("a booked call that has not started has the button and its three choices, in the server's words, and no sentence beside them", reply.status === 200 && keys(calendar) === "button,file,google,notOpened,outlook" && calendar?.button === "Add to calendar" && calendar.google.label === "Google Calendar" && calendar.outlook.label === "Outlook" && calendar.file.label === "Apple Calendar or another (file)" && calendar.notOpened === "The calendar could not be opened on this phone. Please try again.", JSON.stringify(calendar).slice(0, 200));
+      check("a booked call that has not started has the button and its three choices, in the server's words, and no sentence beside them", reply.status === 200 && keys(calendar) === "button,file,google,notOpened,outlook" && calendar?.button === "Add to calendar" && calendar.google.label === "Google Calendar" && calendar.outlook.label === "Outlook" && calendar.file.label === "Apple Calendar or another (file)" && calendar.notOpened === "The calendar could not be opened on this phone. Please try again.", noKey(JSON.stringify(calendar)).slice(0, 200));
       const google = new URL(calendar?.google.address ?? "https://none.example");
       check("\"Google Calendar\" is Google's own \"new event\" page with the title, the time in world time, the sentence and the call's address", `${google.origin}${google.pathname}` === "https://calendar.google.com/calendar/render" && google.searchParams.get("action") === "TEMPLATE" && google.searchParams.get("text") === `Call with ${hostName} (${APP_NAME})` && google.searchParams.get("dates") === `${stamp(booked.startsAt)}/${stamp(booked.endsAt)}` && google.searchParams.get("details") === says && google.searchParams.get("location") === webPage, calendar?.google.address);
       const outlook = new URL(calendar?.outlook.address ?? "https://none.example");
       check("\"Outlook\" is Outlook's own, for a private account, with the same", `${outlook.origin}${outlook.pathname}` === "https://outlook.live.com/calendar/0/deeplink/compose" && outlook.searchParams.get("path") === "/calendar/action/compose" && outlook.searchParams.get("rru") === "addevent" && outlook.searchParams.get("subject") === `Call with ${hostName} (${APP_NAME})` && outlook.searchParams.get("startdt") === booked.startsAt.toISOString().replace(".000Z", "Z") && outlook.searchParams.get("enddt") === booked.endsAt.toISOString().replace(".000Z", "Z") && outlook.searchParams.get("body") === says && outlook.searchParams.get("location") === webPage, calendar?.outlook.address);
-      check("no account id, no email address and nothing about money travels in it", !reply.text.includes(host.id) && !reply.text.includes(cust.id) && !reply.text.includes("@example.test") && !/pay|paid|held|charge|price|\$|refund/i.test(decodeURIComponent(JSON.stringify(calendar))));
+      // (An account id is never rewritten inside a link, so the whole answer is searched for one.)
+      check("no account id, no email address and nothing about money travels in the two links", !reply.text.includes(host.id) && !reply.text.includes(cust.id) && handed(calendar).includes(`Call with ${hostName}`) && !handed(calendar).includes("@") && !/pay|paid|held|charge|price|\$|refund/i.test(handed(calendar)));
       const hers = (await callPage(booked.id, host.jar)).body?.calendar;
       check("the host has the same button, and her entry names the customer", hers?.button === "Add to calendar" && new URL(hers.google.address).searchParams.get("text") === `Call with ${cust.name} (${APP_NAME})` && new URL(hers.outlook.address).searchParams.get("subject") === `Call with ${cust.name} (${APP_NAME})`);
 
       console.log("   …the file, for the phone's browser: the app's key and no sign-in");
       const keyed = calendar?.file.page ?? "";
-      check("the file's address in the app's answer is a page of this site with a key in it", new RegExp(`^/calls/${booked.id}/calendar\\?key=[0-9]{13}\\.[A-Za-z0-9_-]{43}$`).test(keyed), keyed);
+      check("the file's address in the app's answer is a page of this site with a key in it", new RegExp(`^/calls/${booked.id}/calendar\\?key=[0-9]{13}\\.[A-Za-z0-9_-]{43}$`).test(keyed), noKey(keyed));
       const byKey = await fileAt(keyed);
       check("with the key and no sign-in, the customer's own file comes as a download named call.ics, of the calendar kind, and is not kept on the way", byKey.got.status === 200 && byKey.got.headers["content-type"] === "text/calendar; charset=utf-8" && byKey.got.headers["content-disposition"] === 'attachment; filename="call.ics"' && String(byKey.got.headers["cache-control"]).includes("no-store"), `${byKey.got.status} ${byKey.got.headers["content-type"]} ${byKey.got.headers["content-disposition"]} ${byKey.got.headers["cache-control"]}`);
-      check("it is a plain entry: his own number, the count of the moves, the host's name, no sender, no guest, no address, nothing about money", isOwnEntry(byKey.file, { ...want, role: "customer", otherName: hostName }), byKey.got.text.slice(0, 400));
+      check("it is a plain entry: his own number, the count of the moves, the host's name, no method, no sender, no guest, no address, no account id, nothing about money", isOwnEntry(byKey.file, { ...want, role: "customer", otherName: hostName }) && !byKey.got.text.includes(host.id) && !byKey.got.text.includes(cust.id), byKey.got.text.slice(0, 400));
       const herKeyed = hers?.file.page ?? "";
       const herByKey = await fileAt(herKeyed);
       check("the host's key opens the host's own file, which names the customer", herKeyed !== keyed && isOwnEntry(herByKey.file, { ...want, role: "host", otherName: cust.name }) && !herByKey.got.text.includes("@"), herByKey.got.text.slice(0, 400));
@@ -802,6 +814,17 @@ async function main() {
       check("the customer, signed in, gets his own file as a download named call.ics", web.got.status === 200 && web.got.headers["content-type"] === "text/calendar; charset=utf-8" && web.got.headers["content-disposition"] === 'attachment; filename="call.ics"' && String(web.got.headers["cache-control"]).includes("no-store") && isOwnEntry(web.file, { ...want, role: "customer", otherName: hostName }), `${web.got.status} ${web.got.text.slice(0, 300)}`);
       check("the host, signed in, gets her own", isOwnEntry((await fileAt(address, host.jar)).file, { ...want, role: "host", otherName: cust.name }));
       check("a third person and a visitor who is not signed in get \"not found\", for this call and for one that does not exist", (await nothing(address, stranger.jar)) && (await nothing(address)) && (await nothing(`/calls/${randomUUID()}/calendar`, cust.jar)) && (await nothing(`/calls/${randomUUID()}/calendar`)) && (await nothing("/calls/not-a-call/calendar", cust.jar)));
+
+      console.log("   …a customer whose saved name is his own email address");
+      await db.update(schema.user).set({ name: cust.email }).where(eq(schema.user.id, cust.id));
+      try {
+        const named = (await callPage(booked.id, host.jar)).body?.calendar;
+        const namedFile = await fileAt(named?.file.page ?? "");
+        check("the host's two links call him \"your customer\", and hold his address nowhere", new URL(named?.google.address ?? "https://none.example").searchParams.get("text") === `Call with your customer (${APP_NAME})` && new URL(named?.outlook.address ?? "https://none.example").searchParams.get("subject") === `Call with your customer (${APP_NAME})` && !handed(named).includes("@") && !handed(named).toLowerCase().includes(cust.email.toLowerCase()), handed(named).slice(0, 200));
+        check("so does her file", isOwnEntry(namedFile.file, { ...want, role: "host", otherName: "your customer" }) && !namedFile.got.text.includes("@") && !namedFile.got.text.toLowerCase().includes(cust.email.toLowerCase()), namedFile.got.text.slice(0, 400));
+      } finally {
+        await db.update(schema.user).set({ name: cust.name }).where(eq(schema.user.id, cust.id));
+      }
 
       console.log("   …which calls have the button");
       const has = async (id: string, jar: Jar) => (await callPage(id, jar)).body?.calendar !== undefined;

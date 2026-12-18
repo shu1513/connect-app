@@ -54,10 +54,9 @@ describe("the two links of the \"Add to calendar\" button", () => {
 
   it("the file of the third choice is the plain entry of that call", () => {
     const file = entryFile(entry, new Date("2026-12-17T18:05:09.123Z"));
-    expect(file).toContain("METHOD:PUBLISH\r\n");
     expect(file).toContain(`UID:call-${CALL}-customer\r\n`);
     expect(file).toContain("DTSTART:20261223T220000Z\r\n");
-    expect(file).not.toMatch(/ORGANIZER|ATTENDEE|mailto:|@/);
+    expect(file).not.toMatch(/METHOD|ORGANIZER|ATTENDEE|mailto:|@/);
   });
 });
 

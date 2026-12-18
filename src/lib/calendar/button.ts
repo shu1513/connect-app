@@ -7,9 +7,12 @@
  * A plain file: it is handed an entry and gives back text. Which calls have the button, and the entry itself, is
  * `calendarEntryOf` (way.ts).
  *
- * THE TWO LINKS ARE WRITTEN FROM MEMORY, not read on Google's or Microsoft's own page. They are the two functions
- * below and nothing else: if a calendar wants its address another way, this is the one place to change, and
- * button.test.ts holds the exact address each one makes.
+ * THE TWO LINKS were first written from memory, not read on Google's or Microsoft's own page. Both were then
+ * opened in a real browser, signed in (17 December 2026): Google's opened "new event" with the title, the time in
+ * the account's own time zone and the call's address as the place; Outlook's did the same for a private
+ * hotmail.com account, with the sentence and the address in the text (Outlook shows the line break between the
+ * two as a space). They are the two functions below and nothing else: if a calendar wants its address another
+ * way, this is the one place to change, and button.test.ts holds the exact address each one makes.
  */
 import { timingSafeEqual } from "node:crypto";
 import { markFor } from "@/lib/app-door/mark";
@@ -52,7 +55,7 @@ export function outlookCalendarLink(entry: CalendarEntry): string {
   return `https://outlook.live.com/calendar/0/deeplink/compose?path=/calendar/action/compose&rru=addevent&subject=${encodeURIComponent(entry.title)}&startdt=${moment(entry.startsAt)}&enddt=${moment(entry.endsAt)}&body=${encodeURIComponent(details(entry))}&location=${encodeURIComponent(entry.page)}`;
 }
 
-/** The file of the third choice: a plain entry, with no sender, no guest and no address in it (ics.ts). */
+/** The file of the third choice: a plain entry, with no method, no sender, no guest and no address in it (ics.ts). */
 export const entryFile = (entry: CalendarEntry, now: Date): string => calendarFile({ kind: "entry", ...entry, writtenAt: now });
 
 /** The web address of that file, on this site. With a key only for the phone app (below). */
@@ -66,6 +69,9 @@ export const calendarFilePage = (callId: string, key?: string): string => `/call
  * A key is good for one call, one person and a few minutes, and for this file only. It is a moment and a mark
  * only this server can make (`markFor`, as elsewhere in the app door), so nothing is saved for it. Whoever holds
  * the address can fetch that one small file until the moment has passed, and nothing else.
+ *
+ * The key is part of the address, so the address belongs in no log: the development log of incoming requests
+ * leaves it out (next.config.ts), and a check script prints no key.
  */
 export const FILE_KEY_MINUTES = 5;
 
