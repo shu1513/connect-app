@@ -219,6 +219,17 @@ async function noLongerWanted(email: typeof schema.emailOutbox.$inferSelect): Pr
     const [found] = await db.select({ moves: schema.bookings.moves }).from(schema.bookings).where(eq(schema.bookings.id, booked[1]));
     if (found && found.moves > 0) return "the call has moved to another time since";
   }
+  // An invitation that could not be sent yet, and the call has been cancelled since (plans/145, part 1): the
+  // cancellation went out and took the call out of the person's calendar, and this email's calendar file would put
+  // it back. So an email that carries an invitation, about the call being booked or about its move, is not sent
+  // for a cancelled call. A call that simply took place is not a cancelled one, and nothing is dropped for it.
+  const movedTo = key.match(/^proposal:([^:]+):moved:(?:customer|host)$/);
+  if (email.calendarFile && (booked || movedTo)) {
+    const [found] = booked
+      ? await db.select({ cancelledAt: schema.calls.cancelledAt }).from(schema.bookings).innerJoin(schema.calls, eq(schema.calls.id, schema.bookings.callId)).where(eq(schema.bookings.id, booked[1]))
+      : await db.select({ cancelledAt: schema.calls.cancelledAt }).from(schema.timeProposals).innerJoin(schema.calls, eq(schema.calls.id, schema.timeProposals.callId)).where(eq(schema.timeProposals.id, movedTo![1]));
+    if (found?.cancelledAt) return "the call has been cancelled since";
+  }
   // (A call that was moved writes these once more for its new time, with ":m1" and so on at the key's end: plans/131, part 2.)
   const cardReminder = key.match(/^card_(?:reminder|problem):([^:]+):customer(?::m\d+)?$/);
   if (cardReminder) {

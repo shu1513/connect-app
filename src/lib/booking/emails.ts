@@ -6,7 +6,7 @@ import { queueNotice } from "@/lib/notifications/phone-notices";
 import { eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Booking } from "@/db/schema";
-import type { CalendarFileKind } from "@/lib/calendar/ics";
+import { otherPersonNamed, type CalendarFileKind } from "@/lib/calendar/ics";
 import { calendarFileFor } from "@/lib/calendar/way";
 import { queueEmail } from "@/lib/email";
 import { SUPPORT_EMAIL } from "@/lib/terms";
@@ -184,6 +184,10 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
   const whenH = whenFor(host, booking.startsAt);
   // The call's own page: where the two short emails below lead, and the address inside a calendar file.
   const callPage = `${appUrl()}/calls/${booking.callId}`;
+  // The other person as the two short emails name them: never by a name that holds an email address (a person can
+  // save their address as their name). The emails that went out before this part keep their words as they are.
+  const customerNamed = otherPersonNamed(customer.name, "customer");
+  const hostNamed = otherPersonNamed(hostShown, "host");
   /**
    * The one who cancels their own call gets no email about it: they know what they did. But a call that an email
    * of ours put into their calendar can only be taken out by an email, so one short email goes to them, and only
@@ -195,8 +199,8 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
   const outOfOwnCalendar = async (role: "host" | "customer") => {
     if (role === "host" ? !hostFile : !customerFile) return;
     const lines = ["You cancelled this call. This email takes it out of your calendar."];
-    if (role === "host") await toHost(`Cancelled: your call with ${customer.name}, ${whenH}`, lines, callPage, booking.endsAt);
-    else await toCustomer(`Cancelled: your call with ${hostShown}, ${whenC}`, lines, callPage, booking.endsAt);
+    if (role === "host") await toHost(`Cancelled: your call with ${customerNamed}, ${whenH}`, lines, callPage, booking.endsAt);
+    else await toCustomer(`Cancelled: your call with ${hostNamed}, ${whenC}`, lines, callPage, booking.endsAt);
   };
 
   if (booking.source === "member") {
@@ -340,7 +344,7 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
         // One exception, and only while an email is the only way into her calendar (plans/145, part 1; the founder,
         // 17 December 2026: "if an email is the only way to put it on her calendar, then we have no other choice"):
         // one short email that is there to carry the call's calendar file. With her switch off it is not written.
-        await toHost(`Call with ${customer.name}, ${whenH}`, [`Your ${length} call with ${customer.name} is booked. This email puts it into your calendar.`], callPage, booking.endsAt);
+        await toHost(`Call with ${customerNamed}, ${whenH}`, [`Your ${length} call with ${customerNamed} is booked. This email puts it into your calendar.`], callPage, booking.endsAt);
       }
       break;
     }

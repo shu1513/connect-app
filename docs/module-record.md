@@ -21163,7 +21163,8 @@ listed in "As built".
 
 - `src/lib/calendar/ics.ts` (new): writes the file from plain facts. One guest, the receiver;
   the title "Call with Maya Lopez (Creator Blvd)", the start and end in world time, the web
-  address of the call's page, one sentence; nothing about money. `ics.test.ts` (new).
+  address of the call's page, one sentence; nothing about money. Its sender is the mailbox
+  the email comes from, and it asks for no answer. `ics.test.ts` (new).
 - `src/lib/calendar/way.ts` (new): how a person's calls reach their calendar ("by email" or
   "not at all"), whether the invitation for one call was written for them by email (read from
   the outbox), and which file, if any, goes with one person's email.
@@ -21174,7 +21175,8 @@ listed in "As built".
 - `src/lib/booking/move-call.ts`: both "moved" emails carry an invitation for the new time,
   with the same number and a count one higher.
 - `src/lib/notifications/delivery.ts`, `amazon-send.ts`: the file travels from the outbox to
-  Amazon as an attached file "invite.ics" of the kind "text/calendar".
+  Amazon as an attached file "invite.ics" of the kind "text/calendar". An invitation that
+  has not gone out yet is dropped once its call was cancelled.
 - `src/lib/retention.ts`: the file is emptied with an old email's text.
 - `src/db/schema.ts`, `drizzle/0131_calendar_invitations_by_email.sql`: one column on the
   outbox (`calendar_file`), one yes/no on a person (`calendar_emails`, on at the start).
@@ -21188,13 +21190,15 @@ listed in "As built".
 Checked, on a private database (`influencer_app_p145_check`), with no email leaving: the
 scripts read the outbox, and a pretend sender stands in for Amazon.
 
-- Type check, style check and the unit tests in the top folder (2,437 tests; the new ones are
-  the file's own, what Amazon is handed, and the switch's words). In `mobile/`: type check,
+- Type check, style check and the unit tests in the top folder (2,440 tests after the second
+  review; the new ones are the file's own, what Amazon is handed, and the switch's words). In `mobile/`: type check,
   style check, 484 tests, and the bundle (`expo export`).
-- `scripts/booking-check.ts`: all pass (190 lines; new: both people's files after "Accept",
-  the host's short email, the short email to the one who cancels, a card that was never
-  confirmed, Creator Blvd's cancellation, the switch off for the customer and for the host,
-  switched on or off after booking, and that no other email carries a file).
+- `scripts/booking-check.ts`: all pass (193 lines after the second review; new: both people's
+  files after "Accept", the host's short email, the short email to the one who cancels, a
+  card that was never confirmed, Creator Blvd's cancellation, the switch off for the customer
+  and for the host, switched on or off after booking, a customer whose name is his email
+  address, an invitation that had not gone out when its call was cancelled, and that no
+  other email carries a file).
 - `scripts/member-calls-check.ts`: all pass (342 lines; new: a member's booking, the host
   cancels, the member cancels, the membership ends, the member's own block).
 - `scripts/notifications-check.ts`: all pass (66 lines; new: the file reaches the sender whole
@@ -21227,9 +21231,40 @@ The migration was run on the private database only. Plan 144 is built at the sam
 may take the number 0131 too; that is settled when the two are merged.
 
 Only a real mailbox can show, and none of it is done: that Gmail adds, moves and removes
-the entry through the real code; whether "Yes" in Gmail or "Accept" in Outlook sends an
-answer to the support address (the file asks for one, as an ordinary invitation does; whether
-the file of the real test did is not known, since that file is not in the repository); a
+the entry through the real code, now with a file that asks for no answer (tried on a real
+mailbox right after the second review's changes, by someone else); whether "Yes" in Gmail
+or "Accept" in Outlook still sends an answer to the mailbox the emails come from; a
 "moved" file as the first file a calendar sees; Outlook.com past its Junk folder; an
 @icloud.com address; an iPhone with Gmail in Apple's Mail. Also not done: the switch was not
 looked at on a phone or a simulator, and the Account page not in a browser with eyes.
+
+**What the second reviewer found, and what was done.** Six points, all taken.
+
+1. *A name that is an email address.* A person can save their address as their name, and
+   the file's title and the two short emails handed it to the other person. They now say
+   "your customer" or "your host" in its place (`otherPersonNamed` in `ics.ts`, which asks
+   `shownName`). The emails that went out before this part keep their words exactly.
+2. *An old invitation that goes out after the call was cancelled.* Maya accepts, Amazon
+   refuses the email for a while, Tom cancels: the cancellation went out, and the old
+   invitation was tried again later and put the call back. An email that carries an
+   invitation ("booked" or "moved") is now dropped once its call is marked cancelled, with
+   the reason "the call has been cancelled since". Nothing is dropped for a call that took
+   place.
+3. *The sender named inside the file* was the support address. It is now the mailbox the
+   email is sent from, as in the real test (`sendingMailbox` in `amazon-send.ts`: the
+   address inside `EMAIL_FROM`, without the name before it). The email's "reply to" stays
+   the support address.
+4. *The file asked for an answer* that nobody reads. It now asks for none (`RSVP=FALSE`).
+5. *The checks looked for addresses in the `mailto:` fields only.* The helper in
+   `scripts/calendar-file-facts.ts` now looks through the whole file for any address that
+   is not the receiver's or the sender's, and `booking-check` has a customer whose name is
+   his own email address: the host's file and her short emails hold it nowhere.
+6. *A missing count passed.* A file with no `SEQUENCE` line read as count 0. The count must
+   now be there in digits, or the file is not read as one.
+
+After these changes: type check, style check and the 2,440 unit tests pass. On the private
+database: `booking-check` all pass (193 lines), `member-calls-check` all pass (342),
+`notifications-check` all pass (66; run from a throwaway copy that asks the site on port
+3450, because the script has port 3000 written into it), `move-call-check` 137 pass and
+the same two older lines fail, `kept-time-check` 177 pass and the same one older line
+fails.

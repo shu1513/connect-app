@@ -15,7 +15,8 @@ config({ path: ".env.local", quiet: true });
 import { randomUUID } from "node:crypto";
 import { Temporal } from "@js-temporal/polyfill";
 import { and, eq, like } from "drizzle-orm";
-import { SUPPORT_EMAIL, TERMS_VERSION } from "../src/lib/terms";
+import { sendingMailbox } from "../src/lib/notifications/amazon-send";
+import { TERMS_VERSION } from "../src/lib/terms";
 import { isOwnFile, readCalendarFile } from "./calendar-file-facts";
 import { requireLocalDatabase } from "./local-only";
 
@@ -196,7 +197,7 @@ async function main() {
     // the email about the move carries the invitation for the new time, so that is the first file his calendar sees.
     const dropped = await emailRow(`accepted:${bookingId}:customer`);
     const movedMail = await emailRow(`proposal:${proposal.id}:moved:customer`);
-    const newTime = { kind: "invitation" as const, callId, count: 1, startsAt: at(6, 20), minutes: 30, sender: SUPPORT_EMAIL };
+    const newTime = { kind: "invitation" as const, callId, count: 1, startsAt: at(6, 20), minutes: 30, sender: sendingMailbox() };
     check("the dropped email's calendar file, for the old time, never reached the sender", dropped?.calendarFile !== null && !handed.has(dropped.id));
     check("the email about the move went out with an invitation for the new time: his own entry, the same number, a count one higher", movedMail?.status === "sent" && isOwnFile(readCalendarFile(handed.get(movedMail.id)?.calendarFile), { ...newTime, role: "customer", otherName: "Host 1", to: sam.email }), movedMail?.calendarFile ?? "no file");
     check("the host's email about the move carries her own entry, which names the customer and no address but her own", isOwnFile(await fileOf(`proposal:${proposal.id}:moved:host`), { ...newTime, role: "host", otherName: sam.name, to: maya.email }));
@@ -571,7 +572,7 @@ async function main() {
     const shown = `Host ${made}`;
     const sam = await person("sam");
     const { callId, bookingId } = await bookedCall(sam, maya, at(5, 9));
-    const entry = { callId, minutes: 30, sender: SUPPORT_EMAIL };
+    const entry = { callId, minutes: 30, sender: sendingMailbox() };
     const his = { ...entry, role: "customer" as const, otherName: shown, to: sam.email };
     const hers = { ...entry, role: "host" as const, otherName: sam.name, to: maya.email };
     check("booked: each of the two has an invitation of their own, with the count 0", isOwnFile(await fileOf(`accepted:${bookingId}:customer`), { ...his, kind: "invitation", count: 0, startsAt: at(5, 9) }) && isOwnFile(await fileOf(`accepted:${bookingId}:host`), { ...hers, kind: "invitation", count: 0, startsAt: at(5, 9) }));

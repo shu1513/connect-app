@@ -22,7 +22,8 @@ config({ path: ".env.local", quiet: true });
 import { randomUUID } from "node:crypto";
 import { Temporal } from "@js-temporal/polyfill";
 import { and, eq, inArray, isNotNull, like, or, sql } from "drizzle-orm";
-import { SUPPORT_EMAIL, TERMS_VERSION } from "../src/lib/terms";
+import { sendingMailbox } from "../src/lib/notifications/amazon-send";
+import { TERMS_VERSION } from "../src/lib/terms";
 import { isOwnFile, readCalendarFile } from "./calendar-file-facts";
 import { requireLocalDatabase } from "./local-only";
 import { refusalWhileDisputed } from "./stopped-customer";
@@ -341,7 +342,7 @@ async function main() {
     check("the \"your request was sent, others can still ask\" email is not written for it", !(await email(`sent:${made.id}:customer`)));
     // Calls in your own calendar (plans/145, part 1): a booked kept time emails both people already, so each of
     // those two emails carries the receiver's own entry, and the host gets no further email for it.
-    const entry = { callId: call.id, startsAt: T, minutes: 30, sender: SUPPORT_EMAIL };
+    const entry = { callId: call.id, startsAt: T, minutes: 30, sender: sendingMailbox() };
     check("the person's email carries an invitation: their own entry of the call, which names the host and no address but their own", isOwnFile(readCalendarFile(toPerson?.calendarFile), { ...entry, kind: "invitation", role: "customer", count: 0, otherName: offer.displayName, to: anna.email }), toPerson?.calendarFile ?? "no file");
     check("the host's email carries hers, which names the person and no address but her own; there is no short email besides", isOwnFile(readCalendarFile(toHost?.calendarFile), { ...entry, kind: "invitation", role: "host", count: 0, otherName: anna.name, to: nina.email }) && (await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, nina.email), like(schema.emailOutbox.subject, "Call with %")))).length === 0, toHost?.calendarFile ?? "no file");
     check("the email that said a time was kept, when nothing was booked yet, carries no file", (await email(`kept-time:${kept.id}:kept`))?.calendarFile === null);

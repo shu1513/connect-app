@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CALENDAR_SENTENCE, calendarFile, calendarTitle, calendarUid, methodOf, type CalendarFileFacts } from "./ics";
+import { CALENDAR_SENTENCE, calendarFile, calendarTitle, calendarUid, methodOf, otherPersonNamed, type CalendarFileFacts } from "./ics";
 
 // plans/145-calls-in-your-own-calendar/01-invitation-in-the-emails.md
 
@@ -39,7 +39,7 @@ describe("the calendar file that goes with an email about a booked call", () => 
       `DESCRIPTION:To move or cancel this call\\, open it on Creator Blvd.\\nhttps://example.test/calls/${CALL}`,
       `LOCATION:https://example.test/calls/${CALL}`,
       'ORGANIZER;CN="Creator Blvd":mailto:contact@example.test',
-      'ATTENDEE;CN="Tom Baker";ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:tom@example.test',
+      'ATTENDEE;CN="Tom Baker";ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:tom@example.test',
       "SEQUENCE:0",
       "STATUS:CONFIRMED",
       "END:VEVENT",
@@ -79,7 +79,7 @@ describe("the calendar file that goes with an email about a booked call", () => 
   it("a name cannot begin a new line or a new field", () => {
     const file = calendarFile({ ...facts, title: calendarTitle("Maya; Lopez, Jr.\\\nATTENDEE:mailto:other@example.test"), to: { name: 'Tom "T" Baker:;,\r\nATTENDEE:mailto:other@example.test', email: "tom@example.test\r\nATTENDEE:mailto:other@example.test" } });
     expect(field(file, "SUMMARY")).toBe("SUMMARY:Call with Maya\\; Lopez\\, Jr.\\\\\\nATTENDEE:mailto:other@example.test (Creator Blvd)");
-    expect(field(file, "ATTENDEE")).toBe("ATTENDEE;CN=\"Tom 'T' Baker:;,  ATTENDEE:mailto:other@example.test\";ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:tom@example.testATTENDEE:mailto:other@example.test");
+    expect(field(file, "ATTENDEE")).toBe("ATTENDEE;CN=\"Tom 'T' Baker:;,  ATTENDEE:mailto:other@example.test\";ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:tom@example.testATTENDEE:mailto:other@example.test");
     // Still one guest, and still nineteen lines.
     expect(lines(file).filter((line) => line.startsWith("ATTENDEE")).length).toBe(1);
     expect(lines(file).length).toBe(20);
@@ -90,5 +90,22 @@ describe("the calendar file that goes with an email about a booked call", () => 
     expect(file).not.toMatch(/pay|paid|held|charge|price|\$|refund|card/i);
     expect(file.match(/mailto:[^\r\n]+/g)).toEqual(["mailto:contact@example.test", "mailto:tom@example.test"]);
     expect(CALENDAR_SENTENCE).toBe("To move or cancel this call, open it on Creator Blvd.");
+  });
+
+  it("asks for no answer: none is ever read", () => {
+    for (const file of [calendarFile(facts), calendarFile({ ...facts, kind: "cancellation", count: 1 })]) {
+      expect(field(file, "ATTENDEE")).toContain(";RSVP=FALSE:");
+      expect(lines(file).join("\n")).not.toContain("RSVP=TRUE");
+    }
+  });
+
+  it("never names the other person by a name that holds an email address", () => {
+    expect(otherPersonNamed("Maya Lopez", "host")).toBe("Maya Lopez");
+    expect(otherPersonNamed("tom@example.test", "customer")).toBe("your customer");
+    expect(otherPersonNamed("Maya (maya@example.test)", "host")).toBe("your host");
+    expect(otherPersonNamed("  ", "customer")).toBe("your customer");
+    expect(otherPersonNamed(null, "host")).toBe("your host");
+    // So the title of a host's entry holds no address when her customer saved his address as his name.
+    expect(calendarFile({ ...facts, title: calendarTitle(otherPersonNamed("tom@example.test", "customer")), to: { name: "Maya Lopez", email: "maya@example.test" } })).not.toContain("tom@example.test");
   });
 });

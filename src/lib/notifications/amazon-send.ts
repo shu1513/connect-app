@@ -37,6 +37,17 @@ export function fromAddress(): string {
   return setting("EMAIL_FROM") || `${APP_NAME} <notifications@connect.example>`;
 }
 
+/**
+ * The mailbox the emails are sent from: the sender's address alone, with a name before it taken off
+ * ("Creator Blvd <contact@creatorblvd.com>" gives "contact@creatorblvd.com"). A calendar file names it as the
+ * sender of its invitation (plans/145, part 1), as in the real test of 17 December 2026: the one who invites is
+ * the very mailbox the email comes from.
+ */
+export function sendingMailbox(): string {
+  const from = fromAddress();
+  return (from.match(/<([^<>]+)>\s*$/)?.[1] ?? from).trim();
+}
+
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 

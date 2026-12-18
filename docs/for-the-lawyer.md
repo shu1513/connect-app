@@ -5378,11 +5378,11 @@ The questions:
    that a calendar entry is only a copy and that the call's page is what counts? Could a
    customer who pressed "Decline" in his calendar, and was then charged for a late
    cancellation or a missed call, argue that he had cancelled? One more point from the build:
-   the file is an ordinary invitation, so pressing "Yes" or "No" may send an answer by email
-   to Connect's support address (not tried yet; it is one of the tries with real mailboxes).
-   Nobody reads such an answer for the booking, and nothing acts on it. If answers do arrive,
-   the builder changes the file so that it asks for none. Until then, does an answer that
-   sits unread in the support mailbox change anything about the question above?
+   the file asks for no answer, and names as its sender the mailbox Connect's emails come
+   from. A mail service may still send an answer there when someone presses "Yes" or "No"
+   (not tried yet; it is one of the tries with real mailboxes). Nobody reads such an answer
+   for the booking, and nothing acts on it. Does an answer that sits unread in that mailbox
+   change anything about the question above?
 
 10. **Two new emails (decided by the founder on 17 December 2026).** One to a host after she
     accepts a request, sent only when her calendar can be reached no other way: she has not

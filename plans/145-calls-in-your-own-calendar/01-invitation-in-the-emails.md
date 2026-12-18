@@ -45,7 +45,8 @@ are not written for this person.
 
 1. **Each person's file is their own.** It names one guest: the person the email goes to. The
    sender is Creator Blvd. Tom's file never holds Maya's address, and Maya's never holds Tom's
-   (rule 1 of the overview).
+   (rule 1 of the overview). That holds for a name too: a person can save their email address
+   as their name, and then the title says "Call with your customer" or "Call with your host".
 2. **A file goes only with an email about a booked call**: booked, moved, cancelled. Never
    with a request that waits, a "call now", a reminder or anything about money.
 3. **The words of the emails do not change.** Not one sentence is added to an email that goes
@@ -138,7 +139,8 @@ Changed:
 - `src/lib/messages/messages.ts`: `tell` can pass a file on to the email it writes. The
   message on the Messages page is unchanged.
 - `src/lib/booking/move-call.ts`: `tellMoved` hands each person their file for the new time.
-- `src/lib/notifications/delivery.ts`: the file travels from the outbox row to the sender.
+- `src/lib/notifications/delivery.ts`: the file travels from the outbox row to the sender. An
+  invitation that has not gone out yet is dropped once its call was cancelled.
 - `src/lib/notifications/amazon-send.ts`: `amazonRequest` adds the file to what Amazon is
   handed, in the form that was tried: inside `Content.Simple`, `Attachments` with the file
   name "invite.ics", the content, the type "text/calendar; charset=UTF-8; method=REQUEST" (or
@@ -178,6 +180,11 @@ for Google and for Outlook (tried). So the key stays as it is.
 - **Cancelled:** the email to the other person carries the cancellation. The one who cancelled
   gets it in the new short email, if the invitation for this call was written for them by
   email and their switch is on.
+- **Cancelled before the invitation went out:** Maya accepts, Amazon refuses Tom's email for a
+  while, and the call is cancelled. The cancellation goes out. The old invitation is then not
+  sent any more: it would put the cancelled call back into Tom's calendar (code:
+  `noLongerWanted`, the reason "the call has been cancelled since"). The same for a "moved"
+  email that carries an invitation. Nothing is dropped for a call that simply took place.
 - **A call ended by "End call now" or after a report:** it is over. Nothing is sent; the entry
   is in the past.
 
@@ -189,8 +196,9 @@ By the project's own checks:
   what Amazon is handed).
 - `scripts/booking-check.ts`, `scripts/member-calls-check.ts`, `scripts/kept-time-check.ts`,
   `scripts/move-call-check.ts` and `scripts/notifications-check.ts`, each given new lines: the
-  right emails carry a file and no others do; the file names only the receiver's address; a
-  move counts up; a cancelled call's file is a cancellation; with the switch off no email
+  right emails carry a file and no others do; the file names only the receiver's address,
+  also when the other person saved their address as their name; an invitation is not sent
+  after its call was cancelled; a move counts up; a cancelled call's file is a cancellation; with the switch off no email
   carries a file; Maya's email after "Accept" is written only while her switch is on; the
   email to the one who cancels is written only when the invitation for that call was written
   for them. These scripts read the outbox, so no email leaves.
@@ -201,9 +209,11 @@ site, with the founder's yes for the sends):
 
 - **Gmail**, once more through the real code, with Google's setting on "From everyone" and on
   "When I respond".
-- **Press "Yes" in Gmail and "Accept" in Outlook,** and look whether an answer arrives at
-  contact@creatorblvd.com. If it does, the file is changed so that it asks for no answer, and
-  the try is repeated.
+- **Whether Gmail still adds the call by itself.** Since the second review the file asks for
+  no answer (`RSVP=FALSE`), and the file of the first real test was not kept. This is tried
+  on a real mailbox right after that change.
+- **Press "Yes" in Gmail and "Accept" in Outlook,** and look whether an answer still arrives
+  at contact@creatorblvd.com although the file asks for none.
 - **A "moved" file as the first file a calendar sees.**
 - **Outlook.com,** as far as its Junk folder allows.
 - **An @icloud.com address** (not tried so far). It needs an iCloud address. The founder's
@@ -283,8 +293,9 @@ calendar until they remove it. (The plan says "Off: no email carries a file".)
 
 **The file is saved with the email, in the step of the event** (the plan's choice), in the
 outbox's new column. It goes to the sender only together with its email. An email the helper
-does not send (its time is over, its address bounces, the call has moved since, the person
-no longer wants it) is never handed to the sender, so its file is not either. The file stays
+does not send (its time is over, its address bounces, the call has moved or was cancelled
+since, the person no longer wants it) is never handed to the sender, so its file is not
+either. The file stays
 in that email's row as a record, and is emptied with the email's text.
 
 **The start, the end and the web address.** The start and the end are the booking's own
@@ -298,12 +309,14 @@ id>-customer`. It is made of the call's id and the person's side of it and of no
 so it never changes when the call moves, when a name changes or when the site's address
 does. The two people of a call have two numbers.
 
-**The sender in the file** (`ORGANIZER`) is the support address (`SUPPORT_EMAIL`), the one
-every email already names for answers. The file asks for an answer in the usual way
-(`RSVP=TRUE`), as an ordinary invitation does. Whether the file of the real test of 17
-December 2026 did the same is not known to me: that file is not in the repository. The try
-"Press 'Yes' in Gmail" in the list above shows whether an answer then arrives at the support
-address; if it does, the file is changed to ask for none.
+**The sender in the file** (`ORGANIZER`) is the mailbox the email itself is sent from: the
+address inside `EMAIL_FROM`, with the name before it taken off ("Creator Blvd
+<contact@creatorblvd.com>" gives "contact@creatorblvd.com"; code: `sendingMailbox` in
+`src/lib/notifications/amazon-send.ts`). That is how it was in the real test of 17 December
+2026. The email's own "reply to" stays the support address. The file asks for no answer
+(`RSVP=FALSE`), because none is ever read. Both are from the second review; the first build
+named the support address and asked for an answer. Whether Gmail still adds the call by
+itself with a file that asks for no answer is in the list of tries above.
 
 **What the entry's text holds.** The sentence, and under it the web address of the call's
 page once more. The address is also the entry's place (`LOCATION`). Not every calendar makes
@@ -314,8 +327,16 @@ line, the web address of the call's page, and the footer with the support addres
 not sent once the call's time is over (it would only confuse). Their keys are the event's
 own: `accepted:<booking>:host`, `cancelled_by_host:<booking>:host`,
 `cancelled_by_customer:<booking>:customer`. So the host's short email after "Accept" is
-dropped like any "booked" email when the call has moved before it went out. Neither is a
-message on the Messages page, and neither sends a notification to a phone.
+dropped like any "booked" email when the call has moved, or was cancelled, before it went
+out. Neither is a message on the Messages page, and neither sends a notification to a phone.
+
+**A name that is an email address.** A person can save their address as their name. What
+this part newly writes never hands that address to the other person: the title of the file
+(booked, moved and cancelled), and the subject and the line of the two short emails, say
+"your customer" or "your host" in its place (code: `otherPersonNamed` in
+`src/lib/calendar/ics.ts`, which asks `shownName`). The emails that went out before this
+part keep their words exactly, also where they use the name as it was saved: changing those
+is not this part's business.
 
 **A time a host kept, and a member's booking.** The host gets an email for these today, and
 it carries her file. She gets no short email besides.
@@ -338,9 +359,18 @@ merged.
 **How it was checked** is in `docs/module-record.md` ("Plan 145, part 1"). No email left:
 the check scripts read the outbox.
 
+**What the second reviewer found** (17 December 2026; six points, all taken): a name that
+is an email address reached the other person through the title and the two short emails;
+an invitation that had not gone out was still sent after its call was cancelled; the file
+named the support address as its sender, not the mailbox the email comes from; the file
+asked for an answer nobody reads; the checks looked for addresses in the `mailto:` fields
+only; and a file with no count passed the checks as one that never moved. What was done
+about each is in the paragraphs above and in `docs/module-record.md`.
+
 **Not done, and only a real mailbox can show it.** Every check "by hand, on real mailboxes"
-in "How it is checked" above is still open: Gmail once more through the real code; "Yes" in
-Gmail and "Accept" in Outlook, and whether an answer arrives; a "moved" file as the first
+in "How it is checked" above is still open: Gmail once more through the real code, now with
+a file that asks for no answer; "Yes" in Gmail and "Accept" in Outlook, and whether an
+answer still arrives; a "moved" file as the first
 file a calendar sees; Outlook.com; an @icloud.com address; an iPhone with Gmail in Apple's
 Mail. They need real bookings on the test site and the founder's yes for the sends. Also not
 done: the switch was not looked at on a phone or a simulator, and the Account page was not

@@ -14,8 +14,10 @@ export type CalendarFileFacts = {
   startsAt: Date;
   endsAt: Date;
   title: string;
-  /** Every email address in the file, in its order: the sender's, then the one guest's. */
+  /** The address of every `mailto:` field, in the file's order: the sender's, then the one guest's. */
   addresses: string[];
+  /** Everything in the file that reads as an email address, wherever it stands: in the title or in a name as well as in a `mailto:` field. */
+  everyAddress: string[];
   /** The file with its folded lines put together again. */
   text: string;
 };
@@ -23,20 +25,28 @@ export type CalendarFileFacts = {
 /** A moment as the file writes it (20261223T220000Z). */
 const momentOf = (written: string): Date => new Date(written.replace(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/, "$1-$2-$3T$4:$5:$6Z"));
 
-/** Reads a calendar file. Null for no file, and for a text that is not one. */
+/** Anything that reads as an email address. (A web address holds no "@", and the "mailto:" before an address is not part of it.) */
+const ANY_ADDRESS = /[^\s@:;,"'<>()\\]+@[^\s@:;,"'<>()\\]+\.[^\s@:;,"'<>()\\]+/g;
+
+/** Reads a calendar file. Null for no file, for a text that is not one, and for a file without its count. */
 export function readCalendarFile(file: string | null | undefined): CalendarFileFacts | null {
   if (!file || !file.startsWith("BEGIN:VCALENDAR\r\n") || !file.endsWith("END:VCALENDAR\r\n")) return null;
   const text = file.replace(/\r\n /g, "");
   const value = (name: string) => text.split("\r\n").find((line) => line.startsWith(`${name}:`))?.slice(name.length + 1) ?? "";
+  // The count must be there, written in digits. A missing one would otherwise read as 0, and the file would pass
+  // as an invitation that never moved.
+  const count = value("SEQUENCE");
+  if (!/^\d+$/.test(count)) return null;
   return {
     method: value("METHOD"),
     uid: value("UID"),
-    count: Number(value("SEQUENCE")),
+    count: Number(count),
     status: value("STATUS"),
     startsAt: momentOf(value("DTSTART")),
     endsAt: momentOf(value("DTEND")),
     title: value("SUMMARY"),
     addresses: [...text.matchAll(/mailto:([^\r\n]+)/g)].map((found) => found[1]),
+    everyAddress: text.match(ANY_ADDRESS) ?? [],
     text,
   };
 }
@@ -53,7 +63,8 @@ export function saysMoney(file: CalendarFileFacts): boolean {
 
 /**
  * Whether a file is this person's own entry of this call, whole: the kind, the call's number for their side, the
- * count, the time, a title that names the other person, and no address but the sender's and their own.
+ * count, the time, a title that names the other person, and no address but the sender's and their own, in the
+ * `mailto:` fields or anywhere else in the file.
  */
 export function isOwnFile(
   file: CalendarFileFacts | null,
@@ -72,6 +83,7 @@ export function isOwnFile(
     file.addresses.length === 2 &&
     file.addresses[0] === want.sender &&
     file.addresses[1] === want.to &&
+    file.everyAddress.every((found) => found === want.sender || found === want.to) &&
     file.text.includes(`/calls/${want.callId}`) &&
     file.text.includes("To move or cancel this call\\, open it on ") &&
     !saysMoney(file)

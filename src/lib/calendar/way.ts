@@ -13,8 +13,8 @@ import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Booking } from "@/db/schema";
 import { appUrl } from "@/lib/messages/messages";
-import { SUPPORT_EMAIL } from "@/lib/terms";
-import { calendarFile, calendarTitle, calendarUid, type CalendarFileKind } from "./ics";
+import { sendingMailbox } from "@/lib/notifications/amazon-send";
+import { calendarFile, calendarTitle, calendarUid, otherPersonNamed, type CalendarFileKind } from "./ics";
 
 type Reader = Pick<typeof db, "select">;
 
@@ -60,7 +60,8 @@ export async function invitedByEmail(reader: Reader, booking: Pick<Booking, "id"
  *
  * `booking`: as it stands after the event (a moved call with its new time and its count of moves).
  * `otherName`: the other person of the call, as this person knows them. The file names nobody else, and holds
- * no address but the receiver's own.
+ * no address but the receiver's own and the sender's: a name that holds an email address is not written into
+ * the title (`otherPersonNamed`).
  */
 export async function calendarFileFor(
   reader: Reader,
@@ -76,8 +77,9 @@ export async function calendarFileFor(
     // Cancelling does not count a move, and a cancellation must still be newer than the last invitation.
     count: kind === "cancellation" ? booking.moves + 1 : booking.moves,
     to: { name: to.name, email: to.email },
-    from: SUPPORT_EMAIL,
-    title: calendarTitle(input.otherName),
+    // The mailbox the email itself comes from, not the support address: the one who invites is the one who sends.
+    from: sendingMailbox(),
+    title: calendarTitle(otherPersonNamed(input.otherName, role === "host" ? "customer" : "host")),
     startsAt: booking.startsAt,
     endsAt: booking.endsAt,
     page: `${appUrl()}/calls/${booking.callId}`,

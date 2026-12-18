@@ -18,7 +18,7 @@ config({ path: ".env.local", quiet: true });
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, like, or, sql } from "drizzle-orm";
 import { CARD_CONSENT_VERSION } from "../src/lib/booking/rules";
-import { SUPPORT_EMAIL } from "../src/lib/terms";
+import { sendingMailbox } from "../src/lib/notifications/amazon-send";
 import { isOwnFile, readCalendarFile } from "./calendar-file-facts";
 import { requireLocalDatabase } from "./local-only";
 import { staleMembershipsSwitch } from "./stale-switch";
@@ -151,7 +151,7 @@ async function main() {
   /** What each of a member call's two people must find in their own calendar file: `his` for the member, `hers` for the host. */
   const entriesOf = async (m: Made, made: { booking: Booking; call: Call }) => {
     const [shown] = await db.select({ name: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, m.host.id));
-    const entry = { callId: made.call.id, startsAt: made.booking.startsAt, minutes: made.booking.lengthMinutes, sender: SUPPORT_EMAIL };
+    const entry = { callId: made.call.id, startsAt: made.booking.startsAt, minutes: made.booking.lengthMinutes, sender: sendingMailbox() };
     return { his: { ...entry, role: "customer" as const, otherName: shown.name, to: m.member.email }, hers: { ...entry, role: "host" as const, otherName: m.member.name, to: m.host.email } };
   };
   const ledger = async (owner: { monthId: string } | { paymentId: string }, kind: string) =>

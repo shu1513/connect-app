@@ -1,7 +1,7 @@
 import { createSign, generateKeyPairSync } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { amazonsOwnAddress, messageIsOurs, readReport, readTopicMessage, signedText, type TopicMessage } from "./amazon-reports";
-import { amazonRequest, EMAIL_LABEL, outcomeOfError } from "./amazon-send";
+import { amazonRequest, EMAIL_LABEL, outcomeOfError, sendingMailbox } from "./amazon-send";
 
 // plans/110-email-through-amazon.md
 
@@ -46,6 +46,23 @@ describe("what Amazon is handed for one email", () => {
     expect(asked.Content.Simple.Body.Text).toEqual({ Data: "t", Charset: "UTF-8" });
     const cancelled = amazonRequest({ id: EMAIL, to: "sam@example.test", subject: "s", text: "t", headers: {}, calendarFile: invitation.replace("METHOD:REQUEST", "METHOD:CANCEL") });
     expect(cancelled.Content.Simple.Attachments?.[0].ContentType).toBe("text/calendar; charset=UTF-8; method=CANCEL");
+  });
+
+  it("names the mailbox it sends from, without the name before it, for a calendar file's sender", () => {
+    const before = process.env.EMAIL_FROM;
+    try {
+      process.env.EMAIL_FROM = "Creator Blvd <contact@creatorblvd.com>";
+      expect(sendingMailbox()).toBe("contact@creatorblvd.com");
+      // The email itself still goes out under the whole sender, name and all, and answers go to the support address.
+      expect(amazonRequest({ id: EMAIL, to: "sam@example.test", subject: "s", text: "t", headers: {} }).FromEmailAddress).toBe("Creator Blvd <contact@creatorblvd.com>");
+      process.env.EMAIL_FROM = " contact@creatorblvd.com ";
+      expect(sendingMailbox()).toBe("contact@creatorblvd.com");
+      delete process.env.EMAIL_FROM;
+      expect(sendingMailbox()).toBe("notifications@connect.example");
+    } finally {
+      if (before === undefined) delete process.env.EMAIL_FROM;
+      else process.env.EMAIL_FROM = before;
+    }
   });
 
   it("attaches nothing to an email without a calendar file", () => {

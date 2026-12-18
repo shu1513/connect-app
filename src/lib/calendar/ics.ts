@@ -12,6 +12,7 @@
  * never sees a host's.
  */
 import { APP_NAME } from "@/lib/home/app-name";
+import { shownName } from "@/lib/people/people-words";
 
 export type CalendarFileKind = "invitation" | "cancellation";
 
@@ -26,7 +27,7 @@ export type CalendarFileFacts = {
   count: number;
   /** The one guest: the person the email goes to. */
   to: { name: string; email: string };
-  /** The sender's address, the one an answer would go to. (No answer is ever read.) */
+  /** The sender's address: the mailbox the email itself is sent from. (The file asks for no answer, and none is ever read.) */
   from: string;
   title: string;
   startsAt: Date;
@@ -42,6 +43,14 @@ export const CALENDAR_SENTENCE = `To move or cancel this call, open it on ${APP_
 
 /** The title of a person's entry: it names the other person of the call. */
 export const calendarTitle = (otherName: string): string => `Call with ${otherName} (${APP_NAME})`;
+
+/**
+ * What the other person of a call is called in an entry's title, and in the two short emails that are there to
+ * carry a file (booking/emails.ts): their name, or "your customer" / "your host" when the name holds an email
+ * address. A person can save their address as their name, and nobody is handed another person's address that way
+ * (`shownName`). `other`: which of the two the other person is.
+ */
+export const otherPersonNamed = (name: string | null, other: "host" | "customer"): string => shownName(name) ?? (other === "host" ? "your host" : "your customer");
 
 /**
  * The number a calendar knows one person's entry of one call by. Made of the call's own id and the person's side
@@ -116,7 +125,8 @@ export function calendarFile(facts: CalendarFileFacts): string {
     `DESCRIPTION:${text(`${CALENDAR_SENTENCE}\n${facts.page}`)}`,
     `LOCATION:${text(facts.page)}`,
     `ORGANIZER;CN=${named(APP_NAME)}:mailto:${address(facts.from)}`,
-    `ATTENDEE;CN=${named(facts.to.name)};ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:${address(facts.to.email)}`,
+    // No answer is asked for (RSVP=FALSE): none is ever read, and whatever a person presses changes nothing.
+    `ATTENDEE;CN=${named(facts.to.name)};ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:${address(facts.to.email)}`,
     `SEQUENCE:${facts.count}`,
     `STATUS:${cancelled ? "CANCELLED" : "CONFIRMED"}`,
     "END:VEVENT",
