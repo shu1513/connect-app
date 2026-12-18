@@ -3,10 +3,13 @@
 **Status:** the founder answered the plan's eight questions on 17 December 2026 (see "The
 founder's answers") and then said: "build it part by part carefully". Built: the small part
 that goes first, reports about a post no longer count toward the pause of an account (see "The
-parts"), and part 1, the website: writing, her page, "Delete", the founder's switch (off),
-"Take down" and "Show again" (see "Part 1 as built", and what Astra's check and the look in a
-real browser changed). Not built yet: parts 2 to 4 ("Report"
-and the strikes, the home feed, the phone apps). The switch stays off until then.
+parts"), part 1, the website: writing, her page, "Delete", the founder's switch (off),
+"Take down" and "Restore" (see "Part 1 as built", and what Astra's check and the look in a
+real browser changed), and part 2, the website: "Report" under a post, three reports hide,
+"Delete" on a reported post, the two strikes (see "Part 2 as built", and what three reviews
+and the founder's look at the founder's page changed), and a friendlier look for writing
+and reading a post on her page (see "The friendlier look"). Not built yet: parts 3
+and 4 (the home feed, the phone apps). The switch stays off until then.
 Written 17 December 2026 by Fable, from the code as it is on `main` (545ade78). A point marked
 "mine" is Fable's choice; the founder left those to Fable and can still change any of them.
 
@@ -34,8 +37,9 @@ own decision, and it is the opposite of what was planned.
    is refused when she presses "Post". (Mine.)
 2. **The word filter.** The same mild filter as for messages. Slurs and crude words for sex acts
    are refused; ordinary swearing goes through, also in a public post. (Mine.)
-3. **Three reports hide a post.** When 3 different people have reported a post, it is hidden by
-   itself until the founder has looked at it. (Mine.)
+3. **Three reports hide a post.** When 3 different people have reported a post within 7 days,
+   it is hidden by itself until the founder has looked at it. (Mine; the 7 days are the
+   founder's, see F8.)
 4. **Two removed posts stop her posting.** When the founder has taken down a second post of the
    same host, she cannot post any more until the founder lets her again. (Mine.)
 5. **No changing a post.** She deletes it and writes it again. (Mine.)
@@ -64,8 +68,9 @@ own decision, and it is the opposite of what was planned.
 
 Ana is a host. Ben is a customer who follows her.
 
-1. **Ana opens her own page.** Over her videos, in the section "New from Ana", is a box only she
-   sees: "Write a post". She types up to 500 characters of plain text and presses "Post".
+1. **Ana opens her own page.** Over her videos, in the section "New from Ana", is a line only she
+   sees, beside her photo: "What's new, Ana?". She types up to 500 characters of plain text and
+   presses "Post".
 2. **The post is checked before it is saved.** A web address in it, or a word the filter
    refuses, and it is not posted: she reads one sentence that says why, and her words stay in the
    box so she can fix them. Nobody at Connect reads a post before it shows.
@@ -74,10 +79,11 @@ Ana is a host. Ben is a customer who follows her.
 4. **Ben opens Connect.** Ana's post is in "New from your hosts" on his home page, among the
    videos, by the same order rule: her photo and name, her words, the day, and the button "Call
    now" or "Book a call". He gets no email and no notification about it.
-5. **Ben finds a post wrong.** He presses "Report" under it and says why, as for a video. The
-   report reaches the founder. When three different people have reported the same post, it is
-   hidden by itself until the founder has looked.
-6. **The founder decides** on the page "Reports and safety": "Show again" or "Take down". Ana
+5. **Ben finds a post wrong.** He presses the "…" on it, then "Report", and says why, as for a
+   video. The
+   report reaches the founder. When three different people have reported the same post within
+   7 days, it is hidden by itself until the founder has looked.
+6. **The founder decides** on the page "Reports and safety": "Restore" or "Take down". Ana
    reads on her own page what became of the post. After a second post taken down she cannot post
    until the founder lets her again. Her calls go on: reports about her posts, text or video,
    never count toward the pause of her whole account.
@@ -121,6 +127,12 @@ before it shows).
   switched off, are posts too and are left out with them; the code already groups them with
   videos in `isAboutAPost`.)
 
+- F8. "maybe there should be a time limit of how far those 3 reports are apart". Decided with
+  the founder: the three reports must be made within 7 days (30 days was thought of and found
+  too long). Three reports spread over months are three single complaints, not one wave, and
+  each of them still reaches the founder. The founder also asked whether the three must pick
+  the same reason. Decided: no, any reasons; honest readers pick different ones.
+
 **Mine (each can be changed; "question 1" to "question 7" below are the answers above, left to
 me by the founder):**
 
@@ -135,11 +147,12 @@ me by the founder):**
   enough?"). A refused post is not saved anywhere.
 - M4. "Report" under every post, for a signed-in person who is not the host, as on a video. A
   report about a post blocks nobody, as today.
-- M5. Three different people's reports hide a post until the founder decides (question 3).
+- M5. Three different people's reports, made within 7 days (F8) and for any reasons, hide a
+  post until the founder decides (question 3).
   Every report reaches the founder, but only a person whose account is at least 3 days old,
   and neither paused nor closed, counts toward the three: a report needs no more than a
   confirmed email address, so one person could otherwise make three accounts in an afternoon.
-  If the founder shows the post again, later reports still reach the founder but never hide it
+  If the founder restores the post, later reports still reach the founder but never hide it
   again: three people who dislike a host must not be able to silence her twice.
 - M6. At most 3 posts in 24 hours. A deleted post does not count, so fixing a typo costs her
   nothing. The feed already shows at most 3 posts of one host among each 10 while other hosts
@@ -154,7 +167,7 @@ me by the founder):**
   post is kept, out of sight, until the founder has pressed "Take down" (a strike) or "Let it
   go" (it is deleted for good). She cannot delete a post that is hidden by three reports, nor
   one the founder took down. Otherwise "Delete" would be the way round M7. Once the founder
-  has shown a post again she can delete it for good, unless a new report has come in since:
+  has restored a post she can delete it for good, unless a new report has come in since:
   then it is kept for the founder in the same way.
 - M10. Only a host who has passed the ID check can post (question 6).
 - M11. A post is shown wherever her videos are shown, by the same rules: on her page for
@@ -177,9 +190,13 @@ me by the founder):**
 
 (Where a sentence names Connect, the code puts the app's name, `APP_NAME`.)
 
-**The box, on her own page.** Title: "Write a post". In the empty field: "Tell your followers
-what is new." Under it: "Everyone can see a post. Up to 500 characters, no web addresses." and a
-count, "0 / 500". Button: "Post". After: "Posted. Your followers see it on their home page."
+**The line she writes in, on her own page.** Her round photo, and beside it one line with the
+grey words "What's new, Ana?" (her first name). No heading and no sentence under it. Once she
+has typed, a small count beside the button: "482 left", in red from "20 left" down, and past
+the end "3 over" in red. Button: "Post". After: "Posted. Your followers see it on their home
+page." (Until 17 December 2026 the box had the title "Write a post", the grey words "Tell
+your followers what is new.", the line "Everyone can see a post. Up to 500 characters, no web
+addresses." and a standing count "0 / 500". All four went with "The friendlier look".)
 
 **When it is not posted:**
 
@@ -192,32 +209,44 @@ count, "0 / 500". Button: "Post". After: "Posted. Your followers see it on their
 - A fourth post: "You have posted 3 times in the last 24 hours. Please try again later."
 - Posting stopped: "You cannot post at the moment, because two of your posts were removed.
   Write to us if you think this is a mistake." with the support address.
-- No ID check yet: the box is greyed, with today's line "Confirm who you are to use this." and
-  the button that starts the check, as for "Available now".
+- No ID check yet: the line is closed and has no "Post"; under it today's line "Confirm who
+  you are to use this." and the way to the check, as for "Available now".
 
-**Under one of her own posts:** "Delete". The box: "Delete this post?", "It is removed for
+**On one of her own posts:** a small "…" at the top right (for a screen reader: "More"), which
+opens "Delete". The box: "Delete this post?", "It is removed for
 everyone and cannot be brought back.", "Delete" / "Keep it". After: "Your post was deleted."
 After deleting a post that has an open report: "Your post is no longer shown. Our team still
 has to look at it."
 
-**On her own page, on a post that is not shown** (greyed, only she sees it):
+**On her own page, on a post that is not shown** (on a grey ground inside a broken line, only
+she sees it, with no "…"):
 
 - Waiting for the founder: "Not shown. Our team is looking at this post."
 - Taken down: "Removed by Connect: " and the founder's few words, for example "advertising
   another service", then "Only you see this."
 
-**For everyone else:** the card holds her words and the day. Under it "Report". The form says
+**Every post** has her round photo, her name, and under the name when it was written: "Just
+now", "1 minute ago", "5 minutes ago", "1 hour ago", "2 hours ago", "Yesterday", and from the
+day before yesterday on the day as the site writes days ("Dec 11, 2026"). The full date and
+time shows when the pointer rests on it. Then her words.
+
+**For everyone else:** a signed-in person who is not her has the "…" too; it opens "Report".
+Someone who is not signed in has no "…". The form says
 today's sentence for a post, "Tell us what is wrong with this post. Only our team reads this.",
 and shows "Ana: " with her words. The thank-you is today's.
 
 **For the founder, on "Reports and safety",** a section "Hosts' text posts": the tick "Hosts can
-write text posts"; first the posts that wait ("Waiting for you"), each with "Show again" and
-"Take down", or, for one she deleted herself, "Let it go" and "Take down"; then the newest 50
-posts, each with "Take down"; then the hosts who cannot post,
-each with "Let her post again". A report about a post shows the words as they were, with "Take
-this post down". Beside every "Take down" is a short field, "Which rule (she reads this)", which
-must be filled. "Take down" can be undone with "Show again", so it has no box that asks first.
-Every one of these steps goes into the record of staff actions.
+write text posts" with "Save", and no sentence that explains a rule (the founder, 17 December
+2026: "seriously you are going to keep this long long text?"). Then four short lists, each
+post one row (whose, when, where it stands, its words): "Waiting for you", each with "Restore"
+ and "Take down", or, for one she deleted herself, "Let it go" and "Take down"; "Newest
+posts", the newest 50 that are shown, each with "Take down"; "Taken down", every one, each
+with "Restore"; "Cannot post", the hosts, each with "Let her post again". A report about a
+post shows the words as they were, with "Take this post down". "Take down" is one small button.
+It opens the box the site has for a step that asks first: "Take down this post?", the start
+of the post, the line "Which rule (she reads this)", which must be filled, and "Take down" /
+"Keep it". "Take down" can be undone with "Restore". Every one of these steps goes into
+the record of staff actions.
 
 ## Is the mild filter enough?
 
@@ -297,19 +326,31 @@ founder's list like one paused the day before, and the founder lifts the pause.
    list of sentences that are and are not a web address); a new script, `scripts/text-posts-check.ts`,
    against a test database: switch off, switch on, each refusal, the fourth post, delete, a host
    without the ID check, a paused host, a blocked reader, a closed account, "Take down" and
-   "Show again"; and a look in a real browser at the box, the count and the box before "Delete"
+   "Restore"; and a look in a real browser at the box, the count and the box before "Delete"
    (the Escape key deletes nothing, a double click is not a yes).
    **Built (17 December 2026), switched off.** See "Part 1 as built".
 2. **The website: "Report", three reports hide, two strikes, and no pause of her account for
    reports about a post (F7).** Checked by the same script: two
    people do not hide a post and three do; three sent at the same moment do; one person twice
    counts once; an account made today does not count; a blocked person cannot report; after
-   "Show again" more reports do not hide; "Delete" on a reported post hides and keeps it; the
+   "Restore" more reports do not hide; "Delete" on a reported post hides and keeps it; the
    second "Take down" stops her; "Let her post again"; and five customers who each paid Ana for
    a call report one of her text posts: none of them is counted (`countedReporters`), the round
    (`runAutoPauses`) does not pause her, and a sixth report, about her page, counts as one.
    (The video half of F7 is the small part above, which is built. This part adds `textpost`
    to its list.)
+   **Built (17 December 2026), switched off.** See "Part 2 as built".
+
+   **When this goes onto the live site.** A report about a text post is a new kind of line,
+   and only this part's code reads it as a report about a post. A release from before it
+   reads such a line as a report about a person: its helper counts it toward the automatic
+   pause, and its website lets the report make a later block's cancelling free and gives
+   its receipt a "Block" button. No such line can exist while the switch is off. So the
+   order is: the website first, the helper right after, as always
+   (`plans/111-going-online-on-render.md`, step 4), and the founder turns the switch on only
+   once BOTH are online with this part. Going back to an older release afterwards: turn the
+   switch off first and close the open reports about text posts (each keeps the post's
+   words), then go back. See "What is not built", point 27.
 3. **The website: the home feed.** Checked by `scripts/posts-check.ts`, extended: Ben sees Ana's
    post among the videos in the right order, three of one host in ten across both kinds, nothing
    older than 30 days, nothing after "Unfollow" or a block; the card leaves an open home page
@@ -366,7 +407,7 @@ and projects are switched off. Text posts are not tied to projects in any way.
   the founder's last decision on that post: `withdrawn` instead), take down (with the note;
   under the same host's lock, taken before the post's line, it counts her taken-down posts and
   sets `text_posts_stopped_at` at two, so two posts taken down in the same moment are both
-  counted), show again, let it go, let her post again. Each of these holds the
+  counted), restore, let it go, let her post again. Each of these holds the
   post's line while it works.
 - `src/lib/posts/views.ts`: `postsOfHost`, `openPost`, `feedFor` and `feedCards` read both
   tables. `feedOrder` in `rules.ts` needs no change: it orders by post number, host and time,
@@ -446,10 +487,10 @@ Built as planned, with these differences. Each is mine and can be changed.
    host's lock; part 2 adds the count under that lock, and "Let her post again". Writing a
    post already asks `text_posts_stopped_at` and says the plan's sentence, followed by the
    support address as plain text. Nothing sets that column before part 2.
-5. **"Show again" empties the founder's few words** and leaves the post as `cleared`. The
+5. **"Restore" empties the founder's few words** and leaves the post as `cleared`. The
    words stay in the record of staff actions.
 6. **The record of staff actions is written in the same database step** as "Take down" and
-   "Show again": both are saved, or neither.
+   "Restore": both are saved, or neither.
 7. **The founder's few words** are kept as one line of at most 200 characters.
 8. **Characters that are no writing** (the control characters) are left out of a post: the
    database refuses one of them.
@@ -544,14 +585,298 @@ width, the box before "Delete" with the post's start, the switch turned off whil
 (the sentence and her words stay, nothing is saved), the founder's section (the page stays
 there, the answer is in it, the record names her), and the ID line under the greyed box.
 
+## Part 2 as built (17 December 2026)
+
+Built as planned, with no new migration (0131 held everything). These differences are mine
+and can be changed.
+
+1. **Only open reports of the last 7 days count toward the three** (the 7 days: F8). A report
+   the team has closed with a note no longer counts, and no longer keeps a post she deletes
+   (M9 already said "open"). Two things do not ask the report's age. "Delete" keeps a post
+   with an open report since the founder's last decision, however old that report is: the
+   founder has not looked at it yet, and that is what the keeping is for. And the founder's
+   row counts every open report about its post. The three
+   are counted afresh at every new report, so a reporter whose account turns 3 days old
+   counts from the next report on. A paused person can still send a report, as everywhere;
+   it reaches the founder and does not count.
+2. **A report that arrives a moment too late is not written.** The post must still be shown
+   when the report is written, with the post's line held: if in that very moment she deleted
+   it, the founder took it down, or three others hid it, nothing is written. The reporter
+   reads "Post not found." on the home page.
+3. **What a report keeps:** the post's number, its words and when it was written. The report
+   names the post by the number as the database spells it.
+4. **"Take down" works on every post that is not taken down already:** shown, restored,
+   hidden by three reports, or deleted by her while reported. Her strikes are her posts that
+   are taken down at that moment. So "Restore" takes a strike back, and when fewer than
+   two are left afterwards she can post again without a second press: otherwise "Take down
+   can be undone" would not be true for the second one. After "Let her post again" her
+   posts that were taken down stay taken down, so the next "Take down" stops her again.
+5. **The locks.** The founder's "Take down" and "Restore" hold her own line (as softly as
+   a pause holds it) and then her profile's line, the order "Post" takes them, before the
+   post's line. "Delete" and a report hold the post's line only.
+6. **A post she deleted while it was reported is not shown to her** (it is gone for her as
+   for everyone). If the founder takes it down, she sees it again, greyed, with the
+   founder's words, because she must be told about a strike.
+7. **The founder's section** is four short lists of the same row: "Waiting for you" (every
+   post that waits, the oldest first), "Newest posts" (the newest 50 that are shown), "Taken
+   down" (every one, however old, so each can be restored) and "Cannot post". A row says
+   how many reports about its post are open, and that leads to the reports. A report about
+   a post has "Take this post down" while the post is there and not taken down; after that
+   it says "This post is taken down.", with "Restore" beside it, or "This post is not on
+   Connect any more."
+8. **A decision on a post closes no report.** The founder closes each report as today, and
+   the reporter gets today's email, which does not say what was decided. No email was added.
+9. **The record of staff actions** gets "text post let go", "text posting stopped" (written
+   with the second "Take down", in the same step) and "text posting allowed again".
+10. **Sentences the plan did not have:** the founder's short answers after each press, and
+    the few words in a row that say where its post stands ("hidden by reports", "deleted by
+    her while reported", "taken down: …").
+11. **The check for F7 uses real reports.** Five people cannot report one post that hides at
+    three, so the five customers report a post the founder has restored. One line more
+    in `scripts/auto-pause-check.ts` has the five report a text post beside the video and
+    the diary post.
+12. **The phone apps' own list of places is not touched** (`APP_REPORT_PLACES`). A copy of
+    today that named a text post would be refused, and no app is handed one. The check
+    script reads that list.
+
+Checked by `scripts/text-posts-check.ts` (134 checks, 66 of them for this part), `scripts/auto-pause-check.ts`
+(58), `scripts/posts-check.ts` (90) and `scripts/safety-check.ts` (93) on a private check
+database, and all tests. Rules were taken out one at a time and a script failed each time.
+First fifteen: the three, one person once, the 3 days, not paused, not closed, the post's
+lock, `cleared`, `textpost` in the list (both scripts), the block, the kept post, "since the
+last decision", only open reports, the second strike, the undo of the stop, no "Delete" on a
+hidden post. After the reviews nine more: the lock again, a late report, a post deleted while
+reported in the three a day, the stop at closing, the 3 days as 2 and as 4, her closed box,
+"Let it go" only on a post she deleted, the list of posts taken down. The first form of the
+same-moment case passed once without the lock; it now plays five posts, each reported by
+three people at once, and failed every time.
+
+Walked in a hidden Chrome at 1280 and 390 wide (65 checks each): "Report" under a post for
+a signed-in reader only, the form with her words, the thank-you, two reports and then the
+third, her greyed post, "Waiting for you", "Restore", "Delete" on a reported post, "Let it
+go", the two "Take down", her sentence, "Let her post again", the record. A post that is not
+shown is greyed by a lighter colour of its words, not by see-through: the site's own rule
+for small grey text. After the reviews the changed screens were walked again at both widths
+(see "What the look in a real browser changed (part 2)").
+
+## What Astra's check of part 2 changed (17 December 2026)
+
+Astra (GPT-6.3 Astra, effort high) read the code of part 2: "ready with changes", ten points.
+
+1. Someone who reported and was blocked afterwards still counts toward the three. Right in
+   fact, not taken. A reader who reports a post and then blocks its host is the usual case
+   and must still count; and she cannot know who reported, so blocking is no way round it.
+2. A report and the deleting of her account could wait for each other. Right. Taken: the
+   report asks for her own line before the post's, and "Let it go" and "Let her post again"
+   take her two lines in the order every other step does.
+3. A post taken down long ago could not be restored once it was out of the newest 50.
+   Right. Taken: the list "Taken down" holds every one, and "Restore" stands on the
+   report beside "This post is taken down."
+4. A post she deleted while it was reported still used one of her three a day. Right, and
+   against M6. Taken: it does not count.
+5. A report could be written after she deleted the post, when an earlier report kept it.
+   Right, and against what "Part 2 as built" said. Taken, in a simpler form than asked: a
+   report is written only about a post that is still shown, so also not about one that
+   three others hid in that moment (point 2 of "Part 2 as built").
+6. "Post not found." never reached the reporter: the form it went back to was "not found".
+   Right; the tester met it. Taken: it is said on the home page. A video and a diary post
+   go the same way, because it is the same line.
+7. She could open the report form of her own post by its address. Right. Taken: no page.
+8. A closed account stayed on the list of hosts who cannot post. Right. Taken: closing an
+   account empties the stop, as it deletes her posts.
+9. Checks that said more than they proved. Right. Taken: accounts one hour short of 3 days
+   and one hour past it, "Let it go" on posts that are there, closing an account with posts
+   in every state, and the check of the phone apps' list says that it reads the file only.
+10. F7 holds; the kept ID mark does not follow it, as the plan says. No change.
+
+## What CodeRabbit's read of part 1 changed (pull request 480)
+
+Ten points, all minor. Part 1 was merged without them; they were decided here.
+
+On the whole change:
+
+1. If the website is rolled back to a release from before text posts, closing an account no
+   longer deletes them. Right in fact, not taken: a roll-back of a release is rare, and
+   that far back rarer. It is in "What is not built" (point 27), with what to do then.
+2. "Restore" from a page left open can undo a later "Take down" of the same post. Right
+   in fact, not taken: only the founder presses these buttons, both steps are in the record,
+   and "Take down" is pressed again.
+3. The switch is saved before its line in the record of staff actions. Right in fact, not
+   taken: every switch on that page is saved the same way.
+4. A post sent while the switch was on can be saved just after it is turned off. Right in
+   fact, not taken: it was allowed when she pressed, and nothing is shown while the switch
+   is off.
+
+On single lines:
+
+5. The check script needed all its posts among the newest 50 in the database. Right. Taken:
+   it asks for the list without that limit.
+6. A post outside the newest 50 cannot be reached. Partly taken, with Astra's point 3: every
+   post that waits or is taken down is listed, and a report carries its post's button. Not
+   taken: a list with pages for shown posts nobody reported.
+7. The line breaks some programs paste (U+2028, U+2029) became spaces. Right. Taken.
+8. A post of one zero-width space was posted as an empty card. Right. Taken: words in which
+   nothing can be seen are nothing written, for a post and for the founder's few words.
+9. "Take down" and "Restore" could wait for the deleting of an account. Right. Already
+   answered by part 2: both take her own line first.
+10. Her own page reads its two groups of posts one after the other, so a post could be
+    missing or stand twice for one drawing of the page. Right in fact, not taken: it needs
+    the founder's press in the same instant, and drawing the page again shows it right.
+
+## What the look in a real browser changed (part 2, 17 December 2026)
+
+**The founder looked at the founder's page** and wrote: "what is this? a lot of repeated
+stuff. remember the rule of programming of keeping things dry?" and, about the two
+paragraphs under the heading, "seriously you are going to keep this long long text?" Taken
+whole. Both paragraphs are gone, and every sentence on that screen that explained a rule.
+Each post is one row with one small "Take down"; the line "Which rule (she reads this)" is
+in the box that opens. One piece of code draws the row for every list. With script switched
+off there is no box: the line stands on the page beside the button. The answers after a
+press are shorter.
+
+**A tester walked the 11 steps** in Chrome at 1280 and 390 wide: all work. Ten findings.
+
+1. A form sent after the post was hidden landed on a bare "not found" page. Taken (Astra's
+   point 6).
+2. "Waiting for you" does not name who reported. Partly taken: the row's count of open
+   reports leads to the reports, where the names are.
+3. Her box looked open while her posting was stopped. Taken: it is closed, with the plan's
+   sentence under it, before she writes.
+4. A double press on "Send report" writes two reports. Not taken: the form is the one every
+   kind of report uses, the person counts once, and ten a day is the limit.
+5. The record of staff actions says whose post, not which. Not taken: the record is never
+   deleted, so the start of a post in it would outlive the post. The line keeps the post's
+   number.
+6. The greying is faint. Not taken here: the look of a post on her page is changed in a
+   separate change after this part.
+7. The founder's page was 465 wide on a 390 screen with a report open. Older than this
+   part. Taken, because it was four small words in a file this part changes: the four
+   older boxes on a report now fit.
+8. At 1280 two lists of rules stuck out of their boxes. Older. Taken with point 7.
+9. "Earlier actions on this person" gave the day in London. Older. Taken: the reader's day.
+10. She could open the report address of her own post. Taken (Astra's point 7).
+
+Also seen by the tester and not changed: an address that is no page shows the browser's bare
+"not found" page, because the app has none of its own. That is older and the same everywhere.
+
+**Two more points from the founder, after that.** "Restore" reads more naturally than "Show
+again": the founder's button for a text post is "Restore" everywhere, its answer is "That
+post is restored.", and the record of staff actions says "text post restored". (Parts 1 and
+2 were built with "Show again"; this plan now says "Restore" throughout. A host's own "Show
+again" for a video she hid is another button and keeps its name.) And on a row the buttons
+stand together after the words, and go under the words together when the row is narrow.
+
+The changed screens were walked again at both widths (31 and 32 checks): the quiet lists,
+the box with its line (an empty line keeps the box open, Escape and the Enter key take
+nothing down), "Take this post down" and "Restore" on a report, her closed box, the form
+sent too late, her own post's address, and "Take down" with script switched off.
+
+## What CodeRabbit's read of part 2 changed (pull request 483)
+
+Five points, all minor.
+
+1. "Delete" tells a report made "since the founder's last decision" by the report's time,
+   which is the moment its step began, not the moment it was counted; a report that was
+   under way while the founder restored the post would read as older, and her "Delete"
+   would delete the post for good. Right in fact, not taken. A post can only be reported
+   while it is shown and only restored while it is not, so the report would have to stay
+   under way across two separate presses by the founder. And then only the strike is lost:
+   the report still reaches the founder, with the post's words.
+2. An older helper counts a report about a text post toward the automatic pause. Right. No
+   code can guard an older release: answered by the order of going online, written under
+   part 2 ("When this goes onto the live site") and in "What is not built", point 27.
+3. A report about a post still counts as "she reported him too", which takes his report
+   about her out of the count for the pause (plan 52). So a host could report a post of a
+   customer who is a host himself to take his report out. Right in fact, not taken, and
+   decided here: any open report back takes a report out, whatever it is about. It was so
+   for videos and diary posts before this part, she is not told who reported her, and it
+   errs toward not pausing, which is the direction the founder chose (F7). It is in "What
+   is not built", point 31.
+4. "Let her post again" from a page left open could lift a later stop of the same host.
+   Right. Taken, the way the pause beside it already does it: the button names the stop by
+   its moment, and only that stop is lifted. (A stale "Restore" was not taken, because
+   "Take down" undoes it; a lifted stop has no button that puts it back.)
+5. An older website lets a report about a text post make a block's cancelling free, and
+   gives its receipt a "Block" button. Right. Answered with point 2, by the same order.
+
+## The friendlier look (17 December 2026)
+
+The founder, after part 2: "for the UI of the posting feature, I wonder if we can make it
+more userfriendly. like facebook or instagram." Fable drew a mock-up and described it; the
+founder: "do what you think is the best". The same evening the founder looked at the founder's
+page and wrote "what is this? a lot of repeated stuff" and "seriously you are going to keep
+this long long text?". So the rule that holds for every screen: nobody should have to read
+text to use a screen. No sentence that explains a rule unless a button cannot be understood
+without it, and no block that repeats under every item.
+
+Every point below is mine, made with the founder's leave, and can be changed. It is the look
+only, on her page on the website. No rule changed: who may post, the numbers, the box that
+asks before "Delete", and what each person may see or do are as they were. Nothing the phone
+apps are handed changed (they get this look in part 4), and the home page is not touched.
+
+1. **Writing.** Her round photo beside one quiet line with the grey words "What's new, Ana?".
+   The line is a few lines tall once she has typed and grows with her words. The heading
+   "Write a post", the line "Everyone can see a post. Up to 500 characters, no web addresses."
+   and the standing "0 / 500" are gone. "Post" stands at the right under the line.
+2. **"Everyone can see a post" is no longer said before she posts.** Her whole page is
+   public, and the line stands on that page. The founder was told so.
+3. **The count** says nothing while the line is empty. Once she has typed: "482 left" in
+   grey beside "Post", red from 20 left down, and past the end "3 over" in red. It is made
+   with the server's reading, as before.
+4. **The rules are said only when she breaks one**, in the sentences she already got, and
+   her words stay in the line.
+5. **The closed line** (no ID check yet, or her posting is stopped): it cannot be typed in,
+   has a broken edge and no "Post"; the sentence and the way to the check stand under it.
+6. **A post reads like a post elsewhere:** her photo, her name, under the name when it was
+   written, then her words, in a box of its own.
+7. **When it was written, in friendly words.** "Just now" in the first minute, then whole
+   minutes, then whole hours up to 24 hours. A post older than that reads "Yesterday" when
+   it was written on the day before today by the reader's own calendar. From the day before
+   yesterday on it is the day as the site writes days, with its year. So a post from 11 PM
+   read at 9 AM is "10 hours ago", not "Yesterday". The words are looked at again every
+   minute, so a page left open does not go on saying "Just now".
+8. **The small "…"** at the top right of a post opens a tiny menu: "Delete" for her, "Report"
+   for a signed-in reader who is not her. Nobody else gets it, and a post that is not shown
+   has none. The underlined "Delete" and "Report" under a post are gone. It is the browser's
+   own fold-out, so it opens with a tap, with the Enter key, and with script switched off,
+   and opening one closes the others. With script a press elsewhere or the Escape key closes
+   it too, and it closes when the box before "Delete" closes.
+9. **A post only she sees** stands on a grey ground inside a broken line, with her photo
+   without colour and her words in grey; its one sentence is in dark letters under the words.
+   (The tester of part 2 found the old greying too faint.)
+10. **Videos stay as they were.** Giving them the same top line was more than a few lines:
+    the video card is shared with the home feed, two videos stand beside each other in
+    narrow columns, and their "Hide" and "Report" would have had to move behind a "…" too
+    for the list to look like one thing.
+11. **A host with no photo** has the app's own stand-in beside the line and on each post: her
+    first letter in a circle.
+
+**What the walk changed.** At first the line grew as soon as the keyboard was in it. Then a
+press on "Post" with nothing written made it shrink again under the finger, the button moved
+away, and the press was lost. Now the line grows only once she has typed.
+
+Checked by `src/lib/posts/words.test.ts` (14 tests: the count's words and the friendly
+time), all tests, the type check and the style check; `scripts/text-posts-check.ts` (133)
+and `scripts/posts-check.ts` (90) still pass on a private check database. Walked in a hidden
+Chrome at 1280 and 390 wide (79 checks each): the empty line; typing, the count turning red
+and "over"; each refusal with her words kept; a post with photo, name and "Just now"; posts
+set back in time; the "…" for her (the menu, the box, Escape, "Keep it", a double click) and
+for a customer ("Report" leads to the form); signed out; a waiting and a taken-down post; the
+closed line without the ID check and while stopped; a host with no photo; 500 letters without
+a space; videos in the same list; keyboard only; and everything again with script switched off.
+
 ## What the automatic checks cannot test
 
 - Whether the mild filter is enough against what real hosts write.
 - Whether the rule against web addresses refuses honest sentences, and which spelled-out
   addresses get past it.
-- Whether three reports is the right number while Connect has few people.
+- Whether three reports, and 7 days, are the right numbers while Connect has few people.
 - What Apple's and Google's reviewers say.
 - How a long post reads on a small real phone.
+- Timing that only happens by accident: a report and "Delete" in the same instant, "Post"
+  and "Take down" in the same instant, two posts taken down in the same instant. The locks
+  are taken in one order; only three reports at the same moment are played.
+- Whether 3 days is the right age for a reporter's account.
 
 ## What is not built, and why (kept up to date)
 
@@ -593,10 +918,10 @@ there, the answer is in it, the record names her), and the ID line under the gre
     Connect is now milder than its text; whether the text must change is the lawyer's
     question (section 90, question 3).
 
-18. **Between the parts, the switch stays off.** Part 1 has no "Report" under a text post
-    and no strikes (part 2), and the sentence after "Post" promises the home page, which is
-    part 3. With the switch on before then, a reader could only report her page, and a host's
-    followers would not find her post on their home page.
+18. **Between the parts, the switch stays off.** The sentence after "Post" promises the
+    home page, which is part 3: with the switch on before then, a host's followers would not
+    find her post on their home page. And the phone apps (part 4) show no text post and no
+    "Report" for one.
 19. **A sentence on a paused host's own page** that says why she has no box. A paused person
     is told about the pause elsewhere, and nothing of hers is shown meanwhile.
 20. **A block hides her posts only from a person who is signed in.** Her page is open to
@@ -606,9 +931,48 @@ there, the answer is in it, the record names her), and the ID line under the gre
 21. **The full stop of Chinese and Japanese ("。") is not read as a dot** in the rule against
     web addresses. A sentence follows it without a space, so every second post in those
     languages would be refused. "Report" and "Take down" are for an address written that way.
-22. **The switch does not stop "Delete" or the founder's "Take down" and "Show again".** It
+22. **The switch does not stop "Delete" or the founder's "Take down" and "Restore".** It
     stops writing and showing. A host may always delete her own post, and the founder must be
     able to clear posts away while the switch is off.
+
+23. **A post she deleted, which the founder took down and then restores, is shown to
+    everyone again.** The table has no place to remember that she had deleted it, and a
+    migration for a case this rare is not worth it. She can delete it then.
+24. **A reporter is not told what became of the post,** and the three reporters are not told
+    that their reports hid it. Each reads today's thank-you, and today's email when the
+    founder closes the report.
+25. **A box that asks first before "Let it go".** It deletes a post she herself asked to
+    delete, so nothing is taken from anyone.
+26. **Someone blocked after reporting still counts toward the three.** A reader who reports
+    and then blocks her is the usual case; she cannot know who reported.
+27. **A roll-back to a release from before text posts.** That release does not delete text
+    posts when an account is closed, and it reads a report about a text post as a report
+    about a person (the automatic pause, a free cancelling after a block, "Block" on the
+    report's receipt). Nothing in the code guards an older release: the answer is the order
+    under part 2, "When this goes onto the live site". If it ever happens while posts exist:
+    turn the switch off first, close the open reports about text posts, and afterwards
+    delete the text posts of the accounts closed meanwhile by hand.
+28. **Pages for the list of shown posts.** The founder reads the newest 50 that are shown.
+    An older one that nobody reported has no button; a report brings one.
+29. **Which post, in the record of staff actions.** A line names the host, not the post's
+    words: the record is never deleted, and a post can be.
+30. **A second report from a double press on "Send report".** The person counts once.
+31. **A report about a post still counts as a report back.** Plan 52 takes a report out of
+    the count for the pause when the reported person has an open report about the reporter;
+    that report back may be about a post. Changing it would change plan 52's rule, for
+    videos too, and would pause sooner. If the founder wants a report about a post to count
+    in neither direction, it is one line in `countedRows` (`src/lib/safety/auto-pause.ts`).
+32. **The same top line (photo, name, when) on a video.** Videos on her page look as they
+    did; see "The friendlier look", point 10. The home feed's cards come with part 3.
+33. **Without script: no count, no friendly time, and "Delete" does nothing.** The count
+    could not move, so there is none; the server still says the too-long sentence. The time
+    is the day, as every time on the website is without script. The "…" opens and shows
+    "Delete", but the box that asks first needs script, and nothing is deleted without the
+    question: that was so before the "…" too. "Report" is a plain way to the form and works.
+34. **A line that grows in a browser that cannot do it by itself.** The line grows by the
+    browser's own means (`field-sizing`), which Chrome, Edge and Safari have. In a browser
+    without it (Firefox today, an older iPhone) the line is a few lines tall once she has
+    typed and scrolls inside. A script that measures the words was left out as more to keep.
 
 ## Points for the lawyer
 
@@ -645,7 +1009,7 @@ Four points, all marked minor, all right in fact.
 
 1. Question 8 named only the 5 reporters of the automatic pause. Taken: it now also says that
    they must be at least one in ten of her paying customers, with an example.
-2. A post the founder had shown again could be deleted for good while a new report about it
+2. A post the founder had restored could be deleted for good while a new report about it
    was open. Taken: a report made after the founder's last decision keeps the post (M9).
 3. The pattern in the code knows only the letters a to z, so "café.com" passed. Taken: letters
    of any alphabet, and both cases in the tests.
@@ -667,3 +1031,9 @@ Four points, all marked minor, all right in fact.
   and M7 now say posts of both kinds. The video half changes the live app and is a small part
   of its own that can be built before text posts; when is the one open point.
 - Section 90 of `docs/for-the-lawyer.md` states the decision in place of the open question.
+- After part 2 was built the founder asked for a time limit on the three reports (F8). Now
+  only open reports of the last 7 days count toward the three. Who counts, "Delete" on a
+  reported post, the count on the founder's row and "Restore" stay as they were. The
+  three need not pick the same reason. `scripts/text-posts-check.ts` has the case (two
+  reports 8 days old and one of today do not hide; a third within 7 days does), and failed
+  when the rule was taken out.

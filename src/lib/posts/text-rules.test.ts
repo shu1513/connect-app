@@ -23,6 +23,16 @@ describe("reading the words she typed (M1)", () => {
     expect(readWords("\n\n  hello  \n\n")).toBe("hello");
     expect(readWords("hello   \nthere\t")).toBe("hello\nthere");
   });
+  it("keeps the line breaks some programs paste (U+2028, U+2029)", () => {
+    expect(readWords("one\u2028two\u2029three")).toBe("one\ntwo\nthree");
+  });
+  it("reads words in which nothing can be seen as nothing written, and keeps such a sign inside words", () => {
+    expect(readWords("\u200B")).toBe("");
+    expect(readWords(" \u200B\n\u2060\uFEFF ")).toBe("");
+    expect(readNote("\u200B")).toBe("");
+    expect(readWords("a\u200Bb")).toBe("a\u200Bb");
+    expect(readWords("👩\u200D👧")).toBe("👩\u200D👧");
+  });
   it("reads only blanks as nothing written", () => {
     expect(readWords("")).toBe("");
     expect(readWords(" \n\t \r\n ")).toBe("");

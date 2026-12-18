@@ -1,8 +1,9 @@
 /**
  * The words of posts (plans/103-new-videos-as-posts.md), in one place, for the website and later
- * the phone apps. Plain text only: nothing here imports anything.
+ * the phone apps. Plain text only: nothing here imports anything but the app's name and the numbers of a text post.
  */
 import { APP_NAME } from "@/lib/home/app-name";
+import { TEXT_POSTS } from "./text-rules";
 
 export const POST_WORDS = {
   /** The section on a host's page. */
@@ -55,11 +56,14 @@ export const POST_WORDS = {
  * in them are handed in from src/lib/posts/text-rules.ts.
  */
 export const TEXT_WORDS = {
-  /** The box on her own page. Only she sees it. */
-  boxTitle: "Write a post",
-  boxEmpty: "Tell your followers what is new.",
-  boxUnder: (max: number) => `Everyone can see a post. Up to ${max} characters, no web addresses.`,
-  count: (has: number, max: number) => `${has} / ${max}`,
+  /**
+   * The line on her own page, beside her photo. Only she sees it. The grey words in the empty line are all it says
+   * (the founder, 17 December 2026: nobody should have to read text to use a screen); a rule is said when she breaks it.
+   */
+  boxEmpty: (firstName: string) => `What's new, ${firstName}?`,
+  /** The count beside "Post", once she has typed (`countWords`). */
+  left: (left: number) => `${left} left`,
+  over: (over: number) => `${over} over`,
   post: "Post",
   posted: "Posted. Your followers see it on their home page.",
 
@@ -77,20 +81,59 @@ export const TEXT_WORDS = {
   signedOut: "You are not signed in any more. Copy what you wrote, sign in again, and then post it.",
   wrong: "We could not post that right now. Please try again in a few minutes.",
 
-  /** Under one of her own posts, and the box that asks first. */
+  /** When a post was written, under her name (`friendlyTime`). From the day before yesterday on, the day itself. */
+  justNow: "Just now",
+  minutesAgo: (minutes: number) => (minutes === 1 ? "1 minute ago" : `${minutes} minutes ago`),
+  hoursAgo: (hours: number) => (hours === 1 ? "1 hour ago" : `${hours} hours ago`),
+  yesterday: "Yesterday",
+
+  /** What a screen reader says for the "…" at the top right of a post. It opens "Delete" for her, "Report" for a signed-in reader. */
+  menu: "More",
+  /** In that menu on one of her own posts, and the box that asks first. */
   remove: "Delete",
   removeTitle: "Delete this post?",
   removeWords: "It is removed for everyone and cannot be brought back.",
   removeYes: "Delete",
   removeNo: "Keep it",
   removed: "Your post was deleted.",
-  /** A press on "Delete" that changed nothing: the post is gone already, or the founder took it down in the meantime. */
+  /** After "Delete" on a post that has an open report: it is gone for everyone and kept for the founder (M9). */
+  removedKept: "Your post is no longer shown. Our team still has to look at it.",
+  /** A press on "Delete" that changed nothing: the post is gone already, or it was hidden or taken down in the meantime. */
   notRemoved: "This made no change. Look at your posts below to see where they stand.",
 
+  /** On her own page, on a post that three reports have hidden until the founder has looked (greyed, only she sees it). */
+  waiting: "Not shown. Our team is looking at this post.",
   /** On her own page, on a post the founder took down (greyed, only she sees it). The founder's few words follow the first. */
   takenDown: `Removed by ${APP_NAME}: `,
   onlyYou: "Only you see this.",
 } as const;
+
+/**
+ * The count beside "Post": nothing while nothing is written, then how many characters are left ("482 left"), red
+ * from 20 left down, and past the end how many are too many ("3 over"). `has` is the length by the server's reading.
+ */
+export function countWords(has: number, max: number = TEXT_POSTS.wordsMax): { words: string; red: boolean } | null {
+  if (has <= 0) return null;
+  const left = max - has;
+  return left < 0 ? { words: TEXT_WORDS.over(-left), red: true } : { words: TEXT_WORDS.left(left), red: left <= TEXT_POSTS.countRedFrom };
+}
+
+/**
+ * When a post was written, in friendly words: "Just now" in its first minute, then whole minutes, then whole hours
+ * up to a day. A post older than 24 hours reads "Yesterday" when it was written on the day before today, by the
+ * reader's own calendar (the two dates are read in the zone the code runs in, which in a browser is the reader's).
+ * Null from the day before yesterday on: the page then writes the day, as it writes days everywhere. A post from a
+ * moment that has not come yet (two clocks that differ) reads "Just now".
+ */
+export function friendlyTime(then: Date, now: Date): string | null {
+  const minutes = Math.floor((now.getTime() - then.getTime()) / 60_000);
+  if (minutes < 1) return TEXT_WORDS.justNow;
+  if (minutes < 60) return TEXT_WORDS.minutesAgo(minutes);
+  if (minutes < 24 * 60) return TEXT_WORDS.hoursAgo(Math.floor(minutes / 60));
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  const sameDay = then.getFullYear() === yesterday.getFullYear() && then.getMonth() === yesterday.getMonth() && then.getDate() === yesterday.getDate();
+  return sameDay ? TEXT_WORDS.yesterday : null;
+}
 
 /** After the slide was moved: what became of it. `code` is her proof code, when it has to go back into the channel's description. */
 export function slideWords(outcome: string, networkName: string, nameKey: string, canSignIn = true): string {

@@ -1,66 +1,85 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { lengthOf, readWords, TEXT_POSTS, type WriteBoxState } from "@/lib/posts/text-rules";
-import { TEXT_WORDS } from "@/lib/posts/words";
+import { useActionState, useState, useSyncExternalStore, type ReactNode } from "react";
+import { lengthOf, readWords, type WriteBoxState } from "@/lib/posts/text-rules";
+import { countWords, TEXT_WORDS } from "@/lib/posts/words";
+import { HostPhoto } from "@/components/host-photo";
 import { warm } from "@/components/warm-ui";
 import { writePostAction } from "./text-post-actions";
 
+const subscribe = () => () => {};
+
 /**
- * The box "Write a post" on a host's own page (plans/144-text-posts-by-hosts.md). Only she is handed it. It
- * answers in place: after a refusal her words are still in the box, with the sentence that says why.
+ * Where a host writes a post, on her own page (plans/144-text-posts-by-hosts.md, "The friendlier look"): her round
+ * photo beside one quiet line with the grey words "What's new, Hana?". The line is a few lines tall once she has
+ * typed, and grows with her words (the browser's own `field-sizing`; a browser that does not know it keeps the few
+ * lines and scrolls). It is not taller for having the keyboard alone: it would shrink again at a press on "Post",
+ * and the button would move away under the finger. Only she is handed it. No heading and no sentence that explains a rule: a rule is said when
+ * she breaks it. It answers in place: after a refusal her words are still in the line, with the sentence that
+ * says why.
  *
- * The count is made with the reading the server uses, so "512" here is the "512" in the server's sentence. The
- * field has no limit of its own: she can write past 500 and is told, instead of having her words cut.
+ * The count stands beside "Post" once she has typed ("482 left", red near the end, "3 over" past it). It is made
+ * with the reading the server uses, so "12 over" here is the "512" in the server's sentence. The line has no limit
+ * of its own: she can write past 500 and is told, instead of having her words cut. Without script there is no
+ * count, because it could not move.
  *
- * `locked`: she has not passed the ID check. The box is greyed and cannot be used; the line beside it says why.
+ * `locked`: she has not passed the ID check, or two of her posts were taken down. The line is closed and has no
+ * "Post"; what stands under it (`children`) says why, with the way to the check.
  * Whether she may post is decided on the server each time (`writeTextPost`); this only says so before it.
  *
  * The form is the server's own step, handed over as it is: it also posts before this page's script has loaded.
  */
-export function WritePost({ locked }: { locked: boolean }) {
+export function WritePost({ locked, name, photoId, children }: { locked: boolean; name: string; photoId: string | null; children?: ReactNode }) {
   const [state, formAction, pending] = useActionState<WriteBoxState, FormData>(writePostAction, { error: null, done: null, draft: "" });
-  // How long the words in the box are, once she has typed since the server's last answer.
+  // How long the words in the line are, once she has typed since the server's last answer.
   const [typed, setTyped] = useState<{ since: WriteBoxState; length: number } | null>(null);
-  const length = typed?.since === state ? typed.length : lengthOf(readWords(state.draft));
-  const max = TEXT_POSTS.wordsMax;
+  const inBrowser = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
+  const count = countWords(typed?.since === state ? typed.length : inBrowser ? lengthOf(readWords(state.draft)) : 0);
+  const ask = TEXT_WORDS.boxEmpty(name.trim().split(/\s+/)[0] ?? name);
   return (
-    <form action={formAction} className={`mt-3 text-sm${locked ? " opacity-40" : ""}`} data-write-post={locked ? "locked" : "open"}>
-      <fieldset disabled={locked} className="contents">
-        <label className="block">
-          <span className="block text-base font-semibold">{TEXT_WORDS.boxTitle}</span>
+    <form action={formAction} className="mt-4 flex gap-3 text-sm" data-write-post={locked ? "locked" : "open"}>
+      <HostPhoto photoId={photoId} name={name} small />
+      <div className="min-w-0 flex-1">
+        <fieldset disabled={locked} className="contents">
           <textarea
             name="words"
-            rows={3}
-            placeholder={TEXT_WORDS.boxEmpty}
+            rows={1}
+            aria-label={ask}
+            placeholder={ask}
             defaultValue={state.draft}
             readOnly={pending}
             onChange={(event) => setTyped({ since: state, length: lengthOf(readWords(event.target.value)) })}
-            className={`${warm.input} mt-2 block`}
+            className="block min-h-11 w-full resize-none field-sizing-content rounded-3xl border border-transparent bg-stone-100 px-4 py-2 text-base text-stone-900 placeholder:text-stone-500 focus:bg-white focus-visible:outline-2 focus-visible:outline-[#c2410c] disabled:cursor-not-allowed disabled:border-dashed disabled:border-stone-300 disabled:bg-transparent disabled:placeholder:text-stone-400 [&:not(:placeholder-shown)]:min-h-24"
           />
-        </label>
-        <p className="mt-1 flex flex-wrap justify-between gap-x-4">
-          <span className="opacity-70">{TEXT_WORDS.boxUnder(max)}</span>
-          <span className={length > max ? "font-semibold text-red-700" : "opacity-70"} data-post-count>
-            {TEXT_WORDS.count(length, max)}
-          </span>
-        </p>
-        {state.error && (
-          <p role="alert" className="mt-2 rounded border border-red-600 p-3" data-post-error>
-            {state.error}
-          </p>
-        )}
-        {state.done && (
-          <p role="status" className="mt-2 rounded border border-neutral-400 p-3" data-post-done>
-            {state.done}
-          </p>
-        )}
-        <p className="mt-3">
-          <button type="submit" disabled={pending} className={warm.button}>
-            {TEXT_WORDS.post}
-          </button>
-        </p>
-      </fieldset>
+          {!locked && (
+            <div className="mt-2 flex items-center justify-end gap-3">
+              {count && (
+                <span className={count.red ? "font-semibold text-red-700" : "text-stone-600"} data-post-count>
+                  {count.words}
+                </span>
+              )}
+              <button type="submit" disabled={pending} className={warm.button}>
+                {TEXT_WORDS.post}
+              </button>
+            </div>
+          )}
+          {state.error && (
+            <p role="alert" className="mt-2 rounded border border-red-600 p-3" data-post-error>
+              {state.error}
+            </p>
+          )}
+          {state.done && (
+            <p role="status" className="mt-2 rounded border border-neutral-400 p-3" data-post-done>
+              {state.done}
+            </p>
+          )}
+        </fieldset>
+        {children}
+      </div>
     </form>
   );
 }

@@ -1,0 +1,83 @@
+import { describe, expect, it } from "vitest";
+import { TEXT_POSTS } from "./text-rules";
+import { countWords, friendlyTime, TEXT_WORDS } from "./words";
+
+// plans/144-text-posts-by-hosts.md, "The friendlier look (17 December 2026)".
+
+describe("the grey words in the empty line", () => {
+  it("ask her by her first name", () => {
+    expect(TEXT_WORDS.boxEmpty("Hana")).toBe("What's new, Hana?");
+  });
+});
+
+describe("the count beside \"Post\"", () => {
+  it("says nothing while nothing is written", () => {
+    expect(countWords(0)).toBeNull();
+  });
+  it("says how many characters are left once she has typed, in grey", () => {
+    expect(countWords(1)).toEqual({ words: "499 left", red: false });
+    expect(countWords(18)).toEqual({ words: "482 left", red: false });
+    expect(countWords(479)).toEqual({ words: "21 left", red: false });
+  });
+  it("turns red from 20 left down", () => {
+    expect(TEXT_POSTS.countRedFrom).toBe(20);
+    expect(countWords(480)).toEqual({ words: "20 left", red: true });
+    expect(countWords(499)).toEqual({ words: "1 left", red: true });
+    expect(countWords(500)).toEqual({ words: "0 left", red: true });
+  });
+  it("says how many are too many past the end, in red", () => {
+    expect(countWords(501)).toEqual({ words: "1 over", red: true });
+    expect(countWords(503)).toEqual({ words: "3 over", red: true });
+    expect(countWords(512)).toEqual({ words: "12 over", red: true });
+  });
+  it("counts against the number it is handed", () => {
+    expect(countWords(5, 10)).toEqual({ words: "5 left", red: true });
+    expect(countWords(12, 10)).toEqual({ words: "2 over", red: true });
+  });
+});
+
+describe("when a post was written, in friendly words", () => {
+  // Dates made from the calendar of the place the tests run in, so that "yesterday" is that place's yesterday.
+  const now = new Date(2026, 11, 17, 15, 0, 0);
+  const ago = (ms: number) => new Date(now.getTime() - ms);
+  const MINUTE = 60_000;
+  const HOUR = 60 * MINUTE;
+
+  it("\"Just now\" in the first minute", () => {
+    expect(friendlyTime(ago(0), now)).toBe("Just now");
+    expect(friendlyTime(ago(59_000), now)).toBe("Just now");
+  });
+  it("\"Just now\" for a moment that has not come yet (two clocks that differ)", () => {
+    expect(friendlyTime(ago(-90_000), now)).toBe("Just now");
+  });
+  it("whole minutes up to an hour", () => {
+    expect(friendlyTime(ago(MINUTE), now)).toBe("1 minute ago");
+    expect(friendlyTime(ago(5 * MINUTE + 40_000), now)).toBe("5 minutes ago");
+    expect(friendlyTime(ago(59 * MINUTE + 59_000), now)).toBe("59 minutes ago");
+  });
+  it("whole hours up to a day, also across midnight", () => {
+    expect(friendlyTime(ago(HOUR), now)).toBe("1 hour ago");
+    expect(friendlyTime(ago(2 * HOUR + 30 * MINUTE), now)).toBe("2 hours ago");
+    // 4 PM the day before, read at 3 PM: 23 hours, not "Yesterday".
+    expect(friendlyTime(new Date(2026, 11, 16, 16, 0, 0), now)).toBe("23 hours ago");
+  });
+  it("\"Yesterday\" for a post older than a day that was written on the day before today", () => {
+    expect(friendlyTime(new Date(2026, 11, 16, 15, 0, 0), now)).toBe("Yesterday");
+    expect(friendlyTime(new Date(2026, 11, 16, 0, 0, 0), now)).toBe("Yesterday");
+  });
+  it("nothing from the day before yesterday on: the page writes the day", () => {
+    expect(friendlyTime(new Date(2026, 11, 15, 23, 59, 59), now)).toBeNull();
+    expect(friendlyTime(new Date(2026, 11, 10, 9, 0, 0), now)).toBeNull();
+    expect(friendlyTime(new Date(2025, 11, 16, 15, 0, 0), now)).toBeNull();
+  });
+  it("just after midnight, a post of the evening two days back is not \"Yesterday\"", () => {
+    const early = new Date(2026, 11, 17, 1, 0, 0);
+    expect(friendlyTime(new Date(2026, 11, 15, 23, 0, 0), early)).toBeNull();
+    expect(friendlyTime(new Date(2026, 11, 16, 0, 30, 0), early)).toBe("Yesterday");
+    expect(friendlyTime(new Date(2026, 11, 16, 23, 0, 0), early)).toBe("2 hours ago");
+  });
+  it("\"Yesterday\" across the turn of a month and of a year", () => {
+    expect(friendlyTime(new Date(2026, 10, 30, 8, 0, 0), new Date(2026, 11, 1, 12, 0, 0))).toBe("Yesterday");
+    expect(friendlyTime(new Date(2026, 11, 31, 8, 0, 0), new Date(2027, 0, 1, 12, 0, 0))).toBe("Yesterday");
+  });
+});

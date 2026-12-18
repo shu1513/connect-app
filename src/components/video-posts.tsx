@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { LocalTime } from "./local-time";
 import { BlockSure } from "./block-sure";
+import { HostPhoto } from "./host-photo";
+import { PostTime } from "./post-time";
 import { firstWords } from "@/lib/posts/text-rules";
 import { POST_WORDS, TEXT_WORDS } from "@/lib/posts/words";
 
@@ -28,6 +30,8 @@ export type TextPost = {
   publishedIso: string;
   /** Only her own view ever holds a post the founder took down: the founder's few words. Null for a post that is shown. */
   takenDown: string | null;
+  /** Only her own view ever holds a post that three reports have hidden until the founder has looked. */
+  waiting: boolean;
 };
 
 /** How many posts a page shows before "Show more". */
@@ -40,19 +44,21 @@ const FIRST = 6;
  *
  * Her text posts stand among them, the newest first across both kinds.
  *
- * `own`: the host is looking at her own page, and gets "Hide" and "Show again" under a video and "Delete" under a text post.
- * `report`: the person looking is signed in and is not the host.
+ * `own`: the host is looking at her own page, and gets "Hide" and "Show again" under a video and "Delete" behind the "…" of a text post.
+ * `report`: the person looking is signed in and is not the host, and gets "Report" under a video and behind the "…" of a text post.
+ * `host`: her name and photo, which stand at the top of each text post.
  */
 type Steps = { setHidden?: (formData: FormData) => Promise<void>; removeText?: (formData: FormData) => Promise<void> };
+type Host = { name: string; photoId: string | null };
 
-export function VideoPosts(props: { posts: Array<VideoPost | TextPost>; own: boolean; report: boolean } & Steps) {
+export function VideoPosts(props: { posts: Array<VideoPost | TextPost>; own: boolean; report: boolean; host: Host } & Steps) {
   const [all, setAll] = useState(false);
   const shown = all ? props.posts : props.posts.slice(0, FIRST);
   return (
     <>
       <ul className="mt-4 grid gap-6 sm:grid-cols-2" data-video-posts>
         {shown.map((post) => (
-          <Card key={post.id} post={post} own={props.own} report={props.report} setHidden={props.setHidden} removeText={props.removeText} />
+          <Card key={post.id} post={post} own={props.own} report={props.report} host={props.host} setHidden={props.setHidden} removeText={props.removeText} />
         ))}
       </ul>
       {!all && props.posts.length > FIRST && (
@@ -64,12 +70,17 @@ export function VideoPosts(props: { posts: Array<VideoPost | TextPost>; own: boo
   );
 }
 
-function Card({ post, own, report, setHidden, removeText }: { post: VideoPost | TextPost; own: boolean; report: boolean } & Steps) {
+function Card({ post, own, report, host, setHidden, removeText }: { post: VideoPost | TextPost; own: boolean; report: boolean; host: Host } & Steps) {
   if ("text" in post) {
+    const notShown = post.takenDown !== null || post.waiting;
     return (
       // Across both columns: in one narrow column 500 letters are thirty lines, with a hole beside them.
-      <li className={`min-w-0 sm:col-span-2 ${post.takenDown !== null ? "opacity-60" : ""}`} data-text-post={post.takenDown !== null ? "taken-down" : "shown"}>
-        <TextCard post={post} own={own} removeText={removeText} />
+      // A post only she sees is quieter by more than its words: a grey ground inside a broken line, and her photo without colour.
+      <li
+        className={`min-w-0 rounded-2xl border p-4 sm:col-span-2 ${notShown ? "border-dashed border-stone-400 bg-stone-100 text-stone-600" : "border-stone-200"}`}
+        data-text-post={post.takenDown !== null ? "taken-down" : post.waiting ? "waiting" : "shown"}
+      >
+        <TextCard post={post} own={own} report={report} host={host} removeText={removeText} />
       </li>
     );
   }
@@ -81,42 +92,114 @@ function Card({ post, own, report, setHidden, removeText }: { post: VideoPost | 
 }
 
 /**
- * One text post: her words and the day. The words are plain words, never a link, the way a video's title is. Under
- * her own post "Delete", which deletes nothing by itself: a box asks first (the founder's rule for a button that
- * takes something away for good). A post the founder took down is only ever handed to her: it says so, with the
- * founder's few words, and has no "Delete".
+ * One text post, read like a post elsewhere (plans/144-text-posts-by-hosts.md, "The friendlier look"): her round
+ * photo, her name, under the name when it was written, then her words. The words are plain words, never a link,
+ * the way a video's title is.
+ *
+ * What can be done with a post is behind the small "…" at its top right: for her "Delete", which deletes nothing
+ * by itself: a box asks first (the founder's rule for a button that takes something away for good); for a
+ * signed-in reader who is not her "Report", as under a video. Nobody else gets the "…".
+ *
+ * A post the founder took down is only ever handed to her: it says so, with the founder's few words, and has no
+ * "…". So is one that three reports have hidden until the founder has looked.
  */
-function TextCard({ post, own, removeText }: { post: TextPost; own: boolean; removeText?: (formData: FormData) => Promise<void> }) {
+function TextCard({ post, own, report, host, removeText }: { post: TextPost; own: boolean; report: boolean; host: Host; removeText?: (formData: FormData) => Promise<void> }) {
+  const notShown = post.takenDown !== null || post.waiting;
+  const item = "flex min-h-11 w-full items-center px-4 text-left hover:bg-stone-100";
   return (
     <>
-      <p className="rounded border border-stone-300 p-3 break-words whitespace-pre-line">{post.words}</p>
-      <p className="mt-2 text-sm opacity-70">
-        <LocalTime iso={post.publishedIso} dateOnly />
-      </p>
-      {post.takenDown !== null ? (
-        <p className="text-sm" data-text-taken-down>
-          <span className="break-words">
-            {TEXT_WORDS.takenDown}
-            {post.takenDown}
+      <div className="flex items-center gap-3">
+        <span className={notShown ? "opacity-60 grayscale" : undefined}>
+          <HostPhoto photoId={host.photoId} name={host.name} small />
+        </span>
+        <p className="min-w-0 flex-1 leading-tight">
+          <span className="block font-semibold break-words">{host.name}</span>
+          <span className="block text-sm text-stone-600">
+            <PostTime iso={post.publishedIso} />
           </span>
-          <br />
-          {TEXT_WORDS.onlyYou}
+        </p>
+        {notShown ? null : own && removeText ? (
+          <More>
+            <form action={removeText}>
+              <input type="hidden" name="id" value={post.id} />
+              <BlockSure label={TEXT_WORDS.remove} className={item} quote={firstWords(post.words)} sure={{ title: TEXT_WORDS.removeTitle, words: TEXT_WORDS.removeWords, yes: TEXT_WORDS.removeYes, no: TEXT_WORDS.removeNo }} />
+            </form>
+          </More>
+        ) : report ? (
+          <More>
+            <Link href={`/report?textpost=${post.id}`} className={item} data-text-report>
+              {POST_WORDS.report}
+            </Link>
+          </More>
+        ) : null}
+      </div>
+      <p className="mt-3 break-words whitespace-pre-line">{post.words}</p>
+      {post.waiting ? (
+        <p className="mt-3 text-sm font-medium text-stone-900" data-text-waiting>
+          {TEXT_WORDS.waiting}
         </p>
       ) : (
-        own &&
-        removeText && (
-          <form action={removeText} className="text-sm">
-            <input type="hidden" name="id" value={post.id} />
-            <BlockSure
-              label={TEXT_WORDS.remove}
-              className="inline-flex min-h-11 items-center underline underline-offset-2"
-              quote={firstWords(post.words)}
-              sure={{ title: TEXT_WORDS.removeTitle, words: TEXT_WORDS.removeWords, yes: TEXT_WORDS.removeYes, no: TEXT_WORDS.removeNo }}
-            />
-          </form>
+        post.takenDown !== null && (
+          <p className="mt-3 text-sm font-medium text-stone-900" data-text-taken-down>
+            <span className="break-words">
+              {TEXT_WORDS.takenDown}
+              {post.takenDown}
+            </span>
+            <br />
+            {TEXT_WORDS.onlyYou}
+          </p>
         )
       )}
     </>
+  );
+}
+
+/**
+ * The small "…" at the top right of a text post, and the tiny menu it opens. It is the browser's own fold-out
+ * (`details`), so it opens with a tap, with the Enter key, and with script switched off; one name for all of them,
+ * so opening one closes the others. With script, a press anywhere else or the Escape key closes it too, and so
+ * does the box that asks before "Delete" when it closes: that box stands inside the menu, so the menu must stay
+ * open behind it for as long as it is on the screen.
+ */
+function More({ children }: { children: ReactNode }) {
+  const menu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const one = menu.current;
+    if (!one) return;
+    const close = () => {
+      if (!one.open) return;
+      one.open = false;
+      // The keyboard goes back to the "…" only when it was inside the menu, not after a press elsewhere on the page.
+      if (one.contains(document.activeElement)) one.querySelector("summary")?.focus();
+    };
+    const pressed = (event: PointerEvent) => {
+      if (!one.contains(event.target as Node)) one.open = false;
+    };
+    const key = (event: KeyboardEvent) => {
+      // While the box that asks first is open, the Escape key is the box's.
+      if (event.key === "Escape" && !one.querySelector("dialog[open]")) close();
+    };
+    document.addEventListener("pointerdown", pressed);
+    one.addEventListener("keydown", key);
+    // A box closing tells only the box itself, so it is listened for on its way down.
+    one.addEventListener("close", close, true);
+    return () => {
+      document.removeEventListener("pointerdown", pressed);
+      one.removeEventListener("keydown", key);
+      one.removeEventListener("close", close, true);
+    };
+  }, []);
+  return (
+    <details ref={menu} name="post-more" className="relative -mt-2 -mr-2 shrink-0 self-start" data-post-more>
+      <summary aria-label={TEXT_WORDS.menu} className="flex size-11 cursor-pointer list-none items-center justify-center rounded-full text-stone-600 hover:bg-stone-100 [&::-webkit-details-marker]:hidden">
+        <svg aria-hidden viewBox="0 0 20 4" className="w-5 fill-current">
+          <circle cx="2" cy="2" r="2" />
+          <circle cx="10" cy="2" r="2" />
+          <circle cx="18" cy="2" r="2" />
+        </svg>
+      </summary>
+      <div className="absolute top-full right-0 z-10 min-w-36 rounded-xl border border-stone-200 bg-white py-1 text-base text-stone-900 shadow-lg">{children}</div>
+    </details>
   );
 }
 

@@ -9,6 +9,8 @@
 export const TEXT_POSTS = {
   /** A post holds at most this many characters. */
   wordsMax: 500,
+  /** The count beside "Post" turns red when so many characters are left, or fewer. */
+  countRedFrom: 20,
   /** At most this many posts within `withinHours` (M6). A deleted post does not count. */
   most: 3,
   withinHours: 24,
@@ -18,7 +20,18 @@ export const TEXT_POSTS = {
   staffList: 50,
   /** The founder's few words at "Take down" are cut at this many characters. */
   noteMax: 200,
+  /** When so many different people have an open report about a post, it is hidden until the founder has looked (M5). */
+  hideAtReporters: 3,
+  /** Only their reports of the last so many days count toward them (the founder, 17 December 2026: F8). */
+  reportsWithinDays: 7,
+  /** Only a reporter whose account is at least this many days old counts toward them (M5). */
+  reporterDays: 3,
+  /** With so many of her posts taken down she cannot post until the founder lets her again (M7). */
+  strikes: 2,
 } as const;
+
+/** What a report calls a text post, as the place it was made from: `/report?textpost=<number>` (src/lib/safety/reports.ts). */
+export const TEXT_POST_PLACE = "textpost";
 
 /**
  * The words as they are kept: line breaks stay, a row of empty lines becomes one (M1), and nothing stands before
@@ -27,10 +40,13 @@ export const TEXT_POSTS = {
  *
  * The blanks at a line's end are taken off line by line. One pattern for "blanks before a line's end" takes very
  * long on a long row of blanks with a letter after it, and this runs before the length is looked at.
+ *
+ * The line breaks some programs paste (U+2028, U+2029) are line breaks. Words in which nothing can be seen (a lone
+ * zero-width space) are nothing written; such a sign inside words that can be seen stays.
  */
 export function readWords(typed: string): string {
-  return typed
-    .replace(/\r\n?/g, "\n")
+  const words = typed
+    .replace(/\r\n?|[\u2028\u2029]/g, "\n")
     .replace(/[^\S\n]/g, " ")
     .replace(/[\u0000-\u0009\u000B-\u001F\u007F-\u009F]/g, "")
     .split("\n")
@@ -38,6 +54,7 @@ export function readWords(typed: string): string {
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+  return /[^\p{Cf}\s]/u.test(words) ? words : "";
 }
 
 /** How long a post is: whole characters, so that a picture-letter counts as one (as `cutWords` counts a title). */
@@ -91,5 +108,5 @@ export type WriteRefusal =
   /** The founder's switch is off, her page is not open to everyone, or her account is paused or closed. */
   | "not_now";
 
-/** What the box "Write a post" holds after the server's answer: a sentence, and the words that stay in the box. */
+/** What the line she writes in holds after the server's answer: a sentence, and the words that stay in the line. */
 export type WriteBoxState = { error: string | null; done: string | null; draft: string };

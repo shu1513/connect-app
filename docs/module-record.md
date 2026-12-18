@@ -21189,7 +21189,7 @@ carefully". The founder's switch is born off, so nothing changes for anyone unti
   shows the start of the post.
 - The founder, on "Reports and safety", section "Hosts' text posts": the tick "Hosts can
   write text posts", the newest 50 posts, "Take down" with the field "Which rule (she reads
-  this)", and "Show again". Each step is in the record of staff actions. A post taken down is
+  this)", and "Restore". Each step is in the record of staff actions. A post taken down is
   shown only to her, greyed, with "Removed by Connect: …".
 - Closing an account deletes its text posts at once.
 - One migration, 0131, for the whole feature: the table `text_posts`, the switch
@@ -21208,8 +21208,8 @@ carefully". The founder's switch is born off, so nothing changes for anyone unti
 Checked: `src/lib/posts/text-rules.test.ts` (65 tests) and the new
 `scripts/text-posts-check.ts` (68 checks) on a private check database: switch off and on, each
 refusal with its sentence, the fourth post, six presses at the same moment, delete, a host
-without the ID check, a hidden page, a paused host, a blocked reader, "Take down" and "Show
-again" with the record, and closing an account. Four rules were taken out one at a time (the
+without the ID check, a hidden page, a paused host, a blocked reader, "Take down" and "Restore"
+ with the record, and closing an account. Four rules were taken out one at a time (the
 lock, the block, the ID check, the delete at closing) and the script failed each time.
 `scripts/posts-check.ts` and `scripts/intro-video-check.ts` still pass. All tests, the type
 check, the style check, and a build. Not run here, because they need the website:
@@ -21709,3 +21709,122 @@ tests on the website and 491 in the phone apps pass. Against the test website wi
 stand-in for Google: `calendar-connect-check` 151 lines, all pass (seven new);
 `app-account-check` 100, `app-sweep-check` 81 and `add-to-calendar-browser-check` 13, all
 pass; `app-calls-check` 127 pass and the same 2 older lines.
+
+## Plan 144, part 2: "Report", three reports hide, two strikes, on the website (2026-12-17)
+
+The founder: "use the API key (fable 5.2 on high) and the build flow to build it part by part
+carefully". The founder's switch is still off, so nothing changes for anyone until it is turned.
+
+- "Report" under a text post on a host's page, for a signed-in person who is not her, through
+  the app's own report form: a new place, `/report?textpost=<number>`. The form shows her
+  name and her words. The report keeps the words, blocks nobody, and is thanked for on the
+  home page. Someone she blocked, or who blocked her, cannot report her post.
+- Three different people's open reports hide a post until the founder decides. Only an
+  account at least 3 days old, not paused and not closed, counts; one person counts once.
+  The post's line is held while a report is written and counted, so three reports sent at the
+  same moment hide it too. She sees the post greyed: "Not shown. Our team is looking at this
+  post."
+- The founder, on "Reports and safety": "Waiting for you" with "Restore" and "Take down",
+  or, for a post she deleted while it was reported, "Let it go" and "Take down"; "Take this
+  post down" on each report about a post; the hosts who cannot post, with "Let her post
+  again". After "Restore" more reports do not hide the post.
+- "Delete" on a post with an open report hides it for everyone and keeps it for the founder:
+  "Your post is no longer shown. Our team still has to look at it." A post nobody reported is
+  still deleted for good.
+- The second post taken down stops her posting (`host_profiles.text_posts_stopped_at`), and
+  nothing else of hers. "Restore" takes a strike back.
+- The founder's rule (F7): `textpost` is in `ABOUT_A_POST`, so a report about a text post
+  never counts toward the automatic pause of her account.
+- No migration, no email. Nothing the phone apps are handed changed, and their own list of
+  report places is not touched. The home feed is not touched.
+- Changed: `src/lib/posts/text.ts`, `text-rules.ts`, `words.ts`, `src/lib/safety/reports.ts`,
+  `report-words.ts`, `src/app/report/page.tsx`, `src/app/admin/reports/page.tsx` and
+  `actions.ts`, `src/components/video-posts.tsx`, `src/app/h/[handle]/page.tsx` and
+  `text-post-actions.ts`.
+- Not built, by the plan: the home feed (part 3), the phone apps (part 4). Where the build
+  differs from the plan is in the plan, under "Part 2 as built". Lawyer file: sections 90 and
+  26. No legal document was changed.
+
+Checked: `scripts/text-posts-check.ts` (118 checks, 50 new) on a private check database: two
+people do not hide and three do, three at the same moment, one person twice, an account made
+today, a paused and a closed one, a closed report, a blocked person, "Restore", "Delete" on
+a reported post, "Let it go", the second "Take down", "Let her post again", and the five
+paying customers whose reports about a text post do not count. `scripts/auto-pause-check.ts`
+(58, one new), `scripts/posts-check.ts` (90) and `scripts/safety-check.ts` still pass. Fifteen
+rules were taken out one at a time and a script failed each time. All tests, the type check
+and the style check. Walked in a hidden Chrome at 1280 and 390 wide; the one finding that is
+not about this part (the founder's page is wider than a narrow phone when a report is open)
+is in the plan.
+
+After the build, three readers and the founder. Astra read the code (ten points), CodeRabbit's
+ten points on part 1 were decided here, and a tester walked the pages in Chrome at 1280 and
+390 wide (all 11 steps work; ten findings). The founder looked at the founder's page: "a lot
+of repeated stuff" and "this long long text". Taken: the section "Hosts' text posts" has no
+explaining sentence any more, each post is one row with one "Take down", and the line "Which
+rule (she reads this)" is in the box that asks first (`src/components/block-sure.tsx`, new
+row in `src/app/admin/reports/text-post-row.tsx`); a list "Taken down" holds every post that
+is taken down, with "Restore", also on its report; a report is written only about a post
+that is still shown, and "Post not found." is said on the home page; a post she deleted
+while it was reported does not use one of her three a day; her box is closed while her
+posting is stopped; closing an account empties the stop; the report asks for her line before
+the post's, so it cannot wait for the deleting of her account; she has no report form for
+her own post; pasted line breaks stay, and words in which nothing can be seen are nothing
+written; the four older boxes on a report fit a narrow phone, and the day of an earlier
+action is the reader's own. Not taken, each with its reason in the plan: a block made after
+a report, a roll-back to before text posts, a stale "Restore", the switch and its record
+line, a post sent as the switch goes off, the two readings of her own page, a double press
+on "Send report", the post's words in the record, the faint greying (a separate change).
+`scripts/text-posts-check.ts` now has 129 checks; nine more rules were taken out one at a
+time and it failed each time. All checks pass again, and the changed screens were walked
+again at both widths.
+
+The founder then asked for a time limit on the three reports: "maybe there should be a time
+limit of how far those 3 reports are apart". Decided with them: 7 days, and any reasons. Only
+open reports of the last 7 days count toward the three (`TEXT_POSTS.reportsWithinDays`).
+"Delete" on a reported post and the count on the founder's row do not ask a report's age.
+`scripts/text-posts-check.ts` has 133 checks; with the rule taken out it failed.
+
+Two last points from the founder: the founder's button for a text post is "Restore", not
+"Show again" (its answer "That post is restored.", the record "text post restored"; a host's
+own "Show again" for a video keeps its name), and a row's buttons stand together after the
+words.
+
+CodeRabbit read pull request 483: five points, all minor. Taken: "Let her post again" lifts
+only the stop the page showed. Answered by the order of going online, now written in the
+plan under part 2: the switch is turned on only once the website AND the helper are online
+with this part, because an older release reads a report about a text post as a report about
+a person. Not taken, each with its reason in the plan: a report under way while the founder
+restores a post, and a report about a post counting as a report back (plan 52's rule).
+
+## Plan 144: a friendlier look for writing and reading a text post (2026-12-17)
+
+The founder: "for the UI of the posting feature, I wonder if we can make it more
+userfriendly. like facebook or instagram.", then "do what you think is the best". And the
+founder's rule from the same evening: nobody should have to read text to use a screen. The
+look only, on a host's page on the website; no rule changed, and the switch is still off.
+
+- Writing: her round photo beside one quiet line, "What's new, Hana?", which grows once she
+  has typed. No heading, no sentence about the rules, no standing "0 / 500". The count
+  appears beside "Post" once she has typed ("482 left", red from 20 left, "3 over"). A rule
+  is said when she breaks it, as before. A closed line (no ID check, or stopped) has no
+  "Post"; its sentence stands under it.
+- Reading: each text post has her photo, her name and when it was written ("Just now",
+  "5 minutes ago", "2 hours ago", "Yesterday", then the day), the full date and time as the
+  hover title. A small "…" at the top right opens "Delete" for her (the box still asks
+  first) or "Report" for a signed-in reader; the underlined words under a post are gone. A
+  post only she sees stands on a grey ground inside a broken line.
+- Videos in the list look as they did.
+- New: `src/components/post-time.tsx`; `countWords` and `friendlyTime` in
+  `src/lib/posts/words.ts`, with `src/lib/posts/words.test.ts` (14 tests). Changed:
+  `src/app/h/[handle]/write-post.tsx` and `page.tsx`, `src/components/video-posts.tsx`,
+  `src/lib/posts/text-rules.ts` (one number, 20). Nothing the phone apps are handed changed;
+  the home page is not touched. No migration, no email, no legal document. Lawyer file:
+  section 90, half a sentence (where "Report" stands).
+- Every choice is mine, with the founder's leave; they are listed in the plan under "The
+  friendlier look", and what was left out under "What is not built" (points 32 to 34).
+
+Checked: all tests, the type check, the style check; `scripts/text-posts-check.ts` (133)
+and `scripts/posts-check.ts` (90) on a private check database. Walked in a hidden Chrome at
+1280 and 390 wide (79 checks each), also with script switched off and by keyboard only. One
+finding of the walk was taken: the line no longer grows for having the keyboard alone,
+because it shrank under a press on "Post" and the press was lost.
