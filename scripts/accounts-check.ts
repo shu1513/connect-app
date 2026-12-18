@@ -986,10 +986,19 @@ async function main() {
       /**
        * An account confirmed automatically: she signs in at Google, and Google names her channel (what the return from
        * the sign-in calls, plans/104-connect-your-youtube.md). "refused" when Connect does not take it.
+       *
+       * The return from the sign-in then looks at her channel at once, and here that look finds a public video
+       * (a pretended YouTube): without one her YouTube name is not shown to other people, and cannot be her heading
+       * (plans/136-host-intro-video.md, rule 12; scripts/youtube-name-check.ts checks the empty channel).
        */
+      const { lookAtChannelNow } = await import("../src/lib/profiles/public-video");
+      const withVideo = { list: async () => ({ kind: "listed" as const, videos: [{ itemKey: `${RUN}v01`, title: "A video", publishedAt: new Date() }] }) };
       const connectReads = (userId: string, name: string) =>
         profiles.confirmSocialByLogin({ userId, network: "youtube", accountId: `UC${`${name}${RUN}`.replace(/[^A-Za-z0-9]/g, "").padEnd(22, "0").slice(-22)}`, username: name }).then(
-          () => "confirmed",
+          async () => {
+            await lookAtChannelNow(userId, { reader: withVideo });
+            return "confirmed";
+          },
           (error) => {
             if (error instanceof ProfileError) return "refused";
             throw error;
