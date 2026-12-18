@@ -1,6 +1,7 @@
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
 import type { AppPostDone } from "@/lib/app-door/types";
 import { writeRefusedWords, writeTextPost } from "@/lib/posts/text";
+import { TEXT_POSTS } from "@/lib/posts/text-rules";
 import { TEXT_WORDS } from "@/lib/posts/words";
 
 /**
@@ -13,12 +14,17 @@ import { TEXT_WORDS } from "@/lib/posts/words";
  * the words. A post that is not taken is answered with the sentence that says why; the app keeps her words in the
  * line. Not asked which copy of the app this is: that only decides what is sent to a phone.
  */
+/** Forty times the longest post: room for a paste with many spaces and line breaks, which do not count. */
+const RAW_MAX = 20_000;
+
 export async function POST(request: Request) {
   const asked = await appRequest(request, "active");
   if (asked instanceof Response) return asked;
   const sent = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
-  // How long a post may be is said by `writeTextPost`, in its own sentence, as on the website.
   if (typeof sent.words !== "string") return refuse("not_valid");
+  // How long a post may be is said by `writeTextPost`, in its own sentence. Something far longer than any post is
+  // not read at all (reading it costs the server work): it gets that same sentence, with its length as it was sent.
+  if (sent.words.length > RAW_MAX) return refuse("not_valid", TEXT_WORDS.tooLong(TEXT_POSTS.wordsMax, sent.words.length));
   try {
     const result = await writeTextPost(asked.person!.id, sent.words.replace(/\r\n?/g, "\n"));
     if (!result.ok) return refuse("not_valid", writeRefusedWords(result));

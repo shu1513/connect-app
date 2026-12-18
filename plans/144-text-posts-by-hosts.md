@@ -1188,8 +1188,11 @@ by Fable.
 8. **An answer without the server's sentence emptied her line.** Taken: only "Posted. …"
    from the server empties it; anything else keeps her words.
 9. **The apps' address refused a paste over 20,000 characters with a general sentence,**
-   where the website says how long a post may be. Taken: the limit of its own is gone, and
-   `scripts/app-posts-check.ts` plays such a paste.
+   where the website says how long a post may be. Taken in part: such a paste now gets the
+   website's sentence ("A post can be up to 500 characters. This one has 20,500."), and
+   `scripts/app-posts-check.ts` plays it. The limit itself stays: the automatic security
+   check of the commit that removed it said, rightly, that a signed-in person could then
+   send something huge for the server to work through.
 
 After the fixes: all tests, both type checks, both style checks, `scripts/app-posts-check.ts`
 (76), and a look at points 5 and 6 on the iPhone simulator.
