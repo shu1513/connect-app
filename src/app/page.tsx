@@ -625,7 +625,7 @@ export default async function HomePage(props: PageProps<"/">) {
             page's next minute starts her an empty line, and words the first one typed are never posted as hers. */}
         {writeLine && (
           <section className={`${warm.card} mt-6`} data-home-write>
-            <WritePost key={user.id} locked={false} name={writeLine.name} photoId={writeLine.photoId} page={`/h/${writeLine.handle}#videos`} />
+            <WritePost key={user.id} owner={user.id} locked={false} name={writeLine.name} photoId={writeLine.photoId} page={`/h/${writeLine.handle}#videos`} />
           </section>
         )}
         {/* A day's suggestions are made only after the page is there, and the page is then read again: the box starts afresh with them, so their posts are in it. */}

@@ -1056,6 +1056,22 @@ each one by hand (the API credit had run out).
 7. **The check of her page in the apps passed on an error too.** Taken. It now needs her
    page to answer with her twelve videos in their order, and nothing of the text post.
 
+## What CodeRabbit's read of part 3 changed (pull request 487)
+
+Three small points, decided by Fable.
+
+1. **A made-up place further off than the year 9999 broke her page.** Taken. The page's
+   address is now read as "no place" when its moment has more than fourteen digits.
+2. **Words typed by one host posted as another, within the minute before the page is told.**
+   Taken (Astra's point 2 had only emptied the line at the next minute). The line now
+   carries whose it is, and "Post" by anyone else answers "You are not signed in any more.
+   Copy what you wrote, sign in again, and then post it."
+3. **In a full feed a video she hid can stay on a page that is already open.** Not taken.
+   It is the rule from before text posts (a video missing from a full answer may only have
+   fallen behind), and telling the two apart needs a second question to the server for the
+   cards on the screen. A reload shows the page without it. Point 46 under "What is not
+   built".
+
 ## The look in a real browser (part 3, 17 December 2026)
 
 The independent tester's run ended without a report (the API credit had run out), so Fable
@@ -1215,6 +1231,11 @@ two days back. The app was right.
 45. **A card that leaves within a minute while he waits for a "call now" answer.** For
     those two minutes at most his home page asks nothing again, so a post deleted or hidden
     just then stays until the wait ends (Astra's point 1 on part 3).
+
+46. **A hidden video leaving an open home page whose feed is full.** In a feed of 100 cards a
+    video missing from the newest answer stays on an already open page while its host still
+    has another video there (it may only have fallen behind). With text posts a feed is full
+    sooner. A reload shows the page without it (CodeRabbit's point 3 on part 3).
 
 ## Points for the lawyer
 

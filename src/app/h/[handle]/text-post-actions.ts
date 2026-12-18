@@ -24,6 +24,9 @@ export async function writePostAction(_state: WriteBoxState, formData: FormData)
   // Asked without sending the browser to the login page: someone whose login ran out while writing keeps her words.
   const user = await getUser();
   if (!user) return refused(TEXT_WORDS.signedOut);
+  // The line was drawn for one person. When another has signed in since (two hosts at one browser, another tab), the
+  // words the first one typed are not posted under the second one's name.
+  if (formData.get("as") !== user.id) return refused(TEXT_WORDS.signedOut);
   try {
     const result = await writeTextPost(user.id, draft);
     if (!result.ok) return refused(writeRefusedWords(result));
