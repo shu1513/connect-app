@@ -33,9 +33,6 @@ export type TextPost = {
   waiting: boolean;
 };
 
-/** How many posts a page shows before "Show more". */
-const FIRST = 6;
-
 /**
  * A host's new videos as posts (plans/103-new-videos-as-posts.md). Each card shows the video's
  * picture, which comes from Connect's own address. The network's player, and with it the
@@ -47,6 +44,10 @@ const FIRST = 6;
  * `own`: the host is looking at her own page, and gets "Hide" or "Show again" behind the "…" of a video and "Delete" behind the "…" of a text post.
  * `report`: the person looking is signed in and is not the host, and gets "Report" behind the "…" of either.
  * `host`: her name and photo, which stand at the top of each post.
+ * `more`: the way to the next ten (the founder, 17 December 2026: no page numbers, nothing loads by itself, and
+ * "Show more" keeps going until her first post). The page hands over the posts this view holds; "Show more" is a
+ * plain way to the same page with ten more, so it also works with script switched off. With script the page is
+ * not loaded again and stays where the person is reading. Null when her first post is on the page.
  */
 type Steps = { setHidden?: (formData: FormData) => Promise<void>; removeText?: (formData: FormData) => Promise<void> };
 /** `handle`: only in the home feed, where her name leads to her page. On her own page the reader is there already. */
@@ -55,20 +56,19 @@ type Host = { name: string; photoId: string | null; handle?: string };
 /** One line of the menu behind the "…". */
 const MENU_ITEM = "flex min-h-11 w-full items-center px-4 text-left hover:bg-stone-100";
 
-export function VideoPosts(props: { posts: Array<VideoPost | TextPost>; own: boolean; report: boolean; host: Host } & Steps) {
-  const [all, setAll] = useState(false);
-  const shown = all ? props.posts : props.posts.slice(0, FIRST);
+export function VideoPosts(props: { posts: Array<VideoPost | TextPost>; own: boolean; report: boolean; host: Host; more: string | null } & Steps) {
   return (
     <>
       <ul className="mt-4 grid gap-6 sm:grid-cols-2" data-video-posts>
-        {shown.map((post) => (
+        {props.posts.map((post) => (
           <Card key={post.id} post={post} own={props.own} report={props.report} host={props.host} setHidden={props.setHidden} removeText={props.removeText} />
         ))}
       </ul>
-      {!all && props.posts.length > FIRST && (
-        <button type="button" onClick={() => setAll(true)} className="mt-4 inline-flex min-h-11 items-center underline underline-offset-2" data-video-more>
+      {props.more && (
+        // Not kept among the pages to go back through: "back" leaves her page, as before.
+        <Link href={props.more} scroll={false} replace prefetch={false} className="mt-4 inline-flex min-h-11 items-center underline underline-offset-2" data-video-more>
           {POST_WORDS.more}
-        </button>
+        </Link>
       )}
     </>
   );
@@ -83,13 +83,13 @@ function Card({ post, own, report, host, setHidden, removeText }: { post: VideoP
   if (text) {
     return (
       // Across both columns: in one narrow column 500 letters are thirty lines, with a hole beside them.
-      <li className={`${look} sm:col-span-2`} data-text-post={post.takenDown !== null ? "taken-down" : post.waiting ? "waiting" : "shown"}>
+      <li id={`post-${post.id}`} className={`${look} scroll-mt-4 sm:col-span-2`} data-text-post={post.takenDown !== null ? "taken-down" : post.waiting ? "waiting" : "shown"}>
         <TextCard post={post} own={own} report={report} host={host} removeText={removeText} />
       </li>
     );
   }
   return (
-    <li className={look} data-video-post={post.hidden ? "hidden" : "shown"}>
+    <li id={`post-${post.id}`} className={`${look} scroll-mt-4`} data-video-post={post.hidden ? "hidden" : "shown"}>
       <VideoCard post={post} own={own} report={report} host={host} setHidden={setHidden} />
     </li>
   );

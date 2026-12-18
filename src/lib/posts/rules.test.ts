@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardsStill, FEED, feedOrder, type FeedEntry, withSuggested } from "./rules";
+import { afterOf, cardsStill, FEED, feedOrder, type FeedEntry, pagePosts, readAfter, withSuggested } from "./rules";
 
 describe("suggested posts in the feed (C15)", () => {
   const own = (n: number) => Array.from({ length: n }, (_, i) => `o${i + 1}`);
@@ -126,5 +126,56 @@ describe("the cards on an open home page (plans/144, part 3)", () => {
   });
   it("in a full feed takes away a suggested host's video that is missing", () => {
     expect(cardsStill([video("v1", "cara")], { hosts: ["cara"], suggestedHosts: ["cara"], known: full })).toEqual([]);
+  });
+});
+
+describe("\"Show more\" on a host's page (the founder, 17 December 2026)", () => {
+  const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+  /** Post n was written n minutes before noon: post 1 is the newest. */
+  const post = (n: number, minutesAgo = n) => ({ id: id(n), at: new Date(Date.UTC(2026, 11, 17, 12, 0) - minutesAgo * 60_000) });
+  const posts = (count: number) => Array.from({ length: count }, (_, n) => post(n + 1));
+  const numbers = (list: Array<{ id: string }>) => list.map((one) => Number(one.id.slice(-12)));
+  const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, n) => from + n);
+
+  it("shows her first six, and says where to go on", () => {
+    const first = pagePosts(posts(35).reverse(), null);
+    expect(numbers(first.shown)).toEqual(range(1, 6));
+    expect(first.next).toBe(afterOf(post(6)));
+  });
+  it("brings ten more at each press, to her first post, and then has nowhere to go on", () => {
+    const all = posts(35);
+    const lengths: number[] = [];
+    let view = pagePosts(all, null);
+    for (let press = 0; view.next && press < 10; press++) {
+      lengths.push(view.shown.length);
+      view = pagePosts(all, readAfter(view.next));
+    }
+    expect(lengths).toEqual([6, 16, 26]);
+    expect(numbers(view.shown)).toEqual(range(1, 35));
+    expect(view.next).toBeNull();
+  });
+  it("has no button for six posts or fewer, nor for none", () => {
+    expect(pagePosts(posts(6), null).next).toBeNull();
+    expect(pagePosts([], null)).toEqual({ shown: [], next: null });
+  });
+  it("goes on from the right post when the one the list ended at was deleted meanwhile", () => {
+    const after = readAfter(afterOf(post(6)));
+    const view = pagePosts(posts(35).filter((one) => one.id !== id(6) && one.id !== id(2) && one.id !== id(9)), after);
+    expect(numbers(view.shown)).toEqual([1, 3, 4, 5, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17]);
+  });
+  it("puts a post written meanwhile on top without repeating one below", () => {
+    const view = pagePosts([post(0), ...posts(35)], readAfter(afterOf(post(6))));
+    expect(numbers(view.shown)).toEqual(range(0, 16));
+  });
+  it("orders posts of the same moment by their numbers, and a press that ends among them goes on with the right one", () => {
+    const same = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => post(n, 5));
+    const first = pagePosts(same, null);
+    expect(numbers(first.shown)).toEqual([9, 8, 7, 6, 5, 4]);
+    expect(numbers(pagePosts(same, readAfter(first.next)).shown)).toEqual([9, 8, 7, 6, 5, 4, 3, 2, 1]);
+  });
+  it("reads a place from an address strictly", () => {
+    expect(readAfter(afterOf(post(3)))).toEqual(post(3));
+    expect(readAfter(`1797508800000_${id(3).toUpperCase()}`)?.id).toBe(id(3));
+    for (const bad of [undefined, null, 16, "", "16", id(3), `x_${id(3)}`, `-5_${id(3)}`, `1797508800000_${id(3)}_x`, "1797508800000_not-a-number", ["1797508800000", id(3)], `1e3_${id(3)}`]) expect(readAfter(bad)).toBeNull();
   });
 });

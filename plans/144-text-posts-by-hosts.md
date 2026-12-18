@@ -177,7 +177,9 @@ me by the founder):**
 - M11. A post is shown wherever her videos are shown, by the same rules: on her page for
   everyone, in her followers' feed for 30 days, to nobody she blocked or who blocked her, to
   nobody while her account is paused, and deleted at once when her account is closed. Her page
-  shows her newest 30 text posts. One difference: a text post is never shown to someone who
+  shows her first six posts, and "Show more" brings ten more at each press, until her first
+  post (the founder, 17 December 2026; at first her page held her newest 30 text posts and no
+  more). One difference: a text post is never shown to someone who
   does not follow her as a suggested host's post (suggestions are switched off today).
 - M12. She writes on her own page, on the website and in the apps: that is where she sees the
   result and where "Delete" is. (Since part 3 also on her home page, on the website: the
@@ -516,9 +518,12 @@ Built as planned, with these differences. Each is mine and can be changed.
     other. In one narrow column 500 letters were 32 lines with a hole beside them; now they
     are 8. A video that stands alone before a text post has an empty place beside it: the
     order stays the newest first, and no video is moved up to fill it. "Show more" comes after
-    six posts, both kinds counted.
+    six posts, both kinds counted. (Since 17 December 2026 each press brings ten more.)
 11a. **Her newest 30 that are shown are the same 30 for her as for everyone.** A post the
     founder took down is read beside them for her, not in one of their places.
+    (No longer so since "Show more" reaches every post, 17 December 2026: a post only she
+    sees stands in its place in the order, and nothing is cut off at 30. See "Show more
+    keeps going".)
 11b. **In the greyed box the line "Confirm who you are to use this." stands under the box**,
     after "Write a post", not over it.
 11c. **The founder's page comes back to the section "Hosts' text posts"** after a press
@@ -972,6 +977,49 @@ or while the switch is off, for a person who is no host, and for a customer; a h
 follows nobody; keyboard only; videos on her page ("Hide", "Show again", "Report", signed
 out); and script switched off. Nothing was wider than the screen.
 
+## "Show more" keeps going (17 December 2026)
+
+**What the founder asked.** "should we have paginations of posts? or what's the best way?
+how does facebook do it". Fable advised: no page numbers and no endless scroll; keep "Show
+more", but let it keep going. The founder: "ok stay with the 'Show more'".
+
+**What a person sees, on her page.** Her first six posts, as before. Each press on "Show
+more" brings the next ten, videos and text posts in one order, until her first post is on
+the page; then the button is gone. Until now a press showed everything the page had, which
+was her newest 30 text posts and no more. No page numbers, and nothing loads by itself on
+scrolling. With script the page is not loaded again and stays where the person is reading;
+with script switched off the press loads the page again with ten more, and it opens at the
+last post that stood there. She herself gets the posts only she sees (taken down, or hidden
+by reports) in their places in the order. The home feed is not changed: the last 30 days, at
+most 100 posts, loading as he scrolls.
+
+**How.** The page's address carries where the list ends, as the last post's moment and
+number (`after`), never a count of posts. So a post that is deleted, hidden or written
+between two presses makes the list neither skip nor repeat one, also when the deleted post
+is the very one the address names. "Show more" is a plain way to the same page with that
+address. One reading for both kinds: `textPostsOnPage` (`src/lib/posts/text.ts`) reads her
+text posts down to that place and eleven more, her videos are all in hand already (at most
+fifteen are kept for a channel), and one plain rule, `pagePosts` in
+`src/lib/posts/rules.ts`, puts both into one order and cuts. The number 30
+(`TEXT_POSTS.onPage`) is gone. Nothing the phone apps are handed changed.
+
+Each point of "how" is Fable's, and can be changed: six and then ten; that a press is not
+kept among the pages to go back through, so "back" leaves her page as before; and that what
+the person chose on her page (a length, a time) stays chosen through a press.
+
+**Checked by** `src/lib/posts/rules.test.ts` (7 new tests) and `scripts/text-posts-check.ts`
+(146 checks; 11 for this: a host with 36 posts is read 6, 16, 26, 36, the 31st is reached,
+none twice; three posts deleted between two presses, the one the list ended at among them,
+and one written; her own view with a post taken down and a post that waits; twelve posts of
+the same moment), `scripts/posts-check.ts` (116), all tests, the type check and the style
+check. Rules taken out one at a time, and a check failed each time: her newest 30 only; no
+post more than a press brings (the button cannot tell whether to stay); the cut by a count
+instead of the place; the order of one moment not by the posts' numbers. Walked in a hidden
+Chrome at 1280 and 390 wide (21 checks each): the first six; scrolling to the end loads
+nothing; press after press to her first post with three posts deleted in between; no
+reload, the page stays where it was; her own view; a post she writes while her list is
+long; keyboard only; and script switched off.
+
 ## What the automatic checks cannot test
 
 - Whether the mild filter is enough against what real hosts write.
@@ -1110,6 +1158,14 @@ out); and script switched off. Nothing was wider than the screen.
     text post across both. A single video before a text post has nothing beside it ("Part 1
     as built", point 11). With every post in a box the empty place shows more.
 41. **"Delete" for her in the feed.** Her own posts are not there (point 35).
+42. **Page numbers, and posts that load by themselves on her page.** The founder chose
+    "Show more". (The home feed loads as he scrolls, as it did before text posts.)
+43. **"Show more" in the phone apps.** The apps show her videos only until part 4, and a
+    press there shows all of them, as before.
+44. **A press that reads only the next ten.** Each press reads her posts again from the top
+    down to where the list ended, and ten more. That keeps one way for a browser with and
+    without script and lets a post she writes meanwhile come on top. A reader who presses
+    very often on a host with hundreds of posts reads a longer list each time.
 
 ## Points for the lawyer
 
@@ -1168,6 +1224,9 @@ Four points, all marked minor, all right in fact.
   and M7 now say posts of both kinds. The video half changes the live app and is a small part
   of its own that can be built before text posts; when is the one open point.
 - Section 90 of `docs/for-the-lawyer.md` states the decision in place of the open question.
+- After part 3 the founder asked about pages of posts and chose "Show more" ("ok stay with
+  the 'Show more'"). It now keeps going: ten more at each press, until her first post. Her
+  page no longer stops at her newest 30 text posts. See "Show more keeps going".
 - After part 2 was built the founder asked for a time limit on the three reports (F8). Now
   only open reports of the last 7 days count toward the three. Who counts, "Delete" on a
   reported post, the count on the founder's row and "Restore" stay as they were. The

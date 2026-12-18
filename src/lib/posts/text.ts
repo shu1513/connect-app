@@ -12,7 +12,7 @@
  * The readings here are the website's own. What the phone apps are handed (src/lib/app-door) is not touched: an
  * older copy of the app throws its whole answer away when a card is not a video.
  */
-import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lte, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lte, ne, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { hasNotAllowedWord } from "@/lib/conversations/filter";
 import { recordAdminAction } from "@/lib/safety/audit";
@@ -22,7 +22,7 @@ import { hostIdStand, identityState, type HostIdStand } from "@/lib/safety/ident
 import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
 import { switches } from "@/lib/safety/switches";
 import { SUPPORT_EMAIL } from "@/lib/terms";
-import { FEED, isPostId } from "./rules";
+import { FEED, HOST_PAGE, isPostId, type After } from "./rules";
 import { hasWebAddress, lengthOf, readNote, readWords, TEXT_POST_PLACE, TEXT_POSTS, type WriteRefusal } from "./text-rules";
 import { TEXT_WORDS } from "./words";
 
@@ -314,28 +314,35 @@ export type TextPostShown = {
  * A host's text posts for her page on the website, the newest first, and whether the person looking gets the box
  * "Write a post". By the rules her videos have (M11): only on a page that is open to everyone, to nobody she
  * blocked or who blocked her, to nobody while her account is paused. She herself also gets the ones the founder
- * took down and the ones three reports have hidden, and the box, with where she stands with the ID check. A post
- * she deleted while it was reported is kept for the founder only: she does not get it.
+ * took down and the ones three reports have hidden, each in its place in the order, and the box, with where she
+ * stands with the ID check. A post she deleted while it was reported is kept for the founder only: she does not
+ * get it.
  *
- * Her newest thirty that are shown are the same thirty for her as for everyone: the ones that are not shown are
- * read beside them, not in their places. Otherwise a post could be on her page for everyone and missing for her,
- * with its "Delete".
+ * Not all of them at once (the founder, 17 December 2026: "Show more" keeps going until her first post). Without
+ * `after`: one more than her page shows at first. With it: every post down to that place, and one more than a
+ * press on "Show more" brings after it. The page puts them into one order with her videos and cuts there
+ * (`pagePosts`); the one more tells it whether the button stays. The place is a moment and a post's number, so a
+ * post that is deleted or hidden between two presses makes the list neither skip nor repeat one. (The address
+ * carries the moment in whole milliseconds; a post of that very millisecond may be handed over once too often
+ * here, and the cut, which knows the order, leaves it where it belongs.)
  */
-export async function textPostsOnPage(hostUserId: string, viewerId: string | null): Promise<{ posts: TextPostShown[]; box: { idStand: HostIdStand; /** Two of her posts were taken down: the box is closed, with the sentence. */ stopped: boolean } | null }> {
+export async function textPostsOnPage(hostUserId: string, viewerId: string | null, after: After | null = null): Promise<{ posts: TextPostShown[]; box: { idStand: HostIdStand; /** Two of her posts were taken down: the box is closed, with the sentence. */ stopped: boolean } | null }> {
   const nothing = { posts: [], box: null };
   if (!(await switches()).textPosts) return nothing;
   const own = viewerId === hostUserId;
   if (viewerId && !own && (await isBlockedEitherWay(viewerId, hostUserId))) return nothing;
   const [open] = await db.select({ userId: profiles.userId, stoppedAt: profiles.textPostsStoppedAt }).from(profiles).innerJoin(schema.user, eq(schema.user.id, profiles.userId)).where(and(eq(profiles.userId, hostUserId), pageIsOpen));
   if (!open) return nothing;
-  const newest = (states: string[]) =>
-    db
+  const read = (range?: SQL, most?: number) => {
+    const rows = db
       .select({ id: posts.id, words: posts.words, createdAt: posts.createdAt, state: posts.state, note: posts.decidedNote })
       .from(posts)
-      .where(and(eq(posts.userId, hostUserId), inArray(posts.state, states)))
-      .orderBy(desc(posts.createdAt), desc(posts.id))
-      .limit(TEXT_POSTS.onPage);
-  const rows = own ? [...(await newest(SEEN)), ...(await newest(["taken_down", "waiting"]))].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || (a.id < b.id ? 1 : -1)) : await newest(SEEN);
+      .where(and(eq(posts.userId, hostUserId), inArray(posts.state, own ? [...SEEN, "taken_down", "waiting"] : SEEN), range))
+      .orderBy(desc(posts.createdAt), desc(posts.id));
+    return most ? rows.limit(most) : rows;
+  };
+  const place = after ? sql`(${after.at.toISOString()}::timestamptz, ${after.id}::uuid)` : null;
+  const rows = place ? [...(await read(sql`(${posts.createdAt}, ${posts.id}) >= ${place}`)), ...(await read(sql`(${posts.createdAt}, ${posts.id}) < ${place}`, HOST_PAGE.more + 1))] : await read(undefined, HOST_PAGE.first + 1);
   return {
     posts: rows.map((row) => ({ id: row.id, words: row.words, createdAt: row.createdAt, takenDown: row.state === "taken_down" ? (row.note ?? "") : null, waiting: row.state === "waiting" })),
     box: own ? { idStand: hostIdStand(await identityState(hostUserId)), stopped: open.stoppedAt !== null } : null,

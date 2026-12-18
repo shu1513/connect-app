@@ -29,6 +29,7 @@ import { SitePage } from "@/components/site-page";
 import { VisitSignal } from "@/components/visit-signal";
 import { VideoPosts } from "@/components/video-posts";
 import { IntroVideo } from "@/components/intro-video";
+import { pagePosts, readAfter } from "@/lib/posts/rules";
 import { POST_WORDS, TEXT_WORDS } from "@/lib/posts/words";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { textPostsOnPage } from "@/lib/posts/text";
@@ -136,12 +137,25 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   const { offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, project, latestPost, mine, offerIdCheck, keptForViewer, videos, introVideo } = await gatherHostPage(viewer, profile, query, { project: true, kept: true });
   // Her short text posts (plans/144-text-posts-by-hosts.md), and for her the box to write one. Read apart from what the
   // phone apps are handed (`gatherHostPage`), by the rules her videos have; nothing while the founder's switch is off.
-  const texts = await textPostsOnPage(profile.userId, viewer?.id ?? null);
-  // Videos and text posts in one list, the newest first.
-  const posts = [
-    ...videos.map((video) => ({ id: video.id, networkName: video.networkName, words: video.words, publishedIso: video.publishedAt.toISOString(), hidden: video.hidden, address: video.address, player: video.player })),
-    ...texts.posts.map((post) => ({ text: true as const, id: post.id, words: post.words, publishedIso: post.createdAt.toISOString(), takenDown: post.takenDown, waiting: post.waiting })),
-  ].sort((a, b) => (a.publishedIso < b.publishedIso ? 1 : a.publishedIso > b.publishedIso ? -1 : 0));
+  // "Show more" (the founder, 17 December 2026): her first six posts, then ten more at each press, until her first
+  // post. The address carries where the list ends, as the last post's moment and number (`after`), never a count.
+  const after = readAfter(query.after);
+  const texts = await textPostsOnPage(profile.userId, viewer?.id ?? null, after);
+  // Videos and text posts in one list, the newest first, cut where this view of the page ends.
+  const listed = pagePosts(
+    [
+      ...videos.map((video) => ({ id: video.id, at: video.publishedAt, card: { id: video.id, networkName: video.networkName, words: video.words, publishedIso: video.publishedAt.toISOString(), hidden: video.hidden, address: video.address, player: video.player } })),
+      ...texts.posts.map((post) => ({ id: post.id, at: post.createdAt, card: { text: true as const, id: post.id, words: post.words, publishedIso: post.createdAt.toISOString(), takenDown: post.takenDown, waiting: post.waiting } })),
+    ],
+    after,
+  );
+  const posts = listed.shown.map((post) => post.card);
+  // The way to the next ten: this page again, with what the person chose on it kept, down to the last post shown.
+  // A plain address, so it also works with script switched off; the page then opens at that last post.
+  const last = listed.shown[listed.shown.length - 1];
+  const more = listed.next && last ? `/h/${profile.handle}?${new URLSearchParams([...["length", "mlength", "start"].flatMap((name) => (typeof query[name] === "string" ? [[name, query[name]]] : [])), ["after", listed.next]])}#post-${last.id}` : null;
+  // The cookie line names the networks of the videos that are on the page.
+  const networksShown = [...new Set(posts.flatMap((post) => ("text" in post ? [] : [post.networkName])))];
   // Whether the viewer has blocked her already: the "Block" link is then not shown again (plans/120, decision 29).
   const viewerBlocks = viewer && viewer.id !== profile.userId ? await hasBlocked(viewer.id, profile.userId) : false;
   // Counting visits (plans/72-page-visits.md): only while the founder's switch is on, the page is open to all, and
@@ -439,12 +453,8 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
             </WritePost>
           )}
           {/* The cookie line is said only where a video is in the list. */}
-          {videos.length > 0 && (
-            <p className={`${texts.box ? "mt-5" : "mt-1"} text-sm opacity-70`}>
-              {[...new Set(videos.map((video) => video.networkName))].map((networkName) => POST_WORDS.cookies(networkName)).join(" ")}
-            </p>
-          )}
-          {posts.length > 0 && <VideoPosts posts={posts} own={viewer?.id === profile.userId} report={Boolean(viewer) && viewer?.id !== profile.userId} host={{ name: profile.displayName, photoId: profile.photoId }} setHidden={setVideoHidden} removeText={deletePostAction} />}
+          {networksShown.length > 0 && <p className={`${texts.box ? "mt-5" : "mt-1"} text-sm opacity-70`}>{networksShown.map((networkName) => POST_WORDS.cookies(networkName)).join(" ")}</p>}
+          {posts.length > 0 && <VideoPosts posts={posts} own={viewer?.id === profile.userId} report={Boolean(viewer) && viewer?.id !== profile.userId} host={{ name: profile.displayName, photoId: profile.photoId }} more={more} setHidden={setVideoHidden} removeText={deletePostAction} />}
         </section>
       )}
 

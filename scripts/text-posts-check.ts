@@ -61,6 +61,7 @@ async function main() {
   const { db, schema } = await import("../src/db");
   const T = await import("../src/lib/posts/text");
   const R = await import("../src/lib/posts/text-rules");
+  const PR = await import("../src/lib/posts/rules");
   const { TEXT_WORDS } = await import("../src/lib/posts/words");
   const { closeAccount } = await import("../src/lib/profiles/closing");
   const { switches, setSwitches } = await import("../src/lib/safety/switches");
@@ -93,11 +94,32 @@ async function main() {
     return id;
   }
   const keptOf = async (userId: string) => db.select().from(posts).where(eq(posts.userId, userId));
-  const wordsOn = async (hostId: string, viewerId: string | null) => (await T.textPostsOnPage(hostId, viewerId)).posts.map((post) => post.words);
-  const idsOn = async (hostId: string, viewerId: string | null) => (await T.textPostsOnPage(hostId, viewerId)).posts.map((post) => post.id).join();
-  /** Her posts in these states as the database orders them, the newest first, at most a page of them. */
+  /**
+   * Her page as a person reads it to its end: the first six, then "Show more" pressed until the button is gone, the
+   * way the page does it (the reading, then the cut, then on from the last post's moment and number). Each view is
+   * kept. `between`: something that happens after a view was read, before the next press.
+   */
+  type Shown = Awaited<ReturnType<typeof T.textPostsOnPage>>["posts"];
+  async function presses(hostId: string, viewerId: string | null, between?: (press: number, shown: Shown) => Promise<unknown>): Promise<Shown[]> {
+    const views: Shown[] = [];
+    let after: ReturnType<typeof PR.readAfter> = null;
+    for (let press = 0; press < 50; press++) {
+      const read = await T.textPostsOnPage(hostId, viewerId, after);
+      const cut = PR.pagePosts(read.posts.map((post) => ({ ...post, at: post.createdAt })), after);
+      views.push(cut.shown);
+      if (!cut.next) return views;
+      await between?.(press, cut.shown);
+      after = PR.readAfter(cut.next);
+    }
+    throw new Error("\"Show more\" never came to an end");
+  }
+  /** Every post on her page for this person, after the last press. */
+  const allOn = async (hostId: string, viewerId: string | null) => (await presses(hostId, viewerId)).at(-1) ?? [];
+  const wordsOn = async (hostId: string, viewerId: string | null) => (await allOn(hostId, viewerId)).map((post) => post.words);
+  const idsOn = async (hostId: string, viewerId: string | null) => (await allOn(hostId, viewerId)).map((post) => post.id).join();
+  /** Her posts in these states as the database orders them, the newest first: all of them. */
   const newestOf = async (userId: string, states: string[] = ["shown", "cleared"]) =>
-    (await db.select({ id: posts.id }).from(posts).where(and(eq(posts.userId, userId), inArray(posts.state, states))).orderBy(desc(posts.createdAt), desc(posts.id)).limit(R.TEXT_POSTS.onPage)).map((post) => post.id).join();
+    (await db.select({ id: posts.id }).from(posts).where(and(eq(posts.userId, userId), inArray(posts.state, states))).orderBy(desc(posts.createdAt), desc(posts.id))).map((post) => post.id).join();
   const why = async (userId: string, typed: string, now?: Date) => {
     const result = await T.writeTextPost(userId, typed, now);
     return result.ok ? "posted" : result.why;
@@ -231,9 +253,9 @@ async function main() {
     const kept = (await keptOf(anna)).find((post) => post.id === target.id);
     check("\"Take down\": the post is kept, with who decided, when, and the few words", down === "done" && kept?.state === "taken_down" && kept.decidedBy === staff && kept.decidedAt !== null && kept.decidedNote === "advertising another service");
     check("nobody else sees it any more", !(await wordsOn(anna, null)).includes("A post on the next day") && !(await wordsOn(anna, ben)).includes("A post on the next day") && (await wordsOn(anna, null)).length === shownBefore - 1);
-    const hers = (await T.textPostsOnPage(anna, anna)).posts.find((post) => post.id === target.id);
+    const hers = (await allOn(anna, anna)).find((post) => post.id === target.id);
     check("she still sees it, with the founder's words", hers?.takenDown === "advertising another service" && `${TEXT_WORDS.takenDown}${hers.takenDown}` === `Removed by ${APP_NAME}: advertising another service` && TEXT_WORDS.onlyYou === "Only you see this.");
-    check("her other posts carry no such words", (await T.textPostsOnPage(anna, anna)).posts.filter((post) => post.takenDown !== null).length === 1);
+    check("her other posts carry no such words", (await allOn(anna, anna)).filter((post) => post.takenDown !== null).length === 1);
     check("she cannot delete a post the founder took down", (await T.deleteTextPost(anna, target.id)) === "no" && (await keptOf(anna)).some((post) => post.id === target.id));
     check("taking it down a second time changes nothing", (await T.takeDownTextPost({ postId: target.id, adminId: staff, note: "again" })) === "gone" && (await keptOf(anna)).find((post) => post.id === target.id)?.decidedNote === "advertising another service");
     check("the step is in the record of staff actions, with whose post it was", (await actionsOn(target.id)).join() === `text post taken down|${staff}|${anna}|@tp${RUN}anna: advertising another service`);
@@ -241,7 +263,7 @@ async function main() {
 
     const again = await T.showTextPostAgain({ postId: target.id, adminId: staff });
     const cleared = (await keptOf(anna)).find((post) => post.id === target.id);
-    check("\"Restore\": everyone sees it again, and the few words are gone", again === "shown" && cleared?.state === "cleared" && cleared.decidedNote === null && cleared.decidedBy === staff && (await wordsOn(anna, null)).includes("A post on the next day") && (await T.textPostsOnPage(anna, anna)).posts.every((post) => post.takenDown === null));
+    check("\"Restore\": everyone sees it again, and the few words are gone", again === "shown" && cleared?.state === "cleared" && cleared.decidedNote === null && cleared.decidedBy === staff && (await wordsOn(anna, null)).includes("A post on the next day") && (await allOn(anna, anna)).every((post) => post.takenDown === null));
     check("it stands where it stood: the newest first", (await wordsOn(anna, ben)).length === shownBefore && (await idsOn(anna, ben)) === (await newestOf(anna)) && (await idsOn(anna, ben)).split(",").indexOf(target.id) === 2);
     check("\"Restore\" on a post that is shown changes nothing", !(await T.showTextPostAgain({ postId: target.id, adminId: staff })) && !(await T.showTextPostAgain({ postId: randomUUID(), adminId: staff })));
     check("both steps are in the record of staff actions", (await actionsOn(target.id)).join("\n") === [`text post restored|${staff}|${anna}|@tp${RUN}anna`, `text post taken down|${staff}|${anna}|@tp${RUN}anna: advertising another service`].join("\n"));
@@ -261,7 +283,7 @@ async function main() {
     /** What the reporter is told when a report is not taken; "taken" when it was. */
     const refusal = (work: Promise<unknown>) => work.then(() => "taken", (error) => (error instanceof ReportError ? error.message : `error: ${String(error).slice(0, 120)}`));
     const reportsOn = async (postId: string) => db.select().from(schema.reports).where(and(eq(schema.reports.context, R.TEXT_POST_PLACE), eq(schema.reports.contextId, postId)));
-    const hersOf = async (hostId: string, postId: string) => (await T.textPostsOnPage(hostId, hostId)).posts.find((one) => one.id === postId);
+    const hersOf = async (hostId: string, postId: string) => (await allOn(hostId, hostId)).find((one) => one.id === postId);
     const stoppedAt = async (hostId: string) => (await db.select({ at: schema.hostProfiles.textPostsStoppedAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId)))[0]?.at ?? null;
     /** What the report's own step finds under the post's lock: whether a report may still be written about it. */
     const held = (postId: string, hostId: string) => db.transaction((tx) => T.holdTextPost(tx, postId, hostId));
@@ -450,17 +472,57 @@ async function main() {
     const pageFacts = await reportFacts(gina, later);
     check("a sixth report, about her page, counts as one", (await countedReporters(later, gina)).get(gina)?.size === 1 && pageFacts.reporters === 1 && pageRound.paused.length === 0, `counted ${pageFacts.reporters}`);
 
-    // ---------------------------------------------------------------- her page holds her newest thirty
-    await db.insert(posts).values(Array.from({ length: R.TEXT_POSTS.onPage + 5 }, (_, n) => ({ userId: dora, words: `Old post ${n}`, createdAt: new Date(start.getTime() - (n + 30) * HOUR) })));
+    // ---------------------------------------------------------------- "Show more" reaches every post (the founder, 17 December 2026)
+    {
+    console.log("\n\"Show more\" on her page");
+    await db.insert(posts).values(Array.from({ length: 35 }, (_, n) => ({ userId: dora, words: `Old post ${n}`, createdAt: new Date(start.getTime() - (n + 30) * HOUR) })));
     await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, dora));
-    check("her page shows her newest thirty text posts", (await wordsOn(dora, null)).length === R.TEXT_POSTS.onPage && (await wordsOn(dora, null))[0] === "Hello from Dora" && (await idsOn(dora, null)) === (await newestOf(dora)) && (await idsOn(dora, dora)) === (await newestOf(dora)));
-    // One of her newest is taken down. Everyone now sees the thirty-first; so must she, or she could not delete it.
+    const everyone = await presses(dora, null);
+    const lastView = everyone.at(-1)!.map((post) => post.id);
+    check("her page shows her first six, then ten more at each press, and the button is gone when her first post is on it: 6, 16, 26, 36", everyone.map((view) => view.length).join() === "6,16,26,36", everyone.map((view) => view.length).join());
+    check("every one of her 36 posts is reached, the 31st too, each once, in the order of the database", lastView.join() === (await newestOf(dora)) && new Set(lastView).size === 36 && lastView[30] === (await newestOf(dora)).split(",")[30] && everyone.at(-1)![35].words === "Old post 34");
+    check("a press only adds under what stood there: nothing moves", everyone.every((view, n) => n === 0 || view.slice(0, everyone[n - 1].length).map((post) => post.id).join() === everyone[n - 1].map((post) => post.id).join()));
+    check("she herself is handed the same list", (await idsOn(dora, dora)) === lastView.join());
+
+    // Between the second and the third press: the very post the list ended at is deleted, one above it and one that
+    // was still to come; and she writes a new post.
+    const gone: string[] = [];
+    const meanwhile = await presses(dora, null, async (press, shown) => {
+      if (press !== 1) return;
+      gone.push(shown[15].id, shown[2].id, lastView[19]);
+      await db.delete(posts).where(inArray(posts.id, gone));
+      await db.insert(posts).values({ userId: dora, words: "Written between two presses", createdAt: new Date() });
+    });
+    const third = meanwhile[2].map((post) => post.id);
+    const stillThere = lastView.filter((id) => !gone.includes(id));
+    check("(three posts were deleted between two presses, the one the list ended at among them)", gone.length === 3 && new Set(gone).size === 3 && meanwhile[1].length === 16);
+    check(
+      "the next press neither skips nor repeats a post: the new post on top, what is left of the sixteen, and the next ten that still exist",
+      new Set(third).size === third.length && meanwhile[2][0].words === "Written between two presses" && third.slice(1).join() === stillThere.slice(0, 24).join(),
+      `${third.length} posts`,
+    );
+    check("and to the end: every post that is left, each once", meanwhile.at(-1)!.map((post) => post.id).slice(1).join() === stillThere.join() && (await idsOn(dora, null)) === (await newestOf(dora)));
+
+    // What only she sees stands in its place in the order: one taken down (her newest), one hidden by three reports (her twentieth).
     const [doraNewest] = (await newestOf(dora)).split(",");
+    const doraTwentieth = (await newestOf(dora)).split(",")[19];
     await T.takeDownTextPost({ postId: doraNewest, adminId: staff, note: "spam" });
+    await db.update(posts).set({ state: "waiting" }).where(eq(posts.id, doraTwentieth));
     const forAll = await idsOn(dora, null);
-    const forHer = (await T.textPostsOnPage(dora, dora)).posts;
-    check("with one taken down, everyone sees the next thirty", forAll === (await newestOf(dora)) && !forAll.includes(doraNewest) && forAll.split(",").length === R.TEXT_POSTS.onPage);
-    check("she sees those same thirty, and the one taken down beside them, in its place by time", forHer.length === R.TEXT_POSTS.onPage + 1 && forHer[0].id === doraNewest && forHer[0].takenDown === "spam" && forHer.slice(1).map((post) => post.id).join() === forAll);
+    const forHer = await allOn(dora, dora);
+    check("with one taken down and one hidden, everyone else is handed neither, and reaches all the others", forAll === (await newestOf(dora)) && !forAll.includes(doraNewest) && !forAll.includes(doraTwentieth) && forAll.split(",").length === 32);
+    check("she is handed both, each in its place by time, and reaches all 34", forHer.length === 34 && forHer[0].id === doraNewest && forHer[0].takenDown === "spam" && forHer[19].id === doraTwentieth && forHer[19].waiting && forHer.filter((post) => post.id !== doraNewest && post.id !== doraTwentieth).map((post) => post.id).join() === forAll);
+    const herViews = await presses(dora, dora);
+    check("her own presses count them: 6, 16, 26, 34", herViews.map((view) => view.length).join() === "6,16,26,34", herViews.map((view) => view.length).join());
+
+    // Twelve posts of one moment, to the millisecond (written by the database itself, a few millionths of a second
+    // apart): the order is by their numbers, and a press that ends among them goes on with the right one.
+    const ivy = await host("ivy");
+    await db.execute(sql`insert into text_posts (user_id, words, created_at) select ${ivy}, 'Same moment ' || n, timestamptz '2026-12-01 12:00:00.123+00' + n * interval '1 microsecond' from generate_series(1, 12) n`);
+    const sameMoment = await presses(ivy, null);
+    const byNumber = (await keptOf(ivy)).map((post) => post.id).sort().reverse().join();
+    check("twelve posts of the same moment: 6, then all 12, each once, ordered by their numbers", sameMoment.map((view) => view.length).join() === "6,12" && sameMoment[1].map((post) => post.id).join() === byNumber, sameMoment.map((view) => view.length).join());
+    }
 
     // ---------------------------------------------------------------- closing an account
     console.log("\nClosing an account");
@@ -470,7 +532,7 @@ async function main() {
     await closeAccount({ userId: anna, by: staff });
     check("the account is closed: her text posts are deleted at once, whatever state each is in", (await keptOf(anna)).length === 0 && (await wordsOn(anna, null)).length === 0);
     check("a closed account cannot post", (await why(anna, "Hello")) === "not_now");
-    check("another host's posts are not touched", (await keptOf(cara)).length === 1 && (await keptOf(dora)).length === R.TEXT_POSTS.onPage + 6 && (await keptOf(dora)).some((post) => post.state === "taken_down"));
+    check("another host's posts are not touched", (await keptOf(cara)).length === 1 && (await keptOf(dora)).length === 34 && (await keptOf(dora)).some((post) => post.state === "taken_down"));
     await closeAccount({ userId: dora, by: dora, byOwner: true });
     check("an account its owner deletes: her text posts are deleted at once, the one taken down too", (await keptOf(dora)).length === 0);
     // Erin has posts in every state, and her posting is stopped.

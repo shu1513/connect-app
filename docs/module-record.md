@@ -21754,3 +21754,26 @@ the calendar and on a call's results page, which this change does not touch; nei
 run against the code as it was before. Fourteen rules were taken out one at a time and a
 script failed each time. Walked in a hidden Chrome at 1280 and 390 wide (83 checks each),
 also by keyboard only and with script switched off.
+
+## Plan 144: "Show more" keeps going on a host's page (2026-12-17)
+
+The founder: "should we have paginations of posts? or what's the best way? how does
+facebook do it", and after the advice (no page numbers, no endless scroll): "ok stay with
+the 'Show more'".
+
+- Her page shows her first six posts; each press on "Show more" brings ten more, videos and
+  text posts in one order, until her first post. It no longer stops at her newest 30 text
+  posts. No page numbers; nothing loads by itself. Works with script switched off.
+- The address carries where the list ends (the last post's moment and number, `after`), not
+  a count, so a post deleted or written between two presses makes the list neither skip nor
+  repeat one.
+- New in `src/lib/posts/rules.ts`: `pagePosts`, `readAfter`, `afterOf`, `HOST_PAGE`, with
+  tests. Changed: `textPostsOnPage` in `src/lib/posts/text.ts`, `src/app/h/[handle]/page.tsx`,
+  `src/components/video-posts.tsx`, `src/lib/posts/text-rules.ts` (the number 30 is gone),
+  `scripts/text-posts-check.ts`. The home feed and what the phone apps are handed are not
+  touched. No migration, no email, no legal document.
+
+Checked: all tests, the type check, the style check; `scripts/text-posts-check.ts` (146)
+and `scripts/posts-check.ts` (116) on a private check database; four rules taken out one at
+a time, a check failed each time. Walked in a hidden Chrome at 1280 and 390 wide (21 checks
+each), also by keyboard only and with script switched off.

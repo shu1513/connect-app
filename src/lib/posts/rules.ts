@@ -236,3 +236,44 @@ export function cardsStill<T extends { post: { id: string; text?: true }; host: 
   const full = known.size >= FEED.most;
   return cards.filter((card) => named.has(card.host.id) && (known.has(card.post.id) || (full && !card.post.text && !suggested.has(card.host.id))));
 }
+
+/**
+ * A host's page, "New from Ana": how many posts it shows at first, and how many more each press on "Show more"
+ * brings (the founder, 17 December 2026: no page numbers, nothing loads by itself; "Show more" keeps going until
+ * her first post).
+ */
+export const HOST_PAGE = { first: 6, more: 10 } as const;
+
+/** Where the list on her page ends: the moment and the number of its last post. Never a count of posts. */
+export type After = { at: Date; id: string };
+
+/** That place as it stands in the page's address. */
+export const afterOf = (post: After): string => `${post.at.getTime()}_${post.id}`;
+
+/** Read strictly from an address: a moment in milliseconds and a post's number, or nothing at all. */
+export function readAfter(value: unknown): After | null {
+  if (typeof value !== "string") return null;
+  const [time, id, ...rest] = value.split("_");
+  if (rest.length > 0 || !/^\d{1,15}$/.test(time) || !isPostId(id)) return null;
+  return { at: new Date(Number(time)), id: id.toLowerCase() };
+}
+
+/** The order of her page: the newest first; two posts of the same moment by their numbers, so the order never wavers. */
+const pageOrder = (a: After, b: After) => b.at.getTime() - a.at.getTime() || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0);
+
+/**
+ * The posts her page shows, videos and text posts in one order, and where "Show more" goes on from (`next`; null
+ * when her first post is on the page, and the button is gone).
+ *
+ * Without `after`: her first few. With it: every post down to that place, and the next ten. The place is the last
+ * post's moment and number, not a count: a post deleted, hidden or written between two presses makes the list
+ * neither skip nor repeat a post, also when the deleted one is the very post the place names.
+ *
+ * `posts` must hold every post down to that place and at least one more than a press brings after it.
+ */
+export function pagePosts<T extends After>(posts: readonly T[], after: After | null): { shown: T[]; next: string | null } {
+  const sorted = [...posts].sort(pageOrder);
+  const seen = after ? sorted.filter((post) => pageOrder(post, after) <= 0).length : 0;
+  const shown = sorted.slice(0, seen + (after ? HOST_PAGE.more : HOST_PAGE.first));
+  return { shown, next: shown.length > 0 && sorted.length > shown.length ? afterOf(shown[shown.length - 1]) : null };
+}
