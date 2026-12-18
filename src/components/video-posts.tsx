@@ -3,7 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { LocalTime } from "./local-time";
-import { POST_WORDS } from "@/lib/posts/words";
+import { BlockSure } from "./block-sure";
+import { firstWords } from "@/lib/posts/text-rules";
+import { POST_WORDS, TEXT_WORDS } from "@/lib/posts/words";
 
 export type VideoPost = {
   id: string;
@@ -17,6 +19,17 @@ export type VideoPost = {
   player: string;
 };
 
+/** A short text post a host wrote (plans/144-text-posts-by-hosts.md), among her videos on her page. */
+export type TextPost = {
+  /** What tells a text post from a video. */
+  text: true;
+  id: string;
+  words: string;
+  publishedIso: string;
+  /** Only her own view ever holds a post the founder took down: the founder's few words. Null for a post that is shown. */
+  takenDown: string | null;
+};
+
 /** How many posts a page shows before "Show more". */
 const FIRST = 6;
 
@@ -25,17 +38,21 @@ const FIRST = 6;
  * picture, which comes from Connect's own address. The network's player, and with it the
  * network's cookies, is only loaded when a person presses play on that card (choice C4).
  *
- * `own`: the host is looking at her own page, and gets "Hide" and "Show again".
+ * Her text posts stand among them, the newest first across both kinds.
+ *
+ * `own`: the host is looking at her own page, and gets "Hide" and "Show again" under a video and "Delete" under a text post.
  * `report`: the person looking is signed in and is not the host.
  */
-export function VideoPosts(props: { posts: VideoPost[]; own: boolean; report: boolean; setHidden?: (formData: FormData) => Promise<void> }) {
+type Steps = { setHidden?: (formData: FormData) => Promise<void>; removeText?: (formData: FormData) => Promise<void> };
+
+export function VideoPosts(props: { posts: Array<VideoPost | TextPost>; own: boolean; report: boolean } & Steps) {
   const [all, setAll] = useState(false);
   const shown = all ? props.posts : props.posts.slice(0, FIRST);
   return (
     <>
       <ul className="mt-4 grid gap-6 sm:grid-cols-2" data-video-posts>
         {shown.map((post) => (
-          <Card key={post.id} post={post} own={props.own} report={props.report} setHidden={props.setHidden} />
+          <Card key={post.id} post={post} own={props.own} report={props.report} setHidden={props.setHidden} removeText={props.removeText} />
         ))}
       </ul>
       {!all && props.posts.length > FIRST && (
@@ -47,11 +64,59 @@ export function VideoPosts(props: { posts: VideoPost[]; own: boolean; report: bo
   );
 }
 
-function Card(props: { post: VideoPost; own: boolean; report: boolean; setHidden?: (formData: FormData) => Promise<void> }) {
+function Card({ post, own, report, setHidden, removeText }: { post: VideoPost | TextPost; own: boolean; report: boolean } & Steps) {
+  if ("text" in post) {
+    return (
+      // Across both columns: in one narrow column 500 letters are thirty lines, with a hole beside them.
+      <li className={`min-w-0 sm:col-span-2 ${post.takenDown !== null ? "opacity-60" : ""}`} data-text-post={post.takenDown !== null ? "taken-down" : "shown"}>
+        <TextCard post={post} own={own} removeText={removeText} />
+      </li>
+    );
+  }
   return (
-    <li className={`min-w-0 ${props.post.hidden ? "opacity-60" : ""}`} data-video-post={props.post.hidden ? "hidden" : "shown"}>
-      <VideoCard {...props} />
+    <li className={`min-w-0 ${post.hidden ? "opacity-60" : ""}`} data-video-post={post.hidden ? "hidden" : "shown"}>
+      <VideoCard post={post} own={own} report={report} setHidden={setHidden} />
     </li>
+  );
+}
+
+/**
+ * One text post: her words and the day. The words are plain words, never a link, the way a video's title is. Under
+ * her own post "Delete", which deletes nothing by itself: a box asks first (the founder's rule for a button that
+ * takes something away for good). A post the founder took down is only ever handed to her: it says so, with the
+ * founder's few words, and has no "Delete".
+ */
+function TextCard({ post, own, removeText }: { post: TextPost; own: boolean; removeText?: (formData: FormData) => Promise<void> }) {
+  return (
+    <>
+      <p className="rounded border border-stone-300 p-3 break-words whitespace-pre-line">{post.words}</p>
+      <p className="mt-2 text-sm opacity-70">
+        <LocalTime iso={post.publishedIso} dateOnly />
+      </p>
+      {post.takenDown !== null ? (
+        <p className="text-sm" data-text-taken-down>
+          <span className="break-words">
+            {TEXT_WORDS.takenDown}
+            {post.takenDown}
+          </span>
+          <br />
+          {TEXT_WORDS.onlyYou}
+        </p>
+      ) : (
+        own &&
+        removeText && (
+          <form action={removeText} className="text-sm">
+            <input type="hidden" name="id" value={post.id} />
+            <BlockSure
+              label={TEXT_WORDS.remove}
+              className="inline-flex min-h-11 items-center underline underline-offset-2"
+              quote={firstWords(post.words)}
+              sure={{ title: TEXT_WORDS.removeTitle, words: TEXT_WORDS.removeWords, yes: TEXT_WORDS.removeYes, no: TEXT_WORDS.removeNo }}
+            />
+          </form>
+        )
+      )}
+    </>
   );
 }
 

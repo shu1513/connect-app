@@ -21144,6 +21144,90 @@ is now made by `requestGroups`: 91 pass, and one older line fails for a reason o
 part (it asks the website's request page for a sentence, and that page leads a host on since
 plan 141). Not looked at on a phone or a simulator.
 
+## Plan 144, the small part: a report about a post does not pause an account (2026-12-17)
+
+The founder: "for number8, I want to be more lenient. so report of the host's post doesn't
+count." and "video posts also doesn't count". Then: "build it part by part carefully".
+
+- A report about a post of a host (one of her videos shown as a post, a post of a project's
+  diary) no longer counts toward the pause the app makes by itself (plan 52). Reports about a
+  call, a request, a page or a message count as before. The numbers, the pause for ratings and
+  a pause that already stands are unchanged.
+- One list, `ABOUT_A_POST` in `src/lib/safety/report-words.ts`, read by `isAboutAPost` and by
+  the one question `countedRows` in `src/lib/safety/auto-pause.ts`. Text posts (part 2) add
+  their place to that list.
+- The founder's page "Reports and safety" says so in a few words. Lawyer file: sections 26
+  and 90. No legal document was changed.
+- Not changed: the kept ID mark of a deleted account still holds on an open report about a
+  post (plan 86); it is in the plan's list of what is not built.
+- CodeRabbit's one point (minor), answered in words only: between the website and the helper
+  going online (minutes), the old helper can run one more round by the old rule. True, and no
+  code or new release step was added for it. The rule holds from the new helper on; the
+  website tells no host or customer about it; and it would take a host's fifth counted
+  reporter arriving in exactly those minutes, with post reports making the difference, which
+  the old rule would have paused the same way ten minutes earlier. The plan says so under
+  "When this goes onto the live site".
+
+Checked: `scripts/auto-pause-check.ts` on a private copy of the test database, with one new
+case of three checks (five paying customers report a video: none counted, no pause; the same
+five report a diary post: the same; a report about her page from one of them counts as one).
+The new case failed against the code as it was; all 57 pass now. The tests, the type check and
+the style check. No screen changed, so nothing was looked at in a browser or on a phone.
+
+## Plan 144, part 1: hosts write short text posts, on the website (2026-12-17)
+
+The founder: "use the API key (fable 5.2 on high) and the build flow to build it part by part
+carefully". The founder's switch is born off, so nothing changes for anyone until it is turned.
+
+- A host who has passed the ID check gets the box "Write a post" on her own page, in "New
+  from …": up to 500 characters of plain text, 3 posts in 24 hours, the count "0 / 500". A
+  post with a web address or a word the message filter refuses is not saved; she reads why,
+  and her words stay in the box. The post stands among her videos, the newest first, for
+  everyone who may see her page, by the rules her videos have. A text post takes the full
+  width; videos stay two beside each other.
+- "Delete" under her own post, after the box that asks first (the box "Block" has), which
+  shows the start of the post.
+- The founder, on "Reports and safety", section "Hosts' text posts": the tick "Hosts can
+  write text posts", the newest 50 posts, "Take down" with the field "Which rule (she reads
+  this)", and "Show again". Each step is in the record of staff actions. A post taken down is
+  shown only to her, greyed, with "Removed by Connect: …".
+- Closing an account deletes its text posts at once.
+- One migration, 0131, for the whole feature: the table `text_posts`, the switch
+  `site_switches.text_posts`, and `host_profiles.text_posts_stopped_at`.
+- New: `src/lib/posts/text-rules.ts` (the numbers, reading the words, `hasWebAddress`),
+  `src/lib/posts/text.ts` (the steps and the website's own readings),
+  `src/app/h/[handle]/write-post.tsx` and `text-post-actions.ts`. The words are `TEXT_WORDS`
+  in `src/lib/posts/words.ts`.
+- Nothing the phone apps are handed changed: the website reads text posts its own way, not
+  through the reading it shares with the apps. The home feed is not touched.
+- Not built, by the plan: "Report" under a post, three reports hide, the two strikes (part
+  2); the home feed (part 3); the phone apps (part 4). The switch stays off until then. Where
+  the build differs from the plan is in the plan, under "Part 1 as built". Lawyer file:
+  section 90. No legal document was changed.
+
+Checked: `src/lib/posts/text-rules.test.ts` (65 tests) and the new
+`scripts/text-posts-check.ts` (68 checks) on a private check database: switch off and on, each
+refusal with its sentence, the fourth post, six presses at the same moment, delete, a host
+without the ID check, a hidden page, a paused host, a blocked reader, "Take down" and "Show
+again" with the record, and closing an account. Four rules were taken out one at a time (the
+lock, the block, the ID check, the delete at closing) and the script failed each time.
+`scripts/posts-check.ts` and `scripts/intro-video-check.ts` still pass. All tests, the type
+check, the style check, and a build. Not run here, because they need the website:
+`scripts/accounts-check.ts`, `scripts/app-delete-check.ts`, `scripts/project-journey-check.ts`.
+
+After the build, two readers. Astra read the code (eight points) and a tester walked the
+pages in Chrome at 1280 and 390 wide (all eight steps passed; eight more findings). Taken:
+the page is drawn again only after a post that went through, so a switch turned off while
+she writes no longer takes her words away; the web-address rule knows the wide dot and an
+accent typed apart, and "www." only at the start of a word; her newest 30 shown posts are the
+same for her as for everyone; posting holds her own line before her profile's; the blanks at
+line ends are taken off line by line; a text post takes the full width; the box before
+"Delete" shows the post's start; the ID line stands under the greyed box; the founder's page
+comes back to its section, with the answer there, and the record names whose post it was.
+Not taken, each with its reason in the plan: the switch does not stop "Delete" or the
+founder's steps; a block does not hide a public page from someone signed out; "。" is not a
+dot; the day without script. The changed screens were walked again in Chrome at both widths.
+
 ## Plan 145, part 1: a calendar invitation inside the emails (2026-12-17)
 
 `plans/145-calls-in-your-own-calendar/01-invitation-in-the-emails.md`, "As built". The founder:
@@ -21178,7 +21262,7 @@ listed in "As built".
   Amazon as an attached file "invite.ics" of the kind "text/calendar". An invitation that
   has not gone out yet is dropped once its call was cancelled.
 - `src/lib/retention.ts`: the file is emptied with an old email's text.
-- `src/db/schema.ts`, `drizzle/0131_calendar_invitations_by_email.sql`: one column on the
+- `src/db/schema.ts`, `drizzle/0132_calendar_invitations_by_email.sql`: one column on the
   outbox (`calendar_file`), one yes/no on a person (`calendar_emails`, on at the start).
 - The switch "Email me calendar invitations for my calls": `src/lib/account/account-words.ts`,
   `account-steps.ts`, `src/app/account/page.tsx`, `actions.ts`; for the apps
@@ -21227,8 +21311,9 @@ scripts read the outbox, and a pretend sender stands in for Amazon.
 Not built, and why: nothing for a phone that adds calls (the founder's decision); no line
 "Connect your calendar on your Account page and these emails stop" in the host's short email
 (part 3 adds it); no HTML or "raw" email; no reading of answers; no file on a reminder.
-The migration was run on the private database only. Plan 144 is built at the same time and
-may take the number 0131 too; that is settled when the two are merged.
+The migration was run on the private database only. It was first made as 0131; plan 144,
+built at the same time, was merged first with that number, so this one was made anew as
+0132 after main was brought in (the same two changes).
 
 Only a real mailbox can show these, and the builder did none of them: that Gmail adds, moves
 and removes the entry through the real code, now with a file that asks for no answer;
@@ -21317,3 +21402,17 @@ Left behind in the founder's mailboxes: the test emails (unread), and in Outlook
 four entries in the week of 20 December 2026, three of them cancelled ones. Google Calendar
 is as it was: the one entry the emails could not remove (the slip above) was removed by
 hand.
+
+**After main was brought in (17 December 2026, late).** Plan 144's first part had been merged
+meanwhile with migration 0131, so this part's migration was made anew as 0132, and the
+private database was built again from nothing: all migrations ran. Type check, style check
+and the 2,506 unit tests pass. `move-call-check` and `kept-time-check`: as before (137 and
+177 pass, the same three older lines fail). `booking-check`: 190 pass, and three lines of
+its step 10 ("A card step that is never finished") fail, twice in a row. Those three depend
+on the clock, not on this part: the step expects the script to reach it within one minute
+of starting, because a booking's created time is the database's real clock while the
+jobs are run with the script's own clock plus 31 minutes. Stripe's test service answered
+slowly that evening and the script needed about two minutes. The same lines passed in both
+of the builder's runs earlier the same day. Making that step independent of the clock is a
+small change to the check script, and is not done here.
+

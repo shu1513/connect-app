@@ -30,7 +30,12 @@ import { VisitSignal } from "@/components/visit-signal";
 import { VideoPosts } from "@/components/video-posts";
 import { IntroVideo } from "@/components/intro-video";
 import { POST_WORDS } from "@/lib/posts/words";
+import { textPostsOnPage } from "@/lib/posts/text";
+import { HostIdNeeded } from "@/components/host-id-needed";
+import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
 import { setVideoHidden } from "./video-actions";
+import { deletePostAction } from "./text-post-actions";
+import { WritePost } from "./write-post";
 import { switches } from "@/lib/safety/switches";
 import { warm } from "@/components/warm-ui";
 import { APP_NAME } from "@/lib/home/app-name";
@@ -128,6 +133,14 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   const startDate = typeof query.start === "string" ? new Date(query.start) : null;
   const askedStart = startDate && !Number.isNaN(startDate.getTime()) ? startDate.toISOString() : null;
   const { offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, project, latestPost, mine, offerIdCheck, keptForViewer, videos, introVideo } = await gatherHostPage(viewer, profile, query, { project: true, kept: true });
+  // Her short text posts (plans/144-text-posts-by-hosts.md), and for her the box to write one. Read apart from what the
+  // phone apps are handed (`gatherHostPage`), by the rules her videos have; nothing while the founder's switch is off.
+  const texts = await textPostsOnPage(profile.userId, viewer?.id ?? null);
+  // Videos and text posts in one list, the newest first.
+  const posts = [
+    ...videos.map((video) => ({ id: video.id, networkName: video.networkName, words: video.words, publishedIso: video.publishedAt.toISOString(), hidden: video.hidden, address: video.address, player: video.player })),
+    ...texts.posts.map((post) => ({ text: true as const, id: post.id, words: post.words, publishedIso: post.createdAt.toISOString(), takenDown: post.takenDown })),
+  ].sort((a, b) => (a.publishedIso < b.publishedIso ? 1 : a.publishedIso > b.publishedIso ? -1 : 0));
   // Whether the viewer has blocked her already: the "Block" link is then not shown again (plans/120, decision 29).
   const viewerBlocks = viewer && viewer.id !== profile.userId ? await hasBlocked(viewer.id, profile.userId) : false;
   // Counting visits (plans/72-page-visits.md): only while the founder's switch is on, the page is open to all, and
@@ -404,19 +417,30 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
 
       {/* Her new videos as posts (plans/103-new-videos-as-posts.md), under everything that books a call. Nothing of a
           network is loaded with the page: a picture comes from Connect's own address, a player only after a press on play. */}
-      {videos.length > 0 && (
+      {/* For her the section is drawn also when it is empty: the box "Write a post" stands in it (plans/144). */}
+      {(posts.length > 0 || texts.box) && (
         <section id="videos" className={`${warm.card} mt-6 scroll-mt-4`} data-videos>
           <h2 className="text-lg font-semibold">{POST_WORDS.title(profile.displayName)}</h2>
-          <p className="mt-1 text-sm opacity-70">
-            {[...new Set(videos.map((video) => video.networkName))].map((networkName) => POST_WORDS.cookies(networkName)).join(" ")}
-            {viewer?.id === profile.userId && ` ${POST_WORDS.ownNote}`}
-          </p>
-          <VideoPosts
-            posts={videos.map((video) => ({ id: video.id, networkName: video.networkName, words: video.words, publishedIso: video.publishedAt.toISOString(), hidden: video.hidden, address: video.address, player: video.player }))}
-            own={viewer?.id === profile.userId}
-            report={Boolean(viewer) && viewer?.id !== profile.userId}
-            setHidden={setVideoHidden}
-          />
+          {/* Only she is handed the box. Without the ID check it is greyed, with the line and the way to the check, as "Available now"
+              is. The line stands under the box, so that she has read "Write a post" before "to use this". */}
+          {texts.box && (
+            <>
+              <WritePost locked={texts.box.idStand !== "passed"} />
+              {texts.box.idStand !== "passed" && (
+                <div className="mt-2">
+                  <HostIdNeeded stand={texts.box.idStand} line={HOST_ID_WORDS.toUse} next={`/h/${profile.handle}#videos`} />
+                </div>
+              )}
+            </>
+          )}
+          {/* The cookie line is said only where a video is in the list. */}
+          {videos.length > 0 && (
+            <p className={`${texts.box ? "mt-5" : "mt-1"} text-sm opacity-70`}>
+              {[...new Set(videos.map((video) => video.networkName))].map((networkName) => POST_WORDS.cookies(networkName)).join(" ")}
+              {viewer?.id === profile.userId && ` ${POST_WORDS.ownNote}`}
+            </p>
+          )}
+          {posts.length > 0 && <VideoPosts posts={posts} own={viewer?.id === profile.userId} report={Boolean(viewer) && viewer?.id !== profile.userId} setHidden={setVideoHidden} removeText={deletePostAction} />}
         </section>
       )}
 

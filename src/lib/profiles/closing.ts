@@ -95,6 +95,8 @@ export async function closeAccount(input: {
     const photoDeleted = await deletePhotoInStep(tx, input.userId);
     // The posts made from their videos are deleted at once, not with the wipe later (plans/103-new-videos-as-posts.md).
     await deleteSourcesInStep(tx, input.userId);
+    // So are the text posts they wrote (plans/144-text-posts-by-hosts.md, M11), whatever state each is in.
+    await tx.delete(schema.textPosts).where(eq(schema.textPosts.userId, input.userId));
     if (input.byOwner) {
       await queueEmail(tx, { to: closed[0].email, ...deletedEmail({ name: closed[0].name, reference: input.userId, supportEmail: SUPPORT_EMAIL, photoDeleted, host: hostProfile.length > 0 }), key: `account-deleted:${input.userId}` });
     }

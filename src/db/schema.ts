@@ -435,6 +435,12 @@ export const hostProfiles = pgTable("host_profiles", {
    */
   introVideoChannel: text("intro_video_channel"),
   introVideoSetAt: timestamp("intro_video_set_at", { withTimezone: true }),
+  /**
+   * Since when she cannot write text posts, because two of her posts were taken down (plans/144-text-posts-by-hosts.md,
+   * M7). Empty while she may post. Nothing else of hers changes with it. Writing a post asks it; the step that sets
+   * it and the founder's "Let her post again" come with part 2 of that plan.
+   */
+  textPostsStoppedAt: timestamp("text_posts_stopped_at", { withTimezone: true }),
   /** When the host said where they are based. (The name is from the time when that could only be the United States.) */
   usConfirmedAt: timestamp("us_confirmed_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -763,6 +769,12 @@ export const siteSwitches = pgTable("site_switches", {
    * no post is shown.
    */
   postsNetworks: text("posts_networks").notNull().default("youtube"),
+  /**
+   * Hosts write short text posts (plans/144-text-posts-by-hosts.md, M15). Born off: nobody can write one and none is
+   * shown anywhere until the founder turns it on. Switched off again, nothing is deleted. Every place that takes or
+   * shows a text post asks this each time.
+   */
+  textPosts: boolean("text_posts").notNull().default(false),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -3931,6 +3943,38 @@ export const postRefusals = pgTable(
   },
   (t) => [primaryKey({ columns: [t.network, t.itemKey] })],
 );
+
+/**
+ * A short text post a host wrote on her own page (plans/144-text-posts-by-hosts.md). Plain words, checked before
+ * they are saved; never changed afterwards. Deleted at once when her account is closed.
+ *
+ * `state`:
+ *   shown       everyone who can see her page sees it
+ *   waiting     hidden by three reports until the founder has looked (part 2 of the plan)
+ *   withdrawn   she deleted it while a report about it was open: out of sight, kept for the founder (part 2)
+ *   cleared     shown, and the founder has looked at it ("Show again")
+ *   taken_down  the founder took it down: only she sees it, greyed, with the founder's few words
+ */
+export const textPosts = pgTable(
+  "text_posts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** The host who wrote it. */
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id),
+    /** Up to 500 characters. Shown as plain words, never as a link. */
+    words: text("words").notNull(),
+    state: text("state").notNull().default("shown"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    /** The founder's last decision on this post: who, when, and at "Take down" the few words she reads. */
+    decidedBy: text("decided_by").references(() => user.id),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    decidedNote: text("decided_note"),
+  },
+  (t) => [index("text_posts_host_idx").on(t.userId, t.createdAt), check("text_posts_state", sql`${t.state} in ('shown', 'waiting', 'withdrawn', 'cleared', 'taken_down')`)],
+);
+export type TextPost = typeof textPosts.$inferSelect;
 export type PostSource = typeof postSources.$inferSelect;
 export type NetworkPost = typeof networkPosts.$inferSelect;
 export type ReportConversation = typeof reportConversations.$inferSelect;

@@ -1,7 +1,12 @@
 # Plan 144: hosts write short text posts
 
-**Status:** a plan only. Nothing is built, and the founder has not yet said to build. The
-founder answered the plan's eight questions on 17 December 2026 (see "The founder's answers").
+**Status:** the founder answered the plan's eight questions on 17 December 2026 (see "The
+founder's answers") and then said: "build it part by part carefully". Built: the small part
+that goes first, reports about a post no longer count toward the pause of an account (see "The
+parts"), and part 1, the website: writing, her page, "Delete", the founder's switch (off),
+"Take down" and "Show again" (see "Part 1 as built", and what Astra's check and the look in a
+real browser changed). Not built yet: parts 2 to 4 ("Report"
+and the strikes, the home feed, the phone apps). The switch stays off until then.
 Written 17 December 2026 by Fable, from the code as it is on `main` (545ade78). A point marked
 "mine" is Fable's choice; the founder left those to Fable and can still change any of them.
 
@@ -52,8 +57,8 @@ own decision, and it is the opposite of what was planned.
 
    **The video half changes the live app.** Text posts do not exist yet, but reports about
    videos do, and today they count. Leaving them out needs nothing else of this plan and can
-   be built by itself, before text posts (see "The parts"). **Open, the founder's to say:**
-   whether to build that small part now or together with text posts.
+   be built by itself, before text posts (see "The parts"). The founder: "build it part by
+   part carefully". So it was built first, by itself (17 December 2026).
 
 ## For the founder: what this is
 
@@ -265,12 +270,27 @@ until the founder turns it.
 
 **A small part of its own, which can go first: reports about a video no longer count toward
 the pause of an account (F7).** It changes the live app, touches nothing else of this plan, and
-has no screen, so there is nothing for the phone apps to do. When to build it is the founder's
-to say. Checked by `scripts/auto-pause-check.ts`: every report in that script is about a host's
+has no screen, so there is nothing for the phone apps to do. Checked by
+`scripts/auto-pause-check.ts`: every report in that script is about a host's
 page (`context: "profile"`), so no case in it counts a video report today and none must change.
 One case is added: five customers who each paid a host for a call report one of her videos;
 none is counted (`countedReporters`), the round (`runAutoPauses`) does not pause her, and a
 report about her page from one of them counts as one.
+
+**Built (17 December 2026).** As planned: one list, `ABOUT_A_POST` in
+`src/lib/safety/report-words.ts`, and one line in the question `countedRows`. The script's new
+case also has the five report a post of her diary, which counts as little. Against the code as
+it was, the new case failed (the five video reports paused her); the 54 checks that were there
+pass unchanged. The founder's page "Reports and safety" says the rule in a few words, over the
+paused accounts. No legal document was changed.
+
+**When this goes onto the live site.** Only the helper pauses accounts, so the rule holds from
+the moment the new helper is online, not from the website's start. The order stays as always:
+the website first, the helper right after (`plans/111-going-online-on-render.md`, step 4). In
+the minutes between, the old helper can run one more round by the old rule, as it did every
+ten minutes until now. No host or customer is told the rule (only the founder's own page names
+it), so nothing said to them is untrue in those minutes. A host paused in them stands in the
+founder's list like one paused the day before, and the founder lifts the pause.
 
 1. **The website: writing, showing on her page, deleting, the switch, "Take down".** Nothing can
    be posted before the founder can remove it. Checked by: tests of the plain rules (length, the
@@ -279,6 +299,7 @@ report about her page from one of them counts as one.
    without the ID check, a paused host, a blocked reader, a closed account, "Take down" and
    "Show again"; and a look in a real browser at the box, the count and the box before "Delete"
    (the Escape key deletes nothing, a double click is not a yes).
+   **Built (17 December 2026), switched off.** See "Part 1 as built".
 2. **The website: "Report", three reports hide, two strikes, and no pause of her account for
    reports about a post (F7).** Checked by the same script: two
    people do not hide a post and three do; three sent at the same moment do; one person twice
@@ -287,7 +308,8 @@ report about her page from one of them counts as one.
    second "Take down" stops her; "Let her post again"; and five customers who each paid Ana for
    a call report one of her text posts: none of them is counted (`countedReporters`), the round
    (`runAutoPauses`) does not pause her, and a sixth report, about her page, counts as one.
-   (The video half of F7 is the small part above; if it was not built before, it comes here.)
+   (The video half of F7 is the small part above, which is built. This part adds `textpost`
+   to its list.)
 3. **The website: the home feed.** Checked by `scripts/posts-check.ts`, extended: Ben sees Ana's
    post among the videos in the right order, three of one host in ten across both kinds, nothing
    older than 30 days, nothing after "Unfollow" or a block; the card leaves an open home page
@@ -333,7 +355,10 @@ and projects are switched off. Text posts are not tied to projects in any way.
   as countries' endings, so it comes to the same rule with more to keep. One change to that
   pattern: it knows only the letters a to z, so "cafe.com" is caught and "café.com" is not.
   Here "letter" means a letter of any alphabet (`\p{L}` with the `u` flag). Both go into the
-  tests.
+  tests. (After the check of part 1: "www." counts only at the start of a word, so "Awww.
+  Thank you!" is posted; the words are looked at in their plain form, so the wide dot of
+  "example．com" is a dot; an accent typed as a sign of its own counts with its letter. The
+  full stop of Chinese and Japanese, "。", is not a dot.)
 - New `src/lib/posts/text.ts`, the steps: write (the switch, an approved and open page, not
   paused, the ID check as "Available now" asks it via `identityState` in
   `src/lib/safety/identity.ts`, not stopped, the count of 24 hours under the host's lock, then
@@ -363,8 +388,8 @@ and projects are switched off. Text posts are not tied to projects in any way.
   reporters whose account is younger than 3 days, paused or closed.
 - `src/lib/safety/auto-pause.ts` (F7). The reports call a video shown as a post `video` and a
   diary post `post`, and `isAboutAPost` in `src/lib/safety/report-words.ts` already tells those
-  two apart from everything else (a report about a post blocks nobody). The small part: the
-  two names become one list in `report-words.ts` that `isAboutAPost` reads, and the question
+  two apart from everything else (a report about a post blocks nobody). The small part (built):
+  the two names become one list in `report-words.ts` that `isAboutAPost` reads, and the question
   `countedRows` gets one more line that leaves out a report whose `context` is in that list
   (`and r.context not in ('post', 'video')`). Part 2 adds `textpost` to the list, which covers
   both places at once. Both readings of the pause go through that one question
@@ -397,6 +422,127 @@ and projects are switched off. Text posts are not tied to projects in any way.
   server sends text posts only to a copy that is new enough, by the version the app names
   (`client.version` in `src/lib/app-door/gate.ts`). That decides only what is sent, never what
   a person may do.
+
+## Part 1 as built (17 December 2026)
+
+Built as planned, with these differences. Each is mine and can be changed.
+
+1. **The website reads text posts its own way.** The plan had `postsOfHost` in
+   `src/lib/posts/views.ts` read both tables. That reading is shared with the phone apps
+   (through `gatherHostPage`), and an older copy of the app throws its whole answer away when a
+   card is not a video. So the page asks `textPostsOnPage` in `src/lib/posts/text.ts` itself,
+   and nothing the apps are handed changed. That reading holds its rules itself (the switch, a
+   page open to everyone, no pause, no block either way), so the check script proves a blocked
+   reader without a website. `openPost`, `feedFor` and `feedCards` are not touched.
+2. **The order at "Post".** Nothing written and too long are said first, before the database
+   is asked. Then the plan's order: the switch, the pause, her page, the ID check, stopped, the
+   three in 24 hours, a web address, a refused word. Her own line is held first and her
+   profile's line second, the order every other step takes them. So a fourth post that also holds a web
+   address reads the sentence about three posts.
+3. **"Delete" deletes for good.** No text post can be reported before part 2, so there is
+   nothing to keep for the founder yet. It already refuses a post the founder took down (M9):
+   otherwise "Delete" would undo the founder's step.
+4. **"Take down" counts no strike yet.** It is one statement on the post's own line, with no
+   host's lock; part 2 adds the count under that lock, and "Let her post again". Writing a
+   post already asks `text_posts_stopped_at` and says the plan's sentence, followed by the
+   support address as plain text. Nothing sets that column before part 2.
+5. **"Show again" empties the founder's few words** and leaves the post as `cleared`. The
+   words stay in the record of staff actions.
+6. **The record of staff actions is written in the same database step** as "Take down" and
+   "Show again": both are saved, or neither.
+7. **The founder's few words** are kept as one line of at most 200 characters.
+8. **Characters that are no writing** (the control characters) are left out of a post: the
+   database refuses one of them.
+9. **The box before "Delete" is the box before "Block" itself** (`BlockSure`), not a copy. As
+   there, a press before the page's script has loaded does nothing. Between "Delete this
+   post?" and its sentence the box shows the start of the post (up to 80 characters): the box
+   covers the list, and she must see which post it is.
+10. **The count is made with the server's reading**, so "512" in the box is the "512" in the
+    sentence. The field has no limit of its own: she can write past 500 and is told.
+    "Post" also works before the page's script has loaded; the count then stands still.
+11. **A text post takes the full width of the section**; her videos stay two beside each
+    other. In one narrow column 500 letters were 32 lines with a hole beside them; now they
+    are 8. A video that stands alone before a text post has an empty place beside it: the
+    order stays the newest first, and no video is moved up to fill it. "Show more" comes after
+    six posts, both kinds counted.
+11a. **Her newest 30 that are shown are the same 30 for her as for everyone.** A post the
+    founder took down is read beside them for her, not in one of their places.
+11b. **In the greyed box the line "Confirm who you are to use this." stands under the box**,
+    after "Write a post", not over it.
+11c. **The founder's page comes back to the section "Hosts' text posts"** after a press
+    there, and the answer stands in that section. The record of staff actions says whose post
+    it was: "text post taken down (@hana: advertising another service)".
+12. **Sentences the plan did not have.** "You cannot post at the moment." (the switch was
+    turned off, her page was hidden or her account paused while her page was open). "You are
+    not signed in any more. Copy what you wrote, sign in again, and then post it." "We could
+    not post that right now. Please try again in a few minutes." "This made no change. Look at
+    your posts below to see where they stand." (a "Delete" on a post that is gone or taken
+    down). And the founder's page: its paragraph under "Hosts' text posts" and its answers
+    after a press.
+13. **The check script has one more case than planned:** six presses of "Post" at the same
+    moment with one place left; one goes through. It fails when the lock is taken out.
+
+Checked by `src/lib/posts/text-rules.test.ts` (65 tests) and `scripts/text-posts-check.ts`
+(68 checks) against a private check database, with `scripts/posts-check.ts` and
+`scripts/intro-video-check.ts` still passing. Looked at in a real Chrome at 1280 and 390
+wide by a tester (all eight steps), and again after the fixes below.
+
+## What Astra's check of part 1 changed (17 December 2026)
+
+Astra (GPT-6.3 Astra, effort high) read the code of part 1 and named eight points.
+
+1. The switch does not stop "Delete" and the founder's steps. Right in fact, not taken. A
+   host who deletes her own post from a page left open harms nobody, and the founder must be
+   able to read and take down posts while the switch is off: that is when it is off.
+2. A blocked reader who owes new terms is read as a guest and sees her posts. Right in fact,
+   not taken: her page is open to everyone, so the same person sees the same posts by signing
+   out, and her videos follow the same reading. It is in "What is not built" (point 20).
+3. Web addresses that got through, and an honest sentence that did not. Right. Taken: the
+   wide dot and wide letters ("example．com"), an accent typed as a sign of its own, and
+   "www." only at the start of a word ("Awww. Thank you!" is posted). Not taken: "。" as a
+   dot. Chinese and Japanese put no space after it, so every post of two sentences would be
+   refused.
+4. A post taken down took a place among her newest 30, so a post everyone saw could be
+   missing on her own page, with its "Delete". Right. Taken (11a).
+5. Drawing the page again after a refusal took the box away when the switch had been turned
+   off meanwhile, and her words with it. Right; the tester met it. Taken: the page is drawn
+   again only after a post that went through.
+6. Posting and deleting her own account at the same moment could wait for each other. Right,
+   and rare. Taken, because it is one line: posting holds her own line first, then her
+   profile's, as every other step does.
+7. Taking the blanks off the line ends could take very long on a long row of blanks, before
+   the length was looked at. Right. Taken: line by line, with a test of 600,000 blanks.
+8. The check script. Partly taken. Ordinary swearing now goes through "Post" itself, and the
+   order checks compare the posts in their order with the database's. Not taken: the script
+   leaves a line of switches where there was none. That line holds every switch at its
+   starting value and reads exactly as no line; every other check script that sets a switch
+   leaves it the same way.
+
+## What the look in a real browser changed (17 December 2026)
+
+A tester walked the eight steps in Chrome at 1280 and 390 wide: all passed, nothing stuck
+out. Eight more findings.
+
+1. The switch turned off while she writes: her words vanished with no sentence. Taken (Astra's
+   point 5).
+2. "Posted. Your followers see it on their home page." is not true before part 3. Known: the
+   switch stays off until then ("What is not built", point 18).
+3. On a desktop a long post was 32 lines in a narrow column with a hole beside it. Taken: a
+   text post takes the full width (11). The founder has not seen this look yet.
+4. The box "Delete this post?" did not say which post. Taken: it shows the start of the post
+   (9).
+5. In the greyed box the ID line stood over "Write a post". Taken (11b).
+6. The founder's page jumped to its top after every "Take down". Taken, for this section
+   (11c).
+7. The record of staff actions did not say whose post. Taken (11c).
+8. With the page's script switched off, the day is the day in London and the count stands
+   still. Not taken: every time on the website is written that way without script, and the
+   count cannot move without it.
+
+After the fixes the changed screens were walked again in Chrome at both widths: the full
+width, the box before "Delete" with the post's start, the switch turned off while she writes
+(the sentence and her words stay, nothing is saved), the founder's section (the page stays
+there, the answer is in it, the record names her), and the ID line under the greyed box.
 
 ## What the automatic checks cannot test
 
@@ -437,6 +583,32 @@ and projects are switched off. Text posts are not tied to projects in any way.
     days old still hide a post once, until the founder looks. Asking for an ID check or a paid
     call before a report counts would leave most honest readers out.
 15. **A "Take down" for the founder on a host's own page.** The founder's list is the place.
+16. **The kept ID mark does not follow F7.** A person who deletes an account keeps the mark of
+    their ID while a report from someone who paid them for a call is open (plan 86, decision
+    11, `hasCountingReport` in `src/lib/safety/id-claims.ts`). That question has its own copy
+    of the rule and was not changed: a report about a post still holds the mark until staff
+    close it. The founder's rule is about the pause, and nobody asked for this. If it should
+    follow, it is the same one line there.
+17. **The Terms still say what they said.** Section 9.3a does not say which reports count.
+    Connect is now milder than its text; whether the text must change is the lawyer's
+    question (section 90, question 3).
+
+18. **Between the parts, the switch stays off.** Part 1 has no "Report" under a text post
+    and no strikes (part 2), and the sentence after "Post" promises the home page, which is
+    part 3. With the switch on before then, a reader could only report her page, and a host's
+    followers would not find her post on their home page.
+19. **A sentence on a paused host's own page** that says why she has no box. A paused person
+    is told about the pause elsewhere, and nothing of hers is shown meanwhile.
+20. **A block hides her posts only from a person who is signed in.** Her page is open to
+    everyone, so someone she blocked reads her posts by signing out, and so does a blocked
+    person who still has new terms to accept (the website reads such a person as a guest).
+    Her videos are the same. Hiding a public page from one person is not possible.
+21. **The full stop of Chinese and Japanese ("。") is not read as a dot** in the rule against
+    web addresses. A sentence follows it without a space, so every second post in those
+    languages would be refused. "Report" and "Take down" are for an address written that way.
+22. **The switch does not stop "Delete" or the founder's "Take down" and "Show again".** It
+    stops writing and showing. A host may always delete her own post, and the founder must be
+    able to clear posts away while the switch is off.
 
 ## Points for the lawyer
 

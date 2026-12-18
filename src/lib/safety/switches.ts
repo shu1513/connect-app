@@ -66,6 +66,11 @@ export type Switches = {
    */
   postsNetworks: PostNetwork[];
   /**
+   * Hosts write short text posts (plans/144-text-posts-by-hosts.md, M15). Born off, and off also where no switch has
+   * been saved yet: nobody can write one and none is shown anywhere. Nothing is deleted while it is off.
+   */
+  textPosts: boolean;
+  /**
    * Counting visits to host pages (plans/72-page-visits.md, choice A): null means off, a moment means on since
    * then. Born off, and off also where no switch has been saved yet. Set by `setPageVisits`, not by `setSwitches`.
    */
@@ -112,6 +117,7 @@ export async function switches(reader: Pick<typeof db, "select"> = db): Promise<
     sixCountriesOff: row?.sixCountriesOff ?? false,
     // Posts from YouTube are on unless the founder unticked it: no row yet means "youtube", like the column's own default.
     postsNetworks: readNetworks(row ? row.postsNetworks : "youtube"),
+    textPosts: row?.textPosts ?? false,
     pageVisitsOnAt: row?.pageVisitsOnAt ?? null,
   };
 }
@@ -140,6 +146,7 @@ export async function setSwitches(values: Partial<Omit<Switches, "pageVisitsOnAt
     ...(values.faceCheckOff !== undefined ? { faceCheckOff: values.faceCheckOff } : {}),
     ...(values.sixCountriesOff !== undefined ? { sixCountriesOff: values.sixCountriesOff } : {}),
     ...(values.postsNetworks !== undefined ? { postsNetworks: readNetworks(values.postsNetworks.join(",")).join(",") } : {}),
+    ...(values.textPosts !== undefined ? { textPosts: values.textPosts } : {}),
     updatedAt: new Date(),
   };
   await writer

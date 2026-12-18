@@ -357,7 +357,7 @@ shows none either.
 **The founder's "Emails" page** adds to an email's line: "with a calendar file (puts the call
 into the calendar)" or "(takes the call out of the calendar)".
 
-**The migration** is `drizzle/0131_calendar_invitations_by_email.sql`: one new column on the
+**The migration** is `drizzle/0132_calendar_invitations_by_email.sql`: one new column on the
 outbox (`calendar_file`) and one new yes/no on a person (`calendar_emails`, on at the
 start). It was run on a private check database only, never on the shared one. Plan 144 is
 built at the same time and may take the same number; that is settled when the two are

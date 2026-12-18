@@ -16,6 +16,7 @@ import { turnAppMemberships } from "@/lib/membership/app-switch";
 import { setPageVisits, setSwitches } from "@/lib/safety/switches";
 import { POST_NETWORKS } from "@/lib/posts/rules";
 import { refusePost } from "@/lib/posts/sources";
+import { showTextPostAgain, takeDownTextPost } from "@/lib/posts/text";
 import { removeIntroVideoByStaff } from "@/lib/intro/intro";
 import { INTRO_WORDS } from "@/lib/intro/words";
 import { requireAdmin } from "@/lib/session";
@@ -196,6 +197,46 @@ export async function hideVideoPostAction(formData: FormData) {
   if (!gone) back("That post is no longer there. Nothing was changed.");
   await recordAdminAction({ adminId: admin.id, action: "video post hidden", targetUserId: gone.userId, detail: `${gone.network} ${gone.itemKey}` });
   back(`That video is no longer shown on ${APP_NAME}, and it will not be taken again.`);
+}
+
+/**
+ * Hosts' short text posts (plans/144-text-posts-by-hosts.md, M15): one switch, born off. While it is off nobody can
+ * write a post and no text post is shown anywhere. Nothing is deleted: with the switch on again, the posts are back.
+ */
+/** Back to the section "Hosts' text posts", with the answer shown there: the section is near the end of a long page. */
+function backToTextPosts(text: string): never {
+  redirect(`${withNotice("/admin/reports", text, "#text-posts")}#text-posts`);
+}
+
+export async function textPostsSwitchAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const on = formData.get("textPosts") === "on";
+  await setSwitches({ textPosts: on });
+  await recordAdminAction({ adminId: admin.id, action: "text posts switch set", detail: on ? "on" : "off" });
+  backToTextPosts(on ? "Hosts can write text posts now, and their text posts are shown." : "Hosts cannot write text posts now, and no text post is shown anywhere. Nothing was deleted.");
+}
+
+/**
+ * "Take down" on one text post, with the few words she reads. The step writes its own line in the record of staff
+ * actions, in the same database step. It can be undone with "Show again", so no box asks first.
+ */
+export async function takeDownTextPostAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const done = await takeDownTextPost({ postId: String(formData.get("postId") ?? ""), adminId: admin.id, note: String(formData.get("note") ?? "") });
+  backToTextPosts(
+    done === "no_note"
+      ? "Say which rule it is about first: she reads those words on her page. Nothing was changed."
+      : done === "gone"
+        ? "That post is no longer there, or is taken down already. Nothing was changed."
+        : "That post is taken down. Only she still sees it, with your words.",
+  );
+}
+
+/** "Show again" on a text post that was taken down. */
+export async function showTextPostAgainAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const shown = await showTextPostAgain({ postId: String(formData.get("postId") ?? ""), adminId: admin.id });
+  backToTextPosts(shown ? "That post is shown again." : "That post is no longer there, or is not taken down. Nothing was changed.");
 }
 
 /** "Remove" on a host's intro video (plans/136-host-intro-video.md, rule 10): off her page, never taken again, written in the admins' record. */
