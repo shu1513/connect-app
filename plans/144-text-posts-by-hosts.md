@@ -1056,6 +1056,15 @@ each one by hand (the API credit had run out).
 7. **The check of her page in the apps passed on an error too.** Taken. It now needs her
    page to answer with her twelve videos in their order, and nothing of the text post.
 
+## The look in a real browser (part 3, 17 December 2026)
+
+The independent tester's run ended without a report (the API credit had run out), so Fable
+walked part 3 again in a hidden Chrome after Astra's fixes, at 1280 and 390 wide: 83 checks
+for the feed and her line, 21 for "Show more", and looked at the pictures. Nothing had to
+change. One check of the walk read "Dec 16, 2026" where it expected "Yesterday": the walk's
+browser keeps New York time, where it was past midnight, so a post of 26 hours before was
+two days back. The app was right.
+
 ## What the automatic checks cannot test
 
 - Whether the mild filter is enough against what real hosts write.
