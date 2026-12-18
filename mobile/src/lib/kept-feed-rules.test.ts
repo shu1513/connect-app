@@ -40,7 +40,7 @@ describe("what the phone keeps of a home answer (plans/119)", () => {
   it("keeps the first cards and the words, for the person who asked, with the moment", () => {
     const kept = toKeep("sam", { firstName: "Sam", feed: feed() }, nine);
     expect(kept).toMatchObject({ v: 1, personId: "sam", firstName: "Sam", keptAt: "2026-12-13T09:00:00.000Z" });
-    expect(kept?.feed.cards.map((one) => one.video.id)).toEqual([id(1), id(2)]);
+    expect(kept?.feed.cards.map((one) => ("text" in one ? one.text.id : one.video.id))).toEqual([id(1), id(2)]);
     expect(kept?.feed.title).toBe("New from your hosts");
   });
   it("leaves out who is available now, the posts that follow, and the list of every host in the feed", () => {
@@ -51,6 +51,17 @@ describe("what the phone keeps of a home answer (plans/119)", () => {
     expect(kept?.feed.hosts).toEqual([]);
     expect(kept?.feed.suggestedHosts).toEqual([]);
     expect(JSON.stringify(kept)).not.toContain("zoe");
+  });
+  it("leaves a host's text posts out: one she deleted since must not come back from what was kept (plans/144, part 4)", () => {
+    const words = { text: { id: id(9), words: "Words", publishedAt: "2026-12-01T10:00:00.000Z", takenDown: null, waiting: false }, host: card(1).host };
+    const kept = toKeep("sam", { firstName: "Sam", feed: feed({ cards: [words, card(1), words], videoHosts: ["maya"], menu: "More" }) }, nine);
+    expect(kept?.feed.cards).toEqual([card(1)]);
+    expect(kept?.feed.videoHosts).toEqual([]);
+    // A feed of text posts alone keeps nothing: the app then opens as it did before, and waits for the server.
+    expect(toKeep("sam", { firstName: "Sam", feed: feed({ cards: [words] }) }, nine)).toBeNull();
+    // And a kept copy that holds one is not shown.
+    const copy = JSON.stringify({ ...toKeep("sam", { firstName: "Sam", feed: feed() }, nine)!, feed: { ...toKeep("sam", { firstName: "Sam", feed: feed() }, nine)!.feed, cards: [card(1), words] } });
+    expect(keptFrom(copy, hours(1))).toBeNull();
   });
   it("keeps nothing when there is no feed, no card, or nobody to keep it for", () => {
     expect(toKeep("sam", { firstName: "Sam", feed: null }, nine)).toBeNull();

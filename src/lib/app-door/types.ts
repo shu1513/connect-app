@@ -522,6 +522,8 @@ export type AppHome = {
   dispute: { id: string; words: AppPart[] } | null;
   /** "New from your hosts" (plans/103, part 3). Null while there is nothing to show; a server from before it sends none. */
   feed?: AppFeed | null;
+  /** The line a host writes a post in, over the feed (plans/144, part 4). Only sent to a copy that knows text posts; null for anyone who may not post right now. */
+  write?: AppWriteBox | null;
   /** The last line of the page. */
   takeCalls: boolean;
   /** How often the app asks again while the page is in front. */
@@ -631,6 +633,8 @@ export type AppHostPage = {
   own: boolean;
   /** Her new videos as posts (plans/103, part 3). Null while there are none; a server from before it sends none. */
   videos?: AppVideos | null;
+  /** Her videos and text posts in one list (plans/144, part 4), read in place of `videos`. Only sent to a copy that knows text posts; null while there is nothing to show. */
+  posts?: AppPosts | null;
   /** Her introduction video (plans/136-host-intro-video.md, part 3). Null while she has none or it may not be shown; a server from before it sends none. */
   intro?: AppIntroVideo | null;
   /** The link to the report form ("Report this page"), for someone signed in looking at another person's page; null otherwise. */
@@ -1554,7 +1558,8 @@ export type AppFeedCard = {
 export type AppFeed = {
   title: string;
   note: string;
-  cards: AppFeedCard[];
+  /** Text cards only for a copy of the app that knows them (plans/144, part 4). */
+  cards: Array<AppFeedCard | AppFeedTextCard>;
   rest: string[];
   atATime: number;
   hosts: string[];
@@ -1567,8 +1572,60 @@ export type AppFeed = {
   more: string;
   /** Of `hosts`, the ones who are suggested hosts (not followed) right now (part 7). A server from before part 7 does not send it. */
   suggestedHosts?: string[];
+  /** Of `hosts`, the ones with a video in this feed, not text posts alone (plans/144, part 4). Sent with text posts only. */
+  videoHosts?: string[];
+  /** What a screen reader says for the "…" on a card (plans/144, part 4). Sent with text posts only. */
+  menu?: string;
 };
-export type AppFeedMore = { cards: AppFeedCard[] };
+export type AppFeedMore = { cards: Array<AppFeedCard | AppFeedTextCard> };
+
+/**
+ * A host's short text post (plans/144-text-posts-by-hosts.md, part 4). Only sent to a copy of the app that knows
+ * them (`TEXT_POSTS_FROM` in rules.ts). `takenDown` (the founder's few words) and `waiting` (hidden by reports until
+ * the founder has looked) are only ever set for her own post on her own page.
+ */
+export type AppTextPost = { id: string; words: string; publishedAt: string; takenDown: string | null; waiting: boolean };
+/** A text post as a card of the home feed. Never a suggested host's: a suggestion shows her newest video. */
+export type AppFeedTextCard = { text: AppTextPost; host: AppFeedCard["host"] };
+/**
+ * The line a host writes a post in ("What's new, Ana?"), on her own page and on Home. The count beside "Post" is
+ * made by the app from `max`, `redFrom` and the two words ("482 left", "3 over"). On her own page the line can be
+ * closed, and then has no "Post": `closed` is the sentence when two of her posts were taken down, `idNeeded` the
+ * line and the way to the ID check when she has not passed it. `see`: on Home only, the way to her own page after
+ * a post went through, where the post stands.
+ */
+export type AppWriteBox = { /** Her name and photo, beside the line. */ name: string; photoId: string | null; ask: string; post: string; max: number; redFrom: number; left: string; over: string; closed: string | null; idNeeded: AppIdNeeded | null; see: { label: string; handle: string } | null };
+/** What "Post" answers: the sentence to show. A refusal comes as a refusal, with its sentence; her words stay in the line. */
+export type AppPostDone = { said: string };
+/**
+ * A host's posts on her page, videos and text posts in one order (part 4), for a copy that knows text posts; it
+ * then reads this in place of `videos`. `next`: where "Show more" goes on from, asked as `?after=`; null once her
+ * first post is in the list. The list sent with `after` is the whole list down to there, not only the new ones.
+ */
+export type AppPosts = {
+  title: string;
+  /** The line about the players' cookies, for the networks of the videos in the list. Null while no video is in it. */
+  note: string | null;
+  list: Array<{ video: AppVideo } | { text: AppTextPost }>;
+  more: string;
+  next: string | null;
+  own: boolean;
+  /** "Report", for someone signed in who is not her; null otherwise. */
+  report: string | null;
+  /** What a screen reader says for the "…" on a post. */
+  menu: string;
+  hide: string;
+  showAgain: string;
+  hiddenNote: string;
+  /** On a text post only she sees: hidden by reports, or taken down (the founder's words follow `takenDown`). */
+  waiting: string;
+  takenDown: string;
+  onlyYou: string;
+  /** "Delete" on her own text post, with the question asked first. Null to anyone else. */
+  remove: { label: string; title: string; words: string; yes: string; no: string } | null;
+  /** Where she writes. Null to anyone else. */
+  write: AppWriteBox | null;
+};
 /** The slide "Show my new YouTube videos on Connect" under a confirmed account. `failing`: the line for a channel that could not be read for days. */
 export type AppVideosSlide = { label: string; on: boolean; words: string; failing: string | null };
 

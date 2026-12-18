@@ -31,11 +31,16 @@ export type KeptFeed = {
  * Left out: who is available now (that is true for a minute, so a kept card never says it); the numbers of the
  * posts that follow (the kept feed is only looked at, it never asks for more); and the list of every host in the
  * whole feed, which the kept cards do not need.
+ *
+ * A host's text posts are left out too (plans/144-text-posts-by-hosts.md, part 4): what is kept is shown for up to
+ * seven days before the server has been asked, and a post she deleted, or that was taken down, must not come back
+ * that way. So on opening the app her text posts appear a moment after the videos.
  */
 export function toKeep(personId: string, home: Pick<AppHome, "firstName" | "feed">, now: Date): KeptFeed | null {
   const feed = home.feed;
-  if (!personId || !feed || feed.cards.length === 0) return null;
-  return { v: 1, personId, keptAt: now.toISOString(), firstName: home.firstName, feed: { ...feed, rest: [], available: [], hosts: [], suggestedHosts: [] } };
+  const cards = feed ? feed.cards.filter((card) => !("text" in card)) : [];
+  if (!personId || !feed || cards.length === 0) return null;
+  return { v: 1, personId, keptAt: now.toISOString(), firstName: home.firstName, feed: { ...feed, cards, rest: [], available: [], hosts: [], suggestedHosts: [], videoHosts: [] } };
 }
 
 /**
@@ -56,6 +61,8 @@ export function keptFrom(text: string, now: Date): KeptFeed | null {
   const at = Date.parse(kept.keptAt);
   if (Number.isNaN(at) || at > now.getTime() || now.getTime() - at > KEPT_DAYS * DAY_MS) return null;
   if (!isFeed(kept.feed) || kept.feed.cards.length === 0) return null;
+  // Never a text post: `toKeep` leaves them out, and a copy that holds one is not shown.
+  if (kept.feed.cards.some((card) => "text" in card) || (kept.feed.videoHosts ?? []).length > 0) return null;
   // Written by `toKeep`, so these are empty; a copy that says otherwise is not this app's.
   if (kept.feed.rest.length > 0 || kept.feed.available.length > 0 || kept.feed.hosts.length > 0 || (kept.feed.suggestedHosts ?? []).length > 0) return null;
   return { v: 1, personId: kept.personId, keptAt: kept.keptAt, firstName: kept.firstName, feed: kept.feed };

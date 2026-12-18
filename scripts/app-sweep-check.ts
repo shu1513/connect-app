@@ -54,6 +54,7 @@ import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 
 import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import http from "node:http";
 import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { APP_OPERATIONS, operationName } from "../src/lib/app-door/addresses";
@@ -143,10 +144,14 @@ function plain(path: string, options: { body?: unknown; headers?: Record<string,
   });
 }
 const asCookie = (jar: Jar) => [...jar].map(([name, value]) => `${name}=${value}`).join("; ");
+const APP_VERSION = (JSON.parse(readFileSync(new URL("../mobile/app.json", import.meta.url), "utf8")) as { expo: { version: string } }).expo.version;
+/** The words of the text post Maya has while everything is read. */
+const MAYA_WROTE = "A few words from Maya, for the sweep.";
 /** A request the way the phone app sends it: to the door with its sign-in in the app's own header, to the login tool as the kit does. */
 function asApp(path: string, options: { body?: unknown; jar?: Jar } = {}): Promise<Reply> {
   const kept = options.jar?.size ? asCookie(options.jar) : null;
-  const headers: Record<string, string> = { [APP_HEADER]: "android 1.0.0" };
+  // As today's copy of the app, by the version it names (mobile/app.json): the one that is sent a host's text posts (plans/144, part 4).
+  const headers: Record<string, string> = { [APP_HEADER]: `android ${APP_VERSION}` };
   if (path.startsWith("/api/app/")) {
     if (kept) headers[SIGN_IN_HEADER] = kept;
   } else {
@@ -194,6 +199,9 @@ const MOVES: Array<{ label: string; path: RegExp; kind: "clock" | "times" | "num
   { label: "Ben's membership", path: /^(join|resume)\.requestId$/, kind: "number" },
   { label: "booking as a member", path: /^requestKey$/, kind: "number" },
   { label: "a refund", path: /^payments\[\d+\]\.giveBack\.requestId$/, kind: "number" },
+  // "Add to calendar" (plans/145, part 2a): the way to the call's calendar file carries a key that holds for five
+  // minutes from the moment of the reading (`fileKeyFor`, counted from `now`).
+  { label: "the call to come", path: /^calendar\.file\.page$/, kind: "clock" },
   // The once-only key of a request, made with each summary (`newRequestKey` in src/lib/app-door/booking.ts and now.ts).
   { label: "asking Maya for a time", path: /^requestKey$/, kind: "number" },
   { label: "asking Maya for a call now", path: /^requestKey$/, kind: "number" },
@@ -442,6 +450,8 @@ async function main() {
       projectsHosts: [...new Set([...(before.projects === "named" ? before.projectsHosts : []), mayaPerson.id])],
       tipsOff: false,
       conversationsOff: false,
+      // A host's short text posts (plans/144-text-posts-by-hosts.md, part 4): on, and Maya has one, so every reading holds what today's app is sent.
+      textPosts: true,
       accountDeletion: true,
       appMemberships: "on",
       appTips: false,
@@ -455,6 +465,7 @@ async function main() {
     const ben = await withPhone(benPerson, "ben");
     const fay = await withPhone(fayPerson, "fay");
     const people: Array<[string, Sweeper]> = [["Maya", maya], ["Ben", ben], ["Fay", fay]];
+    await db.insert(schema.textPosts).values({ userId: mayaPerson.id, words: MAYA_WROTE, createdAt: new Date(Date.now() - 5 * 60_000) });
 
     // Calls. Ben and Maya: one long over (the one the tip will be for), one that ended 20 minutes ago with its
     // money on hold (pretended), and one to come. Maya as a customer: one with Hana. Cara: one Maya was paid for.
@@ -616,6 +627,7 @@ async function main() {
     check("this script has an example for every read of the list, and for nothing that is not on it", listed.every((one) => asked.has(one)) && [...asked].every((one) => listed.includes(one)), [...listed.filter((one) => !asked.has(one)), ...[...asked].filter((one) => !listed.includes(one))]);
     check(`(the list holds ${APP_OPERATIONS.length} operations: ${listed.length} that read, ${APP_OPERATIONS.length - listed.length} that change something and are not sent here)`, listed.length > 0);
     const first = await readAll();
+    check("(what is read holds Maya's text post: this script asks as today's copy of the app, which is sent text posts)", [...first].some(([, kept]) => JSON.stringify(kept.body ?? "").includes(MAYA_WROTE)), `as version ${APP_VERSION}`);
     for (const operation of listed) {
       const mine = examples.filter((example) => example.operation === operation);
       // The reader the list names for this very operation: a picture counts only where the list says "picture",
@@ -778,6 +790,7 @@ async function main() {
     // An account of this run that was made but never noted (its confirmation email did not come, say) is removed too.
     for (const lost of await db.select({ id: schema.user.id }).from(schema.user).where(like(schema.user.email, `appsweep-${RUN}-%`))) if (!made.includes(lost.id)) made.push(lost.id);
     const ids = made.length ? made : ["-"];
+    await quietly(db.delete(schema.textPosts).where(inArray(schema.textPosts.userId, ids)));
     const some = (rows: string[]) => (rows.length ? rows : [randomUUID()]);
     const callIds = some((await db.select({ id: schema.calls.id }).from(schema.calls).where(or(inArray(schema.calls.hostId, ids), inArray(schema.calls.customerId, ids)))).map((row) => row.id));
     const bookingIds = some((await db.select({ id: schema.bookings.id }).from(schema.bookings).where(or(inArray(schema.bookings.hostId, ids), inArray(schema.bookings.customerId, ids)))).map((row) => row.id));

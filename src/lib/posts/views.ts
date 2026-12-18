@@ -339,7 +339,7 @@ export async function feedFor(
   available: ReadonlySet<string>,
   /** The hosts in the person's "Suggested hosts" row as the home page has just read it, in their places. None for a person who is shown no suggestions (a paused account). */
   suggested: readonly string[] = [],
-): Promise<{ cards: FeedCard[]; rest: string[]; hosts: Array<{ id: string; handle: string; suggested: boolean }> }> {
+): Promise<{ cards: FeedCard[]; rest: string[]; hosts: Array<{ id: string; handle: string; suggested: boolean; videos: boolean }> }> {
   const feed = await readFeed(viewerId, now, available, suggested, false);
   return { ...feed, cards: feed.cards.filter(isVideoCard) };
 }

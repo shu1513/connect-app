@@ -22,7 +22,7 @@ import http from "node:http";
 import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
-import type { AppFeedMore, AppHome, AppHosting, AppHostingDone, AppHostPage, AppReportForm, AppReportSent, AppStart, Refusal } from "../src/lib/app-door/types";
+import type { AppFeed, AppFeedMore, AppHome, AppHosting, AppHostingDone, AppHostPage, AppReportForm, AppReportSent, AppStart, Refusal } from "../src/lib/app-door/types";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -84,10 +84,10 @@ type Person = { id: string; name: string; email: string; jar: Jar };
 /** Everything the door answered in this run, a refusal too, with who asked: read at the end for what the apps must not have. */
 const answered: Array<{ path: string; who: string | null; text: string }> = [];
 /** A request the way the phone app sends it: to the door with its sign-in in the app's own header, to the login tool as the kit does. */
-async function asApp(path: string, options: { body?: unknown; who?: Person | null } = {}): Promise<Reply> {
+async function asApp(path: string, options: { body?: unknown; who?: Person | null; /** The version the copy of the app names: 1.0.0 knows no text posts, 1.1.0 does (plans/144, part 4). */ version?: string } = {}): Promise<Reply> {
   const jar = options.who?.jar;
   const kept = jar?.size ? asCookie(jar) : null;
-  const headers: Record<string, string> = { [APP_HEADER]: "android 1.0.0" };
+  const headers: Record<string, string> = { [APP_HEADER]: `android ${options.version ?? "1.0.0"}` };
   if (path.startsWith("/api/app/")) {
     if (kept) headers[SIGN_IN_HEADER] = kept;
   } else {
@@ -105,6 +105,10 @@ function asBrowser(path: string, options: { body?: unknown; jar?: Jar } = {}): P
   return plain(path, { ...options, headers });
 }
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** The number of the post a card of the feed shows, and its mark "Suggested" (a text card has none). */
+type AnyCard = AppFeed["cards"][number];
+const vid = (card: AnyCard): string => ("text" in card ? card.text.id : card.video.id);
+const mark = (card: AnyCard): string | null | undefined => ("text" in card ? null : card.suggested);
 const refusal = (reply: Reply) => (reply.json as Refusal | null)?.error?.code ?? `no code, status ${reply.status}`;
 
 const HOUR = 3_600_000;
@@ -251,21 +255,21 @@ async function main() {
     const suggestedFeed = (await home(sam))?.feed ?? null;
     check(
       "with a suggested host, someone who follows nobody has a feed of its own name: her newest video, marked \"Suggested\"",
-      suggestedFeed?.cards.length === 1 && suggestedFeed.cards[0].video.id === shownIds[0] && suggestedFeed.cards[0].suggested === POST_WORDS.suggested && suggestedFeed.title === POST_WORDS.feedTitleSuggested && suggestedFeed.rest.length === 0 && suggestedFeed.hosts.join() === handle && suggestedFeed.suggestedHosts?.join() === handle,
-      JSON.stringify({ title: suggestedFeed?.title, cards: suggestedFeed?.cards.map((card) => [card.video.words, card.suggested]) }),
+      suggestedFeed?.cards.length === 1 && vid(suggestedFeed.cards[0]) === shownIds[0] && mark(suggestedFeed.cards[0]) === POST_WORDS.suggested && suggestedFeed.title === POST_WORDS.feedTitleSuggested && suggestedFeed.rest.length === 0 && suggestedFeed.hosts.join() === handle && suggestedFeed.suggestedHosts?.join() === handle,
+      JSON.stringify({ title: suggestedFeed?.title, cards: suggestedFeed?.cards.map((card) => [vid(card), mark(card)]) }),
     );
     const suggestedMore = await asApp(`/api/app/feed?ids=${shownIds.slice(0, 2).join(",")}`, { who: sam });
-    check("asked for by number, only her newest video comes, marked the same; the app's own reader takes both answers", (suggestedMore.json as AppFeedMore).cards.map((card) => `${card.video.id} ${card.suggested}`).join() === `${shownIds[0]} ${POST_WORDS.suggested}` && isFeed(suggestedFeed) && isFeedMore(suggestedMore.json));
+    check("asked for by number, only her newest video comes, marked the same; the app's own reader takes both answers", (suggestedMore.json as AppFeedMore).cards.map((card) => `${vid(card)} ${mark(card)}`).join() === `${shownIds[0]} ${POST_WORDS.suggested}` && isFeed(suggestedFeed) && isFeedMore(suggestedMore.json));
     check("someone she is not suggested to gets none of them", (await home(ben))?.feed === null && ((await asApp(`/api/app/feed?ids=${shownIds[0]}`, { who: ben })).json as AppFeedMore).cards.length === 0);
-    check("nothing in a suggested card says why she is suggested, or names a call", !/people|follow|paid|call with/i.test(JSON.stringify(suggestedFeed?.cards[0]?.suggested)));
+    check("nothing in a suggested card says why she is suggested, or names a call", !/people|follow|paid|call with/i.test(JSON.stringify(suggestedFeed?.cards[0] ? mark(suggestedFeed.cards[0]) : null)));
     }
     await db.insert(schema.follows).values({ followerId: sam.id, hostId: anna.id, how: "self" });
     const samHome = await home(sam);
     const feed = samHome?.feed ?? null;
-    check("once he follows her she is no longer suggested: no card of hers is marked", Boolean(feed) && feed!.cards.every((card) => !card.suggested) && feed!.suggestedHosts?.length === 0);
+    check("once he follows her she is no longer suggested: no card of hers is marked", Boolean(feed) && feed!.cards.every((card) => !mark(card)) && feed!.suggestedHosts?.length === 0);
     check(
       "a follower's Home has the feed: the first ten cards, newest first, and the numbers of the two that follow",
-      feed?.cards.map((card) => card.video.id).join() === shownIds.slice(0, 10).join() && feed.rest.join() === shownIds.slice(10).join() && feed.atATime === 10 && feed.title === POST_WORDS.feedTitle && feed.note === POST_WORDS.feedCookies,
+      feed?.cards.map((card) => vid(card)).join() === shownIds.slice(0, 10).join() && feed.rest.join() === shownIds.slice(10).join() && feed.atATime === 10 && feed.title === POST_WORDS.feedTitle && feed.note === POST_WORDS.feedCookies,
       JSON.stringify({ cards: feed?.cards.length, rest: feed?.rest.length }),
     );
     check(
@@ -276,9 +280,9 @@ async function main() {
     check("the feed carries its own words: Report, Call now, Book a call, loading, the end, Show more", feed?.report === POST_WORDS.report && feed.callNow === POST_WORDS.feedCallNow && feed.book === POST_WORDS.feedBook && feed.loading === POST_WORDS.feedLoading && feed.end === POST_WORDS.feedEnd && feed.more === POST_WORDS.feedMore);
     const more = await asApp(`/api/app/feed?ids=${feed?.rest.join(",")}`, { who: sam });
     check("the app's own reader takes Home with its feed, and the next cards", isHome(samHome) && isFeed(feed) && isFeedMore(more.json));
-    check("the next cards come by their numbers, in the order asked", more.status === 200 && (more.json as AppFeedMore).cards.map((card) => card.video.id).join() === shownIds.slice(10).join(), `${more.status}`);
+    check("the next cards come by their numbers, in the order asked", more.status === 200 && (more.json as AppFeedMore).cards.map((card) => vid(card)).join() === shownIds.slice(10).join(), `${more.status}`);
     const odd = await asApp(`/api/app/feed?ids=${[idOf(2), "not-a-number", "-".repeat(36), idOf(13), idOf(14), idOf(1)].join(",")}`, { who: sam });
-    check("what is no post's number is ignored, and a hidden or held post does not come", odd.status === 200 && (odd.json as AppFeedMore).cards.map((card) => card.video.id).join() === [idOf(2), idOf(1)].join(), odd.text.slice(0, 120));
+    check("what is no post's number is ignored, and a hidden or held post does not come", odd.status === 200 && (odd.json as AppFeedMore).cards.map((card) => vid(card)).join() === [idOf(2), idOf(1)].join(), odd.text.slice(0, 120));
     // A text post of hers (plans/144-text-posts-by-hosts.md), written a minute ago, with the founder's switch for text
     // posts on. The website's feed shows it (part 3); the phone apps are handed none until part 4: an older copy of
     // the app throws its whole Home away when one card is not a video.
@@ -288,15 +292,109 @@ async function main() {
     const wordsByNumber = await asApp(`/api/app/feed?ids=${[words.id, idOf(2)].join(",")}`, { who: sam });
     check(
       "with a text post of hers and the switch for text posts on, the apps' Home is what it was: the same cards and numbers, every card a video, and the app's own reader takes it",
-      isHome(withWords) && isFeed(withWords?.feed) && withWords?.feed?.cards.map((card) => card.video.id).join() === shownIds.slice(0, 10).join() && withWords.feed.rest.join() === shownIds.slice(10).join() && !JSON.stringify(withWords).includes(words.id) && !JSON.stringify(withWords).includes("Words the apps"),
+      isHome(withWords) && isFeed(withWords?.feed) && withWords?.feed?.cards.map((card) => vid(card)).join() === shownIds.slice(0, 10).join() && withWords.feed.rest.join() === shownIds.slice(10).join() && !JSON.stringify(withWords).includes(words.id) && !JSON.stringify(withWords).includes("Words the apps"),
       JSON.stringify({ cards: withWords?.feed?.cards.length, rest: withWords?.feed?.rest.length }),
     );
     const pageWithWords = await page(sam);
     check(
       "asked for by its number, a text post gets no card in the apps; her page in the apps really answers, with her videos as before and nothing of the text post",
-      isFeedMore(wordsByNumber.json) && (wordsByNumber.json as AppFeedMore).cards.map((card) => card.video.id).join() === idOf(2) && pageWithWords?.videos?.list.map((video) => video.id).join() === shownIds.join() && !JSON.stringify(pageWithWords).includes(words.id) && !JSON.stringify(pageWithWords).includes("Words the apps"),
+      isFeedMore(wordsByNumber.json) && (wordsByNumber.json as AppFeedMore).cards.map((card) => vid(card)).join() === idOf(2) && pageWithWords?.videos?.list.map((video) => video.id).join() === shownIds.join() && !JSON.stringify(pageWithWords).includes(words.id) && !JSON.stringify(pageWithWords).includes("Words the apps"),
     );
-    await db.delete(schema.textPosts).where(eq(schema.textPosts.id, words.id));
+    // ---- A copy of the app that knows text posts (part 4): it names version 1.1.0.
+    console.log("\nText posts, for a copy of the app that knows them");
+    const NEW = "1.1.0";
+    const { TEXT_WORDS } = await import("../src/lib/posts/words");
+    const { REPORT_WORDS } = await import("../src/lib/safety/report-words");
+    const { isPosts, isWriteBox } = await import("../mobile/src/lib/post-rules");
+    const { isReportForm } = await import("../mobile/src/lib/room-rules");
+    const newHome = async (who: Person) => (await asApp("/api/app/home", { who, version: NEW })).json as AppHome | null;
+    const newPage = async (who: Person | null, query = "") => (await asApp(`/api/app/hosts/${handle}${query}`, { who, version: NEW })).json as AppHostPage | null;
+    // She has passed the ID check: nobody writes a post without it.
+    await db.insert(schema.identityChecks).values({ userId: anna.id, stripeSessionId: `vs_appposts_${RUN}`, status: "verified", adult: true, verifiedName: "Anna Postcheck", checkedAt: now });
+    const samNew = await newHome(sam);
+    const textCard = samNew?.feed?.cards.find((card) => "text" in card);
+    check(
+      "a copy that knows text posts gets her text post in the feed, on top (it is the newest), with her videos after it, and the app's own reader takes it",
+      isHome(samNew) && isFeed(samNew?.feed) && samNew?.feed?.cards[0] === textCard && Boolean(textCard) && "text" in textCard! && textCard.text.id === words.id && textCard.text.words === "Words the apps are not handed yet" && textCard.host.handle === handle && samNew.feed.cards.length === 10 && samNew.feed.cards.slice(1).map(vid).join() === shownIds.slice(0, 9).join(),
+      JSON.stringify(samNew?.feed?.cards.slice(0, 2)).slice(0, 200),
+    );
+    check("its feed says who has videos, and what the \"…\" is called", samNew?.feed?.videoHosts?.join() === handle && samNew.feed.menu === TEXT_WORDS.menu);
+    check("the older copy's feed says neither", withWords?.feed?.videoHosts === undefined && withWords?.feed?.menu === undefined);
+    const newByNumber = await asApp(`/api/app/feed?ids=${[words.id, idOf(2)].join(",")}`, { who: sam, version: NEW });
+    check("asked for by its number, the text post comes as a card, in the order asked", isFeedMore(newByNumber.json) && (newByNumber.json as AppFeedMore).cards.map(vid).join() === [words.id, idOf(2)].join());
+    check("a follower is handed no line to write in; the older copy is not even told of one", samNew?.write === null && withWords !== null && !("write" in withWords));
+
+    const pageForSam = await newPage(sam);
+    const listed = pageForSam?.posts?.list ?? [];
+    check(
+      "her page has her posts in one list: the text post on top, then her videos, six in all, and \"Show more\"",
+      isHostPage(pageForSam) && isPosts(pageForSam?.posts) && listed.length === 6 && "text" in listed[0] && listed[0].text.id === words.id && listed.slice(1).every((one) => "video" in one) && listed.slice(1).map((one) => ("video" in one ? one.video.id : "")).join() === shownIds.slice(0, 5).join() && pageForSam?.posts?.next !== null && pageForSam?.posts?.more === POST_WORDS.more,
+      JSON.stringify({ n: listed.length, next: pageForSam?.posts?.next }),
+    );
+    check("to him: \"Report\", no \"Delete\", no line to write in; to a guest not even \"Report\"", pageForSam?.posts?.report === POST_WORDS.report && pageForSam.posts.remove === null && pageForSam.posts.write === null && pageForSam.posts.own === false && (await newPage(null))?.posts?.report === null);
+    const further = await newPage(sam, `?after=${encodeURIComponent(pageForSam?.posts?.next ?? "")}`);
+    check("\"Show more\": the same six and the seven that are left, none twice, and the button is gone", isPosts(further?.posts) && further?.posts?.list.length === 13 && new Set(further.posts.list.map((one) => ("text" in one ? one.text.id : one.video.id))).size === 13 && further.posts.next === null);
+    check("a place that is no place is read as none", (await newPage(sam, "?after=nonsense"))?.posts?.list.length === 6);
+    check("the older copy's page has no such list", pageWithWords !== null && !("posts" in pageWithWords));
+
+    const herPage = await newPage(anna);
+    check(
+      "to her: the line to write in with her name and the count's numbers, \"Delete\" with its question, and her hidden video in its place",
+      isPosts(herPage?.posts) && herPage?.posts?.own === true && isWriteBox(herPage.posts.write) && herPage.posts.write?.ask === TEXT_WORDS.boxEmpty("Anna") && herPage.posts.write.max === 500 && herPage.posts.write.closed === null && herPage.posts.write.idNeeded === null && herPage.posts.write.see === null && herPage.posts.remove?.title === TEXT_WORDS.removeTitle,
+      JSON.stringify(herPage?.posts?.write),
+    );
+    const annaHome = await newHome(anna);
+    check("her Home has the line too, with the way to her page", isHome(annaHome) && isWriteBox(annaHome?.write) && annaHome?.write?.see?.handle === handle && annaHome.write.see.label === TEXT_WORDS.seePost);
+
+    // Writing.
+    const write = (who: Person | null, body: unknown, version = NEW) => asApp("/api/app/posts/text", { who, body, version });
+    const count = async () => (await db.select({ id: schema.textPosts.id }).from(schema.textPosts).where(eq(schema.textPosts.userId, anna.id))).length;
+    const before = await count();
+    const refusedAddress = await write(anna, { words: "Find my other work at example.com today" });
+    check("a post with a web address is not taken, in the website's sentence, and nothing is written", refusedAddress.status === 400 && (refusedAddress.json as Refusal).error.message === TEXT_WORDS.webAddress && (await count()) === before, `${refusedAddress.status}`);
+    const refusedEmpty = await write(anna, { words: "   \n " });
+    check("nothing written is not taken either", refusedEmpty.status === 400 && (refusedEmpty.json as Refusal).error.message === TEXT_WORDS.nothing && (await count()) === before);
+    check("what is not words is refused", (await write(anna, { words: 7 })).status === 400 && (await write(anna, {})).status === 400 && (await count()) === before);
+    const posted = await write(anna, { words: "Posted from the app.\r\nSecond line." });
+    const [fromApp] = await db.select().from(schema.textPosts).where(and(eq(schema.textPosts.userId, anna.id), like(schema.textPosts.words, "Posted from the app.%")));
+    check("\"Post\" posts, with the website's sentence, and keeps her line break", posted.status === 200 && (posted.json as { said?: string }).said === TEXT_WORDS.posted && fromApp?.words === "Posted from the app.\nSecond line." && fromApp.state === "shown", `${posted.status} ${posted.text.slice(0, 80)}`);
+    check("an older copy of the app may post too: its version only decides what it is sent", (await write(anna, { words: "From an older copy." }, "1.0.0")).status === 200);
+    const notHost = await write(sam, { words: "I am no host." });
+    check("someone who is not a host is refused, and nothing is written for him", notHost.status === 400 && (await db.select({ id: schema.textPosts.id }).from(schema.textPosts).where(eq(schema.textPosts.userId, sam.id))).length === 0, `${notHost.status}`);
+    check("nobody signed in is refused", (await write(null, { words: "Nobody." })).status === 401);
+    const fromBrowser = await asBrowser("/api/app/posts/text", { jar: anna.jar, body: { words: "From a browser." } });
+    check("a browser with her login cannot post through the apps' address", fromBrowser.status === 403 && refusal(fromBrowser) === "not_the_app");
+    const third = await write(anna, { words: "The fourth of today." });
+    check("the fourth post in 24 hours is refused, in the website's sentence", third.status === 400 && (third.json as Refusal).error.message === TEXT_WORDS.tooMany(3, 24), `${third.status} ${(third.json as Refusal | null)?.error?.message}`);
+
+    // Reporting a text post.
+    const textForm = await asApp(`/api/app/report?textpost=${fromApp.id}`, { who: sam, version: NEW });
+    check("the report form opens for a text post, about the post and with no rules link, and the app's own reader takes it", textForm.status === 200 && isReportForm(textForm.json) && (textForm.json as { words: string; rules: unknown }).words === REPORT_WORDS.aboutPost && (textForm.json as { rules: unknown }).rules === null, `${textForm.status}`);
+    const reasonKey = (textForm.json as { reasons: { key: string }[] }).reasons[0]?.key;
+    const textSent = await asApp("/api/app/report", { who: sam, version: NEW, body: { place: "textpost", id: fromApp.id, reason: reasonKey, text: "Please look at this post." } });
+    const [reportRow] = await db.select().from(schema.reports).where(and(eq(schema.reports.reporterId, sam.id), eq(schema.reports.context, "textpost")));
+    check("a report about a text post is taken and written down against her, from the place \"textpost\"", textSent.status === 200 && reportRow?.contextId === fromApp.id && reportRow.reportedId === anna.id, `${textSent.status} ${textSent.text.slice(0, 120)}`);
+    check("it blocks nobody", (await db.select().from(schema.blocks).where(eq(schema.blocks.blockerId, sam.id))).length === 0);
+
+    // Deleting.
+    const remove = (who: Person | null, id: string) => asApp(`/api/app/posts/text/${id}/delete`, { who, body: {}, version: NEW });
+    const notHis = await remove(sam, words.id);
+    check("\"Delete\" on someone else's post changes nothing", notHis.status === 200 && (notHis.json as { said?: string }).said === TEXT_WORDS.notRemoved && (await db.select().from(schema.textPosts).where(eq(schema.textPosts.id, words.id))).length === 1);
+    const removed = await remove(anna, words.id);
+    check("she deletes her own post: gone for good, with the website's sentence", removed.status === 200 && (removed.json as { said?: string }).said === TEXT_WORDS.removed && (await db.select().from(schema.textPosts).where(eq(schema.textPosts.id, words.id))).length === 0);
+    const kept = await remove(anna, fromApp.id);
+    const [keptRow] = await db.select().from(schema.textPosts).where(eq(schema.textPosts.id, fromApp.id));
+    check("a post that was reported is no longer shown, and is kept for the founder", kept.status === 200 && (kept.json as { said?: string }).said === TEXT_WORDS.removedKept && keptRow?.state === "withdrawn" && !JSON.stringify(await newPage(sam)).includes(fromApp.id));
+    check("what is no post's number is refused", (await remove(anna, "not-a-number")).status === 400 && (await remove(null, words.id)).status === 401);
+
+    // The switch off: a copy that knows text posts gets none, and nobody posts.
+    await setSwitches({ textPosts: false });
+    const offHome = await newHome(sam);
+    const offPage = await newPage(anna);
+    check("with the founder's switch off: no text card, no text post on her page, no line to write in, and \"Post\" is refused", Boolean(offHome?.feed?.cards.every((card) => !("text" in card))) && Boolean(offPage?.posts?.list.every((one) => "video" in one)) && offPage?.posts?.write === null && (await newHome(anna))?.write === null && (await write(anna, { words: "While it is off." })).status === 400);
+    await db.delete(schema.reports).where(eq(schema.reports.reporterId, sam.id));
+    await db.delete(schema.textPosts).where(eq(schema.textPosts.userId, anna.id));
+    await db.delete(schema.identityChecks).where(eq(schema.identityChecks.userId, anna.id));
     await setSwitches({ textPosts: rowBefore?.textPosts ?? false });
     const many = await asApp(`/api/app/feed?ids=${[...shownIds, ...shownIds].join(",")}`, { who: sam });
     check("a question for more than ten numbers at once is refused", refusal(many) === "not_valid");
@@ -314,7 +412,7 @@ async function main() {
     // ---- "Hide" and "Show again"
     const hide = await asApp(`/api/app/posts/${idOf(3)}/hidden`, { who: anna, body: { hidden: true } });
     check("\"Hide\" hides her own video and says so", hide.status === 200 && (hide.json as AppHostingDone).said === POST_WORDS.hiddenDone && (await stateOf(3)) === "hidden", `${hide.status} ${hide.text.slice(0, 100)}`);
-    check("a hidden video is gone from her page for others and from the feed", !(await page(sam))?.videos?.list.some((video) => video.id === idOf(3)) && !(await home(sam))?.feed?.cards.some((card) => card.video.id === idOf(3)));
+    check("a hidden video is gone from her page for others and from the feed", !(await page(sam))?.videos?.list.some((video) => video.id === idOf(3)) && !(await home(sam))?.feed?.cards.some((card) => vid(card) === idOf(3)));
     const show = await asApp(`/api/app/posts/${idOf(3)}/hidden`, { who: anna, body: { hidden: false } });
     check("\"Show again\" shows it again and says so", show.status === 200 && (show.json as AppHostingDone).said === POST_WORDS.shownDone && (await stateOf(3)) === "shown");
     const notHers = await asApp(`/api/app/posts/${idOf(4)}/hidden`, { who: sam, body: { hidden: true } });
@@ -383,6 +481,7 @@ async function main() {
       const step = async (label: string, work: () => Promise<unknown>) => work().catch((error) => check(`afterwards: ${label}`, false, String(error).slice(0, 200)));
       await step("posts", () => db.delete(posts).where(inArray(posts.userId, ids)));
       await step("text posts", () => db.delete(schema.textPosts).where(inArray(schema.textPosts.userId, ids)));
+      await step("ID checks", () => db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids)));
       await step("sources", () => db.delete(sources).where(inArray(sources.userId, ids)));
       await step("reports", () => db.delete(schema.reports).where(or(inArray(schema.reports.reporterId, ids), inArray(schema.reports.reportedId, ids))));
       await step("follows", () => db.delete(schema.follows).where(or(inArray(schema.follows.followerId, ids), inArray(schema.follows.hostId, ids))));

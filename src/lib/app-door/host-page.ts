@@ -26,7 +26,9 @@ import { languageNames } from "@/lib/profiles/languages";
 import { INTRO_WORDS } from "@/lib/intro/words";
 import { hostsToExplore, searchHosts } from "@/lib/profiles/search";
 import { EXPLORE_TITLE, SEARCH, searchTerms } from "@/lib/profiles/search-rules";
-import { videosFor } from "./posts";
+import { postsFor, videosFor } from "./posts";
+import { readAfter } from "@/lib/posts/rules";
+import { textPostsOnPage } from "@/lib/posts/text";
 import { mayInApp } from "./rules";
 import type { AppHostPage, AppSearch, AppSwitches } from "./types";
 
@@ -102,7 +104,15 @@ export async function searchFor(viewer: { id: string } | null, q: unknown, switc
  * (plans/72-page-visits.md). That is the login itself, not `viewer`: a host with "18 and terms" still to do looks at
  * pages as a guest, and is still the host of her own.
  */
-export async function hostPageFor(viewer: { id: string } | null, handle: string, asked: { length?: unknown; mlength?: unknown }, switches: AppSwitches, visits: { counted: boolean; signedInId: string | null }): Promise<AppHostPage | null> {
+export async function hostPageFor(
+  viewer: { id: string } | null,
+  handle: string,
+  asked: { length?: unknown; mlength?: unknown; /** Where her list of posts ended, for "Show more" (plans/144, part 4). */ after?: unknown },
+  switches: AppSwitches,
+  visits: { counted: boolean; signedInId: string | null },
+  /** This copy of the app knows text posts: it is handed `posts`, her videos and text posts in one list. */
+  texts = false,
+): Promise<AppHostPage | null> {
   // With memberships switched off for the apps, nobody is a member here: a page that only a member or an invited
   // person may open is then not opened for them either.
   const profile = await hostProfileFor(switches.memberships === "off" ? null : viewer, handle);
@@ -111,6 +121,10 @@ export async function hostPageFor(viewer: { id: string } | null, handle: string,
   // The times she keeps for this viewer are read too (part 15b): a kept time is an ordinary call at her usual price.
   const page = await gatherHostPage(viewer, profile, asked, { project: false, membership: switches.memberships !== "off", kept: true });
   const { offer, memberView } = page;
+  // Her text posts (plans/144, part 4), read as the website's page reads them, by the rules her videos have: nothing
+  // while the founder's switch is off, nothing for someone she blocked or who blocked her.
+  const after = texts ? readAfter(asked.after) : null;
+  const herTexts = texts ? await textPostsOnPage(profile.userId, viewer?.id ?? null, after) : null;
   // "Available now" also follows the apps' own switch; memberships follow theirs.
   const now = switches.availableNow ? page.now : null;
   const memberships = switches.memberships !== "off";
@@ -141,6 +155,7 @@ export async function hostPageFor(viewer: { id: string } | null, handle: string,
     own: viewer?.id === profile.userId,
     // Her new videos as posts (plans/103, part 3): read by the page's own gathering, only for a page that is open to everyone.
     videos: videosFor(profile.displayName, page.videos, { own: viewer?.id === profile.userId, signedIn: Boolean(viewer) }),
+    ...(herTexts ? { posts: postsFor({ name: profile.displayName, photoId: profile.photoId }, page.videos, herTexts, after, { own: viewer?.id === profile.userId, signedIn: Boolean(viewer) }) } : {}),
     // Her introduction video (plans/136-host-intro-video.md, part 3): read by the page's own gathering, under the rule her posts have.
     intro: page.introVideo
       ? {

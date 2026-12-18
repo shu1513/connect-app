@@ -3,7 +3,12 @@
  * checking the server's answers, which player the app may show inside itself, where a touch inside the
  * player may lead, and how the home feed grows.
  */
-import type { AppFeed, AppFeedCard, AppFeedMore, AppVideo, AppVideos, AppVideosSlide } from "../../../src/lib/app-door/types";
+import type { AppFeed, AppFeedCard, AppFeedMore, AppFeedTextCard, AppPosts, AppTextPost, AppVideo, AppVideos, AppVideosSlide, AppWriteBox } from "../../../src/lib/app-door/types";
+
+/** A card of the feed: a host's video, or one of her short text posts (plans/144-text-posts-by-hosts.md, part 4). */
+export type AnyCard = AppFeedCard | AppFeedTextCard;
+/** The number of the post a card shows. */
+export const cardId = (card: AnyCard): string => ("text" in card ? card.text.id : card.video.id);
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === "string";
@@ -44,9 +49,26 @@ export function isVideos(value: unknown): value is AppVideos {
   return Array.isArray(value.list) && value.list.every((one) => isVideo(one) && (value.own === true || !one.hidden));
 }
 
+/**
+ * A host's short text post, whole (plans/144, part 4). Its words are shown as plain text, never read as anything
+ * else. `takenDown` and `waiting` are only ever set on her own page.
+ */
+export function isTextPost(value: unknown): value is AppTextPost {
+  return isThing(value) && isId(value.id) && isText(value.words) && value.words.length <= 4000 && isMoment(value.publishedAt) && isTextOrNull(value.takenDown) && typeof value.waiting === "boolean";
+}
+
+const isCardHost = (host: unknown): boolean => isThing(host) && isHandle(host.handle) && isText(host.name) && isTextOrNull(host.photoId) && isText(host.price);
+
+/** A text post as a card of the feed: one that everyone may see, of a host the person follows (never a suggestion). */
+export const isFeedTextCard = (value: unknown): value is AppFeedTextCard =>
+  isThing(value) && value.video === undefined && value.suggested === undefined && isTextPost(value.text) && value.text.takenDown === null && !value.text.waiting && isCardHost(value.host);
+
+/** A card of the feed, of either kind. */
+export const isAnyCard = (value: unknown): value is AnyCard => (isThing(value) && value.text !== undefined ? isFeedTextCard(value) : isFeedCard(value));
+
 /** A card of the feed. A hidden video is never in a feed. */
 export const isFeedCard = (value: unknown): value is AppFeedCard =>
-  isThing(value) && isVideo(value.video) && !value.video.hidden && (value.suggested === undefined || isTextOrNull(value.suggested)) && isThing(value.host) && isHandle(value.host.handle) && isText(value.host.name) && isTextOrNull(value.host.photoId) && isText(value.host.price);
+  isThing(value) && value.text === undefined && isVideo(value.video) && !value.video.hidden && (value.suggested === undefined || isTextOrNull(value.suggested)) && isThing(value.host) && isHandle(value.host.handle) && isText(value.host.name) && isTextOrNull(value.host.photoId) && isText(value.host.price);
 
 /** The home feed. */
 export function isFeed(value: unknown): value is AppFeed {
@@ -54,12 +76,86 @@ export function isFeed(value: unknown): value is AppFeed {
   if (!isText(value.report) || !isText(value.callNow) || !isText(value.book) || !isText(value.loading) || !isText(value.end) || !isText(value.more)) return false;
   if (!Array.isArray(value.rest) || !value.rest.every(isId) || !Array.isArray(value.hosts) || !value.hosts.every(isHandle) || !Array.isArray(value.available) || !value.available.every(isHandle)) return false;
   if (value.suggestedHosts !== undefined && (!Array.isArray(value.suggestedHosts) || !value.suggestedHosts.every(isHandle))) return false;
-  return Array.isArray(value.cards) && value.cards.every(isFeedCard);
+  // (Sent with text posts, plans/144, part 4: a server from before them sends neither.)
+  if (value.videoHosts !== undefined && (!Array.isArray(value.videoHosts) || !value.videoHosts.every(isHandle))) return false;
+  if (value.menu !== undefined && !isText(value.menu)) return false;
+  return Array.isArray(value.cards) && value.cards.every(isAnyCard);
 }
 
 /** The feed's next cards. */
 export function isFeedMore(value: unknown): value is AppFeedMore {
-  return isThing(value) && Array.isArray(value.cards) && value.cards.every(isFeedCard);
+  return isThing(value) && Array.isArray(value.cards) && value.cards.every(isAnyCard);
+}
+
+/** The line a host writes a post in. */
+export function isWriteBox(value: unknown): value is AppWriteBox {
+  if (!isThing(value) || !isText(value.name) || !isTextOrNull(value.photoId) || !isText(value.ask) || !isText(value.post) || !isText(value.left) || !isText(value.over) || !isTextOrNull(value.closed)) return false;
+  if (!Number.isInteger(value.max) || (value.max as number) < 1 || (value.max as number) > 4000 || !Number.isInteger(value.redFrom) || (value.redFrom as number) < 0) return false;
+  if (!(value.idNeeded === null || (isThing(value.idNeeded) && isText(value.idNeeded.line) && isTextOrNull(value.idNeeded.button)))) return false;
+  return value.see === null || (isThing(value.see) && isText(value.see.label) && isHandle(value.see.handle));
+}
+
+/**
+ * A host's posts on her page, videos and text posts in one list (plans/144, part 4). A hidden video, a post that
+ * waits and one that was taken down are only ever sent to the host herself, and so are "Delete" and the line.
+ */
+export function isPosts(value: unknown): value is AppPosts {
+  if (!isThing(value) || !isText(value.title) || !isTextOrNull(value.note) || !isText(value.more) || !isTextOrNull(value.next) || typeof value.own !== "boolean" || !isTextOrNull(value.report)) return false;
+  if (!isText(value.menu) || !isText(value.hide) || !isText(value.showAgain) || !isText(value.hiddenNote) || !isText(value.waiting) || !isText(value.takenDown) || !isText(value.onlyYou)) return false;
+  const remove = value.remove;
+  if (!(remove === null || (isThing(remove) && isText(remove.label) && isText(remove.title) && isText(remove.words) && isText(remove.yes) && isText(remove.no)))) return false;
+  if (!(value.write === null || isWriteBox(value.write))) return false;
+  if (value.own !== true && (remove !== null || value.write !== null)) return false;
+  // Where "Show more" goes on from: a moment and a post's number, as the server wrote it.
+  if (value.next !== null && !/^\d{1,15}_[0-9a-f-]{36}$/i.test(value.next as string)) return false;
+  return (
+    Array.isArray(value.list) &&
+    value.list.every((one) => {
+      if (!isThing(one)) return false;
+      if (one.text !== undefined) return one.video === undefined && isTextPost(one.text) && (value.own === true || (one.text.takenDown === null && !one.text.waiting));
+      return isVideo(one.video) && (value.own === true || !one.video.hidden);
+    })
+  );
+}
+
+/**
+ * The words she typed as the server keeps them, and how long they are: the reading of the website's line
+ * (`readWords` and `lengthOf` in src/lib/posts/text-rules.ts, which the app cannot load; post-rules.test.ts holds
+ * the two against each other). Only for the count beside "Post": what is posted is decided by the server.
+ */
+export function postLength(typed: string): number {
+  const words = typed
+    .replace(/\r\n?|[\u2028\u2029]/g, "\n")
+    .replace(/[^\S\n]/g, " ")
+    .replace(/[\u0000-\u0009\u000B-\u001F\u007F-\u009F]/g, "")
+    .split("\n")
+    .map((line) => line.trimEnd())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  return /[^\p{Cf}\s]/u.test(words) ? Array.from(words).length : 0;
+}
+
+/** The count beside "Post": nothing while nothing is written, then "482 left" (red near the end), then "3 over". */
+export function postCount(typed: string, box: Pick<AppWriteBox, "max" | "redFrom" | "left" | "over">): { words: string; red: boolean } | null {
+  const has = postLength(typed);
+  if (has <= 0) return null;
+  const left = box.max - has;
+  return left < 0 ? { words: `${-left} ${box.over}`, red: true } : { words: `${left} ${box.left}`, red: left <= box.redFrom };
+}
+
+/**
+ * When a post was written, in friendly words, as the website says it: "Just now", whole minutes, whole hours up to
+ * a day, "Yesterday" for the day before today by the phone's own calendar. Null from the day before yesterday on:
+ * the day itself is then written.
+ */
+export function friendlyTime(then: Date, now: Date): string | null {
+  const minutes = Math.floor((now.getTime() - then.getTime()) / 60_000);
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return minutes === 1 ? "1 minute ago" : `${minutes} minutes ago`;
+  if (minutes < 24 * 60) return Math.floor(minutes / 60) === 1 ? "1 hour ago" : `${Math.floor(minutes / 60)} hours ago`;
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  return then.getFullYear() === yesterday.getFullYear() && then.getMonth() === yesterday.getMonth() && then.getDate() === yesterday.getDate() ? "Yesterday" : null;
 }
 
 /** The slide under a confirmed account. */
@@ -96,14 +192,14 @@ export const nextIds = (rest: readonly string[], atATime: number): string[] => r
  * The feed after more cards came: they stand after the ones already there (none twice), and what was asked for is
  * no longer waiting, whether or not it came (a post that may no longer be seen simply does not come).
  */
-export function withMore(now: { cards: AppFeedCard[]; rest: string[] }, asked: readonly string[], got: readonly AppFeedCard[]): { cards: AppFeedCard[]; rest: string[] } {
-  const have = new Set(now.cards.map((card) => card.video.id));
+export function withMore(now: { cards: AnyCard[]; rest: string[] }, asked: readonly string[], got: readonly AnyCard[]): { cards: AnyCard[]; rest: string[] } {
+  const have = new Set(now.cards.map(cardId));
   const gone = new Set(asked);
-  const fresh: AppFeedCard[] = [];
+  const fresh: AnyCard[] = [];
   for (const card of got) {
     // Only what was asked for, and each once.
-    if (!gone.has(card.video.id) || have.has(card.video.id)) continue;
-    have.add(card.video.id);
+    if (!gone.has(cardId(card)) || have.has(cardId(card))) continue;
+    have.add(cardId(card));
     fresh.push(card);
   }
   return { cards: [...now.cards, ...fresh], rest: now.rest.filter((id) => !gone.has(id)) };
@@ -117,21 +213,28 @@ export function withMore(now: { cards: AppFeedCard[]; rest: string[] }, asked: r
  * One exception: the server's list ends after `FEED_FULL` videos. When the newest answer is that long, a
  * video missing from it may only have fallen behind newer ones (or behind a host who became available now),
  * so nothing can be told from its absence and the card stays while its host is named.
+ *
+ * A text post does not get that exception (plans/144, part 4, the website's rule): it stays only while the newest
+ * answer knows it, so one she deleted, or that was hidden or taken down, leaves a full feed with the next answer
+ * too. Nor does a video of a host who has no video in the newest answer at all (`videoHosts`): she is named only
+ * for her text posts, so her videos are gone, not fallen behind.
  */
 export const FEED_FULL = 100;
 export const cardsNow = (
-  cards: readonly AppFeedCard[],
-  newest: { cards: readonly AppFeedCard[]; rest: readonly string[]; hosts: readonly string[]; suggestedHosts?: readonly string[] },
-): AppFeedCard[] => {
+  cards: readonly AnyCard[],
+  newest: { cards: readonly AnyCard[]; rest: readonly string[]; hosts: readonly string[]; suggestedHosts?: readonly string[]; videoHosts?: readonly string[] },
+): AnyCard[] => {
   const named = new Set(newest.hosts);
-  const known = new Set([...newest.cards.map((card) => card.video.id), ...newest.rest]);
+  const known = new Set([...newest.cards.map(cardId), ...newest.rest]);
   const whole = known.size < FEED_FULL;
+  // (A server from before text posts does not say who has videos: every named host then has.)
+  const withVideos = newest.videoHosts ? new Set(newest.videoHosts) : named;
   // Who is a suggested host is read from the newest answer too (an older server does not say: the card's own mark
   // then stands). A suggested host has one video in the feed, near its start, so hers must always be known; and
   // a host the person has followed since loses the word "Suggested".
   const suggestedNow = newest.suggestedHosts ? new Set(newest.suggestedHosts) : null;
-  const isSuggested = (card: AppFeedCard) => (suggestedNow ? suggestedNow.has(card.host.handle) : Boolean(card.suggested));
+  const isSuggested = (card: AnyCard) => !("text" in card) && (suggestedNow ? suggestedNow.has(card.host.handle) : Boolean(card.suggested));
   return cards
-    .filter((card) => named.has(card.host.handle) && (isSuggested(card) ? known.has(card.video.id) : !whole || known.has(card.video.id)))
-    .map((card) => (card.suggested && !isSuggested(card) ? { ...card, suggested: null } : card));
+    .filter((card) => named.has(card.host.handle) && (known.has(cardId(card)) || (!whole && !("text" in card) && withVideos.has(card.host.handle) && !isSuggested(card))))
+    .map((card) => (!("text" in card) && card.suggested && !isSuggested(card) ? { ...card, suggested: null } : card));
 };

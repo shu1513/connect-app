@@ -11,6 +11,7 @@ import { HostsYouFollow, MemberTime, RequestsForYou, SuggestedHosts } from "@/ho
 import { useHome } from "@/home/use-home";
 import { CallsPauseBox } from "@/hosting/calls-pause-box";
 import { HomeFeed, KeptFeedCards } from "@/posts/home-feed";
+import { WritePost } from "@/posts/write-post";
 import { takeHostPage } from "@/lib/after-sign-in";
 import { ask } from "@/lib/api";
 import { plainWords } from "@/lib/book-rules";
@@ -204,6 +205,12 @@ export default function HomePlace() {
       <MemberTime lines={home.memberTime} />
       <HostsYouFollow followed={home.followed} />
       {home.suggested ? <SuggestedHosts suggested={home.suggested} onChanged={() => void reload()} refused={refused} /> : null}
+      {/* Where a host writes a post (plans/144-text-posts-by-hosts.md, part 4): directly over the feed, under everything of today. */}
+      {home.write ? (
+        <Card>
+          <WritePost box={home.write} />
+        </Card>
+      ) : null}
       {/* Last on the page, because it goes on as far as the person scrolls. */}
       {home.feed ? <HomeFeed key={`${feedRound}:${home.suggested?.day ?? ""}:${home.suggested?.made ?? ""}`} feed={home.feed} refused={refused} /> : null}
     </Page>

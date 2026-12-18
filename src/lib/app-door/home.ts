@@ -9,7 +9,8 @@
  */
 import "server-only";
 import { appChoices } from "./choices";
-import { feedForApp } from "./posts";
+import { feedForApp, writeBoxFor } from "./posts";
+import { writeLineOnHome } from "@/lib/posts/text";
 import type { ListedCall } from "@/components/call-row";
 import { NOW_WORDS } from "@/lib/booking/now-words";
 import { aboutWaiting, byTime, regularsFirst, type WaitingAbout } from "@/lib/booking/waiting-list";
@@ -62,7 +63,10 @@ export function callFor(call: ListedCall): AppCall {
   };
 }
 
-export async function homeFor(person: { id: string; name: string; paused: boolean }, dayAsked: unknown, switches: AppSwitches): Promise<AppHome> {
+/** `texts`: this copy of the app knows a host's text posts (plans/144, part 4): its feed holds them, and a host gets her line over it. */
+export async function homeFor(person: { id: string; name: string; paused: boolean }, dayAsked: unknown, switches: AppSwitches, texts = false): Promise<AppHome> {
+  // The line a host writes a post in: only for someone who may post right now, as on the website's home page.
+  const writeLine = texts ? await writeLineOnHome(person.id) : null;
   // Never the diary: projects are not in the apps, and nothing of one is read for them.
   const home = await gatherHome(person, dayAsked, { diary: false });
   // The times asked for, newest first, each with the people who asked for it; the first few times are listed. The
@@ -238,7 +242,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
     },
     // "New from your hosts" (plans/103, part 3). "Available now" follows the apps' own switch here too.
     // Asked for a person who follows nobody too: the posts of the day's suggested hosts are in it (part 7).
-    feed: await feedForApp(person.id, home.drawn, new Set(switches.availableNow ? [...home.followed.filter((host) => host.available && host.handle).map((host) => host.hostId), ...(home.suggested?.hosts.filter((host) => host.open.availableNow).map((host) => host.hostId) ?? [])] : []), home.suggested?.hosts.map((host) => host.hostId) ?? []),
+    feed: await feedForApp(person.id, home.drawn, new Set(switches.availableNow ? [...home.followed.filter((host) => host.available && host.handle).map((host) => host.hostId), ...(home.suggested?.hosts.filter((host) => host.open.availableNow).map((host) => host.hostId) ?? [])] : []), home.suggested?.hosts.map((host) => host.hostId) ?? [], texts),
+    ...(texts ? { write: writeLine ? writeBoxFor({ name: writeLine.name, photoId: writeLine.photoId }, null, writeLine.handle) : null } : {}),
     suggested: home.suggested
       ? {
           day: home.suggested.day,
