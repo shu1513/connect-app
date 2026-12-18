@@ -21884,6 +21884,12 @@ Checked again after the fixes: type check and style check; all tests (2,554);
 `calendar-connect-check` 185 lines alone and 236 with the website, `app-account-check` (100)
 and `app-sweep-check` (81), all passing.
 
+CodeRabbit read it (six small points): four taken, two left, each in the plan's "What
+CodeRabbit found, and what was done". Taken: Microsoft's lasting event number; a "this
+exists already" only when the answer speaks of a duplicate; two returns at the same moment;
+the privacy draft's wording about removal. Checked again: type check, style check, all tests
+(2,567), `calendar-connect-check` 185 alone and 236 with the website.
+
 Not tried: anything with a real Microsoft account or a real phone.
 
 ## Plan 144, part 3: text posts in the home feed, and writing from her home page (2026-12-17)

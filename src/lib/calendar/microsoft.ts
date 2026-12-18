@@ -146,6 +146,12 @@ export async function freshMicrosoftKey(lastingKey: string, settings: MicrosoftC
 }
 
 const events = (settings: MicrosoftCalendarSettings) => `${settings.at.graph}/me/events`;
+/**
+ * Asks Microsoft for an event's lasting number, and to take that kind in: the usual number changes when a person
+ * moves the event to another of their calendars, and we would then lose the event (Microsoft's page "Get
+ * immutable identifiers for Outlook resources").
+ */
+const lastingNumber = { prefer: 'IdType="ImmutableId"' };
 
 /**
  * Adds an event to the person's main calendar. Microsoft chooses the event's number and answers with it. A
@@ -155,24 +161,25 @@ const events = (settings: MicrosoftCalendarSettings) => `${settings.at.graph}/me
  * removed by us.
  */
 export async function writeMicrosoftEvent(shortKey: string, settings: MicrosoftCalendarSettings, event: MicrosoftEvent): Promise<{ said: "written"; eventId: string } | { said: "refused" | "failed" }> {
-  const answer = await send(events(settings), { method: "POST", headers: withKey(shortKey), body: JSON.stringify(microsoftEventBody(event)) });
+  const answer = await send(events(settings), { method: "POST", headers: { ...withKey(shortKey), ...lastingNumber }, body: JSON.stringify(microsoftEventBody(event)) });
   if (answer && (answer.status === 201 || answer.status === 200)) {
     const eventId = text(answer.body.id);
     return eventId ? { said: "written", eventId } : { said: "failed" };
   }
-  if (answer?.status === 409) return { said: "written", eventId: "" };
+  // Only a "this exists already" that speaks of our number or of a duplicate: Microsoft says 409 for other things too.
+  if (answer?.status === 409 && /duplicate|transaction/i.test(JSON.stringify(answer.body.error ?? ""))) return { said: "written", eventId: "" };
   return { said: notDone(answer) };
 }
 
 /** Moves an event to another time. "gone" (404): the person deleted the event themselves; it is not put back. */
 export async function moveMicrosoftEvent(shortKey: string, settings: MicrosoftCalendarSettings, event: { id: string; startsAt: Date; endsAt: Date }): Promise<"moved" | "gone" | "refused" | "failed"> {
-  const answer = await send(`${events(settings)}/${encodeURIComponent(event.id)}`, { method: "PATCH", headers: withKey(shortKey), body: JSON.stringify({ start: moment(event.startsAt), end: moment(event.endsAt) }) });
+  const answer = await send(`${events(settings)}/${encodeURIComponent(event.id)}`, { method: "PATCH", headers: { ...withKey(shortKey), ...lastingNumber }, body: JSON.stringify({ start: moment(event.startsAt), end: moment(event.endsAt) }) });
   if (answer?.status === 200) return "moved";
   return answer?.status === 404 || answer?.status === 410 ? "gone" : notDone(answer);
 }
 
 /** Removes an event. "removed" when it is gone: removed now, or gone already (404), which is as good. */
 export async function removeMicrosoftEvent(shortKey: string, settings: MicrosoftCalendarSettings, eventId: string): Promise<"removed" | "refused" | "failed"> {
-  const answer = await send(`${events(settings)}/${encodeURIComponent(eventId)}`, { method: "DELETE", headers: { authorization: `Bearer ${shortKey}` } });
+  const answer = await send(`${events(settings)}/${encodeURIComponent(eventId)}`, { method: "DELETE", headers: { authorization: `Bearer ${shortKey}`, ...lastingNumber } });
   return answer !== null && (answer.status === 200 || answer.status === 204 || answer.status === 404 || answer.status === 410) ? "removed" : notDone(answer);
 }

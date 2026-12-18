@@ -286,12 +286,15 @@ async function connect(userId: string, code: string, service: CalendarService, n
   const fresh = { service: service.name, calendarId, lockedKey: lockKey(swapped.lastingKey, secrets.keySecret), connectedAt: now, stoppedAt: null, keyUsedAt: now };
   // Our rows go in one step with the new connection, the earlier one locked for it (see `unlinkCalendar`).
   const coming = await db.transaction(async (tx) => {
-    await tx.select({ userId: connections.userId }).from(connections).where(eq(connections.userId, userId)).for("update");
+    const [locked] = await tx.select().from(connections).where(eq(connections.userId, userId)).for("update");
+    // Two returns at the same moment: the connection is no longer the one that was read above. This one gives way.
+    if ((locked?.connectedAt.getTime() ?? null) !== (earlier?.connectedAt.getTime() ?? null) || (locked?.calendarId ?? null) !== (earlier?.calendarId ?? null)) return null;
     const ids = await comingEntriesOf(tx, userId, now);
     await tx.delete(entries).where(eq(entries.userId, userId));
     await tx.insert(connections).values({ userId, ...fresh }).onConflictDoUpdate({ target: connections.userId, set: fresh });
     return ids;
   });
+  if (!coming) return false;
   if (earlier && oldKey) await removeAtService(oldKey.service, oldKey.shortKey, earlier.calendarId, coming);
   return true;
 }

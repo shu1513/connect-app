@@ -276,6 +276,22 @@ Not taken: **an older phone app, with only Outlook switched on and nothing conne
 an empty "Your calendar" box** (low). No app with part 3's screen has been released without
 this part, and both switches are off.
 
+### What CodeRabbit found, and what was done
+
+Six small points. Four taken: an event is asked for and addressed by Microsoft's **lasting
+number** (`Prefer: IdType="ImmutableId"`), so that we do not lose it when a person moves it
+to another of their calendars; a "this exists already" counts only when Microsoft's answer
+speaks of a duplicate or of our number, since it says 409 for other things too; two returns
+at the same moment for one person no longer cross (the second gives way); the privacy draft
+says that taking entries out at "Unlink" and at replacing is asked for, not promised.
+
+Not taken, both about an answer that got lost and a person who unlinks or replaces the
+service before the next round has put it right (about half a minute): **the event's number
+is not known yet**, so it stays in the calendar (finding it would mean asking Microsoft once
+more inside "Unlink"); and **the start we wrote down is the first one asked for**, so an
+event of a call moved past that start meanwhile is not counted as coming. Each is a large
+step, or a change to what "coming" means, for a rare moment.
+
 ### How it was checked
 
 `scripts/calendar-connect-check.ts`, on a private check database: 185 lines without the

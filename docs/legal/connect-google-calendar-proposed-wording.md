@@ -124,11 +124,13 @@ no number of a calendar for Outlook, and "when the key was last used".
 
 For section 3: the same entry (the other person's name, the time, the address of the call's
 page; nothing about money, and nobody's email address). You can have one calendar connected:
-connecting Outlook replaces Google Calendar, and the other way round, and the coming entries
-are taken out of the earlier one.
+connecting Outlook replaces Google Calendar, and the other way round, and we ask the earlier
+service to take the coming entries out. If it does not answer, an entry can stay there, and
+you remove it yourself.
 
-For section 9.1: "Unlink" on your Account page removes the entries of your coming calls and
-our copy of the key. You can also remove Connect at account.microsoft.com, under the apps
+For section 9.1: "Unlink" on your Account page always deletes our copy of the key, and asks
+Microsoft to remove the entries of your coming calls. If Microsoft does not answer, an entry
+can stay in your calendar, and you remove it yourself. You can also remove Connect at account.microsoft.com, under the apps
 you have given access.
 
 For section 7: Microsoft replaces the key every time it is used. We keep only the newest,
