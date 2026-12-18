@@ -225,7 +225,7 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
     owedSoon,
     settling,
     calendar: calendar.button,
-    inCalendar: calendar.inCalendar === "google" ? CALL_WORDS.inGoogleCalendar : calendar.inCalendar === "microsoft" ? CALL_WORDS.inOutlookCalendar : null,
+    inCalendar: calendar.inCalendar === "google" ? CALL_WORDS.inGoogleCalendar : calendar.inCalendar === "microsoft" ? CALL_WORDS.inOutlookCalendar : calendar.inCalendar === "apple" ? CALL_WORDS.inAppleCalendar : null,
     heldWords: role === "customer" && state === "room" && payment?.kind === "card" && payment.status === "held" && bookedPrice !== null && now < call.startsAt ? CALL_WORDS.held(bookedPrice) : null,
   };
 }

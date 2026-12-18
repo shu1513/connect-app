@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import type { Metadata } from "next";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import Link from "next/link";
@@ -25,6 +26,7 @@ import { saidAtPhoto } from "@/lib/profiles/photo-address";
 import { ACCOUNT_LIMITS, ACCOUNT_WORDS } from "@/lib/account/account-words";
 import { PhotoPart } from "@/components/photo-part";
 import { saveAccount, saveCalendarEmails, saveFollowEmails, saveReminders, stopFacebookSignIn, unlinkGoogleCalendar } from "./actions";
+import { onAppleDevice } from "@/lib/calendar/apple";
 import { yourCalendarOf } from "@/lib/calendar/connections";
 import { facebookSignInConfigured, googleSignInConfigured } from "@/lib/auth";
 import { FACEBOOK, FACEBOOK_WORDS, facebookSwitchProblem, hasAnotherWayIn } from "@/lib/facebook-sign-in";
@@ -113,9 +115,10 @@ export default async function AccountPage(props: PageProps<"/account">) {
   // "Your photo" (plans/35, plans/129): one part for everyone. A host has here what her Hosting page has, to the letter
   // (the founder, 15 December 2026); someone with no host profile also connects an account in it.
   const [hostProfile] = await db.select({ userId: schema.hostProfiles.userId, displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
-  // "Your calendar" (plans/145-calls-in-your-own-calendar, parts 3 and 4): Google Calendar or Outlook. What shows
+  // "Your calendar" (plans/145-calls-in-your-own-calendar, parts 3 to 5): Google Calendar, Outlook or Apple's. What shows
   // when is `yourCalendarOf`'s to say.
-  const calendar = await yourCalendarOf(db, { id: user.id, email: user.email, paused: user.paused });
+  // "Subscribe in Apple Calendar" (part 5) shows only to a browser on an iPhone, an iPad or a Mac.
+  const calendar = await yourCalendarOf(db, { id: user.id, email: user.email, paused: user.paused, appleDevice: onAppleDevice((await headers()).get("user-agent")) });
   const deletion = (await switches()).accountDeletion;
   const field = "mt-1 w-full rounded border border-neutral-400 bg-transparent px-3 py-2";
 

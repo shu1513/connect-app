@@ -946,6 +946,13 @@
       "when": 1797573314959,
       "tag": "0134_calendar_outlook",
       "breakpoints": true
+    },
+    {
+      "idx": 135,
+      "version": "7",
+      "when": 1797576941769,
+      "tag": "0135_calendar_apple",
+      "breakpoints": true
     }
   ]
 }

@@ -5605,3 +5605,33 @@ The questions:
     calls,** so that the connection does not run out after 90 days. That is a request to
     Microsoft in the person's name with nothing to write. Does the privacy text need to say
     so?
+
+23. **"Subscribe in Apple Calendar": a private web address (built and switched off, 17
+    December 2026).** This is the first way of question 6, as built
+    (`plans/145-calls-in-your-own-calendar/05-icloud.md`, "As built"). A person presses the
+    button; their Calendar app is handed a web address made for them alone; the Calendar
+    fetches the person's list of booked calls from it from time to time. Whoever has the
+    address can read the times of that person's calls, the coming ones and those of the last
+    12 months, and the names of the people they talk to. Nothing about money and nobody's
+    email address is on the list. The address is long and random; Connect keeps only a
+    fingerprint of it, never the address; it is left out of the website's own log; "Unlink",
+    or connecting Google or Outlook, ends it for good. Three things to know: (a) if the
+    person keeps the subscription in iCloud, Apple's own servers hold the address and fetch
+    the list; (b) the service that hosts the website may record the addresses of requests
+    in a log of its own, which Connect does not control (not checked); (c) on an iPhone the
+    address travels over the safe web only (tried); on a Mac this was not tried. Is this an
+    acceptable way to hand out the list, and what must the Privacy Policy say? A draft is in
+    `docs/legal/connect-google-calendar-proposed-wording.md`, part "Apple Calendar".
+
+24. **Connect notes when Apple's Calendar last fetched a person's list,** and nothing else
+    about the fetch (no address of the device). It is used for one thing: after 14 days
+    without a fetch the Account page says the calendar is no longer connected, and the
+    person's emails carry the calendar file again. Does the Privacy Policy need to name
+    this?
+
+25. **After "Unlink" the subscription stays in Apple's Calendar** until the person removes it
+    there, with the calls it last fetched. Connect cannot remove it. The page says once,
+    after "Unlink": "Now remove "Creator Blvd" in Apple's Calendar too." Is one sentence at
+    that moment enough? And a call that is cancelled leaves the list, and so the calendar,
+    only at Apple's next fetch, which Apple times: a person could see a cancelled call in
+    their calendar for a while (question 11 has the same point for a moved call).

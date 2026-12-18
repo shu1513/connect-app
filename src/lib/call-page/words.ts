@@ -241,6 +241,7 @@ export const CALL_WORDS = {
    */
   inGoogleCalendar: "In your Google Calendar.",
   inOutlookCalendar: "In your Outlook calendar.",
+  inAppleCalendar: "In your Apple Calendar.",
   /** What cancelling means changed between the page being shown and the button being pressed. */
   cancelChanged: "Cancelling this call is no longer free: it would now be charged in full. Nothing was cancelled. Please read what cancelling means now.",
   /** The website's form was sent without saying what its page showed. */

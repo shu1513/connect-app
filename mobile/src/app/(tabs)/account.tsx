@@ -3,7 +3,7 @@ import * as WebBrowser from "expo-web-browser";
 import { Fragment, useCallback, useRef, useState } from "react";
 import { Alert, AppState, Linking, Platform, View } from "react-native";
 import type { AppAccount, AppAccountDone, AppConnectCalendarDone } from "../../../../src/lib/app-door/types";
-import { CALENDAR_WAYS, calendarStart, isAccount, NOT_KNOWN, saidAfterStep, startZone, type CalendarWay } from "@/lib/account-rules";
+import { CALENDAR_WAYS, calendarStart, isAccount, NOT_KNOWN, saidAfterStep, startZone, subscribeStart, type CalendarWay } from "@/lib/account-rules";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { APP_VERSION, SERVER, TEST_SCREENS } from "@/lib/config";
@@ -255,6 +255,28 @@ export default function AccountPlace() {
   }
 
   /**
+   * "Subscribe in Apple Calendar" (plans/145, part 5), on an iPhone or iPad only: the server names the address of
+   * the person's own list, and the phone, handed it, asks "Subscribe?" in its Calendar. Only ever that address on
+   * our own server (`subscribeStart`). Nothing is asked afterwards: the subscription counts once Apple's Calendar
+   * has fetched the list, and this screen reads the account again whenever it is looked at.
+   */
+  async function subscribeApple(notOpened: string) {
+    if (busy) return;
+    setBusy("apple-calendar");
+    setSaid(null);
+    const answer = await ask<unknown>("/api/app/account/apple-calendar/start", { body: {} });
+    const url = answer.ok ? subscribeStart(answer.data, SERVER) : null;
+    const opened = url
+      ? await Linking.openURL(url).then(
+          () => true,
+          () => false,
+        )
+      : false;
+    if (!opened) setSaid(answer.ok ? notOpened : answer.code === "unreachable" ? UNREACHABLE : answer.message);
+    setBusy(null);
+  }
+
+  /**
    * "Unlink", after the server's question ("Unlink Google Calendar?"), as beside a connected social account
    * (plans/137). Done, it says nothing: the line is gone, and the button is back.
    */
@@ -272,7 +294,8 @@ export default function AccountPlace() {
             // One address unlinks whichever calendar is connected: a person has one.
             const answer = await ask<AppAccountDone>(`${CALENDAR_WAYS.google.door}/unlink`, { body: {} });
             if (!(await read())) setAccount(null);
-            setSaid(answer.ok ? null : answer.code === "unreachable" ? NOT_KNOWN : answer.message);
+            // Nothing is said for Google and Outlook; for Apple's Calendar the server has one sentence.
+            setSaid(answer.ok ? answer.data.said || null : answer.code === "unreachable" ? NOT_KNOWN : answer.message);
             setBusy(null);
           })(),
       },
@@ -455,6 +478,8 @@ export default function AccountPlace() {
               ) : null}
               {yourCalendar.connect ? <Button label={yourCalendar.connect} kind="plain" busy={busy === "google-calendar"} disabled={busy !== null} onPress={() => void connectCalendar(yourCalendar.notOpened, "google")} /> : null}
               {yourCalendar.outlook?.connect ? <Button label={yourCalendar.outlook.connect} kind="plain" busy={busy === "outlook-calendar"} disabled={busy !== null} onPress={() => void connectCalendar(yourCalendar.outlook!.notOpened, "outlook")} /> : null}
+              {/* Apple's Calendar is on Apple's devices only: an Android phone has nothing that opens the list. */}
+              {Platform.OS === "ios" && yourCalendar.apple?.connect ? <Button label={yourCalendar.apple.connect} kind="plain" busy={busy === "apple-calendar"} disabled={busy !== null} onPress={() => void subscribeApple(yourCalendar.apple!.notOpened)} /> : null}
             </Card>
           ) : null}
 

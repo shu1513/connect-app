@@ -157,3 +157,42 @@ export function calendarFile(facts: CalendarFileFacts): string {
   ];
   return `${lines.map(folded).join("\r\n")}\r\n`;
 }
+
+/** One call on a person's list (`calendarFeed`). */
+export type FeedEvent = Omit<CalendarEntryFacts, "writtenAt">;
+
+/**
+ * A person's list of calls, for a calendar that subscribes to it ("Subscribe in Apple Calendar", part 5 of the
+ * plan). Every call is the person's own plain entry, as the "Add to calendar" button writes it: no method, no
+ * sender and no guest, so nobody is invited and no address is in it. `name`: what the calendar is called.
+ *
+ * A cancelled call is simply not on the list: a subscribed calendar removes what has left the list. (Marking it
+ * "cancelled" does nothing on an iPhone, which goes on showing such an entry like any other: tried, iOS 27.2.)
+ */
+export function calendarFeed(feed: { name: string; writtenAt: Date; events: FeedEvent[] }): string {
+  const lines = [
+    "BEGIN:VCALENDAR",
+    `PRODID:-//${text(APP_NAME)}//Calls//EN`,
+    "VERSION:2.0",
+    "CALSCALE:GREGORIAN",
+    `X-WR-CALNAME:${text(feed.name)}`,
+    // How often to look again, for a calendar that listens. Apple's decides for itself.
+    "REFRESH-INTERVAL;VALUE=DURATION:PT15M",
+    "X-PUBLISHED-TTL:PT15M",
+    ...feed.events.flatMap((event) => [
+      "BEGIN:VEVENT",
+      `UID:${text(event.uid)}`,
+      `DTSTAMP:${moment(feed.writtenAt)}`,
+      `DTSTART:${moment(event.startsAt)}`,
+      `DTEND:${moment(event.endsAt)}`,
+      `SUMMARY:${text(event.title)}`,
+      `DESCRIPTION:${text(`${CALENDAR_SENTENCE}\n${event.page}`)}`,
+      `LOCATION:${text(event.page)}`,
+      `SEQUENCE:${event.count}`,
+      "STATUS:CONFIRMED",
+      "END:VEVENT",
+    ]),
+    "END:VCALENDAR",
+  ];
+  return `${lines.map(folded).join("\r\n")}\r\n`;
+}

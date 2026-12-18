@@ -479,9 +479,10 @@ aside (decision 6). Why the phone's own way was given up:
    first. **Built and switched off** (17 December 2026; "As built" in that file), inside the
    phone app too (decision 7). It waits for the founder's steps at Microsoft, and for a try
    with a real Microsoft account.
-5. **iCloud: "Subscribe in Apple Calendar"** (`05-icloud.md`). Decided (decision 4). Before it
-   is built: the step about Apple's "supported third-party apps", and one real try on an
-   iPhone.
+5. **iCloud: "Subscribe in Apple Calendar"** (`05-icloud.md`). Decided (decision 4). **Built
+   and switched off** (17 December 2026; "As built" in that file), inside the phone app too.
+   Apple's way for "supported third-party apps" is not open to us by ourselves. Tried on the
+   iPhone simulator's own Calendar; a real iPhone and a Mac are still to try.
 
 **Not built:** 2b, the phone apps adding calls to the phone's calendar
 (`02-add-to-calendar.md`, second half, kept as a record). Looked at again only if the other
