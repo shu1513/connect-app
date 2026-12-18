@@ -2,12 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { HostPhoto } from "./host-photo";
-import { VideoCard } from "./video-posts";
+import { TextCard, VideoCard } from "./video-posts";
 import { warm } from "./warm-ui";
-import { FEED } from "@/lib/posts/rules";
+import { cardsStill } from "@/lib/posts/rules";
 import { POST_WORDS } from "@/lib/posts/words";
-import type { FeedCard } from "@/lib/posts/views";
+import type { HomeCard } from "@/lib/posts/views";
 
 /** How many cards are asked for at a time. */
 const AT_A_TIME = 10;
@@ -21,8 +20,12 @@ const AT_A_TIME = 10;
  * are: a feed that is being read does not move. Two things are taken afresh: who is available now,
  * and of which hosts the person may still see posts. The cards of a host who is no longer among
  * them (a block, "Unfollow", her page hidden, the founder's switch) leave the screen.
+ *
+ * A host's short text posts stand among the videos (plans/144-text-posts-by-hosts.md, part 3), in the same order
+ * and looking as they do on her page: her photo, her name, when, her words, and "Report" behind the "…". Under
+ * every post, a video or words, is her price and the button to her page.
  */
-export function HomeFeed(props: { first: FeedCard[]; rest: string[]; hosts: string[]; suggestedHosts: string[]; availableNow: string[]; more: (ids: string[]) => Promise<FeedCard[]> }) {
+export function HomeFeed(props: { first: HomeCard[]; rest: string[]; hosts: string[]; /** Of those, the hosts with a video in the newest answer. */ videoHosts: string[]; suggestedHosts: string[]; availableNow: string[]; more: (ids: string[]) => Promise<HomeCard[]> }) {
   // The order was made when the page opened, and is kept: later answers of the server do not replace it.
   const [cards, setCards] = useState(props.first);
   const [rest, setRest] = useState(props.rest);
@@ -58,19 +61,14 @@ export function HomeFeed(props: { first: FeedCard[]; rest: string[]; hosts: stri
     return () => watcher.disconnect();
   }, [load, rest.length, state]);
 
-  // A card stays while the newest answer still names its host and still knows its post: a video its host has
-  // hidden since, or a host who is no longer suggested, leaves the screen with the next answer.
-  // The list ends after `FEED.most` posts: when it is that long, a post missing from it may only have fallen
-  // behind newer ones, so nothing is told from its absence and the card stays while its host is named.
-  const still = new Set(props.hosts);
-  const known = new Set([...props.first.map((card) => card.post.id), ...props.rest]);
-  const whole = known.size < FEED.most;
+  // A card stays while the newest answer still names its host and still knows its post (`cardsStill`): a post its
+  // host has hidden or deleted since, or a host who is no longer suggested, leaves the screen with the next answer.
   // Whether a card is a suggested one is read from the newest answer too: a host followed since (in another tab)
-  // loses the word. And a suggested host has one post in the feed, near its start, so hers must always be known.
+  // loses the word.
   const suggestedNow = new Set(props.suggestedHosts);
-  const shown = cards
-    .filter((card) => still.has(card.host.id) && (suggestedNow.has(card.host.id) ? known.has(card.post.id) : !whole || known.has(card.post.id)))
-    .map((card) => (card.suggested === suggestedNow.has(card.host.id) ? card : { ...card, suggested: suggestedNow.has(card.host.id) }));
+  const shown = cardsStill(cards, { hosts: props.hosts, videoHosts: props.videoHosts, suggestedHosts: props.suggestedHosts, known: [...props.first.map((card) => card.post.id), ...props.rest] }).map((card) =>
+    "text" in card.post || card.suggested === suggestedNow.has(card.host.id) ? card : { ...card, suggested: suggestedNow.has(card.host.id) },
+  );
   // (With nothing to show but posts still waiting, the box stays: its end marker is what loads them.)
   if (shown.length === 0 && rest.length === 0) return null;
   const available = new Set(props.availableNow);
@@ -79,37 +77,30 @@ export function HomeFeed(props: { first: FeedCard[]; rest: string[]; hosts: stri
       <h2 id="home-feed-title" className="text-lg font-bold">
         {shown.length > 0 && shown.every((card) => card.suggested) ? POST_WORDS.feedTitleSuggested : POST_WORDS.feedTitle}
       </h2>
-      <p className="text-sm text-[#57534e]">{POST_WORDS.feedCookies}</p>
+      {/* The cookie line is said only where a video is in the list. */}
+      {shown.some((card) => !("text" in card.post)) && <p className="text-sm text-[#57534e]">{POST_WORDS.feedCookies}</p>}
       <ul className="mt-2" aria-busy={state === "loading"}>
         {shown.map(({ post, host, suggested }) => {
           const now = available.has(host.id);
           return (
-            <li key={post.id} className="border-t border-[#e7e5e4] py-5 first:border-t-0" data-feed-post={post.id} data-feed-host={host.handle} data-feed-suggested={suggested ? "" : undefined}>
+            <li key={post.id} className="border-t border-[#e7e5e4] py-5 first:border-t-0" data-feed-post={post.id} data-feed-host={host.handle} data-feed-kind={"text" in post ? "text" : "video"} data-feed-suggested={suggested ? "" : undefined}>
               {suggested && <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[#57534e]">{POST_WORDS.suggested}</p>}
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <HostPhoto photoId={host.photoId} name={host.name} small />
-                <div className="min-w-0 flex-1 text-sm">
-                  <Link href={`/h/${host.handle}`} className="inline-flex min-h-11 items-center text-base font-bold underline decoration-[#c2410c] underline-offset-4 [overflow-wrap:anywhere]">
-                    {host.name}
-                  </Link>
-                  <p className="text-[#57534e]">
-                    {now && (
-                      <span className="mr-3 font-semibold text-[#1c1917]" data-feed-available>
-                        <span aria-hidden className="mr-2 inline-block h-3 w-3 rounded-full bg-green-600" />
-                        Available now
-                      </span>
-                    )}
-                    {host.price}
-                  </p>
-                </div>
+              {/* The person looking is signed in and is never the host: "Report" is behind the "…". */}
+              {"text" in post ? <TextCard post={post} own={false} report host={host} /> : <VideoCard post={post} own={false} report host={host} />}
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <p className="text-sm text-[#57534e]">
+                  {now && (
+                    <span className="mr-3 font-semibold text-[#1c1917]" data-feed-available>
+                      <span aria-hidden className="mr-2 inline-block h-3 w-3 rounded-full bg-green-600" />
+                      Available now
+                    </span>
+                  )}
+                  {host.price}
+                </p>
                 {/* Her page decides afresh what can be done there; this only leads to it. */}
                 <Link href={`/h/${host.handle}`} className={warm.button} data-feed-call={now ? "now" : "book"}>
                   {now ? POST_WORDS.feedCallNow : POST_WORDS.feedBook}
                 </Link>
-              </div>
-              {/* Not wider than a video is comfortable to watch, on any screen. */}
-              <div className="mt-3 max-w-xl">
-                <VideoCard post={post} own={false} report />
               </div>
             </li>
           );

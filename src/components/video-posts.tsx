@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { LocalTime } from "./local-time";
 import { BlockSure } from "./block-sure";
 import { HostPhoto } from "./host-photo";
 import { PostTime } from "./post-time";
@@ -34,105 +33,130 @@ export type TextPost = {
   waiting: boolean;
 };
 
-/** How many posts a page shows before "Show more". */
-const FIRST = 6;
-
 /**
  * A host's new videos as posts (plans/103-new-videos-as-posts.md). Each card shows the video's
  * picture, which comes from Connect's own address. The network's player, and with it the
  * network's cookies, is only loaded when a person presses play on that card (choice C4).
  *
- * Her text posts stand among them, the newest first across both kinds.
+ * Her text posts stand among them, the newest first across both kinds. Both kinds read alike (plans/144, part 3):
+ * her photo, her name and when at the top, and what can be done with the post behind the small "…" at its top right.
  *
- * `own`: the host is looking at her own page, and gets "Hide" and "Show again" under a video and "Delete" behind the "…" of a text post.
- * `report`: the person looking is signed in and is not the host, and gets "Report" under a video and behind the "…" of a text post.
- * `host`: her name and photo, which stand at the top of each text post.
+ * `own`: the host is looking at her own page, and gets "Hide" or "Show again" behind the "…" of a video and "Delete" behind the "…" of a text post.
+ * `report`: the person looking is signed in and is not the host, and gets "Report" behind the "…" of either.
+ * `host`: her name and photo, which stand at the top of each post.
+ * `more`: the way to the next ten (the founder, 17 December 2026: no page numbers, nothing loads by itself, and
+ * "Show more" keeps going until her first post). The page hands over the posts this view holds; "Show more" is a
+ * plain way to the same page with ten more, so it also works with script switched off. With script the page is
+ * not loaded again and stays where the person is reading. Null when her first post is on the page.
  */
 type Steps = { setHidden?: (formData: FormData) => Promise<void>; removeText?: (formData: FormData) => Promise<void> };
-type Host = { name: string; photoId: string | null };
+/** `handle`: only in the home feed, where her name leads to her page. On her own page the reader is there already. */
+type Host = { name: string; photoId: string | null; handle?: string };
 
-export function VideoPosts(props: { posts: Array<VideoPost | TextPost>; own: boolean; report: boolean; host: Host } & Steps) {
-  const [all, setAll] = useState(false);
-  const shown = all ? props.posts : props.posts.slice(0, FIRST);
+/** One line of the menu behind the "…". */
+const MENU_ITEM = "flex min-h-11 w-full items-center px-4 text-left hover:bg-stone-100";
+
+export function VideoPosts(props: { posts: Array<VideoPost | TextPost>; own: boolean; report: boolean; host: Host; more: string | null } & Steps) {
   return (
     <>
       <ul className="mt-4 grid gap-6 sm:grid-cols-2" data-video-posts>
-        {shown.map((post) => (
+        {props.posts.map((post) => (
           <Card key={post.id} post={post} own={props.own} report={props.report} host={props.host} setHidden={props.setHidden} removeText={props.removeText} />
         ))}
       </ul>
-      {!all && props.posts.length > FIRST && (
-        <button type="button" onClick={() => setAll(true)} className="mt-4 inline-flex min-h-11 items-center underline underline-offset-2" data-video-more>
+      {props.more && (
+        // Not kept among the pages to go back through: "back" leaves her page, as before.
+        <Link href={props.more} scroll={false} replace prefetch={false} className="mt-4 inline-flex min-h-11 items-center underline underline-offset-2" data-video-more>
           {POST_WORDS.more}
-        </button>
+        </Link>
       )}
     </>
   );
 }
 
 function Card({ post, own, report, host, setHidden, removeText }: { post: VideoPost | TextPost; own: boolean; report: boolean; host: Host } & Steps) {
-  if ("text" in post) {
-    const notShown = post.takenDown !== null || post.waiting;
+  const text = "text" in post;
+  // A post only she sees (one that waits or was taken down, or a video she hid) is quieter by more than its words:
+  // a grey ground inside a broken line, and her photo without colour.
+  const onlyShe = text ? post.takenDown !== null || post.waiting : post.hidden;
+  const look = `min-w-0 rounded-2xl border p-4 ${onlyShe ? "border-dashed border-stone-400 bg-stone-100 text-stone-600" : "border-stone-200"}`;
+  if (text) {
     return (
       // Across both columns: in one narrow column 500 letters are thirty lines, with a hole beside them.
-      // A post only she sees is quieter by more than its words: a grey ground inside a broken line, and her photo without colour.
-      <li
-        className={`min-w-0 rounded-2xl border p-4 sm:col-span-2 ${notShown ? "border-dashed border-stone-400 bg-stone-100 text-stone-600" : "border-stone-200"}`}
-        data-text-post={post.takenDown !== null ? "taken-down" : post.waiting ? "waiting" : "shown"}
-      >
+      <li id={`post-${post.id}`} className={`${look} scroll-mt-4 sm:col-span-2`} data-text-post={post.takenDown !== null ? "taken-down" : post.waiting ? "waiting" : "shown"}>
         <TextCard post={post} own={own} report={report} host={host} removeText={removeText} />
       </li>
     );
   }
   return (
-    <li className={`min-w-0 ${post.hidden ? "opacity-60" : ""}`} data-video-post={post.hidden ? "hidden" : "shown"}>
-      <VideoCard post={post} own={own} report={report} setHidden={setHidden} />
+    <li id={`post-${post.id}`} className={`${look} scroll-mt-4`} data-video-post={post.hidden ? "hidden" : "shown"}>
+      <VideoCard post={post} own={own} report={report} host={host} setHidden={setHidden} />
     </li>
+  );
+}
+
+/**
+ * The top of every post, a text post or a video: her round photo, her name, and under the name when it was written
+ * or published (and for a video the network). What can be done with the post (`children`, the "…") stands at the right.
+ */
+function Top({ host, iso, network, onlyShe, children }: { host: Host; iso: string; network?: string; onlyShe: boolean; children?: ReactNode }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span className={onlyShe ? "opacity-60 grayscale" : undefined}>
+        <HostPhoto photoId={host.photoId} name={host.name} small />
+      </span>
+      <div className="min-w-0 flex-1 leading-tight">
+        {host.handle ? (
+          // As tall as a finger needs, without pushing the line under it away.
+          <Link href={`/h/${host.handle}`} className="-my-2.5 inline-flex min-h-11 items-center font-semibold underline decoration-[#c2410c] underline-offset-4 [overflow-wrap:anywhere]">
+            {host.name}
+          </Link>
+        ) : (
+          <span className="block font-semibold break-words">{host.name}</span>
+        )}
+        <span className="block text-sm text-stone-600">
+          <PostTime iso={iso} />
+          {/* In a narrow column the network goes onto a line of its own whole, with its dot. */}
+          {network && <> <span className="whitespace-nowrap">· {network}</span></>}
+        </span>
+      </div>
+      {children}
+    </div>
   );
 }
 
 /**
  * One text post, read like a post elsewhere (plans/144-text-posts-by-hosts.md, "The friendlier look"): her round
  * photo, her name, under the name when it was written, then her words. The words are plain words, never a link,
- * the way a video's title is.
+ * the way a video's title is. Used on a host's page and in the home feed.
  *
  * What can be done with a post is behind the small "…" at its top right: for her "Delete", which deletes nothing
  * by itself: a box asks first (the founder's rule for a button that takes something away for good); for a
- * signed-in reader who is not her "Report", as under a video. Nobody else gets the "…".
+ * signed-in reader who is not her "Report", as on a video. Nobody else gets the "…".
  *
  * A post the founder took down is only ever handed to her: it says so, with the founder's few words, and has no
  * "…". So is one that three reports have hidden until the founder has looked.
  */
-function TextCard({ post, own, report, host, removeText }: { post: TextPost; own: boolean; report: boolean; host: Host; removeText?: (formData: FormData) => Promise<void> }) {
+export function TextCard({ post, own, report, host, removeText }: { post: TextPost; own: boolean; report: boolean; host: Host; removeText?: (formData: FormData) => Promise<void> }) {
   const notShown = post.takenDown !== null || post.waiting;
-  const item = "flex min-h-11 w-full items-center px-4 text-left hover:bg-stone-100";
   return (
     <>
-      <div className="flex items-center gap-3">
-        <span className={notShown ? "opacity-60 grayscale" : undefined}>
-          <HostPhoto photoId={host.photoId} name={host.name} small />
-        </span>
-        <p className="min-w-0 flex-1 leading-tight">
-          <span className="block font-semibold break-words">{host.name}</span>
-          <span className="block text-sm text-stone-600">
-            <PostTime iso={post.publishedIso} />
-          </span>
-        </p>
+      <Top host={host} iso={post.publishedIso} onlyShe={notShown}>
         {notShown ? null : own && removeText ? (
           <More>
             <form action={removeText}>
               <input type="hidden" name="id" value={post.id} />
-              <BlockSure label={TEXT_WORDS.remove} className={item} quote={firstWords(post.words)} sure={{ title: TEXT_WORDS.removeTitle, words: TEXT_WORDS.removeWords, yes: TEXT_WORDS.removeYes, no: TEXT_WORDS.removeNo }} />
+              <BlockSure label={TEXT_WORDS.remove} className={MENU_ITEM} quote={firstWords(post.words)} sure={{ title: TEXT_WORDS.removeTitle, words: TEXT_WORDS.removeWords, yes: TEXT_WORDS.removeYes, no: TEXT_WORDS.removeNo }} />
             </form>
           </More>
         ) : report ? (
           <More>
-            <Link href={`/report?textpost=${post.id}`} className={item} data-text-report>
+            <Link href={`/report?textpost=${post.id}`} className={MENU_ITEM} data-text-report>
               {POST_WORDS.report}
             </Link>
           </More>
         ) : null}
-      </div>
+      </Top>
       <p className="mt-3 break-words whitespace-pre-line">{post.words}</p>
       {post.waiting ? (
         <p className="mt-3 text-sm font-medium text-stone-900" data-text-waiting>
@@ -155,7 +179,7 @@ function TextCard({ post, own, report, host, removeText }: { post: TextPost; own
 }
 
 /**
- * The small "…" at the top right of a text post, and the tiny menu it opens. It is the browser's own fold-out
+ * The small "…" at the top right of a post, and the tiny menu it opens. It is the browser's own fold-out
  * (`details`), so it opens with a tap, with the Enter key, and with script switched off; one name for all of them,
  * so opening one closes the others. With script, a press anywhere else or the Escape key closes it too, and so
  * does the box that asks before "Delete" when it closes: that box stands inside the menu, so the menu must stay
@@ -204,16 +228,37 @@ function More({ children }: { children: ReactNode }) {
 }
 
 /**
- * One video: its picture with the play button, its title, the network and the day, and "Report" or "Hide" under
- * it. Used on a host's page and in the home feed. There is no link to the video's own page at the network (the
- * founder, 9 December 2026): a video is watched here, by a press on play.
+ * One video: her photo, her name and when at the top, like a text post; its picture with the play button; its
+ * title. "Report", or for her "Hide" and "Show again", are behind the "…". Used on a host's page and in the home
+ * feed. There is no link to the video's own page at the network (the founder, 9 December 2026): a video is watched
+ * here, by a press on play.
  */
-export function VideoCard({ post, own, report, setHidden }: { post: VideoPost; own: boolean; report: boolean; setHidden?: (formData: FormData) => Promise<void> }) {
+export function VideoCard({ post, own, report, host, setHidden }: { post: VideoPost; own: boolean; report: boolean; host: Host; setHidden?: (formData: FormData) => Promise<void> }) {
   const [playing, setPlaying] = useState(false);
   const [noPicture, setNoPicture] = useState(false);
   return (
     <>
-      <div className="relative aspect-video overflow-hidden rounded bg-stone-800">
+      <Top host={host} iso={post.publishedIso} network={post.networkName} onlyShe={post.hidden}>
+        {own && setHidden ? (
+          <More>
+            <form action={setHidden}>
+              <input type="hidden" name="id" value={post.id} />
+              <input type="hidden" name="hidden" value={post.hidden ? "0" : "1"} />
+              <button type="submit" className={`${MENU_ITEM} cursor-pointer`} data-video-hide>
+                {post.hidden ? POST_WORDS.showAgain : POST_WORDS.hide}
+              </button>
+            </form>
+          </More>
+        ) : report ? (
+          <More>
+            <Link href={`/report?video=${post.id}`} className={MENU_ITEM} data-video-report>
+              {POST_WORDS.report}
+            </Link>
+          </More>
+        ) : null}
+      </Top>
+      {/* Not wider than a video is comfortable to watch, on any screen. */}
+      <div className={`relative mt-3 aspect-video max-w-xl overflow-hidden rounded bg-stone-800 ${post.hidden ? "opacity-60" : ""}`}>
         {playing ? (
           <iframe
             src={post.player}
@@ -247,27 +292,7 @@ export function VideoCard({ post, own, report, setHidden }: { post: VideoPost; o
         )}
       </div>
       <p className="mt-2 font-medium break-words">{post.words}</p>
-      <p className="text-sm opacity-70">
-        {post.networkName}, <LocalTime iso={post.publishedIso} dateOnly />
-      </p>
-      {/* A plain box, not a paragraph: a form may not stand inside a paragraph. */}
-      <div className="flex flex-wrap items-center gap-x-4 text-sm">
-        {report && (
-          <Link href={`/report?video=${post.id}`} className="inline-flex min-h-11 items-center underline underline-offset-2 opacity-70" data-video-report>
-            {POST_WORDS.report}
-          </Link>
-        )}
-        {own && setHidden && (
-          <form action={setHidden}>
-            <input type="hidden" name="id" value={post.id} />
-            <input type="hidden" name="hidden" value={post.hidden ? "0" : "1"} />
-            <button type="submit" className="inline-flex min-h-11 items-center underline underline-offset-2" data-video-hide>
-              {post.hidden ? POST_WORDS.showAgain : POST_WORDS.hide}
-            </button>
-          </form>
-        )}
-      </div>
-      {post.hidden && <p className="text-sm">{POST_WORDS.hiddenNote}</p>}
+      {post.hidden && <p className="mt-2 text-sm font-medium text-stone-900">{POST_WORDS.hiddenNote}</p>}
     </>
   );
 }

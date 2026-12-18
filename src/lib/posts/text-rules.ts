@@ -14,8 +14,6 @@ export const TEXT_POSTS = {
   /** At most this many posts within `withinHours` (M6). A deleted post does not count. */
   most: 3,
   withinHours: 24,
-  /** Her page shows her newest so many text posts (M11). */
-  onPage: 30,
   /** The founder's list holds the newest so many. */
   staffList: 50,
   /** The founder's few words at "Take down" are cut at this many characters. */
