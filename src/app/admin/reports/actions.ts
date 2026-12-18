@@ -203,12 +203,17 @@ export async function hideVideoPostAction(formData: FormData) {
  * Hosts' short text posts (plans/144-text-posts-by-hosts.md, M15): one switch, born off. While it is off nobody can
  * write a post and no text post is shown anywhere. Nothing is deleted: with the switch on again, the posts are back.
  */
+/** Back to the section "Hosts' text posts", with the answer shown there: the section is near the end of a long page. */
+function backToTextPosts(text: string): never {
+  redirect(`${withNotice("/admin/reports", text, "#text-posts")}#text-posts`);
+}
+
 export async function textPostsSwitchAction(formData: FormData) {
   const admin = await requireAdmin();
   const on = formData.get("textPosts") === "on";
   await setSwitches({ textPosts: on });
   await recordAdminAction({ adminId: admin.id, action: "text posts switch set", detail: on ? "on" : "off" });
-  back(on ? "Hosts can write text posts now, and their text posts are shown." : "Hosts cannot write text posts now, and no text post is shown anywhere. Nothing was deleted.");
+  backToTextPosts(on ? "Hosts can write text posts now, and their text posts are shown." : "Hosts cannot write text posts now, and no text post is shown anywhere. Nothing was deleted.");
 }
 
 /**
@@ -218,7 +223,7 @@ export async function textPostsSwitchAction(formData: FormData) {
 export async function takeDownTextPostAction(formData: FormData) {
   const admin = await requireAdmin();
   const done = await takeDownTextPost({ postId: String(formData.get("postId") ?? ""), adminId: admin.id, note: String(formData.get("note") ?? "") });
-  back(
+  backToTextPosts(
     done === "no_note"
       ? "Say which rule it is about first: she reads those words on her page. Nothing was changed."
       : done === "gone"
@@ -231,7 +236,7 @@ export async function takeDownTextPostAction(formData: FormData) {
 export async function showTextPostAgainAction(formData: FormData) {
   const admin = await requireAdmin();
   const shown = await showTextPostAgain({ postId: String(formData.get("postId") ?? ""), adminId: admin.id });
-  back(shown ? "That post is shown again." : "That post is no longer there, or is not taken down. Nothing was changed.");
+  backToTextPosts(shown ? "That post is shown again." : "That post is no longer there, or is not taken down. Nothing was changed.");
 }
 
 /** "Remove" on a host's intro video (plans/136-host-intro-video.md, rule 10): off her page, never taken again, written in the admins' record. */

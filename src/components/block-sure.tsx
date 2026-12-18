@@ -13,14 +13,15 @@ import { useId, useRef } from "react";
  * button stands in; the button on the page sends nothing by itself, so a press before the scripts have loaded is
  * lost and not a block without the question.
  *
- * "Delete" under a host's own text post asks through this same box (plans/144-text-posts-by-hosts.md).
+ * "Delete" under a host's own text post asks through this same box (plans/144-text-posts-by-hosts.md). `quote`: the
+ * start of that post, shown in the box, because the box covers the list and she must see which post it is.
  *
  * The box opens in the middle of the screen, which can be right where the button was pressed. So its own "Block"
  * does nothing for the first half second: the second press of a double click is not a "yes".
  */
 const TOO_SOON_MS = 500;
 
-export function BlockSure({ label, className, sure }: { label: string; className: string; sure: { title: string; words: string; yes: string; no: string } }) {
+export function BlockSure({ label, className, sure, quote }: { label: string; className: string; sure: { title: string; words: string; yes: string; no: string }; quote?: string }) {
   const id = useId();
   const box = useRef<HTMLDialogElement>(null);
   const sentence = useRef<HTMLParagraphElement>(null);
@@ -54,6 +55,11 @@ export function BlockSure({ label, className, sure }: { label: string; className
         <h2 id={`${id}-title`} className="text-lg font-bold">
           {sure.title}
         </h2>
+        {quote && (
+          <p className="mt-2 border-l-4 border-stone-300 pl-3 break-words text-stone-600" data-sure-quote>
+            {quote}
+          </p>
+        )}
         <p id={`${id}-sentence`} ref={sentence} tabIndex={-1} className="mt-2 outline-none">
           {sure.words}
         </p>

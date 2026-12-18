@@ -21183,8 +21183,10 @@ carefully". The founder's switch is born off, so nothing changes for anyone unti
   from …": up to 500 characters of plain text, 3 posts in 24 hours, the count "0 / 500". A
   post with a web address or a word the message filter refuses is not saved; she reads why,
   and her words stay in the box. The post stands among her videos, the newest first, for
-  everyone who may see her page, by the rules her videos have.
-- "Delete" under her own post, after the box that asks first (the box "Block" has).
+  everyone who may see her page, by the rules her videos have. A text post takes the full
+  width; videos stay two beside each other.
+- "Delete" under her own post, after the box that asks first (the box "Block" has), which
+  shows the start of the post.
 - The founder, on "Reports and safety", section "Hosts' text posts": the tick "Hosts can
   write text posts", the newest 50 posts, "Take down" with the field "Which rule (she reads
   this)", and "Show again". Each step is in the record of staff actions. A post taken down is
@@ -21203,8 +21205,8 @@ carefully". The founder's switch is born off, so nothing changes for anyone unti
   the build differs from the plan is in the plan, under "Part 1 as built". Lawyer file:
   section 90. No legal document was changed.
 
-Checked: `src/lib/posts/text-rules.test.ts` (51 tests) and the new
-`scripts/text-posts-check.ts` (67 checks) on a private check database: switch off and on, each
+Checked: `src/lib/posts/text-rules.test.ts` (65 tests) and the new
+`scripts/text-posts-check.ts` (68 checks) on a private check database: switch off and on, each
 refusal with its sentence, the fourth post, six presses at the same moment, delete, a host
 without the ID check, a hidden page, a paused host, a blocked reader, "Take down" and "Show
 again" with the record, and closing an account. Four rules were taken out one at a time (the
@@ -21212,5 +21214,16 @@ lock, the block, the ID check, the delete at closing) and the script failed each
 `scripts/posts-check.ts` and `scripts/intro-video-check.ts` still pass. All tests, the type
 check, the style check, and a build. Not run here, because they need the website:
 `scripts/accounts-check.ts`, `scripts/app-delete-check.ts`, `scripts/project-journey-check.ts`.
-Not looked at in a browser yet: the box, the count, the box before "Delete", the founder's
-section.
+
+After the build, two readers. Astra read the code (eight points) and a tester walked the
+pages in Chrome at 1280 and 390 wide (all eight steps passed; eight more findings). Taken:
+the page is drawn again only after a post that went through, so a switch turned off while
+she writes no longer takes her words away; the web-address rule knows the wide dot and an
+accent typed apart, and "www." only at the start of a word; her newest 30 shown posts are the
+same for her as for everyone; posting holds her own line before her profile's; the blanks at
+line ends are taken off line by line; a text post takes the full width; the box before
+"Delete" shows the post's start; the ID line stands under the greyed box; the founder's page
+comes back to its section, with the answer there, and the record names whose post it was.
+Not taken, each with its reason in the plan: the switch does not stop "Delete" or the
+founder's steps; a block does not hide a public page from someone signed out; "。" is not a
+dot; the day without script. The changed screens were walked again in Chrome at both widths.

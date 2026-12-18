@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasWebAddress, lengthOf, readNote, readWords, TEXT_POSTS } from "./text-rules";
+import { firstWords, hasWebAddress, lengthOf, readNote, readWords, TEXT_POSTS } from "./text-rules";
 
 describe("the numbers of a text post (plans/144, answer 7)", () => {
   it("500 characters a post, 3 posts in 24 hours", () => {
@@ -30,6 +30,11 @@ describe("reading the words she typed (M1)", () => {
   it("leaves out characters that are no writing (the database refuses the first of them)", () => {
     expect(readWords("a\u0000b\u001bc")).toBe("abc");
     expect(readWords("\u0000")).toBe("");
+  });
+  it("reads a very long row of blanks at once", () => {
+    const began = Date.now();
+    expect(readWords(`${" ".repeat(300_000)}x${" ".repeat(300_000)}\ny`)).toBe("x\ny");
+    expect(Date.now() - began).toBeLessThan(2_000);
   });
   it("keeps the letters of every alphabet and picture-letters whole", () => {
     expect(readWords("Привет 👋🏽 مرحبا")).toBe("Привет 👋🏽 مرحبا");
@@ -62,6 +67,13 @@ describe("a web address in a post (M2)", () => {
     "сайт.рф",
     "пример.com",
     "例え.テスト",
+    // The wide dot, wide letters, and an accent typed as a sign of its own.
+    "example．com",
+    "ｅｘａｍｐｌｅ．ｃｏｍ",
+    "cafe\u0301.com",
+    "हिंदी.भारत",
+    "(www.example.com)",
+    "See www.example",
     "pay me at example.io/pay",
     "shop.example.co.uk",
     "find me on t.me/ana",
@@ -90,6 +102,13 @@ describe("a web address in a post (M2)", () => {
     "It costs $5.00 for 15 minutes",
     "3.5 hours of talking",
     "Wait... what?",
+    "Wait… what?",
+    // "www." only at the start of a word.
+    "Awww. Thank you!",
+    "Awwww... so kind",
+    // The full stop of Japanese and Chinese has no space after it.
+    "こんにちは。ありがとうございます。",
+    "你好。谢谢大家。",
     "So... yes",
     "Really?! Yes.",
     "Line one.\nLine two.",
@@ -105,6 +124,16 @@ describe("a web address in a post (M2)", () => {
   });
   it.each(allowed)("lets through: %s", (words) => {
     expect(hasWebAddress(words)).toBe(false);
+  });
+});
+
+describe("the start of a post, for the box before \"Delete\"", () => {
+  it("is the whole of a short post, on one line", () => {
+    expect(firstWords("Hello.\n\nSecond line.")).toBe("Hello. Second line.");
+  });
+  it("is cut at whole characters", () => {
+    expect(firstWords("😀".repeat(100))).toBe(`${"😀".repeat(80)}…`);
+    expect(firstWords(`${"a".repeat(79)} bcd`)).toBe(`${"a".repeat(79)}…`);
   });
 });
 

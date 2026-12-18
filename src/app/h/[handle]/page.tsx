@@ -421,15 +421,16 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
       {(posts.length > 0 || texts.box) && (
         <section id="videos" className={`${warm.card} mt-6 scroll-mt-4`} data-videos>
           <h2 className="text-lg font-semibold">{POST_WORDS.title(profile.displayName)}</h2>
-          {/* Only she is handed the box. Without the ID check it is greyed, with the line and the way to the check, as "Available now" is. */}
+          {/* Only she is handed the box. Without the ID check it is greyed, with the line and the way to the check, as "Available now"
+              is. The line stands under the box, so that she has read "Write a post" before "to use this". */}
           {texts.box && (
             <>
+              <WritePost locked={texts.box.idStand !== "passed"} />
               {texts.box.idStand !== "passed" && (
-                <div className="mt-3">
+                <div className="mt-2">
                   <HostIdNeeded stand={texts.box.idStand} line={HOST_ID_WORDS.toUse} next={`/h/${profile.handle}#videos`} />
                 </div>
               )}
-              <WritePost locked={texts.box.idStand !== "passed"} />
             </>
           )}
           {/* The cookie line is said only where a video is in the list. */}

@@ -36,10 +36,10 @@ const pageIsOpen = and(eq(profiles.status, "approved"), eq(profiles.hidden, fals
 export type WriteResult = { ok: true; id: string } | { ok: false; why: WriteRefusal; length: number };
 
 /**
- * She presses "Post". The words are read first (nothing written, too long). Then, with her profile's line held so
- * that two presses at the same moment are counted one after the other: the founder's switch, a page that is open
- * to everyone, an account that is not paused, the ID check, not stopped, fewer than three posts in the last 24
- * hours, no web address and no refused word. A refused post is saved nowhere.
+ * She presses "Post". The words are read first (nothing written, too long). Then, with her own line and her
+ * profile's line held so that two presses at the same moment are counted one after the other: the founder's
+ * switch, an account that is not paused, a page that is open to everyone, the ID check, not stopped, fewer than
+ * three posts in the last 24 hours, no web address and no refused word. A refused post is saved nowhere.
  */
 export async function writeTextPost(userId: string, typed: string, now: Date = new Date()): Promise<WriteResult> {
   const words = readWords(typed);
@@ -49,11 +49,13 @@ export async function writeTextPost(userId: string, typed: string, now: Date = n
   if (length > TEXT_POSTS.wordsMax) return refused("too_long");
   return db.transaction(async (tx) => {
     if (!(await switches(tx)).textPosts) return refused("not_now");
-    // The host's lock. Closing her account takes it too, and deletes her posts in that step.
+    // The locks in the order every step takes them: the person, then her profile. Deleting an account holds the
+    // person's line and then asks for the profile's; taken the other way round here, the two could wait for each
+    // other. The profile's line is the host's lock: closing her account takes it too, and deletes her posts there.
+    const [person] = await tx.select({ pausedAt: schema.user.pausedAt, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, userId)).for("update");
+    if (!person || person.pausedAt || person.closedAt) return refused("not_now");
     const [page] = await tx.select({ status: profiles.status, hidden: profiles.hidden, stoppedAt: profiles.textPostsStoppedAt }).from(profiles).where(eq(profiles.userId, userId)).for("update");
     if (!page || page.status !== "approved" || page.hidden) return refused("not_now");
-    const [person] = await tx.select({ pausedAt: schema.user.pausedAt, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, userId));
-    if (!person || person.pausedAt || person.closedAt) return refused("not_now");
     // A known person behind every post (M10): asked as "Available now" asks it.
     if (!(await identityState(userId, tx)).passed) return refused("id");
     if (page.stoppedAt) return refused("stopped");
@@ -119,9 +121,16 @@ export async function takeDownTextPost(input: { postId: string; adminId: string;
       .where(and(eq(posts.id, input.postId), inArray(posts.state, SEEN)))
       .returning({ userId: posts.userId });
     if (!post) return "gone";
-    await recordAdminAction({ adminId: input.adminId, action: "text post taken down", targetUserId: post.userId, targetId: input.postId, detail: note }, tx);
+    // The record says whose post it was: the list of staff actions shows only these words.
+    await recordAdminAction({ adminId: input.adminId, action: "text post taken down", targetUserId: post.userId, targetId: input.postId, detail: `${await handleIn(tx, post.userId)}: ${note}` }, tx);
     return "done";
   });
+}
+
+/** "@handle" of a host, for the record of staff actions. */
+async function handleIn(tx: Pick<typeof db, "select">, userId: string): Promise<string> {
+  const [page] = await tx.select({ handle: profiles.handle }).from(profiles).where(eq(profiles.userId, userId));
+  return `@${page?.handle ?? userId}`;
 }
 
 /** The founder's "Show again" on a post that was taken down: everyone who may see her page sees it again. */
@@ -134,7 +143,7 @@ export async function showTextPostAgain(input: { postId: string; adminId: string
       .where(and(eq(posts.id, input.postId), eq(posts.state, "taken_down")))
       .returning({ userId: posts.userId });
     if (!post) return false;
-    await recordAdminAction({ adminId: input.adminId, action: "text post shown again", targetUserId: post.userId, targetId: input.postId }, tx);
+    await recordAdminAction({ adminId: input.adminId, action: "text post shown again", targetUserId: post.userId, targetId: input.postId, detail: await handleIn(tx, post.userId) }, tx);
     return true;
   });
 }
@@ -152,6 +161,10 @@ export type TextPostShown = {
  * "Write a post". By the rules her videos have (M11): only on a page that is open to everyone, to nobody she
  * blocked or who blocked her, to nobody while her account is paused. She herself also gets the ones the founder
  * took down, and the box, with where she stands with the ID check.
+ *
+ * Her newest thirty that are shown are the same thirty for her as for everyone: the ones that were taken down are
+ * read beside them, not in their places. Otherwise a post could be on her page for everyone and missing for her,
+ * with its "Delete".
  */
 export async function textPostsOnPage(hostUserId: string, viewerId: string | null): Promise<{ posts: TextPostShown[]; box: { idStand: HostIdStand } | null }> {
   const nothing = { posts: [], box: null };
@@ -160,12 +173,14 @@ export async function textPostsOnPage(hostUserId: string, viewerId: string | nul
   if (viewerId && !own && (await isBlockedEitherWay(viewerId, hostUserId))) return nothing;
   const [open] = await db.select({ userId: profiles.userId }).from(profiles).innerJoin(schema.user, eq(schema.user.id, profiles.userId)).where(and(eq(profiles.userId, hostUserId), pageIsOpen));
   if (!open) return nothing;
-  const rows = await db
-    .select({ id: posts.id, words: posts.words, createdAt: posts.createdAt, state: posts.state, note: posts.decidedNote })
-    .from(posts)
-    .where(and(eq(posts.userId, hostUserId), inArray(posts.state, own ? [...SEEN, "taken_down"] : SEEN)))
-    .orderBy(desc(posts.createdAt), desc(posts.id))
-    .limit(TEXT_POSTS.onPage);
+  const newest = (states: string[]) =>
+    db
+      .select({ id: posts.id, words: posts.words, createdAt: posts.createdAt, state: posts.state, note: posts.decidedNote })
+      .from(posts)
+      .where(and(eq(posts.userId, hostUserId), inArray(posts.state, states)))
+      .orderBy(desc(posts.createdAt), desc(posts.id))
+      .limit(TEXT_POSTS.onPage);
+  const rows = own ? [...(await newest(SEEN)), ...(await newest(["taken_down"]))].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || (a.id < b.id ? 1 : -1)) : await newest(SEEN);
   return {
     posts: rows.map((row) => ({ id: row.id, words: row.words, createdAt: row.createdAt, takenDown: row.state === "taken_down" ? (row.note ?? "") : null })),
     box: own ? { idStand: hostIdStand(await identityState(hostUserId)) } : null,

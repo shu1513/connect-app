@@ -12,9 +12,9 @@ import { getUser, requireActiveUser } from "@/lib/session";
 
 /**
  * "Post" in the box on her own page (plans/144-text-posts-by-hosts.md). It answers in place: after a post that
- * went through the box is empty and the page is drawn again with it; after a refusal her words are still in the
- * box, with the sentence that says why. Who may post, and what a post may hold, is decided in `writeTextPost`:
- * the form only carries the words, and whose post it is comes from who is signed in.
+ * went through the box is empty and the page is drawn again with it; after a refusal nothing is drawn again, and
+ * her words are still in the box, with the sentence that says why. Who may post, and what a post may hold, is
+ * decided in `writeTextPost`: the form only carries the words, and whose post it is comes from who is signed in.
  */
 export async function writePostAction(_state: WriteBoxState, formData: FormData): Promise<WriteBoxState> {
   // A form sends line breaks as CRLF and the box shows them as LF: the words go back the way the box shows them.
@@ -25,9 +25,12 @@ export async function writePostAction(_state: WriteBoxState, formData: FormData)
   if (!user) return refused(TEXT_WORDS.signedOut);
   try {
     const result = await writeTextPost(user.id, draft);
-    // The page is drawn again in the same answer: with the new post, or with what has changed since it was drawn.
+    if (!result.ok) return refused(writeRefusedWords(result));
+    // The page is drawn again in the same answer, with the new post. Only after a post that went through: drawn
+    // again after a refusal, the box could be gone (the switch turned off, her account paused while she wrote),
+    // and with it her words and the sentence that says why.
     refresh();
-    return result.ok ? { error: null, done: TEXT_WORDS.posted, draft: "" } : refused(writeRefusedWords(result));
+    return { error: null, done: TEXT_WORDS.posted, draft: "" };
   } catch (error) {
     // Never the error itself: a database error carries the statement's values, which here are the words she wrote.
     const code = (error as { cause?: { code?: unknown } } | null)?.cause?.code;

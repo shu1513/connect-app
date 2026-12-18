@@ -24,13 +24,18 @@ export const TEXT_POSTS = {
  * The words as they are kept: line breaks stay, a row of empty lines becomes one (M1), and nothing stands before
  * the first word or after the last. A tab or any other blank is a space. Characters that are no writing at all
  * (the control characters) are left out: the database refuses one of them, and none can be seen.
+ *
+ * The blanks at a line's end are taken off line by line. One pattern for "blanks before a line's end" takes very
+ * long on a long row of blanks with a letter after it, and this runs before the length is looked at.
  */
 export function readWords(typed: string): string {
   return typed
     .replace(/\r\n?/g, "\n")
     .replace(/[^\S\n]/g, " ")
     .replace(/[\u0000-\u0009\u000B-\u001F\u007F-\u009F]/g, "")
-    .replace(/ +$/gm, "")
+    .split("\n")
+    .map((line) => line.trimEnd())
+    .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
@@ -47,12 +52,24 @@ export function lengthOf(words: string): number {
  * without three numbers with dots (a date, 17.12.2026). A letter is a letter of any alphabet, so "café.com" is
  * caught as "cafe.com" is. No list of endings: a full list holds "it", "is", "so" and "to".
  *
+ * Three small points beyond that rule. "www." counts only at the start of a word, so "Awww. Thank you!" goes
+ * through. The words are looked at in their plain form (the wide dot of "example．com" is a dot, and an accent
+ * typed as a sign of its own belongs to its letter); what is kept is still what she typed. And an accent or
+ * vowel sign counts with its letter, for the alphabets that write them apart. The full stop of Chinese and
+ * Japanese ("。") is not a dot here: a sentence follows it without a space, so every second post would be refused.
+ *
  * So an email address is refused too, and a sentence with no space after its full stop ("See you soon.Bye"): the
  * sentence she reads says how to fix that. An address spelled out ("my site dot com") is not caught.
  */
-const WEB_ADDRESS = /https?:|www\.|[\p{L}\p{N}]\.\p{L}{2,}|\d+\.\d+\.\d+\.\d+/iu;
+const WEB_ADDRESS = /https?:|(?<![\p{L}\p{M}\p{N}])www\.|[\p{L}\p{M}\p{N}]\.[\p{L}\p{M}]{2,}|\d+\.\d+\.\d+\.\d+/iu;
 export function hasWebAddress(words: string): boolean {
-  return WEB_ADDRESS.test(words);
+  return WEB_ADDRESS.test(words.normalize("NFKC"));
+}
+
+/** The start of a post on one line, for the box that asks before "Delete": so that she sees which post it is. */
+export function firstWords(words: string, most = 80): string {
+  const letters = Array.from(words.replace(/\s+/g, " "));
+  return letters.length <= most ? letters.join("") : `${letters.slice(0, most).join("").trimEnd()}…`;
 }
 
 /** The founder's few words at "Take down", as they are kept: one line, cut at the limit. Empty when nothing was typed. */

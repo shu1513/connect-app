@@ -6,14 +6,16 @@
  * post that is kept stays kept. With it on: she gets the box and nobody else does; a post is on her page at once,
  * for a visitor who is not signed in, for a signed-in reader and for herself, the newest first, with its line
  * breaks. Each refusal with its sentence: nothing written, too long (with the count), a web address, a refused
- * word; and a refused post is saved nowhere. The fourth post in 24 hours is refused; a deleted post and a post
+ * word; and a refused post is saved nowhere, while ordinary swearing and a date are posted. The fourth post in 24 hours is refused; a deleted post and a post
  * older than 24 hours do not count; six presses at the same moment are counted one after the other. "Delete"
  * deletes for good, and only her own post. A host without the ID check cannot post and her box is greyed. A host
  * whose page is hidden or not approved cannot post. A paused host cannot post, and nothing of hers is shown, to
  * herself either. A host whose posting is stopped reads the sentence with the support address. A reader she
  * blocked, or who blocked her, sees none of her posts. "Take down" needs the founder's few words, hides the post
  * from everyone but her, shows her those words, cannot be deleted by her, and is in the record of staff actions;
- * "Show again" brings it back for everyone and is in the record too. The founder's list holds the posts. Closing
+ * "Show again" brings it back for everyone and is in the record too. The founder's list holds the posts. Her
+ * newest thirty that are shown are the same thirty for her as for everyone, with a post that was taken down
+ * beside them. Closing
  * her account deletes her text posts at once, whatever state each is in.
  *
  * It sets the founder's switch for text posts, so it only runs against a database made for checking (its name
@@ -26,7 +28,7 @@ import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 
 import { randomUUID } from "node:crypto";
-import { eq, inArray, like, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { requireLocalDatabase } from "./local-only";
 
 const RUN = randomUUID().replace(/-/g, "").slice(0, 8);
@@ -74,6 +76,10 @@ async function main() {
   }
   const keptOf = async (userId: string) => db.select().from(posts).where(eq(posts.userId, userId));
   const wordsOn = async (hostId: string, viewerId: string | null) => (await T.textPostsOnPage(hostId, viewerId)).posts.map((post) => post.words);
+  const idsOn = async (hostId: string, viewerId: string | null) => (await T.textPostsOnPage(hostId, viewerId)).posts.map((post) => post.id).join();
+  /** Her posts in these states as the database orders them, the newest first, at most a page of them. */
+  const newestOf = async (userId: string, states: string[] = ["shown", "cleared"]) =>
+    (await db.select({ id: posts.id }).from(posts).where(and(eq(posts.userId, userId), inArray(posts.state, states))).orderBy(desc(posts.createdAt), desc(posts.id)).limit(R.TEXT_POSTS.onPage)).map((post) => post.id).join();
   const why = async (userId: string, typed: string, now?: Date) => {
     const result = await T.writeTextPost(userId, typed, now);
     return result.ok ? "posted" : result.why;
@@ -122,13 +128,12 @@ async function main() {
     check("no space after a full stop is refused the same way", (await why(anna, "See you soon.Bye")) === "web_address");
     check("a refused word", (await said(anna, "you are a slut")) === `Your post was not posted. It has words that ${APP_NAME} does not allow. Please take them out and post again.`);
     check("a refused post is saved nowhere", (await keptOf(anna)).length === 2);
-    check("ordinary swearing and a date go through the rules", !R.hasWebAddress("See you on 17.12.2026. That was fucking great") && R.readWords("a\n\n\n\nb") === "a\n\nb");
     check("someone who is no host cannot post", (await why(ben, "Hello")) === "not_now" && (await keptOf(ben)).length === 0);
 
     // ---------------------------------------------------------------- three in 24 hours
     console.log("\nThree posts in 24 hours");
-    const third = await T.writeTextPost(anna, "The third post");
-    check("the third post goes through", third.ok);
+    const third = await T.writeTextPost(anna, "The third post. That was fucking great, see you on 17.12.2026. Awww. Thank you!");
+    check("the third post goes through: ordinary swearing, a date and \"Awww.\" are posted", third.ok && (await keptOf(anna)).length === 3);
     check("the fourth is refused, with its sentence", (await said(anna, "The fourth post")) === "You have posted 3 times in the last 24 hours. Please try again later." && (await keptOf(anna)).length === 3);
     check("the count comes before the words: a fourth post with a web address reads the same sentence", (await why(anna, "example.com")) === "too_many");
 
@@ -136,13 +141,13 @@ async function main() {
     const thirdId = third.ok ? third.id : "";
     check("someone else cannot delete her post", !(await T.deleteTextPost(ben, thirdId)) && !(await T.deleteTextPost(sam, thirdId)) && (await keptOf(anna)).length === 3);
     check("a number that is no post changes nothing", !(await T.deleteTextPost(anna, "not-a-number")) && !(await T.deleteTextPost(anna, randomUUID())));
-    check("she deletes her own post: it is gone for good, for everyone", (await T.deleteTextPost(anna, thirdId)) && (await keptOf(anna)).length === 2 && !(await wordsOn(anna, null)).includes("The third post") && !(await wordsOn(anna, anna)).includes("The third post"));
+    check("she deletes her own post: it is gone for good, for everyone", (await T.deleteTextPost(anna, thirdId)) && (await keptOf(anna)).length === 2 && !(await idsOn(anna, null)).includes(thirdId) && !(await idsOn(anna, anna)).includes(thirdId));
     check("deleting it a second time changes nothing", !(await T.deleteTextPost(anna, thirdId)));
     check("a deleted post does not count: she can post again", (await why(anna, "The third post, fixed")) === "posted");
     // Her three posts become 25 hours old: none counts any more.
     await db.update(posts).set({ createdAt: new Date(Date.now() - 25 * HOUR) }).where(eq(posts.userId, anna));
     check("a post older than 24 hours does not count", (await why(anna, "A post on the next day")) === "posted");
-    check("her page shows them all, the newest first", (await wordsOn(anna, null))[0] === "A post on the next day" && (await wordsOn(anna, null)).length === 4);
+    check("her page shows them all, the newest first", (await wordsOn(anna, null))[0] === "A post on the next day" && (await wordsOn(anna, null)).length === 4 && (await idsOn(anna, null)) === (await newestOf(anna)) && (await idsOn(anna, anna)) === (await newestOf(anna)));
     // One post in the last 24 hours. A second, and then six presses at the same moment for the one place left.
     // (Six connections are opened first, so that the six presses really run side by side.)
     await T.writeTextPost(anna, "The second of today");
@@ -195,7 +200,8 @@ async function main() {
     console.log("\n\"Take down\" and \"Show again\"");
     const [target] = (await keptOf(anna)).filter((post) => post.words === "A post on the next day");
     const shownBefore = (await wordsOn(anna, null)).length;
-    check("the founder's list holds her posts, the newest first", (await T.allTextPosts()).some((post) => post.id === target.id && post.state === "shown" && post.handle === `tp${RUN}anna`));
+    const listed = (await T.allTextPosts()).filter((post) => post.handle === `tp${RUN}anna`);
+    check("the founder's list holds her posts, the newest first", listed.length === 6 && listed.map((post) => post.id).join() === (await newestOf(anna)) && listed.every((post) => post.state === "shown"));
     check("\"Take down\" without the few words changes nothing", (await T.takeDownTextPost({ postId: target.id, adminId: staff, note: "  \n " })) === "no_note" && (await keptOf(anna)).find((post) => post.id === target.id)?.state === "shown" && (await actionsOn(target.id)).length === 0);
     check("\"Take down\" on a number that is no post changes nothing", (await T.takeDownTextPost({ postId: randomUUID(), adminId: staff, note: "spam" })) === "gone" && (await T.takeDownTextPost({ postId: "x", adminId: staff, note: "spam" })) === "gone");
     const down = await T.takeDownTextPost({ postId: target.id, adminId: staff, note: " advertising\nanother service " });
@@ -207,21 +213,28 @@ async function main() {
     check("her other posts carry no such words", (await T.textPostsOnPage(anna, anna)).posts.filter((post) => post.takenDown !== null).length === 1);
     check("she cannot delete a post the founder took down", !(await T.deleteTextPost(anna, target.id)) && (await keptOf(anna)).some((post) => post.id === target.id));
     check("taking it down a second time changes nothing", (await T.takeDownTextPost({ postId: target.id, adminId: staff, note: "again" })) === "gone" && (await keptOf(anna)).find((post) => post.id === target.id)?.decidedNote === "advertising another service");
-    check("the step is in the record of staff actions", (await actionsOn(target.id)).join() === `text post taken down|${staff}|${anna}|advertising another service`);
+    check("the step is in the record of staff actions, with whose post it was", (await actionsOn(target.id)).join() === `text post taken down|${staff}|${anna}|@tp${RUN}anna: advertising another service`);
     check("the founder's list says so", (await T.allTextPosts()).some((post) => post.id === target.id && post.state === "taken_down" && post.note === "advertising another service"));
 
     const again = await T.showTextPostAgain({ postId: target.id, adminId: staff });
     const cleared = (await keptOf(anna)).find((post) => post.id === target.id);
     check("\"Show again\": everyone sees it again, and the few words are gone", again && cleared?.state === "cleared" && cleared.decidedNote === null && cleared.decidedBy === staff && (await wordsOn(anna, null)).includes("A post on the next day") && (await T.textPostsOnPage(anna, anna)).posts.every((post) => post.takenDown === null));
-    check("it stands where it stood: the newest first", (await wordsOn(anna, ben)).length === shownBefore);
+    check("it stands where it stood: the newest first", (await wordsOn(anna, ben)).length === shownBefore && (await idsOn(anna, ben)) === (await newestOf(anna)) && (await idsOn(anna, ben)).split(",").indexOf(target.id) === 2);
     check("\"Show again\" on a post that is shown changes nothing", !(await T.showTextPostAgain({ postId: target.id, adminId: staff })) && !(await T.showTextPostAgain({ postId: randomUUID(), adminId: staff })));
-    check("both steps are in the record of staff actions", (await actionsOn(target.id)).join("\n") === [`text post shown again|${staff}|${anna}|`, `text post taken down|${staff}|${anna}|advertising another service`].join("\n"));
+    check("both steps are in the record of staff actions", (await actionsOn(target.id)).join("\n") === [`text post shown again|${staff}|${anna}|@tp${RUN}anna`, `text post taken down|${staff}|${anna}|@tp${RUN}anna: advertising another service`].join("\n"));
     check("a post shown again can be taken down again, and deleted by her once it is shown", (await T.takeDownTextPost({ postId: target.id, adminId: staff, note: "spam" })) === "done" && (await T.showTextPostAgain({ postId: target.id, adminId: staff })) && (await T.deleteTextPost(anna, target.id)));
 
     // ---------------------------------------------------------------- her page holds her newest thirty
     await db.insert(posts).values(Array.from({ length: R.TEXT_POSTS.onPage + 5 }, (_, n) => ({ userId: dora, words: `Old post ${n}`, createdAt: new Date(start.getTime() - (n + 30) * HOUR) })));
     await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, dora));
-    check("her page shows her newest thirty text posts", (await wordsOn(dora, null)).length === R.TEXT_POSTS.onPage && (await wordsOn(dora, null))[0] === "Hello from Dora" && (await wordsOn(dora, dora)).length === R.TEXT_POSTS.onPage);
+    check("her page shows her newest thirty text posts", (await wordsOn(dora, null)).length === R.TEXT_POSTS.onPage && (await wordsOn(dora, null))[0] === "Hello from Dora" && (await idsOn(dora, null)) === (await newestOf(dora)) && (await idsOn(dora, dora)) === (await newestOf(dora)));
+    // One of her newest is taken down. Everyone now sees the thirty-first; so must she, or she could not delete it.
+    const [doraNewest] = (await newestOf(dora)).split(",");
+    await T.takeDownTextPost({ postId: doraNewest, adminId: staff, note: "spam" });
+    const forAll = await idsOn(dora, null);
+    const forHer = (await T.textPostsOnPage(dora, dora)).posts;
+    check("with one taken down, everyone sees the next thirty", forAll === (await newestOf(dora)) && !forAll.includes(doraNewest) && forAll.split(",").length === R.TEXT_POSTS.onPage);
+    check("she sees those same thirty, and the one taken down beside them, in its place by time", forHer.length === R.TEXT_POSTS.onPage + 1 && forHer[0].id === doraNewest && forHer[0].takenDown === "spam" && forHer.slice(1).map((post) => post.id).join() === forAll);
 
     // ---------------------------------------------------------------- closing an account
     console.log("\nClosing an account");
@@ -231,9 +244,9 @@ async function main() {
     await closeAccount({ userId: anna, by: staff });
     check("the account is closed: her text posts are deleted at once, whatever state each is in", (await keptOf(anna)).length === 0 && (await wordsOn(anna, null)).length === 0);
     check("a closed account cannot post", (await why(anna, "Hello")) === "not_now");
-    check("another host's posts are not touched", (await keptOf(cara)).length === 1 && (await keptOf(dora)).length === R.TEXT_POSTS.onPage + 6);
+    check("another host's posts are not touched", (await keptOf(cara)).length === 1 && (await keptOf(dora)).length === R.TEXT_POSTS.onPage + 6 && (await keptOf(dora)).some((post) => post.state === "taken_down"));
     await closeAccount({ userId: dora, by: dora, byOwner: true });
-    check("an account its owner deletes: her text posts are deleted at once", (await keptOf(dora)).length === 0);
+    check("an account its owner deletes: her text posts are deleted at once, the one taken down too", (await keptOf(dora)).length === 0);
   } finally {
     // Only what this run made is removed, and the founder's switch is put back.
     await setSwitches({ textPosts: before.textPosts }).catch((error) => check("afterwards: the founder's switch for text posts is put back", false, String(error)));

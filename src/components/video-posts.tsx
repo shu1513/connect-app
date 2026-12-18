@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { LocalTime } from "./local-time";
 import { BlockSure } from "./block-sure";
+import { firstWords } from "@/lib/posts/text-rules";
 import { POST_WORDS, TEXT_WORDS } from "@/lib/posts/words";
 
 export type VideoPost = {
@@ -66,7 +67,8 @@ export function VideoPosts(props: { posts: Array<VideoPost | TextPost>; own: boo
 function Card({ post, own, report, setHidden, removeText }: { post: VideoPost | TextPost; own: boolean; report: boolean } & Steps) {
   if ("text" in post) {
     return (
-      <li className={`min-w-0 ${post.takenDown !== null ? "opacity-60" : ""}`} data-text-post={post.takenDown !== null ? "taken-down" : "shown"}>
+      // Across both columns: in one narrow column 500 letters are thirty lines, with a hole beside them.
+      <li className={`min-w-0 sm:col-span-2 ${post.takenDown !== null ? "opacity-60" : ""}`} data-text-post={post.takenDown !== null ? "taken-down" : "shown"}>
         <TextCard post={post} own={own} removeText={removeText} />
       </li>
     );
@@ -108,6 +110,7 @@ function TextCard({ post, own, removeText }: { post: TextPost; own: boolean; rem
             <BlockSure
               label={TEXT_WORDS.remove}
               className="inline-flex min-h-11 items-center underline underline-offset-2"
+              quote={firstWords(post.words)}
               sure={{ title: TEXT_WORDS.removeTitle, words: TEXT_WORDS.removeWords, yes: TEXT_WORDS.removeYes, no: TEXT_WORDS.removeNo }}
             />
           </form>

@@ -45,6 +45,8 @@ const CONTEXT_LABEL: Record<string, string> = { call: "a call", booking: "a requ
 export default async function AdminReportsPage(props: PageProps<"/admin/reports">) {
   await requireAdmin();
   const notice = readNotice("/admin/reports", await props.searchParams);
+  // The answer to a press in the section "Hosts' text posts" is shown in that section, and the page comes back to it.
+  const textPostsNotice = readNotice("/admin/reports#text-posts", await props.searchParams);
   const [reports, current, paused, recent] = await Promise.all([
     openReports(),
     switches(),
@@ -838,6 +840,11 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
 
       {/* Hosts' short text posts (plans/144-text-posts-by-hosts.md). Part 1: the switch, the newest posts, "Take down" and "Show again". */}
       <h2 id="text-posts" className="mt-10 scroll-mt-4 text-lg font-semibold">Hosts&apos; text posts</h2>
+      {textPostsNotice && (
+        <p role="status" className="mt-2 rounded border border-neutral-400 p-3 text-sm" data-text-posts-notice>
+          {textPostsNotice}
+        </p>
+      )}
       <p className="mt-1 text-sm opacity-70">
         {`Ticked: a host who has passed the ID check can write short posts on her own page (up to ${TEXT_POSTS.wordsMax} characters, plain words, ${TEXT_POSTS.most} in ${TEXT_POSTS.withinHours} hours), and everyone who can see her page reads them. Not ticked: nobody can write one, and no text post is shown anywhere; nothing is deleted. Nobody at ${APP_NAME} reads a post before it shows: a post with a web address or a word the message filter refuses is not posted, and everything else is read here. "Take down" hides a post from everyone but her; she reads your words under it. "Show again" undoes it.`}
       </p>
