@@ -418,15 +418,14 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
 
       {/* Her new videos as posts (plans/103-new-videos-as-posts.md), under everything that books a call. Nothing of a
           network is loaded with the page: a picture comes from Connect's own address, a player only after a press on play. */}
-      {/* For her the section is drawn also when it is empty: the box "Write a post" stands in it (plans/144). */}
+      {/* For her the section is drawn also when it is empty: the line she writes a post in stands in it (plans/144). */}
       {(posts.length > 0 || texts.box) && (
         <section id="videos" className={`${warm.card} mt-6 scroll-mt-4`} data-videos>
           <h2 className="text-lg font-semibold">{POST_WORDS.title(profile.displayName)}</h2>
-          {/* Only she is handed the box. Without the ID check it is greyed, with the line and the way to the check, as "Available now"
-              is. The line stands under the box, so that she has read "Write a post" before "to use this". */}
+          {/* Only she is handed the line to write in. Without the ID check it is closed, with the sentence and the way to the check
+              under it, as "Available now" is; so it is while her posting is stopped, with that sentence. */}
           {texts.box && (
-            <>
-              <WritePost locked={texts.box.idStand !== "passed" || texts.box.stopped} />
+            <WritePost locked={texts.box.idStand !== "passed" || texts.box.stopped} name={profile.displayName} photoId={profile.photoId}>
               {texts.box.stopped && (
                 <p className="mt-2 text-sm" data-post-stopped>
                   {TEXT_WORDS.stopped} {SUPPORT_EMAIL}
@@ -437,7 +436,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
                   <HostIdNeeded stand={texts.box.idStand} line={HOST_ID_WORDS.toUse} next={`/h/${profile.handle}#videos`} />
                 </div>
               )}
-            </>
+            </WritePost>
           )}
           {/* The cookie line is said only where a video is in the list. */}
           {videos.length > 0 && (
@@ -446,7 +445,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
               {viewer?.id === profile.userId && ` ${POST_WORDS.ownNote}`}
             </p>
           )}
-          {posts.length > 0 && <VideoPosts posts={posts} own={viewer?.id === profile.userId} report={Boolean(viewer) && viewer?.id !== profile.userId} setHidden={setVideoHidden} removeText={deletePostAction} />}
+          {posts.length > 0 && <VideoPosts posts={posts} own={viewer?.id === profile.userId} report={Boolean(viewer) && viewer?.id !== profile.userId} host={{ name: profile.displayName, photoId: profile.photoId }} setHidden={setVideoHidden} removeText={deletePostAction} />}
         </section>
       )}
 

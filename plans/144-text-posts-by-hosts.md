@@ -7,7 +7,8 @@ parts"), part 1, the website: writing, her page, "Delete", the founder's switch 
 "Take down" and "Restore" (see "Part 1 as built", and what Astra's check and the look in a
 real browser changed), and part 2, the website: "Report" under a post, three reports hide,
 "Delete" on a reported post, the two strikes (see "Part 2 as built", and what three reviews
-and the founder's look at the founder's page changed). Not built yet: parts 3
+and the founder's look at the founder's page changed), and a friendlier look for writing
+and reading a post on her page (see "The friendlier look"). Not built yet: parts 3
 and 4 (the home feed, the phone apps). The switch stays off until then.
 Written 17 December 2026 by Fable, from the code as it is on `main` (545ade78). A point marked
 "mine" is Fable's choice; the founder left those to Fable and can still change any of them.
@@ -67,8 +68,9 @@ own decision, and it is the opposite of what was planned.
 
 Ana is a host. Ben is a customer who follows her.
 
-1. **Ana opens her own page.** Over her videos, in the section "New from Ana", is a box only she
-   sees: "Write a post". She types up to 500 characters of plain text and presses "Post".
+1. **Ana opens her own page.** Over her videos, in the section "New from Ana", is a line only she
+   sees, beside her photo: "What's new, Ana?". She types up to 500 characters of plain text and
+   presses "Post".
 2. **The post is checked before it is saved.** A web address in it, or a word the filter
    refuses, and it is not posted: she reads one sentence that says why, and her words stay in the
    box so she can fix them. Nobody at Connect reads a post before it shows.
@@ -77,7 +79,8 @@ Ana is a host. Ben is a customer who follows her.
 4. **Ben opens Connect.** Ana's post is in "New from your hosts" on his home page, among the
    videos, by the same order rule: her photo and name, her words, the day, and the button "Call
    now" or "Book a call". He gets no email and no notification about it.
-5. **Ben finds a post wrong.** He presses "Report" under it and says why, as for a video. The
+5. **Ben finds a post wrong.** He presses the "…" on it, then "Report", and says why, as for a
+   video. The
    report reaches the founder. When three different people have reported the same post within
    7 days, it is hidden by itself until the founder has looked.
 6. **The founder decides** on the page "Reports and safety": "Restore" or "Take down". Ana
@@ -187,9 +190,13 @@ me by the founder):**
 
 (Where a sentence names Connect, the code puts the app's name, `APP_NAME`.)
 
-**The box, on her own page.** Title: "Write a post". In the empty field: "Tell your followers
-what is new." Under it: "Everyone can see a post. Up to 500 characters, no web addresses." and a
-count, "0 / 500". Button: "Post". After: "Posted. Your followers see it on their home page."
+**The line she writes in, on her own page.** Her round photo, and beside it one line with the
+grey words "What's new, Ana?" (her first name). No heading and no sentence under it. Once she
+has typed, a small count beside the button: "482 left", in red from "20 left" down, and past
+the end "3 over" in red. Button: "Post". After: "Posted. Your followers see it on their home
+page." (Until 17 December 2026 the box had the title "Write a post", the grey words "Tell
+your followers what is new.", the line "Everyone can see a post. Up to 500 characters, no web
+addresses." and a standing count "0 / 500". All four went with "The friendlier look".)
 
 **When it is not posted:**
 
@@ -202,21 +209,29 @@ count, "0 / 500". Button: "Post". After: "Posted. Your followers see it on their
 - A fourth post: "You have posted 3 times in the last 24 hours. Please try again later."
 - Posting stopped: "You cannot post at the moment, because two of your posts were removed.
   Write to us if you think this is a mistake." with the support address.
-- No ID check yet: the box is greyed, with today's line "Confirm who you are to use this." and
-  the button that starts the check, as for "Available now".
+- No ID check yet: the line is closed and has no "Post"; under it today's line "Confirm who
+  you are to use this." and the way to the check, as for "Available now".
 
-**Under one of her own posts:** "Delete". The box: "Delete this post?", "It is removed for
+**On one of her own posts:** a small "…" at the top right (for a screen reader: "More"), which
+opens "Delete". The box: "Delete this post?", "It is removed for
 everyone and cannot be brought back.", "Delete" / "Keep it". After: "Your post was deleted."
 After deleting a post that has an open report: "Your post is no longer shown. Our team still
 has to look at it."
 
-**On her own page, on a post that is not shown** (greyed, only she sees it):
+**On her own page, on a post that is not shown** (on a grey ground inside a broken line, only
+she sees it, with no "…"):
 
 - Waiting for the founder: "Not shown. Our team is looking at this post."
 - Taken down: "Removed by Connect: " and the founder's few words, for example "advertising
   another service", then "Only you see this."
 
-**For everyone else:** the card holds her words and the day. Under it "Report". The form says
+**Every post** has her round photo, her name, and under the name when it was written: "Just
+now", "1 minute ago", "5 minutes ago", "1 hour ago", "2 hours ago", "Yesterday", and from the
+day before yesterday on the day as the site writes days ("Dec 11, 2026"). The full date and
+time shows when the pointer rests on it. Then her words.
+
+**For everyone else:** a signed-in person who is not her has the "…" too; it opens "Report".
+Someone who is not signed in has no "…". The form says
 today's sentence for a post, "Tell us what is wrong with this post. Only our team reads this.",
 and shows "Ana: " with her words. The thank-you is today's.
 
@@ -745,6 +760,72 @@ the box with its line (an empty line keeps the box open, Escape and the Enter ke
 nothing down), "Take this post down" and "Restore" on a report, her closed box, the form
 sent too late, her own post's address, and "Take down" with script switched off.
 
+## The friendlier look (17 December 2026)
+
+The founder, after part 2: "for the UI of the posting feature, I wonder if we can make it
+more userfriendly. like facebook or instagram." Fable drew a mock-up and described it; the
+founder: "do what you think is the best". The same evening the founder looked at the founder's
+page and wrote "what is this? a lot of repeated stuff" and "seriously you are going to keep
+this long long text?". So the rule that holds for every screen: nobody should have to read
+text to use a screen. No sentence that explains a rule unless a button cannot be understood
+without it, and no block that repeats under every item.
+
+Every point below is mine, made with the founder's leave, and can be changed. It is the look
+only, on her page on the website. No rule changed: who may post, the numbers, the box that
+asks before "Delete", and what each person may see or do are as they were. Nothing the phone
+apps are handed changed (they get this look in part 4), and the home page is not touched.
+
+1. **Writing.** Her round photo beside one quiet line with the grey words "What's new, Ana?".
+   The line is a few lines tall once she has typed and grows with her words. The heading
+   "Write a post", the line "Everyone can see a post. Up to 500 characters, no web addresses."
+   and the standing "0 / 500" are gone. "Post" stands at the right under the line.
+2. **"Everyone can see a post" is no longer said before she posts.** Her whole page is
+   public, and the line stands on that page. The founder was told so.
+3. **The count** says nothing while the line is empty. Once she has typed: "482 left" in
+   grey beside "Post", red from 20 left down, and past the end "3 over" in red. It is made
+   with the server's reading, as before.
+4. **The rules are said only when she breaks one**, in the sentences she already got, and
+   her words stay in the line.
+5. **The closed line** (no ID check yet, or her posting is stopped): it cannot be typed in,
+   has a broken edge and no "Post"; the sentence and the way to the check stand under it.
+6. **A post reads like a post elsewhere:** her photo, her name, under the name when it was
+   written, then her words, in a box of its own.
+7. **When it was written, in friendly words.** "Just now" in the first minute, then whole
+   minutes, then whole hours up to 24 hours. A post older than that reads "Yesterday" when
+   it was written on the day before today by the reader's own calendar. From the day before
+   yesterday on it is the day as the site writes days, with its year. So a post from 11 PM
+   read at 9 AM is "10 hours ago", not "Yesterday". The words are looked at again every
+   minute, so a page left open does not go on saying "Just now".
+8. **The small "…"** at the top right of a post opens a tiny menu: "Delete" for her, "Report"
+   for a signed-in reader who is not her. Nobody else gets it, and a post that is not shown
+   has none. The underlined "Delete" and "Report" under a post are gone. It is the browser's
+   own fold-out, so it opens with a tap, with the Enter key, and with script switched off,
+   and opening one closes the others. With script a press elsewhere or the Escape key closes
+   it too, and it closes when the box before "Delete" closes.
+9. **A post only she sees** stands on a grey ground inside a broken line, with her photo
+   without colour and her words in grey; its one sentence is in dark letters under the words.
+   (The tester of part 2 found the old greying too faint.)
+10. **Videos stay as they were.** Giving them the same top line was more than a few lines:
+    the video card is shared with the home feed, two videos stand beside each other in
+    narrow columns, and their "Hide" and "Report" would have had to move behind a "…" too
+    for the list to look like one thing.
+11. **A host with no photo** has the app's own stand-in beside the line and on each post: her
+    first letter in a circle.
+
+**What the walk changed.** At first the line grew as soon as the keyboard was in it. Then a
+press on "Post" with nothing written made it shrink again under the finger, the button moved
+away, and the press was lost. Now the line grows only once she has typed.
+
+Checked by `src/lib/posts/words.test.ts` (14 tests: the count's words and the friendly
+time), all tests, the type check and the style check; `scripts/text-posts-check.ts` (133)
+and `scripts/posts-check.ts` (90) still pass on a private check database. Walked in a hidden
+Chrome at 1280 and 390 wide (79 checks each): the empty line; typing, the count turning red
+and "over"; each refusal with her words kept; a post with photo, name and "Just now"; posts
+set back in time; the "…" for her (the menu, the box, Escape, "Keep it", a double click) and
+for a customer ("Report" leads to the form); signed out; a waiting and a taken-down post; the
+closed line without the ID check and while stopped; a host with no photo; 500 letters without
+a space; videos in the same list; keyboard only; and everything again with script switched off.
+
 ## What the automatic checks cannot test
 
 - Whether the mild filter is enough against what real hosts write.
@@ -833,6 +914,17 @@ sent too late, her own post's address, and "Take down" with script switched off.
 29. **Which post, in the record of staff actions.** A line names the host, not the post's
     words: the record is never deleted, and a post can be.
 30. **A second report from a double press on "Send report".** The person counts once.
+31. **The same top line (photo, name, when) on a video.** Videos on her page look as they
+    did; see "The friendlier look", point 10. The home feed's cards come with part 3.
+32. **Without script: no count, no friendly time, and "Delete" does nothing.** The count
+    could not move, so there is none; the server still says the too-long sentence. The time
+    is the day, as every time on the website is without script. The "…" opens and shows
+    "Delete", but the box that asks first needs script, and nothing is deleted without the
+    question: that was so before the "…" too. "Report" is a plain way to the form and works.
+33. **A line that grows in a browser that cannot do it by itself.** The line grows by the
+    browser's own means (`field-sizing`), which Chrome, Edge and Safari have. In a browser
+    without it (Firefox today, an older iPhone) the line is a few lines tall once she has
+    typed and scrolls inside. A script that measures the words was left out as more to keep.
 
 ## Points for the lawyer
 

@@ -21306,3 +21306,36 @@ Two last points from the founder: the founder's button for a text post is "Resto
 "Show again" (its answer "That post is restored.", the record "text post restored"; a host's
 own "Show again" for a video keeps its name), and a row's buttons stand together after the
 words.
+
+## Plan 144: a friendlier look for writing and reading a text post (2026-12-17)
+
+The founder: "for the UI of the posting feature, I wonder if we can make it more
+userfriendly. like facebook or instagram.", then "do what you think is the best". And the
+founder's rule from the same evening: nobody should have to read text to use a screen. The
+look only, on a host's page on the website; no rule changed, and the switch is still off.
+
+- Writing: her round photo beside one quiet line, "What's new, Hana?", which grows once she
+  has typed. No heading, no sentence about the rules, no standing "0 / 500". The count
+  appears beside "Post" once she has typed ("482 left", red from 20 left, "3 over"). A rule
+  is said when she breaks it, as before. A closed line (no ID check, or stopped) has no
+  "Post"; its sentence stands under it.
+- Reading: each text post has her photo, her name and when it was written ("Just now",
+  "5 minutes ago", "2 hours ago", "Yesterday", then the day), the full date and time as the
+  hover title. A small "…" at the top right opens "Delete" for her (the box still asks
+  first) or "Report" for a signed-in reader; the underlined words under a post are gone. A
+  post only she sees stands on a grey ground inside a broken line.
+- Videos in the list look as they did.
+- New: `src/components/post-time.tsx`; `countWords` and `friendlyTime` in
+  `src/lib/posts/words.ts`, with `src/lib/posts/words.test.ts` (14 tests). Changed:
+  `src/app/h/[handle]/write-post.tsx` and `page.tsx`, `src/components/video-posts.tsx`,
+  `src/lib/posts/text-rules.ts` (one number, 20). Nothing the phone apps are handed changed;
+  the home page is not touched. No migration, no email, no legal document. Lawyer file:
+  section 90, half a sentence (where "Report" stands).
+- Every choice is mine, with the founder's leave; they are listed in the plan under "The
+  friendlier look", and what was left out under "What is not built" (points 31 to 33).
+
+Checked: all tests, the type check, the style check; `scripts/text-posts-check.ts` (133)
+and `scripts/posts-check.ts` (90) on a private check database. Walked in a hidden Chrome at
+1280 and 390 wide (79 checks each), also with script switched off and by keyboard only. One
+finding of the walk was taken: the line no longer grows for having the keyboard alone,
+because it shrank under a press on "Post" and the press was lost.
