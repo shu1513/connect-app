@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState, useSyncExternalStore, type ReactNode } from "react";
+import Link from "next/link";
 import { lengthOf, readWords, type WriteBoxState } from "@/lib/posts/text-rules";
 import { countWords, TEXT_WORDS } from "@/lib/posts/words";
 import { HostPhoto } from "@/components/host-photo";
@@ -10,7 +11,7 @@ import { writePostAction } from "./text-post-actions";
 const subscribe = () => () => {};
 
 /**
- * Where a host writes a post, on her own page (plans/144-text-posts-by-hosts.md, "The friendlier look"): her round
+ * Where a host writes a post, on her own page and on her home page (plans/144-text-posts-by-hosts.md, "The friendlier look" and part 3): her round
  * photo beside one quiet line with the grey words "What's new, Hana?". The line is a few lines tall once she has
  * typed, and grows with her words (the browser's own `field-sizing`; a browser that does not know it keeps the few
  * lines and scrolls). It is not taller for having the keyboard alone: it would shrink again at a press on "Post",
@@ -27,9 +28,12 @@ const subscribe = () => () => {};
  * "Post"; what stands under it (`children`) says why, with the way to the check.
  * Whether she may post is decided on the server each time (`writeTextPost`); this only says so before it.
  *
+ * `page`: only on her home page, the way to her own page. Her new post is not in her own feed (she does not follow
+ * herself), so the answer after a post that went through leads to where it stands, and where "Delete" is.
+ *
  * The form is the server's own step, handed over as it is: it also posts before this page's script has loaded.
  */
-export function WritePost({ locked, name, photoId, children }: { locked: boolean; name: string; photoId: string | null; children?: ReactNode }) {
+export function WritePost({ owner, locked, name, photoId, page, children }: { /** Whose line this is: the account it was drawn for. */ owner: string; locked: boolean; name: string; photoId: string | null; page?: string; children?: ReactNode }) {
   const [state, formAction, pending] = useActionState<WriteBoxState, FormData>(writePostAction, { error: null, done: null, draft: "" });
   // How long the words in the line are, once she has typed since the server's last answer.
   const [typed, setTyped] = useState<{ since: WriteBoxState; length: number } | null>(null);
@@ -41,7 +45,11 @@ export function WritePost({ locked, name, photoId, children }: { locked: boolean
   const count = countWords(typed?.since === state ? typed.length : inBrowser ? lengthOf(readWords(state.draft)) : 0);
   const ask = TEXT_WORDS.boxEmpty(name.trim().split(/\s+/)[0] ?? name);
   return (
-    <form action={formAction} className="mt-4 flex gap-3 text-sm" data-write-post={locked ? "locked" : "open"}>
+    <form action={formAction} className={`${page ? "" : "mt-4 "}flex gap-3 text-sm`} data-write-post={locked ? "locked" : "open"}>
+      {/* The home page draws nothing again after "Post": her post is on her page, not here. */}
+      {page && <input type="hidden" name="from" value="home" />}
+      {/* Who the line was drawn for. Someone else signed in since, from another tab: her words are not posted as the other's. */}
+      <input type="hidden" name="as" value={owner} />
       <HostPhoto photoId={photoId} name={name} small />
       <div className="min-w-0 flex-1">
         <fieldset disabled={locked} className="contents">
@@ -75,6 +83,14 @@ export function WritePost({ locked, name, photoId, children }: { locked: boolean
           {state.done && (
             <p role="status" className="mt-2 rounded border border-neutral-400 p-3" data-post-done>
               {state.done}
+              {page && (
+                <>
+                  {" "}
+                  <Link href={page} className="underline underline-offset-2" data-post-see>
+                    {TEXT_WORDS.seePost}
+                  </Link>
+                </>
+              )}
             </p>
           )}
         </fieldset>

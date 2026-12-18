@@ -5096,7 +5096,7 @@ among what is not promised. The Terms of Service say the same about how hosts ar
    section 22.8 of the Terms tell hosts and people in Europe how hosts are ordered, and a part
    of that order is not in use now.
 
-## 90. Hosts write short text posts that everyone can read (new, plan 144, 17 December 2026; asked about by the founder, who answered the plan's questions that day; built so far: the part about reports that do not count, and parts 1 and 2 of the text posts, on the website, switched off)
+## 90. Hosts write short text posts that everyone can read (new, plan 144, 17 December 2026; asked about by the founder, who answered the plan's questions that day; built so far: the part about reports that do not count, and parts 1 to 3 of the text posts, on the website, switched off)
 
 **What is planned.** The founder asked whether hosts should be able to write text posts, as on
 Twitter, and what to do about a host who posts "an inappropriate link" or says "inappropriate
@@ -5129,7 +5129,7 @@ it was: the ID mark of a deleted account is still kept while a report from someo
 for a call with that person is open (section 49, point 3), also when that report is about a
 post.
 
-**What is built of the text posts (parts 1 and 2 of four, 17 December 2026; switched off).**
+**What is built of the text posts (parts 1 to 3 of four, 17 December 2026; switched off).**
 On the website only. A host who has passed the ID check writes a post in a box on her own
 page; it is checked before it is saved, as planned; it stands on her page among her videos;
 she can delete it. The founder's switch "Hosts can write text posts" is off: nobody can post
@@ -5155,7 +5155,21 @@ address. Nothing else of hers changes. "Restore" on one of the two lets her post
 The people who reported are not told what was decided: each reads the usual thank-you, and
 the usual email when the founder closes the report. No email was added.
 
-Not built yet: the home feed and the phone apps.
+With part 3: on the website a host's text posts are shown in the home feed of the people who
+follow her, among the videos, for 30 days, each with her photo, her name, her price and the
+button to her page, and with "Report" behind the same "…". A post that is not shown to
+everyone (hidden by reports, deleted by her, taken down) is not in anyone's feed, nor is any
+post of a host who is paused, whose account is closed, whom the reader has stopped following,
+or with whom there is a block either way. A home page that is open drops such a post within
+about a minute, by itself. A host who may post also has the line she writes in on her own
+home page, with the same checks before a post is saved. A video's "Report", and her own
+"Hide", now stand behind the same "…" on the website; in the phone apps they are where they
+were. The founder's switch is still off. The website is now whole, so the switch can be
+turned on before the phone apps are done: people who use only the app would then see a
+host's videos and not her text posts, could not report a text post, and a host could not
+write one from the app.
+
+Not built yet: the phone apps.
 
 **What exists.** Private messages between a host and a customer, with the same word filter,
 "Report" and "Block" (plan 49, plan 60). A host's YouTube videos shown as posts with their
