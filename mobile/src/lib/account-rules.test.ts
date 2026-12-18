@@ -1,5 +1,5 @@
 import type { AppAccount, AppHostingPhoto } from "../../../src/lib/app-door/types";
-import { calendarStart, isAccount, NOT_KNOWN, saidAfterStep, startZone } from "./account-rules";
+import { calendarStart, isAccount, NOT_KNOWN, saidAfterStep, startZone, subscribeStart } from "./account-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const ownPhoto = (over: Partial<AppHostingPhoto> = {}): AppHostingPhoto => ({
@@ -156,6 +156,22 @@ describe("\"Your calendar\" on the Account screen (plans/145, part 3)", () => {
     expect(isAccount(account({ yourCalendar: { ...part, outlook } }))).toBe(true);
     expect(isAccount(account({ yourCalendar: { ...part, connect: null, line: "Connected to Outlook.", unlink: { label: "Unlink", ask: "Unlink Outlook?" }, outlook: { ...outlook, connect: null } } }))).toBe(true);
     for (const broken of [null, "x", {}, { ...outlook, connect: 1 }, { ...outlook, connect: "" }, { ...outlook, notOpened: "" }]) expect(isAccount({ ...account(), yourCalendar: { ...part, outlook: broken } })).toBe(false);
+  });
+
+  it("takes Apple's button, and hands the phone only the list's own address on our own server (part 5)", () => {
+    const apple = { connect: "Subscribe in Apple Calendar", notOpened: "Apple's Calendar could not be opened on this phone. Nothing was changed. Please try again." };
+    expect(isAccount(account({ yourCalendar: { ...part, apple } }))).toBe(true);
+    for (const broken of [null, "x", {}, { ...apple, connect: 1 }, { ...apple, notOpened: "" }]) expect(isAccount({ ...account(), yourCalendar: { ...part, apple: broken } })).toBe(false);
+    const secret = "a".repeat(43);
+    const list = `webcal://creatorblvd.com/api/calendar/feed/${secret}`;
+    expect(subscribeStart({ url: list }, "https://creatorblvd.com")).toBe(list);
+    expect(subscribeStart({ url: `webcal://localhost:3450/api/calendar/feed/${secret}` }, "http://localhost:3450")).toBe(`webcal://localhost:3450/api/calendar/feed/${secret}`);
+    // Not another site's, not an ordinary web address, not a kind the phone does not know, and nothing but the list.
+    for (const url of [`webcal://example.test/api/calendar/feed/${secret}`, `https://creatorblvd.com/api/calendar/feed/${secret}`, `webcals://creatorblvd.com/api/calendar/feed/${secret}`, `webcal://creatorblvd.com@example.test/api/calendar/feed/${secret}`, `webcal://creatorblvd.com/api/calendar/feed/${secret}/more`, `webcal://creatorblvd.com/api/calendar/feed/short`, `webcal://creatorblvd.com/account`, "", null, 7]) {
+      expect(subscribeStart({ url }, "https://creatorblvd.com")).toBeNull();
+    }
+    expect(subscribeStart({ url: list }, "")).toBeNull();
+    expect(subscribeStart(null, "https://creatorblvd.com")).toBeNull();
   });
 
   it("opens Microsoft's own sign-in page for Outlook, and never one service's page for the other", () => {

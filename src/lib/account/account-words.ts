@@ -88,6 +88,15 @@ export const ACCOUNT_WORDS = {
   outlookSaidNo: "You did not connect Outlook. Nothing was changed.",
   outlookNotConnected: "Outlook was not connected. Nothing was changed. Please try again.",
   outlookNotOpened: "Microsoft's page could not be opened on this phone. Nothing was changed. Please try again.",
+  // Apple's Calendar (plans/145-calls-in-your-own-calendar/05-icloud.md): a subscription. Apple's Calendar fetches
+  // the person's list of calls from us; there is no sign-in at Apple and no key.
+  appleSubscribe: "Subscribe in Apple Calendar",
+  appleSubscribed: "Subscribed in Apple Calendar.",
+  appleUnlinkAsk: "Unlink Apple Calendar?",
+  appleStopped: "Your Apple Calendar is no longer connected.",
+  // Said once, after "Unlink": our side is ended, and only the person can remove the subscription at Apple.
+  appleUnlinked: (appName: string) => `Now remove "${appName}" in Apple's Calendar too.`,
+  appleNotOpened: "Apple's Calendar could not be opened on this phone. Nothing was changed. Please try again.",
 
   // People you have blocked.
   blockedTitle: "People you have blocked",

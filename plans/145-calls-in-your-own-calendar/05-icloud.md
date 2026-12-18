@@ -1,6 +1,8 @@
 # Plan 145, part 5: iCloud (Apple)
 
-**Status:** a plan only (17 December 2026). **Decided by the founder on 17 December 2026 ("go
+**Status: built and switched off (17 December 2026). What was built, and where it differs
+from the plan below, is in "As built" at the end of this file; where the two differ, "As
+built" counts.** The plan as it stood: **decided by the founder on 17 December 2026 ("go
 with your recommendations"), and the second reviewer (GPT-6.3 Astra) chose the same on its
 own: "Subscribe in Apple Calendar" (choice B), after one real try on an iPhone. Not the
 special password (choice C).** It is decision 4 of `00-overview.md`. Before anything is built,
@@ -257,3 +259,199 @@ decision; the page it starts from is the second reviewer's pointer.
 Mine: the three choices as laid out; that a subscription counts from
 Apple's first fetch on; naming the button for Apple; what the list holds, and that a call
 that is over stays on it for 12 months.
+
+## As built (17 December 2026)
+
+Built in the desktop session (the API credit had run out). **Switched off:** nothing shows
+until `APPLE_CALENDAR=on` is set, or a person is named in `APPLE_CALENDAR_TESTERS`.
+
+### The step before the build: Apple's "supported third-party apps"
+
+Read: `support.apple.com/en-us/121539` (page). It says a person can allow "supported
+third-party apps" with their Apple Account, where they type their Apple address and press
+"Allow", and can take it back under "Sign-In and Security". It does not say how an app
+becomes "supported". A search points to a request form of Apple's for developers
+(`developer.apple.com/contact/request/icloud-oauth2/`); it opens only after signing in to
+Apple's developer site, so I have not read it. So this way is **not open to us by
+ourselves**, and it is for Mail, Calendar and Contacts together. B was built as planned. If
+the founder ever wants the other way, the first step is theirs: sign in at Apple's developer
+site and read that form.
+
+### What a person sees and does (tried on an iPhone, see "The real try")
+
+1. Account page, "Your calendar": a third button, **"Subscribe in Apple Calendar"**. On the
+   website only in a browser on an iPhone, an iPad or a Mac; in the phone apps only on an
+   iPhone or iPad. Not beside a calendar that is connected and works.
+2. Pressing it opens the iPhone's Calendar on "Add Subscription Calendar", with the address
+   filled in. The person presses **"Find"**, sees the calendar's name ("Creator Blvd") and a
+   preview, and presses the **tick**. That is three presses, one more than the plan said.
+3. From then on the Account page reads **"Subscribed in Apple Calendar."** with the small
+   grey "Unlink", and a call's page reads **"In your Apple Calendar."** in the place of the
+   "Add to calendar" button.
+4. "Unlink" asks "Unlink Apple Calendar?", ends the address for good, and says once: **"Now
+   remove "Creator Blvd" in Apple's Calendar too."**
+
+**No sentence under the button.** The plan had one ("Your booked calls show in Apple's
+Calendar…"). The founder's rule of 17 December 2026 is that no screen carries explaining
+text, so it was left out, as with Google and Outlook.
+
+### Where the build differs from the plan, and why
+
+1. **The subscription counts from Apple's second fetch, not its first.** Tried: the iPhone
+   fetches the list once for its preview, *before* the person has pressed the tick. Counting
+   that would have counted people who then pressed the X: their emails would have lost the
+   calendar file, with nothing in their calendar. The iPhone fetches again the moment the
+   tick is pressed; that fetch makes the subscription. The first fetch must come within a
+   day of the press, the second within 30 days of the first (a calendar that looks only once
+   a week still gets there). Until it counts, everything is as before: the emails carry the
+   file.
+2. **A cancelled call is taken off the list, not marked "cancelled".** Tried: the iPhone
+   goes on showing a call marked cancelled like any other. A call that has left the list
+   leaves the calendar at the next fetch. So there is no "cancelled for a day".
+3. **The address begins with `webcal://`.** Tried: the iPhone then fetches it over the safe
+   web ("https") and nothing else. The kind `webcals://` is known to neither an iPhone (tried)
+   nor this Mac (its list of known kinds has only `webcal`).
+4. **No new column.** A connection of the service "apple" keeps the fingerprint of the
+   address's secret where Google keeps its calendar's number, no key, and the moment of the
+   last fetch where Microsoft keeps "key last used". The one change to the database
+   (`0135_calendar_apple.sql`) lets the service be "apple". The secret itself is kept
+   nowhere and is in no log of ours (the address is in the website's "do not log" list).
+5. **"No longer connected" after 14 days without a fetch.** We cannot see that a person
+   removed the subscription at Apple; the fetches just stop. After 14 days the Account page
+   reads "Your Apple Calendar is no longer connected.", the buttons are back, and the
+   emails carry the file again. A fetch that comes after all makes it count again. (The 14
+   days are my choice: long enough for a calendar that looks once a week.) In this state the
+   small grey "Unlink" stays beside the line: the address still answers until she ends it.
+6. **One calendar for each person, as before.** Connecting Google or Outlook replaces the
+   subscription, and its address is dead from then on. A fetch never replaces a calendar
+   that is connected and works. The helper's round asks nobody anything for a subscription.
+
+Unchanged from the plan: the list holds only the person's own booked calls, the coming ones
+and those of the last 12 months; never a waiting request, a "call now", somebody's address
+or anything about money; a call whose invitation already went out by email is not on it; a
+paused or closed account gets no list.
+
+### Settings
+
+`APPLE_CALENDAR=on` (everybody) or `APPLE_CALENDAR_TESTERS` (addresses, comma-separated), on
+the website and on the helper (the helper writes the emails that say a calendar can be
+connected). Nothing at Apple. No secret.
+
+### The real try (iPhone 17 simulator, iOS 27.2, the Calendar app Apple ships)
+
+Against the test website on my own computer, behind a small "https" front of my own with a
+throwaway certificate trusted only inside the simulator.
+
+- A link and a button's redirect to the address both open the Calendar on "Add Subscription
+  Calendar" with the address filled in. **Works.**
+- "Find": one fetch; the screen shows "Subscribed to https://…", the title "Creator Blvd"
+  and a preview. Nothing counted. Pressing the X: no further fetch, nothing counted.
+- The tick: a second fetch at once; "Creator Blvd" is listed under "Subscribed".
+- A call booked then: in the calendar as "Call with Maya Lopez (Creator Blvd)" at the right
+  time. Moved by two hours: one entry, at the new time. Cancelled: gone (after the change of
+  point 2 above).
+- **How soon:** the iPhone fetched when the tick was pressed and again when the Calendar app
+  was opened, but not more often than about every five minutes, and pulling down on the
+  list of calendars did not always fetch. How often it fetches by itself with the Calendar
+  closed was not measured: that takes hours.
+
+### Not tried
+
+- **A real iPhone,** and an Apple account with iCloud: there Apple's own servers may fetch
+  the list, and a second device of the account should show it. Needs a phone in someone's
+  hand.
+- **A Mac's Calendar.** In particular whether a Mac also fetches over the safe web only. If
+  a Mac asked over the open web first, the address would travel unprotected on that first
+  step, since the site answers such a request by sending it on to the safe web. Trying it
+  needs a click in the founder's own Calendar.
+- **The button inside our phone app.** It hands the same address to the phone the same way
+  the link in Safari does; that hand-over was tried, the app's own screen was not walked.
+
+Seen after "Unlink": the iPhone's Calendar goes on listing "Creator Blvd" under "Subscribed",
+with no error and with whatever it last fetched. So the sentence after "Unlink" is needed.
+
+### Not built, and why
+
+- **A sentence under the button:** the founder's rule (see above).
+- **The button on an Android phone or a Windows computer:** nothing there opens the address.
+  Google Calendar and Outlook have their own, faster buttons.
+- **Telling a person that Apple has stopped fetching** by email: no new email without the
+  founder's yes. The Account page says it.
+- **"Connect iCloud" that writes at once:** not open to us (the step before the build).
+
+### What the second reviewer found, and what was done
+
+Astra read the build (3 high, 4 medium, 2 low; "sound enough to merge once the high and
+medium points are fixed: yes"). An automatic security check of the commit named the fourth
+point too. Seven taken, two not.
+
+Taken:
+
+1. **A paused or closed account went on getting its list** once it had subscribed (high).
+   Now every fetch asks whether the account is paused or closed; such a fetch gets "not
+   found" and is not counted. The list comes back when the pause is over.
+2. **Two things at the same moment** (high): Apple's second fetch arriving together with a
+   return from Google could have replaced the Google connection just made. Now a fetch only
+   puts a subscription where nothing is, or in the place of a connection it has locked and
+   that no longer works; otherwise it gives way.
+3. **An address that was handed out and not confirmed stayed good** (medium): for 30 days it
+   could still become the subscription, after "Unlink" or after connecting Google. Now
+   "Unlink", connecting Google or Outlook, and a subscription that starts counting each end
+   every other open address of that person. And an address gets no preview beside a calendar
+   that is connected and works.
+4. **"No longer connected" had no "Unlink"** (medium), though the address still answered and
+   a fetch would have made it count again. The small "Unlink" now stays in that state.
+5. **A fetch whose list could not be made was counted** (medium). The list is now made first
+   and the fetch written down after; a failure answers "try again later", not "not found".
+6. **The phone app's Account screen stayed as it was** after coming back from Apple's
+   Calendar (low). It is read again when the app comes to the front.
+7. **A look at the address without fetching it** (a "HEAD" request, low) counted as Apple's
+   preview. It now gets an empty answer and counts for nothing.
+
+Not taken:
+
+- **The development mode of the website's framework writes the addresses it was asked for
+  into a file of its own** (`.next/dev/trace`, high in the reviewer's count). True, and that
+  file on my computer held the addresses of this try's test people; it is deleted. The live
+  site does not run in that mode, and the folder is never committed. The rule that follows:
+  the development mode is never run against real people's data.
+- **A call that travelled by email could show a second time, as a past call,** about a month
+  after the other person deleted their account (medium): removing that account's details
+  empties the email that says "this call went by email". Keeping that fact would need a new
+  column. Left as it was at first; CodeRabbit named it too, and a small rule now covers it
+  (below).
+
+Checked again after the fixes: type check and style check, website and phone app; all tests
+(2,574 website, 509 phone app); `calendar-connect-check` 228 lines alone and 292 with the
+website; `app-account-check` (100) and `app-sweep-check` (82); all passing.
+
+### What CodeRabbit found, and what was done
+
+Eight points (one major, seven minor). Six taken, two not.
+
+Taken:
+
+1. **"Unlink" at the very moment of a fetch** (major): a fetch that had begun a moment
+   earlier could still pass, because an ended address was marked with the time of the
+   "Unlink". An ended address is now marked with a time far in the past.
+2. **"Unlink" with nothing connected** now ends an address that was only previewed.
+3. **A past call with a person whose account was deleted and whose details were removed** is
+   no longer on the list. So the call that travelled by email cannot show a second time (the
+   reviewer's point above), with no new column.
+4. **The host's short email** points to the Account page only when Google or Outlook is open
+   for her: Apple's button is not on every device.
+5. The lawyer file says the emails carry the file again "unless they switched those
+   invitations off".
+6. The privacy draft says a call that came by email is not on the list.
+
+Not taken:
+
+- **The phone app opening Apple's Calendar after a sign-out** pressed while the address was
+  still being asked for. The "Connect Google Calendar" button beside it behaves the same;
+  nothing is subscribed unless the person then presses "Find" and the tick.
+- **A server address written with ":443" in the app's build setting** would make the app
+  refuse the address. Nobody writes it so; the setting is ours.
+
+Checked again: type check and style check; all tests (2,574); `calendar-connect-check` 231
+lines alone and 295 with the website; all passing.
+

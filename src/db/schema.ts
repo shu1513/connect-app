@@ -3992,7 +3992,11 @@ export const calendarConnections = pgTable(
     userId: text("user_id")
       .primaryKey()
       .references(() => user.id, { onDelete: "cascade" }),
-    /** Which service: "google" or "microsoft" (Outlook). */
+    /**
+     * Which service: "google", "microsoft" (Outlook), or "apple": a subscription in Apple's Calendar (part 5 of the
+     * plan), which has no calendar of ours and no key. For it `calendar_id` is the fingerprint of the secret in
+     * the subscribed web address, `locked_key` is empty, and `key_used_at` is when Apple last fetched the list.
+     */
     service: text("service").notNull(),
     /** The calendar we made there and write into: its number at the service. Never another calendar of the person's. */
     calendarId: text("calendar_id").notNull(),
@@ -4014,7 +4018,7 @@ export const calendarConnections = pgTable(
      */
     keyUsedAt: timestamp("key_used_at", { withTimezone: true }),
   },
-  (t) => [check("calendar_connections_service", sql`${t.service} in ('google', 'microsoft')`)],
+  (t) => [check("calendar_connections_service", sql`${t.service} in ('google', 'microsoft', 'apple')`)],
 );
 
 /**

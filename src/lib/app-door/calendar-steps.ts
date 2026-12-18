@@ -1,6 +1,7 @@
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
 import type { AppAccountDone, AppConnectCalendarDone, AppConnectCalendarStart } from "@/lib/app-door/types";
-import { connectTryState, startConnectFromApp, unlinkCalendar } from "@/lib/calendar/connections";
+import { connectTryState, saidAfterUnlink, startConnectFromApp, unlinkCalendar } from "@/lib/calendar/connections";
+import { APP_NAME } from "@/lib/home/app-name";
 import type { CalendarService } from "@/lib/calendar/services";
 
 /**
@@ -38,9 +39,9 @@ export async function calendarAppStep(request: Request, step: string, service: C
       return answer((await connectTryState({ userId: me.id, tryId, now: new Date(), service })) satisfies AppConnectCalendarDone);
     }
     if (step === "unlink") {
-      await unlinkCalendar(me.id, new Date());
-      // Nothing is said: the line that said it was connected is gone, and the buttons are back.
-      return answer({ said: "" } satisfies AppAccountDone);
+      // Nothing is said for Google and Outlook: the line that said it was connected is gone, and the buttons are
+      // back. For Apple's Calendar one sentence: the person removes the subscription there themselves.
+      return answer({ said: saidAfterUnlink(await unlinkCalendar(me.id, new Date()), APP_NAME) } satisfies AppAccountDone);
     }
     return refuse("not_found");
   } catch (error) {

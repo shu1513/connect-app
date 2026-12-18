@@ -158,14 +158,22 @@ export async function calendarEntryOf(call: Call, role: "host" | "customer", oth
  *
  * Asked only for a call that has a button at all (`button`: what `calendarEntryOf` gave).
  */
-export async function calendarOnPage(button: CalendarEntry | null, callId: string, userId: string): Promise<{ button: CalendarEntry | null; /** The service whose calendar holds this call, or null. */ inCalendar: ServiceName | null }> {
+export async function calendarOnPage(button: CalendarEntry | null, callId: string, userId: string): Promise<{ button: CalendarEntry | null; /** The service whose calendar holds this call, or null. */ inCalendar: ServiceName | "apple" | null }> {
   if (!button) return { button: null, inCalendar: null };
   const { state, service } = await connectionShownOf(db, userId);
   if (state === "none") return { button, inCalendar: null };
+  if (service === "apple") {
+    // A subscription has no entries of ours: the call is on the person's list unless it stays with the email
+    // (feed.ts). While Apple's Calendar fetches, the page says so; once it no longer does, the button is back.
+    if (state !== "working") return { button, inCalendar: null };
+    const [call] = await db.select({ hostId: schema.calls.hostId, bookingId: schema.bookings.id }).from(schema.calls).innerJoin(schema.bookings, eq(schema.bookings.callId, schema.calls.id)).where(eq(schema.calls.id, callId));
+    const onList = call !== undefined && !(await invitedByEmail(db, { id: call.bookingId, callId }, call.hostId === userId ? "host" : "customer"));
+    return { button: null, inCalendar: onList ? "apple" : null };
+  }
   const entries = schema.calendarEntries;
   // Only an entry Google said is there counts: one that was asked for and never confirmed does not.
   const [entry] = await db.select({ writtenAt: entries.writtenAt }).from(entries).where(and(eq(entries.callId, callId), eq(entries.userId, userId)));
   const written = Boolean(entry?.writtenAt);
-  if (state === "working") return { button: null, inCalendar: written ? (service?.name ?? null) : null };
+  if (state === "working") return { button: null, inCalendar: written && (service === "google" || service === "microsoft") ? service : null };
   return { button: written ? null : button, inCalendar: null };
 }

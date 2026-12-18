@@ -23,12 +23,14 @@ import type { CalendarConnection } from "@/db/schema";
 import { readNote, sameValue, writeNote } from "@/lib/profiles/login-note";
 import { lockKey, unlockKey } from "./key-lock";
 import { ACCOUNT_WORDS } from "@/lib/account/account-words";
+import { appleCalendarOpenFor, appleStillFetches } from "./apple";
 import { CALENDAR_SERVICES, calendarSecrets, serviceOf, type CalendarService, type ServiceName } from "./services";
 
 const connections = schema.calendarConnections;
 const entries = schema.calendarEntries;
 const tries = schema.calendarConnectTries;
 type Reader = Pick<typeof db, "select">;
+type Writer = Pick<typeof db, "update">;
 
 /** How long a person has to finish at the outside service. */
 export const CONNECT_MINUTES = 10;
@@ -45,15 +47,24 @@ export async function connectionOf(reader: Reader, userId: string): Promise<Cale
 
 /** How a person's connection stands: none, one that works, or one the service no longer takes ("stopped"). */
 export type ConnectionState = "none" | "working" | "stopped";
-const stateOf = (connection: CalendarConnection | null): ConnectionState => (!connection ? "none" : connection.stoppedAt ? "stopped" : "working");
+/**
+ * A subscription in Apple's Calendar (service "apple", part 5 of the plan) has no key a service could refuse:
+ * it works while Apple's Calendar keeps fetching the list (apple.ts), and counts as stopped once it has not.
+ */
+export const stateOf = (connection: CalendarConnection | null, now: Date = new Date()): ConnectionState =>
+  !connection ? "none" : connection.stoppedAt || (connection.service === "apple" && !appleStillFetches(connection.keyUsedAt, now)) ? "stopped" : "working";
 export async function connectionStateOf(reader: Reader, userId: string): Promise<ConnectionState> {
   return stateOf(await connectionOf(reader, userId));
 }
-/** The same, with which service it is (null with no connection, or one whose service this code does not know). */
-export async function connectionShownOf(reader: Reader, userId: string): Promise<{ state: ConnectionState; service: CalendarService | null }> {
+/** The same, with which service it is: its name ("google", "microsoft", "apple"), null with no connection. */
+export async function connectionShownOf(reader: Reader, userId: string): Promise<{ state: ConnectionState; service: string | null }> {
   const connection = await connectionOf(reader, userId);
-  return { state: stateOf(connection), service: connection ? serviceOf(connection.service) : null };
+  return { state: stateOf(connection), service: connection?.service ?? null };
 }
+
+/** The words of a connection's service on the Account page: of Google or Outlook, or of Apple's Calendar. */
+const shownWordsOf = (service: string | null): { connected: string; unlinkAsk: string; stopped: string } | null =>
+  service === "apple" ? { connected: ACCOUNT_WORDS.appleSubscribed, unlinkAsk: ACCOUNT_WORDS.appleUnlinkAsk, stopped: ACCOUNT_WORDS.appleStopped } : (serviceOf(service ?? "")?.words ?? null);
 
 /**
  * "Your calendar" as the Account page and the phone app show it, or null for a person who has no connection and
@@ -62,19 +73,26 @@ export async function connectionShownOf(reader: Reader, userId: string): Promise
  *   - Nothing connected: a button for each service that is open for this person.
  *   - A connection that works: its line and "Unlink". No button: a person has one calendar connected.
  *   - A connection the service no longer takes: its line, and the buttons again, that service's reading "Connect again".
+ *   - Apple's Calendar (part 5) has a third button, "Subscribe in Apple Calendar", and its own lines. A
+ *     subscription Apple stopped fetching keeps its "Unlink": its web address still answers until it is ended.
  *
  * A button only while connecting is open for the person (the switch, or a named test person), and never for a
  * paused account. A connection that is there is always shown, whatever the switch says.
  */
-export type YourCalendar = { state: ConnectionState; line: string | null; unlinkAsk: string | null; buttons: Array<{ service: ServiceName; label: string; notOpened: string }> };
-export async function yourCalendarOf(reader: Reader, person: { id: string; email: string; paused: boolean }): Promise<YourCalendar | null> {
+export type YourCalendar = { state: ConnectionState; line: string | null; unlinkAsk: string | null; buttons: Array<{ service: ServiceName | "apple"; label: string; notOpened: string }> };
+export async function yourCalendarOf(reader: Reader, person: { id: string; email: string; paused: boolean; /** The website: whether the browser is on an Apple device. The apps decide for themselves. */ appleDevice?: boolean }): Promise<YourCalendar | null> {
   const { state, service } = await connectionShownOf(reader, person.id);
-  const buttons =
+  const words = shownWordsOf(service);
+  const buttons: YourCalendar["buttons"] =
     state === "working" || person.paused
       ? []
-      : CALENDAR_SERVICES.filter((one) => one.openFor(person.email)).map((one) => ({ service: one.name, label: state === "stopped" && one.name === service?.name ? ACCOUNT_WORDS.calendarAgain : one.words.connect, notOpened: one.words.notOpened }));
+      : [
+          ...CALENDAR_SERVICES.filter((one) => one.openFor(person.email)).map((one) => ({ service: one.name, label: state === "stopped" && one.name === service ? ACCOUNT_WORDS.calendarAgain : one.words.connect, notOpened: one.words.notOpened })),
+          // Apple's Calendar last: Google and Outlook write at once, a subscription is fetched when Apple chooses.
+          ...(appleCalendarOpenFor(person.email) && person.appleDevice !== false ? [{ service: "apple" as const, label: ACCOUNT_WORDS.appleSubscribe, notOpened: ACCOUNT_WORDS.appleNotOpened }] : []),
+        ];
   if (state === "none" && buttons.length === 0) return null;
-  return { state, line: state === "working" ? (service?.words.connected ?? null) : state === "stopped" ? (service?.words.stopped ?? null) : null, unlinkAsk: state === "working" ? (service?.words.unlinkAsk ?? ACCOUNT_WORDS.calendarUnlinkAsk) : null, buttons };
+  return { state, line: state === "working" ? (words?.connected ?? null) : state === "stopped" ? (words?.stopped ?? null) : null, unlinkAsk: state === "working" || (state === "stopped" && service === "apple") ? (words?.unlinkAsk ?? ACCOUNT_WORDS.calendarUnlinkAsk) : null, buttons };
 }
 
 /** This very connection: a person who unlinked, or connected anew, since it was read is not meant. */
@@ -104,6 +122,15 @@ export async function shortKeyFor(connection: CalendarConnection, service: Calen
   if (fresh.kind !== "key") return fresh;
   const kept = await db.update(connections).set({ keyUsedAt: now, ...(fresh.lastingKey ? { lockedKey: lockKey(fresh.lastingKey, keySecret) } : {}) }).where(sameAs(connection)).returning({ userId: connections.userId });
   return { kind: "key", shortKey: fresh.shortKey, stands: kept.length > 0 };
+}
+
+/**
+ * Ends every try of a person that is still open, in the step that connects or unlinks their calendar. A web
+ * address for Apple's Calendar that was handed out and not confirmed would otherwise still count weeks later.
+ * Its time is set far in the past, not to "now": a fetch that began a moment before this step must not pass.
+ */
+export async function endOpenTries(tx: Writer, userId: string): Promise<void> {
+  await tx.update(tries).set({ expiresAt: new Date(0) }).where(and(eq(tries.userId, userId), isNull(tries.result)));
 }
 
 /** The entries of calls that have not started, as we wrote them, whose number at the service we know. */
@@ -138,6 +165,8 @@ async function keyToRemoveWith(connection: CalendarConnection, now: Date, otherw
  * "Unlink" (rule 8): our rows and our copy of the key are deleted, and the entries of coming calls are removed
  * from the person's calendar, whether or not the service answers. From then on we can write nothing more, and
  * the person's new calls travel in the email again. Entries of calls that are over stay in the calendar.
+ * Gives the service that was unlinked, null when there was none. (A subscription in Apple's Calendar has nothing
+ * to remove at a service: its web address simply ends.)
  *
  * Our rows go first, in one step with the connection, which is locked for it: an entry the round is adding at
  * this very moment either has its row by then, and its number is taken along here, or finds its row gone
@@ -146,19 +175,28 @@ async function keyToRemoveWith(connection: CalendarConnection, now: Date, otherw
  * The key is NOT handed back to the service: sign-in with Google and "Connect your YouTube" use the same Google
  * keys, and Google ends everything a person allowed an app when one key is handed back.
  */
-export async function unlinkCalendar(userId: string, now: Date): Promise<void> {
+export async function unlinkCalendar(userId: string, now: Date): Promise<string | null> {
   const gone = await db.transaction(async (tx) => {
     const [connection] = await tx.select().from(connections).where(eq(connections.userId, userId)).for("update");
+    // Also with nothing connected: an address that was only previewed ends here too.
+    await endOpenTries(tx, userId);
     if (!connection) return null;
     const coming = await comingEntriesOf(tx, userId, now);
     await tx.delete(entries).where(eq(entries.userId, userId));
     await tx.delete(connections).where(eq(connections.userId, userId));
     return { connection, coming };
   });
-  if (!gone || gone.coming.length === 0) return;
-  const key = await keyToRemoveWith(gone.connection, now, null);
+  if (!gone) return null;
+  const key = gone.coming.length > 0 ? await keyToRemoveWith(gone.connection, now, null) : null;
   if (key && key !== "failed") await removeAtService(key.service, key.shortKey, gone.connection.calendarId, gone.coming);
+  return gone.connection.service;
 }
+
+/**
+ * What is said once after "Unlink": nothing for Google and Outlook (the line is gone, the buttons are back). For
+ * Apple's Calendar one sentence: we ended our side, and only the person can remove the subscription at Apple.
+ */
+export const saidAfterUnlink = (service: string | null, appName: string): string => (service === "apple" ? ACCOUNT_WORDS.appleUnlinked(appName) : "");
 
 // ---------------------------------------------------------------------------
 // Connecting
@@ -292,6 +330,7 @@ async function connect(userId: string, code: string, service: CalendarService, n
     const ids = await comingEntriesOf(tx, userId, now);
     await tx.delete(entries).where(eq(entries.userId, userId));
     await tx.insert(connections).values({ userId, ...fresh }).onConflictDoUpdate({ target: connections.userId, set: fresh });
+    await endOpenTries(tx, userId);
     return ids;
   });
   if (!coming) return false;

@@ -3,7 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import * as steps from "@/lib/account/account-steps";
-import { unlinkCalendar } from "@/lib/calendar/connections";
+import { saidAfterUnlink, unlinkCalendar } from "@/lib/calendar/connections";
+import { APP_NAME } from "@/lib/home/app-name";
+import { withNotice } from "@/lib/notice";
 import { setFollowEmails } from "@/lib/follows/emails";
 import { photoAddress } from "@/lib/profiles/photo-address";
 import { googleSignInConfigured } from "@/lib/auth";
@@ -90,7 +92,12 @@ export async function removeConnected(formData: FormData) {
  */
 export async function unlinkGoogleCalendar() {
   const user = await requireUser("/account");
-  await unlinkCalendar(user.id, new Date()).catch((error: unknown) => console.error("[calendar] a calendar could not be unlinked", error instanceof Error ? error.name : "error"));
+  const was = await unlinkCalendar(user.id, new Date()).catch((error: unknown) => {
+    console.error("[calendar] a calendar could not be unlinked", error instanceof Error ? error.name : "error");
+    return null;
+  });
   revalidatePath("/account");
-  redirect("/account#calendar");
+  // Nothing is said for Google and Outlook. For Apple's Calendar: the person removes the subscription there themselves.
+  const said = saidAfterUnlink(was, APP_NAME);
+  redirect(`${said ? withNotice("/account", said) : "/account"}#calendar`);
 }

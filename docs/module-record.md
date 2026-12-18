@@ -21990,3 +21990,79 @@ Checked: all tests of the website, 505 of the apps, both type checks, both style
 private check database; the version rule taken out, the check failed. Walked on the iPhone
 simulator and the Android test phone: the feed, "Report" really sent from each, her page,
 "Show more", writing, a refusal, deleting, "Hide" and "Show again".
+
+## Plan 145, part 5: "Subscribe in Apple Calendar", website and phone apps (2026-12-17)
+
+`plans/145-calls-in-your-own-calendar/05-icloud.md`, "As built". A third button on the
+Account page, "Subscribe in Apple Calendar", on an iPhone, an iPad or a Mac: pressed once,
+it opens Apple's Calendar with a private web address of the person's own; they press "Find"
+and the tick there, and from then on Apple's Calendar fetches the list of their booked calls
+from us by itself. A moved call moves, a cancelled one disappears. **Switched off:** nothing
+shows until `APPLE_CALENDAR=on` is set or a person is named in `APPLE_CALENDAR_TESTERS`.
+Built in the desktop session.
+
+- Before the build: Apple's way for "supported third-party apps" (a real "Connect iCloud")
+  is not open to us by ourselves; the request form is behind a sign-in at Apple's developer
+  site, which is the founder's to do if ever wanted.
+- New: `src/lib/calendar/apple.ts` (the switch, the address, the 14 days), `feed.ts` (making
+  the address, the two fetches, the list), `apple.test.ts`, the routes
+  `src/app/api/calendar/apple/start`, `src/app/api/calendar/feed/[key]` and
+  `src/app/api/app/account/apple-calendar/[step]`.
+- Changed: `ics.ts` (a file with many calls), `connections.ts` (a subscription is a
+  connection of the service "apple"; it counts as stopped after 14 days without a fetch),
+  `way.ts`, the Account page and its words, the call page's line "In your Apple Calendar.",
+  the app's answer (`yourCalendar.apple`) and the app's Account screen (iPhone and iPad
+  only).
+- Migration 0135: `service` may be "apple". No new column, no new table.
+- The founder's rules kept: no sentence under the button; no new email; nothing read from a
+  calendar; nobody's address and nothing about money on the list; the server is the only
+  writer.
+- Mine: the points 1 to 6 in the plan's "As built" (the second fetch counts, not the first;
+  a cancelled call leaves the list; `webcal://`; the 14 days).
+- Lawyer file: section 91, questions 23 to 25. Privacy draft: a part "Apple Calendar" in
+  `docs/legal/connect-google-calendar-proposed-wording.md`. The live privacy page is not
+  changed.
+
+Tried for real on the iPhone simulator (iOS 27.2, Apple's own Calendar app), against a test
+website on the builder's computer: the button's hand-over to the Calendar; "Find" and the
+preview; pressing the X (nothing counted); the tick (subscribed); a booked call in the
+calendar at the right time; the same call moved by two hours; the same call cancelled, gone.
+Two things the try changed in the build: the iPhone fetches the list once *before* the
+person says yes, so only the second fetch counts; and it goes on showing a call marked
+"cancelled", so a cancelled call is taken off the list.
+
+Checked: the type check and the style check, website and phone app; all tests (2,574
+website, 509 phone app); on a private check database, with a test website on it:
+`calendar-connect-check` (222 lines alone, 285 with the website), `app-account-check` and
+`app-sweep-check`, all passing.
+
+Looked at in a real browser (hidden Chrome calling itself an iPhone): the Account page with
+the three buttons, subscribed, and no longer connected; a call's page with "In your Apple
+Calendar.". No extra text anywhere.
+
+What the second reviewer found (Astra, 3 high, 4 medium, 2 low; "sound enough to merge once
+the high and medium points are fixed: yes"): seven taken, each in the plan's "What the second
+reviewer found, and what was done". In short: a paused or closed account no longer gets its
+list; a fetch never replaces a connection made at the same moment; "Unlink" and connecting
+another calendar end every address that was handed out and not confirmed; "no longer
+connected" keeps its "Unlink"; a fetch whose list could not be made is not counted; the
+app's screen is read again after Apple's Calendar; a look without a fetch counts for
+nothing. Not taken: a file the framework's development mode writes on the builder's own
+computer; a past call shown twice a month after the other person deleted their account.
+
+Checked again after the fixes: type check and style check; all tests (2,574 and 509);
+`calendar-connect-check` 228 lines alone and 292 with the website, `app-account-check` (100)
+and `app-sweep-check` (82), all passing.
+
+CodeRabbit read it (eight points, one major): six taken, two left, each in the plan's "What
+CodeRabbit found, and what was done". Taken: an address ended by "Unlink" can no longer pass
+in a fetch that began a moment earlier; "Unlink" with nothing connected ends a previewed
+address; a past call with a person whose details were removed is off the list; the host's
+short email points to the Account page only for Google or Outlook; two wordings for the
+lawyer. Checked again: type check, style check, all tests (2,574), `calendar-connect-check`
+231 alone and 295 with the website.
+
+Not tried: a real iPhone with iCloud; a Mac's Calendar; the button inside our own phone app
+(the hand-over it uses was tried from Safari); how often Apple fetches with the Calendar
+closed.
+

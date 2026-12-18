@@ -56,7 +56,23 @@ function isYourCalendar(value: unknown): value is NonNullable<AppAccount["yourCa
   if ((value.line !== null && !isWords(value.line)) || (value.connect !== null && !isWords(value.connect))) return false;
   // Outlook's button (plans/145, part 4): a server from before it sends none. One that is sent must be whole.
   if (value.outlook !== undefined && (!isThing(value.outlook) || (value.outlook.connect !== null && !isWords(value.outlook.connect)) || !isWords(value.outlook.notOpened))) return false;
+  // Apple's Calendar (plans/145, part 5): the same shape as Outlook's.
+  if (value.apple !== undefined && (!isThing(value.apple) || (value.apple.connect !== null && !isWords(value.apple.connect)) || !isWords(value.apple.notOpened))) return false;
   return value.unlink === null || (isThing(value.unlink) && isWords(value.unlink.label) && isWords(value.unlink.ask));
+}
+
+/**
+ * The answer to "Subscribe in Apple Calendar" (plans/145, part 5): the address of the person's own list, for the
+ * phone to open, which hands it to its Calendar. Null for anything else. It must begin with "webcal" (the one
+ * kind an iPhone knows; its Calendar fetches it over the safe web), be on our own server (`server`: the address
+ * the app itself talks to) and be the list's address and nothing else. The app hands the phone no other address
+ * for this, whatever the server's answer says.
+ */
+export function subscribeStart(data: unknown, server: string): string | null {
+  if (!isThing(data) || typeof data.url !== "string") return null;
+  const found = /^webcal:\/\/([^/?#@\s]+)\/api\/calendar\/feed\/[A-Za-z0-9_-]{43}$/.exec(data.url);
+  const ours = /^https?:\/\/([^/?#@\s]+)$/.exec(server);
+  return found && ours && found[1].toLowerCase() === ours[1].toLowerCase() ? data.url : null;
 }
 
 /** The two calendars a person can connect from the app, with the service's own sign-in page and the app's address for each. */

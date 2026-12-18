@@ -53,7 +53,11 @@ describe("the account page, as the website and the app both say it", () => {
     const services = source("src/lib/calendar/services.ts");
     for (const key of ofAService) expect(services, key).toContain(`ACCOUNT_WORDS.${key}`);
     expect(source("src/lib/calendar/connections.ts")).toContain("ACCOUNT_WORDS.calendarAgain");
-    const readElsewhere = ["emailLead", "emailChange", "remindersAlso", "passwordNotKnown", "unblocked", "passwordCurrent", "passwordNew", "passwordButton", "passwordWrong", "passwordChanged", "calendarAgain", ...ofAService];
+    // Apple's Calendar (part 5) is no such service; its words are read beside them.
+    const ofApple = Object.keys(ACCOUNT_WORDS).filter((key) => key.startsWith("apple"));
+    expect(ofApple.sort()).toEqual(["appleNotOpened", "appleStopped", "appleSubscribe", "appleSubscribed", "appleUnlinkAsk", "appleUnlinked"]);
+    for (const key of ofApple) expect(source("src/lib/calendar/connections.ts") + source("src/lib/app-door/account.ts"), key).toContain(`ACCOUNT_WORDS.${key}`);
+    const readElsewhere = ["emailLead", "emailChange", "remindersAlso", "passwordNotKnown", "unblocked", "passwordCurrent", "passwordNew", "passwordButton", "passwordWrong", "passwordChanged", "calendarAgain", ...ofAService, ...ofApple];
     const onThePage = Object.keys(ACCOUNT_WORDS).filter((key) => !readElsewhere.includes(key));
     expect(onThePage.length).toBe(Object.keys(ACCOUNT_WORDS).length - readElsewhere.length);
     for (const key of onThePage) expect(page, key).toContain(`ACCOUNT_WORDS.${key}`);
@@ -92,6 +96,12 @@ describe("the account page, as the website and the app both say it", () => {
     expect(ACCOUNT_WORDS.outlookConnected).toBe("Connected to Outlook.");
     expect(ACCOUNT_WORDS.outlookUnlinkAsk).toBe("Unlink Outlook?");
     expect(ACCOUNT_WORDS.outlookStopped).toBe("Your Outlook calendar is no longer connected.");
+    // Apple's Calendar (plans/145, part 5).
+    expect(ACCOUNT_WORDS.appleSubscribe).toBe("Subscribe in Apple Calendar");
+    expect(ACCOUNT_WORDS.appleSubscribed).toBe("Subscribed in Apple Calendar.");
+    expect(ACCOUNT_WORDS.appleUnlinkAsk).toBe("Unlink Apple Calendar?");
+    expect(ACCOUNT_WORDS.appleStopped).toBe("Your Apple Calendar is no longer connected.");
+    expect(ACCOUNT_WORDS.appleUnlinked("Creator Blvd")).toBe('Now remove "Creator Blvd" in Apple\'s Calendar too.');
     expect(ACCOUNT_WORDS.calendarAgain).toBe("Connect again");
     expect(ACCOUNT_WORDS.calendarSaidNo).toBe("You did not connect Google Calendar. Nothing was changed.");
     expect(ACCOUNT_WORDS.calendarNotConnected).toBe("Google Calendar was not connected. Nothing was changed. Please try again.");

@@ -2943,6 +2943,11 @@ export type AppAccount = {
      * calendar is connected: a person has one.
      */
     outlook?: { connect: string | null; notOpened: string };
+    /**
+     * The same for Apple's Calendar (plans/145-calls-in-your-own-calendar/05-icloud.md): "Subscribe in Apple
+     * Calendar", null when no such button shows. Only an iPhone or iPad shows it. Absent from a server before this.
+     */
+    apple?: { connect: string | null; notOpened: string };
   };
   close: string;
 };
@@ -2951,6 +2956,8 @@ export type AppAccount = {
  * browser sheet, with the id of the try, which the app asks about once the person is back.
  */
 export type AppConnectCalendarStart = { url: string; tryId: string };
+/** The answer to "Subscribe in Apple Calendar": the address of the person's own list, which begins with "webcal". */
+export type AppSubscribeCalendarStart = { url: string };
 /** What the try came to: one sentence, or none when the calendar was connected. `again`: Google is still being asked, so the app asks once more in a moment. */
 export type AppConnectCalendarDone = { said: string; again: boolean };
 /** A step of the Account screen that was done: the sentence the website shows after the same step. The app then reads the whole answer again. */

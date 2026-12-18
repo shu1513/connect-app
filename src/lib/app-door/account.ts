@@ -44,6 +44,7 @@ export async function accountFor(person: { id: string; name: string; email: stri
   ]);
   const googleButton = calendar?.buttons.find((one) => one.service === "google");
   const outlookButton = calendar?.buttons.find((one) => one.service === "microsoft");
+  const appleButton = calendar?.buttons.find((one) => one.service === "apple");
   return {
     details: {
       title: ACCOUNT_WORDS.detailsTitle,
@@ -98,6 +99,7 @@ export async function accountFor(person: { id: string; name: string; email: stri
             unlink: calendar.unlinkAsk ? { label: ACCOUNT_WORDS.calendarUnlink, ask: calendar.unlinkAsk } : null,
             notOpened: ACCOUNT_WORDS.calendarNotOpened,
             outlook: { connect: outlookButton?.label ?? null, notOpened: ACCOUNT_WORDS.outlookNotOpened },
+            apple: { connect: appleButton?.label ?? null, notOpened: ACCOUNT_WORDS.appleNotOpened },
           },
         }
       : {}),

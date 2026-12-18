@@ -136,6 +136,34 @@ you have given access.
 For section 7: Microsoft replaces the key every time it is used. We keep only the newest,
 and use it at least once a month so that it does not run out.
 
+## Apple Calendar (plan 145, part 5): the same points, where they differ
+
+Written on 17 December 2026 with part 5 (`plans/145-calls-in-your-own-calendar/05-icloud.md`).
+Open questions: `docs/for-the-lawyer.md`, section 91, questions 23 to 25.
+
+For section 2.3, beside the points about Google and Microsoft:
+
+> - **When you subscribe in Apple's Calendar:** nothing from Apple. We receive no key, no
+>   password and no address of your Apple account. When you press "Subscribe in Apple
+>   Calendar", we make a private web address for you and hand it to your Calendar app, which
+>   then fetches the list of your booked calls from us from time to time. If you keep the
+>   subscription in iCloud, Apple's servers fetch it for you.
+
+For section 2.2: a fingerprint of that private web address (not the address itself), and
+when the list was last fetched.
+
+For section 3: the list holds your booked calls, the coming ones and those of the last 12
+months: for each, the other person's name, the time, and the address of the call's page.
+Nothing about money, and nobody's email address. **Anyone who has the private web address
+can read this list, so do not pass it on.** A change to a call shows in your calendar when
+Apple's Calendar next fetches the list, which Apple times. A call whose invitation already
+reached you by email is not on the list: it stays with the emails, which also carry its
+changes.
+
+For section 9.1: "Unlink" on your Account page ends the private web address for good. We
+cannot remove the subscription from your Calendar app: remove "Creator Blvd" there yourself.
+If your Calendar stops fetching the list for 14 days, we treat it as no longer connected.
+
 ## What the builder is unsure about
 
 - **The last sentence of section 7.** A key Google no longer takes is kept until the person
