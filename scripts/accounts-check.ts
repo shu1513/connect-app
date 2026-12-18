@@ -1191,6 +1191,22 @@ async function main() {
       const token = await send(`/api/calls/${randomUUID()}/token`, { method: "POST", jar: new Map() });
       check("and cannot ask for a call entry pass", token.status === 401, String(token.status));
 
+      // "Your calendar" on the Account page (plans/145-calls-in-your-own-calendar, part 3). Whether connecting is open
+      // for the visitor is read from this script's own settings, which are the website's own when both read the same
+      // settings file: closed, unless the founder switched it on.
+      const { calendarConnectOpenFor } = await import("../src/lib/calendar/google");
+      const open = calendarConnectOpenFor(visitor.email);
+      const own = await send("/account", { jar: visitor.jar });
+      const part = own.text.match(/<section id="calendar"[\s\S]*?<\/section>/)?.[0] ?? null;
+      check(open ? "connecting a calendar is open: the Account page has the part \"Your calendar\" with its button" : "connecting a calendar is not open for them: the Account page has no part \"Your calendar\"", own.status === 200 && (open ? part !== null && part.includes("Connect Google Calendar") && !part.includes("Unlink") : part === null && !own.text.includes("Google Calendar")));
+      if (!open) {
+        const pressed = await send("/api/calendar/google/start", { method: "POST", jar: visitor.jar });
+        check("and the address that starts connecting only sends them back to the Account page, with no note", pressed.status === 303 && pressed.location === "/account" && !pressed.setCookies.some((cookie) => cookie.startsWith("connect_calendar_google=")), `${pressed.status} ${pressed.location}`);
+      }
+      const unsigned = await send("/api/calendar/google/start", { method: "POST", jar: new Map() });
+      const returned = await send("/api/calendar/google/return?code=a-code&state=a-value", { jar: new Map() });
+      check("someone who is not logged in is sent to log in, from the start address and from the return address", (unsigned.location ?? "").startsWith("/login?next=") && (returned.location ?? "").includes("/login?next=%2Faccount"), `${unsigned.location} ${returned.location}`);
+
       const rename = await api("/update-user", { name: "x".repeat(500) }, visitor.jar);
       check("parts of the login tool we do not use are switched off", rename.status === 404 && (await userByEmail(visitor.email))?.name === visitor.name, String(rename.status));
 

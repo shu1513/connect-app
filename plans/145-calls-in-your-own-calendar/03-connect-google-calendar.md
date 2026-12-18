@@ -1,8 +1,13 @@
 # Plan 145, part 3: Connect Google Calendar
 
-**Status:** a plan only (17 December 2026). Website, helper and the phone apps' Account
-screen, where connecting is offered too (decision 7 of the overview; not tried yet).
-Built after part 2. (Part 2b, the phone adding calls, is not built: decision 6.) Its three
+**Status:** built on 17 December 2026 ("As built", below): website, helper and the phone
+apps' Account screen, where connecting is offered too (decision 7 of the overview).
+**Switched off:** nothing of it shows anywhere until `GOOGLE_CALENDAR=on` is set, or a person
+is named in `GOOGLE_CALENDAR_TESTERS`. **Google itself has not been asked once:** the checks
+ran against a stand-in for Google on the builder's computer, and Google's addresses were
+written from memory. So before anybody real uses it, it is tried with a real Google account,
+in a real browser and on a real phone ("What only a real Google account can show", below).
+(Part 2b, the phone adding calls, is not built: decision 6.) Its three
 questions were decided by the
 founder on 17 December 2026 ("go with your recommendations"), and the second reviewer (GPT-6.3
 Astra) chose the same on each, on its own. They are decisions 1, 2 and 5 of `00-overview.md`:
@@ -15,8 +20,9 @@ Astra) chose the same on each, on its own. They are decisions 1, 2 and 5 of `00-
   sooner.
 - **A new draft of the privacy text, and the lawyer's look before Google is asked.**
 
-It still waits for the founder's steps in Google Cloud. This part also brings what parts 4 and
-5 stand on: the two tables and the helper's calendar round. The marks (page), (code), (tried)
+It still waits for the founder's steps in Google Cloud ("What the founder does in Google
+Cloud, and on Render", below). This part also brings what parts 4 and
+5 stand on: the tables and the helper's calendar round. The marks (page), (code), (tried)
 and (memory) are explained in the overview.
 
 ## What Maya and Tom see and do
@@ -25,8 +31,13 @@ Maya is a host. Her Creator Blvd address is not her Google address, and she want
 in her Google Calendar without thinking about it.
 
 1. On the Account page there is a new part, **"Your calendar"**, with one button: **"Connect
-   Google Calendar"**. Under it, one sentence: "Creator Blvd adds your booked calls to a
-   calendar of its own in your Google Calendar. It cannot see anything else there."
+   Google Calendar"**, and nothing under it. (The plan first had a sentence there: "Creator
+   Blvd adds your booked calls to a calendar of its own in your Google Calendar. It cannot
+   see anything else there." It is on no screen: the founder's rule of 17 December 2026 is
+   that no screen carries a sentence that explains a rule unless a button cannot be
+   understood without it. It went into the draft of the privacy text instead,
+   `docs/legal/connect-google-calendar-proposed-wording.md`. The builder's choice, for that
+   rule.)
 2. Maya presses it. Google's own screen opens. She picks her Google account. Google asks
    whether Creator Blvd may "Make secondary Google calendars, and see, create, change, and
    delete events on them" (Google's words for this permission; page). She allows it.
@@ -102,9 +113,12 @@ or YouTube account works today.)
    any issued access or refresh tokens for all clients registered under that project" (page).
    So it could take her sign-in's or her YouTube's permission away with it. "Connect your
    YouTube" hands nothing back either (code: no such request in `src/lib/profiles/youtube.ts`
-   or `youtube-login.ts`). The page tells her: "You can also remove Creator Blvd in your
-   Google account, under the apps that have access." (That would end sign-in with Google and
-   YouTube too, which is hers to choose.) The other way, a Google project of its own for the
+   or `youtube-login.ts`). She can also remove Creator Blvd in her Google account, under the
+   apps that have access. (That would end sign-in with Google and YouTube too, which is hers
+   to choose.) **No screen says so:** the sentence the plan first had for the page ("You can
+   also remove Creator Blvd in your Google account, under the apps that have access.") is in
+   the draft of the privacy text instead, for the same rule of the founder's as the sentence
+   under the button. The other way, a Google project of its own for the
    calendar, is not taken: it would mean a second set of keys and a second check by Google.
 9. **Google's rules for apps.** Google's "Limited Use" rules apply to permissions Google
    marks as sensitive or restricted (page). In short: use the data only for the feature the
@@ -115,7 +129,7 @@ or YouTube account works today.)
 
 ## What changes in the database
 
-Two new tables.
+Three new tables (the plan had two; the third is small and came with decision 7).
 
 - **Calendar connections:** one row for a person who connected. It holds which service
   ("google"), which calendar we write into, the locked key, when it was connected, and whether
@@ -124,8 +138,12 @@ Two new tables.
 - **Calendar entries:** one row for each call and person whose entry we wrote. It holds the
   entry's number at the outside service and the start we wrote, so the helper knows what to
   move and what to remove.
+- **Tries at connecting from the phone app:** one row for each try started in the app. The
+  phone's browser sheet has no sign-in of ours, so the try says who it is for. It holds the
+  person, the fingerprint of the random value Google hands back (never the value), until when
+  it counts (ten minutes), when somebody came back with it, and what it came to.
 
-Both are removed when the person unlinks and when an account is wiped (code: beside the line
+The first two are removed when the person unlinks, and all three when an account is wiped (code: beside the line
 that removes a person's connected social accounts in `src/lib/profiles/wiping.ts`).
 
 One new setting on the website and the helper: the secret that locks the keys. Lost, every
@@ -203,6 +221,9 @@ Maya can take the permission away in her Google account, and Google can end a ke
 key works "until the user revokes access or the refresh token expires"). When Google refuses
 the key, the connection is marked as no longer working. From that moment:
 
+- (the same holds when our calendar itself is gone at Google: the person removed it on
+  purpose, so the connection is marked as no longer working, and no new calendar is made
+  behind her back. The builder's choice.)
 - emails written after the connection was marked carry the calendar file again (part 1);
 - **a call in between is not lost, but it needs her.** A booking email can be written without
   a file because she was connected, and only then does the helper find the key refused. No
@@ -260,9 +281,21 @@ sooner.
 
 - **Reading her calendar, showing her free times from it, two-way sync:** not wanted.
 - **Guests on an entry:** it would show an address (rule 1 of the overview).
-- **Connecting from inside the phone apps: not tried yet.** It is the goal (decision 7 of
-  the overview), through the phone's browser sheet, and is tried on the day this part is
-  built. If Google refuses it there, the website is the fallback.
+- **Connecting from inside the phone apps is built, and not tried on a real phone.** It goes
+  through the phone's browser sheet (decision 7 of the overview). Whether Google shows its
+  screen there can only be seen with a real Google account on a real phone. If Google
+  refuses it there, the website is the fallback, and the app would then need one line that
+  says so, which is not built.
+- **A way to make the line "Your Google Calendar is no longer connected." go away without
+  connecting again.** It stays until she connects again. (The step "Unlink" would clear it,
+  and the server takes it in that state too; no screen offers it there, because the founder
+  named what that state shows: the line and "Connect again".)
+- **Pressing "Unlink" on the website is not asked first.** As beside a connected social
+  account, the website's small grey "Unlink" acts at once; the phone app asks "Unlink Google
+  Calendar?" first (plan 137 is built that way).
+- **Reusing the earlier calendar when a person connects again.** Each connecting makes a
+  fresh calendar named "Creator Blvd". The earlier one stays in her Google Calendar with
+  the entries of her past calls, until she removes it there.
 - **An email when the connection breaks:** not without the founder's yes.
 - **Several Google accounts, or choosing among her calendars:** one calendar, ours.
 - **An alarm in the entry:** the person's calendar decides; Creator Blvd reminds by itself.
@@ -292,4 +325,242 @@ is not put back; what "Unlink" does, and that it hands no key back; no email whe
 connection breaks, and the button back on a call that got no entry; the words on the pages;
 that connecting from inside the app goes through the phone's browser sheet, with the website
 as the fallback. (That connecting is offered inside the app at all is the founder's: decision
-7 of the overview.)
+7 of the overview.) And everything under "The points left for the day of the build" in "As
+built".
+
+## As built (17 December 2026)
+
+Everything in "Which files change" is built as the rules above say. The founder's rules for
+the build were: no over-engineering; once connected a person presses nothing; no explaining
+text on screens; a host never sees a customer's email address and the other way round; a
+calendar answer never changes a booking or money; nothing is read from a calendar; every
+feature is in the phone apps too; no new email; no new package.
+
+### What a person sees
+
+- **The Account page, website and phone app.** A part "Your calendar". Not connected: the
+  button "Connect Google Calendar" and nothing under it. Connected: the line "Connected to
+  Google Calendar." with the small grey "Unlink" (the app asks "Unlink Google Calendar?"
+  first). When Google no longer takes the key: "Your Google Calendar is no longer
+  connected." with "Connect again". A person for whom connecting is not open, and who has no
+  connection, sees no such part at all. A paused account is offered no connecting, and can
+  still unlink.
+- **A call's page, website and phone app.** For a person whose connection works: no "Add to
+  calendar" button; once the round has written the entry, the line "In your Google
+  Calendar." stands in the button's place. For a person whose connection no longer works:
+  the button again on a call that got no entry. For a person with no connection: the button
+  as before.
+- **The host's short email after "Accept"** gets one more line while connecting is open for
+  her: "Connect your calendar on your Account page and these emails stop."
+
+### The points left for the day of the build, and what was done (the builder's choices)
+
+1. **Google's addresses and answers are from memory,** not read on Google's pages on the day
+   of the build (the builder had no web access). They are in `src/lib/calendar/google.ts`
+   and nowhere else:
+   - Google's screen: `https://accounts.google.com/o/oauth2/v2/auth`, with our key, the
+     return address, `response_type=code`, the one permission
+     `https://www.googleapis.com/auth/calendar.app.created`, `access_type=offline`,
+     `prompt=consent` and our value. Nothing a person allowed us before is asked for along
+     with it.
+   - The keys: `POST https://oauth2.googleapis.com/token`, with form fields. A lasting key
+     that Google no longer takes is answered with status 400 and `"error": "invalid_grant"`:
+     that answer, and only that, marks the connection as no longer working. Every other
+     failure means "try again next round".
+   - Our calendar: `POST https://www.googleapis.com/calendar/v3/calendars` with
+     `{ "summary": "Creator Blvd" }` (the app's name, `APP_NAME`).
+   - An entry: `POST .../calendars/<calendar>/events` with `id`, `summary`, `description`,
+     `location`, `start` and `end` (moments in world time). Moving: `PATCH .../events/<id>`
+     with the new start and end. Removing: `DELETE .../events/<id>`.
+2. **The entry's own number.** Google lets the sender choose an entry's number (from memory:
+   5 to 1024 characters, the letters a to v and digits). Ours is the fingerprint of the call
+   and the person, written in the digits 0 to 9 and the letters a to f. A request that is
+   repeated after a lost answer cannot make a second entry: Google refuses a number it has
+   (409), and that counts as written.
+3. **An entry the person deleted is not put back** (rule 6). Our row for it stays, which is
+   what keeps the round from writing it again. When that call is moved, Google is asked once
+   to move the entry, says it is gone (404 or 410), and the new start is written down so the
+   round does not ask again.
+4. **Our calendar gone at Google** (404 when an entry is added): the connection is marked as
+   no longer working, as for a refused key.
+5. **The switch, and the named test people.** `GOOGLE_CALENDAR=on` opens connecting for
+   everybody. While it is off, `GOOGLE_CALENDAR_TESTERS` (Creator Blvd account email
+   addresses, separated by commas) opens it for the few named test people of decision 2.
+   One small function answers "is connecting open for this person"
+   (`calendarConnectOpenFor`), and everything asks it: the Account page, the app's answer,
+   the address that starts connecting, the app's step that starts it, and the line in the
+   host's email. With neither set, nothing of this part shows anywhere and the round asks
+   Google nothing.
+6. **A person who is connected is served whatever the switch says.** The helper's round
+   asks only for the Google keys and the secret, not for the switch, so switching off never
+   strands entries in anybody's calendar. No reason against this was found.
+7. **The secret that locks the keys:** one new setting, `CALENDAR_KEY_SECRET`, read by the
+   website and the helper. Nothing in the repository locked anything this way before, so
+   there is one small file, `src/lib/calendar/key-lock.ts`: AES-256-GCM from `node:crypto`,
+   a fresh random start value for each key, and the three parts (start value, mark, locked
+   key) together in one text column. A secret shorter than 32 characters counts as none.
+   Without the secret, connecting is offered to nobody and the round does nothing. With
+   another secret than the one a key was locked with, the round asks Google nothing and
+   marks nothing: with the right secret back, everything works as before. No key is ever
+   logged, locked or not.
+8. **Leaving for Google and coming back, on the website,** like "Connect your YouTube": the
+   button is a plain form to `/api/calendar/google/start`, which takes a press only from
+   our own page, keeps a signed note of who started in a cookie (for ten minutes, sent only
+   to this part's two addresses) and sends the person to Google. The return address,
+   `/api/calendar/google/return`, is fixed, removes the cookie first so a return counts
+   once, asks for the website's sign-in, and connects only when the note, the value and the
+   signed-in person all fit. It is on the list in `next.config.ts` that keeps addresses with
+   a one-time code out of the development log.
+9. **From the phone app** (decision 7), built like "Use my TikTok photo":
+   - The app, signed in, asks the server to start
+     (`POST /api/app/account/google-calendar/start`). The server writes the try down and
+     answers with Google's own page and the try's id. The app opens only a page on
+     `https://accounts.google.com`, in the phone's browser sheet
+     (`WebBrowser.openBrowserAsync`).
+   - Google sends the browser sheet back to the same return address. That browser has no
+     sign-in of ours, so no cookie is read and nobody has to be signed in: the value Google
+     hands back is looked up by its fingerprint, and **the try says who it is for**. Only the
+     first return of a try that has not run out (ten minutes) counts. The sheet ends on a
+     fixed page, `/calendar/done`, which says nothing about the result and has a link back
+     into the app's Account screen.
+   - **How the app learns the result:** back in the app (an iPhone: when the sheet closes;
+     an Android phone: when the app is in front again), it asks
+     `POST /api/app/account/google-calendar/done` with the try's id, and reads its Account
+     screen again. Connected, nothing is said: the screen's own line reads "Connected to
+     Google Calendar." Otherwise one sentence: "You did not connect Google Calendar. Nothing
+     was changed." (she said no at Google, or closed Google's page) or "Google Calendar was
+     not connected. Nothing was changed. Please try again." While the server is still asking
+     Google, the app asks again every 3 seconds, for a minute at most. If the phone opens
+     nothing: "Google's page could not be opened on this phone. Nothing was changed. Please
+     try again."
+   - A try is only ever asked about by the person who started it. Asking about a try nobody
+     came back for ends it, so a return that came later would connect nothing.
+   - **What a passed-on link can do, and cannot.** The value is handed only to the signed-in
+     app that started the try. If that person passes Google's page on to somebody else, and
+     that somebody allows it with their own Google account, the starter's calls are written
+     into the other person's calendar: the starter gives away their own call times and the
+     names of the people they have calls with, and the other person had to press "Allow" on
+     Google's screen for it. The other way round (somebody else's calls in the starter's
+     calendar) is not possible without the value. This is in the lawyer's file, section 91.
+10. **The round** (`src/lib/calendar/round.ts`, in a loop of its own in the helper, about
+    twice a minute). For each person with a working connection, one question to the
+    database; Google is asked nothing for a person with nothing to do; a fresh short key is
+    fetched only when there is something to write; each request has a time limit of 8
+    seconds; one person's failure never stops the others, and the first failure for a person
+    leaves the rest of their work for the next round. It looks at coming calls and their
+    entries, and at entries whose call was cancelled. The plain rule is `round-rules.ts`.
+11. **The files in emails** (`way.ts`, rule 5). The person's switch "Email me calendar
+    invitations for my calls" still rules every file. Connected: a newly booked call's email
+    carries no file, a connected host gets no short email after "Accept", and the one who
+    cancels a call that is in their connected calendar gets no short email. A call whose
+    invitation already went by email keeps its "moved" and "cancelled" files. Once a
+    connection is marked as no longer working, emails carry files again.
+12. **"Unlink"** asks Google for one short key and removes the entries of the calls that
+    have not started, all at once, each request with its time limit; then our rows and our
+    copy of the key are deleted, whether or not Google answered. Nothing is handed back to
+    Google. A paused person can unlink.
+13. **Connecting again.** Each connecting makes a fresh calendar. If the person had a
+    connection before (one Google stopped taking, say), its coming entries are removed at
+    Google with the new short key, as "Unlink" would, so that no call shows twice; our rows
+    of the earlier calendar are deleted; and the round writes the coming calls into the new
+    calendar, except those that went by email meanwhile.
+14. **A call's page while the round has not run yet.** For a person whose connection works,
+    a newly booked call shows neither the button nor the line for up to about half a minute.
+    The button is not shown there on purpose: a press would add the call a second time.
+15. **Where the round's settings group lives.** `render.yaml` now asks Render to make
+    `CALENDAR_KEY_SECRET` by itself, in the settings group the website and the helper share,
+    as it does for the other secrets of ours. (That Render makes a value for a setting added
+    to a group that already exists is from memory: step 5 below says what to look at.)
+16. **Only for a check script:** `GOOGLE_CALENDAR_STAND_IN` points the code at a small server
+    on the same computer that stands in for Google. It is taken only for an address of that
+    very computer and a database whose name ends in "_check". Set to anything else, the whole
+    feature is off, so a key is never sent to an address typed by mistake.
+
+### What the founder does in Google Cloud, and on Render
+
+No click-by-click guide: these are written from the code, not from Google's or Render's
+pages, and somebody with a browser writes the exact clicks later.
+
+1. **Settle the Google project** the app's Google keys belong to (step 1 of the overview's
+   list for part 3). The calendar uses the same two keys as "Continue with Google"
+   (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`), so it must be the same project.
+2. **In that project, switch on the service "Google Calendar API".**
+3. **Add the permission** `https://www.googleapis.com/auth/calendar.app.created` on the
+   consent screen. Google's words for it: "Make secondary Google calendars, and see, create,
+   change, and delete events on them." **Look at how Google Cloud marks it** (sensitive or
+   not): if it needs no check, Google need not be asked and connecting can be switched on
+   sooner (decision 2).
+4. **Add the return address** to the list of allowed return addresses of the Google keys,
+   exactly as written:
+   - for the live site: `https://creatorblvd.com/api/calendar/google/return`
+   - for a try on one's own computer: `http://localhost:3000/api/calendar/google/return`
+     (the port is the one the local website runs on).
+   And, while the project is in "Testing", add the test people by their **Google** addresses.
+5. **On Render, in the settings group "creatorblvd-settings"** (the website and the helper
+   share it):
+   - `CALENDAR_KEY_SECRET`: the secret that locks the stored keys. `render.yaml` asks Render
+     to make it by itself at the next sync. Look that it is there, and at least 32
+     characters long. If it is not, type in a long random value. **Never change it once
+     somebody has connected:** every connection would have to be made again.
+   - `GOOGLE_CALENDAR_TESTERS`: the **Creator Blvd** account email addresses of the test
+     people, separated by commas (not their Google addresses: the two can differ).
+   - `GOOGLE_CALENDAR`: left out for now. Set to `on` after Google's yes (or sooner, if
+     step 3 shows that no check is needed).
+   - `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are there already.
+6. **Deploy the website first, then the helper,** as with plan 131: only the website's step
+   brings the database up to date (three new tables, migration 0133).
+7. **Try it for real** with the test people ("By hand" under "How it is checked", above),
+   and above all the try decision 1 stands on: that the calendar we made shows by itself on
+   a real iPhone and a real Android phone.
+8. **The privacy text and Google's check:** the draft is
+   `docs/legal/connect-google-calendar-proposed-wording.md`; the lawyer's points are in
+   `docs/for-the-lawyer.md`, section 91. After the lawyer's look, the founder asks Google
+   (step 3 of the overview's list), unless step 3 above showed that no check is needed.
+
+### How it was checked on the day
+
+No real Google key was used and no email left. Google was a small server on the builder's
+computer that writes down what it was asked.
+
+- `npm run typecheck`, `npm run lint`, `npm test` in the top folder; in `mobile/`:
+  `npm run typecheck`, `npm run lint`, `npm test` and `CI=1 npx expo export --platform
+  android`. New unit tests: the round's rule, locking and unlocking a key, the words, the
+  app's check of the answer and of Google's page.
+- `scripts/calendar-connect-check.ts`: every line of "How it is checked" above, and: with
+  the switch off and no named test person nothing is open and the round asks Google
+  nothing; a named test person can connect while the switch is off; without the secret
+  nothing is offered and the round does nothing; the try from the phone app connects
+  without the website's sign-in and cannot be used by another person, a second time or
+  after ten minutes; the lasting key in the database cannot be read without the secret.
+  With `--app`, the same through a running website: the Account page, the app's answer, the
+  start and return addresses, the app's three steps, and the call's page on the website and
+  in the app.
+- New lines in `scripts/accounts-check.ts` (the Account page and the two addresses for
+  someone connecting is not open for), `scripts/app-account-check.ts` (the app's answer and
+  its three steps) and `scripts/booking-check.ts` (part 1b: which emails carry a file,
+  rule 5).
+
+The counts are in `docs/module-record.md`, "Plan 145, part 3".
+
+### What only a real Google account, a real browser or a real phone can show
+
+- Whether each of Google's addresses, fields and answers is as written from memory: the
+  screen, the swap of the code, the fresh short key, the answer to a refused key, making the
+  calendar, adding, moving and removing an entry, the answer to a number Google already has,
+  and the answer to a move or a removal of an entry the person deleted.
+- Whether Google accepts an entry's number of 64 characters in the digits and the letters
+  a to f.
+- Google's own screen: its words for the permission, and what it shows while the app is in
+  "Testing" or not yet checked.
+- **Whether the calendar we made shows by itself** in Google Calendar on the web, in Apple's
+  Calendar app and Google's own app on an iPhone, and on an Android phone (the try
+  decision 1 stands on).
+- **Whether Google shows its screen in a phone's browser sheet** (decision 7), on an iPhone
+  and on Android; whether the link on the page the sheet ends on brings the person back
+  into the app's Account screen and closes the sheet on an iPhone; and whether an Android
+  phone, coming back, asks about the try at the right moment. The app's part was typechecked,
+  linted, unit-tested and exported, and never run on a phone.
+- The cookie of the website's way in a real browser: it is marked "secure", which browsers
+  take from `http://localhost` (Safari, from memory, does not).
+- How long Google's answers really take, against the 8 seconds each request is given.
+- Whether Render makes `CALENDAR_KEY_SECRET` by itself at the next sync.

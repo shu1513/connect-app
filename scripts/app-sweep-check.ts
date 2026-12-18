@@ -205,6 +205,9 @@ const MOVES: Array<{ label: string; path: RegExp; kind: "clock" | "times" | "num
   // The form for another time (plans/131): the other one has 24 hours from the moment of the reading, and the last
   // day that can be marked is counted from it too.
   { label: "the form for another time", path: /^(until\.at|times\.(earliest|latest))$/, kind: "clock" },
+  // "Add to calendar" (plans/145, part 2a): the address of the call's calendar file carries a key that counts for
+  // five minutes from the moment of the reading (`fileKeyFor` in src/lib/calendar/button.ts).
+  { label: "the call to come", path: /^calendar\.file\.page$/, kind: "clock" },
 ];
 /** Which of the named places this one is ("Maya: home > serverNow"), or nothing. */
 const moveOf = (place: string) => {

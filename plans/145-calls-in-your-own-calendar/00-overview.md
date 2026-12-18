@@ -3,7 +3,9 @@
 **Status:** written on 17 December 2026. **Part 1 is built** (the invitation inside the
 emails; `01-invitation-in-the-emails.md`, "As built"), **and so is part 2** (the "Add to
 calendar" button, on the website and in the phone apps; `02-add-to-calendar.md`, "2a as
-built"). The other parts are a plan only. **No
+built"), **and part 3** ("Connect Google Calendar"; `03-connect-google-calendar.md`, "As
+built"), which is switched off and has not been tried with a real Google account yet. Parts 4
+and 5 are a plan only. **No
 question waits for the founder.** The last one, what the phone app may do in the phone's
 calendar, was answered on 17 December 2026: the phone apps write nothing into a phone's
 calendar, and our server is the only writer (decision 6 in "Decided by the founder"). Five
@@ -376,9 +378,12 @@ of these, the same day: the two new emails, rule 9, and that it runs by itself, 
    page in the phone's browser sheet, the way "Use my TikTok photo" works today (code:
    `mobile/src/ui/photo-screen.tsx`: the server starts a try and names the outside page, the
    app opens it with `WebBrowser.openBrowserAsync`, then asks the server what the try came
-   to). **Not tried yet for Google or Microsoft.** It is tried on the day part 3 is built. If
+   to). **Built for Google on 17 December 2026** (part 3), and not tried on a real phone:
+   on the day of the build no real Google account was at hand, so whether Google shows its
+   screen in a browser sheet is still to be seen. Not built for Microsoft yet. If
    Google or Microsoft refuses its page from a browser sheet, connecting on the website is the
-   fallback, and the app says so in one line. (Parts 3 and 4.)
+   fallback, and the app would then say so in one line (that line is not built). (Parts 3
+   and 4.)
 
 ## Steps somebody must do by hand, outside the code
 
@@ -432,8 +437,10 @@ third-party apps" is open to an app like this one; and one real try of a subscri
 iPhone, which needs a real iPhone in someone's hand.
 
 **At Render (the founder or the builder):** new settings on the website and on the helper: one
-secret that locks the stored calendar keys, Microsoft's two keys, and one switch for each of
-Google and Outlook, off until the outside steps are done. The website is deployed before the
+secret that locks the stored calendar keys (`CALENDAR_KEY_SECRET`), Microsoft's two keys, one
+switch for each of Google and Outlook, off until the outside steps are done
+(`GOOGLE_CALENDAR`), and for Google the list of the few named test people
+(`GOOGLE_CALENDAR_TESTERS`). Part 3's file lists the steps. The website is deployed before the
 helper, as with plan 131.
 
 **The lawyer:** the new draft of the Privacy Policy, read before Google is asked (decision 5).
@@ -461,11 +468,13 @@ aside (decision 6). Why the phone's own way was given up:
    (`02-add-to-calendar.md`, part 2a). **Built.** Its two links were tried in a real browser
    on 17 December 2026 and work. Its file is still to be tried in a real calendar, and all
    of it on a real phone.
-3. **Connect Google Calendar** (`03-connect-google-calendar.md`). Brings the two new tables and
+3. **Connect Google Calendar** (`03-connect-google-calendar.md`). **Built, and switched off.**
+   Brings the new tables and
    the helper's round that parts 4 and 5 use too. Decided (decisions 1, 2 and 5). It waits for
-   the founder's steps in Google Cloud, and, before everybody can use it, for the lawyer's
+   the founder's steps in Google Cloud, for a try with a real Google account, and, before
+   everybody can use it, for the lawyer's
    look and Google's yes. Connecting is offered inside the phone app too (decision 7), which
-   is tried on the day this part is built.
+   is still to be tried on a real phone.
 4. **Connect Outlook** (`04-connect-outlook.md`). Decided (decision 3): private accounts
    first. It waits for the founder's steps at Microsoft. Inside the phone app too (decision
    7).
@@ -483,10 +492,11 @@ ways turn out not to be enough (decision 6).
   one new yes/no on a person ("Email me calendar invitations for my calls").
 - Part 2: nothing.
 - (Part 2b, not built, would have added one more yes/no on a person, "a phone adds my calls".)
-- Part 3: two new tables. One holds a person's calendar connection (which service, which
-  calendar, the locked key). One holds, for each call and person, the entry we wrote, so it
-  can be moved and removed.
-- Parts 4 and 5: no new table; a new kind of connection in the same two. For "Subscribe in
+- Part 3: three new tables (the plan had two). One holds a person's calendar connection (which
+  service, which calendar, the locked key). One holds, for each call and person, the entry we
+  wrote, so it can be moved and removed. A third, small one holds a try at connecting that
+  was started in the phone app, so the try can say who it is for (decision 7).
+- Parts 4 and 5: no new table; a new kind of connection in the same tables. For "Subscribe in
   Apple Calendar" (part 5), a connection also keeps the date Apple last fetched the list.
 
 No migration is run on the shared test database without asking first.
@@ -543,12 +553,12 @@ Mine, to be overruled freely:
 
 ## What is not built, and why (kept up to date)
 
-- **Parts 1 and 2 are built.** Parts 3 to 5 are a plan.
+- **Parts 1, 2 and 3 are built.** Part 3 is switched off. Parts 4 and 5 are a plan.
 - **Part 2b, the phone apps adding calls to the phone's calendar, is not built** (decision 6:
   our server is the only writer). It is looked at again only if the other ways turn out not
   to be enough. Nothing in the code of part 1 is there for it.
-- **Connecting a calendar from inside the phone app is not tried yet** for Google or
-  Microsoft (decision 7). It is tried on the day part 3 is built; the website is the fallback.
+- **Connecting a calendar from inside the phone app is built for Google and not tried on a
+  real phone** (decision 7); for Microsoft it is not built. The website is the fallback.
 - **The special password for iCloud** (choice C of part 5): not chosen (decision 4).
 - **Google's wider permission, into the person's main calendar:** not chosen (decision 1).
 - **Outlook for every work account:** it needs Microsoft's publisher verification, which
@@ -572,7 +582,8 @@ Mine, to be overruled freely:
   page itself.
 - **Whether Google and Microsoft let a person allow the calendar permission on a page opened
   in a phone's browser sheet** (decision 7). TikTok's sign-in works that way in the apps today
-  (code). Not tried for Google or Microsoft; tried on the day part 3 is built.
+  (code). Still not tried for Google or Microsoft: part 3 was built without a real Google
+  account at hand.
 - **Whether an iPhone app with "add only" truly cannot move or remove its own entry** (no
   longer needed: part 2b is not built, decision 6; kept as a record). Apple's
   page says "add only" is for an app that saves an entry "without the user making any later

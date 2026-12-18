@@ -200,6 +200,44 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
+    console.log("\n1b. A connected calendar: which emails still carry a file (plans/145, part 3, rule 5)");
+    {
+      // A connection as "Connect Google Calendar" leaves it. Nothing here asks Google: the emails only look at how
+      // a person's connection stands. (What the helper's round writes is scripts/calendar-connect-check.ts.)
+      const connections = schema.calendarConnections;
+      const connect = (userId: string) => db.insert(connections).values({ userId, service: "google", calendarId: `booking-check-${RUN}`, lockedKey: "booking-check" });
+      const host = await freeHost("host1b");
+      const cal = await customer("cal");
+      const book = async () => {
+        const [slot] = await times(host.id);
+        const { booking } = await ask(cal, host.id, slot);
+        const { callId } = await B.accept({ bookingId: booking.id, hostId: host.id, now });
+        const [call] = await db.select().from(schema.calls).where(eq(schema.calls.id, callId));
+        return { booking, call };
+      };
+      const early = await book();
+      check("not connected, his \"accepted\" email carries the invitation", (await fileOf(`accepted:${early.booking.id}:customer`))?.method === "REQUEST");
+      await connect(cal.id);
+      const later = await book();
+      check("connected, the email about his newly booked call carries no file: the helper writes the call into his calendar", (await emailOf(`accepted:${later.booking.id}:customer`))?.calendarFile === null);
+      check("the host is not connected: she still gets her short email with her own file", (await fileOf(`accepted:${later.booking.id}:host`))?.method === "REQUEST");
+      await cancelCall({ call: early.call, payment: null, by: "host", now });
+      await cancelCall({ call: later.call, payment: null, by: "host", now });
+      check("the call whose invitation went by email stays with the email: its cancellation carries the file, also now that he is connected", (await fileOf(`cancelled_by_host:${early.booking.id}:customer`))?.method === "CANCEL");
+      check("the call booked while connected has no file in its cancellation: the helper takes its entry out", (await emailOf(`cancelled_by_host:${later.booking.id}:customer`))?.calendarFile === null);
+      await connect(host.id);
+      // Google no longer takes his key: marked, as the helper's round marks it.
+      await db.update(connections).set({ stoppedAt: now }).where(eq(connections.userId, cal.id));
+      const third = await book();
+      check("once his connection is marked as no longer working, his emails carry files again", (await fileOf(`accepted:${third.booking.id}:customer`))?.method === "REQUEST");
+      check("the host, connected by now, gets no short email after \"Accept\"", (await emailOf(`accepted:${third.booking.id}:host`)) === undefined);
+      await calendarSwitch(cal.id, false);
+      await cancelCall({ call: third.call, payment: null, by: "host", now });
+      check("with his switch for calendar emails off, no file is written, whatever his connection says", (await emailOf(`cancelled_by_host:${third.booking.id}:customer`))?.calendarFile === null);
+      await db.delete(connections).where(inArray(connections.userId, [cal.id, host.id]));
+    }
+
+    // ----------------------------------------------------------------------
     console.log("\n2. Several people ask for the same time; the host chooses");
     {
       const host = await freeHost("host2");

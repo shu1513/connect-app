@@ -84,6 +84,12 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
       </p>
       {/* The fallback for a person whose calendar the emails did not reach (plans/145, part 2a): on a booked call that has not started. */}
       {page.calendar && <AddToCalendar google={googleCalendarLink(page.calendar)} outlook={outlookCalendarLink(page.calendar)} file={calendarFilePage(call.id)} />}
+      {/* In the button's place, for a person whose connected calendar holds this call (plans/145, part 3). */}
+      {page.inCalendar && (
+        <p className="mt-2 text-sm opacity-70" data-in-calendar>
+          {page.inCalendar}
+        </p>
+      )}
       {notice && (
         <p role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm">
           {notice}
