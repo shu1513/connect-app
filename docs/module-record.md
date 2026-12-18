@@ -21173,3 +21173,57 @@ case of three checks (five paying customers report a video: none counted, no pau
 five report a diary post: the same; a report about her page from one of them counts as one).
 The new case failed against the code as it was; all 57 pass now. The tests, the type check and
 the style check. No screen changed, so nothing was looked at in a browser or on a phone.
+
+## Plan 144, part 1: hosts write short text posts, on the website (2026-12-17)
+
+The founder: "use the API key (fable 5.2 on high) and the build flow to build it part by part
+carefully". The founder's switch is born off, so nothing changes for anyone until it is turned.
+
+- A host who has passed the ID check gets the box "Write a post" on her own page, in "New
+  from …": up to 500 characters of plain text, 3 posts in 24 hours, the count "0 / 500". A
+  post with a web address or a word the message filter refuses is not saved; she reads why,
+  and her words stay in the box. The post stands among her videos, the newest first, for
+  everyone who may see her page, by the rules her videos have. A text post takes the full
+  width; videos stay two beside each other.
+- "Delete" under her own post, after the box that asks first (the box "Block" has), which
+  shows the start of the post.
+- The founder, on "Reports and safety", section "Hosts' text posts": the tick "Hosts can
+  write text posts", the newest 50 posts, "Take down" with the field "Which rule (she reads
+  this)", and "Show again". Each step is in the record of staff actions. A post taken down is
+  shown only to her, greyed, with "Removed by Connect: …".
+- Closing an account deletes its text posts at once.
+- One migration, 0131, for the whole feature: the table `text_posts`, the switch
+  `site_switches.text_posts`, and `host_profiles.text_posts_stopped_at`.
+- New: `src/lib/posts/text-rules.ts` (the numbers, reading the words, `hasWebAddress`),
+  `src/lib/posts/text.ts` (the steps and the website's own readings),
+  `src/app/h/[handle]/write-post.tsx` and `text-post-actions.ts`. The words are `TEXT_WORDS`
+  in `src/lib/posts/words.ts`.
+- Nothing the phone apps are handed changed: the website reads text posts its own way, not
+  through the reading it shares with the apps. The home feed is not touched.
+- Not built, by the plan: "Report" under a post, three reports hide, the two strikes (part
+  2); the home feed (part 3); the phone apps (part 4). The switch stays off until then. Where
+  the build differs from the plan is in the plan, under "Part 1 as built". Lawyer file:
+  section 90. No legal document was changed.
+
+Checked: `src/lib/posts/text-rules.test.ts` (65 tests) and the new
+`scripts/text-posts-check.ts` (68 checks) on a private check database: switch off and on, each
+refusal with its sentence, the fourth post, six presses at the same moment, delete, a host
+without the ID check, a hidden page, a paused host, a blocked reader, "Take down" and "Show
+again" with the record, and closing an account. Four rules were taken out one at a time (the
+lock, the block, the ID check, the delete at closing) and the script failed each time.
+`scripts/posts-check.ts` and `scripts/intro-video-check.ts` still pass. All tests, the type
+check, the style check, and a build. Not run here, because they need the website:
+`scripts/accounts-check.ts`, `scripts/app-delete-check.ts`, `scripts/project-journey-check.ts`.
+
+After the build, two readers. Astra read the code (eight points) and a tester walked the
+pages in Chrome at 1280 and 390 wide (all eight steps passed; eight more findings). Taken:
+the page is drawn again only after a post that went through, so a switch turned off while
+she writes no longer takes her words away; the web-address rule knows the wide dot and an
+accent typed apart, and "www." only at the start of a word; her newest 30 shown posts are the
+same for her as for everyone; posting holds her own line before her profile's; the blanks at
+line ends are taken off line by line; a text post takes the full width; the box before
+"Delete" shows the post's start; the ID line stands under the greyed box; the founder's page
+comes back to its section, with the answer there, and the record names whose post it was.
+Not taken, each with its reason in the plan: the switch does not stop "Delete" or the
+founder's steps; a block does not hide a public page from someone signed out; "。" is not a
+dot; the day without script. The changed screens were walked again in Chrome at both widths.

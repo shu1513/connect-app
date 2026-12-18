@@ -25,11 +25,13 @@ import { requireAdmin } from "@/lib/session";
 import { decideProfileAction, closeAccountAction } from "../people/actions";
 import { faceCheckConfigured } from "@/lib/safety/face-services";
 import { FACE_TRIES } from "@/lib/safety/face-words";
-import { accountDeletionAction, appSwitchesAction, closeReportAction, faceCheckSwitchAction, hideVideoPostAction, removeIntroVideoAction, postsSwitchAction, liftPauseAction, membershipsSwitchAction, pageVisitsAction, pauseAction, sixCountriesSwitchAction, standInDecisionAction, switchesAction, warnAction } from "./actions";
+import { accountDeletionAction, appSwitchesAction, closeReportAction, faceCheckSwitchAction, hideVideoPostAction, removeIntroVideoAction, postsSwitchAction, showTextPostAgainAction, takeDownTextPostAction, textPostsSwitchAction, liftPauseAction, membershipsSwitchAction, pageVisitsAction, pauseAction, sixCountriesSwitchAction, standInDecisionAction, switchesAction, warnAction } from "./actions";
 import { SIX_HOST_COUNTRIES } from "@/lib/profiles/countries";
 import { failingSources } from "@/lib/posts/jobs";
 import { isPostNetwork, POST_NETWORKS, postAddress, POSTS } from "@/lib/posts/rules";
 import { allPosts, NETWORK_NAMES, postsStillKept } from "@/lib/posts/views";
+import { allTextPosts } from "@/lib/posts/text";
+import { TEXT_POSTS } from "@/lib/posts/text-rules";
 import { allIntroVideos } from "@/lib/intro/intro";
 import { INTRO_WORDS } from "@/lib/intro/words";
 import { SitePage } from "@/components/site-page";
@@ -43,6 +45,8 @@ const CONTEXT_LABEL: Record<string, string> = { call: "a call", booking: "a requ
 export default async function AdminReportsPage(props: PageProps<"/admin/reports">) {
   await requireAdmin();
   const notice = readNotice("/admin/reports", await props.searchParams);
+  // The answer to a press in the section "Hosts' text posts" is shown in that section, and the page comes back to it.
+  const textPostsNotice = readNotice("/admin/reports#text-posts", await props.searchParams);
   const [reports, current, paused, recent] = await Promise.all([
     openReports(),
     switches(),
@@ -56,6 +60,8 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
   ]);
   // Hosts' videos as posts (plans/103-new-videos-as-posts.md): the newest kept, and the sources that cannot be read.
   const [videoPosts, videosFailing, introVideos] = await Promise.all([allPosts(50), failingSources(new Date()), allIntroVideos(500)]);
+  // Hosts' text posts (plans/144-text-posts-by-hosts.md): the newest, read here because nobody reads a post before it shows.
+  const textPosts = await allTextPosts();
   // The hosts the founder has named for memberships, shown by their handle.
   const namedHosts = current.membershipsHosts.length
     ? await db.select({ handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, current.membershipsHosts))
@@ -826,6 +832,61 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                     Hide
                   </button>
                 </form>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {/* Hosts' short text posts (plans/144-text-posts-by-hosts.md). Part 1: the switch, the newest posts, "Take down" and "Show again". */}
+      <h2 id="text-posts" className="mt-10 scroll-mt-4 text-lg font-semibold">Hosts&apos; text posts</h2>
+      {textPostsNotice && (
+        <p role="status" className="mt-2 rounded border border-neutral-400 p-3 text-sm" data-text-posts-notice>
+          {textPostsNotice}
+        </p>
+      )}
+      <p className="mt-1 text-sm opacity-70">
+        {`Ticked: a host who has passed the ID check can write short posts on her own page (up to ${TEXT_POSTS.wordsMax} characters, plain words, ${TEXT_POSTS.most} in ${TEXT_POSTS.withinHours} hours), and everyone who can see her page reads them. Not ticked: nobody can write one, and no text post is shown anywhere; nothing is deleted. Nobody at ${APP_NAME} reads a post before it shows: a post with a web address or a word the message filter refuses is not posted, and everything else is read here. "Take down" hides a post from everyone but her; she reads your words under it. "Show again" undoes it.`}
+      </p>
+      <form action={textPostsSwitchAction} className="mt-2 space-y-2 text-sm">
+        <label className="flex items-center gap-2">
+          <input type="checkbox" name="textPosts" defaultChecked={current.textPosts} /> Hosts can write text posts
+        </label>
+        <button type="submit" className={button}>
+          Save
+        </button>
+      </form>
+      {textPosts.length > 0 && (
+        <>
+          <p className="mt-4 text-sm opacity-70">The newest {textPosts.length} text posts.</p>
+          <ul className="mt-2 space-y-4 text-sm" data-admin-text-posts>
+            {textPosts.map((post) => (
+              <li key={post.id} data-admin-text-post={post.state}>
+                <p>
+                  @{post.handle} ({post.hostName}), <LocalTime iso={post.createdAt.toISOString()} />
+                  {post.state === "taken_down" ? `, taken down: ${post.note ?? ""}` : ""}
+                </p>
+                {/* Plain words, never a link. */}
+                <p className="mt-1 rounded border border-neutral-400 p-2 break-words whitespace-pre-line">{post.words}</p>
+                {post.state === "taken_down" ? (
+                  <form action={showTextPostAgainAction} className="mt-1">
+                    <input type="hidden" name="postId" value={post.id} />
+                    <button type="submit" className={button}>
+                      Show again
+                    </button>
+                  </form>
+                ) : (
+                  <form action={takeDownTextPostAction} className="mt-1 flex flex-wrap items-end gap-x-3 gap-y-1">
+                    <input type="hidden" name="postId" value={post.id} />
+                    <label>
+                      Which rule (she reads this)
+                      <input name="note" required maxLength={TEXT_POSTS.noteMax} className={`${field} block w-72 max-w-full`} />
+                    </label>
+                    <button type="submit" className={button}>
+                      Take down
+                    </button>
+                  </form>
+                )}
               </li>
             ))}
           </ul>
