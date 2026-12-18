@@ -1246,17 +1246,27 @@ async function main() {
       const off = await F.feedFor(secret, new Date());
       check("a cancelled call is gone from the list at once, which takes it out of her calendar", off !== null && eventOf(off, mine.callId) === undefined && !off.includes("CANCELLED"));
 
+      await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, ava.id));
+      const fetchedBefore = (await connectionOf(ava))?.keyUsedAt?.getTime();
+      check("once her account is paused, her subscription gets no list and the fetch is not counted", (await F.feedFor(secret, new Date(Date.now() + 60_000))) === null && (await connectionOf(ava))?.keyUsedAt?.getTime() === fetchedBefore);
+      await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, ava.id));
+      check("and gets it again when the pause is over", (await F.feedFor(secret, new Date())) !== null);
+
       // A subscription Apple no longer fetches.
       await db.update(connections).set({ keyUsedAt: new Date(Date.now() - 15 * DAY) }).where(eq(connections.userId, ava.id));
       const stale = await C.yourCalendarOf(db, { ...ava, paused: false });
       check("after 14 days without a fetch it counts as no longer connected: the line says so, and the buttons are back", stale?.state === "stopped" && stale.line === "Your Apple Calendar is no longer connected." && stale.buttons.some((one) => one.service === "apple" && one.label === "Subscribe in Apple Calendar") && (await W.calendarWayOf(db, ava.id)) === "email");
+      check("it keeps its \"Unlink\": the web address still answers until she ends it", stale?.unlinkAsk === "Unlink Apple Calendar?");
       const between = await bookedCall(ava, ona, at(6, 9));
       check("her next email carries a file again", (await emailOf(`accepted:${between.bookingId}:customer`))?.calendarFile != null);
       const again = await F.feedFor(secret, new Date());
       check("a fetch that comes after all makes it count again", again !== null && (await C.connectionStateOf(db, ava.id)) === "working");
 
       // "Unlink", and secrets that do not count.
+      const second = secretOf(await F.startSubscription({ userId: ava.id, now: new Date() }));
+      check("beside a subscription that works, a second address gets no list", (await F.feedFor(second, new Date())) === null);
       const was = await C.unlinkCalendar(ava.id, new Date());
+      check("and \"Unlink\" ends that second address too: it never becomes a subscription", (await F.feedFor(second, new Date())) === null && (await F.feedFor(second, new Date())) === null && (await connectionOf(ava)) === undefined);
       check("\"Unlink\" ends the web address for good, and says once that she removes the subscription at Apple herself", was === "apple" && C.saidAfterUnlink(was, APP_NAME) === `Now remove "${APP_NAME}" in Apple's Calendar too.` && (await connectionOf(ava)) === undefined && (await F.feedFor(secret, new Date())) === null && (await connectionOf(ava)) === undefined);
       check("for Google and Outlook nothing is said after \"Unlink\"", C.saidAfterUnlink("google", APP_NAME) === "" && C.saidAfterUnlink("microsoft", APP_NAME) === "" && C.saidAfterUnlink(null, APP_NAME) === "");
       const late = secretOf(await F.startSubscription({ userId: ava.id, now: new Date(Date.now() - 25 * 60 * 60_000) }));
@@ -1272,7 +1282,9 @@ async function main() {
       await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, ava.id));
 
       // One calendar for each person.
+      const early = secretOf(await F.startSubscription({ userId: ava.id, now: new Date() }));
       await connectOnWebsite(ava, "web-ava");
+      check("an address handed out before she connected Google is dead once Google is connected", (await F.feedFor(early, new Date())) === null && (await F.feedFor(early, new Date())) === null && (await connectionOf(ava))?.service === "google");
       const beside = secretOf(await F.startSubscription({ userId: ava.id, now: new Date() }));
       await F.feedFor(beside, new Date());
       check("a fetch does not replace a calendar that is connected and works", (await F.feedFor(beside, new Date())) === null && (await connectionOf(ava))?.service === "google");
@@ -1523,6 +1535,8 @@ async function main() {
         const pressed = await asBrowser("/api/calendar/apple/start", { method: "POST", jar: tess.web });
         const list = LIST.exec(pressed.headers.location ?? "")?.[1] ?? "/no-list";
         check("her press is answered with the address of her own list, which begins with \"webcal\", and changes nothing else", pressed.status === 303 && list !== "/no-list" && (await connectionOf(tess)) === undefined);
+        const looked = await asBrowser(list, { method: "HEAD" });
+        check("a look at the address without fetching it (\"HEAD\") gets no list and counts for nothing", looked.status === 200 && looked.text === "");
         const preview = await asBrowser(list);
         const wrong = await asBrowser(`/api/calendar/feed/${"x".repeat(43)}`);
         check("Apple's first fetch gets a calendar file, kept by nobody on the way, and nothing is counted; a wrong address gets \"not found\"", preview.status === 200 && String(preview.headers["content-type"]).startsWith("text/calendar") && /no-store/.test(String(preview.headers["cache-control"])) && preview.text.startsWith("BEGIN:VCALENDAR") && (await connectionOf(tess)) === undefined && wrong.status === 404);

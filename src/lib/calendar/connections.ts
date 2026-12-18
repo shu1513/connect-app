@@ -30,6 +30,7 @@ const connections = schema.calendarConnections;
 const entries = schema.calendarEntries;
 const tries = schema.calendarConnectTries;
 type Reader = Pick<typeof db, "select">;
+type Writer = Pick<typeof db, "update">;
 
 /** How long a person has to finish at the outside service. */
 export const CONNECT_MINUTES = 10;
@@ -72,7 +73,8 @@ const shownWordsOf = (service: string | null): { connected: string; unlinkAsk: s
  *   - Nothing connected: a button for each service that is open for this person.
  *   - A connection that works: its line and "Unlink". No button: a person has one calendar connected.
  *   - A connection the service no longer takes: its line, and the buttons again, that service's reading "Connect again".
- *   - Apple's Calendar (part 5) has a third button, "Subscribe in Apple Calendar", and its own lines.
+ *   - Apple's Calendar (part 5) has a third button, "Subscribe in Apple Calendar", and its own lines. A
+ *     subscription Apple stopped fetching keeps its "Unlink": its web address still answers until it is ended.
  *
  * A button only while connecting is open for the person (the switch, or a named test person), and never for a
  * paused account. A connection that is there is always shown, whatever the switch says.
@@ -90,7 +92,7 @@ export async function yourCalendarOf(reader: Reader, person: { id: string; email
           ...(appleCalendarOpenFor(person.email) && person.appleDevice !== false ? [{ service: "apple" as const, label: ACCOUNT_WORDS.appleSubscribe, notOpened: ACCOUNT_WORDS.appleNotOpened }] : []),
         ];
   if (state === "none" && buttons.length === 0) return null;
-  return { state, line: state === "working" ? (words?.connected ?? null) : state === "stopped" ? (words?.stopped ?? null) : null, unlinkAsk: state === "working" ? (words?.unlinkAsk ?? ACCOUNT_WORDS.calendarUnlinkAsk) : null, buttons };
+  return { state, line: state === "working" ? (words?.connected ?? null) : state === "stopped" ? (words?.stopped ?? null) : null, unlinkAsk: state === "working" || (state === "stopped" && service === "apple") ? (words?.unlinkAsk ?? ACCOUNT_WORDS.calendarUnlinkAsk) : null, buttons };
 }
 
 /** This very connection: a person who unlinked, or connected anew, since it was read is not meant. */
@@ -120,6 +122,14 @@ export async function shortKeyFor(connection: CalendarConnection, service: Calen
   if (fresh.kind !== "key") return fresh;
   const kept = await db.update(connections).set({ keyUsedAt: now, ...(fresh.lastingKey ? { lockedKey: lockKey(fresh.lastingKey, keySecret) } : {}) }).where(sameAs(connection)).returning({ userId: connections.userId });
   return { kind: "key", shortKey: fresh.shortKey, stands: kept.length > 0 };
+}
+
+/**
+ * Ends every try of a person that is still open, in the step that connects or unlinks their calendar. A web
+ * address for Apple's Calendar that was handed out and not confirmed would otherwise still count weeks later.
+ */
+export async function endOpenTries(tx: Writer, userId: string, now: Date): Promise<void> {
+  await tx.update(tries).set({ expiresAt: now }).where(and(eq(tries.userId, userId), isNull(tries.result), gt(tries.expiresAt, now)));
 }
 
 /** The entries of calls that have not started, as we wrote them, whose number at the service we know. */
@@ -171,6 +181,7 @@ export async function unlinkCalendar(userId: string, now: Date): Promise<string 
     const coming = await comingEntriesOf(tx, userId, now);
     await tx.delete(entries).where(eq(entries.userId, userId));
     await tx.delete(connections).where(eq(connections.userId, userId));
+    await endOpenTries(tx, userId, now);
     return { connection, coming };
   });
   if (!gone) return null;
@@ -317,6 +328,7 @@ async function connect(userId: string, code: string, service: CalendarService, n
     const ids = await comingEntriesOf(tx, userId, now);
     await tx.delete(entries).where(eq(entries.userId, userId));
     await tx.insert(connections).values({ userId, ...fresh }).onConflictDoUpdate({ target: connections.userId, set: fresh });
+    await endOpenTries(tx, userId, now);
     return ids;
   });
   if (!coming) return false;

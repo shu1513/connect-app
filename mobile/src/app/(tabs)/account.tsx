@@ -93,6 +93,8 @@ export default function AccountPlace() {
   const edits = useRef(0);
   /** Whether this screen is the one in front, and its timer for asking about a try at Google again. */
   const focused = useRef(false);
+  /** The person was handed to Apple's Calendar and is not back yet. */
+  const atApple = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   /**
@@ -181,6 +183,11 @@ export default function AccountPlace() {
       // the step itself waits for the sheet to close.)
       const state = AppState.addEventListener("change", (now) => {
         if (now === "active" && atGoogle && Platform.OS !== "ios") void backFromGoogle();
+        // Back from Apple's Calendar: the screen is read again, so "Subscribed" shows without a pull.
+        if (now === "active" && atApple.current) {
+          atApple.current = false;
+          void read();
+        }
       });
       // The page Google's sign-in ends on has a link back into the app. On an iPhone the sheet is still up when
       // that link is pressed: it is closed, and the step that waits for it then asks about the try.
@@ -272,7 +279,8 @@ export default function AccountPlace() {
           () => false,
         )
       : false;
-    if (!opened) setSaid(answer.ok ? notOpened : answer.code === "unreachable" ? UNREACHABLE : answer.message);
+    if (opened) atApple.current = true;
+    else setSaid(answer.ok ? notOpened : answer.code === "unreachable" ? UNREACHABLE : answer.message);
     setBusy(null);
   }
 

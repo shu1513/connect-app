@@ -13,13 +13,13 @@
  * The secret in the web address is never stored and never logged: only its fingerprint is.
  */
 import { randomBytes } from "node:crypto";
-import { and, eq, gt, inArray, isNull, or } from "drizzle-orm";
+import { and, eq, exists, gt, inArray, isNull, or } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { otherNameOf } from "@/lib/call-page/other-name";
 import { APP_NAME } from "@/lib/home/app-name";
 import { appUrl } from "@/lib/messages/messages";
 import { CONFIRM_DAYS, feedPrint, isFeedSecret, subscribeUrl, SUBSCRIBE_HOURS } from "./apple";
-import { stateOf } from "./connections";
+import { endOpenTries, stateOf } from "./connections";
 import { calendarFeed, calendarTitle, calendarUid, otherPersonNamed, type FeedEvent } from "./ics";
 import { BOOKED_SOURCES, invitedByEmail } from "./way";
 
@@ -45,14 +45,37 @@ export async function startSubscription(input: { userId: string; now: Date }): P
 
 /**
  * A fetch of the address with this secret: the person's list as a calendar file, or null for a secret that is
- * none, has ended ("Unlink"), or was never fetched in time.
+ * none, has ended ("Unlink"), or was never fetched in time. The list is made before anything is written down: a
+ * fetch that got no list must not count as one. Throws when the list could not be made.
  */
 export async function feedFor(secret: string, now: Date): Promise<string | null> {
   if (!isFeedSecret(secret)) return null;
   const print = feedPrint(secret);
-  const [known] = await db.update(connections).set({ keyUsedAt: now }).where(and(eq(connections.service, "apple"), eq(connections.calendarId, print))).returning({ userId: connections.userId });
-  const userId = known?.userId ?? (await firstFetch(print, now));
-  return userId ? listOf(userId, now) : null;
+  const userId = await whoseOf(print, now);
+  if (!userId) return null;
+  const list = await listOf(userId, now);
+  return (await noteFetch(print, now)) ? list : null;
+}
+
+/** Whose list a secret may be: its connection's person, or the person of a try that is still open. Changes nothing; `noteFetch` decides. */
+async function whoseOf(print: string, now: Date): Promise<string | null> {
+  const [known] = await db.select({ userId: connections.userId }).from(connections).where(and(eq(connections.service, "apple"), eq(connections.calendarId, print)));
+  if (known) return known.userId;
+  const [open] = await db.select({ userId: tries.userId }).from(tries).where(and(eq(tries.stateHash, print), gt(tries.expiresAt, now), isNull(tries.result)));
+  return open?.userId ?? null;
+}
+
+/** The account is neither paused nor closed. */
+const active = (userId: typeof connections.userId | string) =>
+  exists(db.select({ id: schema.user.id }).from(schema.user).where(and(eq(schema.user.id, userId), isNull(schema.user.pausedAt), isNull(schema.user.closedAt))));
+
+/**
+ * Writes down a fetch. True when the secret counts: it is a subscription (the moment is noted), or a try (see
+ * below). Never for a paused or closed account, whether it subscribed before or not.
+ */
+async function noteFetch(print: string, now: Date): Promise<boolean> {
+  const known = await db.update(connections).set({ keyUsedAt: now }).where(and(eq(connections.service, "apple"), eq(connections.calendarId, print), active(connections.userId))).returning({ userId: connections.userId });
+  return known.length > 0 || firstFetch(print, now);
 }
 
 /**
@@ -60,25 +83,29 @@ export async function feedFor(secret: string, now: Date): Promise<string | null>
  * preview: it gets the list, and nothing changes but the note of the try. The next one, within 30 days of the
  * preview, makes the try the connection. Never for a paused or closed account, and never twice: a secret whose
  * connection was unlinked or replaced is dead. A person has one calendar: a connection that works is not
- * replaced by a fetch (the button is not shown beside one); one that no longer works is.
+ * replaced by a fetch, and gets no preview either (the button is not shown beside one); one that no longer works
+ * is replaced. Two that arrive at the same moment (this one and a return from Google, say): the later gives way.
  */
-async function firstFetch(print: string, now: Date): Promise<string | null> {
+async function firstFetch(print: string, now: Date): Promise<boolean> {
   return db.transaction(async (tx) => {
     const [mine] = await tx.select().from(tries).where(and(eq(tries.stateHash, print), gt(tries.expiresAt, now))).for("update");
-    if (!mine || mine.result !== null) return null;
+    if (!mine || mine.result !== null) return false;
     const [person] = await tx.select({ pausedAt: schema.user.pausedAt, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, mine.userId));
-    if (!person || person.pausedAt || person.closedAt) return null;
+    if (!person || person.pausedAt || person.closedAt) return false;
+    const [earlier] = await tx.select().from(connections).where(eq(connections.userId, mine.userId)).for("update");
+    if (earlier && stateOf(earlier, now) === "working") return false;
     if (!mine.returnedAt) {
       await tx.update(tries).set({ returnedAt: now, expiresAt: new Date(now.getTime() + CONFIRM_DAYS * DAY) }).where(eq(tries.id, mine.id));
-      return mine.userId;
+      return true;
     }
-    const [earlier] = await tx.select().from(connections).where(eq(connections.userId, mine.userId)).for("update");
-    if (earlier && stateOf(earlier, now) === "working") return null;
     const fresh = { service: "apple", calendarId: print, lockedKey: "", connectedAt: now, stoppedAt: null, keyUsedAt: now };
+    if (earlier) await tx.update(connections).set(fresh).where(eq(connections.userId, mine.userId));
+    // Nothing was there to lock: somebody else may be connecting at this very moment, and then theirs stands.
+    else if ((await tx.insert(connections).values({ userId: mine.userId, ...fresh }).onConflictDoNothing().returning({ userId: connections.userId })).length === 0) return false;
     await tx.delete(schema.calendarEntries).where(eq(schema.calendarEntries.userId, mine.userId));
-    await tx.insert(connections).values({ userId: mine.userId, ...fresh }).onConflictDoUpdate({ target: connections.userId, set: fresh });
     await tx.update(tries).set({ result: "connected" }).where(eq(tries.id, mine.id));
-    return mine.userId;
+    await endOpenTries(tx, mine.userId, now);
+    return true;
   });
 }
 

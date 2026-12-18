@@ -22040,6 +22040,20 @@ Looked at in a real browser (hidden Chrome calling itself an iPhone): the Accoun
 the three buttons, subscribed, and no longer connected; a call's page with "In your Apple
 Calendar.". No extra text anywhere.
 
+What the second reviewer found (Astra, 3 high, 4 medium, 2 low; "sound enough to merge once
+the high and medium points are fixed: yes"): seven taken, each in the plan's "What the second
+reviewer found, and what was done". In short: a paused or closed account no longer gets its
+list; a fetch never replaces a connection made at the same moment; "Unlink" and connecting
+another calendar end every address that was handed out and not confirmed; "no longer
+connected" keeps its "Unlink"; a fetch whose list could not be made is not counted; the
+app's screen is read again after Apple's Calendar; a look without a fetch counts for
+nothing. Not taken: a file the framework's development mode writes on the builder's own
+computer; a past call shown twice a month after the other person deleted their account.
+
+Checked again after the fixes: type check and style check; all tests (2,574 and 509);
+`calendar-connect-check` 228 lines alone and 292 with the website, `app-account-check` (100)
+and `app-sweep-check` (82), all passing.
+
 Not tried: a real iPhone with iCloud; a Mac's Calendar; the button inside our own phone app
 (the hand-over it uses was tried from Safari); how often Apple fetches with the Calendar
 closed.

@@ -9,10 +9,19 @@ import { feedFor } from "@/lib/calendar/feed";
 export const dynamic = "force-dynamic";
 
 export async function GET(_request: Request, context: { params: Promise<{ key: string }> }) {
-  const file = await feedFor((await context.params).key, new Date()).catch((error: unknown) => {
+  let file: string | null;
+  try {
+    file = await feedFor((await context.params).key, new Date());
+  } catch (error) {
+    // Not "not found": the calendar asks again later, and nothing was counted.
     console.error("[calendar] a list could not be made", error instanceof Error ? error.name : "error");
-    return null;
-  });
+    return new Response("Try again later.", { status: 503, headers: { "cache-control": "no-store", "retry-after": "300" } });
+  }
   if (!file) return new Response("Not found.", { status: 404, headers: { "cache-control": "no-store" } });
   return new Response(file, { headers: { "content-type": "text/calendar; charset=utf-8", "cache-control": "private, no-store" } });
+}
+
+/** A look without a fetch (a link checker, a calendar that asks first): it counts for nothing and says nothing about the secret. */
+export function HEAD() {
+  return new Response(null, { headers: { "content-type": "text/calendar; charset=utf-8", "cache-control": "private, no-store" } });
 }
