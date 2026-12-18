@@ -1197,6 +1197,15 @@ by Fable.
 After the fixes: all tests, both type checks, both style checks, `scripts/app-posts-check.ts`
 (76), and a look at points 5 and 6 on the iPhone simulator.
 
+## The read of pull request 489 (18 December 2026)
+
+CodeRabbit was asked and answered that its review limit was reached, so by the standing rule
+Fable read the whole change line by line in its place: the server's side (what is sent to
+which copy of the app, the two new addresses, the report place), the apps' rules and every new
+screen. Nothing more was found to change. The one change in that round came from the
+automatic security check of a commit (the limit on what the apps' post address reads, Astra's
+point 9 above).
+
 ## What the automatic checks cannot test
 
 - Whether the mild filter is enough against what real hosts write.
