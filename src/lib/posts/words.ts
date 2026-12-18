@@ -84,9 +84,13 @@ export const TEXT_WORDS = {
   removeYes: "Delete",
   removeNo: "Keep it",
   removed: "Your post was deleted.",
-  /** A press on "Delete" that changed nothing: the post is gone already, or the founder took it down in the meantime. */
+  /** After "Delete" on a post that has an open report: it is gone for everyone and kept for the founder (M9). */
+  removedKept: "Your post is no longer shown. Our team still has to look at it.",
+  /** A press on "Delete" that changed nothing: the post is gone already, or it was hidden or taken down in the meantime. */
   notRemoved: "This made no change. Look at your posts below to see where they stand.",
 
+  /** On her own page, on a post that three reports have hidden until the founder has looked (greyed, only she sees it). */
+  waiting: "Not shown. Our team is looking at this post.",
   /** On her own page, on a post the founder took down (greyed, only she sees it). The founder's few words follow the first. */
   takenDown: `Removed by ${APP_NAME}: `,
   onlyYou: "Only you see this.",

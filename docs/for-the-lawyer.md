@@ -994,8 +994,9 @@ that have reached one of two lines, and pauses them with no person deciding.
   back, or if a person on the team has closed it. Money the host gave back does not take a
   report out.
   Since 17 December 2026 a report about a post of a host does not count either, whoever makes
-  it: one of her videos shown as a post, or a post of a project's diary (the founder's
-  decision, plan 144, section 90). Reports about a call, a request, a page or a message count.
+  it: one of her videos shown as a post, a post of a project's diary, or a short text post
+  she wrote (the founder's decision, plan 144, section 90; text posts are built on the
+  website and switched off). Reports about a call, a request, a page or a message count.
 - **Ratings:** an average of 2.0 or lower from 11 or more different people, counting only
   ratings of calls that were paid for. At 2.5 or lower the person gets a warning email (one for
   their ratings as a host, one for their ratings as a customer), and the pause comes no sooner
@@ -5095,7 +5096,7 @@ among what is not promised. The Terms of Service say the same about how hosts ar
    section 22.8 of the Terms tell hosts and people in Europe how hosts are ordered, and a part
    of that order is not in use now.
 
-## 90. Hosts write short text posts that everyone can read (new, plan 144, 17 December 2026; asked about by the founder, who answered the plan's questions that day; built so far: the part about reports that do not count, and part 1 of the text posts, on the website, switched off)
+## 90. Hosts write short text posts that everyone can read (new, plan 144, 17 December 2026; asked about by the founder, who answered the plan's questions that day; built so far: the part about reports that do not count, and parts 1 and 2 of the text posts, on the website, switched off)
 
 **What is planned.** The founder asked whether hosts should be able to write text posts, as on
 Twitter, and what to do about a host who posts "an inappropriate link" or says "inappropriate
@@ -5128,17 +5129,31 @@ it was: the ID mark of a deleted account is still kept while a report from someo
 for a call with that person is open (section 49, point 3), also when that report is about a
 post.
 
-**What is built of the text posts (part 1 of four, 17 December 2026; switched off).** On the
-website only. A host who has passed the ID check writes a post in a box on her own page; it is
-checked before it is saved, as planned; it stands on her page among her videos; she can
-delete it. The founder's switch "Hosts can write text posts" is off: nobody can post and no
-text post is shown anywhere until the founder turns it on. The founder has the list of the
-newest posts, "Take down" with the few words she reads, and "Show again"; each step is
+**What is built of the text posts (parts 1 and 2 of four, 17 December 2026; switched off).**
+On the website only. A host who has passed the ID check writes a post in a box on her own
+page; it is checked before it is saved, as planned; it stands on her page among her videos;
+she can delete it. The founder's switch "Hosts can write text posts" is off: nobody can post
+and no text post is shown anywhere until the founder turns it on. The founder has the list of
+the newest posts, "Take down" with the few words she reads, and "Show again"; each step is
 written into the record of staff actions. Closing an account deletes its text posts at once.
-Not built yet: "Report" under a post, the hiding after three reports, the stop after two
-removals, the home feed, and the phone apps. So for now a post she deletes is deleted at
-once, without the exception described under "What is kept", because no report about a text
-post can exist yet.
+
+With part 2: a signed-in person who is not the host has "Report" under each text post. The
+report keeps the post's words as they were, blocks nobody, and never counts toward the pause
+of her account. Someone she blocked, or who blocked her, cannot report her post. When three
+different people have an open report about a post it is hidden by itself; only a reporter
+whose account is at least 3 days old, and neither paused nor closed, counts, and a report the
+team has closed no longer counts. She then reads, on her own page only, "Not shown. Our team
+is looking at this post." The founder decides "Show again" (reports never hide that post a
+second time) or "Take down". A post she deletes while a report about it is open is kept, as
+described under "What is kept"; the founder then presses "Take down" or "Let it go", which
+deletes it. The second of her posts that is taken down stops her posting, by itself, until
+the founder presses "Let her post again"; she reads "You cannot post at the moment, because
+two of your posts were removed. Write to us if you think this is a mistake." with the support
+address. Nothing else of hers changes. "Show again" on one of the two lets her post again.
+The people who reported are not told what was decided: each reads the usual thank-you, and
+the usual email when the founder closes the report. No email was added.
+
+Not built yet: the home feed and the phone apps.
 
 **What exists.** Private messages between a host and a customer, with the same word filter,
 "Report" and "Block" (plan 49, plan 60). A host's YouTube videos shown as posts with their
@@ -5155,8 +5170,10 @@ Nothing in either names posts by that word, a limit on web addresses, a stop of 
 post that hides itself after reports.
 
 **What is kept.** A post she deletes is deleted at once, with one exception: a post that has an
-open report is taken out of everyone's sight at once but kept until the founder has looked,
-and then either deleted or counted as taken down. A post the founder took down is kept, with
+open report (made after the founder's last decision on that post) is taken out of everyone's
+sight at once, hers too, but kept until the founder has looked,
+and then either deleted or counted as taken down. As built, a post she deleted and the
+founder then took down could be shown to everyone again by the founder's "Show again". A post the founder took down is kept, with
 its words, so that it can be counted and shown to her, until her account is closed. A report
 about a post keeps the post's words as they were on that day, as a report about a video keeps
 its title, also after the post is deleted.

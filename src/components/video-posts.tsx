@@ -28,6 +28,8 @@ export type TextPost = {
   publishedIso: string;
   /** Only her own view ever holds a post the founder took down: the founder's few words. Null for a post that is shown. */
   takenDown: string | null;
+  /** Only her own view ever holds a post that three reports have hidden until the founder has looked. */
+  waiting: boolean;
 };
 
 /** How many posts a page shows before "Show more". */
@@ -41,7 +43,7 @@ const FIRST = 6;
  * Her text posts stand among them, the newest first across both kinds.
  *
  * `own`: the host is looking at her own page, and gets "Hide" and "Show again" under a video and "Delete" under a text post.
- * `report`: the person looking is signed in and is not the host.
+ * `report`: the person looking is signed in and is not the host, and gets "Report" under a video and under a text post.
  */
 type Steps = { setHidden?: (formData: FormData) => Promise<void>; removeText?: (formData: FormData) => Promise<void> };
 
@@ -66,10 +68,11 @@ export function VideoPosts(props: { posts: Array<VideoPost | TextPost>; own: boo
 
 function Card({ post, own, report, setHidden, removeText }: { post: VideoPost | TextPost; own: boolean; report: boolean } & Steps) {
   if ("text" in post) {
+    const notShown = post.takenDown !== null || post.waiting;
     return (
       // Across both columns: in one narrow column 500 letters are thirty lines, with a hole beside them.
-      <li className={`min-w-0 sm:col-span-2 ${post.takenDown !== null ? "opacity-60" : ""}`} data-text-post={post.takenDown !== null ? "taken-down" : "shown"}>
-        <TextCard post={post} own={own} removeText={removeText} />
+      <li className={`min-w-0 sm:col-span-2 ${notShown ? "opacity-60" : ""}`} data-text-post={post.takenDown !== null ? "taken-down" : post.waiting ? "waiting" : "shown"}>
+        <TextCard post={post} own={own} report={report} removeText={removeText} />
       </li>
     );
   }
@@ -84,16 +87,28 @@ function Card({ post, own, report, setHidden, removeText }: { post: VideoPost | 
  * One text post: her words and the day. The words are plain words, never a link, the way a video's title is. Under
  * her own post "Delete", which deletes nothing by itself: a box asks first (the founder's rule for a button that
  * takes something away for good). A post the founder took down is only ever handed to her: it says so, with the
- * founder's few words, and has no "Delete".
+ * founder's few words, and has no "Delete". So is one that three reports have hidden until the founder has looked.
+ * Under someone else's post "Report", as under a video.
  */
-function TextCard({ post, own, removeText }: { post: TextPost; own: boolean; removeText?: (formData: FormData) => Promise<void> }) {
+function TextCard({ post, own, report, removeText }: { post: TextPost; own: boolean; report: boolean; removeText?: (formData: FormData) => Promise<void> }) {
   return (
     <>
       <p className="rounded border border-stone-300 p-3 break-words whitespace-pre-line">{post.words}</p>
       <p className="mt-2 text-sm opacity-70">
         <LocalTime iso={post.publishedIso} dateOnly />
       </p>
-      {post.takenDown !== null ? (
+      {report && (
+        <p className="text-sm">
+          <Link href={`/report?textpost=${post.id}`} className="inline-flex min-h-11 items-center underline underline-offset-2 opacity-70" data-text-report>
+            {POST_WORDS.report}
+          </Link>
+        </p>
+      )}
+      {post.waiting ? (
+        <p className="text-sm" data-text-waiting>
+          {TEXT_WORDS.waiting}
+        </p>
+      ) : post.takenDown !== null ? (
         <p className="text-sm" data-text-taken-down>
           <span className="break-words">
             {TEXT_WORDS.takenDown}

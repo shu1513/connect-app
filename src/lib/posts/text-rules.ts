@@ -18,7 +18,16 @@ export const TEXT_POSTS = {
   staffList: 50,
   /** The founder's few words at "Take down" are cut at this many characters. */
   noteMax: 200,
+  /** When so many different people have an open report about a post, it is hidden until the founder has looked (M5). */
+  hideAtReporters: 3,
+  /** Only a reporter whose account is at least this many days old counts toward them (M5). */
+  reporterDays: 3,
+  /** With so many of her posts taken down she cannot post until the founder lets her again (M7). */
+  strikes: 2,
 } as const;
+
+/** What a report calls a text post, as the place it was made from: `/report?textpost=<number>` (src/lib/safety/reports.ts). */
+export const TEXT_POST_PLACE = "textpost";
 
 /**
  * The words as they are kept: line breaks stay, a row of empty lines becomes one (M1), and nothing stands before

@@ -139,7 +139,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   // Videos and text posts in one list, the newest first.
   const posts = [
     ...videos.map((video) => ({ id: video.id, networkName: video.networkName, words: video.words, publishedIso: video.publishedAt.toISOString(), hidden: video.hidden, address: video.address, player: video.player })),
-    ...texts.posts.map((post) => ({ text: true as const, id: post.id, words: post.words, publishedIso: post.createdAt.toISOString(), takenDown: post.takenDown })),
+    ...texts.posts.map((post) => ({ text: true as const, id: post.id, words: post.words, publishedIso: post.createdAt.toISOString(), takenDown: post.takenDown, waiting: post.waiting })),
   ].sort((a, b) => (a.publishedIso < b.publishedIso ? 1 : a.publishedIso > b.publishedIso ? -1 : 0));
   // Whether the viewer has blocked her already: the "Block" link is then not shown again (plans/120, decision 29).
   const viewerBlocks = viewer && viewer.id !== profile.userId ? await hasBlocked(viewer.id, profile.userId) : false;

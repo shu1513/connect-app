@@ -3,10 +3,11 @@
 **Status:** the founder answered the plan's eight questions on 17 December 2026 (see "The
 founder's answers") and then said: "build it part by part carefully". Built: the small part
 that goes first, reports about a post no longer count toward the pause of an account (see "The
-parts"), and part 1, the website: writing, her page, "Delete", the founder's switch (off),
+parts"), part 1, the website: writing, her page, "Delete", the founder's switch (off),
 "Take down" and "Show again" (see "Part 1 as built", and what Astra's check and the look in a
-real browser changed). Not built yet: parts 2 to 4 ("Report"
-and the strikes, the home feed, the phone apps). The switch stays off until then.
+real browser changed), and part 2, the website: "Report" under a post, three reports hide,
+"Delete" on a reported post, the two strikes (see "Part 2 as built"). Not built yet: parts 3
+and 4 (the home feed, the phone apps). The switch stays off until then.
 Written 17 December 2026 by Fable, from the code as it is on `main` (545ade78). A point marked
 "mine" is Fable's choice; the founder left those to Fable and can still change any of them.
 
@@ -310,6 +311,7 @@ founder's list like one paused the day before, and the founder lifts the pause.
    (`runAutoPauses`) does not pause her, and a sixth report, about her page, counts as one.
    (The video half of F7 is the small part above, which is built. This part adds `textpost`
    to its list.)
+   **Built (17 December 2026), switched off.** See "Part 2 as built".
 3. **The website: the home feed.** Checked by `scripts/posts-check.ts`, extended: Ben sees Ana's
    post among the videos in the right order, three of one host in ten across both kinds, nothing
    older than 30 days, nothing after "Unfollow" or a block; the card leaves an open home page
@@ -544,6 +546,74 @@ width, the box before "Delete" with the post's start, the switch turned off whil
 (the sentence and her words stay, nothing is saved), the founder's section (the page stays
 there, the answer is in it, the record names her), and the ID line under the greyed box.
 
+## Part 2 as built (17 December 2026)
+
+Built as planned, with no new migration (0131 held everything). These differences are mine
+and can be changed.
+
+1. **Only open reports count toward the three.** A report the team has closed with a note no
+   longer counts, and no longer keeps a post she deletes (M9 already said "open"). The three
+   are counted afresh at every new report, so a reporter whose account turns 3 days old
+   counts from the next report on. A paused person can still send a report, as everywhere;
+   it reaches the founder and does not count.
+2. **A report that arrives a moment too late.** The reporter must see the post when the form
+   is sent. If three others hid it in that very moment, the report is still written and
+   reaches the founder. If she deleted it in that moment, nothing is written and the
+   reporter reads "Post not found."
+3. **What a report keeps:** the post's number, its words and when it was written. The report
+   names the post by the number as the database spells it.
+4. **"Take down" works on every post that is not taken down already:** shown, shown again,
+   hidden by three reports, or deleted by her while reported. Her strikes are her posts that
+   are taken down at that moment. So "Show again" takes a strike back, and when fewer than
+   two are left afterwards she can post again without a second press: otherwise "Take down
+   can be undone" would not be true for the second one. After "Let her post again" her
+   posts that were taken down stay taken down, so the next "Take down" stops her again.
+5. **The locks.** The founder's "Take down" and "Show again" hold her own line (as softly as
+   a pause holds it) and then her profile's line, the order "Post" takes them, before the
+   post's line. "Delete" and a report hold the post's line only.
+6. **A post she deleted while it was reported is not shown to her** (it is gone for her as
+   for everyone). If the founder takes it down, she sees it again, greyed, with the
+   founder's words, because she must be told about a strike.
+7. **The founder's section.** "Waiting for you" holds every post that waits, the oldest
+   first, each with how many reports about it are open. The newest 50 are the other posts.
+   Under them the hosts who cannot post. A report about a post has "Take this post down"
+   while the post is there and not taken down; after that it says "This post is taken
+   down." or "This post is not on Connect any more."
+8. **A decision on a post closes no report.** The founder closes each report as today, and
+   the reporter gets today's email, which does not say what was decided. No email was added.
+9. **The record of staff actions** gets "text post let go", "text posting stopped" (written
+   with the second "Take down", in the same step) and "text posting allowed again".
+10. **Sentences the plan did not have:** the founder's answers after each press, the second
+    paragraph under "Hosts' text posts", and the lines beside "Take this post down".
+11. **The check for F7 uses real reports.** Five people cannot report one post that hides at
+    three, so the five customers report a post the founder has shown again. One line more
+    in `scripts/auto-pause-check.ts` has the five report a text post beside the video and
+    the diary post.
+12. **The phone apps' own list of places is not touched** (`APP_REPORT_PLACES`). A copy of
+    today that named a text post would be refused, and no app is handed one. The check
+    script reads that list.
+
+Checked by `scripts/text-posts-check.ts` (118 checks, 50 of them new), `scripts/auto-pause-check.ts`
+(58), `scripts/posts-check.ts` (90) and `scripts/safety-check.ts` on a private check
+database, and all tests. Fifteen rules were taken out one at a time and a script failed each
+time: the three, one person once, the 3 days, not paused, not closed, the post's lock,
+`cleared`, `textpost` in the list (both scripts), the block, the kept post, "since the last
+decision", only open reports, the second strike, the undo of the stop, no "Delete" on a
+hidden post. The first form of the same-moment case passed once without the lock; it now
+plays five posts, each reported by three people at once, and failed four times out of four.
+
+Walked in a hidden Chrome at 1280 and 390 wide (65 checks each): "Report" under a post for
+a signed-in reader only, the form with her words, the thank-you, two reports and then the
+third, her greyed post, "Waiting for you", "Show again", "Delete" on a reported post, "Let it
+go", the two "Take down", her sentence, "Let her post again", the record. Two findings:
+
+- A post that is not shown is greyed by a lighter colour of its words, not by see-through:
+  the site's own rule for small grey text. It reads as greyed at both widths.
+- On a 390 screen the founder's page is 465 wide as soon as any report is open. The boxes
+  "Send a warning" and "Pause the account" on every report cause it (their lists of rules
+  are wider than the screen). It was so before this part, with a report about a page too.
+  Not changed here; the parts about text posts fit the screen.
+
 ## What the automatic checks cannot test
 
 - Whether the mild filter is enough against what real hosts write.
@@ -552,6 +622,10 @@ there, the answer is in it, the record names her), and the ID line under the gre
 - Whether three reports is the right number while Connect has few people.
 - What Apple's and Google's reviewers say.
 - How a long post reads on a small real phone.
+- Timing that only happens by accident: a report and "Delete" in the same instant, "Post"
+  and "Take down" in the same instant, two posts taken down in the same instant. The locks
+  are taken in one order; only three reports at the same moment are played.
+- Whether 3 days is the right age for a reporter's account.
 
 ## What is not built, and why (kept up to date)
 
@@ -593,10 +667,10 @@ there, the answer is in it, the record names her), and the ID line under the gre
     Connect is now milder than its text; whether the text must change is the lawyer's
     question (section 90, question 3).
 
-18. **Between the parts, the switch stays off.** Part 1 has no "Report" under a text post
-    and no strikes (part 2), and the sentence after "Post" promises the home page, which is
-    part 3. With the switch on before then, a reader could only report her page, and a host's
-    followers would not find her post on their home page.
+18. **Between the parts, the switch stays off.** The sentence after "Post" promises the
+    home page, which is part 3: with the switch on before then, a host's followers would not
+    find her post on their home page. And the phone apps (part 4) show no text post and no
+    "Report" for one.
 19. **A sentence on a paused host's own page** that says why she has no box. A paused person
     is told about the pause elsewhere, and nothing of hers is shown meanwhile.
 20. **A block hides her posts only from a person who is signed in.** Her page is open to
@@ -609,6 +683,17 @@ there, the answer is in it, the record names her), and the ID line under the gre
 22. **The switch does not stop "Delete" or the founder's "Take down" and "Show again".** It
     stops writing and showing. A host may always delete her own post, and the founder must be
     able to clear posts away while the switch is off.
+
+23. **A post she deleted, which the founder took down and then shows again, is shown to
+    everyone again.** The table has no place to remember that she had deleted it, and a
+    migration for a case this rare is not worth it. She can delete it then.
+24. **A reporter is not told what became of the post,** and the three reporters are not told
+    that their reports hid it. Each reads today's thank-you, and today's email when the
+    founder closes the report.
+25. **A box that asks first before "Let it go".** It deletes a post she herself asked to
+    delete, so nothing is taken from anyone.
+26. **The founder's page on a narrow phone.** With a report open it is wider than a 390
+    screen, because of two older boxes on every report (see "Part 2 as built").
 
 ## Points for the lawyer
 

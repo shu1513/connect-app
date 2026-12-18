@@ -27,6 +27,8 @@ import { tellHostOfFaceChecks } from "./face-check";
 import { keepMessages, type KeptSummary, keptSummaries, MessageGoneError, reportableMessage } from "./kept-messages";
 import { isAboutAPost, type ReportBlock, type ReportedBack, REPORT_TEXT_MAX } from "./report-words";
 import { openPost } from "@/lib/posts/views";
+import { hideAtThreeReports, holdTextPost, openTextPost } from "@/lib/posts/text";
+import { TEXT_POST_PLACE } from "@/lib/posts/text-rules";
 import { reallyPaidCall } from "./paid-call";
 import { chargeAsUsual, giveCallBack, holdMoneyForStandIn, standInRefusal, standInReporters } from "./stand-in";
 import { STAND_IN, STAND_IN_CONFIRMED, STAND_IN_NOT_CONFIRMED, STAND_IN_WORDS } from "./stand-in-words";
@@ -118,6 +120,14 @@ async function reportedPersonFor(reporterId: string, context: string, contextId:
       snapshot: { video: { id: found.post.id, network: found.post.network, number: found.itemKey, address: found.post.address, title: found.post.words, publishedAt: found.post.publishedAt } },
     };
   }
+  if (context === TEXT_POST_PLACE) {
+    // A short text post a host wrote (plans/144-text-posts-by-hosts.md). Only one the reporter can really see right
+    // now, so someone she blocked, or who blocked her, cannot report it. Its words are kept as they were: the post
+    // itself may be deleted tomorrow.
+    const found = await openTextPost(contextId, reporterId);
+    if (!found) throw new ReportError("Post not found.");
+    return { reportedId: found.hostId, snapshot: { textPost: { id: found.id, words: found.words, writtenAt: found.createdAt } } };
+  }
   if (context === "message") {
     // A message of a conversation (plans/49-messaging.md, decision 22): only one of its two people, and only a
     // message of the other one that is still there. Here only who it is about is worked out; what is kept with
@@ -145,6 +155,9 @@ export type ReportOutcome = {
  * would end things between the two that the reporter did not ask to end (plans/23, choice G).
  * Urgent reports email every admin at once.
  *
+ * A report about a host's text post is written and counted with the post's line held: the third
+ * different person's report hides the post until the founder has looked (plans/144-text-posts-by-hosts.md, M5).
+ *
  * No report touches money, whoever made it and whoever ended the call: a report is about safety
  * (plans/57-a-report-is-not-about-money.md). With one exception, made on purpose: "Someone else
  * took my call" (plans/62-stand-in-hosts.md, part 1). In the report's own step it marks the call's
@@ -158,6 +171,8 @@ export async function createReport(input: { reporterId: string; context: string;
   if (text.length > TEXT_MAX) throw new ReportError(`Please keep it under ${TEXT_MAX} characters.`);
   const standIn = reason.key === STAND_IN;
   if (standIn && input.context !== "call") throw new ReportError(STAND_IN_WORDS.notForYou);
+  // A report about a text post names it by the post's own number as the database spells it: it is counted by it.
+  const textPostId = input.context === TEXT_POST_PLACE ? input.contextId.toLowerCase() : null;
   const { reportedId, snapshot } = await reportedPersonFor(input.reporterId, input.context, input.contextId);
   if (reportedId === input.reporterId) throw new ReportError("You cannot report yourself.");
   const [profile] = await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, reportedId));
@@ -186,11 +201,16 @@ export async function createReport(input: { reporterId: string; context: string;
     // Such a report and the post's pictures are changed under the post's lock, taken before the report is written (picture-steps.ts).
     const marksPictures = input.context === "post" && reason.key === "under18";
     if (marksPictures) await lockPost(tx, input.contextId);
+    // A text post's line is held from before its report is written until the report is counted, so three reports
+    // sent at the same moment are counted one after the other. A post she deleted in this very moment: no report.
+    if (textPostId && !(await holdTextPost(tx, textPostId))) throw new ReportError("Post not found.");
     const [row] = await tx
       .insert(schema.reports)
       // (Such a report names its call by the call's own id, however the id was spelled when it was sent: it is found again by it.)
-      .values({ reporterId: input.reporterId, reportedId, context: input.context, contextId: callId ?? input.contextId, reason: reason.key, text, urgent: reason.urgent, snapshot: JSON.stringify(full) })
+      .values({ reporterId: input.reporterId, reportedId, context: input.context, contextId: callId ?? textPostId ?? input.contextId, reason: reason.key, text, urgent: reason.urgent, snapshot: JSON.stringify(full) })
       .returning();
+    // The third different person's report hides a text post until the founder has looked.
+    if (textPostId) await hideAtThreeReports(tx, textPostId, input.now);
     // The money of that call waits: what is on hold is marked for review, with a sentence that names this report.
     if (callId) money = await holdMoneyForStandIn(tx, callId, row.reference);
     // And the host is told, in general words, that a face check is asked before her calls from now on (part 4, decision 33).

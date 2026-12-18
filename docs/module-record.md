@@ -21227,3 +21227,49 @@ comes back to its section, with the answer there, and the record names whose pos
 Not taken, each with its reason in the plan: the switch does not stop "Delete" or the
 founder's steps; a block does not hide a public page from someone signed out; "。" is not a
 dot; the day without script. The changed screens were walked again in Chrome at both widths.
+
+## Plan 144, part 2: "Report", three reports hide, two strikes, on the website (2026-12-17)
+
+The founder: "use the API key (fable 5.2 on high) and the build flow to build it part by part
+carefully". The founder's switch is still off, so nothing changes for anyone until it is turned.
+
+- "Report" under a text post on a host's page, for a signed-in person who is not her, through
+  the app's own report form: a new place, `/report?textpost=<number>`. The form shows her
+  name and her words. The report keeps the words, blocks nobody, and is thanked for on the
+  home page. Someone she blocked, or who blocked her, cannot report her post.
+- Three different people's open reports hide a post until the founder decides. Only an
+  account at least 3 days old, not paused and not closed, counts; one person counts once.
+  The post's line is held while a report is written and counted, so three reports sent at the
+  same moment hide it too. She sees the post greyed: "Not shown. Our team is looking at this
+  post."
+- The founder, on "Reports and safety": "Waiting for you" with "Show again" and "Take down",
+  or, for a post she deleted while it was reported, "Let it go" and "Take down"; "Take this
+  post down" on each report about a post; the hosts who cannot post, with "Let her post
+  again". After "Show again" more reports do not hide the post.
+- "Delete" on a post with an open report hides it for everyone and keeps it for the founder:
+  "Your post is no longer shown. Our team still has to look at it." A post nobody reported is
+  still deleted for good.
+- The second post taken down stops her posting (`host_profiles.text_posts_stopped_at`), and
+  nothing else of hers. "Show again" takes a strike back.
+- The founder's rule (F7): `textpost` is in `ABOUT_A_POST`, so a report about a text post
+  never counts toward the automatic pause of her account.
+- No migration, no email. Nothing the phone apps are handed changed, and their own list of
+  report places is not touched. The home feed is not touched.
+- Changed: `src/lib/posts/text.ts`, `text-rules.ts`, `words.ts`, `src/lib/safety/reports.ts`,
+  `report-words.ts`, `src/app/report/page.tsx`, `src/app/admin/reports/page.tsx` and
+  `actions.ts`, `src/components/video-posts.tsx`, `src/app/h/[handle]/page.tsx` and
+  `text-post-actions.ts`.
+- Not built, by the plan: the home feed (part 3), the phone apps (part 4). Where the build
+  differs from the plan is in the plan, under "Part 2 as built". Lawyer file: sections 90 and
+  26. No legal document was changed.
+
+Checked: `scripts/text-posts-check.ts` (118 checks, 50 new) on a private check database: two
+people do not hide and three do, three at the same moment, one person twice, an account made
+today, a paused and a closed one, a closed report, a blocked person, "Show again", "Delete" on
+a reported post, "Let it go", the second "Take down", "Let her post again", and the five
+paying customers whose reports about a text post do not count. `scripts/auto-pause-check.ts`
+(58, one new), `scripts/posts-check.ts` (90) and `scripts/safety-check.ts` still pass. Fifteen
+rules were taken out one at a time and a script failed each time. All tests, the type check
+and the style check. Walked in a hidden Chrome at 1280 and 390 wide; the one finding that is
+not about this part (the founder's page is wider than a narrow phone when a report is open)
+is in the plan.

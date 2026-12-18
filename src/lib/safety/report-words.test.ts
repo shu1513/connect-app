@@ -2,11 +2,14 @@ import { describe, expect, it } from "vitest";
 import { ABOUT_A_POST, isAboutAPost, NO_PICTURE_REASONS, REPORT_PICTURE_MONTHS, REPORT_PICTURE_WORDS, reportedBackWords, reportNotice, takesPicture } from "./report-words";
 import { isLiveKey, STAND_IN_WORDS, standInReferenceOf, standInReviewReason, stripeIdentityUrl } from "./stand-in-words";
 import { APP_NAME } from "@/lib/home/app-name";
+import { TEXT_POST_PLACE } from "@/lib/posts/text-rules";
 
 // plans/144-text-posts-by-hosts.md, F7: this list also decides which reports never count toward the automatic pause.
 describe("a report about a post of a host", () => {
-  it("is one about a post of her diary or one of her videos; a call, a request, a page and a message are about a person", () => {
-    expect(ABOUT_A_POST).toEqual(["post", "video"]);
+  it("is one about a post of her diary, one of her videos or a text post she wrote; a call, a request, a page and a message are about a person", () => {
+    expect(ABOUT_A_POST).toEqual(["post", "video", "textpost"]);
+    // The name the text posts' own code gives the place is the name in this list.
+    expect(ABOUT_A_POST).toContain(TEXT_POST_PLACE);
     for (const context of ABOUT_A_POST) expect(isAboutAPost(context)).toBe(true);
     for (const context of ["call", "booking", "profile", "message"]) expect(isAboutAPost(context)).toBe(false);
   });
@@ -23,6 +26,7 @@ describe("the one picture a reporter may add", () => {
       expect(takesPicture({ context, reason: "sexual" })).toBe(false);
     }
     expect(takesPicture({ context: "post", reason: "other" })).toBe(false);
+    expect(takesPicture({ context: "textpost", reason: "other" })).toBe(false);
   });
 
   it("is kept 6 months after the report is closed, and the page says so, and that only Connect's team sees it", () => {
