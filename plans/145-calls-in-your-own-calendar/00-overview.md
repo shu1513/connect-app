@@ -1,9 +1,11 @@
 # Plan 145: calls in your own calendar
 
 **Status:** a plan only, written on 17 December 2026. Nothing is built, no code is changed, no
-email was sent for it. Six questions wait for the founder (the section "Only the founder can
-decide"); three more were answered on 17 December 2026 and are now rules 9 and 11. The five
-parts each have a file of their own in this folder.
+email was sent for it. **One question waits for the founder:** what the iPhone app may do in
+the phone's calendar, and whether that way is built now or last (the section "Only the founder
+can decide"). Five more were decided on 17 December 2026 (the section "Decided by the
+founder"). Three before them, the same day, are now rules 9 and 11. The five parts each have a
+file of their own in this folder. They are built in this order: 1, 2a, 3, 4, 5, and 2b last.
 
 ## For the founder: what this is
 
@@ -22,7 +24,7 @@ There are three ways to get a call into somebody's calendar, and you asked for a
    calendar file. Google Calendar reads it and adds the call by itself. The call's page also
    gets a button, "Add to calendar".
 2. **The phone app writes into the phone's calendar.** The app asks once, then adds each booked
-   call.
+   call. (This way is now last in line, and the one open question is about it.)
 3. **"Connect your calendar", like Calendly.** Tom or Maya presses "Connect Google Calendar"
    once. From then on Creator Blvd writes, moves and removes the entries itself, so the
    calendar is always right. You asked for this for Google, Outlook and iCloud.
@@ -63,9 +65,19 @@ About Maya after she presses "Accept":
 > I don't want the hosts to get extra emails. but if an email is the only way to put it on
 > her calendar, then we have no other choice
 
-That is the whole scope. **Not wanted, and not in this plan:** reading people's calendars to
-find free times, keeping two calendars in step in both directions, cancelling a call because
-someone deleted a calendar entry, a paid outside calendar service.
+After reading the six questions that were left, each with my recommendation:
+
+> go with your recommendations for all 6. but before going with your recommendations, maybe
+> ask astra for its opinion
+
+Astra is the second reviewer (GPT-6.3 Astra). It was asked for its own opinion on each of the
+six, without being told my recommendations. On five it chose the same as I had. On one, the
+iPhone app's calendar permission, it chose differently. So five are decided ("Decided by the
+founder"), and that one is still open ("Only the founder can decide").
+
+What the founder asked for is the whole scope. **Not wanted, and not in this plan:** reading
+people's calendars to find free times, keeping two calendars in step in both directions,
+cancelling a call because someone deleted a calendar entry, a paid outside calendar service.
 
 ## How to read the marks in this plan
 
@@ -76,6 +88,9 @@ Every fact says where it comes from:
 - **(code)**: read in this repository; the file is named.
 - **(tried)**: tried for real on 17 December 2026, before this plan was written.
 - **(memory)**: said from memory and not checked. To be checked on the day the part is built.
+
+What the second reviewer (GPT-6.3 Astra) said, and I did not read myself, is marked in words
+as the reviewer's.
 
 ## Which way works for whom, as far as we know today
 
@@ -120,10 +135,11 @@ Here is where the plan meets that rule, and where it does not.
 - "Connect Google Calendar" and "Connect Outlook": one button and one "Allow" on Google's or
   Microsoft's screen. From then on every call is written, moved and removed at once, whether
   the person has Creator Blvd open or not.
-- "Subscribe in Apple Calendar", if the founder chooses it (question 5): one tap and
+- "Subscribe in Apple Calendar" (decision 4; after one real try on an iPhone): one tap and
   "Subscribe". From then on Apple's Calendar follows by itself, but not at once.
-- The phone app: "Add my calls" and the phone's own question, once. From then on calls are
-  added without a press, **but only when the app is opened**. A closed app adds nothing.
+- The phone app (part 2b, built last; the open question asks whether it is still needed
+  then): "Add my calls" and the phone's own question, once. From then on calls are added
+  without a press, **but only when the app is opened**. A closed app adds nothing.
 
 **The fallback only.** The "Add to calendar" button on a call's page takes a tap for every
 call. It is there for someone no other way reaches, and it is not how the feature is meant to
@@ -133,9 +149,12 @@ work.
 
 - **The button, after a move or a cancellation.** The entry the button made is not moved and
   not removed. The person removes the old one and, after a move, presses the button again.
-- **An iPhone with "add only"** (question 1). The app cannot touch an entry it added. After a
-  move the old entry stays beside the new one; after a cancellation the entry stays. The
-  person removes it.
+- **An iPhone with "add only"** (choice a of the open question). The app cannot touch an
+  entry it added. After a move the old entry stays beside the new one; after a cancellation
+  the entry stays. The person removes it.
+- **Any phone whose app is closed** (part 2b, with any permission). The app adds, moves and
+  removes only while it is open. Until Tom opens it again, his phone's calendar can show a
+  call at its old time, or a call that was cancelled. (The second reviewer's point.)
 - **Outlook, by email, after a cancellation.** The entry stays, renamed "Cancelled: ...",
   until the person removes it (tried).
 - **Google with a setting other than "From everyone".** The person taps once on each
@@ -237,79 +256,119 @@ need no email at all.
 
 ## Only the founder can decide
 
-Each question has my recommendation. Until you answer, the part it belongs to builds only what
-does not depend on it. The two questions about new emails were answered on 17 December 2026
-and are now rule 9. The questions that are left were numbered again, from 1 to 6.
+One question is left. Six stood here, each with my recommendation. The founder answered all
+six on 17 December 2026 ("go with your recommendations for all 6", after asking the second
+reviewer). Five are decided and stand in "Decided by the founder" below. On this one the
+second reviewer chose differently, and my own recommendation has changed since. So your yes to
+"add only" is not taken as given, and the question is put to you again. The plan calls it
+**the open question**. The question numbers 1 to 6 are no longer used anywhere.
 
-1. **On an iPhone: "add only", or full access to the calendar?** With "add only" the iPhone
-   lets the app add a call and nothing else: we cannot see the calendar, but we also cannot
-   move or remove the entry we added (page, Apple; to be tried on a real iPhone). When a call
-   moves, the app would add the new time and tell the person to remove the old entry
-   themselves. With full access the app can move and remove its own entries, but the iPhone
-   asks for "full access to your calendar" (the iPhone's words, from memory), and the app
-   could read everything there. *My recommendation: "add only",* as you read it, with the
-   plain sentence about a moved call. People who want it always right connect a calendar.
-   (Part 2.)
+**On an iPhone, how much may the app do in the phone's calendar, and is the phone's own way
+built now or last?** (Part 2b. It was question 1.)
 
-2. **Google: a calendar of our own, or the person's main calendar?** Google has a permission
-   that only lets us make a calendar named "Creator Blvd" in the person's Google Calendar and
-   write there. We cannot see or touch anything else (page). The calls then show in their own
-   colour beside the person's other entries. The other permission writes into the person's
-   main calendar, but its words on Google's screen are "See, create, change, and delete events
-   on Google calendars you own" (page): we could see all their events. *My recommendation: a
-   calendar of our own,* after one try on a real iPhone and a real Android phone that such a
-   calendar shows there by itself. (Part 3.)
+What is known:
 
-3. **Google's check of our app comes before everybody can connect. Wait for it?** Until Google
-   has checked the app, people who connect see a warning screen ("Google hasn't verified this
-   app"), and only 100 people can pass it at all (page). Google's own estimate for the check is
-   10 working days, "not guaranteed" (page). *My recommendation: build it, try it with a few
-   named test people, and switch it on for everybody only when Google has said yes.* (Part 3.)
+- **"Add only".** The iPhone lets the app add a call and nothing else. We cannot see the
+  calendar, but we also cannot move or remove the entry we added (page, Apple; to be tried on
+  a real iPhone). The second reviewer says Apple's page on EventKit confirms it: an app with
+  write-only access cannot fetch even the events it made (the reviewer's reading; I did not
+  read the page again for this).
+- **Full access.** The app can move and remove its own entries. But the iPhone asks for "full
+  access to your calendar" (the iPhone's words, from memory), and the app could read
+  everything there.
+- **Either way, the app works only while it is open.** A call that is moved or cancelled while
+  Tom's app is closed stays wrong in his phone's calendar until he opens the app again (part
+  2b, rule 2).
 
-4. **Outlook: start with private accounts?** "Connect Outlook" works for a private Outlook.com
-   or Hotmail account as soon as it is built. For an account from someone's employer or school,
-   the organisation can refuse apps whose publisher Microsoft has not verified (page), and
-   that verification needs a company, which Creator Blvd does not have yet. *My recommendation:
-   go ahead for private accounts, say plainly on the page that a work account may be refused,
-   and do the verification when there is a company.* (Part 4.)
+The three choices. (The small letters belong to this question. The capital A, B and C are the
+iCloud choices of part 5.)
 
-5. **iCloud: which of three?** There is no "Connect iCloud" button that we know how to get.
-   Apple's page names two doors into a person's iCloud calendar for an app that is not
-   Apple's. One: the person makes a special password on Apple's site and pastes it to us. The
-   other: "For supported third-party apps that access your iCloud Mail, Calendar, and
-   Contacts, you can authorize the app using your Apple Account instead of using an
-   app-specific password" (page). So a screen like Google's exists for some apps. How an app
-   becomes "supported", and whether a service like ours can, I could not find out. Calendly
-   used the special password and stopped taking new iCloud connections in August 2024 (not
-   read on Calendly's own page, see the end of this file). The choices:
-   - **A. No iCloud connection.** iPhone and Mac people use the email, the button and the
-     phone app. Nothing more is built.
-   - **B. "Subscribe in Apple Calendar".** We give each person a private web address that
-     lists their booked calls. They tap it once; Apple's Calendar then fetches it by itself
-     and shows it on all their Apple devices (page). A moved or cancelled call is right the
-     next time Apple looks. No password. Not instant.
-   - **C. The special password, as Calendly had it.** About eight steps for the person, and we
-     would keep a password of the kind Apple describes as giving an app access to "mail,
-     contacts, and calendars" in iCloud (page), not to the calendar alone (memory).
-   *My recommendation: B, after a real try on an iPhone. Not C.* (Part 5.)
+- **a. "Add only", as planned.** The app adds each call. When a call moves, it adds the new
+  time and tells the person to remove the old entry themselves. After a cancellation it asks
+  them to remove the entry. It asks the least of the person, and it leaves a calendar that can
+  show a call at a time that is no longer true.
+- **b. Full access.** The app moves and removes its own entries the next time it is open, as
+  on Android. The iPhone's question is a big one to say yes to, and the app could read the
+  whole calendar, though it would touch only the entries it made.
+- **c. Build part 2b last, after parts 3 to 5, and decide then whether it is still needed.**
+  For now the app asks nothing of the phone's calendar. By the time 2b's turn comes, a person
+  can connect Google Calendar or Outlook, or subscribe in Apple's Calendar. Those stay right
+  while the app is closed, and a phone shows them when it shows that calendar. If the phone's
+  own way is still wanted then, a and b are put to you again. Part 2b is both apps, so Android
+  waits too.
 
-6. **May the privacy text be changed for this?** Connecting a calendar means Creator Blvd keeps
-   a key to it, and the other person's name goes to Google, Microsoft or Apple inside the
-   entry. Google checks that the privacy page says so before it approves the app (page). The
-   Privacy Policy is still a draft "not in force yet". *My recommendation: yes, a new draft
-   dated on the day part 3 is built, and the lawyer's look before Google is asked.* The
-   questions for the lawyer are in `docs/for-the-lawyer.md`, section 91.
+*My recommendation now: c.* It keeps your "all three": the phone's own way stays in the plan,
+last in line. And it takes the second reviewer's point that a calendar that is wrong is worse
+than one that is empty. *My recommendation before, the one you read: a.*
+
+*The second reviewer's choice:* neither "add only" nor full access. It would leave the phone
+apps' automatic writing out for now and keep only the button. Its reasons: "add only" cannot
+move or remove what it added; full access is a lot to ask; and either way the app adds only
+while it is open, so a calendar can end up wrong.
+
+Until you answer, the parts are built in this order: 1, 2a, 3, 4, 5, and 2b last ("The parts,
+in order"). That is the order of choice c too, so nothing waits for this answer. With a or b,
+2b is built with that permission, and can move back to its place after 2a.
+
+## Decided by the founder (17 December 2026)
+
+These five were questions 2 to 6. Each had my recommendation, and the founder said: "go with
+your recommendations for all 6", after asking the second reviewer. The second reviewer was
+asked without being told my recommendations, and on each of these five it chose the same on
+its own. The plan calls them decision 1 to decision 5. (Before these, the same day: the two
+new emails, rule 9, and that it runs by itself, rule 11.)
+
+1. **Google: a calendar of our own, named "Creator Blvd"** (it was question 2). We ask Google
+   only for the permission to make that one calendar in the person's Google Calendar and write
+   there. We cannot see or touch anything else (page). The calls show in their own colour
+   beside the person's other entries. Not the wider permission, whose words on Google's screen
+   are "See, create, change, and delete events on Google calendars you own" (page). *The
+   condition:* first one try on a real iPhone and a real Android phone that such a calendar
+   shows there by itself. If it often stays out of sight without extra steps, the question
+   comes back to the founder. (Part 3.)
+
+2. **Google's check: build, try with a few named test people, and switch on for everybody
+   only after Google's yes** (it was question 3). Until Google has checked the app, people who
+   connect see a warning screen ("Google hasn't verified this app"), and only 100 people can
+   pass it at all (page). Google's own estimate for the check is 10 working days, "not
+   guaranteed" (page). *The condition:* if Google Cloud shows that the narrow permission needs
+   no check, it is switched on sooner. (Part 3.)
+
+3. **Outlook: private accounts first** (it was question 4). "Connect Outlook" goes ahead for
+   private Outlook.com and Hotmail accounts. An account from someone's employer or school may
+   be refused: its organisation can refuse apps whose publisher Microsoft has not verified
+   (page). The page says so plainly. Microsoft's publisher verification needs a company, which
+   Creator Blvd does not have yet, and is done when there is one. (Part 4.)
+
+4. **iCloud: "Subscribe in Apple Calendar"** (it was question 5; choice B of part 5). Each
+   person gets a private web address that lists their booked calls. They tap it once, and
+   Apple's Calendar then fetches it by itself. No password. Not instant. **Not the special
+   password** (choice C). *The conditions:* first one real try on an iPhone. And one more step
+   before part 5 is built: find out whether Apple's way for "supported third-party apps" is
+   open to an app like this one, and how an app gets it. The second reviewer points to Apple's
+   page `support.apple.com/en-us/121539` for this (the reviewer's pointer; I did not read that
+   page). If that way is open and limited to the calendar, part 5 is planned again around it.
+   (Part 5.)
+
+5. **The privacy text: yes, a new draft, and the lawyer's look before Google is asked** (it
+   was question 6). Connecting a calendar means Creator Blvd keeps a key to it, and the other
+   person's name goes to Google, Microsoft or Apple inside the entry. Google checks that the
+   privacy page says so before it approves the app (page). The Privacy Policy is still a draft
+   "not in force yet". The new draft is dated on the day part 3 is built. The questions for
+   the lawyer are in `docs/for-the-lawyer.md`, section 91.
 
 ## Steps somebody must do by hand, outside the code
 
 **Part 1 (emails): nothing.** Amazon's sending key works as it is for an email with a file
 attached (tried).
 
-**Part 2 (phone apps): a new build of the apps.** The calendar piece is a new part of the
-phone's own machinery, so the test builds on the Android test phone and the iPhone simulator
-must be made again (the builder does this). When the apps go to the stores (plan 45, part 20),
-Apple and Google read the sentence that explains the calendar permission, with the rest of the
-app. Nothing for the founder now.
+**Part 2a (the website's button): nothing.**
+
+**Part 2b (phone apps, built last): a new build of the apps.** The calendar piece is a new
+part of the phone's own machinery, so the test builds on the Android test phone and the iPhone
+simulator must be made again (the builder does this). When the apps go to the stores (plan 45,
+part 20), Apple and Google read the sentence that explains the calendar permission, with the
+rest of the app. For the founder: the answer to the open question.
 
 **Part 3 (Google): the founder, in Google Cloud,** because the Google account, its password and
 its codes are the founder's.
@@ -321,8 +380,11 @@ its codes are the founder's.
    comes first.
 2. In that project: switch on "Google Calendar API"; add the calendar permission on the
    consent screen; add the return address `<the site>/api/calendar/google/return`; add the
-   test people by their Google addresses.
-3. Ask Google to verify the app. Google asks for: a short video of the whole connecting step
+   test people by their Google addresses. **Look at how Google Cloud marks the permission when
+   it is added.** If it is not marked as one that needs a check, step 3 falls away for the
+   calendar and connecting is switched on sooner (decision 2).
+3. Ask Google to verify the app, after the lawyer's look at the privacy text (decision 5).
+   Google asks for: a short video of the whole connecting step
    and of what the app does with the permission; a written reason for the permission; a home
    page on our own domain that says what the app does; a privacy page on the same domain, linked
    from the home page; proof in Google Search Console that the domain is ours (page). The
@@ -338,46 +400,72 @@ its codes are the founder's.
 2. Make a "client secret" (the app's own password at Microsoft). It lasts at most 24 months
    (page), so **somebody must make a new one before it runs out**, or every Outlook connection
    stops on that day. The date goes into the founder's own calendar.
-3. Later, with a company: Microsoft's publisher verification (free; needs a verified Microsoft
-   partner account and an app registered with a work account, not a private one: page).
+3. Later, with a company: Microsoft's publisher verification (decision 3; free; needs a
+   verified Microsoft partner account and an app registered with a work account, not a private
+   one: page).
 
-**Part 5 (iCloud): nothing at Apple,** whichever choice. With choice C each person makes their
-own password at Apple.
+**Part 5 (iCloud): nothing at Apple** for "Subscribe in Apple Calendar" (decision 4). Before
+the part is built, two steps: the builder finds out whether Apple's way for "supported
+third-party apps" is open to an app like this one; and one real try of a subscription on an
+iPhone, which needs a real iPhone in someone's hand.
 
 **At Render (the founder or the builder):** new settings on the website and on the helper: one
 secret that locks the stored calendar keys, Microsoft's two keys, and one switch for each of
 Google and Outlook, off until the outside steps are done. The website is deployed before the
 helper, as with plan 131.
 
-**The lawyer:** the Privacy Policy before Google is asked (question 6).
+**The lawyer:** the new draft of the Privacy Policy, read before Google is asked (decision 5).
 
 ## The parts, in order
 
-Each part can be built and merged alone, the smallest useful one first. This is the cut that
-was suggested to me; the code gave no reason to change it. Part 2 is two pull requests (the
-website, then the apps), as plan 93 was, because the apps need a new build and a walk on real
-phones and the website's button does not.
+Each part can be built and merged alone. This is the cut that was suggested to me; the code
+gave no reason to change it. Part 2 is two pull requests (the website, then the apps), as plan
+93 was, because the apps need a new build and a walk on real phones and the website's button
+does not.
+
+**The order is now 1, 2a, 3, 4, 5, and 2b last.** Before, 2b came straight after 2a. It went
+to the end because of the open question, and it stays there until the founder answers it.
+Why:
+
+- With "add only" the iPhone app cannot move or remove what it added, and full access is a
+  lot to ask of a person.
+- With either, the app adds only while it is open, so a phone's calendar can end up wrong. A
+  calendar that is wrong is worse than one that is empty (the second reviewer's point).
+- Parts 3 to 5 do not have that weakness. A connected or subscribed calendar is kept right
+  while the app is closed, and a phone shows it when it shows that calendar. Once they are
+  live, it can be seen whether the phone's own way is still needed.
+- Nothing in parts 3 to 5 stands on 2b, so the move costs nothing. The founder's "all three"
+  is kept: 2b stays in the plan.
 
 1. **A calendar invitation inside the emails we already send** (`01-invitation-in-the-emails.md`).
    Website and helper. Waits for no answer: its two new emails are decided (rule 9).
-2. **"Add to calendar"** (`02-add-to-calendar.md`): a button on the website, and the phone apps
-   add calls to the phone's calendar. Needs question 1.
+2. **2a: "Add to calendar", a button on the website** (`02-add-to-calendar.md`, first half).
+   Waits for no answer.
 3. **Connect Google Calendar** (`03-connect-google-calendar.md`). Brings the two new tables and
-   the helper's round that parts 4 and 5 use too. Needs questions 2, 3 and 6.
-4. **Connect Outlook** (`04-connect-outlook.md`). Needs question 4.
-5. **iCloud** (`05-icloud.md`). Needs question 5.
+   the helper's round that parts 4 and 5 use too. Decided (decisions 1, 2 and 5). It waits for
+   the founder's steps in Google Cloud, and, before everybody can use it, for the lawyer's
+   look and Google's yes.
+4. **Connect Outlook** (`04-connect-outlook.md`). Decided (decision 3): private accounts
+   first. It waits for the founder's steps at Microsoft.
+5. **iCloud: "Subscribe in Apple Calendar"** (`05-icloud.md`). Decided (decision 4). Before it
+   is built: the step about Apple's "supported third-party apps", and one real try on an
+   iPhone.
+6. **2b: the phone apps add calls to the phone's calendar** (`02-add-to-calendar.md`, second
+   half). Last. It waits for the open question; with choice c, whether it is built at all is
+   decided when its turn comes.
 
 ## What changes in the database, over all parts
 
 - Part 1: one new column on the email outbox (the calendar file that goes with an email), and
   one new yes/no on a person ("Email me calendar invitations for my calls").
-- Part 2: one more yes/no on a person ("a phone adds my calls"). The phone keeps one small
-  file of its own.
+- Part 2a: nothing.
+- Part 2b (last, if it is built): one more yes/no on a person ("a phone adds my calls"). The
+  phone keeps one small file of its own.
 - Part 3: two new tables. One holds a person's calendar connection (which service, which
   calendar, the locked key). One holds, for each call and person, the entry we wrote, so it
   can be moved and removed.
-- Parts 4 and 5: no new table; a new kind of connection in the same two. With choice B of part
-  5, a connection also keeps the date Apple last fetched the list.
+- Parts 4 and 5: no new table; a new kind of connection in the same two. For "Subscribe in
+  Apple Calendar" (part 5), a connection also keeps the date Apple last fetched the list.
 
 No migration is run on the shared test database without asking first.
 
@@ -387,8 +475,26 @@ The founder's: that both people have the call in their own calendar; all three w
 Outlook and iCloud; that it runs by itself, with nothing to click, and is on for everybody
 from the first day; the two new emails of rule 9, who gets each one and when.
 
+Also the founder's, decided on 17 December 2026 on my recommendation ("go with your
+recommendations"), each chosen by the second reviewer too, on its own:
+
+- Google gets a calendar of our own, "Creator Blvd", after the try on real phones (decision
+  1).
+- Build, try with a few named test people, and switch on for everybody only after Google's
+  yes; sooner if Google Cloud shows that no check is needed (decision 2).
+- Outlook for private accounts first; the page says a work account may be refused; the
+  publisher verification when there is a company (decision 3).
+- For iCloud, "Subscribe in Apple Calendar" after one real try, not the special password, and
+  first the step about Apple's "supported third-party apps" (decision 4).
+- A new draft of the privacy text, and the lawyer's look before Google is asked (decision 5).
+
+The founder's, and not answered yet: what the iPhone app may do in the phone's calendar (the
+open question).
+
 Mine, to be overruled freely:
 
+- That part 2b is built last until the open question is answered, and my recommendation of
+  choice c.
 - The words of the two new emails (part 1), and one more line in Maya's email once she can
   connect a calendar: "Connect your calendar on your Account page and these emails stop."
 - That the person who cancels still gets the short email for the one call that stayed with
@@ -410,6 +516,12 @@ Mine, to be overruled freely:
 ## What is not built, and why (kept up to date)
 
 - **Nothing is built yet.** This is a plan.
+- **Part 2b, the phone apps adding calls, is put last and may not be built at all.** The open
+  question decides. Until then the apps add nothing to a phone's calendar.
+- **The special password for iCloud** (choice C of part 5): not chosen (decision 4).
+- **Google's wider permission, into the person's main calendar:** not chosen (decision 1).
+- **Outlook for every work account:** it needs Microsoft's publisher verification, which
+  needs a company (decision 3).
 - **Reading a person's calendar, free times from it, two-way sync, an outside calendar
   service:** not wanted (the founder's scope).
 - **Several calendars for one person:** one is the simplest thing that does what was asked.
@@ -421,7 +533,8 @@ Mine, to be overruled freely:
 
 - **Whether Google counts the narrow permission (`calendar.app.created`) as "sensitive".**
   Google's public pages do not mark it. The mark is shown in Google Cloud where the permission
-  is picked. From memory every Google Calendar permission is. The plan assumes it is.
+  is picked. From memory every Google Calendar permission is. The plan assumes it is. If
+  Google Cloud shows that it is not, connecting is switched on sooner (decision 2).
 - **Calendly's own page about iCloud.** Both web addresses I tried did not open. A search
   engine quoted Calendly's help centre as saying "Calendly no longer supports new connections
   to iCloud Calendar" for anyone who had not connected before 20 August 2024. Not read on the
@@ -429,17 +542,21 @@ Mine, to be overruled freely:
 - **Whether an iPhone app with "add only" truly cannot move or remove its own entry.** Apple's
   page says "add only" is for an app that saves an entry "without the user making any later
   changes", and names editing, deleting and fetching only under full access. Expo's page does
-  not say. To be tried on a real iPhone.
+  not say. The second reviewer says Apple's page on EventKit confirms it: an app with
+  write-only access cannot fetch even the events it made (the reviewer's reading; I did not
+  read the page again for this). To be tried on a real iPhone if "add only" is chosen.
 - **How an app becomes one of Apple's "supported third-party apps",** which a person can allow
   with their Apple Account in place of the special password (Apple's page names them and says
-  no more), and whether a service like ours can become one.
+  no more), and whether a service like ours can become one. Finding this out is now a step of
+  its own before part 5 is built (decision 4). The second reviewer points to
+  `support.apple.com/en-us/121539`; I did not read that page.
 - **An invitation arriving at an @icloud.com address.** Not tried; what it waits for is in
   part 1's list of checks by hand.
 - **Whether pressing "Accept" on our invitation sends an answer to contact@creatorblvd.com.**
   Not tried.
 - **How often Apple's Calendar fetches a subscribed calendar.** Apple's page does not say.
 - **Whether a calendar we make in someone's Google Calendar shows by itself in the iPhone's
-  Calendar app and on Android.** Not tried.
+  Calendar app and on Android.** Not tried. This is the try that decision 1 stands on.
 - **Whether Microsoft shows a private Outlook.com person a warning for an app whose publisher
   is not verified.** The page speaks only of organisations.
 - **Google's full list of reasons a stored key stops working.** The page's part with the list
@@ -497,6 +614,8 @@ Apple:
 - "Use iCloud calendar subscriptions", `support.apple.com/en-us/102301`.
 - "Accessing Calendar using EventKit and EventKitUI" and the note "Migrating to the latest
   Calendar access levels" (TN3152), both on `developer.apple.com/documentation`.
+- Not read by me, named by the second reviewer: `support.apple.com/en-us/121539`, for Apple's
+  way for "supported third-party apps". To be read before part 5 is built.
 
 Others:
 

@@ -1,10 +1,21 @@
 # Plan 145, part 3: Connect Google Calendar
 
 **Status:** a plan only (17 December 2026). Website, helper and a little in the phone apps.
-Waits for the founder's answers to questions 2, 3 and 6 of `00-overview.md`, and for the
-founder's steps in Google Cloud. This part also brings what parts 4 and 5 stand on: the two
-tables and the helper's calendar round. The marks (page), (code), (tried) and (memory) are
-explained in the overview.
+Built after part 2a, because part 2b now comes last. Its three questions were decided by the
+founder on 17 December 2026 ("go with your recommendations"), and the second reviewer (GPT-6.3
+Astra) chose the same on each, on its own. They are decisions 1, 2 and 5 of `00-overview.md`:
+
+- **A calendar of our own, "Creator Blvd",** after one try on a real iPhone and a real Android
+  phone that such a calendar shows there by itself. If it often stays out of sight without
+  extra steps, the question comes back to the founder.
+- **Build, try with a few named test people, and switch on for everybody only after Google's
+  yes.** If Google Cloud shows that the narrow permission needs no check, it is switched on
+  sooner.
+- **A new draft of the privacy text, and the lawyer's look before Google is asked.**
+
+It still waits for the founder's steps in Google Cloud. This part also brings what parts 4 and
+5 stand on: the two tables and the helper's calendar round. The marks (page), (code), (tried)
+and (memory) are explained in the overview.
 
 ## What Maya and Tom see and do
 
@@ -45,13 +56,16 @@ Apple and Google (plan 45, part 20).
    signs in with a password can connect one. The Google account may be a different one from
    the sign-in's. (code: sign-in is set up in `src/lib/auth.ts` and asks Google for no
    calendar permission.)
-2. **The narrowest permission that does the job** (question 2). Google's page says to "choose
+2. **The narrowest permission that does the job** (decision 1 of the overview; the founder,
+   17 December 2026). Google's page says to "choose
    the most narrowly focused scope possible". The two candidates, in Google's words (page):
    - `calendar.app.created`: "Make secondary Google calendars, and see, create, change, and
      delete events on them." We can touch only the calendar we made.
    - `calendar.events.owned`: "See, create, change, and delete events on Google calendars you
      own." We could see every event in the person's own calendars.
-   Both are enough to add an event (page: "Events: insert"). The plan takes the first.
+   Both are enough to add an event (page: "Events: insert"). The first is taken. Its
+   condition is the try on real phones ("How it is checked"): if a calendar of our own often
+   stays out of sight there without extra steps, the question comes back to the founder.
 3. **Each person's entry is their own. No guests.** Maya's entry has no guest, so Google
    sends nobody an invitation and Tom's address is never in it.
 4. **One connection for each person.** Connecting Outlook later replaces Google.
@@ -201,9 +215,12 @@ the key, the connection is marked as no longer working. From that moment:
   does not, no check is needed for it and none of the limits above apply. This shows in Google
   Cloud at the moment the permission is added, which is the founder's step 2.
 
-So the order is: build; try with the founder and a few named people while the app is in
-"Testing"; the lawyer's look at the privacy page; ask Google; switch on for everybody
-(`GOOGLE_CALENDAR=on`, the way "Connect your YouTube" has its own switch).
+So the order is (decisions 2 and 5 of the overview; the founder, 17 December 2026): build; try
+with the founder and a few named people while the app is in "Testing"; the new draft of the
+privacy page and the lawyer's look at it; ask Google; switch on for everybody after Google's
+yes (`GOOGLE_CALENDAR=on`, the way "Connect your YouTube" has its own switch). If Google Cloud
+shows that the narrow permission needs no check, "ask Google" falls away and it is switched on
+sooner.
 
 ## How it is checked
 
@@ -222,9 +239,11 @@ So the order is: build; try with the founder and a few named people while the ap
 - By hand, with a real Google account while the app is in "Testing": connect; book, move and
   cancel a call and watch the calendar on the web; **look at the same calendar on a real
   iPhone (Apple's Calendar app with the Google account, and Google's own app) and on the
-  Android test phone, to see that a calendar we made shows there by itself** (this decides
-  question 2); delete an entry in Google and see that the call stands; take the permission
-  away in the Google account and see the Account page and the next email; unlink.
+  Android test phone, to see that a calendar we made shows there by itself** (this is the try
+  decision 1 stands on; if the calendar often stays out of sight without extra steps, the
+  question comes back to the founder before anything is switched on); delete an entry in
+  Google and see that the call stands; take the permission away in the Google account and see
+  the Account page and the next email; unlink.
 
 ## What is not built, and why
 
@@ -236,10 +255,13 @@ So the order is: build; try with the founder and a few named people while the ap
 - **Several Google accounts, or choosing among her calendars:** one calendar, ours.
 - **An alarm in the entry:** the person's calendar decides; Creator Blvd reminds by itself.
 - **Until Google's check is through, it is switched off for everybody but the test people**
-  (question 3).
+  (decision 2 of the overview).
+- **The wider permission, which writes into the person's main calendar:** not chosen (decision
+  1 of the overview).
 - **Handing the key back to Google at "Unlink", and a Google project of its own for the
   calendar** (rule 8).
-- **Knowing what a phone already added.** A call that Tom's phone added (part 2) is written
+- **Knowing what a phone already added.** A call that Tom's phone added (part 2b, which now
+  comes after this part, if it is built) is written
   again when he later connects a calendar, because the server cannot know what a phone added.
   He then has it twice, and removes the phone's entry. Not built, to keep it simple.
 - **Showing which Google account is connected.** We do not keep its address.
@@ -247,9 +269,13 @@ So the order is: build; try with the founder and a few named people while the ap
 ## What is mine, as against the founder's
 
 The founder's: "Connect Google Calendar", like Calendly; we write, move and remove the entry
-ourselves so it is always right.
+ourselves so it is always right. Also the founder's, decided on 17 December 2026 on my
+recommendation, each chosen by the second reviewer too, on its own: the narrow permission and
+a calendar of our own, after the try on real phones; build, try with a few named test people,
+and switch on for everybody only after Google's yes; a new draft of the privacy text, and the
+lawyer's look before Google is asked.
 
-Mine: the narrow permission and a calendar of our own (question 2 asks); the helper's round in
+Mine: the helper's round in
 place of hooks in the booking code; not keeping the outside account's address; one connection
 for each person; that a call already sent by email stays with the email; that a deleted entry
 is not put back; what "Unlink" does, and that it hands no key back; no email when a

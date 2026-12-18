@@ -1,9 +1,13 @@
 # Plan 145, part 5: iCloud (Apple)
 
-**Status:** a plan only (17 December 2026). **What is built here depends on the founder's
-answer to question 5 of `00-overview.md`.** The founder asked for iCloud, so nothing is
-dropped here: this file says what Apple allows, what each choice asks of a person, and what I
-recommend. The marks (page), (code), (tried) and (memory) are explained in the overview.
+**Status:** a plan only (17 December 2026). **Decided by the founder on 17 December 2026 ("go
+with your recommendations"), and the second reviewer (GPT-6.3 Astra) chose the same on its
+own: "Subscribe in Apple Calendar" (choice B), after one real try on an iPhone. Not the
+special password (choice C).** It is decision 4 of `00-overview.md`. Before anything is built,
+one more step: find out whether Apple's way for "supported third-party apps" is open to an app
+like this one (the section "Before part 5 is built"). This file still says what Apple allows
+and what each choice asks of a person; choices A and C stay as the record of what was not
+chosen. The marks (page), (code), (tried) and (memory) are explained in the overview.
 
 ## What Apple allows
 
@@ -39,7 +43,7 @@ I found no Apple page that tells a service like ours how to write into someone's
 calendar, by either door. "Sign in with Apple" proves who a person is and opens nothing in
 their iCloud (memory). So the second door is known to exist and not known to be open to us;
 if it turns out to be, it would be the right way to build "Connect iCloud", and this part
-would be planned again.
+would be planned again. Finding that out is now a step of its own ("Before part 5 is built").
 
 **What Calendly does.** Calendly's own help pages did not open for me. A search engine quotes
 Calendly's help centre: "Calendly no longer supports new connections to iCloud Calendar", for
@@ -48,22 +52,25 @@ special password: the person's Apple address and an app-specific password, typed
 Calendly. So the best-known service of this kind used the password door and then closed it to
 new people. Why, the quote does not say.
 
-## The three choices (question 5)
+## The three choices, and the one that was chosen (decision 4 of the overview)
 
-### A. No iCloud connection
+The founder chose B. A and C are kept here as the record of what was not chosen, and why.
 
-Nothing more is built. An iPhone or Mac person has:
+### A. No iCloud connection (not chosen)
+
+Nothing more would be built. An iPhone or Mac person would have:
 
 - the invitation in the email (part 1), if their mail and their calendar take it: not tried
   for an @icloud.com address;
 - "Add to calendar" on the call's page (part 2a): one tap and "Add", but a moved call is not
   moved (tried on a Mac);
-- the iPhone app (part 2b): adds each call; with "add only" it cannot move or remove one.
+- the iPhone app (part 2b, now built last, if it is built): adds each call; with "add only"
+  it cannot move or remove one.
 
 So with A, **an Apple person's calendar can be wrong after a call is moved or cancelled**,
 until they fix it by hand. That is the weak point of A.
 
-### B. "Subscribe in Apple Calendar" (my recommendation)
+### B. "Subscribe in Apple Calendar" (chosen by the founder; it was my recommendation)
 
 **What Tom sees and does.** Tom uses the Calendar app on his iPhone.
 
@@ -121,7 +128,7 @@ list; it keeps travelling by email.
 address too (memory). The button is named for Apple because parts 3 and 4 are the better way
 for Google and Outlook: they are instant.
 
-### C. The special password, as Calendly had it (not recommended)
+### C. The special password, as Calendly had it (not chosen)
 
 **What Tom would do.** Open account.apple.com; sign in with his password and the code on his
 phone; find "App-Specific Passwords"; make one; copy sixteen letters; come back to Creator
@@ -131,7 +138,7 @@ no button of ours that can shorten them.
 **What it would give.** The same as Google and Outlook: we write, move and remove the entry at
 once.
 
-**Why I recommend against it.**
+**Why I recommended against it.**
 
 - **We would hold a password, not a permission for one thing.** Apple's page says apps ask for
   this sign-in "so that the app can access information like mail, contacts, and calendars
@@ -145,9 +152,10 @@ once.
   use by a service like ours.
 - **Calendly stopped offering it** to new people (see above).
 
-## My recommendation
+## My recommendation, which the founder took
 
-**B, after one real try, and not C.**
+**B, after one real try, and not C.** The founder said yes to it on 17 December 2026. The
+second reviewer, asked without being told my recommendation, chose the same.
 
 A leaves Apple people with a calendar that can be wrong. C asks the most of the person and
 makes us the keeper of a password to their iCloud. B is small, asks one tap, stores nothing of
@@ -155,9 +163,33 @@ Apple's, and stays right, with the one honest weakness that it is not instant.
 
 The try comes first, because two things are not known: that the button opens Apple's
 "Subscribe" question on a real iPhone, and how long a moved call takes to show. If the wait
-turns out to be hours, I would say so and put A against B once more before building.
+turns out to be hours, I would say so and put A against B to the founder once more before
+building.
 
-## If the founder chooses B: what is built
+## Before part 5 is built: Apple's "supported third-party apps"
+
+One more step comes before anything of B is built (decision 4 of the overview).
+
+Apple's page says a person can allow "supported third-party apps" with their Apple Account,
+in place of the special password (page; see "What Apple allows"). That would be a screen like
+Google's. I could not find out how an app becomes "supported". So before the build I find out
+two things:
+
+1. whether that way is open to an app like this one;
+2. how an app gets it.
+
+The second reviewer points to Apple's page `support.apple.com/en-us/121539` for this. That is
+the reviewer's pointer. I have not read the page and do not know what it says. It is read
+first.
+
+- **If the way is open to us and limited to the calendar,** part 5 is planned again around
+  it: a "Connect iCloud" that writes, moves and removes at once, as parts 3 and 4 do.
+- **If it is not open to us, or it opens more than the calendar,** B is built as written
+  below.
+
+Both come before the build: this step first, then the real try on an iPhone.
+
+## What is built: B
 
 **What changes in the database.** No new table. A connection's service can be "apple", with
 the web address's secret in place of a key, and a connection gets one more date: when the
@@ -189,31 +221,38 @@ down how long each takes to show; look at a second Apple device of the same acco
 "Cancel" on Apple's question and see that nothing changed; unlink and see what Apple's
 Calendar shows for a subscription whose web address has ended.
 
-## If the founder chooses A
+## A, not chosen
 
-Nothing is built. The words of parts 1 and 2 already point an Apple person to the button and
-the app. This file stays as the record of why.
+Nothing would have been built: the words of parts 1 and 2 already point an Apple person to
+the button and the app. A comes up again only if the real try shows a wait of hours (see "My
+recommendation, which the founder took").
 
-## If the founder chooses C
+## C, not chosen
 
-It gets a plan of its own before anything is built: the steps shown to the person, how the
-password is kept, what is said about what it opens, and the lawyer's answer to the questions
-in `docs/for-the-lawyer.md`, section 91.
+The founder did not choose it. If it ever comes back, it gets a plan of its own before
+anything is built: the steps shown to the person, how the password is kept, what is said about
+what it opens, and the lawyer's answer to the questions in `docs/for-the-lawyer.md`, section
+91.
 
 ## What is not built, and why
 
 - **An iCloud connection that works like Google's.** Apple's page says there is one for
   "supported third-party apps"; how a service like ours becomes one is not known (see "What
-  Apple allows").
-- **C,** unless the founder chooses it, for the reasons above.
+  Apple allows"). Finding out is the step before this part is built.
+- **C, the special password:** not chosen by the founder, for the reasons above.
+- **A, no iCloud connection:** not chosen either; B is built.
 - **Removing the subscription from Apple's Calendar, and knowing that a person removed it.**
   We cannot reach into Apple's Calendar. We only see that Apple fetches, or has stopped.
 - **A faster fetch.** Apple decides.
 
 ## What is mine, as against the founder's
 
-The founder's: iCloud is wanted, beside Google and Outlook.
+The founder's: iCloud is wanted, beside Google and Outlook. Also the founder's, decided on 17
+December 2026 on my recommendation, and chosen by the second reviewer too, on its own:
+"Subscribe in Apple Calendar" (B), after one real try on an iPhone; not the special password
+(C). The step about Apple's "supported third-party apps" before the build belongs to the same
+decision; the page it starts from is the second reviewer's pointer.
 
-Mine: the three choices as laid out; the recommendation of B; that a subscription counts from
+Mine: the three choices as laid out; that a subscription counts from
 Apple's first fetch on; naming the button for Apple; what the list holds, and that a call
 that is over stays on it for 12 months.

@@ -1,9 +1,12 @@
 # Plan 145, part 4: Connect Outlook (Microsoft)
 
 **Status:** a plan only (17 December 2026). Stands on part 3: the same two tables, the same
-round in the helper, the same part of the Account page. Waits for the founder's answer to
-question 4 of `00-overview.md` and for the founder's steps at Microsoft. The marks (page),
-(code), (tried) and (memory) are explained in the overview.
+round in the helper, the same part of the Account page. Its question was decided by the
+founder on 17 December 2026 ("go with your recommendations"), and the second reviewer (GPT-6.3
+Astra) chose the same on its own. It is decision 3 of `00-overview.md`: **private accounts
+first; a work account may be refused, and the page says so; Microsoft's publisher verification
+when there is a company.** It still waits for the founder's steps at Microsoft. The marks
+(page), (code), (tried) and (memory) are explained in the overview.
 
 ## Why this part matters more than its place in the list suggests
 
@@ -49,7 +52,8 @@ Everything in part 3 holds, with these differences.
 4. **Private and work accounts both, from one registration.** At Microsoft the app is
    registered for "Any Entra ID Tenant + Personal Microsoft accounts" (page: "for example,
    Skype, Xbox, Live, Hotmail").
-5. **A work account can be refused, and that is not ours to fix yet** (question 4).
+5. **A work account can be refused, and that is not ours to fix yet** (decision 3 of the
+   overview; the founder, 17 December 2026).
    Microsoft's page: where an organisation has switched on a certain protection, its people
    "can't consent to most newly registered multitenant apps that aren't publisher verified",
    and the screen warns that the app comes from an unverified publisher. Getting verified is
@@ -123,7 +127,8 @@ As in part 3: the helper's round moves or removes the entry, usually within a mi
 ## What is not built, and why
 
 - **Microsoft's publisher verification.** It needs a company and a Microsoft partner account
-  (page). Until then some work accounts are refused (rule 5).
+  (page). Until then some work accounts are refused (rule 5). It is done when there is a
+  company (decision 3 of the overview).
 - **A calendar of our own inside Outlook.** It would narrow nothing (rule 2).
 - **Fixing Outlook's Junk folder.** Where that stands is in the overview; this part does not
   depend on it.
@@ -139,8 +144,11 @@ As in part 3: the helper's round moves or removes the entry, usually within a mi
 
 ## What is mine, as against the founder's
 
-The founder's: Outlook, connected like Google.
+The founder's: Outlook, connected like Google. Also the founder's, decided on 17 December
+2026 on my recommendation, and chosen by the second reviewer too, on its own: private accounts
+first; the page says that a work account may be refused; the publisher verification when there
+is a company.
 
-Mine: the main calendar; private accounts first (question 4 asks); a secret and not a
+Mine: the main calendar; a secret and not a
 certificate; renewing an unused key once a month; that connecting one service replaces the
 other.

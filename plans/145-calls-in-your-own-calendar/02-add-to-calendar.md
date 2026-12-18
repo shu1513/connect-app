@@ -2,10 +2,13 @@
 
 **Status:** a plan only (17 December 2026). Two pull requests: **2a**, the button on the
 website; **2b**, the phone apps add calls to the phone's calendar. 2a needs part 1's file
-writer. 2b waits for the founder's answer to question 1 of `00-overview.md`. **The button of
-2a is the fallback only:** it takes a tap for every call and keeps nothing in step. The ways
-that run by themselves are the email, the phone app and a connected calendar. The marks (page),
-(code), (tried) and (memory) are explained there.
+writer, waits for no answer, and is built straight after part 1. **2b is now built last,
+after parts 3 to 5.** It waits for the founder's answer to the one open question of
+`00-overview.md` ("Only the founder can decide"): "add only" (choice a), full access (choice
+b), or decide when 2b's turn comes whether it is still needed (choice c, my recommendation
+now). **The button of 2a is the fallback only:** it takes a tap for every call and keeps
+nothing in step. The ways that run by themselves are the email, the phone app and a connected
+calendar. The marks (page), (code), (tried) and (memory) are explained there.
 
 ## 2a. The website: what Maya and Tom see and do
 
@@ -94,16 +97,34 @@ more than "Add to calendar".
 
 ## 2b. The phone apps: what Maya and Tom see and do
 
+**Built last, and one question about it is open.** 2b used to come straight after 2a. It now
+comes after parts 3 to 5, until the founder answers the open question of the overview. The
+second reviewer (GPT-6.3 Astra) would leave the phone apps' automatic writing out for now and
+keep only the button. Its reasons: "add only" cannot move or remove what it added; full access
+is a lot to ask; and with either, the app adds only while it is open, so a calendar can end up
+wrong. The founder asked for all three ways, so this is the founder's to decide. The three
+choices:
+
+- **a. "Add only", as planned.** What is written below.
+- **b. Full access.** What is written below, with the iPhone working like Android ("Moved and
+  cancelled calls on a phone").
+- **c. Decide when 2b's turn comes whether it is still needed** (my recommendation now). By
+  then a person can connect a calendar or subscribe (parts 3 to 5), and those stay right
+  while the app is closed.
+
+Until 2b is built, the apps add nothing to a phone's calendar. What follows is the plan for
+2b as it stood, with "add only".
+
 Tom has the app on his iPhone.
 
 1. On a booked call's screen there is a button, **"Add to calendar"**.
 2. The first time, the app asks in its own words: **"Add your calls to this phone's
    calendar?"** with "Every call you book is added when you open the app." and the buttons
    **"Add my calls"** and **"Not now"**.
-3. After "Add my calls" the iPhone asks its own question, once. With "add only" (question 1)
-   it reads roughly "Creator Blvd would like to add events to your calendar" (the iPhone's own
-   words, from memory), with our sentence under it: "Creator Blvd adds your booked calls to
-   your calendar. It cannot see what else is in it."
+3. After "Add my calls" the iPhone asks its own question, once. With "add only" (choice a of
+   the open question) it reads roughly "Creator Blvd would like to add events to your
+   calendar" (the iPhone's own words, from memory), with our sentence under it: "Creator Blvd
+   adds your booked calls to your calendar. It cannot see what else is in it."
 4. Tom allows it. The call is in his iPhone's Calendar at once, and the button turns into "In
    your calendar".
 5. From then on Tom presses nothing. Each time he opens the app, every call that is the
@@ -150,12 +171,20 @@ Maya has the same on her phone, for the calls she hosts and the calls she booked
 - **iPhone with "add only":** the app cannot touch an entry once it is saved. Apple's page
   says this permission is for an app that saves an entry "without the user making any later
   changes", and names editing, deleting and fetching only for full access (page; to be tried
-  on a real iPhone at the build). So after a move the app adds the call at its new time, and
-  the call's screen says: **"This call moved. Your calendar still shows the old time too:
-  please remove it there."** After a cancellation: **"This call was cancelled. Please remove
-  it from your calendar."** This is a place where the person tidies their calendar by hand,
-  and the plan says so plainly (overview, "What runs by itself, and what does not").
-- **iPhone with full access** (the other answer to question 1): as on Android.
+  on a real iPhone at the build). The second reviewer says Apple's page on EventKit confirms
+  it: an app with write-only access cannot fetch even the events it made (the reviewer's
+  reading; I did not read the page again for this). So after a move the app adds the call at
+  its new time, and the call's screen says: **"This call moved. Your calendar still shows the
+  old time too: please remove it there."** After a cancellation: **"This call was cancelled.
+  Please remove it from your calendar."** This is a place where the person tidies their
+  calendar by hand, and the plan says so plainly (overview, "What runs by itself, and what
+  does not").
+- **iPhone with full access** (choice b of the open question): as on Android. The iPhone then
+  asks for "full access to your calendar" (the iPhone's words, from memory), and the sentence
+  under it can no longer say "It cannot see what else is in it."
+- **On every phone, with any permission:** nothing happens while the app is closed (rule 2).
+  A call moved or cancelled then stays wrong in the phone's calendar until the app is opened
+  again. (The second reviewer's point.)
 
 ### What changes in the database (2b)
 
@@ -233,10 +262,12 @@ from part 1's "calendar invitations by email" (rule 3).
 ## What is mine, as against the founder's
 
 The founder's: an "Add to calendar" button on the booking's page; the phone apps add the call
-to the phone's calendar after asking once; "add only" on the iPhone as they read it (the
-consequence for moved calls is question 1).
+to the phone's calendar after asking once. "Add only" on the iPhone is what the founder read
+at first. Whether it stays is the open question of the overview, and it is the founder's to
+decide: "add only", full access, or 2b last and looked at again then.
 
-Mine: the three choices behind the website's button; a plain entry in place of an invitation
+Mine: that 2b is built last until the open question is answered, and my recommendation of
+choice c; the three choices behind the website's button; a plain entry in place of an invitation
 for the button's file; the app's own question before the phone's; adding when the app is open;
 that emails carry no file for calls booked while a phone adds them, and that this is a yes/no
 of its own; that a call already sent by email stays with the email; the two "please remove
