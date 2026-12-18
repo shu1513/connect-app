@@ -11,6 +11,7 @@ import { blockSent } from "@/lib/requests-fresh";
 import { useOpening } from "@/lib/opening";
 import { OpenTimes } from "@/hosts/open-times";
 import { RequestBox } from "@/hosts/request-box";
+import { HostPosts } from "@/posts/host-posts";
 import { HostVideos } from "@/posts/host-videos";
 import { IntroVideo } from "@/posts/intro-video";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
@@ -70,6 +71,9 @@ function OneHostPage({ handle }: { handle: string }) {
   /** Whether this screen is the one in front. Someone who went back while the page was still on its way never saw it. */
   const inFront = useRef(false);
 
+  /** Where her list of posts ends, once "Show more" was pressed (plans/144, part 4): every reading asks down to there. */
+  const postsAfter = useRef<string | null>(null);
+
   const load = useCallback(async () => {
     const mine = ++newest.current;
     // Only a handle of plain letters is asked for; anything else leads to no page.
@@ -77,7 +81,7 @@ function OneHostPage({ handle }: { handle: string }) {
       setGone(true);
       return;
     }
-    const chosen = [length ? `length=${length}` : null, memberLength ? `mlength=${memberLength}` : null].filter(Boolean).join("&");
+    const chosen = [length ? `length=${length}` : null, memberLength ? `mlength=${memberLength}` : null, postsAfter.current ? `after=${encodeURIComponent(postsAfter.current)}` : null].filter(Boolean).join("&");
     const answer = await ask<AppHostPage>(`/api/app/hosts/${handle}${chosen ? `?${chosen}` : ""}`);
     // "Not for you" counts even from a reading that a newer one has overtaken, unless a newer one got the page since.
     const shutOut = !answer.ok && answer.code !== "unreachable" && gotIt.current <= mine;
@@ -395,7 +399,20 @@ function OneHostPage({ handle }: { handle: string }) {
         </Card>
         {!signedIn ? <Words soft>To ask for a call you need an account.</Words> : null}
         {/* Her new videos as posts (plans/103-new-videos-as-posts.md, part 3), under everything that books a call, as on the website. */}
-        {page.videos ? <HostVideos videos={page.videos} onChanged={load} /> : null}
+        {/* A server that knows text posts sends her videos and text posts in one list (plans/144-text-posts-by-hosts.md, part 4). */}
+        {page.posts ? (
+          <HostPosts
+            posts={page.posts}
+            host={{ name: page.name, photoId: page.photoId }}
+            onChanged={load}
+            onMore={async (next) => {
+              postsAfter.current = next;
+              await load();
+            }}
+          />
+        ) : page.posts === undefined && page.videos ? (
+          <HostVideos videos={page.videos} onChanged={load} />
+        ) : null}
         {/* Last on the page, one tap as before (plans/75, choice B). */}
         {page.report ? <TextLink label={page.report} onPress={() => router.push({ pathname: "/report", params: { profile: page.handle } })} /> : null}
         {/* Blocking her, from her own page (plans/120, decision 29, the founder). It is asked once more, in the server's words. */}

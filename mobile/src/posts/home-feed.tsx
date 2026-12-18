@@ -1,13 +1,14 @@
 import { router, useFocusEffect } from "expo-router";
 import { type ComponentRef, useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import type { AppFeed, AppFeedCard, AppFeedMore } from "../../../src/lib/app-door/types";
+import { StyleSheet, Text, View } from "react-native";
+import type { AppFeed, AppFeedMore } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import type { Answer } from "@/lib/api-rules";
-import { cardsNow, isFeedMore, nextIds, withMore } from "@/lib/post-rules";
-import { Button, Card, Heading, TextLink, usePageView, Words } from "@/ui/pieces";
-import { Photo } from "@/ui/photo";
+import { type AnyCard, cardId, cardsNow, isFeedMore, nextIds, withMore } from "@/lib/post-rules";
+import { Button, Card, Heading, usePageView, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
+import { PostTop } from "./post-top";
+import { TextCard } from "./text-card";
 import { VideoCard } from "./video-card";
 
 /** How far below what is in sight the end of the list may be when the next cards are asked for. */
@@ -15,7 +16,8 @@ const AHEAD = 800;
 
 /**
  * "New from your hosts" on Home (plans/103-new-videos-as-posts.md, part 3): the newest videos of the hosts this
- * person follows, in the order the server made. The first cards come with the page; as the person nears the end,
+ * person follows, and their short text posts among them (plans/144-text-posts-by-hosts.md, part 4), in the order
+ * the server made. The first cards come with the page; as the person nears the end,
  * the next ones are asked for by their numbers, a few at a time.
  *
  * The cards on the screen are kept while the page is read again every minute, so the list does not jump; but a
@@ -24,7 +26,7 @@ const AHEAD = 800;
  */
 export function HomeFeed({ feed, refused }: { feed: AppFeed; refused: (answer: Answer<unknown>) => boolean }) {
   const view = usePageView();
-  const [list, setList] = useState<{ cards: AppFeedCard[]; rest: string[] }>({ cards: feed.cards, rest: feed.rest });
+  const [list, setList] = useState<{ cards: AnyCard[]; rest: string[] }>({ cards: feed.cards, rest: feed.rest });
   const [playing, setPlaying] = useState<string | null>(null);
   // The player stops when another screen comes over Home (a host's page, the report screen): a covered player would go on sounding.
   useFocusEffect(useCallback(() => () => setPlaying(null), []));
@@ -73,17 +75,18 @@ export function HomeFeed({ feed, refused }: { feed: AppFeed; refused: (answer: A
   return (
     <Card>
       <Heading>{feed.title}</Heading>
-      <Words soft>{feed.note}</Words>
+      {/* The line about the players' cookies is said only while a video is in the list. */}
+      {cards.some((card) => !("text" in card)) ? <Words soft>{feed.note}</Words> : null}
       {cards.map((card, index) => (
         <OneCard
-          key={card.video.id}
+          key={cardId(card)}
           card={card}
           first={index === 0}
           now={available.has(card.host.handle)}
-          playing={playing === card.video.id}
-          onPlay={() => setPlaying(card.video.id)}
+          playing={playing === cardId(card)}
+          onPlay={() => setPlaying(cardId(card))}
           onOpen={() => router.push({ pathname: "/h/[handle]", params: { handle: card.host.handle } })}
-          onReport={() => router.push({ pathname: "/report", params: { video: card.video.id } })}
+          onReport={() => router.push({ pathname: "/report", params: "text" in card ? { textpost: card.text.id, quote: `${card.host.name}: ${card.text.words}` } : { video: card.video.id } })}
           feed={feed}
         />
       ))}
@@ -94,18 +97,29 @@ export function HomeFeed({ feed, refused }: { feed: AppFeed; refused: (answer: A
   );
 }
 
-/** One card of the feed: the host, her video, and the way to her page. `now`: she is available now. */
-function OneCard({ card, first, now, playing, onPlay, onOpen, onReport, feed }: { card: AppFeedCard; first: boolean; now: boolean; playing: boolean; onPlay: () => void; onOpen: () => void; onReport: () => void; feed: Pick<AppFeed, "report" | "callNow" | "book"> }) {
+/**
+ * One card of the feed, a video or a text post alike (plans/144, part 4), as on the website: her photo, her name
+ * (it leads to her page) and when; then the video or her words; under it her price and the way to her page. A small
+ * "…" opens "Report". `now`: she is available now. `onReport`: none on a kept card, which takes no touch.
+ */
+function OneCard({ card, first, now, playing, onPlay, onOpen, onReport, feed }: { card: AnyCard; first: boolean; now: boolean; playing: boolean; onPlay: () => void; onOpen: () => void; onReport: (() => void) | null; feed: Pick<AppFeed, "report" | "callNow" | "book" | "menu"> }) {
   const colors = useColors();
+  const isText = "text" in card;
   return (
     <View style={[styles.one, { borderTopColor: colors.line }, first ? styles.first : null]}>
-      {card.suggested ? <Text style={[styles.small, styles.bold, { color: colors.soft }]}>{card.suggested}</Text> : null}
-      <View style={styles.host}>
-        <Photo photoId={card.host.photoId} name={card.host.name} small />
-        <View style={styles.hostWords}>
-          <Pressable accessibilityRole="link" accessibilityLabel={card.host.name} onPress={onOpen} style={styles.nameLink}>
-            <Text style={[styles.name, { color: colors.text, textDecorationLine: "underline", textDecorationColor: colors.accent }]}>{card.host.name}</Text>
-          </Pressable>
+      {!isText && card.suggested ? <Text style={[styles.small, styles.bold, { color: colors.soft }]}>{card.suggested}</Text> : null}
+      <PostTop
+        name={card.host.name}
+        photoId={card.host.photoId}
+        iso={isText ? card.text.publishedAt : card.video.publishedAt}
+        network={isText ? undefined : card.video.network}
+        onOpen={onOpen}
+        menu={feed.menu ?? "More"}
+        actions={onReport ? [{ label: feed.report, onPress: onReport }] : []}
+      />
+      {isText ? <TextCard post={card.text} /> : <VideoCard video={card.video} playing={playing} onPlay={onPlay} plain />}
+      <View style={styles.under}>
+        <View style={styles.underWords}>
           {now ? (
             <View style={styles.availableLine}>
               <View style={styles.dot} />
@@ -114,11 +128,8 @@ function OneCard({ card, first, now, playing, onPlay, onOpen, onReport, feed }: 
           ) : null}
           <Text style={[styles.small, { color: colors.soft }]}>{card.host.price}</Text>
         </View>
+        <Button label={now ? feed.callNow : feed.book} kind="plain" onPress={onOpen} />
       </View>
-      <VideoCard video={card.video} playing={playing} onPlay={onPlay}>
-        <TextLink label={feed.report} onPress={onReport} />
-      </VideoCard>
-      <Button label={now ? feed.callNow : feed.book} kind="plain" onPress={onOpen} />
     </View>
   );
 }
@@ -137,7 +148,7 @@ export function KeptFeedCards({ feed }: { feed: AppFeed }) {
         <Heading>{feed.title}</Heading>
         <Words soft>{feed.note}</Words>
         {feed.cards.map((card, index) => (
-          <OneCard key={card.video.id} card={card} first={index === 0} now={false} playing={false} onPlay={nothing} onOpen={nothing} onReport={nothing} feed={feed} />
+          <OneCard key={cardId(card)} card={card} first={index === 0} now={false} playing={false} onPlay={nothing} onOpen={nothing} onReport={null} feed={feed} />
         ))}
       </Card>
     </View>
@@ -147,10 +158,8 @@ export function KeptFeedCards({ feed }: { feed: AppFeed }) {
 const styles = StyleSheet.create({
   one: { borderTopWidth: 1, paddingTop: 16, gap: 8 },
   first: { borderTopWidth: 0, paddingTop: 0 },
-  host: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
-  hostWords: { flex: 1, gap: 2 },
-  nameLink: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
-  name: { fontSize: type.body, fontWeight: "700", lineHeight: 22 },
+  under: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  underWords: { gap: 2, flexShrink: 1 },
   small: { fontSize: type.small, lineHeight: 20 },
   bold: { fontWeight: "700" },
   availableLine: { flexDirection: "row", alignItems: "center", gap: 8 },

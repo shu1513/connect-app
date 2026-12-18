@@ -5228,8 +5228,11 @@ its title, also after the post is deleted.
 8. For the phone stores: is the mild word filter (ordinary swearing and words like "porn" go
    through, English only) together with "Report", "Block" and the founder's "Take down" enough
    as the filtering Apple's rule 1.2 and Google's policy ask for, now that the text is public?
-   The notes written for Apple's reviewer say "There are no public posts" and would have to
-   change.
+   The notes written for Apple's reviewer said "There are no public posts". With part 4 (the
+   phone apps show text posts, 18 December 2026) they now describe the posts, the filter,
+   "Report" on every post, the hide after three reports, and "Block"
+   (`plans/60-message-word-filter.md`). They have not been sent to Apple; the question
+   above stands.
 9. If a post holds something that the law says must be reported or preserved (a threat, or
    words about the abuse of a child), does keeping the removed post's line meet that, and who
    must be told?

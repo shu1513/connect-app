@@ -10,10 +10,11 @@ real browser changed), and part 2, the website: "Report" under a post, three rep
 and the founder's look at the founder's page changed), a friendlier look for writing
 and reading a post on her page (see "The friendlier look"), and part 3, the website: her
 followers' home feed, and the line she writes in on her own home page (see "Part 3 as
-built"). Not built yet: part 4, the phone apps. The switch is still off. With part 3 the
-website is whole, so the founder can turn it on once the website and the helper are both
-online with parts 2 and 3; until part 4 the phone apps show no text post (see "What is not
-built", point 18).
+built"), and part 4, the phone apps: her page, the feed, "Report", writing and deleting
+(see "Part 4 as built"). Everything of the plan is built. The switch is still off; the
+founder can turn it on once the website and the helper are both online with parts 2 and 3.
+A copy of the app from before part 4 shows no text post (see "What is not built", point
+18), so the website goes online before a new build of the apps is given out.
 Written 17 December 2026 by Fable, from the code as it is on `main` (545ade78). A point marked
 "mine" is Fable's choice; the founder left those to Fable and can still change any of them.
 
@@ -373,6 +374,7 @@ founder's list like one paused the day before, and the founder lifts the pause.
    `scripts/app-posts-check.ts` (which plays the two new addresses), by
    `scripts/app-sweep-check.ts` with a text post in what it reads, and by a look on the iPhone
    simulator and the Android test phone, where a report about a post is really sent.
+   **Built (18 December 2026), switched off.** See "Part 4 as built".
 
 ## For the builder
 
@@ -1081,6 +1083,129 @@ change. One check of the walk read "Dec 16, 2026" where it expected "Yesterday":
 browser keeps New York time, where it was past midnight, so a post of 26 hours before was
 two days back. The app was right.
 
+## Part 4 as built (18 December 2026)
+
+Built by Fable in the desktop session (the API credit had run out; the founder: "Carry on
+yourself"). Every choice below is Fable's and can be changed.
+
+**What a person sees in the phone apps.**
+
+1. **Ben's Home.** As on the website: in "New from your hosts" Ana's text posts stand among
+   the videos in one order, every card with one top line (her photo, her name, when, and
+   "· YouTube" on a video), then her words or the video, then her price and "Call now" or
+   "Book a call". A small "•••" at the top right opens the phone's own small box with
+   "Report" and "Cancel".
+2. **Ana's page.** One list of her posts, videos and words, six first, and "Show more",
+   which brings ten more each press until her first post; the page stays where it is.
+3. **"Report" on a text post** opens the report screen the apps already have ("Tell us what
+   is wrong with this post. Only our team reads this."), and "Done" leads back.
+4. **Ana writes** on her own page and on her Home, in the quiet line "What's new, Ana?"
+   with "Post". The count stands beside "Post" once she types ("482 left", red near the
+   end, "3 over"). A refusal is said in red under it, in the website's sentence, and her
+   words stay. After a post on Home: "Posted. Your followers see it on their home page."
+   and "See your post". A host who has not passed the ID check reads "Confirm who you are
+   to use this." with its button under the line; a host whose posting was stopped reads
+   the website's sentence. No heading, no sentence that explains a rule.
+5. **"Delete"** is behind "•••" on her own post and asks first ("Delete this post?", "It is
+   removed for everyone and cannot be brought back.", "Keep it", "Delete"). "Hide" and
+   "Show again" for her videos are behind the same "•••".
+
+**How it is made.**
+
+1. **Only a copy of the app that is new enough is sent text posts.** The app names its
+   version with every question; 1.1.0 or later gets them (`knowsTextPosts` in
+   `src/lib/app-door/rules.ts`), and the apps are now 1.1.0. An older copy gets exactly
+   what it got before: its reader throws a whole home answer away when one card is not a
+   video. The version decides only what is sent, never what a person may do: an older copy
+   could still post or delete through the addresses.
+2. **Her page in the apps** gets a new field `posts` (her videos and text posts in one list,
+   the words for the buttons, where "Show more" goes on, and her line to write in). A new
+   copy draws that; an older copy still gets `videos` and draws that. "Show more" asks her
+   page again with `after`, as the website's address does.
+3. **Two new addresses:** `POST /api/app/posts/text` and
+   `POST /api/app/posts/text/[id]/delete`, both for a signed-in person in good standing;
+   they call the very functions the website calls (`writeTextPost`, `deleteTextPost`), so
+   every rule and sentence is the website's. The report screen and address know the new
+   place `textpost`.
+4. **The count is made in the app** with a copy of the server's reading of her words
+   (`postLength` in `mobile/src/lib/post-rules.ts`): the bundler cannot read
+   `src/lib/posts`. A test holds the two together. The server still decides.
+5. **What the phone keeps to show at once on opening** (plan 119) leaves text cards out: a
+   post she deleted since must not come back from what was kept. So on opening the app her
+   videos are there at once and her words a moment later.
+6. **A full feed** follows the website's rule from part 3: a missing video may only have
+   fallen behind, a missing text post is gone.
+7. **"Post" stays above the keyboard.** The phone itself only brings the line being typed in
+   above the keyboard, so "Post" and the count were hidden behind it (found on the iPhone).
+   While she types, the page now moves up by as much as the box is hidden
+   (`useKeepInSight` in `mobile/src/ui/pieces.tsx`).
+8. **No migration, no email, no notification, no legal document.** The notes for Apple's
+   reviewer in `plans/60-message-word-filter.md` now describe the posts.
+
+**Checked by** `scripts/app-posts-check.ts` (the feed, her page, "Show more", her line,
+posting, each refusal, deleting, a report about a text post, the switch off, and that an
+older copy gets none of it; the version rule taken out, five checks failed),
+`scripts/app-sweep-check.ts` (it now asks as today's copy and its host has a text post),
+505 tests of the apps (the readers of every new answer, the count against the server's own
+reading, the friendly time, the full-feed rule, the kept feed), all tests of the website,
+both type checks and both style checks.
+
+**Walked on the iPhone simulator and the Android test phone** against a private check
+database: Ben's Home with both kinds mixed; "•••" and "Report" on a text post, a report
+really sent from each phone and found in the database; Ana's page as Ben, and "Show more";
+Ana's Home with her line; a post with a web address refused with her words kept; a post
+that went through, "See your post", her post on her page, "Delete" with its question;
+"Hide" and "Show again" on her video; the line of a host without the ID check.
+
+**Not looked at on a phone:** the line of a host whose posting was stopped, and the fourth
+post in 24 hours (both are the website's sentences, and `scripts/app-posts-check.ts` plays
+the second). Videos' pictures were black: the test videos are made up.
+
+## What Astra's check of part 4 changed (18 December 2026)
+
+Astra (GPT-6.3 Astra, effort high) read the code: "ready with changes", nine points, decided
+by Fable.
+
+1. **After "Block", her posts stay on his screen when the page cannot be read again.** Not
+   taken. It needs the connection to fail between two questions a moment apart, it was so
+   for her videos before, and pulling the page down reads it again. Point 51.
+2. **After "Delete", the post stays on her screen when the page cannot be read again.** Not
+   taken, for the same reason; a second "Delete" answers that it is gone. Point 51.
+3. **A report about a post emptied Home, and with it words she had begun in her line.**
+   Taken. The report screen told the app to read everything afresh, as after a block. A
+   report about a video or a text post blocks nobody, so Home is now left as it is.
+4. **"Delete" was offered on a post that three reports have hidden,** where the server
+   always refuses it. Taken: no "•••" there, as on the website, and the sentence is the
+   website's alone ("Not shown. Our team is looking at this post.").
+5. **The box that asks before "Delete" did not say which post.** Taken: it quotes the
+   post's first 80 characters, as the website's box does.
+6. **The report screen did not say which post.** Taken in part: it shows her name and her
+   words, as the website's form does (carried from the card, shown only). Not taken:
+   refusing to open the form for a post that is gone meanwhile; sending the report says so,
+   as for a video.
+7. **A second step pressed while the first was under way was dropped without a word.**
+   Taken: while a change is under way no post offers its "•••".
+8. **An answer without the server's sentence emptied her line.** Taken: only "Posted. …"
+   from the server empties it; anything else keeps her words.
+9. **The apps' address refused a paste over 20,000 characters with a general sentence,**
+   where the website says how long a post may be. Taken in part: such a paste now gets the
+   website's sentence ("A post can be up to 500 characters. This one has 20,500."), and
+   `scripts/app-posts-check.ts` plays it. The limit itself stays: the automatic security
+   check of the commit that removed it said, rightly, that a signed-in person could then
+   send something huge for the server to work through.
+
+After the fixes: all tests, both type checks, both style checks, `scripts/app-posts-check.ts`
+(76), and a look at points 5 and 6 on the iPhone simulator.
+
+## The read of pull request 489 (18 December 2026)
+
+CodeRabbit was asked and answered that its review limit was reached, so by the standing rule
+Fable read the whole change line by line in its place: the server's side (what is sent to
+which copy of the app, the two new addresses, the report place), the apps' rules and every new
+screen. Nothing more was found to change. The one change in that round came from the
+automatic security check of a commit (the limit on what the apps' post address reads, Astra's
+point 9 above).
+
 ## What the automatic checks cannot test
 
 - Whether the mild filter is enough against what real hosts write.
@@ -1098,6 +1223,9 @@ two days back. The app was right.
 - "Within a minute" on a real phone with a weak connection. The page asks only while it is
   in front; a tab in the background asks the moment the person comes back to it.
 - Whether a host finds the line on her home page, so far down the page on a phone.
+- The apps on real phones, with a real keyboard of another language or size: "Post" is kept
+  above the keyboard by measuring, which was seen on one iPhone simulator and one Android
+  test phone.
 
 ## What is not built, and why (kept up to date)
 
@@ -1139,12 +1267,12 @@ two days back. The app was right.
     Connect is now milder than its text; whether the text must change is the lawyer's
     question (section 90, question 3).
 
-18. **The phone apps show no text post until part 4.** With part 3 the sentence after
-    "Post" is true on the website: her followers find the post on their home page there. The
-    switch is still off; turning it on is the founder's step, in the order written under
-    part 2 ("When this goes onto the live site"). If it is turned on before part 4: a
-    follower who uses only the app sees her videos and not her words, nobody can report a
-    text post from the app (nobody sees one there), and she cannot write from the app.
+18. **A copy of the app from before part 4 shows no text post.** Part 4 is built, and a copy
+    that names version 1.1.0 or later shows them. A copy from before it (nobody outside has
+    one yet: the apps are not in the stores) keeps getting videos only: a follower with such
+    a copy sees her videos and not her words, and cannot report a post he does not see. The
+    website must be online with part 4 before a new build of the apps is given out; the
+    other way round the new app finds no `posts` on her page and shows her videos as before.
 19. **A sentence on a paused host's own page** that says why she has no box. A paused person
     is told about the pause elsewhere, and nothing of hers is shown meanwhile.
 20. **A block hides her posts only from a person who is signed in.** Her page is open to
@@ -1185,9 +1313,7 @@ two days back. The app was right.
     that report back may be about a post. Changing it would change plan 52's rule, for
     videos too, and would pause sooner. If the founder wants a report about a post to count
     in neither direction, it is one line in `countedRows` (`src/lib/safety/auto-pause.ts`).
-32. **The same top line (photo, name, when) on a video in the phone apps.** On the website
-    it came with part 3. The apps' video card is as it was, with "Report" and "Hide" under
-    it, until part 4.
+32. **The same top line (photo, name, when) on a video in the phone apps.** Built with part 4.
 33. **Without script: no count, no friendly time, and "Delete" does nothing.** The count
     could not move, so there is none; the server still says the too-long sentence. The time
     is the day, as every time on the website is without script. The "…" opens and shows
@@ -1221,8 +1347,8 @@ two days back. The app was right.
 41. **"Delete" for her in the feed.** Her own posts are not there (point 35).
 42. **Page numbers, and posts that load by themselves on her page.** The founder chose
     "Show more". (The home feed loads as he scrolls, as it did before text posts.)
-43. **"Show more" in the phone apps.** The apps show her videos only until part 4, and a
-    press there shows all of them, as before.
+43. **"Show more" in the phone apps.** Built with part 4: ten more each press, as on the
+    website.
 44. **A press that reads only the next ten.** Each press reads her posts again from the top
     down to where the list ended, and ten more. That keeps one way for a browser with and
     without script and lets a post she writes meanwhile come on top. A reader who presses
@@ -1236,6 +1362,22 @@ two days back. The app was right.
     video missing from the newest answer stays on an already open page while its host still
     has another video there (it may only have fallen behind). With text posts a feed is full
     sooner. A reload shows the page without it (CodeRabbit's point 3 on part 3).
+
+47. **A menu of the apps' own for "•••".** The apps open the phone's own small box (her name,
+    the one thing that can be done, "Cancel"). On Android it has an empty band under her
+    name. A drawn menu like the website's would need a new piece for both phones.
+48. **A new post on a Home that is already open in the app.** As on the website (point 38):
+    it comes with the next reading, or when he pulls the page down.
+49. **Her words kept when the app is closed while she types.** They are gone, as in every
+    other box of the apps.
+50. **The apps' own tests of the two new screens' drawing.** The rules behind them are
+    tested; the drawing was looked at on the two phones.
+
+51. **Taking a post off the screen at once after "Block" or "Delete" when the page cannot be
+    read again.** The app shows what the server last said; with no connection it shows the
+    page as it was until it is pulled down (Astra's points 1 and 2 on part 4).
+52. **A report form in the apps that refuses to open for a post that is gone.** Sending it is
+    refused with the server's sentence, as for a video (Astra's point 6 on part 4).
 
 ## Points for the lawyer
 

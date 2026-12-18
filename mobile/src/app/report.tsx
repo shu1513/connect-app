@@ -17,9 +17,10 @@ import { type, useColors } from "@/ui/theme";
 /**
  * The report form (plans/45-phone-apps/09-the-call.md, decision 9): the website's form, with its
  * reasons and its rules, as a screen of the app. It is opened from a call (the screen after
- * "End call now" leads here), a request, a host's page, a message of a conversation, or one of a host's videos
- * (plans/103-new-videos-as-posts.md); who the report is about is worked out on the server from that place.
- * Reporting a person also blocks them, as the form says; a report about a video blocks nobody, and its form does not say so.
+ * "End call now" leads here), a request, a host's page, a message of a conversation, one of a host's videos
+ * (plans/103-new-videos-as-posts.md) or one of her short text posts (plans/144-text-posts-by-hosts.md); who the
+ * report is about is worked out on the server from that place.
+ * Reporting a person also blocks them, as the form says; a report about a video or a text post blocks nobody, and its form does not say so.
  *
  * When that block did not go through cleanly, the thank-you comes with a receipt: the report's number
  * stays in the sentence, and a "Block" button blocks the person that report was about, or tries again
@@ -35,11 +36,12 @@ import { type, useColors } from "@/ui/theme";
  * if it can still be read, otherwise to Messages if the app has that place, otherwise Home.
  */
 export default function ReportScreen() {
-  const params = useLocalSearchParams<{ call?: string; booking?: string; profile?: string; message?: string; video?: string; quote?: string }>();
+  const params = useLocalSearchParams<{ call?: string; booking?: string; profile?: string; message?: string; video?: string; textpost?: string; quote?: string }>();
   const from = reportPlace(params);
   // For a report about a message: its words as the conversation's screen showed them, so the form says which message
   // it is about (plans/61-walk-findings.md). Only shown; what is reported is the message the server finds by its place.
-  const quote = from?.place === "message" && typeof params.quote === "string" && params.quote.trim() !== "" ? params.quote : null;
+  // The same for a report about a host's text post (plans/144, part 4): her name and her words, as the website's form shows them.
+  const quote = (from?.place === "message" || from?.place === "textpost") && typeof params.quote === "string" && params.quote.trim() !== "" ? params.quote : null;
   // A form of its own for each place: what was chosen and typed about one person is never sent about another.
   return <ReportForm key={from ? `${from.place}:${from.id}` : "nowhere"} from={from} quote={quote} />;
 }
@@ -105,8 +107,9 @@ function ReportForm({ from, quote }: { from: ReturnType<typeof reportPlace>; quo
     setSending(true);
     setSaid(null);
     // A report also blocks. A list of requests kept on its screen from before must not show this person again
-    // without a fresh reading, whatever becomes of the answer.
-    blockSent();
+    // without a fresh reading, whatever becomes of the answer. (A report about a video or a text post blocks nobody:
+    // Home is left as it is, and with it words she may have begun in her line there.)
+    if (place !== "video" && place !== "textpost") blockSent();
     const answer = await ask<AppReportSent>("/api/app/report", { body: { place, id: placeId, reason: reason ?? "", text } });
     if (answer.ok && isReportSent(answer.data)) setDone({ notice: answer.data.notice, receipt: receiptOf(answer.data), picture: pictureOf(answer.data) });
     // Not taken, in the form's own sentence; or not reached. What was typed stays.
@@ -194,7 +197,7 @@ function ReportForm({ from, quote }: { from: ReturnType<typeof reportPlace>; quo
     <Page>
       <BackLink onBack={back} />
       <Title>{form.title}</Title>
-      {quote ? <Words soft>The message: “{quote}”</Words> : null}
+      {quote ? <Words soft>{from?.place === "textpost" ? quote : `The message: “${quote}”`}</Words> : null}
       {form.stopped ? <Notice>{form.stopped}</Notice> : null}
       {form.rules ? (
         <Words soft>

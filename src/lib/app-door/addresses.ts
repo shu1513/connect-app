@@ -136,6 +136,9 @@ export const APP_OPERATIONS: AppOperation[] = [
   // A host's new videos (plans/103-new-videos-as-posts.md, part 3). The videos themselves come with a host's page and with home.
   read("feed", "post-rules:isFeedMore"),
   change("posts/[id]/hidden", "app-posts-check"),
+  // A host's short text posts (plans/144-text-posts-by-hosts.md, part 4). The posts themselves come with her page and with home.
+  change("posts/text", "app-posts-check"),
+  change("posts/text/[id]/delete", "app-posts-check"),
   read("conversations", "conversation-rules:isConversations"),
   change("conversations", "app-conversations-check"),
   read("conversations/count", "conversation-rules:isConversationCount"),

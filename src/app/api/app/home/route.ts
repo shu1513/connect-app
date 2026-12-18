@@ -1,3 +1,4 @@
+import { knowsTextPosts } from "@/lib/app-door/rules";
 import { answer, appRequest } from "@/lib/app-door/gate";
 import { homeFor } from "@/lib/app-door/home";
 import { switchesForApps } from "@/lib/app-door/start";
@@ -14,5 +15,5 @@ export async function GET(request: Request) {
   const asked = await appRequest(request, "member");
   if (asked instanceof Response) return asked;
   const day = new URL(request.url).searchParams.get("day");
-  return answer(await homeFor(asked.person!, day, switchesForApps(asked.switches)));
+  return answer(await homeFor(asked.person!, day, switchesForApps(asked.switches), knowsTextPosts(asked.client)));
 }

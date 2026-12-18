@@ -7,7 +7,7 @@
 import { isIntro } from "./intro-rules";
 import type { AppHostPage, AppSearch } from "../../../src/lib/app-door/types";
 import { dayOf } from "../../../src/lib/home/rules";
-import { isVideos } from "./post-rules";
+import { isPosts, isVideos } from "./post-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === "string";
@@ -47,6 +47,10 @@ export function isHostPage(data: unknown): data is AppHostPage {
   if (data.tellVisit !== undefined && typeof data.tellVisit !== "boolean") return false;
   // Her new videos as posts (plans/103, part 3): a server from before them sends none; none is also "she has none".
   if (data.videos !== undefined && data.videos !== null && !isVideos(data.videos)) return false;
+  // Her videos and text posts in one list (plans/144, part 4): a server from before it sends none, and `videos` is then shown.
+  if (data.posts !== undefined && data.posts !== null && !isPosts(data.posts)) return false;
+  // "Delete" and the line to write in are only ever on her own page.
+  if (data.posts && data.own !== true && (data.posts as { own?: unknown }).own === true) return false;
   // Her introduction video (plans/136, part 3): a server from before it sends none; none is also "she has none".
   if (data.intro !== undefined && data.intro !== null && !isIntro(data.intro, data.handle)) return false;
   if (data.now !== null && !(isThing(data.now) && isLengths(data.now.lengths) && typeof data.now.answerMinutes === "number" && typeof data.now.paid === "boolean" && typeof data.now.freshSeconds === "number")) return false;

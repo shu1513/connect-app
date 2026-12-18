@@ -17,7 +17,7 @@ import { type, useColors } from "@/ui/theme";
  * network's own player takes the picture's place. Only one video plays at a time: which one is the list's to say.
  * A player this copy of the app does not know is not shown inside the app; play then opens the video's own page.
  */
-export function VideoCard({ video, playing, onPlay, children }: { video: AppVideo; playing: boolean; onPlay: () => void; /** What stands under the day: "Report", or "Hide". */ children?: ReactNode }) {
+export function VideoCard({ video, playing, onPlay, children, plain = false }: { video: AppVideo; playing: boolean; onPlay: () => void; /** What stands under the day: "Report", or "Hide". */ children?: ReactNode; /** Under a top line that already says the network and when (plans/144, part 4): only the player and the title. */ plain?: boolean }) {
   const colors = useColors();
   const [noPicture, setNoPicture] = useState(false);
   const page = playerPage(video.player);
@@ -52,9 +52,11 @@ export function VideoCard({ video, playing, onPlay, children }: { video: AppVide
         )}
       </View>
       <Text style={[styles.title, { color: colors.text }]}>{video.words}</Text>
-      <Text style={[styles.small, { color: colors.soft }]}>
-        {video.network}, {dateOnly(video.publishedAt)}
-      </Text>
+      {plain ? null : (
+        <Text style={[styles.small, { color: colors.soft }]}>
+          {video.network}, {dateOnly(video.publishedAt)}
+        </Text>
+      )}
       {children ? <View style={styles.links}>{children}</View> : null}
     </View>
   );

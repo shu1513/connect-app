@@ -12,7 +12,7 @@ import { CALENDAR, daysInView, hostedTotal, hoursToDraw, inLanes, parseDay, segm
 import { agoWords, dayOf } from "../../../src/lib/home/rules";
 import { isHeading } from "./host-rules";
 import { isDisputeId } from "./phone-notice-rules";
-import { isFeed } from "./post-rules";
+import { isFeed, isWriteBox } from "./post-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === "string";
@@ -76,6 +76,8 @@ export function isHome(data: unknown): data is AppHome {
   if (!isListOf(data.memberTime, (line) => isText(line.name) && isText(line.handle) && isText(line.left) && isMoment(line.until) && typeof line.book === "boolean")) return false;
   // "New from your hosts" (plans/103, part 3): a server from before it sends none; none is also "nothing to show".
   if (data.feed !== undefined && data.feed !== null && !isFeed(data.feed)) return false;
+  // The line a host writes a post in (plans/144, part 4): a server from before it sends none; none is also "not for this person".
+  if (data.write !== undefined && data.write !== null && !isWriteBox(data.write)) return false;
   const followed = data.followed;
   if (!isThing(followed) || typeof followed.total !== "number") return false;
   if (!isListOf(followed.hosts, (h) => isText(h.name) && isTextOrNull(h.handle) && typeof h.available === "boolean" && isTextOrNull(h.photoId))) return false;

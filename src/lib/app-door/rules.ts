@@ -176,3 +176,12 @@ const STRICTNESS: Record<AppMemberships, number> = { on: 0, use_only: 1, off: 2 
 export function isStricter(from: AppMemberships, to: AppMemberships): boolean {
   return (STRICTNESS[to] ?? 2) > (STRICTNESS[from] ?? 2);
 }
+
+/**
+ * The first version of the app that knows a host's short text posts (plans/144-text-posts-by-hosts.md, part 4).
+ * An older copy accepts only video cards, and throws its whole home answer away when one card is something else:
+ * so text posts are only sent to a copy that names this version or a later one. It decides what is SENT, never
+ * what a person may do: posting, deleting and reporting are decided by who is signed in.
+ */
+export const TEXT_POSTS_FROM = "1.1.0";
+export const knowsTextPosts = (client: AppClient): boolean => VERSION.test(client.version) && !isTooOld(client.version, TEXT_POSTS_FROM);

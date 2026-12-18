@@ -273,10 +273,10 @@ export function clockLine(
 }
 
 /** Where the report form is opened from: exactly one of a call, a request, or a host's page. */
-export function reportPlace(params: { call?: unknown; booking?: unknown; profile?: unknown; message?: unknown; video?: unknown }): { place: "call" | "booking" | "profile" | "message" | "video"; id: string } | null {
+export function reportPlace(params: { call?: unknown; booking?: unknown; profile?: unknown; message?: unknown; video?: unknown; textpost?: unknown }): { place: "call" | "booking" | "profile" | "message" | "video" | "textpost"; id: string } | null {
   // Exactly one place may be named at all (a link that names two is not guessed at); then what names it must be real.
-  // (A video is one of a host's videos shown as a post, plans/103: named by its post's id.)
-  const named = (["call", "booking", "profile", "message", "video"] as const).filter((place) => params[place] !== undefined);
+  // (A video is one of a host's videos shown as a post, plans/103: named by its post's id. So is one of her short text posts, plans/144.)
+  const named = (["call", "booking", "profile", "message", "video", "textpost"] as const).filter((place) => params[place] !== undefined);
   if (named.length !== 1) return null;
   const place = named[0];
   const id = params[place];
