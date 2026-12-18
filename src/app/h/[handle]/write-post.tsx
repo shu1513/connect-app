@@ -33,7 +33,7 @@ const subscribe = () => () => {};
  *
  * The form is the server's own step, handed over as it is: it also posts before this page's script has loaded.
  */
-export function WritePost({ locked, name, photoId, page, children }: { locked: boolean; name: string; photoId: string | null; page?: string; children?: ReactNode }) {
+export function WritePost({ owner, locked, name, photoId, page, children }: { /** Whose line this is: the account it was drawn for. */ owner: string; locked: boolean; name: string; photoId: string | null; page?: string; children?: ReactNode }) {
   const [state, formAction, pending] = useActionState<WriteBoxState, FormData>(writePostAction, { error: null, done: null, draft: "" });
   // How long the words in the line are, once she has typed since the server's last answer.
   const [typed, setTyped] = useState<{ since: WriteBoxState; length: number } | null>(null);
@@ -48,6 +48,8 @@ export function WritePost({ locked, name, photoId, page, children }: { locked: b
     <form action={formAction} className={`${page ? "" : "mt-4 "}flex gap-3 text-sm`} data-write-post={locked ? "locked" : "open"}>
       {/* The home page draws nothing again after "Post": her post is on her page, not here. */}
       {page && <input type="hidden" name="from" value="home" />}
+      {/* Who the line was drawn for. Someone else signed in since, from another tab: her words are not posted as the other's. */}
+      <input type="hidden" name="as" value={owner} />
       <HostPhoto photoId={photoId} name={name} small />
       <div className="min-w-0 flex-1">
         <fieldset disabled={locked} className="contents">

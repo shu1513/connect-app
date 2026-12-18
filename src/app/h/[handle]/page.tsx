@@ -439,7 +439,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
           {/* Only she is handed the line to write in. Without the ID check it is closed, with the sentence and the way to the check
               under it, as "Available now" is; so it is while her posting is stopped, with that sentence. */}
           {texts.box && (
-            <WritePost locked={texts.box.idStand !== "passed" || texts.box.stopped} name={profile.displayName} photoId={profile.photoId}>
+            <WritePost owner={profile.userId} locked={texts.box.idStand !== "passed" || texts.box.stopped} name={profile.displayName} photoId={profile.photoId}>
               {texts.box.stopped && (
                 <p className="mt-2 text-sm" data-post-stopped>
                   {TEXT_WORDS.stopped} {SUPPORT_EMAIL}

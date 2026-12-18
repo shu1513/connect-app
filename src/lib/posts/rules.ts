@@ -254,11 +254,14 @@ export type After = { at: Date; id: string };
 /** That place as it stands in the page's address. */
 export const afterOf = (post: After): string => `${post.at.getTime()}_${post.id}`;
 
-/** Read strictly from an address: a moment in milliseconds and a post's number, or nothing at all. */
+/**
+ * Read strictly from an address: a moment in milliseconds and a post's number, or nothing at all. A moment of at
+ * most fourteen digits: one further off than the year 9999 is written with a sign, which the database does not read.
+ */
 export function readAfter(value: unknown): After | null {
   if (typeof value !== "string") return null;
   const [time, id, ...rest] = value.split("_");
-  if (rest.length > 0 || !/^\d{1,15}$/.test(time) || !isPostId(id)) return null;
+  if (rest.length > 0 || !/^\d{1,14}$/.test(time) || !isPostId(id)) return null;
   return { at: new Date(Number(time)), id: id.toLowerCase() };
 }
 

@@ -180,6 +180,9 @@ describe("\"Show more\" on a host's page (the founder, 17 December 2026)", () =>
   it("reads a place from an address strictly", () => {
     expect(readAfter(afterOf(post(3)))).toEqual(post(3));
     expect(readAfter(`1797508800000_${id(3).toUpperCase()}`)?.id).toBe(id(3));
+    // A moment further off than the year 9999 is no place: the database cannot read such a year.
+    expect(readAfter(`253402300800000_${id(3)}`)).toBeNull();
+    expect(readAfter(`99999999999999_${id(3)}`)?.at.getUTCFullYear()).toBe(5138);
     for (const bad of [undefined, null, 16, "", "16", id(3), `x_${id(3)}`, `-5_${id(3)}`, `1797508800000_${id(3)}_x`, "1797508800000_not-a-number", ["1797508800000", id(3)], `1e3_${id(3)}`]) expect(readAfter(bad)).toBeNull();
   });
 });
