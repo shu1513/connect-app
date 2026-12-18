@@ -26,7 +26,8 @@ import { HOME, notHeldWords } from "@/lib/home/rules";
 import { HOME_LIST_WORDS, noCallWords } from "@/lib/home/words";
 import { timeWords } from "@/lib/membership/rules";
 import { FOLLOWERS_WORDS } from "@/lib/people/people-words";
-import { feedFor } from "@/lib/posts/views";
+import { writeLineOnHome } from "@/lib/posts/text";
+import { homeFeedFor } from "@/lib/posts/views";
 import { readNotice } from "@/lib/notice";
 import { BECOME_PATH } from "@/lib/profiles/become-words";
 import { hostPageAddress } from "@/lib/profiles/host-page";
@@ -37,6 +38,7 @@ import { CallsPauseBox } from "@/components/calls-pause-box";
 import { visitLinesFor } from "@/lib/visits/line";
 import { RequestList, requestBoxes, timesAskedFor } from "./host/requests/request-list";
 import { moreFeedAction } from "./posts/actions";
+import { WritePost } from "./h/[handle]/write-post";
 import { continueMemberAction, takeBackAction } from "./bookings/[id]/actions";
 import { NowWaiting } from "./bookings/[id]/now-waiting";
 import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
@@ -184,7 +186,11 @@ export default async function HomePage(props: PageProps<"/">) {
   // Who is available now, for the cards' "Call now": the hosts the person follows, and the day's suggested hosts, whose cards can be in the feed too (part 7).
   const availableNow = [...new Set([...followed.filter((host) => host.available).map((host) => host.hostId), ...(suggested?.hosts.filter((host) => host.open.availableNow).map((host) => host.hostId) ?? [])])];
   // Asked for a person who follows nobody too: the posts of the day's suggested hosts are in it (part 7).
-  const feed = await feedFor(user.id, drawn, new Set(availableNow), suggested?.hosts.map((host) => host.hostId) ?? []);
+  // Among the videos stand the short text posts of the hosts the person follows (plans/144-text-posts-by-hosts.md, part 3).
+  const feed = await homeFeedFor(user.id, drawn, new Set(availableNow), suggested?.hosts.map((host) => host.hostId) ?? []);
+  // The line a host writes a post in, over the feed (plans/144, part 3; the founder, 17 December 2026): only for a
+  // host who may write right now. Anyone else gets nothing here, not a closed line either.
+  const writeLine = ownPageOpen && !user.paused ? await writeLineOnHome(user.id) : null;
   // Two columns from 1280 pixels wide, for a person who has something for the right one. The page is then 1248 pixels
   // wide at most, which leaves the left column, and the calendar in it, exactly the 848 pixels it had before.
   const twoColumns = followed.length > 0 || Boolean(suggested && suggested.hosts.length > 0);
@@ -613,6 +619,13 @@ export default async function HomePage(props: PageProps<"/">) {
           </ul>
         </section>
       )}
+        {/* Where she writes a post: directly over the feed, and where the feed would be when she follows nobody. Under
+            everything of today (the call about to start, her requests, the calendar): the founder's order of this page is kept. */}
+        {writeLine && (
+          <section className={`${warm.card} mt-6`} data-home-write>
+            <WritePost locked={false} name={writeLine.name} photoId={writeLine.photoId} page={`/h/${writeLine.handle}#videos`} />
+          </section>
+        )}
         {/* A day's suggestions are made only after the page is there, and the page is then read again: the box starts afresh with them, so their posts are in it. */}
         <HomeFeed key={`${suggested?.day ?? ""}:${suggested?.made ?? ""}`} first={feed.cards} rest={feed.rest} hosts={feed.hosts.map((host) => host.id)} suggestedHosts={feed.hosts.filter((host) => host.suggested).map((host) => host.id)} availableNow={availableNow} more={moreFeedAction} />
       </div>

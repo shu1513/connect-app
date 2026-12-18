@@ -279,6 +279,21 @@ async function main() {
     check("the next cards come by their numbers, in the order asked", more.status === 200 && (more.json as AppFeedMore).cards.map((card) => card.video.id).join() === shownIds.slice(10).join(), `${more.status}`);
     const odd = await asApp(`/api/app/feed?ids=${[idOf(2), "not-a-number", "-".repeat(36), idOf(13), idOf(14), idOf(1)].join(",")}`, { who: sam });
     check("what is no post's number is ignored, and a hidden or held post does not come", odd.status === 200 && (odd.json as AppFeedMore).cards.map((card) => card.video.id).join() === [idOf(2), idOf(1)].join(), odd.text.slice(0, 120));
+    // A text post of hers (plans/144-text-posts-by-hosts.md), written a minute ago, with the founder's switch for text
+    // posts on. The website's feed shows it (part 3); the phone apps are handed none until part 4: an older copy of
+    // the app throws its whole Home away when one card is not a video.
+    const [words] = await db.insert(schema.textPosts).values({ userId: anna.id, words: "Words the apps are not handed yet", createdAt: new Date(now.getTime() - 60_000) }).returning({ id: schema.textPosts.id });
+    await setSwitches({ textPosts: true });
+    const withWords = await home(sam);
+    const wordsByNumber = await asApp(`/api/app/feed?ids=${[words.id, idOf(2)].join(",")}`, { who: sam });
+    check(
+      "with a text post of hers and the switch for text posts on, the apps' Home is what it was: the same cards and numbers, every card a video, and the app's own reader takes it",
+      isHome(withWords) && isFeed(withWords?.feed) && withWords?.feed?.cards.map((card) => card.video.id).join() === shownIds.slice(0, 10).join() && withWords.feed.rest.join() === shownIds.slice(10).join() && !JSON.stringify(withWords).includes(words.id) && !JSON.stringify(withWords).includes("Words the apps"),
+      JSON.stringify({ cards: withWords?.feed?.cards.length, rest: withWords?.feed?.rest.length }),
+    );
+    check("asked for by its number, a text post gets no card in the apps; her page in the apps has her videos only", isFeedMore(wordsByNumber.json) && (wordsByNumber.json as AppFeedMore).cards.map((card) => card.video.id).join() === idOf(2) && !JSON.stringify(await page(sam)).includes(words.id));
+    await db.delete(schema.textPosts).where(eq(schema.textPosts.id, words.id));
+    await setSwitches({ textPosts: rowBefore?.textPosts ?? false });
     const many = await asApp(`/api/app/feed?ids=${[...shownIds, ...shownIds].join(",")}`, { who: sam });
     check("a question for more than ten numbers at once is refused", refusal(many) === "not_valid");
     check("without numbers the question is refused", refusal(await asApp("/api/app/feed", { who: sam })) === "not_valid");
@@ -363,6 +378,7 @@ async function main() {
     if (ids.length > 0) {
       const step = async (label: string, work: () => Promise<unknown>) => work().catch((error) => check(`afterwards: ${label}`, false, String(error).slice(0, 200)));
       await step("posts", () => db.delete(posts).where(inArray(posts.userId, ids)));
+      await step("text posts", () => db.delete(schema.textPosts).where(inArray(schema.textPosts.userId, ids)));
       await step("sources", () => db.delete(sources).where(inArray(sources.userId, ids)));
       await step("reports", () => db.delete(schema.reports).where(or(inArray(schema.reports.reporterId, ids), inArray(schema.reports.reportedId, ids))));
       await step("follows", () => db.delete(schema.follows).where(or(inArray(schema.follows.followerId, ids), inArray(schema.follows.hostId, ids))));

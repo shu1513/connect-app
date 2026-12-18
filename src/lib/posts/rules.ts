@@ -215,3 +215,24 @@ export function feedOrder(entries: readonly FeedEntry[], signs: { available: Rea
   return order.slice(0, FEED.most);
 }
 
+
+/**
+ * Which of the cards on an open home page stay, when the page has asked the server again (it does every minute).
+ * A card stays while the newest answer still names its host and still knows its post: a video its host has hidden
+ * since, or a host who is no longer suggested, leaves the screen with that answer.
+ *
+ * The feed ends after `FEED.most` posts. When the newest answer is that long, a video missing from it may only
+ * have fallen behind newer ones, so nothing is told from its absence and the card stays while its host is named.
+ * A text post does not get that exception (plans/144-text-posts-by-hosts.md): it stays only while the newest
+ * answer knows it, so one she deleted, or that was hidden or taken down, leaves a full feed within a minute too.
+ * Nor does a suggested host's post: she has one in the feed, near its start, so hers must always be known.
+ *
+ * `known`: the numbers of the newest answer's posts, the first cards and the ones that follow.
+ */
+export function cardsStill<T extends { post: { id: string; text?: true }; host: { id: string } }>(cards: readonly T[], newest: { hosts: Iterable<string>; suggestedHosts: Iterable<string>; known: Iterable<string> }): T[] {
+  const named = new Set(newest.hosts);
+  const suggested = new Set(newest.suggestedHosts);
+  const known = new Set(newest.known);
+  const full = known.size >= FEED.most;
+  return cards.filter((card) => named.has(card.host.id) && (known.has(card.post.id) || (full && !card.post.text && !suggested.has(card.host.id))));
+}

@@ -7,9 +7,13 @@ parts"), part 1, the website: writing, her page, "Delete", the founder's switch 
 "Take down" and "Restore" (see "Part 1 as built", and what Astra's check and the look in a
 real browser changed), and part 2, the website: "Report" under a post, three reports hide,
 "Delete" on a reported post, the two strikes (see "Part 2 as built", and what three reviews
-and the founder's look at the founder's page changed), and a friendlier look for writing
-and reading a post on her page (see "The friendlier look"). Not built yet: parts 3
-and 4 (the home feed, the phone apps). The switch stays off until then.
+and the founder's look at the founder's page changed), a friendlier look for writing
+and reading a post on her page (see "The friendlier look"), and part 3, the website: her
+followers' home feed, and the line she writes in on her own home page (see "Part 3 as
+built"). Not built yet: part 4, the phone apps. The switch is still off. With part 3 the
+website is whole, so the founder can turn it on once the website and the helper are both
+online with parts 2 and 3; until part 4 the phone apps show no text post (see "What is not
+built", point 18).
 Written 17 December 2026 by Fable, from the code as it is on `main` (545ade78). A point marked
 "mine" is Fable's choice; the founder left those to Fable and can still change any of them.
 
@@ -70,7 +74,7 @@ Ana is a host. Ben is a customer who follows her.
 
 1. **Ana opens her own page.** Over her videos, in the section "New from Ana", is a line only she
    sees, beside her photo: "What's new, Ana?". She types up to 500 characters of plain text and
-   presses "Post".
+   presses "Post". (Since part 3 the same line also stands on her home page, over the feed.)
 2. **The post is checked before it is saved.** A web address in it, or a word the filter
    refuses, and it is not posted: she reads one sentence that says why, and her words stay in the
    box so she can fix them. Nobody at Connect reads a post before it shows.
@@ -176,7 +180,8 @@ me by the founder):**
   shows her newest 30 text posts. One difference: a text post is never shown to someone who
   does not follow her as a suggested host's post (suggestions are switched off today).
 - M12. She writes on her own page, on the website and in the apps: that is where she sees the
-  result and where "Delete" is.
+  result and where "Delete" is. (Since part 3 also on her home page, on the website: the
+  founder asked, see "Part 3 as built". "Delete" stays on her own page.)
 - M13. No email and no notification for a new post, to anyone.
 - M14. No replies, no likes, no reposts, no count of readers.
 - M15. One founder's switch, "Hosts can write text posts", born off. While it is off nobody can
@@ -197,6 +202,10 @@ the end "3 over" in red. Button: "Post". After: "Posted. Your followers see it o
 page." (Until 17 December 2026 the box had the title "Write a post", the grey words "Tell
 your followers what is new.", the line "Everyone can see a post. Up to 500 characters, no web
 addresses." and a standing count "0 / 500". All four went with "The friendlier look".)
+
+**The same line on her home page** (part 3), in a box of its own directly over "New from your
+hosts": only for a host who may write right now. After a post that went through: "Posted.
+Your followers see it on their home page." and, as the way to her page, "See your post".
 
 **When it is not posted:**
 
@@ -355,6 +364,8 @@ founder's list like one paused the day before, and the founder lifts the pause.
    post among the videos in the right order, three of one host in ten across both kinds, nothing
    older than 30 days, nothing after "Unfollow" or a block; the card leaves an open home page
    within a minute of a delete or a hide, also in a feed that is full (100 cards).
+   **Built (17 December 2026), switched off.** See "Part 3 as built". With it: the line she
+   writes in on her own home page (the founder asked), and one look for videos and text posts.
 4. **The phone apps:** her page, the feed, "Report", writing and deleting. Checked by the tests
    in `mobile/src/lib/post-rules.test.ts` and beside the kept feed's rules, by
    `scripts/app-posts-check.ts` (which plays the two new addresses), by
@@ -844,7 +855,8 @@ apps are handed changed (they get this look in part 4), and the home page is not
 9. **A post only she sees** stands on a grey ground inside a broken line, with her photo
    without colour and her words in grey; its one sentence is in dark letters under the words.
    (The tester of part 2 found the old greying too faint.)
-10. **Videos stay as they were.** Giving them the same top line was more than a few lines:
+10. **Videos stay as they were** (until part 3, which gave them the same top line and the
+    "…": see "Part 3 as built"). Giving them the same top line was more than a few lines:
     the video card is shared with the home feed, two videos stand beside each other in
     narrow columns, and their "Hide" and "Report" would have had to move behind a "…" too
     for the list to look like one thing.
@@ -865,6 +877,101 @@ for a customer ("Report" leads to the form); signed out; a waiting and a taken-d
 closed line without the ID check and while stopped; a host with no photo; 500 letters without
 a space; videos in the same list; keyboard only; and everything again with script switched off.
 
+## Part 3 as built (17 December 2026)
+
+**What the founder asked.** "so maybe the posting thing should be in the home page or
+profile page of the host? like facebook? what do you think?" Fable recommended both; the
+founder: "do what you think is the best". So where she writes is Fable's choice, made with
+the founder's leave, like every point below, and each can be changed.
+
+**What a person sees.**
+
+1. **Ben's home page.** In "New from your hosts" Ana's text posts stand among the videos, in
+   one order. Every card, a video or words, reads the same way: her photo, her name (which
+   leads to her page), under the name when ("5 minutes ago", "Yesterday", then the day; a
+   video says "· YouTube" after it), then her words or the video with its title, and under
+   that her price and "Call now" or "Book a call". A small "…" at the top right opens
+   "Report". The line about the player's cookies is said only while a video is on the screen.
+2. **A post that is deleted, hidden or taken down** leaves Ben's open home page with the
+   page's next question to the server, which it asks every minute while it is in front: no
+   reload. So do all her cards after "Unfollow", a block, a pause, or the switch.
+3. **Ana's home page.** Directly over the feed, in a box of its own: her photo and the quiet
+   line "What's new, Ana?", the very line of her own page (one piece of code, the same
+   rules, the same sentences when a post is refused, her words kept). It stands under
+   everything of today: the call about to start, her requests, the calendar. The founder's
+   order of the home page (plan 69) is not changed. When she follows nobody and has no feed,
+   the line stands where the feed would be.
+4. **After "Post" on her home page** she reads "Posted. Your followers see it on their home
+   page." and "See your post", which leads to her own page, where the post is on top with
+   its "Delete". Her own posts are not in her own feed: the feed is "New from your hosts",
+   and she does not follow herself.
+5. **Who gets no line there.** A host who may not write right now (no ID check yet, posting
+   stopped, account paused, page not open to everyone, or the founder's switch off) gets
+   nothing on the home page, and no closed line either: that one stands on her own page,
+   with its sentence. A person who is not a host gets nothing.
+6. **Videos look like text posts now**, on her page and in the feed: the same top line, and
+   "Report" (for her: "Hide" or "Show again") behind the same "…". On her page a video
+   stands in a box like a text post, two beside each other as before; a video she hid looks
+   like a post only she sees (grey, inside a broken line, "Hidden. Only you see this."). The
+   line "Only you see the buttons under each video." is gone from the website: there are no
+   buttons under a video any more. In the phone apps videos are as they were.
+
+**Where this differs from the plan.**
+
+1. **The phone apps' reading is not touched.** The plan had `feedFor` and `feedCards` read
+   both tables. Both are what the phone apps are handed (`src/lib/app-door/posts.ts`), and
+   an older copy of the app throws its whole Home away when a card is not a video. So they
+   stay videos only, and the website asks two new ones, `homeFeedFor` and `homeFeedCards`.
+   Inside, it is one reading (`readFeed`, `readCards` in `src/lib/posts/views.ts`), told
+   whether to take text posts. No file under `src/lib/app-door`, `src/lib/home` or `mobile`
+   changed.
+2. **Text posts for the feed are read in `src/lib/posts/text.ts`** (`textPostsForFeed`),
+   which holds their rules itself, as the reading for her page does: the switch, a follow
+   that stands, a post everyone sees, 30 days, a page open to everyone, no pause, no block
+   either way. `feedOrder` needed no change, as the plan said: both kinds go into it
+   together, so "three of one host in ten" counts both.
+3. **The rule for a card on an open page is one plain function**, `cardsStill` in
+   `src/lib/posts/rules.ts`, with tests; the feed's component only calls it. A text card
+   stays only while the newest answer knows it, also in a feed that is full.
+4. **In the feed, her price and the button stand under the post**, not beside her name, for
+   both kinds: the top line is now the same as on her page, and on a phone there is no room
+   for a button beside name, time and "…". Plan 103's own sketch had the button there.
+5. **A sentence the plan did not have:** "See your post".
+6. **Her home page is not drawn again after she posts there.** Nothing on it changes, and a
+   row of that page that waits for an answer by itself must not be taken away under it.
+7. **No migration, no email, no notification.**
+
+**Checked by** `scripts/posts-check.ts` (116 checks, 26 of them for this part),
+`scripts/text-posts-check.ts` (138: the line on her home page for each kind of host),
+`src/lib/posts/rules.test.ts` (5 new tests of `cardsStill`), all tests, the type check and
+the style check. For the phone apps: `scripts/app-posts-check.ts` (46; two new checks put a
+text post of a followed host into the database with the switch on, and the apps' Home, its
+next cards and her page in the apps hold none), `scripts/app-sweep-check.ts` (81) and
+`scripts/app-door-check.ts` (151), all against the running website on a private check
+database. `scripts/home-check.ts` (229) and `scripts/follow-check.ts` (122) pass. Two
+scripts have failures in parts of the home page this change does not touch:
+`scripts/home-browser-check.ts` stops in the box of requests over the calendar, and
+`scripts/app-home-check.ts` has one failure on a call's results page. Neither was run
+against the code as it was before, so that they are older is a reading, not a proof.
+
+Rules were taken out one at a time and a script failed each time: the switch, the 30 days,
+three in ten across both kinds, "Unfollow", a block, only posts that everyone sees, a paused
+or closed host and a hidden page, no text card for the phone apps (the feed, and a card
+asked for by its number; `app-posts-check` failed too), a text card leaving a full feed,
+and for the line on her home page the switch, the stop, the ID check and the pause.
+
+**Walked in a hidden Chrome at 1280 and 390 wide** (83 checks each, all as expected): the
+customer's home page with both kinds mixed and in order; "Report" from the feed, for a text
+post and for a video; a post deleted and a post hidden while his home page was open, in a
+feed that was full (both cards gone after 58 seconds at each width, no reload, every other
+card in its place); the next ten loading as he scrolls; "Unfollow"; her home page with a call about
+to start, a request, the calendar, the line and the feed, in that order; each refusal on her
+home page with her words kept; a post that went through, "See your post", and the post on
+her follower's home page; no line for a host who is stopped, paused, without the ID check,
+or while the switch is off, for a person who is no host, and for a customer; a host who
+follows nobody; keyboard only; videos on her page ("Hide", "Show again", "Report", signed
+out); and script switched off. Nothing was wider than the screen.
+
 ## What the automatic checks cannot test
 
 - Whether the mild filter is enough against what real hosts write.
@@ -877,6 +984,11 @@ a space; videos in the same list; keyboard only; and everything again with scrip
   and "Take down" in the same instant, two posts taken down in the same instant. The locks
   are taken in one order; only three reports at the same moment are played.
 - Whether 3 days is the right age for a reporter's account.
+- How the feed reads once many hosts write often: whether three of one host in ten is the
+  right number now that it counts her videos and her words together.
+- "Within a minute" on a real phone with a weak connection. The page asks only while it is
+  in front; a tab in the background asks the moment the person comes back to it.
+- Whether a host finds the line on her home page, so far down the page on a phone.
 
 ## What is not built, and why (kept up to date)
 
@@ -918,10 +1030,12 @@ a space; videos in the same list; keyboard only; and everything again with scrip
     Connect is now milder than its text; whether the text must change is the lawyer's
     question (section 90, question 3).
 
-18. **Between the parts, the switch stays off.** The sentence after "Post" promises the
-    home page, which is part 3: with the switch on before then, a host's followers would not
-    find her post on their home page. And the phone apps (part 4) show no text post and no
-    "Report" for one.
+18. **The phone apps show no text post until part 4.** With part 3 the sentence after
+    "Post" is true on the website: her followers find the post on their home page there. The
+    switch is still off; turning it on is the founder's step, in the order written under
+    part 2 ("When this goes onto the live site"). If it is turned on before part 4: a
+    follower who uses only the app sees her videos and not her words, nobody can report a
+    text post from the app (nobody sees one there), and she cannot write from the app.
 19. **A sentence on a paused host's own page** that says why she has no box. A paused person
     is told about the pause elsewhere, and nothing of hers is shown meanwhile.
 20. **A block hides her posts only from a person who is signed in.** Her page is open to
@@ -962,8 +1076,9 @@ a space; videos in the same list; keyboard only; and everything again with scrip
     that report back may be about a post. Changing it would change plan 52's rule, for
     videos too, and would pause sooner. If the founder wants a report about a post to count
     in neither direction, it is one line in `countedRows` (`src/lib/safety/auto-pause.ts`).
-32. **The same top line (photo, name, when) on a video.** Videos on her page look as they
-    did; see "The friendlier look", point 10. The home feed's cards come with part 3.
+32. **The same top line (photo, name, when) on a video in the phone apps.** On the website
+    it came with part 3. The apps' video card is as it was, with "Report" and "Hide" under
+    it, until part 4.
 33. **Without script: no count, no friendly time, and "Delete" does nothing.** The count
     could not move, so there is none; the server still says the too-long sentence. The time
     is the day, as every time on the website is without script. The "…" opens and shows
@@ -973,6 +1088,28 @@ a space; videos in the same list; keyboard only; and everything again with scrip
     browser's own means (`field-sizing`), which Chrome, Edge and Safari have. In a browser
     without it (Firefox today, an older iPhone) the line is a few lines tall once she has
     typed and scrolls inside. A script that measures the words was left out as more to keep.
+
+35. **Her own posts in her own feed.** The feed is "New from your hosts". After a post from
+    her home page the answer leads to her page. Showing it on top of her feed would have
+    needed her own posts in that reading, a "Delete" in the feed, and a feed that starts
+    afresh after every post.
+36. **A closed line on the home page** for a host who may not write. She gets nothing there;
+    the closed line with its sentence and the way to the ID check is on her own page.
+37. **Her words on the home page, when she stops being allowed while she types.** The home
+    page asks the server again every minute. If in that minute the founder turns the switch
+    off, or her posting is stopped or her account paused, the line leaves the page and what
+    she had typed with it. On her own page the line stays until she presses "Post". Keeping
+    it would need the page to remember a line the server no longer sends.
+38. **A new post on a home page that is already open.** A feed that is being read does not
+    move: a post written since shows at the next opening of the page, as a new video does.
+39. **A text card in a full feed that only fell behind.** When the feed holds its 100 posts
+    and a text post drops out of them because newer ones came, its card leaves an open page
+    too. A video's card stays in that case. Telling the two apart would need the server to
+    say why a post is missing; a post that old is far down the page.
+40. **An empty place beside a video on her page.** Videos stand two beside each other, a
+    text post across both. A single video before a text post has nothing beside it ("Part 1
+    as built", point 11). With every post in a box the empty place shows more.
+41. **"Delete" for her in the feed.** Her own posts are not there (point 35).
 
 ## Points for the lawyer
 

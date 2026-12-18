@@ -122,11 +122,14 @@ async function main() {
     const [early] = await db.insert(posts).values({ userId: anna, words: "Kept while the switch is off", createdAt: new Date(start.getTime() - 30 * HOUR) }).returning();
     const off = await T.textPostsOnPage(anna, anna);
     check("off: nothing is shown, to herself either, and she gets no box", off.posts.length === 0 && off.box === null && (await wordsOn(anna, null)).length === 0 && (await wordsOn(anna, ben)).length === 0);
+    check("off: no line to write in on her home page", (await T.writeLineOnHome(anna)) === null);
     await setSwitches({ textPosts: true });
     check("the switch is read back", (await switches()).textPosts === true);
     check("on: the post that was kept is back, nothing was deleted", (await wordsOn(anna, null)).join() === "Kept while the switch is off");
     const own = await T.textPostsOnPage(anna, anna);
     check("on: she gets the box, open, and nobody else gets one", own.box?.idStand === "passed" && (await T.textPostsOnPage(anna, ben)).box === null && (await T.textPostsOnPage(anna, null)).box === null);
+    const line = await T.writeLineOnHome(anna);
+    check("on: her home page has the line she writes in, with her name and the way to her page; someone who is no host has none", line?.name === "Host anna" && line.handle === `tp${RUN}anna` && line.photoId === null && (await T.writeLineOnHome(ben)) === null);
     await db.delete(posts).where(eq(posts.id, early.id));
 
     // ---------------------------------------------------------------- writing
@@ -178,13 +181,14 @@ async function main() {
     const cara = await host("cara", { id: false });
     check("a host without the ID check cannot post, and reads today's line", (await said(cara, "Hello")) === HOST_ID_WORDS.toUse && HOST_ID_WORDS.toUse === "Confirm who you are to use this." && (await keptOf(cara)).length === 0);
     check("her box is there, greyed", (await T.textPostsOnPage(cara, cara)).box?.idStand === "to_do");
+    check("her home page has no line, not a greyed one either", (await T.writeLineOnHome(cara)) === null);
     await db.insert(schema.identityChecks).values({ userId: cara, stripeSessionId: `vs_textposts_${RUN}_cara`, status: "verified", adult: true, verifiedName: "Host cara", checkedAt: new Date() });
-    check("once she has passed, she can post", (await why(cara, "Hello from Cara")) === "posted" && (await T.textPostsOnPage(cara, cara)).box?.idStand === "passed");
+    check("once she has passed, she can post, and her home page has the line", (await why(cara, "Hello from Cara")) === "posted" && (await T.textPostsOnPage(cara, cara)).box?.idStand === "passed" && (await T.writeLineOnHome(cara)) !== null);
 
     const dora = await host("dora", { status: "pending" });
-    check("a host whose page is not approved cannot post, and gets no box", (await why(dora, "Hello")) === "not_now" && (await T.textPostsOnPage(dora, dora)).box === null);
+    check("a host whose page is not approved cannot post, and gets no box, on her home page either", (await why(dora, "Hello")) === "not_now" && (await T.textPostsOnPage(dora, dora)).box === null && (await T.writeLineOnHome(dora)) === null);
     await db.update(schema.hostProfiles).set({ status: "approved", hidden: true }).where(eq(schema.hostProfiles.userId, dora));
-    check("a host whose page is hidden cannot post", (await why(dora, "Hello")) === "not_now");
+    check("a host whose page is hidden cannot post, and has no line on her home page", (await why(dora, "Hello")) === "not_now" && (await T.writeLineOnHome(dora)) === null);
     await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, dora));
     check("with her page open to everyone she can", (await why(dora, "Hello from Dora")) === "posted");
     await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, dora));
@@ -193,10 +197,10 @@ async function main() {
     // A paused host.
     await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, cara));
     const paused = await T.textPostsOnPage(cara, cara);
-    check("a paused host cannot post", (await why(cara, "Hello again")) === "not_now" && (await keptOf(cara)).length === 1);
+    check("a paused host cannot post, and has no line on her home page", (await why(cara, "Hello again")) === "not_now" && (await keptOf(cara)).length === 1 && (await T.writeLineOnHome(cara)) === null);
     check("while her account is paused nothing of hers is shown, to herself either, and she gets no box", paused.posts.length === 0 && paused.box === null && (await wordsOn(cara, null)).length === 0 && (await wordsOn(cara, ben)).length === 0);
     await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, cara));
-    check("with the pause lifted her post is restored", (await wordsOn(cara, null)).join() === "Hello from Cara");
+    check("with the pause lifted her post is restored, and the line on her home page", (await wordsOn(cara, null)).join() === "Hello from Cara" && (await T.writeLineOnHome(cara)) !== null);
 
     // Posting stopped (the step that sets this comes with part 2; writing asks it already).
     await db.update(schema.hostProfiles).set({ textPostsStoppedAt: new Date() }).where(eq(schema.hostProfiles.userId, cara));
@@ -406,6 +410,7 @@ async function main() {
     check("the first \"Take down\" does not stop her", (await T.takeDownTextPost({ postId: f1, adminId: staff, note: "spam" })) === "done" && (await stoppedAt(fay)) === null && (await T.hostsStoppedPosting()).every((row) => row.userId !== fay));
     check("the second does", (await T.takeDownTextPost({ postId: f2, adminId: staff, note: "spam again" })) === "stopped" && (await stoppedAt(fay)) !== null && (await T.hostsStoppedPosting()).some((row) => row.userId === fay && row.handle === fayHandle));
     check("she reads why, with the support address, and her box is closed", (await said(fay, "Hello again")) === `You cannot post at the moment, because two of your posts were removed. Write to us if you think this is a mistake. ${SUPPORT_EMAIL}` && (await T.textPostsOnPage(fay, fay)).box?.stopped === true);
+    check("her home page has no line while her posting is stopped", (await T.writeLineOnHome(fay)) === null);
     const fayRow = (await db.select().from(schema.user).where(eq(schema.user.id, fay)))[0];
     check("nothing else of hers changes: her account is not paused, her page is open, her third post is shown", fayRow.pausedAt === null && (await wordsOn(fay, null)).join() === "Fay's third." && (await T.textPostsOnPage(fay, fay)).box?.idStand === "passed");
     check("the stop is in the record of staff actions", (await staffLines(fay)).includes(`text posting stopped|@${fayHandle}: 2 of her posts are taken down`));

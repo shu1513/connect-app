@@ -14,6 +14,7 @@ import { reallyPaidCall } from "@/lib/safety/paid-call";
 import { switches } from "@/lib/safety/switches";
 import { suggestedToday } from "@/lib/suggestions/suggestions";
 import { FEED, feedOrder, withSuggested, isPostId, isPostNetwork, playerAddress, postAddress, POSTS, type PostNetwork } from "./rules";
+import { textPostsForFeed } from "./text";
 import { POST_WORDS } from "./words";
 
 const sources = schema.postSources;
@@ -194,7 +195,7 @@ export async function allPosts(limit = 100): Promise<Array<{ id: string; handle:
   });
 }
 
-/** One card of the home feed, as plain values a page can be handed: the post, and the host it leads to. */
+/** One card of the home feed, as plain values a page can be handed: the post (a video), and the host it leads to. */
 export type FeedCard = {
   /** True for a post of a host the person does not follow: one of today's suggested hosts (C15). The card says "Suggested". */
   suggested: boolean;
@@ -204,7 +205,16 @@ export type FeedCard = {
 };
 
 /**
- * The posts a person may have in their home feed: shown posts, of the last 30 days, of hosts they
+ * A host's short text post as a card of the home feed (plans/144-text-posts-by-hosts.md, part 3). Only the website's
+ * feed ever holds one (`homeFeedFor`, `homeFeedCards`): what the phone apps are handed is videos only. Never
+ * suggested: a text post is shown to her followers only. `post` is what a text post on her own page is made of.
+ */
+export type TextFeedCard = { suggested: false; post: { text: true; id: string; words: string; publishedIso: string; takenDown: null; waiting: false }; host: FeedCard["host"] };
+export type HomeCard = FeedCard | TextFeedCard;
+const isVideoCard = (card: HomeCard): card is FeedCard => !("text" in card.post);
+
+/**
+ * The videos a person may have in their home feed: shown posts, of the last 30 days, of hosts they
  * follow now, whose page is open to everyone and whose account is neither paused nor closed, with
  * the slide and the founder's switch on, and no block between the two.
  */
@@ -252,32 +262,21 @@ async function feedRows(viewerId: string, now: Date, of: { ids?: readonly string
     .limit(FEED.most * 5);
 }
 
-async function asCards(rows: Awaited<ReturnType<typeof feedRows>>, available: ReadonlySet<string>, suggested: ReadonlySet<string> = new Set()): Promise<FeedCard[]> {
+type VideoRow = Awaited<ReturnType<typeof feedRows>>[number];
+type TextRow = Awaited<ReturnType<typeof textPostsForFeed>>[number];
+
+async function asCards(rows: ReadonlyArray<VideoRow | TextRow>, available: ReadonlySet<string>, suggested: ReadonlySet<string> = new Set()): Promise<HomeCard[]> {
   const photos = await openPhotosOf([...new Set(rows.map((row) => row.hostId))]);
-  return rows.flatMap((row) => {
+  return rows.flatMap((row): HomeCard[] => {
+    const host = { id: row.hostId, handle: row.handle, name: row.hostName, photoId: photos.get(row.hostId) ?? null, price: row.pricePer15Cents === 0 ? "Free calls" : `${formatMoney(row.pricePer15Cents)} per 15 minutes`, available: available.has(row.hostId) };
+    // A text post has no network.
+    if (!("network" in row)) return [{ suggested: false, post: { text: true, id: row.id, words: row.words, publishedIso: row.publishedAt.toISOString(), takenDown: null, waiting: false }, host }];
     const [post] = shownOf(row);
     if (!post) return [];
-    return [
-      {
-        suggested: suggested.has(row.id),
-        post: { id: post.id, networkName: post.networkName, words: post.words, publishedIso: post.publishedAt.toISOString(), hidden: false as const, address: post.address, player: post.player },
-        host: { id: row.hostId, handle: row.handle, name: row.hostName, photoId: photos.get(row.hostId) ?? null, price: row.pricePer15Cents === 0 ? "Free calls" : `${formatMoney(row.pricePer15Cents)} per 15 minutes`, available: available.has(row.hostId) },
-      },
-    ];
+    return [{ suggested: suggested.has(row.id), post: { id: post.id, networkName: post.networkName, words: post.words, publishedIso: post.publishedAt.toISOString(), hidden: false as const, address: post.address, player: post.player }, host }];
   });
 }
 
-/**
- * The home feed, "New from your hosts" (C9, C18, C19): the first ten cards, and the numbers of the
- * posts that follow, in their order. The order is made here once, as the page opens; the page asks
- * for the next ten by their numbers (`feedCards`), so a post never shows twice and never jumps.
- * Read from Connect's own lines only: no network is asked.
- *
- * `available`: the hosts who are available now, which the home page has already worked out.
- * `hosts` in the answer: the hosts of whom the person may see a post at this moment, each with whether she is
- * a suggested host (not followed) right now. A page that
- * is open for a while is told this afresh, and takes away the cards of a host who is no longer in it.
- */
 /**
  * The newest post of each of these suggested hosts that the person may see, in the hosts' order
  * (C15). Asked apart from the posts of followed hosts, so a busy feed cannot crowd one out; and
@@ -290,15 +289,26 @@ async function newestOfSuggested(viewerId: string, now: Date, suggested: readonl
   return suggested.flatMap((hostId) => newest.get(hostId) ?? []);
 }
 
-export async function feedFor(
-  viewerId: string,
-  now: Date,
-  available: ReadonlySet<string>,
-  /** The hosts in the person's "Suggested hosts" row as the home page has just read it, in their places. None for a person who is shown no suggestions (a paused account). */
-  suggested: readonly string[] = [],
-): Promise<{ cards: FeedCard[]; rest: string[]; hosts: Array<{ id: string; handle: string; suggested: boolean }> }> {
+/**
+ * The home feed, "New from your hosts" (C9, C18, C19): the first ten cards, and the numbers of the
+ * posts that follow, in their order. The order is made here once, as the page opens; the page asks
+ * for the next ten by their numbers (`feedCards`, `homeFeedCards`), so a post never shows twice and never jumps.
+ * Read from Connect's own lines only: no network is asked.
+ *
+ * `available`: the hosts who are available now, which the home page has already worked out.
+ * `hosts` in the answer: the hosts of whom the person may see a post at this moment, each with whether she is
+ * a suggested host (not followed) right now. A page that
+ * is open for a while is told this afresh, and takes away the cards of a host who is no longer in it.
+ *
+ * `texts`: with the text posts of the hosts the person follows among the videos, in one order: the website
+ * (plans/144-text-posts-by-hosts.md, part 3). Without: videos only, which is all the phone apps are handed.
+ */
+async function readFeed(viewerId: string, now: Date, available: ReadonlySet<string>, suggested: readonly string[], texts: boolean): Promise<{ cards: HomeCard[]; rest: string[]; hosts: Array<{ id: string; handle: string; suggested: boolean }> }> {
   // The newest post of each suggested host is mixed in below. Nothing here marks a suggestion as seen.
-  const [rows, fromSuggested] = await Promise.all([feedRows(viewerId, now), newestOfSuggested(viewerId, now, suggested)]);
+  const [videoRows, fromSuggested, textRows] = await Promise.all([feedRows(viewerId, now), newestOfSuggested(viewerId, now, suggested), texts ? textPostsForFeed(viewerId, now) : []]);
+  // The posts of the hosts the person follows, both kinds: one order is made from all of them, so "three of one
+  // host in ten" counts her videos and her text posts together.
+  const rows: Array<VideoRow | TextRow> = [...videoRows, ...textRows];
   if (rows.length === 0 && fromSuggested.length === 0) return { cards: [], rest: [], hosts: [] };
   const hostIds = [...new Set(rows.map((row) => row.hostId))];
   // The hosts this person has had a call with that was really paid for (the rule plan 52 uses).
@@ -321,14 +331,31 @@ export async function feedFor(
   return { cards: await asCards(first.flatMap((id) => byId.get(id) ?? []), available, marked), rest: order.slice(FEED.page), hosts: [...new Map(inFeed.map((row) => [row.hostId, { id: row.hostId, handle: row.handle, suggested: marked.has(row.id) }])).values()] };
 }
 
+/** The feed of videos alone: what the phone apps are handed (src/lib/app-door/posts.ts). No text post is read for it. */
+export async function feedFor(
+  viewerId: string,
+  now: Date,
+  available: ReadonlySet<string>,
+  /** The hosts in the person's "Suggested hosts" row as the home page has just read it, in their places. None for a person who is shown no suggestions (a paused account). */
+  suggested: readonly string[] = [],
+): Promise<{ cards: FeedCard[]; rest: string[]; hosts: Array<{ id: string; handle: string; suggested: boolean }> }> {
+  const feed = await readFeed(viewerId, now, available, suggested, false);
+  return { ...feed, cards: feed.cards.filter(isVideoCard) };
+}
+
+/** The website's feed (plans/144, part 3): the same, with the text posts of the hosts the person follows among the videos. */
+export async function homeFeedFor(viewerId: string, now: Date, available: ReadonlySet<string>, suggested: readonly string[] = []) {
+  return readFeed(viewerId, now, available, suggested, true);
+}
+
 /**
- * The next cards of a feed, by the numbers `feedFor` gave, in that order. A post the person may no longer see is simply not in the answer.
+ * The next cards of a feed, by the numbers the feed gave, in that order. A post the person may no longer see is simply not in the answer.
  * Who is available now is not worked out again for these: the page is told that every minute, for all its cards.
  */
-export async function feedCards(viewerId: string, ids: readonly string[], now: Date, available: ReadonlySet<string> = new Set()): Promise<FeedCard[]> {
+async function readCards(viewerId: string, ids: readonly string[], now: Date, available: ReadonlySet<string>, texts: boolean): Promise<HomeCard[]> {
   const asked = [...new Set(ids)].filter(isPostId).slice(0, FEED.page);
-  const rows = await feedRows(viewerId, now, { ids: asked });
-  const byId = new Map(rows.map((row) => [row.id, row]));
+  const [videoRows, textRows] = await Promise.all([feedRows(viewerId, now, { ids: asked }), texts ? textPostsForFeed(viewerId, now, asked) : []]);
+  const byId = new Map<string, VideoRow | TextRow>([...videoRows, ...textRows].map((row) => [row.id, row]));
   // A number that is no followed host's post may be a suggested host's: only her newest post, and only while she is suggested.
   const marked = new Set<string>();
   if (asked.some((id) => !byId.has(id))) {
@@ -340,3 +367,12 @@ export async function feedCards(viewerId: string, ids: readonly string[], now: D
   return asCards(asked.flatMap((id) => byId.get(id) ?? []), available, marked);
 }
 
+/** The next cards for the phone apps: videos only. A text post's number gets no card here. */
+export async function feedCards(viewerId: string, ids: readonly string[], now: Date, available: ReadonlySet<string> = new Set()): Promise<FeedCard[]> {
+  return (await readCards(viewerId, ids, now, available, false)).filter(isVideoCard);
+}
+
+/** The next cards for the website: videos and text posts. */
+export async function homeFeedCards(viewerId: string, ids: readonly string[], now: Date, available: ReadonlySet<string> = new Set()): Promise<HomeCard[]> {
+  return readCards(viewerId, ids, now, available, true);
+}

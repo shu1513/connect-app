@@ -442,7 +442,6 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
           {videos.length > 0 && (
             <p className={`${texts.box ? "mt-5" : "mt-1"} text-sm opacity-70`}>
               {[...new Set(videos.map((video) => video.networkName))].map((networkName) => POST_WORDS.cookies(networkName)).join(" ")}
-              {viewer?.id === profile.userId && ` ${POST_WORDS.ownNote}`}
             </p>
           )}
           {posts.length > 0 && <VideoPosts posts={posts} own={viewer?.id === profile.userId} report={Boolean(viewer) && viewer?.id !== profile.userId} host={{ name: profile.displayName, photoId: profile.photoId }} setHidden={setVideoHidden} removeText={deletePostAction} />}

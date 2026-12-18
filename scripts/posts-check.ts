@@ -17,7 +17,13 @@
  * anything is read by its name; a channel that is another host's source already is refused. "You ask too often"
  * stops the round, and three days of failed looks are told. What was not seen in its list for 30 days is deleted.
  *
- * It sets the founder's switch for posts, so it only runs against a database made for checking (its name must end
+ * The website's home feed with text posts (plans/144-text-posts-by-hosts.md, part 3): a followed host's text posts
+ * stand among the videos in one order; three of one host in ten counts both kinds; nothing older than 30 days,
+ * nothing that is not shown to everyone, nothing of a paused or closed host or a hidden page, nothing after a
+ * block or "Unfollow", nothing while the founder's switch for text posts is off; a text card leaves an open home
+ * page with the next answer, also in a feed that is full; and what the phone apps are handed holds no text post.
+ *
+ * It sets the founder's switches for posts and for text posts, so it only runs against a database made for checking (its name must end
  * in "_check"), never the shared test database. It makes its own people, removes what it made, and puts the switch
  * back as it was. No Stripe, no running app.
  *
@@ -55,6 +61,7 @@ async function main() {
   const Y = await import("../src/lib/posts/youtube");
   const { runPostRound, failingSources } = await import("../src/lib/posts/jobs");
   const { setPostHidden, refusePost } = await import("../src/lib/posts/sources");
+  const { deleteTextPost } = await import("../src/lib/posts/text");
   const V = await import("../src/lib/posts/views");
   const P = await import("../src/lib/profiles/profiles");
   const { closeAccount } = await import("../src/lib/profiles/closing");
@@ -64,6 +71,7 @@ async function main() {
 
   const sources = schema.postSources;
   const posts = schema.networkPosts;
+  const texts = schema.textPosts;
   const start = new Date();
   const made: string[] = [];
   const before = await switches();
@@ -289,6 +297,146 @@ async function main() {
     check("after \"Unfollow\" her posts leave the feed", (await V.feedFor(sam, feedAt, nobodyNow)).cards.length === 0 && (await V.feedCards(sam, wanted, feedAt, nobodyNow)).length === 0);
     await db.delete(schema.follows).where(eq(schema.follows.followerId, sam));
 
+    // ---------------------------------------------------------------- text posts in the website's home feed (plans/144, part 3)
+    console.log("\nText posts in the home feed");
+    /** A text post of this host, written at this moment. */
+    const write = async (hostId: string, words: string, at: Date, state = "shown") => (await db.insert(texts).values({ userId: hostId, words, createdAt: at, state }).returning({ id: texts.id }))[0].id;
+    const home = (viewer: string = sam) => V.homeFeedFor(viewer, feedAt, nobodyNow);
+    const isText = (card: { post: object }) => "text" in card.post;
+    const t1 = await write(anna, "Anna's newest words", new Date(feedAt.getTime() - 5 * MINUTE));
+    const t2 = await write(anna, "Anna's older words", new Date(feedAt.getTime() - 30 * HOUR));
+    const annaTexts = [t1, t2];
+    /** Nothing of her text posts reaches him: not in the feed, not among the numbers that follow, not by asking for a number. */
+    const noTextOfHers = async () => {
+      const feed = await home();
+      const everything = [...feed.cards.map((card) => card.post.id), ...feed.rest];
+      return !feed.cards.some(isText) && annaTexts.every((id) => !everything.includes(id)) && (await V.homeFeedCards(sam, annaTexts, feedAt)).length === 0;
+    };
+    await db.insert(schema.follows).values({ followerId: sam, hostId: anna, how: "self" });
+    await setSwitches({ textPosts: false });
+    const videosOnly = await home();
+    check("the switch for text posts off: the website's feed holds her videos and no text post", videosOnly.cards.map((card) => card.post.id).join() === shownNow.map((post) => post.id).join() && (await noTextOfHers()));
+    await setSwitches({ textPosts: true });
+    const mixed = await home();
+    // Her two newest videos were published about 27 hours before the feed is read, the others days before: one text post is newer than all, the other lies between.
+    const expected = [...shownNow.map((post) => ({ id: post.id, at: post.publishedAt.getTime() })), { id: t1, at: feedAt.getTime() - 5 * MINUTE }, { id: t2, at: feedAt.getTime() - 30 * HOUR }].sort((a, b) => b.at - a.at).map((one) => one.id);
+    check(
+      "switched on: a follower's feed holds her text posts among her videos, the newest first across both kinds",
+      mixed.cards.map((card) => card.post.id).join() === expected.join() && expected[0] === t1 && expected.indexOf(t2) > 1 && expected.indexOf(t2) < expected.length - 1 && mixed.rest.length === 0,
+      JSON.stringify(mixed.cards.map((card) => card.post.words)),
+    );
+    const textCard = mixed.cards[0];
+    check(
+      "a text card carries her words, when it was written, her name, her page and her price, and is never marked suggested",
+      "text" in textCard.post && textCard.post.words === "Anna's newest words" && textCard.post.publishedIso === new Date(feedAt.getTime() - 5 * MINUTE).toISOString() && textCard.post.takenDown === null && !textCard.post.waiting && textCard.host.id === anna && textCard.host.handle.length > 0 && textCard.host.name === "Host anna" && textCard.host.price === "Free calls" && !textCard.suggested,
+      JSON.stringify(textCard),
+    );
+    const byNumber = await V.homeFeedCards(sam, [t2, shownNow[0].id, t1, "not-a-number"], feedAt);
+    check("the next cards come by their numbers, in the order asked, both kinds", byNumber.map((card) => card.post.id).join() === [t2, shownNow[0].id, t1].join() && isText(byNumber[0]) && !isText(byNumber[1]));
+    check("nobody gets a text card of a host they do not follow, in the feed or by asking for its number", (await home(staff)).cards.length === 0 && (await V.homeFeedCards(staff, annaTexts, feedAt)).length === 0 && (await V.homeFeedCards(ben, annaTexts, feedAt)).length === 0);
+
+    // What the phone apps are handed (src/lib/app-door/posts.ts reads `feedFor` and `feedCards`): videos only, as before this part.
+    await db.insert(schema.follows).values({ followerId: sam, hostId: ben, how: "self" });
+    const benText = await write(ben, "Ben has words only", new Date(feedAt.getTime() - 10 * MINUTE));
+    const forApps = await V.feedFor(sam, feedAt, nobodyNow);
+    check(
+      "the phone apps' feed holds no text post: the same cards as before, no number of a text post among the ones that follow, and no host who has words only",
+      forApps.cards.map((card) => card.post.id).join() === shownNow.map((post) => post.id).join() && forApps.cards.every((card) => !isText(card)) && ![...forApps.cards.map((card) => card.post.id), ...forApps.rest].some((id) => [t1, t2, benText].includes(id)) && forApps.hosts.map((host) => host.id).join() === anna,
+      JSON.stringify({ cards: forApps.cards.map((card) => card.post.words), rest: forApps.rest.length, hosts: forApps.hosts.length }),
+    );
+    check("the phone apps get no text card by asking for its number either", (await V.feedCards(sam, [t1, shownNow[0].id, t2, benText], feedAt, nobodyNow)).map((card) => card.post.id).join() === shownNow[0].id);
+    const withBen = await home();
+    check("on the website a host who has words only is in the feed, and is named among its hosts", withBen.cards.some((card) => card.post.id === benText && card.host.id === ben) && withBen.hosts.map((host) => host.id).sort().join() === [anna, ben].sort().join());
+    await db.delete(texts).where(eq(texts.id, benText));
+    await db.delete(schema.follows).where(and(eq(schema.follows.followerId, sam), eq(schema.follows.hostId, ben)));
+
+    // The 30 days.
+    const nearlyOld = await write(anna, "Written 29 days and 23 hours ago", new Date(feedAt.getTime() - 30 * DAY + HOUR));
+    const tooOld = await write(anna, "Written 30 days and one hour ago", new Date(feedAt.getTime() - 30 * DAY - HOUR));
+    const aged = await home();
+    check("a text post older than 30 days is not in the feed, by its number either; one an hour short of it is", aged.cards.some((card) => card.post.id === nearlyOld) && ![...aged.cards.map((card) => card.post.id), ...aged.rest].includes(tooOld) && (await V.homeFeedCards(sam, [tooOld, nearlyOld], feedAt)).map((card) => card.post.id).join() === nearlyOld);
+    await db.delete(texts).where(inArray(texts.id, [nearlyOld, tooOld]));
+
+    // Only a post that everyone sees.
+    const notShown = { waiting: await write(anna, "Hidden by three reports", new Date(feedAt.getTime() - 6 * MINUTE), "waiting"), withdrawn: await write(anna, "Deleted by her while reported", new Date(feedAt.getTime() - 7 * MINUTE), "withdrawn"), takenDown: await write(anna, "Taken down", new Date(feedAt.getTime() - 8 * MINUTE), "taken_down") };
+    const restored = await write(anna, "Restored by the founder", new Date(feedAt.getTime() - 9 * MINUTE), "cleared");
+    const seen = await home();
+    const seenIds = [...seen.cards.map((card) => card.post.id), ...seen.rest];
+    check("a post that waits for the founder, one she deleted while it was reported and one taken down are not in the feed, by their numbers either; one the founder restored is", Object.values(notShown).every((id) => !seenIds.includes(id)) && seenIds.includes(restored) && (await V.homeFeedCards(sam, [...Object.values(notShown), restored], feedAt)).map((card) => card.post.id).join() === restored);
+    await db.delete(texts).where(inArray(texts.id, [...Object.values(notShown), restored]));
+
+    // Her account, her page, a block, "Unfollow".
+    check("(before the next checks her text posts are in his feed)", !(await noTextOfHers()));
+    await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, anna));
+    check("a paused host's text posts leave the feed", await noTextOfHers());
+    await db.update(schema.user).set({ pausedAt: null, closedAt: new Date() }).where(eq(schema.user.id, anna));
+    check("so do those of a host whose account is closed", await noTextOfHers());
+    await db.update(schema.user).set({ closedAt: null }).where(eq(schema.user.id, anna));
+    await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, anna));
+    check("and those of a host who hid her page", await noTextOfHers());
+    await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, anna));
+    await db.insert(schema.blocks).values({ blockerId: sam, blockedId: anna });
+    check("he blocked her: nothing of her text posts is in his feed", (await noTextOfHers()) && (await home()).hosts.length === 0);
+    await db.delete(schema.blocks).where(eq(schema.blocks.blockerId, sam));
+    await db.insert(schema.blocks).values({ blockerId: anna, blockedId: sam });
+    check("she blocked him: the same", (await noTextOfHers()) && (await home()).hosts.length === 0);
+    await db.delete(schema.blocks).where(eq(schema.blocks.blockerId, anna));
+    await db.update(schema.follows).set({ unfollowedAt: new Date() }).where(and(eq(schema.follows.followerId, sam), eq(schema.follows.hostId, anna)));
+    check("after \"Unfollow\" her text posts leave the feed", (await noTextOfHers()) && (await home()).cards.length === 0);
+    await db.update(schema.follows).set({ unfollowedAt: null }).where(and(eq(schema.follows.followerId, sam), eq(schema.follows.hostId, anna)));
+    check("(afterwards they are back)", !(await noTextOfHers()));
+
+    // Three of one host in ten, across both kinds. Three more hosts he follows have three text posts each, all older than
+    // Anna's four newest posts (a text post, two videos, a text post) and newer than her other videos.
+    const others = [await host("ina"), await host("jo"), await host("kim")];
+    await db.insert(schema.follows).values(others.map((hostId) => ({ followerId: sam, hostId, how: "self" })));
+    const otherTexts: string[] = [];
+    for (let n = 0; n < 3; n++) for (const [place, hostId] of others.entries()) otherTexts.push(await write(hostId, `Other host ${place + 1}, post ${n + 1}`, new Date(feedAt.getTime() - (40 + n) * HOUR - place * MINUTE)));
+    const shared = await home();
+    const annaInTen = shared.cards.filter((card) => card.host.id === anna).map((card) => card.post.id);
+    check(
+      "three of one host in ten counts her videos and her text posts together: her three newest of both kinds, then the others'; her fourth waits",
+      shared.cards.length === 10 && annaInTen.join() === expected.slice(0, 3).join() && isText(shared.cards[0]) && !isText(shared.cards[1]) && shared.cards.slice(3).map((card) => card.post.id).join() === otherTexts.slice(0, 7).join() && shared.rest.includes(t2),
+      JSON.stringify(shared.cards.map((card) => card.post.words)),
+    );
+    await db.delete(texts).where(inArray(texts.id, otherTexts));
+    await db.delete(schema.follows).where(and(eq(schema.follows.followerId, sam), inArray(schema.follows.hostId, others)));
+
+    // A card on an open home page. The page asks again every minute, and keeps a card while the newest answer knows
+    // its post (`cardsStill`). A feed that is not full first.
+    const stays = (onScreen: Awaited<ReturnType<typeof home>>["cards"], newest: Awaited<ReturnType<typeof home>>) =>
+      R.cardsStill(onScreen, { hosts: newest.hosts.map((one) => one.id), suggestedHosts: newest.hosts.filter((one) => one.suggested).map((one) => one.id), known: [...newest.cards.map((card) => card.post.id), ...newest.rest] }).map((card) => card.post.id);
+    const t3 = await write(anna, "Words she deletes", new Date(feedAt.getTime() - 4 * MINUTE));
+    const openPage = await home();
+    check("(an open home page shows the post she is about to delete)", openPage.cards[0].post.id === t3);
+    check("she deletes a text post: it is gone for good", (await deleteTextPost(anna, t3)) === "deleted");
+    check("the card leaves the open page with the next answer, and every other card stays", stays(openPage.cards, await home()).join() === openPage.cards.slice(1).map((card) => card.post.id).join());
+
+    // A feed that is full: one more host he follows has 105 text posts, so the feed ends at 100 cards.
+    const hal = await host("hal");
+    await db.insert(schema.follows).values({ followerId: sam, hostId: hal, how: "self" });
+    await db.insert(texts).values(Array.from({ length: 105 }, (_, n) => ({ userId: hal, words: `Hal ${n + 1}`, createdAt: new Date(feedAt.getTime() - HOUR - n * MINUTE) })));
+    const full = await home();
+    const onScreen = full.cards;
+    const annasOnScreen = onScreen.filter((card) => card.host.id === anna);
+    const hiddenVideo = annasOnScreen.find((card) => !isText(card))!.post.id;
+    check("the feed is full: 100 cards, ten of them on the screen, with both of her text posts and some of her videos", full.cards.length === 10 && full.cards.length + full.rest.length === R.FEED.most && annasOnScreen.filter(isText).map((card) => card.post.id).join() === [t1, t2].join() && annasOnScreen.some((card) => !isText(card)));
+    check("she deletes one text post", (await deleteTextPost(anna, t1)) === "deleted");
+    await db.update(texts).set({ state: "waiting" }).where(eq(texts.id, t2));
+    await setPostHidden(anna, hiddenVideo, true);
+    const fullAgain = await home();
+    const left = stays(onScreen, fullAgain);
+    check(
+      "in a full feed too, a text post that was deleted and one that three reports have hidden leave the open page with the next answer",
+      fullAgain.cards.length + fullAgain.rest.length === R.FEED.most && !left.includes(t1) && !left.includes(t2) && left.length === onScreen.length - 2,
+      `${left.length} of ${onScreen.length} stay`,
+    );
+    check("(a video missing from a full answer stays while its host is named, as before this part: it may only have fallen behind)", left.includes(hiddenVideo) && ![...fullAgain.cards.map((card) => card.post.id), ...fullAgain.rest].includes(hiddenVideo));
+    await setPostHidden(anna, hiddenVideo, false);
+    await db.delete(texts).where(inArray(texts.userId, [anna, hal]));
+    await db.delete(schema.follows).where(eq(schema.follows.followerId, sam));
+    await setSwitches({ textPosts: before.textPosts });
+
     // Suggested posts in the feed (part 7, C15). Anna is one of Sam's suggested hosts of the day; he does not follow her.
     const { suggestionDay, SUGGESTIONS_ON } = await import("../src/lib/suggestions/rules");
     if (!SUGGESTIONS_ON) console.log("  suggested hosts are off (SUGGESTIONS_ON): skipped");
@@ -501,11 +649,12 @@ async function main() {
     check("the account is closed: her sources and posts are deleted at once", (await sourceOf(erin)) === undefined && (await postsOf(erin)).length === 0);
   } finally {
     // Only what this run made is removed, and the founder's switch is put back.
-    await setSwitches({ postsNetworks: before.postsNetworks }).catch((error) => check("afterwards: the founder's switch for posts is put back", false, String(error)));
+    await setSwitches({ postsNetworks: before.postsNetworks, textPosts: before.textPosts }).catch((error) => check("afterwards: the founder's switches for posts are put back", false, String(error)));
     const ids = made;
     if (ids.length > 0) {
       const step = async (label: string, work: () => Promise<unknown>) => work().catch((error) => check(`afterwards: ${label}`, false, String(error).slice(0, 200)));
       await step("posts", () => db.delete(posts).where(inArray(posts.userId, ids)));
+      await step("text posts", () => db.delete(texts).where(inArray(texts.userId, ids)));
       await step("sources", () => db.delete(sources).where(inArray(sources.userId, ids)));
       await step("refusals", () => db.delete(schema.postRefusals).where(like(schema.postRefusals.itemKey, `${RUN}v%`)));
       await step("reports", () => db.delete(schema.reports).where(or(inArray(schema.reports.reporterId, ids), inArray(schema.reports.reportedId, ids))));

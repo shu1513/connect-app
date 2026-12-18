@@ -16,6 +16,7 @@ export const POST_WORDS = {
   hide: "Hide",
   showAgain: "Show again",
   hiddenNote: "Hidden. Only you see this.",
+  /** Said in the phone apps only, where "Hide" still stands under each video. On the website it is behind the "…". */
   ownNote: "Only you see the buttons under each video.",
   hiddenDone: `Done. That video is hidden on ${APP_NAME}.`,
   shownDone: "Done. That video is shown again.",
@@ -57,7 +58,7 @@ export const POST_WORDS = {
  */
 export const TEXT_WORDS = {
   /**
-   * The line on her own page, beside her photo. Only she sees it. The grey words in the empty line are all it says
+   * The line on her own page and on her home page, beside her photo. Only she sees it. The grey words in the empty line are all it says
    * (the founder, 17 December 2026: nobody should have to read text to use a screen); a rule is said when she breaks it.
    */
   boxEmpty: (firstName: string) => `What's new, ${firstName}?`,
@@ -66,6 +67,8 @@ export const TEXT_WORDS = {
   over: (over: number) => `${over} over`,
   post: "Post",
   posted: "Posted. Your followers see it on their home page.",
+  /** After that sentence on her home page, where her own post does not stand: the way to it on her page. */
+  seePost: "See your post",
 
   /** When it is not posted. */
   nothing: "Write something first.",

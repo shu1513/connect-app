@@ -5,9 +5,9 @@
  * word the message filter refuses), and the founder can take one down. Every step and every reading asks the
  * founder's switch afresh: while it is off nobody can write, and no text post is shown anywhere.
  *
- * Built so far (parts 1 and 2): writing, her own page, "Delete", "Report" with the hide at three reports, the
- * founder's "Take down", "Restore" and "Let it go", and the stop after two posts taken down. The home feed and
- * the phone apps come with the plan's later parts.
+ * Built so far (parts 1 to 3): writing, her own page, "Delete", "Report" with the hide at three reports, the
+ * founder's "Take down", "Restore" and "Let it go", the stop after two posts taken down, and her followers' home
+ * feed on the website with the line she writes in on her own home page. The phone apps come with part 4.
  *
  * The readings here are the website's own. What the phone apps are handed (src/lib/app-door) is not touched: an
  * older copy of the app throws its whole answer away when a card is not a video.
@@ -17,11 +17,12 @@ import { db, schema } from "@/db";
 import { hasNotAllowedWord } from "@/lib/conversations/filter";
 import { recordAdminAction } from "@/lib/safety/audit";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
+import { openPhotosOf } from "@/lib/profiles/photo";
 import { hostIdStand, identityState, type HostIdStand } from "@/lib/safety/identity";
 import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
 import { switches } from "@/lib/safety/switches";
 import { SUPPORT_EMAIL } from "@/lib/terms";
-import { isPostId } from "./rules";
+import { FEED, isPostId } from "./rules";
 import { hasWebAddress, lengthOf, readNote, readWords, TEXT_POST_PLACE, TEXT_POSTS, type WriteRefusal } from "./text-rules";
 import { TEXT_WORDS } from "./words";
 
@@ -339,6 +340,50 @@ export async function textPostsOnPage(hostUserId: string, viewerId: string | nul
     posts: rows.map((row) => ({ id: row.id, words: row.words, createdAt: row.createdAt, takenDown: row.state === "taken_down" ? (row.note ?? "") : null, waiting: row.state === "waiting" })),
     box: own ? { idStand: hostIdStand(await identityState(hostUserId)), stopped: open.stoppedAt !== null } : null,
   };
+}
+
+/**
+ * The text posts a person may have in their home feed on the website (part 3), the newest first: posts that
+ * everyone sees, of the last 30 days, of hosts the person follows now, whose page is open to everyone and whose
+ * account is neither paused nor closed, with the founder's switch on and no block between the two. The rules a
+ * video in the feed has (`feedRows` in views.ts), held here for a text post. Never a host the person does not
+ * follow: a text post is not shown as a suggested host's post (M11).
+ *
+ * `ids`: only these posts, for the cards a page asks for by their numbers.
+ */
+export async function textPostsForFeed(viewerId: string, now: Date, ids?: readonly string[]) {
+  if ((ids && ids.length === 0) || !(await switches()).textPosts) return [];
+  return db
+    .select({ id: posts.id, words: posts.words, publishedAt: posts.createdAt, hostId: posts.userId, handle: profiles.handle, hostName: profiles.displayName, pricePer15Cents: profiles.pricePer15Cents })
+    .from(posts)
+    .innerJoin(profiles, eq(profiles.userId, posts.userId))
+    .innerJoin(schema.user, eq(schema.user.id, posts.userId))
+    .where(
+      and(
+        ids ? inArray(posts.id, [...ids]) : undefined,
+        sql`exists (select 1 from "follows" f where f.host_id = ${posts.userId} and f.follower_id = ${viewerId} and f.unfollowed_at is null)`,
+        inArray(posts.state, SEEN),
+        gt(posts.createdAt, new Date(now.getTime() - FEED.days * 24 * 3_600_000)),
+        pageIsOpen,
+        sql`not exists (select 1 from "blocks" b where (b.blocker_id = ${viewerId} and b.blocked_id = ${posts.userId}) or (b.blocker_id = ${posts.userId} and b.blocked_id = ${viewerId}))`,
+      ),
+    )
+    .orderBy(desc(posts.createdAt), desc(posts.id))
+    // As many as are read of videos: the feed's order is made from these.
+    .limit(FEED.most * 5);
+}
+
+/**
+ * The line a host writes in on her own home page (part 3): only for a host who may write right now. The founder's
+ * switch on, her page open to everyone, her account not paused, the ID check passed, her posting not stopped: what
+ * "Post" itself asks (`writeTextPost`), which still decides afresh at every press. Null for everyone else: the
+ * home page has no closed line; that one stands on her own page, with the way to the check.
+ */
+export async function writeLineOnHome(userId: string): Promise<{ handle: string; name: string; photoId: string | null } | null> {
+  if (!(await switches()).textPosts) return null;
+  const [open] = await db.select({ handle: profiles.handle, name: profiles.displayName, stoppedAt: profiles.textPostsStoppedAt }).from(profiles).innerJoin(schema.user, eq(schema.user.id, profiles.userId)).where(and(eq(profiles.userId, userId), pageIsOpen));
+  if (!open || open.stoppedAt || !(await identityState(userId)).passed) return null;
+  return { handle: open.handle, name: open.name, photoId: (await openPhotosOf([userId])).get(userId) ?? null };
 }
 
 export type StaffTextPost = { id: string; hostUserId: string; handle: string; hostName: string; words: string; createdAt: Date; state: string; note: string | null; /** Open reports about it. */ reports: number };

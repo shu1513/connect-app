@@ -21534,3 +21534,48 @@ and `scripts/posts-check.ts` (90) on a private check database. Walked in a hidde
 1280 and 390 wide (79 checks each), also with script switched off and by keyboard only. One
 finding of the walk was taken: the line no longer grows for having the keyboard alone,
 because it shrank under a press on "Post" and the press was lost.
+
+## Plan 144, part 3: text posts in the home feed, and writing from her home page (2026-12-17)
+
+The plan's part 3, with one thing the founder asked about that day: "so maybe the posting
+thing should be in the home page or profile page of the host? like facebook? what do you
+think?" Both was recommended; the founder: "do what you think is the best". On the website
+only; the switch is still off.
+
+- The feed: a followed host's text posts stand in "New from your hosts" among the videos, in
+  one order (newest first, three of one host in ten across both kinds), for 30 days. Nothing
+  that is not shown to everyone, nothing of a paused or closed host or a hidden page, nothing
+  after "Unfollow" or a block, nothing while the switch is off. A text card leaves an open
+  home page with the next answer (the page asks every minute), also in a feed that is full.
+- One look for both kinds, on her page and in the feed: her photo, her name, when, then the
+  words or the video; "Report" (for her "Hide", "Show again", "Delete") behind the "…". In
+  the feed her price and "Call now" / "Book a call" stand under the post. On her page a
+  video is in a box like a text post, and one she hid looks like a post only she sees. The
+  line "Only you see the buttons under each video." is gone from the website.
+- Writing: a host who may write has the line "What's new, Hana?" on her home page, directly
+  over the feed and under everything of today, the same piece as on her own page. After a
+  post: "Posted. Your followers see it on their home page." and "See your post", which leads
+  to her page. Her own posts are not in her own feed. A host who may not write, and a person
+  who is no host, get nothing there.
+- The phone apps are handed exactly what they were: `feedFor` and `feedCards` stay videos
+  only; the website asks the new `homeFeedFor` and `homeFeedCards`. No file under
+  `src/lib/app-door`, `src/lib/home` or `mobile` changed.
+- New in `src/lib/posts/text.ts`: `textPostsForFeed`, `writeLineOnHome`; in `rules.ts`:
+  `cardsStill`, with tests. Changed: `src/lib/posts/views.ts`, `words.ts` ("See your
+  post"), `src/components/home-feed.tsx`, `video-posts.tsx`, `src/app/page.tsx`,
+  `src/app/posts/actions.ts`, `src/app/h/[handle]/write-post.tsx`, `text-post-actions.ts`
+  and `page.tsx`; `scripts/posts-check.ts`, `text-posts-check.ts`, `app-posts-check.ts`.
+  No migration, no email, no notification, no legal document. Lawyer file: section 90, one
+  paragraph (what part 3 shows, and what turning the switch on before the apps would mean).
+- The choices are mine, with the founder's leave; they are in the plan under "Part 3 as
+  built", and what was left out under "What is not built" (points 18, 32 and 35 to 41).
+
+Checked: all tests (2527), the type check, the style check; on a private check database
+`scripts/posts-check.ts` (116), `text-posts-check.ts` (138), and against the running
+website `app-posts-check.ts` (46), `app-sweep-check.ts` (81), `app-door-check.ts` (151),
+`home-check.ts` (229), `follow-check.ts` (122). `home-browser-check.ts` (29 pass, 5 fail,
+then it stops) and `app-home-check.ts` (183 pass, 1 fails) fail in the box of requests over
+the calendar and on a call's results page, which this change does not touch; neither was
+run against the code as it was before. Fourteen rules were taken out one at a time and a
+script failed each time. Walked in a hidden Chrome at 1280 and 390 wide (83 checks each),
+also by keyboard only and with script switched off.
