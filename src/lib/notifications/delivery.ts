@@ -56,7 +56,8 @@ export type Only = { toLike: string };
 
 /** `slowDown` is set when the service asked us to wait (it did not look at the email): how long, in milliseconds. */
 export type Outcome = { ok: true; providerId: string } | { ok: false; permanent: boolean; error: string; slowDown?: number };
-export type Transport = (email: { id: string; to: string; subject: string; text: string; headers: Record<string, string> }) => Promise<Outcome>;
+/** `calendarFile`: the calendar file an email about a booked call carries (plans/145, part 1), handed over as it was saved with the email. */
+export type Transport = (email: { id: string; to: string; subject: string; text: string; headers: Record<string, string>; calendarFile?: string | null }) => Promise<Outcome>;
 
 /** Whether real sending is set up. While it is not, nothing leaves and the admin's "Emails" page shows the texts. */
 export function deliveryConfigured(): boolean {
@@ -347,7 +348,8 @@ export async function deliverEmails(now: Date, transport: Transport = amazonTran
         await fail(email, NOT_REPEATED);
         continue;
       }
-      const outcome = await transport({ id: email.id, to: email.to, subject: email.subject, text: email.body, headers: email.headers ? (JSON.parse(email.headers) as Record<string, string>) : {} });
+      // The calendar file goes with its email and never alone: an email that was dropped above took its file with it.
+      const outcome = await transport({ id: email.id, to: email.to, subject: email.subject, text: email.body, headers: email.headers ? (JSON.parse(email.headers) as Record<string, string>) : {}, calendarFile: email.calendarFile });
       if (outcome.ok) {
         // Login links are not kept once the email is out.
         await finish(email, { status: "sent", sentAt: new Date(), providerId: outcome.providerId, lastError: null, ...(isLoginEmail(email.kind) ? { body: "" } : {}) });

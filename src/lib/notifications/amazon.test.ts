@@ -35,6 +35,23 @@ describe("what Amazon is handed for one email", () => {
     ]);
   });
 
+  // plans/145-calls-in-your-own-calendar, part 1: in the form that was tried with real mailboxes on 17 December 2026.
+  it("hands over the calendar file of an email about a booked call as an attached file that says whether it invites or cancels", () => {
+    const invitation = "BEGIN:VCALENDAR\r\nMETHOD:REQUEST\r\nSUMMARY:Call with José (Creator Blvd)\r\nEND:VCALENDAR\r\n";
+    const asked = amazonRequest({ id: EMAIL, to: "sam@example.test", subject: "s", text: "t", headers: {}, calendarFile: invitation });
+    expect(asked.Content.Simple.Attachments).toEqual([{ FileName: "invite.ics", RawContent: new TextEncoder().encode(invitation), ContentType: "text/calendar; charset=UTF-8; method=REQUEST", ContentDisposition: "ATTACHMENT" }]);
+    // The file arrives whole, letter for letter.
+    expect(new TextDecoder().decode(asked.Content.Simple.Attachments?.[0].RawContent)).toBe(invitation);
+    // The email itself is as it would be without the file.
+    expect(asked.Content.Simple.Body.Text).toEqual({ Data: "t", Charset: "UTF-8" });
+    const cancelled = amazonRequest({ id: EMAIL, to: "sam@example.test", subject: "s", text: "t", headers: {}, calendarFile: invitation.replace("METHOD:REQUEST", "METHOD:CANCEL") });
+    expect(cancelled.Content.Simple.Attachments?.[0].ContentType).toBe("text/calendar; charset=UTF-8; method=CANCEL");
+  });
+
+  it("attaches nothing to an email without a calendar file", () => {
+    for (const calendarFile of [undefined, null, ""]) expect(amazonRequest({ id: EMAIL, to: "sam@example.test", subject: "s", text: "t", headers: {}, calendarFile }).Content.Simple).not.toHaveProperty("Attachments");
+  });
+
   it("names no list of headers for an email without any", () => {
     expect(amazonRequest({ id: EMAIL, to: "sam@example.test", subject: "s", text: "t", headers: {} }).Content.Simple).not.toHaveProperty("Headers");
   });

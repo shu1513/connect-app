@@ -5183,7 +5183,15 @@ its title, also after the post is deleted.
     Connect. What would the Privacy Policy have to say, and is a contract with that company
     needed?
 
-## 91. Booked calls are put into people's own calendars (new, plan 145, 17 December 2026; asked for by the founder; a plan only, nothing is built)
+## 91. Booked calls are put into people's own calendars (new, plan 145, 17 December 2026; asked for by the founder; the first way, in the emails, is built and not sent to anyone real yet; the rest is a plan)
+
+**What is built (17 December 2026).** The first way below, "In the emails", with the switch
+on the Account page and the two short emails of question 10. No such email has gone to a real
+person: the checks read the emails where they are written and send none. The button "Add to
+calendar" and a connected calendar are a plan only. Two more points were decided by the
+founder that day, after the plan was written, and are marked below: the phone apps write
+nothing into a phone's calendar (so question 7 falls away), and connecting a calendar is to
+be offered inside the phone app too.
 
 **What is planned.** When a call is booked, it is also put into the calendar each of the two
 people already uses (Google Calendar, Outlook, Apple's Calendar), and the entry is moved or
@@ -5194,12 +5202,20 @@ removed when the call is. The founder asked for three ways, all of them
   carry a small calendar file. Google Calendar and Outlook read it and add the call by
   themselves, without the person pressing anything (tried with real mailboxes on 17 December
   2026). A button "Add to calendar" on the call's page hands out the same kind of file.
-- **In the phone apps.** After asking once, the app writes each booked call into the phone's
-  own calendar. This way is now built last, and one point about it is still the founder's to
-  decide (question 7 below).
+- **In the phone apps: not built** (the founder, 17 December 2026). What was considered: after
+  asking once, the app writes each booked call into the phone's own calendar. The founder was
+  shown that an iPhone app with the narrow permission cannot move an entry it added, only add
+  a second one beside it, and chose Connect's server as the only writer of a calendar entry
+  ("so just use writer 1, our server to do it instead of the phone app?"). The apps ask the
+  phone for no calendar permission. Someone who only ever uses the phone app still gets every
+  call in their calendar, by the email or by a connected calendar. A call's screen in the app
+  gets the same "Add to calendar" button as the website.
 - **A connected calendar.** A person presses "Connect Google Calendar" or "Connect Outlook",
   allows it on Google's or Microsoft's own screen, and from then on Connect writes, moves and
-  removes the entries itself. For Apple's iCloud, Apple's page says a person can allow
+  removes the entries itself. The same button is to be offered inside the phone app, where it
+  opens Google's or Microsoft's own page in the phone's browser (the founder, 17 December
+  2026: a person should not have to leave the app for the website; not tried yet). For
+  Apple's iCloud, Apple's page says a person can allow
   "supported third-party apps" with their Apple Account; how a service like Connect becomes
   one is not known. So the founder chose another way for iCloud, a private web address that
   Apple's Calendar fetches by itself (question 6 below).
@@ -5225,12 +5241,20 @@ told the recommendations, chose the same on its own.
   to the calendar, this part is planned again around it.
 - **The Privacy Policy gets a new draft for this,** and the lawyer's look comes before Google
   is asked.
-- **Still open:** what the iPhone app may do in the phone's calendar (question 7).
+- **Nothing is still open.** What the iPhone app may do in the phone's calendar was the last
+  question; the founder's answer is that the apps do not write there at all (question 7,
+  which falls away).
 
 **What an entry holds.** The words "Call with Maya Lopez (Creator Blvd)", the start and the
 end, the web address of the call's page, and one sentence saying that the call is moved or
 cancelled on Connect. The other person's email address is never in it; each of the two gets an
 entry of their own. Nothing about money, and nothing of the note a customer wrote.
+
+**What Connect keeps for the email way (built).** The calendar file is kept with its email,
+in the same record: it holds the address the email went to, that person's name, the other
+person's name, the time and the web address of the call's page. It is emptied when the
+email's text is: two years after the email went, or when a deleted account's details are
+removed. One new yes/no is kept on a person: whether their emails carry such files.
 
 **What Connect would keep for a connected calendar.** Which service it is; which calendar
 Connect writes into; a lasting key from Google or Microsoft, kept locked; and, for each call,
@@ -5320,15 +5344,19 @@ The questions:
    limited to the calendar, Connect would hold a permission from Apple as it does from Google,
    and this question would be written again.
 
-7. **The phone's calendar permission (still open; the founder's to decide).** Three choices
-   are before the founder for the iPhone. *Add only:* the app asks for permission to add
+7. **The phone's calendar permission: this question falls away** (the founder, 17 December
+   2026). The phone apps write nothing into a phone's calendar and ask the phone for no
+   calendar permission, on an iPhone or on Android. So the Privacy Policy and the store pages
+   have no calendar permission to name, and no sentence of the app's has to explain one. What
+   follows is kept as the record of what was considered, and needs no answer. Three choices
+   were before the founder for the iPhone. *Add only:* the app asks for permission to add
    entries only, with a sentence of its own ("Creator Blvd adds your booked calls to your
    calendar. It cannot see what else is in it."). It then cannot move or remove what it
    added. *Full access:* the app can move and remove its own entries, but the iPhone's
    permission would let it read the whole calendar, although it would touch only the entries
    it made. *Later:* the phone apps' own way is built last, after the connected calendars, and
-   it is decided then whether it is still needed (the builder's recommendation now; the second
-   reviewer would leave the phones' automatic writing out for now). On Android the phone has
+   it is decided then whether it is still needed (the builder's last recommendation; the second
+   reviewer would have left the phones' automatic writing out). On Android the phone has
    one permission for the whole calendar, and the app would hold it while reading only the
    list of the person's calendars. Do the Privacy Policy and the store pages have to name the
    calendar among what the app uses, and is the Android wording honest enough? If the founder
@@ -5337,7 +5365,7 @@ The questions:
 
 8. **Naming the services.** The Privacy Policy lists the outside companies Connect works with
    (section 4.3, "Companies that work for us"). Google (calendar), Microsoft (calendar) and
-   Apple (the phone's calendar and iCloud) would be new there, each receiving the call's time
+   Apple (iCloud; no longer the phone's calendar, see question 7) would be new there, each receiving the call's time
    and the other person's name. Which of them is a company Connect "shares" with, and which is
    only the person's own tool? A new version of the Privacy Policy is needed either way (the
    founder said yes to a new draft on 17 December 2026); does it have to be accepted again by
@@ -5349,22 +5377,32 @@ The questions:
    this call, open it on Creator Blvd." Is that sentence enough, or do the Terms need to say
    that a calendar entry is only a copy and that the call's page is what counts? Could a
    customer who pressed "Decline" in his calendar, and was then charged for a late
-   cancellation or a missed call, argue that he had cancelled?
+   cancellation or a missed call, argue that he had cancelled? One more point from the build:
+   the file is an ordinary invitation, so pressing "Yes" or "No" may send an answer by email
+   to Connect's support address (not tried yet; it is one of the tries with real mailboxes).
+   Nobody reads such an answer for the booking, and nothing acts on it. If answers do arrive,
+   the builder changes the file so that it asks for none. Until then, does an answer that
+   sits unread in the support mailbox change anything about the question above?
 
 10. **Two new emails (decided by the founder on 17 December 2026).** One to a host after she
     accepts a request, sent only when her calendar can be reached no other way: she has not
-    connected a calendar, no phone adds her calls, and her switch is on. One to a person who
+    connected a calendar and her switch is on. One to a person who
     cancels their own call, customer or host, sent only when the invitation for that very
     call was emailed to them. Each is there only to carry the calendar entry. Once a calendar
     can be connected, the host's email also says in one line that connecting a calendar on
     the Account page stops these emails (the builder's addition, not the founder's). Both are
     about the person's own call and stop with the switch of question 1. Are they service
     emails that need no separate consent, like the other emails about a call (section 5)?
+    One case to know of (the builder's choice, built): a customer who blocks a host cancels
+    his calls with her as his own cancellations (section 88), so he gets this short email
+    too, "Cancelled: your call with Maya Lopez, ...", for a call with the person he has just
+    blocked. It is there so that his calendar does not keep that call.
 
 11. **A calendar entry can be wrong.** The button's file is not moved when a call is moved.
-    Neither is the iPhone's "add only" entry, if the founder chooses that way (question 7),
-    and a phone app writes only while it is open. Apple may fetch a subscribed calendar late.
-    A person
+    (The phone apps no longer write entries of their own, so the two cases that stood here
+    about a phone's entry fall away: question 7.) Apple may fetch a subscribed calendar late.
+    Someone who switches the calendar invitations off keeps the entries that earlier emails
+    put into their calendar: no later email moves them or takes them out. A person
     could miss a call because their calendar showed the old time, and a customer who misses a
     booked call can be charged for it. The pages say plainly what each way can and cannot do.
     Should the Terms say that the time on Connect is the one that counts?

@@ -24,7 +24,7 @@ import { followEmailsOn } from "@/lib/follows/rules";
 import { saidAtPhoto } from "@/lib/profiles/photo-address";
 import { ACCOUNT_LIMITS, ACCOUNT_WORDS } from "@/lib/account/account-words";
 import { PhotoPart } from "@/components/photo-part";
-import { saveAccount, saveFollowEmails, saveReminders, stopFacebookSignIn } from "./actions";
+import { saveAccount, saveCalendarEmails, saveFollowEmails, saveReminders, stopFacebookSignIn } from "./actions";
 import { facebookSignInConfigured, googleSignInConfigured } from "@/lib/auth";
 import { FACEBOOK, FACEBOOK_WORDS, facebookSwitchProblem, hasAnotherWayIn } from "@/lib/facebook-sign-in";
 import { signInWaysOf } from "@/lib/facebook-sign-in-store";
@@ -93,7 +93,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
   const facebookProblem = query.via === FACEBOOK && typeof query.error === "string" ? facebookSwitchProblem(query.error) : null;
   const blocked = await blockedBy(user.id);
   const [hasCards] = await db.select({ id: schema.savedCards.id }).from(schema.savedCards).where(and(eq(schema.savedCards.userId, user.id), isNull(schema.savedCards.removedAt))).limit(1);
-  const [{ reminders }] = await db.select({ reminders: schema.user.reminderEmails }).from(schema.user).where(eq(schema.user.id, user.id));
+  const [{ reminders, calendarEmails }] = await db.select({ reminders: schema.user.reminderEmails, calendarEmails: schema.user.calendarEmails }).from(schema.user).where(eq(schema.user.id, user.id));
   // The switch for emails about hosts they follow, only while those emails exist at all (plans/31).
   const followEmails = followEmailsOn() ? await followEmailsOf(user.id) : null;
   const [asHost, asCustomer] = await Promise.all([averageFor(user.id, "host", new Date()), averageFor(user.id, "customer", new Date())]);
@@ -330,6 +330,15 @@ export default async function AccountPage(props: PageProps<"/account">) {
         <form action={saveReminders} className="mt-2 text-sm">
           <label className="flex items-center gap-2">
             <input type="checkbox" name="reminders" defaultChecked={reminders} /> {ACCOUNT_WORDS.reminders}
+          </label>
+          <button type="submit" className="mt-2 rounded border border-neutral-500 px-3 py-1.5">
+            {ACCOUNT_WORDS.save}
+          </button>
+        </form>
+        {/* The second line (plans/145-calls-in-your-own-calendar, part 1): on for everybody from the first day. */}
+        <form action={saveCalendarEmails} className="mt-4 text-sm" data-calendar-emails>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" name="calendar" defaultChecked={calendarEmails} /> {ACCOUNT_WORDS.calendar}
           </label>
           <button type="submit" className="mt-2 rounded border border-neutral-500 px-3 py-1.5">
             {ACCOUNT_WORDS.save}

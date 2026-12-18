@@ -18,6 +18,7 @@
  * matched by that label, and a report marks the email as sent (provider-events.ts).
  */
 import { SendEmailCommand, SESv2Client } from "@aws-sdk/client-sesv2";
+import { CALENDAR_FILE_NAME, methodOf } from "@/lib/calendar/ics";
 import { APP_NAME } from "@/lib/home/app-name";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import type { Outcome, Transport } from "./delivery";
@@ -82,9 +83,19 @@ function amazon(): SESv2Client {
   return client;
 }
 
-/** What Amazon is handed for one email. Apart from the call, so that it can be checked without Amazon. */
+/**
+ * What Amazon is handed for one email. Apart from the call, so that it can be checked without Amazon.
+ *
+ * An email about a booked call carries a calendar file (plans/145-calls-in-your-own-calendar, part 1). It goes
+ * as an attached file of the kind "text/calendar", which says in its type whether it invites or cancels: that is
+ * what Gmail and Outlook read to put the call into the person's calendar by themselves (tried on 17 December
+ * 2026). The email stays plain text; Amazon builds the rest. The sending key needs nothing new for it.
+ */
 export function amazonRequest(email: Parameters<Transport>[0]) {
   const headers = Object.entries(email.headers).map(([Name, Value]) => ({ Name, Value }));
+  const attachments = email.calendarFile
+    ? [{ FileName: CALENDAR_FILE_NAME, RawContent: new TextEncoder().encode(email.calendarFile), ContentType: `text/calendar; charset=UTF-8; method=${methodOf(email.calendarFile)}`, ContentDisposition: "ATTACHMENT" as const }]
+    : [];
   return {
     FromEmailAddress: fromAddress(),
     Destination: { ToAddresses: [email.to] },
@@ -97,6 +108,7 @@ export function amazonRequest(email: Parameters<Transport>[0]) {
         Subject: { Data: email.subject, Charset: "UTF-8" },
         Body: { Text: { Data: email.text, Charset: "UTF-8" } },
         ...(headers.length > 0 ? { Headers: headers } : {}),
+        ...(attachments.length > 0 ? { Attachments: attachments } : {}),
       },
     },
   };

@@ -1,4 +1,4 @@
-import { saveDetails, saveReminders } from "@/lib/account/account-steps";
+import { saveCalendarEmails, saveDetails, saveReminders } from "@/lib/account/account-steps";
 import { ACCOUNT_WORDS } from "@/lib/account/account-words";
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
 import type { AppAccountDone } from "@/lib/app-door/types";
@@ -10,10 +10,11 @@ import { unblock } from "@/lib/safety/blocks";
  *
  *   POST /api/app/account/details     { name, timeZone }
  *   POST /api/app/account/reminders   { on: true | false }
+ *   POST /api/app/account/calendar    { on: true | false }   "Email me calendar invitations for my calls" (plans/145, part 1)
  *   POST /api/app/account/unblock     { id }
  *
  * For whoever is signed in, a paused account too: the website's forms let a paused person save
- * their details and their reminders, and unblock someone. Whose account is changed is decided by
+ * their details, their reminders and their calendar invitations, and unblock someone. Whose account is changed is decided by
  * the sign-in alone. A value of the wrong kind is refused, never read as empty: a malformed
  * request must not rename anyone or switch anything. A step that was done answers with the
  * sentence the website shows after it.
@@ -31,7 +32,7 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
   if (asked instanceof Response) return asked;
   const me = asked.person!;
   const { step } = await context.params;
-  if (step !== "details" && step !== "reminders" && step !== "unblock") return refuse("not_found");
+  if (step !== "details" && step !== "reminders" && step !== "calendar" && step !== "unblock") return refuse("not_found");
   const sent = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   const done = (said: string) => answer({ said } satisfies AppAccountDone);
   try {
@@ -46,6 +47,11 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
     if (step === "reminders") {
       if (typeof sent.on !== "boolean") return refuse("not_valid");
       await saveReminders(me.id, sent.on);
+      return done(ACCOUNT_WORDS.remindersSaved);
+    }
+    if (step === "calendar") {
+      if (typeof sent.on !== "boolean") return refuse("not_valid");
+      await saveCalendarEmails(me.id, sent.on);
       return done(ACCOUNT_WORDS.remindersSaved);
     }
     if (typeof sent.id !== "string" || sent.id === "") return refuse("not_valid");

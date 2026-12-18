@@ -21143,3 +21143,93 @@ counting sentence) is put right. `scripts/app-requests-check.ts` was run too, be
 is now made by `requestGroups`: 91 pass, and one older line fails for a reason outside this
 part (it asks the website's request page for a sentence, and that page leads a host on since
 plan 141). Not looked at on a phone or a simulator.
+
+## Plan 145, part 1: a calendar invitation inside the emails (2026-12-17)
+
+`plans/145-calls-in-your-own-calendar/01-invitation-in-the-emails.md`, "As built". The founder:
+when a host accepts a booking, both people should have the call in the calendar they already
+use, and it should run by itself. Part 1 is the first way: the emails Creator Blvd already
+sends about a booked, moved or cancelled call carry a small calendar file. Gmail and Outlook
+read it and add the call, move it, or take it out.
+
+Decided by the founder (17 December 2026): on for everybody from the first day, with one
+switch to stop it; two short new emails and no others (to a host after "Accept", and to the
+person who cancels their own call), each only when an email is the only way into that
+person's calendar. And two decisions made after the plan was merged, written into the plan's
+files with this part: the phone apps write nothing into a phone's calendar, our server is the
+only writer (part 2b is set aside); and connecting a calendar is to be offered inside the
+phone app too (parts 3 and 4, not tried yet). Everything else here is the builder's choice,
+listed in "As built".
+
+- `src/lib/calendar/ics.ts` (new): writes the file from plain facts. One guest, the receiver;
+  the title "Call with Maya Lopez (Creator Blvd)", the start and end in world time, the web
+  address of the call's page, one sentence; nothing about money. `ics.test.ts` (new).
+- `src/lib/calendar/way.ts` (new): how a person's calls reach their calendar ("by email" or
+  "not at all"), whether the invitation for one call was written for them by email (read from
+  the outbox), and which file, if any, goes with one person's email.
+- `src/lib/email.ts`, `src/lib/messages/messages.ts`: an email can be written with a file.
+- `src/lib/booking/emails.ts`: an invitation on the emails of "accepted" and a member's
+  booking, a cancellation on the emails of the four ways a call is cancelled, and the two
+  short emails. The words of the emails that went out before are untouched.
+- `src/lib/booking/move-call.ts`: both "moved" emails carry an invitation for the new time,
+  with the same number and a count one higher.
+- `src/lib/notifications/delivery.ts`, `amazon-send.ts`: the file travels from the outbox to
+  Amazon as an attached file "invite.ics" of the kind "text/calendar".
+- `src/lib/retention.ts`: the file is emptied with an old email's text.
+- `src/db/schema.ts`, `drizzle/0131_calendar_invitations_by_email.sql`: one column on the
+  outbox (`calendar_file`), one yes/no on a person (`calendar_emails`, on at the start).
+- The switch "Email me calendar invitations for my calls": `src/lib/account/account-words.ts`,
+  `account-steps.ts`, `src/app/account/page.tsx`, `actions.ts`; for the apps
+  `src/lib/app-door/types.ts`, `account.ts`, `src/app/api/app/account/[step]/route.ts` (the
+  step `calendar`), `mobile/src/app/(tabs)/account.tsx`, `mobile/src/lib/account-rules.ts`.
+- `src/app/admin/outbox/page.tsx`: the founder's "Emails" page marks an email with a file.
+- `scripts/calendar-file-facts.ts` (new): reads a file back, for the check scripts.
+
+Checked, on a private database (`influencer_app_p145_check`), with no email leaving: the
+scripts read the outbox, and a pretend sender stands in for Amazon.
+
+- Type check, style check and the unit tests in the top folder (2,437 tests; the new ones are
+  the file's own, what Amazon is handed, and the switch's words). In `mobile/`: type check,
+  style check, 484 tests, and the bundle (`expo export`).
+- `scripts/booking-check.ts`: all pass (190 lines; new: both people's files after "Accept",
+  the host's short email, the short email to the one who cancels, a card that was never
+  confirmed, Creator Blvd's cancellation, the switch off for the customer and for the host,
+  switched on or off after booking, and that no other email carries a file).
+- `scripts/member-calls-check.ts`: all pass (342 lines; new: a member's booking, the host
+  cancels, the member cancels, the membership ends, the member's own block).
+- `scripts/notifications-check.ts`: all pass (66 lines; new: the file reaches the sender whole
+  and Amazon as an attachment of the right kind, an email that is not sent takes its file with
+  it, a reminder carries none, an emptied email loses it).
+- `scripts/app-account-check.ts`: all pass (95 lines; new: the switch in the apps' answer and
+  its step).
+- `scripts/kept-time-check.ts`: 177 lines pass, the new ones among them (a booked kept time,
+  and its cancellation). One older line fails, and fails the same way on an untouched copy of
+  `main`. The likely reason, read from the code and not proven: it expects no message on the
+  Messages page for three people of whom one got a "no", and a "no" has been a message since
+  plan 142.
+- `scripts/move-call-check.ts`: 137 lines pass, the new ones among them (the count goes up
+  with each move, a dropped "booked" email never reaches the sender, a "moved" email as the
+  first to carry the entry, the switch off). Two older lines fail, the same on `main`: they
+  expect the "Tomorrow" reminder to be sent, which plan 140 stopped.
+- Also run, because their subject was touched: `retention-check` (13 lines), `now-check` (122
+  lines; a call now carries no file) and `journey-check` with the founder's pages (64 lines)
+  pass. `app-requests-check`: 92 pass and its one known older line fails. `accounts-check`:
+  214 pass and two lines about connected social accounts fail, which this part does not
+  touch (not run on `main` for comparison: it needs a second server).
+- By two throwaway scripts: the website's switch sent the way a browser sends its form (on,
+  off, the notice, the reminder switch untouched), and the founder's "Emails" page read as
+  the test admin (the mark for an invitation, for a cancellation, none without a file).
+
+Not built, and why: nothing for a phone that adds calls (the founder's decision); no line
+"Connect your calendar on your Account page and these emails stop" in the host's short email
+(part 3 adds it); no HTML or "raw" email; no reading of answers; no file on a reminder.
+The migration was run on the private database only. Plan 144 is built at the same time and
+may take the number 0131 too; that is settled when the two are merged.
+
+Only a real mailbox can show, and none of it is done: that Gmail adds, moves and removes
+the entry through the real code; whether "Yes" in Gmail or "Accept" in Outlook sends an
+answer to the support address (the file asks for one, as an ordinary invitation does; whether
+the file of the real test did is not known, since that file is not in the repository); a
+"moved" file as the first file a calendar sees; Outlook.com past its Junk folder; an
+@icloud.com address; an iPhone with Gmail in Apple's Mail. Also not done: the switch was not
+looked at on a phone or a simulator, and the Account page not in a browser with eyes.

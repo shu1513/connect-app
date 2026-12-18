@@ -13,11 +13,18 @@ import { removePhoto } from "@/lib/profiles/photo";
 import { ProfileError } from "@/lib/profiles/profiles";
 import { requireActiveUser, requireUser } from "@/lib/session";
 
-// The two steps below are shared with the phone app (src/lib/account/account-steps.ts): the same checks, the same writing.
+// The steps below are shared with the phone app (src/lib/account/account-steps.ts): the same checks, the same writing.
 
 export async function saveReminders(formData: FormData) {
   const user = await requireUser();
   await steps.saveReminders(user.id, formData.get("reminders") === "on");
+  redirect("/account?notice=reminders");
+}
+
+/** "Email me calendar invitations for my calls" (plans/145-calls-in-your-own-calendar, part 1). */
+export async function saveCalendarEmails(formData: FormData) {
+  const user = await requireUser();
+  await steps.saveCalendarEmails(user.id, formData.get("calendar") === "on");
   redirect("/account?notice=reminders");
 }
 

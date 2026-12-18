@@ -37,14 +37,14 @@ async function main() {
   async function email(name: string, values: Partial<typeof mail.$inferInsert>) {
     const [row] = await db
       .insert(mail)
-      .values({ to: address, kind: "booking", subject: `Subject ${name}`, body: `Text ${name}`, dedupeKey: `retcheck-${RUN}:${name}`, headers: '{"List-Unsubscribe":"<https://example.test/u>"}', providerId: `prov-${name}`, lastError: null, ...values })
+      .values({ to: address, kind: "booking", subject: `Subject ${name}`, body: `Text ${name}`, dedupeKey: `retcheck-${RUN}:${name}`, headers: '{"List-Unsubscribe":"<https://example.test/u>"}', calendarFile: `BEGIN:VCALENDAR\r\nATTENDEE:mailto:${address}\r\nEND:VCALENDAR\r\n`, providerId: `prov-${name}`, lastError: null, ...values })
       .returning({ id: mail.id });
     made.push(row.id);
     return row.id;
   }
   const emailNow = async (id: string) => (await db.select().from(mail).where(eq(mail.id, id)))[0];
-  const whole = (row: Awaited<ReturnType<typeof emailNow>>) => row.to === address && row.subject.startsWith("Subject") && row.body.startsWith("Text") && row.headers !== null;
-  const empty = (row: Awaited<ReturnType<typeof emailNow>>) => row.to === "" && row.subject === "" && row.body === "" && row.headers === null && row.lastError === null && row.providerId === null && row.dedupeKey === `emptied:${row.id}`;
+  const whole = (row: Awaited<ReturnType<typeof emailNow>>) => row.to === address && row.subject.startsWith("Subject") && row.body.startsWith("Text") && row.headers !== null && row.calendarFile !== null;
+  const empty = (row: Awaited<ReturnType<typeof emailNow>>) => row.to === "" && row.subject === "" && row.body === "" && row.headers === null && row.calendarFile === null && row.lastError === null && row.providerId === null && row.dedupeKey === `emptied:${row.id}`;
 
   try {
     await db.insert(schema.user).values({ id: userId, name: "Retention Check", email: address, emailVerified: true });
@@ -63,7 +63,7 @@ async function main() {
 
       const first = await retention.emptyOldEmails(now, only);
       const sent = await emailNow(oldSent);
-      check("an email sent more than two years ago is emptied: address, subject, text, headers and the service's number are gone, and its key names nobody any more", first === 2 && empty(sent), `${first} ${sent.dedupeKey}`);
+      check("an email sent more than two years ago is emptied: address, subject, text, headers, the calendar file that went with it (plans/145) and the service's number are gone, and its key names nobody any more", first === 2 && empty(sent), `${first} ${sent.dedupeKey}`);
       check("that it was sent, when, and its kind stay", sent.status === "sent" && sent.sentAt !== null && sent.kind === "booking" && sent.createdAt.getTime() === ago(TWO_YEARS + 5).getTime());
       const failed = await emailNow(oldFailed);
       check("one that was never sent is emptied two years after it was written, with the note of its error; that it failed stays", empty(failed) && failed.status === "failed");

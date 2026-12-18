@@ -1,0 +1,126 @@
+/**
+ * The small calendar file that goes with an email about a booked call
+ * (plans/145-calls-in-your-own-calendar/01-invitation-in-the-emails.md). A mail service that knows such files
+ * (Gmail, Outlook) reads it and puts the call into the person's own calendar, moves it, or takes it out.
+ *
+ * A plain file: it is handed facts and gives back text. No database and no setting is read here, so it can be
+ * tested alone, and so the "Add to calendar" button (part 2 of the plan) can use it too.
+ *
+ * What a file says, and nothing more (rule 6 of the plan's overview): the title, the start and the end, the web
+ * address of the call's page, and one sentence. Nothing about money, so it can never say "pay" where the app says
+ * "held". It names one guest, the person the email goes to: a host never sees a customer's address and a customer
+ * never sees a host's.
+ */
+import { APP_NAME } from "@/lib/home/app-name";
+
+export type CalendarFileKind = "invitation" | "cancellation";
+
+export type CalendarFileFacts = {
+  kind: CalendarFileKind;
+  /** The call's own number for this person (`calendarUid`): the same in every file about the call, wherever it moves to. */
+  uid: string;
+  /**
+   * The count a calendar orders the files of one call by: a newer file must carry a higher one, so an older file
+   * can never undo a newer one. An invitation carries how often the call has moved; a cancellation one more.
+   */
+  count: number;
+  /** The one guest: the person the email goes to. */
+  to: { name: string; email: string };
+  /** The sender's address, the one an answer would go to. (No answer is ever read.) */
+  from: string;
+  title: string;
+  startsAt: Date;
+  endsAt: Date;
+  /** The web address of the call's page. */
+  page: string;
+  /** The moment the file is written. */
+  writtenAt: Date;
+};
+
+/** The one sentence of an entry. */
+export const CALENDAR_SENTENCE = `To move or cancel this call, open it on ${APP_NAME}.`;
+
+/** The title of a person's entry: it names the other person of the call. */
+export const calendarTitle = (otherName: string): string => `Call with ${otherName} (${APP_NAME})`;
+
+/**
+ * The number a calendar knows one person's entry of one call by. Made of the call's own id and the person's side
+ * of it, and of nothing that can ever change: not the time, not a name, not the site's address. The two people of
+ * a call have two numbers, because each has an entry of their own.
+ */
+export const calendarUid = (callId: string, role: "host" | "customer"): string => `call-${callId}-${role}`;
+
+/** The file's name in the email, and the kind the sending service is told (amazon-send.ts). */
+export const CALENDAR_FILE_NAME = "invite.ics";
+
+/** Which of the two kinds a written file is, as the standard names them. Read from the file itself, so nothing is kept beside it. */
+export function methodOf(file: string): "REQUEST" | "CANCEL" {
+  return /^METHOD:CANCEL\r?$/m.test(file) ? "CANCEL" : "REQUEST";
+}
+
+/** A moment in world time, as the standard writes it: 20261223T220000Z. Each calendar shows it in its owner's own time zone. */
+const moment = (at: Date): string => at.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+
+/** A piece of text as the standard wants it: a backslash before a backslash, a comma and a semicolon, and "\n" for a line break. */
+const text = (words: string): string => words.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+
+/**
+ * A name as it stands beside an address. It is put between quotation marks, which lets it hold a comma or a colon;
+ * a quotation mark of its own cannot stand there at all, so it becomes an apostrophe. Line breaks and other
+ * characters that are no letters become a space.
+ */
+const named = (name: string): string => `"${name.replace(/"/g, "'").replace(/[\u0000-\u001f\u007f]/g, " ")}"`;
+
+/** An address with nothing in it that could begin a new line or a new field. */
+const address = (email: string): string => email.replace(/[\s\u0000-\u001f\u007f]/g, "");
+
+/**
+ * A long line is cut into pieces of at most 75 bytes, and each further piece begins with a space: the standard's
+ * way of folding. Counted in bytes, and never cut inside one letter (an "é" is two bytes, an emoji four).
+ */
+function folded(line: string): string {
+  const pieces: string[] = [];
+  let piece = "";
+  let bytes = 0;
+  for (const letter of line) {
+    const size = Buffer.byteLength(letter, "utf8");
+    // A further piece has its leading space to count too.
+    if (bytes + size > (pieces.length === 0 ? 75 : 74)) {
+      pieces.push(piece);
+      piece = "";
+      bytes = 0;
+    }
+    piece += letter;
+    bytes += size;
+  }
+  pieces.push(piece);
+  return pieces.join("\r\n ");
+}
+
+/** Writes the file. Its lines end the way the standard asks (carriage return and line feed), also the last one. */
+export function calendarFile(facts: CalendarFileFacts): string {
+  const cancelled = facts.kind === "cancellation";
+  const lines = [
+    "BEGIN:VCALENDAR",
+    `PRODID:-//${text(APP_NAME)}//Calls//EN`,
+    "VERSION:2.0",
+    "CALSCALE:GREGORIAN",
+    `METHOD:${cancelled ? "CANCEL" : "REQUEST"}`,
+    "BEGIN:VEVENT",
+    `UID:${text(facts.uid)}`,
+    `DTSTAMP:${moment(facts.writtenAt)}`,
+    `DTSTART:${moment(facts.startsAt)}`,
+    `DTEND:${moment(facts.endsAt)}`,
+    `SUMMARY:${text(facts.title)}`,
+    // The address stands under the sentence too: not every calendar makes the place of an entry a link.
+    `DESCRIPTION:${text(`${CALENDAR_SENTENCE}\n${facts.page}`)}`,
+    `LOCATION:${text(facts.page)}`,
+    `ORGANIZER;CN=${named(APP_NAME)}:mailto:${address(facts.from)}`,
+    `ATTENDEE;CN=${named(facts.to.name)};ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:${address(facts.to.email)}`,
+    `SEQUENCE:${facts.count}`,
+    `STATUS:${cancelled ? "CANCELLED" : "CONFIRMED"}`,
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ];
+  return `${lines.map(folded).join("\r\n")}\r\n`;
+}

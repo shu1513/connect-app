@@ -15,7 +15,8 @@ config({ path: ".env.local", quiet: true });
 import { randomUUID } from "node:crypto";
 import { Temporal } from "@js-temporal/polyfill";
 import { and, eq, like } from "drizzle-orm";
-import { TERMS_VERSION } from "../src/lib/terms";
+import { SUPPORT_EMAIL, TERMS_VERSION } from "../src/lib/terms";
+import { isOwnFile, readCalendarFile } from "./calendar-file-facts";
 import { requireLocalDatabase } from "./local-only";
 
 let failures = 0;
@@ -108,9 +109,20 @@ async function main() {
   const busy = async (bookingId: string, userId: string) => (await db.select().from(schema.busyEntries).where(and(eq(schema.busyEntries.bookingId, bookingId), eq(schema.busyEntries.userId, userId))))[0];
   const operations = async (paymentId: string, kind: string) => db.select().from(schema.moneyOperations).where(and(eq(schema.moneyOperations.paymentId, paymentId), eq(schema.moneyOperations.kind, kind)));
   const same = (a: Date | null | undefined, b: Date) => a?.getTime() === b.getTime();
+  /** Everything the pretend sender was handed, by the email's own number: its calendar file too (plans/145, part 1). */
+  const handed = new Map<string, { calendarFile?: string | null }>();
+  const emailRow = async (key: string) => (await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, key)))[0];
+  const fileOf = async (key: string) => readCalendarFile((await emailRow(key))?.calendarFile);
   /** Sends this person's waiting emails with a sender that only pretends, and says how the one with this key ended. */
   const delivered = async (who: Person, key: string) => {
-    await deliverEmails(new Date(Date.now() + 1000), async () => ({ ok: true, providerId: "move-check" }), { toLike: who.email });
+    await deliverEmails(
+      new Date(Date.now() + 1000),
+      async (email) => {
+        handed.set(email.id, { calendarFile: email.calendarFile });
+        return { ok: true, providerId: "move-check" };
+      },
+      { toLike: who.email },
+    );
     const [row] = await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, key));
     return row ? `${row.status}${row.lastError ? `: ${row.lastError}` : ""}` : "no such email";
   };
@@ -180,6 +192,15 @@ async function main() {
     check("choosing moves the call: 8:00 pm to 8:30 pm, six days ahead", same(moved.from, at(5, 9)) && same(call.startsAt, at(6, 20)) && same(call.endsAt, at(6, 20, 30)) && !moved.holdLetGo);
     const bookedEmail = await delivered(sam, `accepted:${bookingId}:customer`);
     check("an 'is booked for' email that had not gone out yet is not sent with the old time after the move", bookedEmail.startsWith("failed") && bookedEmail.includes("moved"), bookedEmail);
+    // Calls in your own calendar (plans/145, part 1): the invitation for the old time was dropped with its email, and
+    // the email about the move carries the invitation for the new time, so that is the first file his calendar sees.
+    const dropped = await emailRow(`accepted:${bookingId}:customer`);
+    const movedMail = await emailRow(`proposal:${proposal.id}:moved:customer`);
+    const newTime = { kind: "invitation" as const, callId, count: 1, startsAt: at(6, 20), minutes: 30, sender: SUPPORT_EMAIL };
+    check("the dropped email's calendar file, for the old time, never reached the sender", dropped?.calendarFile !== null && !handed.has(dropped.id));
+    check("the email about the move went out with an invitation for the new time: his own entry, the same number, a count one higher", movedMail?.status === "sent" && isOwnFile(readCalendarFile(handed.get(movedMail.id)?.calendarFile), { ...newTime, role: "customer", otherName: "Host 1", to: sam.email }), movedMail?.calendarFile ?? "no file");
+    check("the host's email about the move carries her own entry, which names the customer and no address but her own", isOwnFile(await fileOf(`proposal:${proposal.id}:moved:host`), { ...newTime, role: "host", otherName: sam.name, to: maya.email }));
+    check("the email about the proposal, which moved nothing, carries no file", (await emailRow(`proposal:${proposal.id}:sent`))?.calendarFile === null);
     check("it is the same call and the same booking, moved once", booking.id === bookingId && same(booking.startsAt, at(6, 20)) && same(booking.endsAt, at(6, 20, 30)) && booking.moves === 1 && booking.stage === "accepted");
     const hers = await busy(bookingId, maya.id);
     const his = await busy(bookingId, sam.id);
@@ -543,6 +564,58 @@ async function main() {
     const second = await propose(maya, callId, [{ start: typed(6, 21), end: typed(6, 23) }, { start: typed(8, 20), end: typed(8, 22) }]);
     check("a time after the month's end is not offered, one before it is", (await offered(second.id, at(6, 22))) && !(await offered(second.id, at(8, 20))) && !(await offered(second.id, at(8, 9))));
     check("and choosing it is refused", (await refusal(choose(sam, second.id, at(8, 20)))) === MOVE_WORDS.startGone);
+  });
+
+  journey("Calls in your own calendar: the entry follows the call (plans/145, part 1)", async () => {
+    const maya = await host();
+    const shown = `Host ${made}`;
+    const sam = await person("sam");
+    const { callId, bookingId } = await bookedCall(sam, maya, at(5, 9));
+    const entry = { callId, minutes: 30, sender: SUPPORT_EMAIL };
+    const his = { ...entry, role: "customer" as const, otherName: shown, to: sam.email };
+    const hers = { ...entry, role: "host" as const, otherName: sam.name, to: maya.email };
+    check("booked: each of the two has an invitation of their own, with the count 0", isOwnFile(await fileOf(`accepted:${bookingId}:customer`), { ...his, kind: "invitation", count: 0, startsAt: at(5, 9) }) && isOwnFile(await fileOf(`accepted:${bookingId}:host`), { ...hers, kind: "invitation", count: 0, startsAt: at(5, 9) }));
+
+    const first = await propose(maya, callId, evening(6));
+    await choose(sam, first.id, at(6, 20));
+    const moved = await emailRow(`proposal:${first.id}:moved:customer`);
+    check("moved once: both emails carry an invitation for the new time, the same numbers, the count 1", isOwnFile(readCalendarFile(moved?.calendarFile), { ...his, kind: "invitation", count: 1, startsAt: at(6, 20) }) && isOwnFile(await fileOf(`proposal:${first.id}:moved:host`), { ...hers, kind: "invitation", count: 1, startsAt: at(6, 20) }));
+    const inApp = await message(`proposal:${first.id}:moved:customer`);
+    check("the email's words are the message's, as before, and the message knows nothing of a file", Boolean(moved?.body.startsWith(`${inApp?.body}\n`)) && moved?.subject === inApp?.subject && !/BEGIN:VCALENDAR/.test(`${moved?.body}${inApp?.body}`));
+    check("the booked email of the host, not sent yet, is dropped like the customer's: the call has moved", (await delivered(maya, `accepted:${bookingId}:host`)).includes("moved"));
+
+    const second = await propose(sam, callId, [{ start: typed(7, 20), end: typed(7, 22) }]);
+    await choose(maya, second.id, at(7, 20));
+    check("moved a second time, by the customer's proposal: the count is 2", isOwnFile(await fileOf(`proposal:${second.id}:moved:customer`), { ...his, kind: "invitation", count: 2, startsAt: at(7, 20) }) && isOwnFile(await fileOf(`proposal:${second.id}:moved:host`), { ...hers, kind: "invitation", count: 2, startsAt: at(7, 20) }));
+
+    await cancelCallWith({ call: await callRow(callId), payment: null, by: "customer", now });
+    check("cancelled by the customer: the host's email takes her entry out, with a count above every invitation", isOwnFile(await fileOf(`cancelled_by_customer:${bookingId}:host`), { ...hers, kind: "cancellation", count: 3, startsAt: at(7, 20) }));
+    const own = await emailRow(`cancelled_by_customer:${bookingId}:customer`);
+    check("and he gets the one short email that takes his own entry out", Boolean(own?.body.includes("You cancelled this call. This email takes it out of your calendar.")) && isOwnFile(readCalendarFile(own?.calendarFile), { ...his, kind: "cancellation", count: 3, startsAt: at(7, 20) }), own?.body);
+
+    console.log("   …someone who switched calendar invitations on only after the call was booked");
+    const tom = await person("tom");
+    await db.update(schema.user).set({ calendarEmails: false }).where(eq(schema.user.id, tom.id));
+    const later = await bookedCall(tom, maya, at(5, 9, 35));
+    check("booked with the switch off: his email carries no file", (await emailRow(`accepted:${later.bookingId}:customer`))?.calendarFile === null);
+    await db.update(schema.user).set({ calendarEmails: true }).where(eq(schema.user.id, tom.id));
+    const third = await propose(maya, later.callId, evening(8));
+    await choose(tom, third.id, at(8, 20));
+    const mine = { ...entry, callId: later.callId, role: "customer" as const, otherName: shown, to: tom.email };
+    check("the email about the move is the first to carry his entry, at the new time", isOwnFile(await fileOf(`proposal:${third.id}:moved:customer`), { ...mine, kind: "invitation", count: 1, startsAt: at(8, 20) }));
+    await cancelCallWith({ call: await callRow(later.callId), payment: null, by: "customer", now });
+    check("so when he cancels, the short email is written: an invitation for this very call was written for him", isOwnFile(await fileOf(`cancelled_by_customer:${later.bookingId}:customer`), { ...mine, kind: "cancellation", count: 2, startsAt: at(8, 20) }));
+
+    console.log("   …and someone who switched them off");
+    const uma = await person("uma");
+    const last = await bookedCall(uma, maya, at(5, 10, 10));
+    await db.update(schema.user).set({ calendarEmails: false }).where(eq(schema.user.id, uma.id));
+    const fourth = await propose(maya, last.callId, evening(9));
+    await choose(uma, fourth.id, at(9, 20));
+    const plain = await emailRow(`proposal:${fourth.id}:moved:customer`);
+    check("with the switch off the email about the move is written as always, and carries no file", plain?.calendarFile === null && Boolean(plain.subject.includes("moved to")) && (await fileOf(`proposal:${fourth.id}:moved:host`)) !== null);
+    await cancelCallWith({ call: await callRow(last.callId), payment: null, by: "customer", now });
+    check("and no short email is written when she cancels", !(await emailRow(`cancelled_by_customer:${last.bookingId}:customer`)));
   });
 
   const before = await switches();

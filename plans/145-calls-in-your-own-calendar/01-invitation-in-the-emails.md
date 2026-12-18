@@ -1,9 +1,10 @@
 # Plan 145, part 1: a calendar invitation inside the emails we already send
 
-**Status:** a plan only (17 December 2026). Website and helper; nothing in the phone apps
-changes except one switch on the Account screen. Its two new emails were decided by the
-founder on 17 December 2026 (rule 9 of `00-overview.md`), so the whole part can be built now.
-The marks (page), (code), (tried) and (memory) are explained there.
+**Status:** built on 17 December 2026 ("As built", at the end of this file, says what was
+built, what was chosen where the plan left room, and what only a real mailbox can show).
+Website and helper; nothing in the phone apps changes except one switch on the Account
+screen. Its two new emails were decided by the founder on 17 December 2026 (rule 9 of
+`00-overview.md`). The marks (page), (code), (tried) and (memory) are explained there.
 
 ## What Maya and Tom see and do
 
@@ -62,9 +63,12 @@ are not written for this person.
    standard for invitations (RFC 5546) asks a cancellation for the higher count is from the
    second reviewer and from memory; I did not read it.
 6. **No file for someone whose calls reach their calendar another way** (rule 5 of the
-   overview): a connected calendar, or a phone that adds their calls. One exception, from the
-   same rule: a call whose invitation was already written for this person by email stays with
-   the email, so its "moved" and "cancelled" emails still carry the file.
+   overview): a connected calendar (parts 3 to 5). There is no other way: the phone apps write
+   nothing into a phone's calendar (decision 6 of the overview, 17 December 2026). One
+   exception, from the same rule: a call whose invitation was already written for this person
+   by email stays with the email, so its "moved" and "cancelled" emails still carry the file.
+   In this part nobody can connect a calendar yet, so the only question is the person's
+   switch.
 7. **An answer changes nothing.** Gmail and Outlook show "Yes / No" or "Accept / Decline" on
    an invitation. Whatever Tom presses, the call stays as it is in Creator Blvd. We read no
    answer.
@@ -77,7 +81,7 @@ founder's words are there). They are the only new emails of this plan.
 **To Maya, after she presses "Accept".** The founder does not want hosts to get extra emails,
 and said yes to this one because an email is the only way into a calendar that is not
 connected. So Maya gets it only when her calendar can be reached no other way: she has not
-connected a calendar, no phone adds her calls, and her switch is on (rule 6). A host with a
+connected a calendar and her switch is on (rule 6). A host with a
 connected calendar never gets it. Subject: "Call with Tom Baker, Wednesday, December 23 at
 2:00 PM PST". The text is one line, "Your 30-minute call with Tom Baker is booked. This email
 puts it into your calendar.", and the call's web address.
@@ -231,3 +235,113 @@ the two new emails, and the one more line "Connect your calendar on your Account
 these emails stop."; that the one who cancels still gets the email for a call that stayed
 with the email after they connected; that a person who uses another way gets no file; that the file is saved
 with the email at the moment the event happens, and not made when the email is sent.
+
+## As built (17 December 2026)
+
+Everything in "Which files change" is built, on the website, in the helper and on the app's
+Account screen. Where the plan and the code disagreed, the code was right, and the simplest
+thing that keeps the plan's rule was done. Each such point, and each choice the plan left to
+the builder, is here. All of them are mine and can be overruled.
+
+**The two decisions made after the plan was merged** (the founder, 17 December 2026;
+decisions 6 and 7 of the overview). The phone apps write nothing into a phone's calendar, so
+nothing is built here for a phone that adds calls: `src/lib/calendar/way.ts` answers "by
+email" or "not at all". Connecting a calendar from inside the app belongs to parts 3 and 4.
+
+**Who counts as "the one who cancels their own call".** The event decides, as the code names
+it. "Cancelled by the host": the host gets the short email. "Cancelled by the customer": the
+customer gets it. A cancellation by Creator Blvd, and one for a card that was not confirmed,
+already email both people, so nobody gets a short email besides. One case needed a choice. A
+customer who blocks a host cancels his calls with her as his own cancellations (plan 143),
+also when the clean-up of his ended membership gets to the call first. That is "cancelled by
+the customer", so he gets the short email, and his calendar no longer shows a call with
+someone he blocked. The box that asks "Block?" has told him that future calls between the
+two end. When the
+host blocks, it is Creator Blvd's cancellation: both get "Your call was cancelled", with the
+file, as before.
+
+**How "an invitation for this very call was written for this person by email" is read.** From
+the outbox, by the keys the emails are written under: the email about the call being booked
+(`accepted:<booking>:<host or customer>`, `member_booked:...`) or about its move
+(`proposal:<proposal>:moved:...`, for the proposals of this call that were chosen), where
+that email's row holds a file. No new table and no new key. "Written" counts, not "sent": a
+"booked" email that the helper dropped because the call had moved meanwhile still says that
+this call travels by email, and the email about the move carried the file for the new time.
+When an old email is emptied (two years after it went, or when a deleted account's details
+are removed), its file and its key go with its text, and the answer becomes "no". By then no
+move and no cancellation can come: a call is booked a few weeks ahead at most, and a deleted
+account's coming calls were cancelled when it was closed.
+
+**When a file is carried, in this part.** An invitation (a call booked, or moved): while the
+person's switch is on. A cancellation: while the switch is on **and** an invitation for this
+very call was written for them by email. So someone who switched the invitations on only
+after a call was booked gets no cancellation for it (there is no entry of ours to take out),
+unless the call moved in between: the email about the move is then the first to carry their
+entry, and a later cancellation takes it out. Someone who switched them off gets no file
+from then on, also for a call whose invitation went out earlier; that entry stays in their
+calendar until they remove it. (The plan says "Off: no email carries a file".)
+
+**The file is saved with the email, in the step of the event** (the plan's choice), in the
+outbox's new column. It goes to the sender only together with its email. An email the helper
+does not send (its time is over, its address bounces, the call has moved since, the person
+no longer wants it) is never handed to the sender, so its file is not either. The file stays
+in that email's row as a record, and is emptied with the email's text.
+
+**The start, the end and the web address.** The start and the end are the booking's own
+(`starts_at`, `ends_at`), which a move changes together with the call. They are written as
+moments in world time. The web address is the call's page, `<the site>/calls/<call>`. A
+signed-out person who opens it is sent to the sign-in page and comes back to the call (code:
+`requireUser` in `src/lib/session.ts`). The emails that go out today keep the links they had.
+
+**The number of an entry** (`UID`): `call-<the call's id>-host` or `call-<the call's
+id>-customer`. It is made of the call's id and the person's side of it and of nothing else,
+so it never changes when the call moves, when a name changes or when the site's address
+does. The two people of a call have two numbers.
+
+**The sender in the file** (`ORGANIZER`) is the support address (`SUPPORT_EMAIL`), the one
+every email already names for answers. The file asks for an answer in the usual way
+(`RSVP=TRUE`), as an ordinary invitation does. Whether the file of the real test of 17
+December 2026 did the same is not known to me: that file is not in the repository. The try
+"Press 'Yes' in Gmail" in the list above shows whether an answer then arrives at the support
+address; if it does, the file is changed to ask for none.
+
+**What the entry's text holds.** The sentence, and under it the web address of the call's
+page once more. The address is also the entry's place (`LOCATION`). Not every calendar makes
+the place a link.
+
+**The two new emails** have the frame every email about a call has: "Hi Maya,", the one
+line, the web address of the call's page, and the footer with the support address. Each is
+not sent once the call's time is over (it would only confuse). Their keys are the event's
+own: `accepted:<booking>:host`, `cancelled_by_host:<booking>:host`,
+`cancelled_by_customer:<booking>:customer`. So the host's short email after "Accept" is
+dropped like any "booked" email when the call has moved before it went out. Neither is a
+message on the Messages page, and neither sends a notification to a phone.
+
+**A time a host kept, and a member's booking.** The host gets an email for these today, and
+it carries her file. She gets no short email besides.
+
+**The switch.** "Email me calendar invitations for my calls", under "Notifications", with a
+"Save" of its own, the way the switch for hosts a person follows has one. In the apps it is a
+second tick with its own "Save" on the Account screen, sent as the step `calendar`. An app
+built before this part shows no such switch, and a newer app that asks an older server
+shows none either.
+
+**The founder's "Emails" page** adds to an email's line: "with a calendar file (puts the call
+into the calendar)" or "(takes the call out of the calendar)".
+
+**The migration** is `drizzle/0131_calendar_invitations_by_email.sql`: one new column on the
+outbox (`calendar_file`) and one new yes/no on a person (`calendar_emails`, on at the
+start). It was run on a private check database only, never on the shared one. Plan 144 is
+built at the same time and may take the same number; that is settled when the two are
+merged.
+
+**How it was checked** is in `docs/module-record.md` ("Plan 145, part 1"). No email left:
+the check scripts read the outbox.
+
+**Not done, and only a real mailbox can show it.** Every check "by hand, on real mailboxes"
+in "How it is checked" above is still open: Gmail once more through the real code; "Yes" in
+Gmail and "Accept" in Outlook, and whether an answer arrives; a "moved" file as the first
+file a calendar sees; Outlook.com; an @icloud.com address; an iPhone with Gmail in Apple's
+Mail. They need real bookings on the test site and the founder's yes for the sends. Also not
+done: the switch was not looked at on a phone or a simulator, and the Account page was not
+looked at in a browser.
