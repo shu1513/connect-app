@@ -27,7 +27,7 @@ function phoneTimeZone(): string | null {
 /**
  * Account (plans/45-phone-apps/18-the-account-page.md): the website's account page on a phone, in
  * the website's order. A person's details, photo, ratings and ID; the way to a new password, to
- * their memberships and to Hosting; reminders; the people they blocked; signing out; and, while
+ * their memberships and to Hosting; reminders and calendar invitations by email; the people they blocked; signing out; and, while
  * the server says it is switched on, the way to "Delete your account" (part 19).
  *
  * Every sentence and every limit is the server's. A step is sent, the server's sentence about it
@@ -57,6 +57,7 @@ export default function AccountPlace() {
   const [zone, setZone] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
   const [reminders, setReminders] = useState<boolean | null>(null);
+  const [calendar, setCalendar] = useState<boolean | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [notOut, setNotOut] = useState(false);
   const newest = useRef(0);
@@ -81,6 +82,7 @@ export default function AccountPlace() {
         setZone(null);
         setChoosing(false);
         setReminders(null);
+        setCalendar(null);
       }
       // The rest of the app shows the name and time zone the server has just confirmed. The opening question is not
       // asked again for it. (Only for the person this reading was asked as: see `withDetails`.)
@@ -137,6 +139,9 @@ export default function AccountPlace() {
   const shownZone = details ? (zone ?? startZone(details.zone.saved, phoneTimeZone(), details.zone.zones)) : "";
   const own = account?.photo.own ?? null;
   const remindersOn = reminders ?? account?.notifications.reminders.on ?? false;
+  // "Email me calendar invitations for my calls" (plans/145, part 1). A server from before it sends no such switch, and none is shown.
+  const calendarSwitch = account?.notifications.calendar ?? null;
+  const calendarOn = calendar ?? calendarSwitch?.on ?? false;
 
   return (
     <Page
@@ -267,6 +272,20 @@ export default function AccountPlace() {
             />
             <Words soft>{account.notifications.reminders.also}</Words>
             <Button label={account.notifications.save} kind="plain" busy={busy === "reminders"} disabled={busy !== null} onPress={() => void step("reminders", "reminders", { on: remindersOn })} />
+            {/* The second switch, with a step of its own, as on the website's page. */}
+            {calendarSwitch ? (
+              <>
+                <Tick
+                  label={calendarSwitch.label}
+                  checked={calendarOn}
+                  onChange={(on) => {
+                    edits.current++;
+                    setCalendar(on);
+                  }}
+                />
+                <Button label={account.notifications.save} kind="plain" busy={busy === "calendar"} disabled={busy !== null} onPress={() => void step("calendar", "calendar", { on: calendarOn })} />
+              </>
+            ) : null}
           </Card>
 
           <Card>

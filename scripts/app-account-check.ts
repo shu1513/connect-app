@@ -3,7 +3,7 @@
  * through the app's own addresses:
  *
  *   GET  /api/app/account
- *   POST /api/app/account/details | reminders | unblock
+ *   POST /api/app/account/details | reminders | calendar | unblock
  *   POST /api/app/account/photo    and    /api/app/account/photo/remove
  *   POST /api/app/account/accounts/[id]/disconnect   (plans/137-disconnect-an-account.md)
  *
@@ -265,7 +265,7 @@ async function main() {
 
     // ----------------------------------------------------------------------
     console.log("\n1. Who may ask");
-    const steps = ["details", "reminders", "unblock"];
+    const steps = ["details", "reminders", "calendar", "unblock"];
     check("signed out, the answer is refused with \"Please sign in.\"", refusal(await get(null)) === "not_signed_in" && refusedWith(await get(null)) === "Please sign in.");
     check("signed out, every step is refused the same way, the photo's two addresses too", (await Promise.all([...steps.map((step) => post(null, step, {})), upload(null, { raw: form("picture") }), post(null, "photo/remove")])).every((reply) => refusal(reply) === "not_signed_in" && refusedWith(reply) === "Please sign in."));
     check("a step that does not exist is not found", refusal(await post(hana, "anything", {})) === "not_found");
@@ -278,8 +278,10 @@ async function main() {
     check("the answer has these parts and no other", keys(first) === "blocked,close,details,identity,notifications,password,photo,ratings", keys(first));
     check("her details: her own email address with how it is changed, her name with its two limits, her time zone, the list of time zones", keys(first.details) === "email,name,save,title,zone" && first.details.title === ACCOUNT_WORDS.detailsTitle && first.details.email === emailWords(hana.email, SUPPORT_EMAIL) && first.details.email === `Email: ${hana.email}. To change your email address, write to ${SUPPORT_EMAIL}.` && keys(first.details.name) === "label,max,min,value" && first.details.name.value === hana.name && first.details.name.min === 2 && first.details.name.max === 50 && keys(first.details.zone) === "common,label,saved,zones" && first.details.zone.saved === "America/New_York" && first.details.zone.zones.length > 300 && first.details.zone.zones.includes("UTC") && first.details.save === "Save");
     check("the password form's words and its two limits; the three sentences the form says", keys(first.password) === "button,changed,current,max,min,next,notKnown,title,wrong" && first.password.notKnown === ACCOUNT_WORDS.passwordNotKnown && first.password.min === 12 && first.password.max === 128 && first.password.current === "Current password" && first.password.next === "New password (at least 12 characters)" && first.password.button === "Change password" && first.password.wrong === ACCOUNT_WORDS.passwordWrong && first.password.changed === ACCOUNT_WORDS.passwordChanged);
-    check("notifications: the website's sentence and label, the app's one added sentence about phones, and the switch as it stands", keys(first.notifications) === "reminders,save,title,words" && keys(first.notifications.reminders) === "also,label,on" && first.notifications.words === ACCOUNT_WORDS.notices && first.notifications.reminders.label === "Email me a reminder before my calls" && first.notifications.reminders.also === "This also controls call and request reminders on your phones." && first.notifications.reminders.on === true);
+    check("notifications: the website's sentence and label, the app's one added sentence about phones, and the switch as it stands", keys(first.notifications) === "calendar,reminders,save,title,words" && keys(first.notifications.reminders) === "also,label,on" && first.notifications.words === ACCOUNT_WORDS.notices && first.notifications.reminders.label === "Email me a reminder before my calls" && first.notifications.reminders.also === "This also controls call and request reminders on your phones." && first.notifications.reminders.on === true);
     check("nobody is blocked, which is said; the closing sentence", keys(first.blocked) === "list,none,title,unblock" && first.blocked.none === ACCOUNT_WORDS.blockedNone && first.blocked.list.length === 0 && first.blocked.unblock === "Unblock" && first.close === `To close your account, write to ${SUPPORT_EMAIL}.`);
+    // The second switch (plans/145-calls-in-your-own-calendar, part 1): on for everybody from the first day.
+    check("the second switch, \"Email me calendar invitations for my calls\": its label, and on to begin with", keys(first.notifications.calendar ?? {}) === "label,on" && first.notifications.calendar?.label === "Email me calendar invitations for my calls" && first.notifications.calendar.label === ACCOUNT_WORDS.calendar && first.notifications.calendar.on === true && before.calendarEmails === true);
     const after = await rowOf(hana);
     check("reading wrote nothing: her row is as it was, and no photo, try, calendar or settings were made", JSON.stringify(after) === JSON.stringify(before) && (await photosOf(hana)).length === 0 && (await triesOf(hana)).length === 0 && (await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hana.id))).length === 0 && (await db.select().from(schema.hostSettings).where(eq(schema.hostSettings.userId, hana.id))).length === 0);
 
@@ -308,6 +310,16 @@ async function main() {
     check("a value that is neither yes nor no, or none at all: refused, and the switch stays off", (await Promise.all([{ on: "on" }, { on: 1 }, { on: null }, {}, { reminders: true }].map((body) => reminders(hana, body)))).every((reply) => refusal(reply) === "not_valid") && (await rowOf(hana)).reminderEmails === false);
     check("switched on again", said(await reminders(hana, { on: true })) === "Your notification choice was saved." && (await rowOf(hana)).reminderEmails === true && (await read(hana)).notifications.reminders.on === true);
     check("her switch for emails about hosts she follows was never touched by any of it", (await rowOf(hana)).followEmails === true);
+
+    // ----------------------------------------------------------------------
+    console.log("\n4b. Calendar invitations by email (plans/145, part 1)");
+    const calendar = (who: Person, body: unknown) => post(who, "calendar", body);
+    check("switched off: the website's sentence, saved, and read back", said(await calendar(hana, { on: false })) === "Your notification choice was saved." && (await rowOf(hana)).calendarEmails === false && (await read(hana)).notifications.calendar?.on === false);
+    check("the reminder switch was not touched by it, nor the one for hosts she follows", (await rowOf(hana)).reminderEmails === true && (await read(hana)).notifications.reminders.on === true && (await rowOf(hana)).followEmails === true);
+    check("a value that is neither yes nor no, or none at all: refused, and the switch stays off", (await Promise.all([{ on: "on" }, { on: 1 }, { on: null }, {}, { calendar: true }].map((body) => calendar(hana, body)))).every((reply) => refusal(reply) === "not_valid") && (await rowOf(hana)).calendarEmails === false);
+    check("the reminder step does not switch it: each switch has its own step", said(await reminders(hana, { on: true })) === "Your notification choice was saved." && (await rowOf(hana)).calendarEmails === false);
+    check("nobody else's switch moved", (await rowOf(ben)).calendarEmails === true && (await rowOf(maya)).calendarEmails === true);
+    check("switched on again", said(await calendar(hana, { on: true })) === "Your notification choice was saved." && (await rowOf(hana)).calendarEmails === true && (await read(hana)).notifications.calendar?.on === true);
 
     // ----------------------------------------------------------------------
     console.log("\n5. People she blocked");

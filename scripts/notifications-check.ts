@@ -13,7 +13,7 @@ config({ path: ".env.local", quiet: true });
 
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, like, or } from "drizzle-orm";
-import { TERMS_VERSION } from "../src/lib/terms";
+import { SUPPORT_EMAIL, TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 import { APP_NAME } from "../src/lib/home/app-name";
 
@@ -73,6 +73,8 @@ async function main() {
       check("the day-before reminder is written once for each person", toCust.length === 1 && toHost.length === 1, `${toCust.length} ${toHost.length}`);
       check("it names the host by their display name, and says what counts for money", toCust[0].body.includes("Host One") && toCust[0].body.includes("5 minutes before the start are not counted"));
       check("it has an unsubscribe link and the one-click headers", toCust[0].body.includes("/unsubscribe?token=") && JSON.parse(toCust[0].headers ?? "{}")["List-Unsubscribe-Post"] === "List-Unsubscribe=One-Click");
+      // The call is in the calendar already (plans/145, part 1): a reminder never carries a calendar file.
+      check("a reminder carries no calendar file", toCust[0].calendarFile === null && toHost[0].calendarFile === null);
       check("it is dropped if it has not gone 12 hours before the call (a late 'Tomorrow' would be wrong)", toCust[0].expiresAt?.getTime() === c.startsAt.getTime() - 12 * HOUR);
 
       await writeCallReminders(new Date(c.startsAt.getTime() - 45 * MINUTE));
@@ -168,6 +170,7 @@ async function main() {
       await deliverEmails(new Date(), async () => ({ ok: true, providerId: "pretend-hour" }), ONLY);
       const hourRows = await db.select().from(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `reminder:${inAnHour.id}:%:hour`));
       check("the hour-before reminder still goes by email, to both", hourRows.length === 2 && hourRows.every((one) => one.status === "sent"), hourRows.map((one) => `${one.status} ${one.lastError ?? ""}`).join(" | "));
+      check("\"You have a call with … today\" carries no calendar file either", hourRows.length === 2 && hourRows.every((one) => one.calendarFile === null));
     }
 
     // ----------------------------------------------------------------------
@@ -385,6 +388,60 @@ async function main() {
       await suppressAddress(moaner.email, "complained");
       await suppressAddress(addr("hard"), "bounced (NoEmail)");
       check("and the first reason stays otherwise", (await stopped(moaner.email)) === "bounced (General)" && (await stopped(addr("hard"))) === "bounced (General)");
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n5. A calendar file goes with its email, and never alone (plans/145, part 1)");
+    {
+      const { calendarFile, calendarTitle, calendarUid } = await import("../src/lib/calendar/ics");
+      const { amazonRequest } = await import("../src/lib/notifications/amazon-send");
+      const { emptyOldEmails } = await import("../src/lib/retention");
+      const addr = (name: string) => `notifycheck-${RUN}-${name}@example.test`;
+      const callId = randomUUID();
+      const startsAt = new Date(now.getTime() + 48 * HOUR);
+      const fileFor = (to: string, kind: "invitation" | "cancellation") =>
+        calendarFile({ kind, uid: calendarUid(callId, "customer"), count: kind === "cancellation" ? 1 : 0, to: { name: "Check José", email: to }, from: SUPPORT_EMAIL, title: calendarTitle("Host One"), startsAt, endsAt: new Date(startsAt.getTime() + 30 * MINUTE), page: `${BASE}/calls/${callId}`, writtenAt: now });
+      /** What the pretend service was handed, by the email's own number. */
+      const handed = new Map<string, Parameters<Transport>[0]>();
+      const keeping: Transport = async (email) => {
+        handed.set(email.id, email);
+        return { ok: true, providerId: `fake_${email.id.slice(0, 8)}` };
+      };
+      const written = async (name: string, file: string | null, more: { expiresAt?: Date } = {}) => {
+        await db.transaction((tx) => queueEmail(tx, { to: addr(name), subject: `Calendar ${name}`, text: "The words of the email.", key: `calendar:${RUN}:${name}`, calendarFile: file, ...more }));
+        return (await rows(addr(name), `Calendar ${name}`))[0];
+      };
+
+      const invitation = fileFor(addr("invited"), "invitation");
+      const invited = await written("invited", invitation);
+      const plain = await written("plain", null);
+      const cancelled = await written("cancelled", fileFor(addr("cancelled"), "cancellation"));
+      check("the file is saved with the email, letter for letter, in the step that writes it", invited.calendarFile === invitation && plain.calendarFile === null);
+      // Never sent: its time is over, or its address bounced.
+      const late = await written("late", fileFor(addr("late"), "invitation"), { expiresAt: new Date(now.getTime() - MINUTE) });
+      await suppressAddress(addr("bounced"), "bounced");
+      const bounced = await written("bounced", fileFor(addr("bounced"), "invitation"));
+      for (let i = 0; i < 5; i++) if ((await deliverEmails(new Date(), keeping, ONLY)) === 0) break;
+
+      const sent = handed.get(invited.id);
+      check("the sender is handed the file as it was saved, with the email it belongs to", (await row(invited.id)).status === "sent" && sent?.calendarFile === invitation && sent.text === "The words of the email." && sent.to === addr("invited"));
+      const asked = sent ? amazonRequest(sent) : null;
+      const attached = asked?.Content.Simple.Attachments?.[0];
+      check("Amazon gets it as an attached file \"invite.ics\" of the kind that invites, whole, also a name with an accent", asked?.Content.Simple.Attachments?.length === 1 && attached?.FileName === "invite.ics" && attached.ContentType === "text/calendar; charset=UTF-8; method=REQUEST" && attached.ContentDisposition === "ATTACHMENT" && new TextDecoder().decode(attached.RawContent) === invitation && invitation.includes("Check José"));
+      check("the email's own words are handed over as for any email", asked?.Content.Simple.Body.Text.Data === "The words of the email." && asked.Destination.ToAddresses.join() === addr("invited"));
+      const gone = handed.get(cancelled.id);
+      check("a cancellation is handed over as the kind that cancels", gone ? amazonRequest(gone).Content.Simple.Attachments?.[0].ContentType === "text/calendar; charset=UTF-8; method=CANCEL" : false);
+      const without = handed.get(plain.id);
+      check("an email without a file is handed none, and Amazon is given no attachment", (await row(plain.id)).status === "sent" && without !== undefined && !without.calendarFile && !("Attachments" in amazonRequest(without).Content.Simple));
+      check("an email that is not sent takes its file with it: neither the late one nor the one to a bounced address reached the sender", (await row(late.id)).status === "failed" && (await row(bounced.id)).status === "failed" && !handed.has(late.id) && !handed.has(bounced.id));
+
+      // An old email is emptied two years after it went: the file goes with the text.
+      await db.update(schema.emailOutbox).set({ sentAt: new Date(now.getTime() - 3 * 366 * 24 * HOUR), createdAt: new Date(now.getTime() - 3 * 366 * 24 * HOUR) }).where(eq(schema.emailOutbox.id, invited.id));
+      const emptied = await emptyOldEmails(now, { emailIds: [invited.id], emailKeyLike: "-", userIds: [], codeLike: "-", counterKeyLike: "-" });
+      const old = await row(invited.id);
+      check("when an old email is emptied, its calendar file is emptied with its text", emptied === 1 && old.body === "" && old.to === "" && old.calendarFile === null && old.status === "sent");
+      check("and it is not found for emptying a second time", (await emptyOldEmails(now, { emailIds: [invited.id], emailKeyLike: "-", userIds: [], codeLike: "-", counterKeyLike: "-" })) === 0);
+      await db.delete(schema.emailOutbox).where(eq(schema.emailOutbox.id, invited.id));
     }
   } finally {
     const ids = made.length ? made : ["-"];

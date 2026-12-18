@@ -28,7 +28,7 @@ const ratingLine = (lead: string, shown: ShownAverage | null) => `${lead} ${show
 
 export async function accountFor(person: { id: string; name: string; email: string; timeZone: string | null; paused: boolean }, now: Date = new Date()): Promise<AppAccount> {
   const [[row], blocked, asHost, asCustomer, identity, host] = await Promise.all([
-    db.select({ reminders: schema.user.reminderEmails }).from(schema.user).where(eq(schema.user.id, person.id)),
+    db.select({ reminders: schema.user.reminderEmails, calendar: schema.user.calendarEmails }).from(schema.user).where(eq(schema.user.id, person.id)),
     blockedBy(person.id),
     averageFor(person.id, "host", now),
     averageFor(person.id, "customer", now),
@@ -70,6 +70,8 @@ export async function accountFor(person: { id: string; name: string; email: stri
       title: ACCOUNT_WORDS.noticesTitle,
       words: ACCOUNT_WORDS.notices,
       reminders: { label: ACCOUNT_WORDS.reminders, also: ACCOUNT_WORDS.remindersAlso, on: Boolean(row?.reminders) },
+      // "Email me calendar invitations for my calls" (plans/145, part 1): the website's second line.
+      calendar: { label: ACCOUNT_WORDS.calendar, on: Boolean(row?.calendar) },
       save: ACCOUNT_WORDS.save,
     },
     blocked: {

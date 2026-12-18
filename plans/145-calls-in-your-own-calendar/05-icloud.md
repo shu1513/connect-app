@@ -35,9 +35,9 @@ What I found on Apple's own pages:
 - **A subscription.** Apple's page "Use iCloud calendar subscriptions": a person can add a
   calendar by its web address, and "When you add a calendar subscription to iCloud on your
   iPhone, iPad, or Mac, you can see it across all of your devices" (page).
-- **The phone itself.** An app on the iPhone can add entries to the phone's calendar, which is
-  part 2. If the person's calendar is an iCloud one, iCloud carries the entry to their other
-  Apple devices. (That last sentence is from memory.)
+- **The phone itself.** An app on the iPhone can add entries to the phone's calendar. That
+  was part 2b, which is not built: the founder chose our server as the only writer (decision
+  6 of the overview, 17 December 2026).
 
 I found no Apple page that tells a service like ours how to write into someone's iCloud
 calendar, by either door. "Sign in with Apple" proves who a person is and opens nothing in
@@ -64,8 +64,9 @@ Nothing more would be built. An iPhone or Mac person would have:
   for an @icloud.com address;
 - "Add to calendar" on the call's page (part 2a): one tap and "Add", but a moved call is not
   moved (tried on a Mac);
-- the iPhone app (part 2b, now built last, if it is built): adds each call; with "add only"
-  it cannot move or remove one.
+- nothing from the iPhone app itself: it writes nothing into the phone's calendar (decision 6
+  of the overview; part 2b is not built). On a call's screen it has the same "Add to
+  calendar" button as the website (part 2a).
 
 So with A, **an Apple person's calendar can be wrong after a call is moved or cancelled**,
 until they fix it by hand. That is the weak point of A.

@@ -1,14 +1,14 @@
 # Plan 145, part 2: "Add to calendar" on the website, and in the phone apps
 
-**Status:** a plan only (17 December 2026). Two pull requests: **2a**, the button on the
-website; **2b**, the phone apps add calls to the phone's calendar. 2a needs part 1's file
-writer, waits for no answer, and is built straight after part 1. **2b is now built last,
-after parts 3 to 5.** It waits for the founder's answer to the one open question of
-`00-overview.md` ("Only the founder can decide"): "add only" (choice a), full access (choice
-b), or decide when 2b's turn comes whether it is still needed (choice c, my recommendation
-now). **The button of 2a is the fallback only:** it takes a tap for every call and keeps
-nothing in step. The ways that run by themselves are the email, the phone app and a connected
-calendar. The marks (page), (code), (tried) and (memory) are explained there.
+**Status:** a plan only (17 December 2026). **Part 2 is now 2a alone:** the "Add to calendar"
+button on a call's page, on the website and in the phone apps. It needs part 1's file writer
+(built), waits for no answer, and is built next. **2b, the phone apps adding calls to the
+phone's calendar, is not built.** The founder decided on 17 December 2026 that our server is
+the only writer of a calendar entry (decision 6 of `00-overview.md`); 2b stays below as a
+record, and is looked at again only if the other ways turn out not to be enough. **The
+button of 2a is the fallback only:** it takes a tap for every call and keeps nothing in
+step. The ways that run by themselves are the email and a connected calendar. The marks
+(page), (code), (tried) and (memory) are explained there.
 
 ## 2a. The website: what Maya and Tom see and do
 
@@ -25,6 +25,16 @@ email of part 1 did not put the call into his calendar.
 
 Maya sees the same button on the same page. Her entry reads "Call with Tom Baker (Creator
 Blvd)".
+
+**In the phone apps** (decision 6 of the overview: the apps write nothing into a phone's
+calendar by themselves, so they get the website's button). A booked call's screen has the
+same button, "Add to calendar", and it opens the same three choices. "Google Calendar" and
+"Outlook" open that calendar's "new event" page in the phone's browser sheet. "Apple Calendar
+or another (file)" hands the calendar file to the phone, which deals with it in its own way
+(on an iPhone, the Calendar's "Add" sheet). The app asks the phone for no calendar
+permission. The details are for the day 2a is built: how the file reaches the phone from
+inside the app (the app's sign-in is not a browser's), and what an Android phone does with
+such a file.
 
 For a call that a connected calendar holds (parts 3 to 5) the button is not shown. In its
 place the page says "In your Google Calendar." once the entry is written. The button shows
@@ -95,25 +105,26 @@ more than "Add to calendar".
   opened while signed in at Google and at Outlook.com. On an Android phone in Chrome: what the
   file choice does there.
 
-## 2b. The phone apps: what Maya and Tom see and do
+## 2b. The phone apps add calls to the phone's calendar: not built
 
-**Built last, and one question about it is open.** 2b used to come straight after 2a. It now
-comes after parts 3 to 5, until the founder answers the open question of the overview. The
-second reviewer (GPT-6.3 Astra) would leave the phone apps' automatic writing out for now and
-keep only the button. Its reasons: "add only" cannot move or remove what it added; full access
-is a lot to ask; and with either, the app adds only while it is open, so a calendar can end up
-wrong. The founder asked for all three ways, so this is the founder's to decide. The three
-choices:
+**Not built; looked at again only if the other ways turn out not to be enough.** The founder
+decided on 17 December 2026 (decision 6 of the overview). Shown that an iPhone app with "add
+only" cannot change Wednesday 2:00 PM to Thursday 4:00 PM and can only add a second entry
+beside the old one, and that a calendar entry has two possible writers, our server or our app
+on one phone, the founder said: "so just use writer 1, our server to do it instead of the
+phone app? so the users still get the calendar things yes?" Yes: the server acts wherever the
+booking was made, so someone who only ever uses the phone app still gets every call in their
+calendar, by the email (part 1) or by a connected or subscribed calendar (parts 3 to 5).
 
-- **a. "Add only", as planned.** What is written below.
-- **b. Full access.** What is written below, with the iPhone working like Android ("Moved and
-  cancelled calls on a phone").
-- **c. Decide when 2b's turn comes whether it is still needed** (my recommendation now). By
-  then a person can connect a calendar or subscribe (parts 3 to 5), and those stay right
-  while the app is closed.
+The second reviewer (GPT-6.3 Astra) had come to the same on its own: "add only" cannot move
+or remove what it added; full access is a lot to ask; and with either, the app adds only
+while it is open, so a calendar can end up wrong.
 
-Until 2b is built, the apps add nothing to a phone's calendar. What follows is the plan for
-2b as it stood, with "add only".
+So nothing below is built, and nothing in the code is there for it: no yes/no "a phone adds
+my calls", no calendar permission, no new build of the apps for it. The apps add nothing to a
+phone's calendar. **What follows is kept as a record of what was considered:** the plan for
+2b as it stood, with "add only". Where it says "the open question", it means the question
+that decision 6 has answered.
 
 Tom has the app on his iPhone.
 
@@ -261,14 +272,14 @@ from part 1's "calendar invitations by email" (rule 3).
 
 ## What is mine, as against the founder's
 
-The founder's: an "Add to calendar" button on the booking's page; the phone apps add the call
-to the phone's calendar after asking once. "Add only" on the iPhone is what the founder read
-at first. Whether it stays is the open question of the overview, and it is the founder's to
-decide: "add only", full access, or 2b last and looked at again then.
+The founder's: an "Add to calendar" button on the booking's page. And, decided on 17 December
+2026 (decision 6 of the overview): the phone apps do not write into the phone's calendar; our
+server is the only writer. (At first the founder had read "the phone apps add the call to the
+phone's calendar after asking once", with "add only" on the iPhone.)
 
-Mine: that 2b is built last until the open question is answered, and my recommendation of
-choice c; the three choices behind the website's button; a plain entry in place of an invitation
-for the button's file; the app's own question before the phone's; adding when the app is open;
-that emails carry no file for calls booked while a phone adds them, and that this is a yes/no
-of its own; that a call already sent by email stays with the email; the two "please remove
-it" sentences; no button for a call a connected calendar holds.
+Mine: that the phone apps get the website's button, with the same three choices; the three
+choices behind the button; a plain entry in place of an invitation for the button's file; no
+button for a call a connected calendar holds. In the record of 2b, which is not built: the
+app's own question before the phone's; adding when the app is open; that emails carry no file
+for calls booked while a phone adds them, and that this is a yes/no of its own; the two
+"please remove it" sentences.
