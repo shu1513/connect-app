@@ -3952,7 +3952,7 @@ export const postRefusals = pgTable(
  *   shown       everyone who can see her page sees it
  *   waiting     hidden by three reports until the founder has looked (part 2 of the plan)
  *   withdrawn   she deleted it while a report about it was open: out of sight, kept for the founder (part 2)
- *   cleared     shown, and the founder has looked at it ("Show again")
+ *   cleared     shown, and the founder has looked at it ("Restore")
  *   taken_down  the founder took it down: only she sees it, greyed, with the founder's few words
  */
 export const textPosts = pgTable(

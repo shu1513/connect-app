@@ -3,7 +3,7 @@
  *
  * What it proves: 4 reporters do nothing and the 5th pauses; each thing that makes a report not
  * count, and two that must not; a report about a post of a host (one of her videos, a post of her
- * diary) never counts (plans/144-text-posts-by-hosts.md, F7); the share (5 reporters are not
+ * diary, a text post she wrote) never counts (plans/144-text-posts-by-hosts.md, F7); the share (5 reporters are not
  * enough for an account with many customers); a lifted pause is a fresh start, and the rule works again after it; a customer is
  * paused like a host; an admin's and a closed account never; ratings warn once, and pause at 2.0
  * or lower from 10 or more people no sooner than 14 days after the warning; a count that no
@@ -62,8 +62,8 @@ async function main() {
     }
     return c;
   }
-  /** A report about the person's page, or (`about`) about one of a host's posts: a video shown as a post, or a post of her diary. */
-  async function report(reporterId: string, reportedId: string, opts: { daysAgo?: number; closed?: boolean; about?: "video" | "post" } = {}) {
+  /** A report about the person's page, or (`about`) about one of a host's posts: a video shown as a post, a post of her diary, or a text post she wrote. */
+  async function report(reporterId: string, reportedId: string, opts: { daysAgo?: number; closed?: boolean; about?: "video" | "post" | "textpost" } = {}) {
     await db.insert(schema.reports).values({ reporterId, reportedId, context: opts.about ?? "profile", contextId: opts.about ? randomUUID() : reportedId, reason: "other", text: "check", status: opts.closed ? "closed" : "open", createdAt: new Date(now.getTime() - (opts.daysAgo ?? 1) * DAY) });
   }
   /** `count` customers who each had a paid call with the host; the first `reporting` of them have reported her. */
@@ -234,6 +234,9 @@ async function main() {
         for (const p of five) await report(p.id, host.id, { about: "post" });
         const diary = await runAutoPauses(now, host.id);
         check("nor do the same five count when each also reports a post of her diary", !(await countedReporters(now, host.id)).has(host.id) && diary.paused.length === 0 && (await userRow(host.id)).pausedAt === null);
+        for (const p of five) await report(p.id, host.id, { about: "textpost" });
+        const texts = await runAutoPauses(now, host.id);
+        check("nor when each also reports one of her text posts", !(await countedReporters(now, host.id)).has(host.id) && texts.paused.length === 0 && (await userRow(host.id)).pausedAt === null);
         await report(five[0].id, host.id);
         const page = await runAutoPauses(now, host.id);
         const one = await reportFacts(host.id, now);

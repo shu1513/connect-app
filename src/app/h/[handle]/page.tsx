@@ -29,7 +29,8 @@ import { SitePage } from "@/components/site-page";
 import { VisitSignal } from "@/components/visit-signal";
 import { VideoPosts } from "@/components/video-posts";
 import { IntroVideo } from "@/components/intro-video";
-import { POST_WORDS } from "@/lib/posts/words";
+import { POST_WORDS, TEXT_WORDS } from "@/lib/posts/words";
+import { SUPPORT_EMAIL } from "@/lib/terms";
 import { textPostsOnPage } from "@/lib/posts/text";
 import { HostIdNeeded } from "@/components/host-id-needed";
 import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
@@ -139,7 +140,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   // Videos and text posts in one list, the newest first.
   const posts = [
     ...videos.map((video) => ({ id: video.id, networkName: video.networkName, words: video.words, publishedIso: video.publishedAt.toISOString(), hidden: video.hidden, address: video.address, player: video.player })),
-    ...texts.posts.map((post) => ({ text: true as const, id: post.id, words: post.words, publishedIso: post.createdAt.toISOString(), takenDown: post.takenDown })),
+    ...texts.posts.map((post) => ({ text: true as const, id: post.id, words: post.words, publishedIso: post.createdAt.toISOString(), takenDown: post.takenDown, waiting: post.waiting })),
   ].sort((a, b) => (a.publishedIso < b.publishedIso ? 1 : a.publishedIso > b.publishedIso ? -1 : 0));
   // Whether the viewer has blocked her already: the "Block" link is then not shown again (plans/120, decision 29).
   const viewerBlocks = viewer && viewer.id !== profile.userId ? await hasBlocked(viewer.id, profile.userId) : false;
@@ -425,7 +426,12 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
               is. The line stands under the box, so that she has read "Write a post" before "to use this". */}
           {texts.box && (
             <>
-              <WritePost locked={texts.box.idStand !== "passed"} />
+              <WritePost locked={texts.box.idStand !== "passed" || texts.box.stopped} />
+              {texts.box.stopped && (
+                <p className="mt-2 text-sm" data-post-stopped>
+                  {TEXT_WORDS.stopped} {SUPPORT_EMAIL}
+                </p>
+              )}
               {texts.box.idStand !== "passed" && (
                 <div className="mt-2">
                   <HostIdNeeded stand={texts.box.idStand} line={HOST_ID_WORDS.toUse} next={`/h/${profile.handle}#videos`} />

@@ -13,7 +13,8 @@ import { writePostAction } from "./text-post-actions";
  * The count is made with the reading the server uses, so "512" here is the "512" in the server's sentence. The
  * field has no limit of its own: she can write past 500 and is told, instead of having her words cut.
  *
- * `locked`: she has not passed the ID check. The box is greyed and cannot be used; the line beside it says why.
+ * `locked`: she has not passed the ID check, or two of her posts were taken down. The box is greyed and cannot be
+ * used; the line under it says why.
  * Whether she may post is decided on the server each time (`writeTextPost`); this only says so before it.
  *
  * The form is the server's own step, handed over as it is: it also posts before this page's script has loaded.

@@ -42,7 +42,8 @@ export async function writePostAction(_state: WriteBoxState, formData: FormData)
 /** "Delete" under one of her own text posts, after the box that asks first. Whose post it is comes from who is signed in. */
 export async function deletePostAction(formData: FormData) {
   const user = await requireActiveUser();
+  // "deleted": gone for good. "kept": a post that someone reported is gone for everyone too, but the founder still looks at it (M9).
   const gone = await deleteTextPost(user.id, String(formData.get("id") ?? ""));
   const [mine] = await db.select({ handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
-  redirect(withNotice(mine ? `/h/${mine.handle}` : "/host", gone ? TEXT_WORDS.removed : TEXT_WORDS.notRemoved));
+  redirect(withNotice(mine ? `/h/${mine.handle}` : "/host", gone === "deleted" ? TEXT_WORDS.removed : gone === "kept" ? TEXT_WORDS.removedKept : TEXT_WORDS.notRemoved));
 }

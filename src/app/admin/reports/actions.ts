@@ -16,7 +16,7 @@ import { turnAppMemberships } from "@/lib/membership/app-switch";
 import { setPageVisits, setSwitches } from "@/lib/safety/switches";
 import { POST_NETWORKS } from "@/lib/posts/rules";
 import { refusePost } from "@/lib/posts/sources";
-import { showTextPostAgain, takeDownTextPost } from "@/lib/posts/text";
+import { letPostAgain, letTextPostGo, showTextPostAgain, takeDownTextPost } from "@/lib/posts/text";
 import { removeIntroVideoByStaff } from "@/lib/intro/intro";
 import { INTRO_WORDS } from "@/lib/intro/words";
 import { requireAdmin } from "@/lib/session";
@@ -217,26 +217,51 @@ export async function textPostsSwitchAction(formData: FormData) {
 }
 
 /**
- * "Take down" on one text post, with the few words she reads. The step writes its own line in the record of staff
- * actions, in the same database step. It can be undone with "Show again", so no box asks first.
+ * "Take down" on one text post, with the few words she reads, typed in the box that asks first. The step writes its
+ * own line in the record of staff actions, in the same database step. It can be undone with "Restore". The second
+ * post of hers that is taken down stops her posting, and the answer says so.
  */
 export async function takeDownTextPostAction(formData: FormData) {
   const admin = await requireAdmin();
   const done = await takeDownTextPost({ postId: String(formData.get("postId") ?? ""), adminId: admin.id, note: String(formData.get("note") ?? "") });
   backToTextPosts(
     done === "no_note"
-      ? "Say which rule it is about first: she reads those words on her page. Nothing was changed."
+      ? "Say which rule it is about first: she reads those words. Nothing was changed."
       : done === "gone"
         ? "That post is no longer there, or is taken down already. Nothing was changed."
-        : "That post is taken down. Only she still sees it, with your words.",
+        : done === "stopped"
+          ? "That post is taken down. It is her second, so she cannot post until you press \"Let her post again\"."
+          : "That post is taken down. Only she still sees it, with your words.",
   );
 }
 
-/** "Show again" on a text post that was taken down. */
+/** "Restore" on a text post that was taken down, or that three reports have hidden. Reports no longer hide it afterwards. */
 export async function showTextPostAgainAction(formData: FormData) {
   const admin = await requireAdmin();
   const shown = await showTextPostAgain({ postId: String(formData.get("postId") ?? ""), adminId: admin.id });
-  backToTextPosts(shown ? "That post is shown again." : "That post is no longer there, or is not taken down. Nothing was changed.");
+  backToTextPosts(
+    shown === "posting_again"
+      ? "That post is restored, and she can post again."
+      : shown
+        ? "That post is restored."
+        : "That post could not be restored: it is no longer there, or is shown already. Nothing was changed.",
+  );
+}
+
+/** "Let it go" on a post she deleted while it was reported: it is deleted for good, and counts as no strike. */
+export async function letTextPostGoAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const gone = await letTextPostGo({ postId: String(formData.get("postId") ?? ""), adminId: admin.id });
+  backToTextPosts(gone ? "That post is deleted for good." : "That post is no longer there, or is not one she deleted. Nothing was changed.");
+}
+
+/** "Let her post again" for a host whose posting was stopped by two posts taken down. */
+export async function letPostAgainAction(formData: FormData) {
+  const admin = await requireAdmin();
+  // The stop the page showed, by its moment: a page left open cannot lift a later stop of the same host.
+  const since = new Date(String(formData.get("since") ?? ""));
+  const done = Number.isNaN(since.getTime()) ? false : await letPostAgain({ hostUserId: String(formData.get("hostUserId") ?? ""), adminId: admin.id, since });
+  backToTextPosts(done ? "She can post again." : "Nothing was changed: that stop is no longer there. The list below shows how things stand now.");
 }
 
 /** "Remove" on a host's intro video (plans/136-host-intro-video.md, rule 10): off her page, never taken again, written in the admins' record. */
