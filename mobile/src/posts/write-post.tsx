@@ -1,11 +1,11 @@
 import { router } from "expo-router";
-import { useRef, useState } from "react";
+import { useRef, useState, type ComponentRef } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import type { AppPostDone, AppWriteBox } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { postCount } from "@/lib/post-rules";
 import { IdNeeded } from "@/requests/id-needed";
-import { Button, Notice, TextLink, Words } from "@/ui/pieces";
+import { Button, Notice, TextLink, useKeepInSight, Words } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
 import { type, useColors } from "@/ui/theme";
 
@@ -29,6 +29,12 @@ export function WritePost({ box, onPosted }: { box: AppWriteBox; /** A post went
   const [said, setSaid] = useState<{ words: string; done: boolean } | null>(null);
   const closed = box.closed !== null || box.idNeeded !== null;
   const count = postCount(words, box);
+  // While she types, "Post", the count and what is said under them stay above the keyboard.
+  const whole = useRef<ComponentRef<typeof View>>(null);
+  const [typing, setTyping] = useState(false);
+  // A line that had grown to several rows is made anew after a post: emptied only, an iPhone left it as tall as it was.
+  const [posted, setPosted] = useState(0);
+  useKeepInSight(whole, typing, `${words}|${said?.words ?? ""}`);
 
   async function post() {
     if (sending.current) return;
@@ -38,6 +44,7 @@ export function WritePost({ box, onPosted }: { box: AppWriteBox; /** A post went
     const answer = await ask<AppPostDone>("/api/app/posts/text", { body: { words } });
     if (answer.ok) {
       setWords("");
+      setPosted((count) => count + 1);
       setSaid({ words: typeof answer.data?.said === "string" ? answer.data.said : "", done: true });
       await onPosted?.();
     } else setSaid({ words: answer.code === "unreachable" ? NOT_KNOWN : answer.message, done: false });
@@ -46,10 +53,11 @@ export function WritePost({ box, onPosted }: { box: AppWriteBox; /** A post went
   }
 
   return (
-    <View style={styles.row}>
+    <View ref={whole} collapsable={false} style={styles.row}>
       <Photo photoId={box.photoId} name={box.name} small />
       <View style={styles.rest}>
         <TextInput
+          key={posted}
           accessibilityLabel={box.ask}
           placeholder={box.ask}
           placeholderTextColor={colors.soft}
@@ -59,6 +67,8 @@ export function WritePost({ box, onPosted }: { box: AppWriteBox; /** A post went
             if (said?.done) setSaid(null);
           }}
           editable={!closed && !busy}
+          onFocus={() => setTyping(true)}
+          onBlur={() => setTyping(false)}
           multiline
           // The line has no limit of its own: she can write past the end and is told, instead of having her words cut.
           style={[styles.line, { backgroundColor: colors.page, color: colors.text, borderColor: colors.line }]}

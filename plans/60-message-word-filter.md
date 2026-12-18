@@ -172,26 +172,39 @@ The unit tests were run and pass. The check scripts were changed but not run in 
 Put this into "Notes" under "App Review Information" in App Store Connect. The three places
 in square brackets are yours to fill in.
 
-> **User-generated content (guideline 1.2).** In Connect, a host and a customer who have a
-> video call booked with each other, or have had one, can send each other private text
-> messages. There are no public posts, no groups, and no pictures in messages. Connect has
-> the four things the guideline asks for:
+> **User-generated content (guideline 1.2).** People write two kinds of things in Connect.
+> A host and a customer who have a video call booked with each other, or have had one, can
+> send each other private text messages. And a host can publish short text posts (up to 500
+> characters, words only: no pictures, no links) on her page; the people who follow her see
+> them on their home screen. There are no groups, no comments under a post, and no pictures
+> in messages. Connect has the four things the guideline asks for:
 >
-> 1. **Filtering.** Every message is checked on our server, before it is delivered, by a
->    profanity filter (built on the open-source library "obscenity") for slurs and crude
->    sexual words. A message with such a word is not sent and not stored. The sender
->    reads: "Your message was not sent. It has words that Connect does not allow. Please take
->    them out and send it again." To see it: sign in as [test account], open "Messages", open
->    the conversation that is there, and send a message with the word "slut".
+> 1. **Filtering.** Every message and every post is checked on our server, before it is
+>    delivered or published, by a profanity filter (built on the open-source library
+>    "obscenity") for slurs and crude sexual words. A message or post with such a word is
+>    not sent and not stored. The writer reads: "Your message was not sent. It has words that
+>    Connect does not allow. Please take them out and send it again." A post with a web
+>    address is refused the same way. To see it: sign in as [test account], open "Messages",
+>    open the conversation that is there, and send a message with the word "slut".
 > 2. **Reporting.** In a conversation, every message from the other person has "Report". A
 >    report blocks that person at once and reaches our team, who answer within [24 hours].
+>    Every post has "•••" at its top right, with "Report". A post that three people report
+>    within seven days is hidden until our team has looked at it; our team can take any post
+>    down, and a host who has had two posts taken down can no longer post.
 > 3. **Blocking.** The conversation's screen has "Block". The other person can then no longer
->    write to or book the person who blocked them.
+>    write to or book the person who blocked them. A host's page has "Block" too: after it,
+>    none of her posts are shown to the person who blocked her.
 > 4. **Contact.** Our support address, [address], is on the "Messages" screen.
 >
-> People agree to our Terms and Community Rules before they can send messages.
+> People agree to our Terms and Community Rules before they can send messages. Only a host
+> who has passed our ID check can post.
 
-Three things must be true before you send this:
+(Changed with plan 144, part 4, on 18 December 2026: the notes said "There are no public
+posts". While the founder's switch "Hosts can write text posts" is off, nobody can post and
+no post is shown: then send the notes with the sentences about posts taken out, and "There
+are no public posts" put back.)
+
+These things must be true before you send this:
 
 - **Two test accounts with a conversation that already has a message in it.** A booked call
   lets the two write, but "Messages" lists a conversation only once it holds a message. So
@@ -199,6 +212,9 @@ Three things must be true before you send this:
   forward to our call"), then sign in as the reviewer's account and see that the conversation
   is listed and that a reply goes through. The host's message is also the one that shows the
   reviewer "Report". Part 20 of plan 45 already asks for test accounts for the reviewers.
+- **A post to look at, if the switch for text posts is on.** The test host writes one post, so
+  the reviewer's account, which follows her, finds it on its home screen with "•••" and
+  "Report".
 - **A real support address.** Today the app shows a stand-in.
 - **Who reads reports, and how fast.** Write only a time you will keep. Apple asks for "timely"
   answers.

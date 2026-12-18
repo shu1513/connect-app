@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APP_HEADER, comesTheAppsWay, isStricter, isTooOld, mayInApp, readAppHeader, whyNot, type MembershipStep, type Standing, type Who } from "./rules";
+import { APP_HEADER, comesTheAppsWay, isStricter, isTooOld, knowsTextPosts, mayInApp, readAppHeader, whyNot, type MembershipStep, type Standing, type Who } from "./rules";
 
 const headers = (values: Record<string, string>) => new Headers(values);
 
@@ -46,6 +46,16 @@ describe("whether a copy of the app is too old", () => {
 
   it("is never too old when no oldest version is set, or it is not a version", () => {
     for (const oldest of ["", "soon", "1.0", "v2.0.0", " 2.0.0"]) expect(isTooOld("1.0.0", oldest), oldest).toBe(false);
+  });
+});
+
+describe("which copy of the app is sent a host's text posts (plans/144, part 4)", () => {
+  it("is the copy that names version 1.1.0 or a later one", () => {
+    for (const version of ["1.1.0", "1.1.1", "1.10.0", "2.0.0"]) expect(knowsTextPosts({ platform: "ios", version }), version).toBe(true);
+    for (const version of ["1.0.0", "1.0.9", "0.9.9"]) expect(knowsTextPosts({ platform: "android", version }), version).toBe(false);
+  });
+  it("is not a copy whose version cannot be read: its reader may be an old one", () => {
+    for (const version of ["", "1.1", "v1.1.0", "latest", "1.1.0-beta"]) expect(knowsTextPosts({ platform: "ios", version }), version).toBe(false);
   });
 });
 

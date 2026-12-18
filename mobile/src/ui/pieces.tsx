@@ -6,7 +6,7 @@
  * Each button and field has a name a screen reader can say, is at least 44 points tall, and its
  * text grows with the phone's text size.
  */
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type TextInputProps, type ViewProps } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { shape, type, useColors } from "./theme";
@@ -53,6 +53,11 @@ export function Page({ title, children, refreshing, onRefresh, said, place, stil
     held.current = null;
     scroll.current?.scrollTo({ y: Math.max(place.y - 12, 0), animated: true });
   }, [place]);
+  // A piece asks the page to move further down by so much (`useKeepInSight`): that move is meant too.
+  const nudge = useCallback((by: number) => {
+    held.current = null;
+    scroll.current?.scrollTo({ y: at.current + by, animated: true });
+  }, []);
   // Counts up whenever the page has stopped moving, so a piece that needs to know whether it is on the screen can look.
   const [settled, setSettled] = useState(0);
   // Where the page's own window is on the screen: from under the title bar down to the bar of places at the bottom.
@@ -104,8 +109,10 @@ export function Page({ title, children, refreshing, onRefresh, said, place, stil
         >
           <Settled.Provider value={{ settled, top: view.top, bottom: view.bottom }}>
             <Hold.Provider value={hold}>
-              {title ? <Title>{title}</Title> : null}
-              {children}
+              <Nudge.Provider value={nudge}>
+                {title ? <Title>{title}</Title> : null}
+                {children}
+              </Nudge.Provider>
             </Hold.Provider>
           </Settled.Provider>
         </ScrollView>
@@ -139,6 +146,29 @@ export function KeepsPlace({ children }: { children: ReactNode }) {
  */
 export function usePageView(): { settled: number; top: number; bottom: number } {
   return useContext(Settled);
+}
+
+const Nudge = createContext<(by: number) => void>(() => undefined);
+/**
+ * Keeps a whole piece in sight while the person types in it. The phone itself only brings the line being typed in
+ * above the keyboard, so a button under that line stayed hidden behind the keyboard (found on the iPhone walk of
+ * plans/144, part 4: "Post" under the line a host writes in). While `on`, each time the keyboard has come up or
+ * `mark` has changed (the piece grew), the page moves up by as much as the piece's lower edge lies out of sight.
+ */
+export function useKeepInSight(piece: RefObject<ComponentRef<typeof View> | null>, on: boolean, mark: string): void {
+  const { bottom } = usePageView();
+  const nudge = useContext(Nudge);
+  useEffect(() => {
+    if (!on || bottom === 0) return;
+    // A moment later: the phone's own move towards the line has ended by then.
+    const timer = setTimeout(() => {
+      piece.current?.measureInWindow((_x, y, _width, height) => {
+        const hidden = y + height + 12 - bottom;
+        if (hidden > 0) nudge(hidden);
+      });
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [piece, on, mark, bottom, nudge]);
 }
 
 /**

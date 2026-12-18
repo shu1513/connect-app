@@ -21896,3 +21896,34 @@ Checked: all tests, the type check, the style check; `scripts/text-posts-check.t
 and `scripts/posts-check.ts` (116) on a private check database; four rules taken out one at
 a time, a check failed each time. Walked in a hidden Chrome at 1280 and 390 wide (21 checks
 each), also by keyboard only and with script switched off.
+
+## Plan 144, part 4: text posts in the phone apps (2026-12-18)
+
+The last part of plan 144 (`plans/144-text-posts-by-hosts.md`, "Part 4 as built"). Built by
+Fable in the desktop session; the founder's switch "Hosts can write text posts" stays off.
+
+- The apps' Home shows a host's text posts among the videos, every card with one top line
+  (photo, name, when) and a small "•••" for "Report". Her page shows her videos and text
+  posts in one list, six first, "Show more" ten at a time. She writes in the quiet line
+  "What's new, Ana?" on her page and on her Home, and deletes behind "•••" with a question
+  first.
+- Only a copy of the app that names version 1.1.0 or later is sent text posts
+  (`knowsTextPosts`, `src/lib/app-door/rules.ts`); the apps are now 1.1.0
+  (`mobile/app.json`). An older copy gets what it got before.
+- New addresses: `POST /api/app/posts/text`, `POST /api/app/posts/text/[id]/delete`. The
+  report screen and address know the place `textpost`. Her page's answer has `posts`, the
+  home answer has `write`, the feed has `videoHosts` and `menu`.
+- New in the apps: `mobile/src/posts/post-top.tsx`, `text-card.tsx`, `write-post.tsx`,
+  `host-posts.tsx`; `useKeepInSight` in `mobile/src/ui/pieces.tsx` keeps "Post" above the
+  keyboard. The kept feed (plan 119) leaves text cards out.
+- `scripts/app-sweep-check.ts` now asks as today's copy of the app, its host has a text
+  post, and it knows that the link to a call's calendar file is made afresh at each reading
+  (plan 145, part 2a: the script had fallen behind).
+- The notes for Apple's reviewer (`plans/60-message-word-filter.md`) now describe the posts.
+- No migration, no email, no notification, no legal document.
+
+Checked: all tests of the website, 505 of the apps, both type checks, both style checks;
+`scripts/app-posts-check.ts` and `scripts/app-sweep-check.ts` against a running website on a
+private check database; the version rule taken out, the check failed. Walked on the iPhone
+simulator and the Android test phone: the feed, "Report" really sent from each, her page,
+"Show more", writing, a refusal, deleting, "Hide" and "Show again".
