@@ -1,9 +1,9 @@
 # Plan 144: hosts write short text posts
 
-**Status:** a plan only. Nothing is built, and the founder has decided nothing yet beyond wanting
-this plan. Written 17 December 2026 by Fable, from the code as it is on `main` (545ade78). Every
-point marked "mine" below was told to the founder in chat as a recommendation and has not been
-answered.
+**Status:** a plan only. Nothing is built, and the founder has not yet said to build. The
+founder answered the plan's eight questions on 17 December 2026 (see "The founder's answers").
+Written 17 December 2026 by Fable, from the code as it is on `main` (545ade78). A point marked
+"mine" is Fable's choice; the founder left those to Fable and can still change any of them.
 
 ## What the founder asked (17 December 2026)
 
@@ -14,28 +14,39 @@ answered.
 
 Then the founder asked how Twitter and Facebook do it, and asked for the plan.
 
-## Questions for the founder (each a yes or a no)
+## The founder's answers (17 December 2026)
 
-1. **Links or no links.** Planned: no web address in a post at all, for the start. A post that
-   holds one is refused when she presses "Post". Yes?
-2. **The word filter.** Planned: the same mild filter as for messages. Slurs and crude words for
-   sex acts are refused; ordinary swearing goes through, also in a public post. Yes?
-3. **Three reports hide a post.** Planned: when 3 different people have reported a post, it is
-   hidden by itself until you look at it. Yes?
-4. **Two removed posts stop her posting.** Planned: when you have taken down a second post of
-   the same host, she cannot post any more until you let her again. Yes?
-5. **No changing a post.** Planned: a post cannot be changed after it is posted. She deletes it
-   and writes it again. Yes?
-6. **The ID check first.** New, from the code: since plan 82 a host's page goes live before her
-   ID check. Planned: only a host who has passed the ID check can post, so there is a known
-   person behind every post. Yes?
-7. **The numbers.** 500 characters a post, 3 posts in 24 hours. Yes, or other numbers?
-8. **Reports about a post and the pause of her whole account.** Today a host's whole account is
-   paused by itself when 5 different customers who paid her for a call have an open report about
-   her within 90 days, and those 5 are at least one in ten of all the customers who paid her in
-   that time (plan 52). So 5 among 40 paying customers pause her, 5 among 100 do not. It does
-   not ask what a report is about: a report about a video counts. Planned: a report about a text post counts the same way, and nothing is changed. Yes?
-   (No means such reports are left out of that count, and posts can only ever cost her posting.)
+The plan asked eight questions, each for a yes or a no. The founder:
+
+> "do what you think is the best for the 8. for number8, I want to be more lenient. so report of
+> the host's post doesn't count. in terms of number 7, the 500 characters, what does tweeter do?"
+
+So questions 1 to 7 are Fable's decisions, made with the founder's leave ("do what you think is
+the best"), not the founder's own rules. Each is "yes, as planned". Question 8 is the founder's
+own decision, and it is the opposite of what was planned.
+
+1. **Links or no links.** No web address in a post at all, for the start. A post that holds one
+   is refused when she presses "Post". (Mine.)
+2. **The word filter.** The same mild filter as for messages. Slurs and crude words for sex acts
+   are refused; ordinary swearing goes through, also in a public post. (Mine.)
+3. **Three reports hide a post.** When 3 different people have reported a post, it is hidden by
+   itself until the founder has looked at it. (Mine.)
+4. **Two removed posts stop her posting.** When the founder has taken down a second post of the
+   same host, she cannot post any more until the founder lets her again. (Mine.)
+5. **No changing a post.** She deletes it and writes it again. (Mine.)
+6. **The ID check first.** Since plan 82 a host's page goes live before her ID check. Only a
+   host who has passed the ID check can post, so there is a known person behind every post.
+   (Mine.)
+7. **The numbers.** 500 characters a post, 3 posts in 24 hours. (Mine.) What Twitter does, as
+   told to the founder: X (Twitter) allows 280 characters to an ordinary account (it was 140
+   until 2017) and long posts only to paying subscribers; Threads allows 500. So 500 stays.
+8. **Reports about a text post never pause her whole account.** (The founder's.) Today a host's
+   whole account is paused by itself when 5 different customers who paid her for a call have an
+   open report about her within 90 days, and those 5 are at least one in ten of all the
+   customers who paid her in that time (plan 52). That count does not ask what a report is
+   about. From this plan on, a report about a text post is left out of it: a text post can only
+   ever cost her posting. The founder's sentence was about text posts; reports about a video
+   were not asked about, are not changed by this plan, and count as today.
 
 ## For the founder: what this is
 
@@ -56,7 +67,7 @@ Ana is a host. Ben is a customer who follows her.
    hidden by itself until the founder has looked.
 6. **The founder decides** on the page "Reports and safety": "Show again" or "Take down". Ana
    reads on her own page what became of the post. After a second post taken down she cannot post
-   until the founder lets her again.
+   until the founder lets her again. Her calls go on: a post can only ever cost her posting.
 7. **Ana can delete a post** with "Delete", after a box that asks first. She cannot change one.
    A post that someone has reported is gone for everyone at once too, but the founder still
    gets to look at it.
@@ -87,7 +98,14 @@ before it shows).
 - F5. A button that takes something away for good asks first (plan 143).
 - F6. No over-engineering.
 
-**Mine (each can be changed; the questions above are the ones that matter most):**
+**The founder's, on this plan (17 December 2026):**
+
+- F7. "for number8, I want to be more lenient. so report of the host's post doesn't count." A
+  report about a text post does not count toward the automatic pause of her whole account
+  (plan 52). Reports about a video are not touched.
+
+**Mine (each can be changed; "question 1" to "question 7" below are the answers above, left to
+me by the founder):**
 
 - M1. Hosts only. Plain text, up to 500 characters. No pictures. Line breaks are kept; a row of
   empty lines becomes one.
@@ -110,8 +128,8 @@ before it shows).
   nothing. The feed already shows at most 3 posts of one host among each 10 while other hosts
   have posts left.
 - M7. A second post taken down stops her posting until the founder presses "Let her post again"
-  (question 4). This rule changes nothing else of hers: her page, her calls and her videos go
-  on. (The older pause of a whole account is question 8.)
+  (question 4). Nothing else of hers changes: her page, her calls and her videos go on, and
+  reports about her posts never count toward the pause of her whole account (F7).
 - M8. "Delete" with a box that asks first. No changing a post (question 5): a changed post would
   have to be checked again, and reports would point at words that are gone.
 - M9. "Delete" on a post that has an open report takes it away for everyone at once, but the
@@ -186,7 +204,7 @@ Every one of these steps goes into the record of staff actions.
 ## Is the mild filter enough?
 
 My view: yes, for the start. The founder's "I don't want to restrict people" was said about
-private messages, and a post is public, so this is question 2. What speaks for the mild filter:
+private messages, and a post is public, so this was question 2. What speaks for the mild filter:
 a host writes under her own name and face, has passed an ID check, and earns her money on that
 page; three reports hide a post within minutes of people seeing it; and a second word list only
 for posts is one more thing to keep right. What it does not do, said plainly: it lets "fuck" and
@@ -239,11 +257,15 @@ until the founder turns it.
    without the ID check, a paused host, a blocked reader, a closed account, "Take down" and
    "Show again"; and a look in a real browser at the box, the count and the box before "Delete"
    (the Escape key deletes nothing, a double click is not a yes).
-2. **The website: "Report", three reports hide, two strikes.** Checked by the same script: two
+2. **The website: "Report", three reports hide, two strikes, and no pause of her account for
+   reports about a post (F7).** Checked by the same script: two
    people do not hide a post and three do; three sent at the same moment do; one person twice
    counts once; an account made today does not count; a blocked person cannot report; after
    "Show again" more reports do not hide; "Delete" on a reported post hides and keeps it; the
-   second "Take down" stops her; "Let her post again".
+   second "Take down" stops her; "Let her post again"; and five customers who each paid Ana for
+   a call report one of her posts: none of them is counted (`countedReporters`), the round
+   (`runAutoPauses`) does not pause her, and a sixth report, about one of her videos, counts as
+   one. `scripts/auto-pause-check.ts` still passes unchanged.
 3. **The website: the home feed.** Checked by `scripts/posts-check.ts`, extended: Ben sees Ana's
    post among the videos in the right order, three of one host in ten across both kinds, nothing
    older than 30 days, nothing after "Unfollow" or a block; the card leaves an open home page
@@ -317,6 +339,12 @@ and projects are switched off. Text posts are not tied to projects in any way.
   one per reporter, so three reporters at the same moment could each count one. The post's line
   is held (`for update`) before the report is written and counted. The count leaves out
   reporters whose account is younger than 3 days, paused or closed.
+- `src/lib/safety/auto-pause.ts` (F7, built with part 2): one more line in the question
+  `countedRows`, `and r.context <> 'textpost'`. Both readings of the pause go through that one
+  question (`countedReporters` for the round, `reportFacts` for the count that is made again
+  inside the step that pauses), so one line is enough. The numbers in
+  `src/lib/safety/auto-pause-rules.ts` do not change. The pause for "Someone else took my call"
+  is about calls only and is not touched.
 - `src/app/admin/reports/page.tsx` and `actions.ts`: the section, with `recordAdminAction`.
 - `src/lib/profiles/closing.ts`: her text posts are deleted beside `deleteSourcesInStep`.
 
@@ -424,3 +452,14 @@ Four points, all marked minor, all right in fact.
    would not stop. Partly taken: the count runs under the host's lock, which writing a post
    already uses. No check of its own for it: only staff press "Take down", and two presses in
    the same instant for the same host are too rare to pay for a test of timing.
+
+## The founder's answers changed (17 December 2026)
+
+- The eight questions at the top became the founder's answers. Questions 1 to 7 stay as
+  planned; they are Fable's decisions, left to Fable by the founder. For question 7 the plan
+  now says what Twitter allows (280 characters) and why 500 stays.
+- Question 8 turned round. Planned was: a report about a text post counts toward the automatic
+  pause of her whole account, as a report about a video does. The founder decided it does not
+  (F7). M7 says so, part 2 builds and checks it, and "For the builder" names the one line in
+  `src/lib/safety/auto-pause.ts`. Reports about a video count as before.
+- Section 90 of `docs/for-the-lawyer.md` states the decision in place of the open question.
