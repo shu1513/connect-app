@@ -21582,3 +21582,11 @@ text; Outlook shows the line break between the sentence and the address as a spa
 was saved in either calendar. So the link formats are no longer "from memory" for these two
 cases. Not tried: the file in Apple's Calendar, in Google's import and in Outlook; anything
 on a phone.
+
+**Looked at after the fixes (17 December 2026).** The browser check ran again on the private
+database, all 13 lines pass, and two pictures from its Chrome were read: wide and
+phone-sized, the button stands under the line with the call's time, a press shows the three
+choices and nothing else, and nothing is wider than the screen. The file it downloaded was
+read too: no method, no sender, no guest, no address. Still not tried: the file opened in
+Apple's Calendar (nobody was at the Mac to allow it), in Google's import and in Outlook, and
+anything on a phone.
