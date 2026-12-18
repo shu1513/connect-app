@@ -156,7 +156,9 @@ For section 3: the list holds your booked calls, the coming ones and those of th
 months: for each, the other person's name, the time, and the address of the call's page.
 Nothing about money, and nobody's email address. **Anyone who has the private web address
 can read this list, so do not pass it on.** A change to a call shows in your calendar when
-Apple's Calendar next fetches the list, which Apple times.
+Apple's Calendar next fetches the list, which Apple times. A call whose invitation already
+reached you by email is not on the list: it stays with the emails, which also carry its
+changes.
 
 For section 9.1: "Unlink" on your Account page ends the private web address for good. We
 cannot remove the subscription from your Calendar app: remove "Creator Blvd" there yourself.

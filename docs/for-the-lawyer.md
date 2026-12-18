@@ -5626,8 +5626,8 @@ The questions:
 24. **Connect notes when Apple's Calendar last fetched a person's list,** and nothing else
     about the fetch (no address of the device). It is used for one thing: after 14 days
     without a fetch the Account page says the calendar is no longer connected, and the
-    person's emails carry the calendar file again. Does the Privacy Policy need to name
-    this?
+    person's emails carry the calendar file again (unless they switched those invitations
+    off on their Account page). Does the Privacy Policy need to name this?
 
 25. **After "Unlink" the subscription stays in Apple's Calendar** until the person removes it
     there, with the calls it last fetched. Connect cannot remove it. The page says once,

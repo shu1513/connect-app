@@ -7,7 +7,6 @@
  * One connection for each person: connecting one service replaces the other.
  */
 import { ACCOUNT_WORDS } from "@/lib/account/account-words";
-import { appleCalendarOpenFor } from "./apple";
 import * as G from "./google";
 import { calendarKeySecret } from "./key-lock";
 import * as M from "./microsoft";
@@ -151,8 +150,12 @@ export const CALENDAR_SERVICES: readonly CalendarService[] = [google, microsoft]
 /** The service of this name; null for a name that is none. */
 export const serviceOf = (name: string): CalendarService | null => CALENDAR_SERVICES.find((one) => one.name === name) ?? null;
 
-/** Whether a person can connect a calendar at all right now: any service is open for them, or subscribing in Apple's Calendar is. */
-export const anyCalendarOpenFor = (email: string): boolean => CALENDAR_SERVICES.some((one) => one.openFor(email)) || appleCalendarOpenFor(email);
+/**
+ * Whether a person can connect a calendar from any device right now: Google or Outlook is open for them. Asked by
+ * the host's short email before it points to the Account page. Apple's Calendar alone does not count: its button
+ * shows only on an iPhone, an iPad or a Mac.
+ */
+export const anyCalendarOpenFor = (email: string): boolean => CALENDAR_SERVICES.some((one) => one.openFor(email));
 
 /** The two secrets both services share: the one that locks the stored keys, and the one that signs the note of who started. Null while one is missing. */
 export function calendarSecrets(): { keySecret: string; signingSecret: string } | null {

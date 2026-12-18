@@ -1187,7 +1187,8 @@ async function main() {
 
       check("with the switch off and no named test person, subscribing is open for nobody", !A.appleCalendarOpenFor(ava.email) && !S.anyCalendarOpenFor(ava.email));
       process.env.APPLE_CALENDAR_TESTERS = ava.email;
-      check("a named test person can subscribe while the switch is off; nobody else can", A.appleCalendarOpenFor(ava.email) && !A.appleCalendarOpenFor(ona.email) && S.anyCalendarOpenFor(ava.email));
+      check("a named test person can subscribe while the switch is off; nobody else can", A.appleCalendarOpenFor(ava.email) && !A.appleCalendarOpenFor(ona.email));
+      check("Apple's Calendar alone does not make the host's short email point to the Account page: its button is not on every device", !S.anyCalendarOpenFor(ava.email));
       delete process.env.APPLE_CALENDAR_TESTERS;
       process.env.APPLE_CALENDAR = "on";
       process.env.GOOGLE_CALENDAR = "on";
@@ -1241,6 +1242,9 @@ async function main() {
       const moved = eventOf(await F.feedFor(secret, new Date()), mine.callId) ?? "";
       check("a moved call is on the list at its new time, as a newer entry", moved.includes(`DTSTART:${stamp(at(4, 11))}\r\n`) && moved.includes("SEQUENCE:1\r\n"));
       check("a call that is over stays on the list, for twelve months", eventOf(await F.feedFor(secret, new Date(Date.now() + 300 * DAY)), mine.callId) !== undefined && eventOf(await F.feedFor(secret, new Date(Date.now() + 400 * DAY)), mine.callId) === undefined);
+      await db.update(schema.user).set({ wipedAt: new Date() }).where(eq(schema.user.id, ona.id));
+      check("a call with a person whose details were removed is not on the list", eventOf(await F.feedFor(secret, new Date()), mine.callId) === undefined);
+      await db.update(schema.user).set({ wipedAt: null }).where(eq(schema.user.id, ona.id));
       await F.feedFor(secret, new Date());
       await cancel(mine.callId, "customer");
       const off = await F.feedFor(secret, new Date());
@@ -1277,6 +1281,9 @@ async function main() {
       await C.unlinkCalendar(ava.id, new Date());
       check("a secret whose subscription was unlinked never counts again", (await F.feedFor(slow, new Date())) === null && (await F.feedFor(slow, new Date())) === null && (await connectionOf(ava)) === undefined);
       await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, ava.id));
+      const onlySeen = secretOf(await F.startSubscription({ userId: ava.id, now: new Date() }));
+      await F.feedFor(onlySeen, new Date());
+      check("\"Unlink\" with nothing connected still ends an address that was only previewed", (await C.unlinkCalendar(ava.id, new Date())) === null && (await F.feedFor(onlySeen, new Date())) === null && (await connectionOf(ava)) === undefined);
       const paused = secretOf(await F.startSubscription({ userId: ava.id, now: new Date() }));
       check("a paused account gets no list and no subscription", (await F.feedFor(paused, new Date())) === null && (await F.feedFor(paused, new Date())) === null && (await connectionOf(ava)) === undefined);
       await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, ava.id));

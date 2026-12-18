@@ -13,7 +13,7 @@
  * The secret in the web address is never stored and never logged: only its fingerprint is.
  */
 import { randomBytes } from "node:crypto";
-import { and, eq, exists, gt, inArray, isNull, or } from "drizzle-orm";
+import { and, eq, exists, gt, inArray, isNotNull, isNull, notExists, or } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { otherNameOf } from "@/lib/call-page/other-name";
 import { APP_NAME } from "@/lib/home/app-name";
@@ -104,14 +104,14 @@ async function firstFetch(print: string, now: Date): Promise<boolean> {
     else if ((await tx.insert(connections).values({ userId: mine.userId, ...fresh }).onConflictDoNothing().returning({ userId: connections.userId })).length === 0) return false;
     await tx.delete(schema.calendarEntries).where(eq(schema.calendarEntries.userId, mine.userId));
     await tx.update(tries).set({ result: "connected" }).where(eq(tries.id, mine.id));
-    await endOpenTries(tx, mine.userId, now);
+    await endOpenTries(tx, mine.userId);
     return true;
   });
 }
 
 /**
  * The list: the person's own booked calls, the coming ones and those of the last twelve months. Never a cancelled
- * call (ics.ts says why), a "call now", or a request that still waits.
+ * call (ics.ts says why), a "call now", a request that still waits, or a call with a person whose details were removed.
  * A call whose invitation was already written for this person by email is not on it: it stays with the email
  * (rule 5 of the plan's overview). Each entry as rule 6 says: the other person's name, the time, the call's page;
  * nothing about money and nobody's address.
@@ -127,6 +127,9 @@ async function listOf(userId: string, now: Date): Promise<string> {
         inArray(bookings.source, [...BOOKED_SOURCES]),
         isNull(calls.cancelledAt),
         gt(bookings.endsAt, new Date(now.getTime() - KEPT_DAYS * DAY)),
+        // Not a call with a person whose details were removed (a deleted account, a month on): the emails that say
+        // "this call travelled by email" are emptied then, and the call would show a second time.
+        notExists(db.select({ id: schema.user.id }).from(schema.user).where(and(or(eq(schema.user.id, calls.hostId), eq(schema.user.id, calls.customerId)), isNotNull(schema.user.wipedAt)))),
       ),
     )
     .orderBy(bookings.startsAt);

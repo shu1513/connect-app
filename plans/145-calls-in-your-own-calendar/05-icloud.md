@@ -418,9 +418,40 @@ Not taken:
 - **A call that travelled by email could show a second time, as a past call,** about a month
   after the other person deleted their account (medium): removing that account's details
   empties the email that says "this call went by email". Keeping that fact would need a new
-  column. It concerns a call that is over, in a calendar's past. Left as it is.
+  column. Left as it was at first; CodeRabbit named it too, and a small rule now covers it
+  (below).
 
 Checked again after the fixes: type check and style check, website and phone app; all tests
 (2,574 website, 509 phone app); `calendar-connect-check` 228 lines alone and 292 with the
 website; `app-account-check` (100) and `app-sweep-check` (82); all passing.
+
+### What CodeRabbit found, and what was done
+
+Eight points (one major, seven minor). Six taken, two not.
+
+Taken:
+
+1. **"Unlink" at the very moment of a fetch** (major): a fetch that had begun a moment
+   earlier could still pass, because an ended address was marked with the time of the
+   "Unlink". An ended address is now marked with a time far in the past.
+2. **"Unlink" with nothing connected** now ends an address that was only previewed.
+3. **A past call with a person whose account was deleted and whose details were removed** is
+   no longer on the list. So the call that travelled by email cannot show a second time (the
+   reviewer's point above), with no new column.
+4. **The host's short email** points to the Account page only when Google or Outlook is open
+   for her: Apple's button is not on every device.
+5. The lawyer file says the emails carry the file again "unless they switched those
+   invitations off".
+6. The privacy draft says a call that came by email is not on the list.
+
+Not taken:
+
+- **The phone app opening Apple's Calendar after a sign-out** pressed while the address was
+  still being asked for. The "Connect Google Calendar" button beside it behaves the same;
+  nothing is subscribed unless the person then presses "Find" and the tick.
+- **A server address written with ":443" in the app's build setting** would make the app
+  refuse the address. Nobody writes it so; the setting is ours.
+
+Checked again: type check and style check; all tests (2,574); `calendar-connect-check` 231
+lines alone and 295 with the website; all passing.
 

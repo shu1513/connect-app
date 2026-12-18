@@ -22054,6 +22054,14 @@ Checked again after the fixes: type check and style check; all tests (2,574 and 
 `calendar-connect-check` 228 lines alone and 292 with the website, `app-account-check` (100)
 and `app-sweep-check` (82), all passing.
 
+CodeRabbit read it (eight points, one major): six taken, two left, each in the plan's "What
+CodeRabbit found, and what was done". Taken: an address ended by "Unlink" can no longer pass
+in a fetch that began a moment earlier; "Unlink" with nothing connected ends a previewed
+address; a past call with a person whose details were removed is off the list; the host's
+short email points to the Account page only for Google or Outlook; two wordings for the
+lawyer. Checked again: type check, style check, all tests (2,574), `calendar-connect-check`
+231 alone and 295 with the website.
+
 Not tried: a real iPhone with iCloud; a Mac's Calendar; the button inside our own phone app
 (the hand-over it uses was tried from Safari); how often Apple fetches with the Calendar
 closed.

@@ -127,9 +127,10 @@ export async function shortKeyFor(connection: CalendarConnection, service: Calen
 /**
  * Ends every try of a person that is still open, in the step that connects or unlinks their calendar. A web
  * address for Apple's Calendar that was handed out and not confirmed would otherwise still count weeks later.
+ * Its time is set far in the past, not to "now": a fetch that began a moment before this step must not pass.
  */
-export async function endOpenTries(tx: Writer, userId: string, now: Date): Promise<void> {
-  await tx.update(tries).set({ expiresAt: now }).where(and(eq(tries.userId, userId), isNull(tries.result), gt(tries.expiresAt, now)));
+export async function endOpenTries(tx: Writer, userId: string): Promise<void> {
+  await tx.update(tries).set({ expiresAt: new Date(0) }).where(and(eq(tries.userId, userId), isNull(tries.result)));
 }
 
 /** The entries of calls that have not started, as we wrote them, whose number at the service we know. */
@@ -177,11 +178,12 @@ async function keyToRemoveWith(connection: CalendarConnection, now: Date, otherw
 export async function unlinkCalendar(userId: string, now: Date): Promise<string | null> {
   const gone = await db.transaction(async (tx) => {
     const [connection] = await tx.select().from(connections).where(eq(connections.userId, userId)).for("update");
+    // Also with nothing connected: an address that was only previewed ends here too.
+    await endOpenTries(tx, userId);
     if (!connection) return null;
     const coming = await comingEntriesOf(tx, userId, now);
     await tx.delete(entries).where(eq(entries.userId, userId));
     await tx.delete(connections).where(eq(connections.userId, userId));
-    await endOpenTries(tx, userId, now);
     return { connection, coming };
   });
   if (!gone) return null;
@@ -328,7 +330,7 @@ async function connect(userId: string, code: string, service: CalendarService, n
     const ids = await comingEntriesOf(tx, userId, now);
     await tx.delete(entries).where(eq(entries.userId, userId));
     await tx.insert(connections).values({ userId, ...fresh }).onConflictDoUpdate({ target: connections.userId, set: fresh });
-    await endOpenTries(tx, userId, now);
+    await endOpenTries(tx, userId);
     return ids;
   });
   if (!coming) return false;
