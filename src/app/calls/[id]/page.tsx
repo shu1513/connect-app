@@ -8,6 +8,7 @@ import { RefreshEvery } from "@/components/refresh-every";
 import { moveFactsOf } from "@/lib/booking/move-call";
 import { payAfterLive } from "@/lib/booking/pay-after";
 import { MOVE_WORDS } from "@/lib/booking/proposal-words";
+import { calendarFilePage, googleCalendarLink, outlookCalendarLink } from "@/lib/calendar/button";
 import { gatherCallPage } from "@/lib/call-page/gather";
 import { CALL_WORDS, cancelRuleSentence, cancelWords, hostCancelMemberWords, owedPoints, paidHowWords, payPoints } from "@/lib/call-page/words";
 import { roomOpensAt } from "@/lib/calls";
@@ -15,6 +16,7 @@ import { readNotice } from "@/lib/notice";
 import { payOpensAt } from "@/lib/payments/rules";
 import { requireUser } from "@/lib/session";
 import { cancelCallAction } from "./actions";
+import { AddToCalendar } from "./add-to-calendar";
 import { CancelCallButton } from "./cancel-button";
 import { CallRoom } from "./call-room";
 import { MovedWatch } from "./moved-watch";
@@ -80,13 +82,15 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
         )}
         {` · ${paidHowWords({ kind: payment?.kind ?? null, role, pricePer15: page.pricePer15, upTo, perMinute: page.payAfter?.perMinute })}`}
       </p>
+      {/* The fallback for a person whose calendar the emails did not reach (plans/145, part 2a): on a booked call that has not started. */}
+      {page.calendar && <AddToCalendar google={googleCalendarLink(page.calendar)} outlook={outlookCalendarLink(page.calendar)} file={calendarFilePage(call.id)} />}
       {notice && (
         <p role="alert" className="mt-4 rounded border border-red-600 p-3 text-sm">
           {notice}
         </p>
       )}
 
-      {/* A page left open notices when the call was moved to another time. */}
+      {/* A page left open notices when the call was moved to another time, or cancelled. */}
       {beforeStart && !page.payAfter && <MovedWatch callId={call.id} startsAt={call.startsAt.toISOString()} />}
       {beforeStart && move.theirs && (
         <p className="mt-4 rounded border border-neutral-400 p-3 text-sm" data-move="theirs">

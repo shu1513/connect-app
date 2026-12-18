@@ -11,6 +11,7 @@ import { moveForCallPage } from "./proposals";
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { calendarFilePage, fileKeyFor, googleCalendarLink, outlookCalendarLink } from "@/lib/calendar/button";
 import { gatherCallPage, type CallPage } from "@/lib/call-page/gather";
 import { APP_ROOM_WORDS } from "@/lib/call-page/room-words";
 import { END_WORDS } from "@/lib/call-page/end-words";
@@ -143,6 +144,19 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
         : null,
     // "Propose another time", and a proposal that is open either way (plans/131, parts 2 and 3). Not once the call is over.
     ...(!callOver && call.startsAt > now ? { move: await moveForCallPage(call, person.id, payment ?? null, page.otherName ?? (role === "host" ? "The customer" : "The host"), now) } : {}),
+    // "Add to calendar", where the website's page has it (plans/145, part 2a). The file's address carries a key for
+    // this call and this person: the phone's browser, which fetches the file, has no sign-in of ours.
+    ...(page.calendar
+      ? {
+          calendar: {
+            button: CALL_WORDS.addToCalendar,
+            google: { label: CALL_WORDS.calendarGoogle, address: googleCalendarLink(page.calendar) },
+            outlook: { label: CALL_WORDS.calendarOutlook, address: outlookCalendarLink(page.calendar) },
+            file: { label: CALL_WORDS.calendarFile, page: calendarFilePage(call.id, fileKeyFor(call.id, person.id, now)) },
+            notOpened: CALL_WORDS.calendarNotOpened,
+          },
+        }
+      : {}),
     // A call that is over, or was cancelled, leads to its results, as the website's page does.
     details: over ? { label: CALL_WORDS.details } : null,
     // Once the call is over, the two can still report or block each other: the screen that follows "End call now" does it.
