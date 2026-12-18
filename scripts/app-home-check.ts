@@ -1100,7 +1100,9 @@ async function main() {
       const onSite = await site(`/?day=${D}`);
       const siteNote = onSite.handed?.notes?.find((note) => note.text === words.app);
       check("it shows on the website's calendar on its day, about that customer; folded there (its text is not among the words of the page), and no account id is handed to the browser with it", siteNote?.day === D && siteNote.name === sam.name && Object.keys(siteNote).sort().join(",") === "day,id,name,text" && !onSite.words.includes(words.app), JSON.stringify(onSite.handed?.notes));
-      check("and under the notepad on the website's results page of that call", (await site(`/calls/${withSam.id}/results`)).words.includes(words.app));
+      // (Until plans/139-a-persons-box-and-notes.md, part 2, the website listed it under the notepad of that call's results page too.)
+      const siteResults = await site(`/calls/${withSam.id}/results`);
+      check("the website's results page of that call no longer lists notes with a date: her notes about the person are there, and this note is not", siteResults.text.includes("data-host-note") &&!siteResults.words.includes(words.app));
 
       // The other way round: written with the function the website's form calls.
       await writeDatedNote({ hostId: nora.id, customerId: sam.id, day: D, text: words.web, now: new Date() });
