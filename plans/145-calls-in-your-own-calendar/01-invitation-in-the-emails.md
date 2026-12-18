@@ -205,7 +205,14 @@ By the project's own checks:
 - `scripts/app-account-check.ts` for the switch in the apps' answer.
 
 By hand, on real mailboxes, before the part is called done (each a real booking on the test
-site, with the founder's yes for the sends):
+site, with the founder's yes for the sends). Tried on 17 December 2026 through the real code;
+what each came to is in `docs/module-record.md` ("The real mailbox test"). In short: Gmail
+and Outlook.com add and move the call by themselves, Gmail removes it and Outlook keeps it as
+a cancelled entry; a "moved" file as the first file adds the call; "Yes" in Google Calendar
+still sends an answer to contact@creatorblvd.com, which nothing reads; and the sender named
+inside the file must stay the same for the whole life of a call. Still open from this list:
+"Accept" in Outlook, Google's setting "When I respond", an @icloud.com address, and an
+iPhone with Gmail in Apple's Mail.
 
 - **Gmail**, once more through the real code, with Google's setting on "From everyone" and on
   "When I respond".

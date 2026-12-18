@@ -21230,13 +21230,14 @@ Not built, and why: nothing for a phone that adds calls (the founder's decision)
 The migration was run on the private database only. Plan 144 is built at the same time and
 may take the number 0131 too; that is settled when the two are merged.
 
-Only a real mailbox can show, and none of it is done: that Gmail adds, moves and removes
-the entry through the real code, now with a file that asks for no answer (tried on a real
-mailbox right after the second review's changes, by someone else); whether "Yes" in Gmail
-or "Accept" in Outlook still sends an answer to the mailbox the emails come from; a
-"moved" file as the first file a calendar sees; Outlook.com past its Junk folder; an
-@icloud.com address; an iPhone with Gmail in Apple's Mail. Also not done: the switch was not
-looked at on a phone or a simulator, and the Account page not in a browser with eyes.
+Only a real mailbox can show these, and the builder did none of them: that Gmail adds, moves
+and removes the entry through the real code, now with a file that asks for no answer;
+whether "Yes" in Gmail or "Accept" in Outlook still sends an answer to the mailbox the
+emails come from; a "moved" file as the first file a calendar sees; Outlook.com past its
+Junk folder; an @icloud.com address; an iPhone with Gmail in Apple's Mail. Most of them were
+tried right after the second review's changes: see "The real mailbox test" below. Also not
+done: the switch was not looked at on a phone or a simulator, and the Account page not in a
+browser with eyes.
 
 **What the second reviewer found, and what was done.** Six points, all taken.
 
@@ -21268,3 +21269,51 @@ database: `booking-check` all pass (193 lines), `member-calls-check` all pass (3
 3450, because the script has port 3000 written into it), `move-call-check` 137 pass and
 the same two older lines fail, `kept-time-check` 177 pass and the same one older line
 fails.
+
+**The real mailbox test (17 December 2026, after the six changes).** Four test calls were
+walked through the app's own code on the private database (asked, accepted, moved,
+cancelled), and the emails that code wrote were handed to Amazon by the helper's own sender,
+with the live site's sender (contact@creatorblvd.com) and the live site's address. They went
+only to the founder's two test mailboxes: the customer's emails to Gmail, the host's to
+Outlook.com. Nobody opened an email.
+
+- **Gmail, Google Calendar:** the call was added by itself from "Maya Lopez accepted your
+  request"; moved by itself from "Your call with Maya Lopez moved to ..."; taken out by
+  itself from "Maya Lopez cancelled your call", and equally from the new short email
+  "Cancelled: your call with Maya Lopez, ..." when the customer cancelled himself. So the
+  file that asks for no answer (`RSVP=FALSE`) works.
+- **A "moved" file as the first file:** a call was booked, its emails held back, the call
+  moved, and only then the emails sent. The helper dropped the two "booked" emails ("the
+  call has moved to another time since"), and the "moved" email alone put the call into
+  Google Calendar at the new time.
+- **"Yes" in Google Calendar still sends an answer.** Pressing "Yes" on the entry sent
+  "Accepted: Call with Maya Lopez (Creator Blvd) ..." to contact@creatorblvd.com, although
+  the file asks for none. Nothing reads it and the booking did not change; the later
+  cancellation still took the entry out. So the support mailbox gets one such email
+  whenever someone presses "Yes", "No" or "Maybe". Not built: a mailbox of its own for
+  these answers that throws them away. It needs a second address at the domain, and is
+  worth it only if the answers become a nuisance.
+- **The sender inside the file must stay the same for the whole life of a call.** By a slip
+  in the test's set-up, the first call's invitation was written in a command that did not
+  know the sender (`EMAIL_FROM`), so it named the stand-in "notifications@connect.example".
+  Google still added the call. But the "moved" and "cancelled" files, which named
+  contact@creatorblvd.com, were ignored by Google: the entry stayed where it was. With the
+  sender set from the start, everything worked. What follows: `EMAIL_FROM` must be set
+  wherever a call is booked, moved or cancelled, which is the website and the helper. On
+  the live site both read one settings group (`creatorblvd-settings` in `render.yaml`), so
+  they cannot differ. And if the sender's address is ever changed, entries made before the
+  change will no longer move or leave by email.
+- **Outlook.com:** this time the emails arrived in the Inbox and not in Junk (the request
+  to Microsoft was filed the same day; the sender is not on the mailbox's safe list). The
+  call was added and moved by itself. A cancelled call stays in Outlook's calendar as an
+  entry named after the email's subject ("Tom Baker cancelled their call", or "Cancelled:
+  your call with Tom Baker, ..."), and the person removes it, as in the first test.
+  Outlook moved the first call even though the sender inside the file had changed.
+- **Not tried:** "Accept" in Outlook; Google's setting "When I respond" (the test mailbox
+  has Google's own default); an @icloud.com address (there is none); an iPhone with Gmail
+  in Apple's Mail.
+
+Left behind in the founder's mailboxes: the test emails (unread), and in Outlook's calendar
+four entries in the week of 20 December 2026, three of them cancelled ones. Google Calendar
+is as it was: the one entry the emails could not remove (the slip above) was removed by
+hand.

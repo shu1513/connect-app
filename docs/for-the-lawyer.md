@@ -5379,8 +5379,9 @@ The questions:
    customer who pressed "Decline" in his calendar, and was then charged for a late
    cancellation or a missed call, argue that he had cancelled? One more point from the build:
    the file asks for no answer, and names as its sender the mailbox Connect's emails come
-   from. A mail service may still send an answer there when someone presses "Yes" or "No"
-   (not tried yet; it is one of the tries with real mailboxes). Nobody reads such an answer
+   from. A mail service may still send an answer there when someone presses "Yes" or "No":
+   Google's does (tried on 17 December 2026: pressing "Yes" sent "Accepted: Call with ..."
+   to that mailbox, which is also the support mailbox). Nobody reads such an answer
    for the booking, and nothing acts on it. Does an answer that sits unread in that mailbox
    change anything about the question above?
 
