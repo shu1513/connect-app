@@ -925,6 +925,13 @@
       "when": 1797553785446,
       "tag": "0131_text_posts",
       "breakpoints": true
+    },
+    {
+      "idx": 132,
+      "version": "7",
+      "when": 1797559398371,
+      "tag": "0132_calendar_invitations_by_email",
+      "breakpoints": true
     }
   ]
 }

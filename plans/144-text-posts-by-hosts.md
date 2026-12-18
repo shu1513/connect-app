@@ -340,6 +340,17 @@ founder's list like one paused the day before, and the founder lifts the pause.
    (The video half of F7 is the small part above, which is built. This part adds `textpost`
    to its list.)
    **Built (17 December 2026), switched off.** See "Part 2 as built".
+
+   **When this goes onto the live site.** A report about a text post is a new kind of line,
+   and only this part's code reads it as a report about a post. A release from before it
+   reads such a line as a report about a person: its helper counts it toward the automatic
+   pause, and its website lets the report make a later block's cancelling free and gives
+   its receipt a "Block" button. No such line can exist while the switch is off. So the
+   order is: the website first, the helper right after, as always
+   (`plans/111-going-online-on-render.md`, step 4), and the founder turns the switch on only
+   once BOTH are online with this part. Going back to an older release afterwards: turn the
+   switch off first and close the open reports about text posts (each keeps the post's
+   words), then go back. See "What is not built", point 27.
 3. **The website: the home feed.** Checked by `scripts/posts-check.ts`, extended: Ben sees Ana's
    post among the videos in the right order, three of one host in ten across both kinds, nothing
    older than 30 days, nothing after "Unfollow" or a block; the card leaves an open home page
@@ -628,7 +639,7 @@ and can be changed.
     today that named a text post would be refused, and no app is handed one. The check
     script reads that list.
 
-Checked by `scripts/text-posts-check.ts` (133 checks, 65 of them for this part), `scripts/auto-pause-check.ts`
+Checked by `scripts/text-posts-check.ts` (134 checks, 66 of them for this part), `scripts/auto-pause-check.ts`
 (58), `scripts/posts-check.ts` (90) and `scripts/safety-check.ts` (93) on a private check
 database, and all tests. Rules were taken out one at a time and a script failed each time.
 First fifteen: the three, one person once, the 3 days, not paused, not closed, the post's
@@ -759,6 +770,34 @@ The changed screens were walked again at both widths (31 and 32 checks): the qui
 the box with its line (an empty line keeps the box open, Escape and the Enter key take
 nothing down), "Take this post down" and "Restore" on a report, her closed box, the form
 sent too late, her own post's address, and "Take down" with script switched off.
+
+## What CodeRabbit's read of part 2 changed (pull request 483)
+
+Five points, all minor.
+
+1. "Delete" tells a report made "since the founder's last decision" by the report's time,
+   which is the moment its step began, not the moment it was counted; a report that was
+   under way while the founder restored the post would read as older, and her "Delete"
+   would delete the post for good. Right in fact, not taken. A post can only be reported
+   while it is shown and only restored while it is not, so the report would have to stay
+   under way across two separate presses by the founder. And then only the strike is lost:
+   the report still reaches the founder, with the post's words.
+2. An older helper counts a report about a text post toward the automatic pause. Right. No
+   code can guard an older release: answered by the order of going online, written under
+   part 2 ("When this goes onto the live site") and in "What is not built", point 27.
+3. A report about a post still counts as "she reported him too", which takes his report
+   about her out of the count for the pause (plan 52). So a host could report a post of a
+   customer who is a host himself to take his report out. Right in fact, not taken, and
+   decided here: any open report back takes a report out, whatever it is about. It was so
+   for videos and diary posts before this part, she is not told who reported her, and it
+   errs toward not pausing, which is the direction the founder chose (F7). It is in "What
+   is not built", point 31.
+4. "Let her post again" from a page left open could lift a later stop of the same host.
+   Right. Taken, the way the pause beside it already does it: the button names the stop by
+   its moment, and only that stop is lifted. (A stale "Restore" was not taken, because
+   "Take down" undoes it; a lifted stop has no button that puts it back.)
+5. An older website lets a report about a text post make a block's cancelling free, and
+   gives its receipt a "Block" button. Right. Answered with point 2, by the same order.
 
 ## The friendlier look (17 December 2026)
 
@@ -907,21 +946,30 @@ a space; videos in the same list; keyboard only; and everything again with scrip
 26. **Someone blocked after reporting still counts toward the three.** A reader who reports
     and then blocks her is the usual case; she cannot know who reported.
 27. **A roll-back to a release from before text posts.** That release does not delete text
-    posts when an account is closed. If it ever happens while posts exist: turn the switch
-    off first, and afterwards delete the text posts of the accounts closed meanwhile by hand.
+    posts when an account is closed, and it reads a report about a text post as a report
+    about a person (the automatic pause, a free cancelling after a block, "Block" on the
+    report's receipt). Nothing in the code guards an older release: the answer is the order
+    under part 2, "When this goes onto the live site". If it ever happens while posts exist:
+    turn the switch off first, close the open reports about text posts, and afterwards
+    delete the text posts of the accounts closed meanwhile by hand.
 28. **Pages for the list of shown posts.** The founder reads the newest 50 that are shown.
     An older one that nobody reported has no button; a report brings one.
 29. **Which post, in the record of staff actions.** A line names the host, not the post's
     words: the record is never deleted, and a post can be.
 30. **A second report from a double press on "Send report".** The person counts once.
-31. **The same top line (photo, name, when) on a video.** Videos on her page look as they
+31. **A report about a post still counts as a report back.** Plan 52 takes a report out of
+    the count for the pause when the reported person has an open report about the reporter;
+    that report back may be about a post. Changing it would change plan 52's rule, for
+    videos too, and would pause sooner. If the founder wants a report about a post to count
+    in neither direction, it is one line in `countedRows` (`src/lib/safety/auto-pause.ts`).
+32. **The same top line (photo, name, when) on a video.** Videos on her page look as they
     did; see "The friendlier look", point 10. The home feed's cards come with part 3.
-32. **Without script: no count, no friendly time, and "Delete" does nothing.** The count
+33. **Without script: no count, no friendly time, and "Delete" does nothing.** The count
     could not move, so there is none; the server still says the too-long sentence. The time
     is the day, as every time on the website is without script. The "…" opens and shows
     "Delete", but the box that asks first needs script, and nothing is deleted without the
     question: that was so before the "…" too. "Report" is a plain way to the form and works.
-33. **A line that grows in a browser that cannot do it by itself.** The line grows by the
+34. **A line that grows in a browser that cannot do it by itself.** The line grows by the
     browser's own means (`field-sizing`), which Chrome, Edge and Safari have. In a browser
     without it (Firefox today, an older iPhone) the line is a few lines tall once she has
     typed and scrolls inside. A script that measures the words was left out as more to keep.

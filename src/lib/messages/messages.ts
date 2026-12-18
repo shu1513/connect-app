@@ -29,6 +29,8 @@ export type Telling = {
   path?: string | null;
   /** After this the email is not worth sending any more. The message in the app stays. */
   emailExpiresAt?: Date;
+  /** A calendar file for the email to carry (plans/145, part 1). Only the email has it: the message in the app is as it was. */
+  calendarFile?: string | null;
 };
 
 /**
@@ -50,6 +52,7 @@ export async function tell(tx: Writer, telling: Telling): Promise<boolean> {
     subject: telling.subject,
     text: `${telling.text}\n${path ? `\nRead it in the app:\n${appUrl()}${path}\n` : ""}\nYou can read every message from ${APP_NAME} under "Messages" in the app:\n${appUrl()}/messages\n`,
     expiresAt: telling.emailExpiresAt,
+    calendarFile: telling.calendarFile,
   });
   // The two are a pair. One without the other means this key was used somewhere else for something else:
   // a fault of ours, and nothing half-told may be saved. Throwing undoes the caller's whole step.

@@ -19,7 +19,9 @@ config({ path: ".env.local", quiet: true });
 
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, isNull, like, or, sql } from "drizzle-orm";
-import { TERMS_VERSION } from "../src/lib/terms";
+import { sendingMailbox } from "../src/lib/notifications/amazon-send";
+import { SUPPORT_EMAIL, TERMS_VERSION } from "../src/lib/terms";
+import { isOwnFile, readCalendarFile, saysMoney } from "./calendar-file-facts";
 import { requireLocalDatabase } from "./local-only";
 import { refusalWhileDisputed, whileDisputed } from "./stopped-customer";
 
@@ -41,7 +43,9 @@ async function main() {
   const B = await import("../src/lib/booking/bookings");
   const { BookingError } = B;
   const { runBookingJobs } = await import("../src/lib/booking/jobs");
-  const { queueBookingEmails } = await import("../src/lib/booking/emails");
+  const { queueBookingEmails, whenFor } = await import("../src/lib/booking/emails");
+  const { APP_NAME } = await import("../src/lib/home/app-name");
+  const appUrl = (process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
   const { deliverEmails } = await import("../src/lib/notifications/delivery");
   const { endBookingsOfSuspendedHost } = await import("../src/lib/booking/moderation");
   const { answerDeadline, payByAtYes, LIMITS, TIME_TAKEN } = await import("../src/lib/booking/rules");
@@ -60,6 +64,12 @@ async function main() {
 
   /** Whether the email for one event of one booking was written (each is written under its own key). */
   const eventEmail = async (key: string) => (await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, key))).length === 1;
+  /** The email written under one key, or nothing; and the calendar file it carries, read back (plans/145, part 1). */
+  const emailOf = async (key: string) => (await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, key)))[0];
+  const fileOf = async (key: string) => readCalendarFile((await emailOf(key))?.calendarFile);
+  /** The name a customer reads for a host this script made (`makeHost`). */
+  const shownName = (host: { id: string }) => `Host ${host.id.slice(-4)}`;
+  const calendarSwitch = (userId: string, on: boolean) => db.update(schema.user).set({ calendarEmails: on }).where(eq(schema.user.id, userId));
 
   /** A ready-to-use person: confirmed, welcomed. */
   async function person(name: string) {
@@ -148,13 +158,27 @@ async function main() {
       check("that time is closed, and the time right after the break is offered", !open.some((t) => t.getTime() === slot.getTime()) && open.some((t) => t.getTime() === slot.getTime() + 35 * MINUTE));
       // The host is not written to after "Accept" (plans/140): she has just pressed it.
       check("the customer gets an \"accepted\" email, and the host none", (await emailsTo(ann.email, "accepted your request")) === 1 && (await emailsTo(host.email, "You accepted")) === 0);
-      check("accepting twice does nothing more", await refused(B.accept({ bookingId: booking.id, hostId: host.id, now })));
+      // The call goes into both people's own calendars (plans/145, part 1): each email carries the receiver's own file.
+      const entry = { callId, startsAt: slot, minutes: 30, sender: sendingMailbox() };
+      const yes = await emailOf(`accepted:${booking.id}:customer`);
+      check("the \"accepted\" email carries an invitation: the customer's own entry of the call, which names the host and no address but his own", isOwnFile(readCalendarFile(yes?.calendarFile), { ...entry, kind: "invitation", role: "customer", count: 0, otherName: shownName(host), to: ann.email }), yes?.calendarFile ?? "no file");
+      check("and its words are the ones it always had", yes?.subject === `${shownName(host)} accepted your request` && yes.body === [`Hi ${ann.name},`, "", `Your 30-minute call with ${shownName(host)} is booked for ${whenFor({ timeZone: "America/New_York" }, slot)}.`, "This call is free.", "", `${appUrl}/bookings/${booking.id}`, "", `—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}`].join("\n"), yes?.body);
+      const forHer = await emailOf(`accepted:${booking.id}:host`);
+      check("the host gets one short email that puts the call into her calendar, and it leads to the call's page", forHer?.to === host.email && forHer.subject === `Call with ${ann.name}, ${whenFor({ timeZone: "America/New_York" }, slot)}` && forHer.body === [`Hi ${host.name},`, "", `Your 30-minute call with ${ann.name} is booked. This email puts it into your calendar.`, "", `${appUrl}/calls/${callId}`, "", `—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}`].join("\n") && (await emailsTo(host.email, "Call with")) === 1, forHer?.body);
+      check("it carries her own entry, which names the customer and no address but her own, and is not sent once the call is over", isOwnFile(readCalendarFile(forHer?.calendarFile), { ...entry, kind: "invitation", role: "host", count: 0, otherName: ann.name, to: host.email }) && forHer?.expiresAt?.getTime() === slot.getTime() + 30 * MINUTE, forHer?.calendarFile ?? "no file");
+      check("the email about a request that waits carries no file", (await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, host.email), like(schema.emailOutbox.subject, "%new call request%")))).every((row) => row.calendarFile === null));
+      check("the short email is no message on her Messages page", (await db.select().from(schema.messages).where(eq(schema.messages.userId, host.id))).length === 0);
+      check("accepting twice does nothing more", (await refused(B.accept({ bookingId: booking.id, hostId: host.id, now }))) && (await emailsTo(host.email, "Call with")) === 1);
 
       console.log("   …the customer cancels; the time is open again");
       await cancelCall({ call, payment: null, by: "customer", now });
       check("the booking ends and both people are free again", (await reload(booking.id)).stage === "cancelled" && (await busyOf(host.id)).length === 0 && (await busyOf(ann.id)).length === 0);
       check("the time is open again", (await times(host.id)).some((t) => t.getTime() === slot.getTime()));
       check("the host is told", (await emailsTo(host.email, "cancelled their call")) === 1);
+      // The entry goes out of both calendars again (plans/145, part 1).
+      check("the host's email carries the cancellation of her entry: the same number, a count one higher", isOwnFile(await fileOf(`cancelled_by_customer:${booking.id}:host`), { ...entry, kind: "cancellation", role: "host", count: 1, otherName: ann.name, to: host.email }));
+      const own = await emailOf(`cancelled_by_customer:${booking.id}:customer`);
+      check("the customer, who cancelled, gets one short email that takes the call out of his calendar", own?.to === ann.email && own.subject === `Cancelled: your call with ${shownName(host)}, ${whenFor({ timeZone: "America/New_York" }, slot)}` && own.body === [`Hi ${ann.name},`, "", "You cancelled this call. This email takes it out of your calendar.", "", `${appUrl}/calls/${callId}`, "", `—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}`].join("\n") && isOwnFile(readCalendarFile(own.calendarFile), { ...entry, kind: "cancellation", role: "customer", count: 1, otherName: shownName(host), to: ann.email }), own?.body);
     }
 
     // ----------------------------------------------------------------------
@@ -604,6 +628,10 @@ async function main() {
       const [late] = await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, `card_reminder:${booking.id}:customer`));
       check("a reminder still waiting when the call is cancelled is not sent", late?.status === "failed" && Boolean(late.lastError?.includes("no longer open")), `${late?.status} ${late?.lastError}`);
       check("both people are told, and the time is open again", (await eventEmail(`cancelled_unpaid:${booking.id}:customer`)) && (await eventEmail(`cancelled_unpaid:${booking.id}:host`)) && (await times(hana.id, 30, 96)).some((t) => t.getTime() === slot.getTime()));
+      // A call cancelled for a card that was never confirmed goes out of both calendars with the emails that go out anyway (plans/145, part 1).
+      const gone = { kind: "cancellation" as const, callId, count: 1, startsAt: slot, minutes: 30, sender: sendingMailbox() };
+      check("both of those emails carry the cancellation of the receiver's own entry, and nobody gets a short email besides", isOwnFile(await fileOf(`cancelled_unpaid:${booking.id}:customer`), { ...gone, role: "customer", otherName: "Hana Host", to: xia.email }) && isOwnFile(await fileOf(`cancelled_unpaid:${booking.id}:host`), { ...gone, role: "host", otherName: xia.name, to: hana.email }) && (await db.select().from(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `cancelled_%:${booking.id}:%`))).length === 2);
+      check("the emails about his card carried no file, and no file says a word about money", (await db.select().from(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `card_%:${booking.id}:%`))).every((row) => row.calendarFile === null));
     }
 
     // ----------------------------------------------------------------------
@@ -896,6 +924,92 @@ async function main() {
       // The test host goes back to what this script gave them at its start.
       await makeHost(hana, 2000);
       await db.update(schema.hostProfiles).set({ pricePer15Cents: 2000 }).where(eq(schema.hostProfiles.userId, hana.id));
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n15. Calls in your own calendar: who gets a calendar file, and who does not (plans/145, part 1)");
+    {
+      const host = await freeHost("host15");
+      const [tom, uwe, vic, wim, xan] = await Promise.all(["tom15", "uwe15", "vic15", "wim15", "xan15"].map(customer));
+      const open = await times(host.id, 30, 96);
+      /** One booked call between the host and a customer, at a time of its own. */
+      const booked = async (who: { id: string; name: string; email: string }, nth: number) => {
+        const slot = open[nth * 4];
+        const { booking } = await ask(who, host.id, slot);
+        const { callId } = await B.accept({ bookingId: booking.id, hostId: host.id, now });
+        const [call] = await db.select().from(schema.calls).where(eq(schema.calls.id, callId));
+        return { booking, call, entry: { callId, startsAt: slot, minutes: 30, sender: sendingMailbox() } };
+      };
+
+      console.log("   …the host cancels");
+      const first = await booked(tom, 0);
+      await cancelCall({ call: first.call, payment: null, by: "host", now });
+      check("the customer's \"cancelled your call\" email carries the cancellation of his entry", isOwnFile(await fileOf(`cancelled_by_host:${first.booking.id}:customer`), { ...first.entry, kind: "cancellation", role: "customer", count: 1, otherName: shownName(host), to: tom.email }));
+      const hers = await emailOf(`cancelled_by_host:${first.booking.id}:host`);
+      check("the host, who cancelled, gets one short email that takes the call out of her calendar", hers?.to === host.email && hers.subject === `Cancelled: your call with ${tom.name}, ${whenFor({ timeZone: "America/New_York" }, first.entry.startsAt)}` && hers.body.includes("\nYou cancelled this call. This email takes it out of your calendar.\n") && hers.body.includes(`/calls/${first.call.id}`) && isOwnFile(readCalendarFile(hers.calendarFile), { ...first.entry, kind: "cancellation", role: "host", count: 1, otherName: tom.name, to: host.email }), hers?.body);
+      check("the customer gets no short email of his own: he was told by the one that goes out anyway", (await emailsTo(tom.email, "Cancelled: your call")) === 0);
+
+      console.log("   …a customer who switched calendar invitations off");
+      await calendarSwitch(uwe.id, false);
+      const second = await booked(uwe, 1);
+      const plain = await emailOf(`accepted:${second.booking.id}:customer`);
+      check("his \"accepted\" email is written as always, and carries no file", plain?.subject === `${shownName(host)} accepted your request` && plain.calendarFile === null);
+      check("the host, whose switch is on, still gets her own entry", isOwnFile(await fileOf(`accepted:${second.booking.id}:host`), { ...second.entry, kind: "invitation", role: "host", count: 0, otherName: uwe.name, to: host.email }));
+      await cancelCall({ call: second.call, payment: null, by: "customer", now });
+      check("when he cancels, no short email is written for him", !(await emailOf(`cancelled_by_customer:${second.booking.id}:customer`)) && (await emailsTo(uwe.email, "Cancelled: your call")) === 0);
+      check("and the host's email takes the call out of her calendar", isOwnFile(await fileOf(`cancelled_by_customer:${second.booking.id}:host`), { ...second.entry, kind: "cancellation", role: "host", count: 1, otherName: uwe.name, to: host.email }));
+
+      console.log("   …a host who switched calendar invitations off");
+      await calendarSwitch(host.id, false);
+      const third = await booked(vic, 2);
+      check("after \"Accept\" she gets no email at all, as before this plan", !(await emailOf(`accepted:${third.booking.id}:host`)) && (await emailsTo(host.email, `Call with ${vic.name}`)) === 0);
+      check("the customer's email still carries his entry", isOwnFile(await fileOf(`accepted:${third.booking.id}:customer`), { ...third.entry, kind: "invitation", role: "customer", count: 0, otherName: shownName(host), to: vic.email }));
+      await cancelCall({ call: third.call, payment: null, by: "host", now });
+      check("when she cancels, no short email is written for her, and the customer's email takes his entry out", !(await emailOf(`cancelled_by_host:${third.booking.id}:host`)) && isOwnFile(await fileOf(`cancelled_by_host:${third.booking.id}:customer`), { ...third.entry, kind: "cancellation", role: "customer", count: 1, otherName: shownName(host), to: vic.email }));
+
+      console.log("   …switched on again after the call was booked");
+      const fourth = await booked(wim, 3);
+      await calendarSwitch(host.id, true);
+      await cancelCall({ call: fourth.call, payment: null, by: "host", now });
+      check("no short email for a call whose invitation was never written for her: there is no entry of ours to take out", !(await emailOf(`cancelled_by_host:${fourth.booking.id}:host`)) && (await emailsTo(host.email, `Cancelled: your call with ${wim.name}`)) === 0);
+      const fifth = await booked(xan, 4);
+      await calendarSwitch(host.id, false);
+      await cancelCall({ call: fifth.call, payment: null, by: "customer", now });
+      const toHer = await emailOf(`cancelled_by_customer:${fifth.booking.id}:host`);
+      check("switched off after the invitation went: her \"cancelled their call\" email is written as always, and carries no file", toHer?.subject === `${xan.name} cancelled their call` && toHer.calendarFile === null && (await fileOf(`accepted:${fifth.booking.id}:host`)) !== null);
+      await calendarSwitch(host.id, true);
+
+      console.log("   …cancelled by Creator Blvd");
+      const sixth = await booked(tom, 5);
+      await cancelCall({ call: sixth.call, payment: null, by: "admin", now });
+      check("both people's \"Your call was cancelled\" emails carry the cancellation of their own entry, and nobody gets a short email besides", isOwnFile(await fileOf(`cancelled_by_connect:${sixth.booking.id}:customer`), { ...sixth.entry, kind: "cancellation", role: "customer", count: 1, otherName: shownName(host), to: tom.email }) && isOwnFile(await fileOf(`cancelled_by_connect:${sixth.booking.id}:host`), { ...sixth.entry, kind: "cancellation", role: "host", count: 1, otherName: tom.name, to: host.email }) && (await emailsTo(tom.email, "Cancelled: your call")) === 0 && (await emailsTo(host.email, `Cancelled: your call with ${tom.name}`)) === 1);
+
+      console.log("   …a customer who saved his email address as his name");
+      const yul = await customer("yul15");
+      yul.name = yul.email;
+      await db.update(schema.user).set({ name: yul.email }).where(eq(schema.user.id, yul.id));
+      const seventh = await booked(yul, 6);
+      const hostWhen = whenFor({ timeZone: "America/New_York" }, seventh.entry.startsAt);
+      const toHer7 = await emailOf(`accepted:${seventh.booking.id}:host`);
+      check("the host's file and her short email call him \"your customer\", and hold his address nowhere", toHer7?.subject === `Call with your customer, ${hostWhen}` && toHer7.body.includes("\nYour 30-minute call with your customer is booked. This email puts it into your calendar.\n") && !`${toHer7.subject}\n${toHer7.body}\n${toHer7.calendarFile}`.includes(yul.email) && isOwnFile(readCalendarFile(toHer7.calendarFile), { ...seventh.entry, kind: "invitation", role: "host", count: 0, otherName: "your customer", to: host.email }), `${toHer7?.subject}\n${toHer7?.calendarFile}`);
+      // A second call of his stands, and its invitation goes out below.
+      const eighth = await booked(yul, 7);
+      await cancelCall({ call: seventh.call, payment: null, by: "host", now });
+      const out7 = await emailOf(`cancelled_by_host:${seventh.booking.id}:host`);
+      check("the same when she cancels: her short email and its file hold his address nowhere", out7?.subject === `Cancelled: your call with your customer, ${hostWhen}` && !`${out7.subject}\n${out7.body}\n${out7.calendarFile}`.includes(yul.email) && isOwnFile(readCalendarFile(out7.calendarFile), { ...seventh.entry, kind: "cancellation", role: "host", count: 1, otherName: "your customer", to: host.email }), `${out7?.subject}\n${out7?.calendarFile}`);
+
+      console.log("   …an invitation that had not gone out yet when the call was cancelled");
+      const handed = new Set<string>();
+      await deliverEmails(new Date(Date.now() + 1000), async (email) => { handed.add(email.id); return { ok: true, providerId: "booking-check" }; }, { toLike: yul.email });
+      const stale = await emailOf(`accepted:${seventh.booking.id}:customer`);
+      const takenOut = await emailOf(`cancelled_by_host:${seventh.booking.id}:customer`);
+      const stands = await emailOf(`accepted:${eighth.booking.id}:customer`);
+      check("it is not sent after the cancellation, so its file cannot put the call back; the cancellation goes out, and so does the invitation of a call that stands", stale?.status === "failed" && stale.lastError === "no longer wanted: the call has been cancelled since" && stale.calendarFile !== null && !handed.has(stale.id) && takenOut?.status === "sent" && handed.has(takenOut.id) && stands?.status === "sent" && handed.has(stands.id), `${stale?.status} ${stale?.lastError}; ${takenOut?.status}; ${stands?.status} ${stands?.lastError}`);
+
+      console.log("   …and nothing else carries a file");
+      const withFile = (await db.select().from(schema.emailOutbox).where(like(schema.emailOutbox.to, `bookcheck-${RUN}-%`))).filter((row) => row.calendarFile !== null);
+      check("of all the emails of this run, only those about a booked or a cancelled call carry a file", withFile.length > 0 && withFile.every((row) => /^(accepted|cancelled_unpaid|cancelled_by_host|cancelled_by_customer|cancelled_by_connect):[^:]+:(host|customer)$/.test(row.dedupeKey ?? "")), withFile.map((row) => row.dedupeKey).filter((key) => !/^(accepted|cancelled_)/.test(key ?? "")).join(" "));
+      check("every file names one guest, the person its email goes to, and says nothing about money", withFile.every((row) => { const file = readCalendarFile(row.calendarFile); return file !== null && file.addresses.length === 2 && file.addresses[0] === sendingMailbox() && file.addresses[1] === row.to && file.everyAddress.every((found) => found === sendingMailbox() || found === row.to) && !saysMoney(file); }));
     }
   } finally {
     // Remove the bookings this run made, so the hosts' calendars are clear for the next run.

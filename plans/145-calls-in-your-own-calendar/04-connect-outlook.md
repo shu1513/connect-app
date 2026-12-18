@@ -32,7 +32,12 @@ Tom's address is at Hotmail.
    the email (rule 5 of the overview). A moved call moves; a cancelled call is gone. The
    emails about a move or a cancellation come as today, without a calendar file.
 
-Maya connects hers in the same way. The phone apps show the state and "Unlink", as in part 3.
+Maya connects hers in the same way. The phone apps show the state and "Unlink", as in part 3,
+and a "Connect Outlook" button on the Account screen (the founder, 17 December 2026; decision
+7 of the overview): it opens Microsoft's own page in the phone's browser sheet, the way "Use
+my TikTok photo" works today. **Not tried yet for Microsoft.** It is tried on the day part 3
+is built. If Microsoft refuses its page from a browser sheet, connecting on the website is
+the fallback.
 
 ## The rules
 

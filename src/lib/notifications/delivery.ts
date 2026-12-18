@@ -56,7 +56,8 @@ export type Only = { toLike: string };
 
 /** `slowDown` is set when the service asked us to wait (it did not look at the email): how long, in milliseconds. */
 export type Outcome = { ok: true; providerId: string } | { ok: false; permanent: boolean; error: string; slowDown?: number };
-export type Transport = (email: { id: string; to: string; subject: string; text: string; headers: Record<string, string> }) => Promise<Outcome>;
+/** `calendarFile`: the calendar file an email about a booked call carries (plans/145, part 1), handed over as it was saved with the email. */
+export type Transport = (email: { id: string; to: string; subject: string; text: string; headers: Record<string, string>; calendarFile?: string | null }) => Promise<Outcome>;
 
 /** Whether real sending is set up. While it is not, nothing leaves and the admin's "Emails" page shows the texts. */
 export function deliveryConfigured(): boolean {
@@ -218,6 +219,17 @@ async function noLongerWanted(email: typeof schema.emailOutbox.$inferSelect): Pr
     const [found] = await db.select({ moves: schema.bookings.moves }).from(schema.bookings).where(eq(schema.bookings.id, booked[1]));
     if (found && found.moves > 0) return "the call has moved to another time since";
   }
+  // An invitation that could not be sent yet, and the call has been cancelled since (plans/145, part 1): the
+  // cancellation went out and took the call out of the person's calendar, and this email's calendar file would put
+  // it back. So an email that carries an invitation, about the call being booked or about its move, is not sent
+  // for a cancelled call. A call that simply took place is not a cancelled one, and nothing is dropped for it.
+  const movedTo = key.match(/^proposal:([^:]+):moved:(?:customer|host)$/);
+  if (email.calendarFile && (booked || movedTo)) {
+    const [found] = booked
+      ? await db.select({ cancelledAt: schema.calls.cancelledAt }).from(schema.bookings).innerJoin(schema.calls, eq(schema.calls.id, schema.bookings.callId)).where(eq(schema.bookings.id, booked[1]))
+      : await db.select({ cancelledAt: schema.calls.cancelledAt }).from(schema.timeProposals).innerJoin(schema.calls, eq(schema.calls.id, schema.timeProposals.callId)).where(eq(schema.timeProposals.id, movedTo![1]));
+    if (found?.cancelledAt) return "the call has been cancelled since";
+  }
   // (A call that was moved writes these once more for its new time, with ":m1" and so on at the key's end: plans/131, part 2.)
   const cardReminder = key.match(/^card_(?:reminder|problem):([^:]+):customer(?::m\d+)?$/);
   if (cardReminder) {
@@ -347,7 +359,8 @@ export async function deliverEmails(now: Date, transport: Transport = amazonTran
         await fail(email, NOT_REPEATED);
         continue;
       }
-      const outcome = await transport({ id: email.id, to: email.to, subject: email.subject, text: email.body, headers: email.headers ? (JSON.parse(email.headers) as Record<string, string>) : {} });
+      // The calendar file goes with its email and never alone: an email that was dropped above took its file with it.
+      const outcome = await transport({ id: email.id, to: email.to, subject: email.subject, text: email.body, headers: email.headers ? (JSON.parse(email.headers) as Record<string, string>) : {}, calendarFile: email.calendarFile });
       if (outcome.ok) {
         // Login links are not kept once the email is out.
         await finish(email, { status: "sent", sentAt: new Date(), providerId: outcome.providerId, lastError: null, ...(isLoginEmail(email.kind) ? { body: "" } : {}) });

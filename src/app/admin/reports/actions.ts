@@ -258,8 +258,10 @@ export async function letTextPostGoAction(formData: FormData) {
 /** "Let her post again" for a host whose posting was stopped by two posts taken down. */
 export async function letPostAgainAction(formData: FormData) {
   const admin = await requireAdmin();
-  const done = await letPostAgain({ hostUserId: String(formData.get("hostUserId") ?? ""), adminId: admin.id });
-  backToTextPosts(done ? "She can post again." : "She can post already. Nothing was changed.");
+  // The stop the page showed, by its moment: a page left open cannot lift a later stop of the same host.
+  const since = new Date(String(formData.get("since") ?? ""));
+  const done = Number.isNaN(since.getTime()) ? false : await letPostAgain({ hostUserId: String(formData.get("hostUserId") ?? ""), adminId: admin.id, since });
+  backToTextPosts(done ? "She can post again." : "Nothing was changed: that stop is no longer there. The list below shows how things stand now.");
 }
 
 /** "Remove" on a host's intro video (plans/136-host-intro-video.md, rule 10): off her page, never taken again, written in the admins' record. */

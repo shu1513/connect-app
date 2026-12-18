@@ -23,6 +23,8 @@ describe("the account page, as the website and the app both say it", () => {
     expect(ACCOUNT_WORDS.noticesTitle).toBe("Notifications");
     expect(ACCOUNT_WORDS.notices).toBe("Emails about things that happen (a request for a later time that was accepted, a cancellation, money, a report) are always sent. Reminders are up to you.");
     expect([ACCOUNT_WORDS.reminders, ACCOUNT_WORDS.remindersSaved]).toEqual(["Email me a reminder before my calls", "Your notification choice was saved."]);
+    // The second switch (plans/145-calls-in-your-own-calendar, part 1).
+    expect(ACCOUNT_WORDS.calendar).toBe("Email me calendar invitations for my calls");
     expect([ACCOUNT_WORDS.blockedTitle, ACCOUNT_WORDS.blockedNone, ACCOUNT_WORDS.unblock, ACCOUNT_WORDS.unblocked]).toEqual(["People you have blocked", "Nobody. You can block someone from a request or a call's page.", "Unblock", "Unblocked. You can have calls with each other again."]);
     expect(ACCOUNT_WORDS.close("support@connect.example")).toBe("To close your account, write to support@connect.example.");
     expect(ACCOUNT_LIMITS).toEqual({ nameMin: 2, nameMax: 50, passwordMin: 12, passwordMax: 128 });
@@ -58,10 +60,11 @@ describe("the account page, as the website and the app both say it", () => {
     expect(form).toContain("minLength={ACCOUNT_LIMITS.passwordMin} maxLength={ACCOUNT_LIMITS.passwordMax}");
     // What "Unblock" answers.
     expect(source("src/app/report/actions.ts")).toContain("ACCOUNT_WORDS.unblocked");
-    // The two steps the forms share with the app.
+    // The steps the forms share with the app.
     const actions = source("src/app/account/actions.ts");
     expect(actions).toContain("steps.saveDetails(user.id");
     expect(actions).toContain("steps.saveReminders(user.id");
+    expect(actions).toContain("steps.saveCalendarEmails(user.id");
     // The app's own sentence is said by nobody on the website.
     for (const file of [page, form, actions]) for (const key of ["remindersAlso", "passwordNotKnown"]) expect(file).not.toContain(key);
   });
@@ -93,7 +96,7 @@ describe("the app's door for the account page", () => {
 
   it("has no step for the emails about followed hosts", () => {
     const steps = source("src/app/api/app/account/[step]/route.ts");
-    expect(steps).toContain('step !== "details" && step !== "reminders" && step !== "unblock"');
+    expect(steps).toContain('step !== "details" && step !== "reminders" && step !== "calendar" && step !== "unblock"');
     expect(steps).not.toContain("setFollowEmails");
   });
 });
