@@ -25,17 +25,17 @@ import { requireAdmin } from "@/lib/session";
 import { decideProfileAction, closeAccountAction } from "../people/actions";
 import { faceCheckConfigured } from "@/lib/safety/face-services";
 import { FACE_TRIES } from "@/lib/safety/face-words";
-import { accountDeletionAction, appSwitchesAction, closeReportAction, faceCheckSwitchAction, hideVideoPostAction, removeIntroVideoAction, postsSwitchAction, letPostAgainAction, letTextPostGoAction, showTextPostAgainAction, takeDownTextPostAction, textPostsSwitchAction, liftPauseAction, membershipsSwitchAction, pageVisitsAction, pauseAction, sixCountriesSwitchAction, standInDecisionAction, switchesAction, warnAction } from "./actions";
+import { accountDeletionAction, appSwitchesAction, closeReportAction, faceCheckSwitchAction, hideVideoPostAction, removeIntroVideoAction, postsSwitchAction, letPostAgainAction, textPostsSwitchAction, liftPauseAction, membershipsSwitchAction, pageVisitsAction, pauseAction, sixCountriesSwitchAction, standInDecisionAction, switchesAction, warnAction } from "./actions";
 import { SIX_HOST_COUNTRIES } from "@/lib/profiles/countries";
 import { failingSources } from "@/lib/posts/jobs";
 import { isPostNetwork, POST_NETWORKS, postAddress, POSTS } from "@/lib/posts/rules";
 import { allPosts, NETWORK_NAMES, postsStillKept } from "@/lib/posts/views";
-import { allTextPosts, hostsStoppedPosting, textPostStates, textPostsWaiting } from "@/lib/posts/text";
-import { TEXT_POSTS } from "@/lib/posts/text-rules";
+import { allTextPosts, hostsStoppedPosting, textPostStates, textPostsTakenDown, textPostsWaiting } from "@/lib/posts/text";
 import { allIntroVideos } from "@/lib/intro/intro";
 import { INTRO_WORDS } from "@/lib/intro/words";
 import { SitePage } from "@/components/site-page";
 import { KeptMessages } from "./kept-messages";
+import { Restore, TakeDown, TextPostRow } from "./text-post-row";
 import { APP_NAME } from "@/lib/home/app-name";
 
 export const metadata: Metadata = { title: "Reports and safety" };
@@ -61,8 +61,9 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
   // Hosts' videos as posts (plans/103-new-videos-as-posts.md): the newest kept, and the sources that cannot be read.
   const [videoPosts, videosFailing, introVideos] = await Promise.all([allPosts(50), failingSources(new Date()), allIntroVideos(500)]);
   // Hosts' text posts (plans/144-text-posts-by-hosts.md): the newest, read here because nobody reads a post before it shows.
-  // First the ones that wait for the founder, then the newest, then the hosts whose posting is stopped.
-  const [textPostsWaitingNow, textPosts, hostsStopped] = await Promise.all([textPostsWaiting(), allTextPosts(), hostsStoppedPosting()]);
+  // First the ones that wait for the founder, then the newest that are shown, then every one that is taken down, then
+  // the hosts whose posting is stopped.
+  const [textPostsWaitingNow, textPosts, textPostsDown, hostsStopped] = await Promise.all([textPostsWaiting(), allTextPosts(), textPostsTakenDown(), hostsStoppedPosting()]);
   // The hosts the founder has named for memberships, shown by their handle.
   const namedHosts = current.membershipsHosts.length
     ? await db.select({ handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, current.membershipsHosts))
@@ -79,7 +80,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
       }
     }),
   );
-  // Where the reported text posts stand now: "Take this post down" is on the report while the post can be taken down.
+  // Where the reported text posts stand now: "Take this post down" is on the report while the post can be taken down, "Restore" once it is.
   const textPostsNow = await textPostStates(
     reports.flatMap(({ report }) => {
       try {
@@ -278,7 +279,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
         </>
       )}
 
-      <h2 className="mt-8 text-lg font-semibold">Open reports ({reports.length})</h2>
+      <h2 id="open-reports" className="mt-8 scroll-mt-4 text-lg font-semibold">Open reports ({reports.length})</h2>
       {reports.length === 0 ? (
         <p className="mt-3 text-sm opacity-70">Nothing is open.</p>
       ) : (
@@ -365,33 +366,21 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                 )}
                 {snapshot.textPost && (
                   <div className="mt-2 rounded border border-neutral-400 p-2" data-reported-text-post>
-                    <p className="opacity-70">The text post as it was when it was reported. Reporting a post does not block its host, and never counts toward the pause of her account.</p>
-                    {/* Plain words, never a link. */}
-                    <p className="mt-1 break-words whitespace-pre-line">{snapshot.textPost.words}</p>
-                    {/* The button is here, on the report: the list further down holds only the newest posts. */}
-                    {!textPostsNow.has(snapshot.textPost.id) ? (
-                      <p className="mt-1 opacity-70">{`This post is not on ${APP_NAME} any more.`}</p>
-                    ) : textPostsNow.get(snapshot.textPost.id) === "taken_down" ? (
-                      <p className="mt-1 opacity-70">This post is taken down.</p>
-                    ) : (
-                      <form action={takeDownTextPostAction} className="mt-1 flex flex-wrap items-end gap-x-3 gap-y-1" data-report-text-post-take-down>
-                        <input type="hidden" name="postId" value={snapshot.textPost.id} />
-                        <label>
-                          Which rule (she reads this)
-                          <input name="note" required maxLength={TEXT_POSTS.noteMax} className={`${field} block w-72 max-w-full`} />
-                        </label>
-                        <button type="submit" className={button}>
-                          Take this post down
-                        </button>
-                        <span className="opacity-70">
-                          {textPostsNow.get(snapshot.textPost.id) === "waiting"
-                            ? "Three reports have hidden it until you decide. The report stays open."
-                            : textPostsNow.get(snapshot.textPost.id) === "withdrawn"
-                              ? "She has deleted it; it is kept until you decide. The report stays open."
-                              : "The report stays open."}
-                        </span>
-                      </form>
-                    )}
+                    {/* Her words as they were when the post was reported. Plain words, never a link. */}
+                    <p className="break-words whitespace-pre-line">{snapshot.textPost.words}</p>
+                    {/* The buttons are here, on the report: the lists further down hold only the newest posts. */}
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                      {!textPostsNow.has(snapshot.textPost.id) ? (
+                        <span className="opacity-70">{`This post is not on ${APP_NAME} any more.`}</span>
+                      ) : textPostsNow.get(snapshot.textPost.id) === "taken_down" ? (
+                        <>
+                          <span className="opacity-70">This post is taken down.</span>
+                          <Restore postId={snapshot.textPost.id} />
+                        </>
+                      ) : (
+                        <TakeDown postId={snapshot.textPost.id} words={snapshot.textPost.words} label="Take this post down" />
+                      )}
+                    </div>
                   </div>
                 )}
                 {snapshot.profile && (
@@ -537,12 +526,18 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                 )}
                 {actions.length > 0 && (
                   <p className="mt-1 opacity-70">
-                    Earlier actions on this person: {actions.map((a) => `${a.action} (${a.createdAt.toISOString().slice(0, 10)})`).join("; ")}
+                    Earlier actions on this person:{" "}
+                    {actions.map((a, index) => (
+                      <span key={a.id}>
+                        {index > 0 && "; "}
+                        {a.action} (<LocalTime iso={a.createdAt.toISOString()} dateOnly />)
+                      </span>
+                    ))}
                   </p>
                 )}
 
                 <div className="mt-3 grid gap-3 md:grid-cols-2">
-                  <form action={warnAction} className="rounded border border-neutral-500 p-3">
+                  <form action={warnAction} className="min-w-0 rounded border border-neutral-500 p-3">
                     <input type="hidden" name="userId" value={report.reportedId} />
                     <input type="hidden" name="requestId" value={randomUUID()} />
                     <p className="font-medium">Send a warning</p>
@@ -554,7 +549,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                       Send warning
                     </button>
                   </form>
-                  <form action={pauseAction} className="rounded border border-neutral-500 p-3">
+                  <form action={pauseAction} className="min-w-0 rounded border border-neutral-500 p-3">
                     <input type="hidden" name="userId" value={report.reportedId} />
                     <input type="hidden" name="requestId" value={randomUUID()} />
                     <p className="font-medium">Pause the account</p>
@@ -567,19 +562,19 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                     </button>
                   </form>
                   {profile && profile.status === "approved" && (
-                    <form action={decideProfileAction} className="space-y-1">
+                    <form action={decideProfileAction} className="min-w-0 space-y-1">
                       <input type="hidden" name="userId" value={report.reportedId} />
                       <input type="hidden" name="decision" value="suspended" />
                 <label className="block text-sm">
                   To suspend: the rule
-                  <select name="ruleKey" defaultValue="" className="mt-1 block rounded border border-neutral-400 bg-transparent px-2 py-1">
+                  <select name="ruleKey" defaultValue="" className="mt-1 block max-w-full rounded border border-neutral-400 bg-transparent px-2 py-1">
                     <option value="">Choose a rule</option>
                     {ruleOptions}
                   </select>
                 </label>
                 <label className="block text-sm">
                   What happened, in a sentence (the person is told this)
-                  <input name="reasonNote" maxLength={500} className="mt-1 block w-72 rounded border border-neutral-400 bg-transparent px-2 py-1" />
+                  <input name="reasonNote" maxLength={500} className="mt-1 block w-72 max-w-full rounded border border-neutral-400 bg-transparent px-2 py-1" />
                 </label>
                       <button type="submit" className={button}>
                         Suspend their host profile
@@ -587,7 +582,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                     </form>
                   )}
                   {reported && !reported.closedAt && (
-                    <form action={closeAccountAction} className="space-y-1">
+                    <form action={closeAccountAction} className="min-w-0 space-y-1">
                       {/* The same reminder as beside the People page's button (the Host Agreement, 17.5). */}
                       <p className="text-sm opacity-70">
                         The person is emailed the reason. A host in the United Kingdom or Europe is owed 30 days&apos; written notice before a page is closed for good,
@@ -597,7 +592,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                       <input type="hidden" name="email" value={reported.email} />
                 <label className="block text-sm">
                   To close: the rule
-                  <select name="ruleKey" defaultValue="" className="mt-1 block rounded border border-neutral-400 bg-transparent px-2 py-1">
+                  <select name="ruleKey" defaultValue="" className="mt-1 block max-w-full rounded border border-neutral-400 bg-transparent px-2 py-1">
                     <option value="">Choose a rule</option>
                     <option value="own_request">At the person&apos;s own request (no rule)</option>
                     {ruleOptions}
@@ -605,7 +600,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                 </label>
                 <label className="block text-sm">
                   What happened, in a sentence (the person is told this)
-                  <input name="reasonNote" maxLength={500} className="mt-1 block w-72 rounded border border-neutral-400 bg-transparent px-2 py-1" />
+                  <input name="reasonNote" maxLength={500} className="mt-1 block w-72 max-w-full rounded border border-neutral-400 bg-transparent px-2 py-1" />
                 </label>
                       <button type="submit" className={`${button} border-red-600 text-red-600`}>
                         Close their account
@@ -883,19 +878,15 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
         </>
       )}
 
-      {/* Hosts' short text posts (plans/144-text-posts-by-hosts.md): the switch, the posts that wait, the newest posts, and the hosts who cannot post. */}
+      {/* Hosts' short text posts (plans/144-text-posts-by-hosts.md): the switch, the posts that wait, the newest that are shown,
+          the ones that are taken down, and the hosts who cannot post. No sentence explains a rule here (the founder, 17
+          December 2026): each row says where its post stands, and the answer after a press says what it did. */}
       <h2 id="text-posts" className="mt-10 scroll-mt-4 text-lg font-semibold">Hosts&apos; text posts</h2>
       {textPostsNotice && (
         <p role="status" className="mt-2 rounded border border-neutral-400 p-3 text-sm" data-text-posts-notice>
           {textPostsNotice}
         </p>
       )}
-      <p className="mt-1 text-sm opacity-70">
-        {`Ticked: a host who has passed the ID check can write short posts on her own page (up to ${TEXT_POSTS.wordsMax} characters, plain words, ${TEXT_POSTS.most} in ${TEXT_POSTS.withinHours} hours), and everyone who can see her page reads them. Not ticked: nobody can write one, and no text post is shown anywhere; nothing is deleted. Nobody at ${APP_NAME} reads a post before it shows: a post with a web address or a word the message filter refuses is not posted, and everything else is read here. "Take down" hides a post from everyone but her; she reads your words under it. "Show again" undoes it.`}
-      </p>
-      <p className="mt-1 text-sm opacity-70">
-        {`When ${TEXT_POSTS.hideAtReporters} different people have reported a post, it is hidden by itself and waits here for you (only accounts at least ${TEXT_POSTS.reporterDays} days old, not paused and not closed, count). A post you show again is not hidden by reports a second time. A post she deletes while it is reported is gone for everyone, and waits here too. The second of her posts that you take down stops her posting until you let her again; nothing else of hers changes.`}
-      </p>
       <form action={textPostsSwitchAction} className="mt-2 space-y-2 text-sm">
         <label className="flex items-center gap-2">
           <input type="checkbox" name="textPosts" defaultChecked={current.textPosts} /> Hosts can write text posts
@@ -904,86 +895,33 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
           Save
         </button>
       </form>
-      {textPostsWaitingNow.length > 0 && (
-        <>
-          <h3 className="mt-4 text-sm font-semibold">Waiting for you ({textPostsWaitingNow.length})</h3>
-          <ul className="mt-2 space-y-4 text-sm" data-admin-text-posts-waiting>
-            {textPostsWaitingNow.map((post) => (
-              <li key={post.id} className="rounded border border-neutral-400 p-3" data-admin-text-post={post.state}>
-                <p>
-                  @{post.handle} ({post.hostName}), <LocalTime iso={post.createdAt.toISOString()} />.{" "}
-                  {post.state === "withdrawn" ? "She deleted it while it was reported: nobody sees it." : `Hidden by ${TEXT_POSTS.hideAtReporters} reports: only she sees it, greyed.`} Open reports about it: {post.reports}.
-                </p>
-                {/* Plain words, never a link. */}
-                <p className="mt-1 rounded border border-neutral-400 p-2 break-words whitespace-pre-line">{post.words}</p>
-                <div className="mt-1 flex flex-wrap items-end gap-x-3 gap-y-1">
-                  <form action={post.state === "withdrawn" ? letTextPostGoAction : showTextPostAgainAction}>
-                    <input type="hidden" name="postId" value={post.id} />
-                    <button type="submit" className={button}>
-                      {post.state === "withdrawn" ? "Let it go" : "Show again"}
-                    </button>
-                  </form>
-                  <form action={takeDownTextPostAction} className="flex flex-wrap items-end gap-x-3 gap-y-1">
-                    <input type="hidden" name="postId" value={post.id} />
-                    <label>
-                      Which rule (she reads this)
-                      <input name="note" required maxLength={TEXT_POSTS.noteMax} className={`${field} block w-72 max-w-full`} />
-                    </label>
-                    <button type="submit" className={button}>
-                      Take down
-                    </button>
-                  </form>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      {textPosts.length > 0 && (
-        <>
-          <p className="mt-4 text-sm opacity-70">The newest {textPosts.length} text posts.</p>
-          <ul className="mt-2 space-y-4 text-sm" data-admin-text-posts>
-            {textPosts.map((post) => (
-              <li key={post.id} data-admin-text-post={post.state}>
-                <p>
-                  @{post.handle} ({post.hostName}), <LocalTime iso={post.createdAt.toISOString()} />
-                  {post.state === "taken_down" ? `, taken down: ${post.note ?? ""}` : post.state === "cleared" ? ", shown again by you" : ""}
-                  {post.reports > 0 ? `, open reports: ${post.reports}` : ""}
-                </p>
-                {/* Plain words, never a link. */}
-                <p className="mt-1 rounded border border-neutral-400 p-2 break-words whitespace-pre-line">{post.words}</p>
-                {post.state === "taken_down" ? (
-                  <form action={showTextPostAgainAction} className="mt-1">
-                    <input type="hidden" name="postId" value={post.id} />
-                    <button type="submit" className={button}>
-                      Show again
-                    </button>
-                  </form>
-                ) : (
-                  <form action={takeDownTextPostAction} className="mt-1 flex flex-wrap items-end gap-x-3 gap-y-1">
-                    <input type="hidden" name="postId" value={post.id} />
-                    <label>
-                      Which rule (she reads this)
-                      <input name="note" required maxLength={TEXT_POSTS.noteMax} className={`${field} block w-72 max-w-full`} />
-                    </label>
-                    <button type="submit" className={button}>
-                      Take down
-                    </button>
-                  </form>
-                )}
-              </li>
-            ))}
-          </ul>
-        </>
+      {[
+        { title: "Waiting for you", posts: textPostsWaitingNow, mark: "waiting" },
+        { title: "Newest posts", posts: textPosts, mark: "newest" },
+        { title: "Taken down", posts: textPostsDown, mark: "taken-down" },
+      ].map(
+        (list) =>
+          list.posts.length > 0 && (
+            <div key={list.mark} data-admin-text-posts={list.mark}>
+              <h3 className="mt-4 text-sm font-semibold">
+                {list.title} ({list.posts.length})
+              </h3>
+              <ul className="mt-2 space-y-2 text-sm">
+                {list.posts.map((post) => (
+                  <TextPostRow key={post.id} post={post} />
+                ))}
+              </ul>
+            </div>
+          ),
       )}
       {hostsStopped.length > 0 && (
         <>
-          <p className="mt-4 text-sm opacity-70">Hosts who cannot post, because {TEXT_POSTS.strikes} of their posts were taken down.</p>
+          <h3 className="mt-4 text-sm font-semibold">Cannot post ({hostsStopped.length})</h3>
           <ul className="mt-2 space-y-2 text-sm" data-admin-text-posts-stopped>
             {hostsStopped.map((host) => (
               <li key={host.userId} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span className="min-w-0 break-words">
-                  @{host.handle} ({host.hostName}), since <LocalTime iso={host.stoppedAt.toISOString()} />
+                  @{host.handle}, since <LocalTime iso={host.stoppedAt.toISOString()} />
                 </span>
                 <form action={letPostAgainAction}>
                   <input type="hidden" name="hostUserId" value={host.userId} />

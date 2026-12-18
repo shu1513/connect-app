@@ -5107,8 +5107,8 @@ in 24 hours. The post is shown on her page, which anyone on the internet can ope
 signing in, and in the home feed of the people who follow her. No pictures, no replies. A post
 with a web address in it, or with a word the message filter refuses, is not saved. Nobody at
 Connect reads a post before it shows. Every post has "Report". When three different people
-(with accounts at least 3 days old) have reported a post it is hidden by itself, with no person
-looking, until the founder decides "Show again" or "Take down". After a second post taken down
+(with accounts at least 3 days old) have reported a post within 7 days it is hidden by itself, with no person
+looking, until the founder decides "Restore" or "Take down". After a second post taken down
 the host cannot post until the founder lets her again. She is told about a hidden or removed
 post by one line on her own page, not by an email: for a removed post, "Removed by Connect: "
 and a few words the founder types about which rule. She can object only by writing to support.
@@ -5134,22 +5134,23 @@ On the website only. A host who has passed the ID check writes a post in a box o
 page; it is checked before it is saved, as planned; it stands on her page among her videos;
 she can delete it. The founder's switch "Hosts can write text posts" is off: nobody can post
 and no text post is shown anywhere until the founder turns it on. The founder has the list of
-the newest posts, "Take down" with the few words she reads, and "Show again"; each step is
+the newest posts, "Take down" with the few words she reads, and "Restore"; each step is
 written into the record of staff actions. Closing an account deletes its text posts at once.
 
 With part 2: a signed-in person who is not the host has "Report" under each text post. The
 report keeps the post's words as they were, blocks nobody, and never counts toward the pause
 of her account. Someone she blocked, or who blocked her, cannot report her post. When three
-different people have an open report about a post it is hidden by itself; only a reporter
+different people have an open report about a post, made within 7 days (the founder's own
+number), it is hidden by itself; only a reporter
 whose account is at least 3 days old, and neither paused nor closed, counts, and a report the
 team has closed no longer counts. She then reads, on her own page only, "Not shown. Our team
-is looking at this post." The founder decides "Show again" (reports never hide that post a
+is looking at this post." The founder decides "Restore" (reports never hide that post a
 second time) or "Take down". A post she deletes while a report about it is open is kept, as
 described under "What is kept"; the founder then presses "Take down" or "Let it go", which
 deletes it. The second of her posts that is taken down stops her posting, by itself, until
 the founder presses "Let her post again"; she reads "You cannot post at the moment, because
 two of your posts were removed. Write to us if you think this is a mistake." with the support
-address. Nothing else of hers changes. "Show again" on one of the two lets her post again.
+address. Nothing else of hers changes. "Restore" on one of the two lets her post again.
 The people who reported are not told what was decided: each reads the usual thank-you, and
 the usual email when the founder closes the report. No email was added.
 
@@ -5173,7 +5174,7 @@ post that hides itself after reports.
 open report (made after the founder's last decision on that post) is taken out of everyone's
 sight at once, hers too, but kept until the founder has looked,
 and then either deleted or counted as taken down. As built, a post she deleted and the
-founder then took down could be shown to everyone again by the founder's "Show again". A post the founder took down is kept, with
+founder then took down could be shown to everyone again by the founder's "Restore". A post the founder took down is kept, with
 its words, so that it can be counted and shown to her, until her account is closed. A report
 about a post keeps the post's words as they were on that day, as a report about a video keeps
 its title, also after the post is deleted.

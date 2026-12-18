@@ -6,7 +6,7 @@
  * founder's switch afresh: while it is off nobody can write, and no text post is shown anywhere.
  *
  * Built so far (parts 1 and 2): writing, her own page, "Delete", "Report" with the hide at three reports, the
- * founder's "Take down", "Show again" and "Let it go", and the stop after two posts taken down. The home feed and
+ * founder's "Take down", "Restore" and "Let it go", and the stop after two posts taken down. The home feed and
  * the phone apps come with the plan's later parts.
  *
  * The readings here are the website's own. What the phone apps are handed (src/lib/app-door) is not touched: an
@@ -31,7 +31,7 @@ const reports = schema.reports;
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-/** The states in which everyone who may see her page sees a post: as written, or shown again by the founder. */
+/** The states in which everyone who may see her page sees a post: as written, or restored by the founder. */
 const SEEN = ["shown", "cleared"];
 
 /** A page that is open to everyone, of a host whose account is neither paused nor closed: the rule her videos have. */
@@ -63,9 +63,10 @@ export async function writeTextPost(userId: string, typed: string, now: Date = n
     // A known person behind every post (M10): asked as "Available now" asks it.
     if (!(await identityState(userId, tx)).passed) return refused("id");
     if (page.stoppedAt) return refused("stopped");
-    // Every post of hers that is kept counts. A deleted one is gone, so fixing a typo costs her nothing (M6).
+    // Every post of hers that is kept counts. A deleted one does not, so fixing a typo costs her nothing (M6): neither
+    // one that is gone, nor one she deleted while it was reported, which is only kept for the founder.
     const since = new Date(now.getTime() - TEXT_POSTS.withinHours * 3_600_000);
-    const [{ written }] = await tx.select({ written: sql<number>`count(*)::int` }).from(posts).where(and(eq(posts.userId, userId), gt(posts.createdAt, since)));
+    const [{ written }] = await tx.select({ written: sql<number>`count(*)::int` }).from(posts).where(and(eq(posts.userId, userId), gt(posts.createdAt, since), ne(posts.state, "withdrawn")));
     if (written >= TEXT_POSTS.most) return refused("too_many");
     if (hasWebAddress(words)) return refused("web_address");
     if (hasNotAllowedWord(words)) return refused("word");
@@ -145,36 +146,43 @@ export async function openTextPost(postId: string, viewerId: string): Promise<{ 
 /**
  * A report about a text post, inside the report's own database step and BEFORE the report is written: the post's
  * line is held from here until that step ends. So three reports sent at the same moment are written and counted
- * one after the other, and the third always hides the post. False when the post is gone (she deleted it in this
- * very moment): then no report is written.
+ * one after the other, and the third always hides the post. False when the post is not shown any more (in this
+ * very moment she deleted it, the founder took it down, or three others hid it): then no report is written.
+ *
+ * Her own line is asked for first, as lightly as the report's own writing asks for it: an account being deleted
+ * holds that line and then deletes her posts, so asked the other way round the two could wait for each other.
  */
-export async function holdTextPost(tx: Tx, postId: string): Promise<boolean> {
-  const [post] = await tx.select({ id: posts.id }).from(posts).where(eq(posts.id, postId)).for("update");
+export async function holdTextPost(tx: Tx, postId: string, hostId: string): Promise<boolean> {
+  await tx.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, hostId)).for("key share");
+  const [post] = await tx.select({ id: posts.id }).from(posts).where(and(eq(posts.id, postId), inArray(posts.state, SEEN))).for("update");
   return Boolean(post);
 }
 
 /**
  * Right after the report is written, with the post's line still held: when three different people have an open
- * report about this post, it is hidden until the founder has looked (M5). Every report reaches the founder, but
+ * report about this post, made within the last 7 days, it is hidden until the founder has looked (M5, and the
+ * founder's 7 days: three reports spread over months are not one wave). Every report reaches the founder, but
  * only a reporter whose account is at least 3 days old, and neither paused nor closed, counts toward the three:
- * a report needs no more than a confirmed email address. One person counts once, however many reports they send.
+ * a report needs no more than a confirmed email address. One person counts once, however many reports they send,
+ * and whatever reasons the three chose.
  *
- * Only a post the founder has not decided on is hidden ("shown"). One the founder has shown again ("cleared")
+ * Only a post the founder has not decided on is hidden ("shown"). One the founder has restored ("cleared")
  * never is: three people who dislike a host must not be able to silence her twice.
  */
 export async function hideAtThreeReports(tx: Tx, postId: string, now: Date): Promise<void> {
   const oldEnough = new Date(now.getTime() - TEXT_POSTS.reporterDays * 24 * 3_600_000);
+  const since = new Date(now.getTime() - TEXT_POSTS.reportsWithinDays * 24 * 3_600_000);
   const [{ people }] = await tx
     .select({ people: sql<number>`count(distinct ${reports.reporterId})::int` })
     .from(reports)
     .innerJoin(schema.user, eq(schema.user.id, reports.reporterId))
-    .where(and(eq(reports.context, TEXT_POST_PLACE), eq(reports.contextId, postId), eq(reports.status, "open"), lte(schema.user.createdAt, oldEnough), isNull(schema.user.pausedAt), isNull(schema.user.closedAt)));
+    .where(and(eq(reports.context, TEXT_POST_PLACE), eq(reports.contextId, postId), eq(reports.status, "open"), gt(reports.createdAt, since), lte(schema.user.createdAt, oldEnough), isNull(schema.user.pausedAt), isNull(schema.user.closedAt)));
   if (people >= TEXT_POSTS.hideAtReporters) await tx.update(posts).set({ state: "waiting" }).where(and(eq(posts.id, postId), eq(posts.state, "shown")));
 }
 
 /**
  * The host's lock for the founder's steps: her own line and then her profile's, the two lines "Post" holds, in the
- * same order. Her own line is held only as hard as a pause holds it, so that a request or a report that names her
+ * same order (and the order in which deleting an account takes them, before it deletes her posts). Her own line is held only as hard as a pause holds it, so that a request or a report that names her
  * can still be written meanwhile. Gives back her profile's line (null for someone who has no page).
  */
 async function holdHost(tx: Tx, userId: string): Promise<{ handle: string; stoppedAt: Date | null } | null> {
@@ -193,7 +201,7 @@ async function takenDownOf(tx: Tx, userId: string): Promise<number> {
  * The founder's "Take down": the post is shown to nobody but her, greyed, with the few words typed here, which
  * must be filled (the Community Rules promise "We tell the person which rule it is about"). Any post that is not
  * taken down already: one that is shown, one that three reports have hidden, one she deleted while it was
- * reported. It can be undone with "Show again".
+ * reported. It can be undone with "Restore".
  *
  * The second post of hers that is taken down stops her posting until the founder presses "Let her post again"
  * (M7): "stopped". Her posts that are taken down are counted with her lock held, taken before the post's line, so
@@ -226,7 +234,7 @@ export async function takeDownTextPost(input: { postId: string; adminId: string;
 }
 
 /**
- * The founder's "Show again", on a post that was taken down or that three reports have hidden: everyone who may
+ * The founder's "Restore", on a post that was taken down or that three reports have hidden: everyone who may
  * see her page sees it again, and reports no longer hide it ("cleared").
  *
  * It undoes "Take down" whole: when fewer than two of her posts are still taken down afterwards, she can post
@@ -245,7 +253,7 @@ export async function showTextPostAgain(input: { postId: string; adminId: string
       .returning({ userId: posts.userId });
     if (!post) return false;
     const name = `@${host?.handle ?? post.userId}`;
-    await recordAdminAction({ adminId: input.adminId, action: "text post shown again", targetUserId: post.userId, targetId: input.postId, detail: name }, tx);
+    await recordAdminAction({ adminId: input.adminId, action: "text post restored", targetUserId: post.userId, targetId: input.postId, detail: name }, tx);
     if (!host?.stoppedAt || (await takenDownOf(tx, post.userId)) >= TEXT_POSTS.strikes) return "shown";
     await tx.update(profiles).set({ textPostsStoppedAt: null }).where(eq(profiles.userId, post.userId));
     await recordAdminAction({ adminId: input.adminId, action: "text posting allowed again", targetUserId: post.userId, detail: name }, tx);
@@ -260,10 +268,12 @@ export async function showTextPostAgain(input: { postId: string; adminId: string
 export async function letTextPostGo(input: { postId: string; adminId: string }): Promise<boolean> {
   if (!isPostId(input.postId)) return false;
   return db.transaction(async (tx) => {
+    const [whose] = await tx.select({ userId: posts.userId }).from(posts).where(eq(posts.id, input.postId));
+    if (!whose) return false;
+    const host = await holdHost(tx, whose.userId);
     const [post] = await tx.delete(posts).where(and(eq(posts.id, input.postId), eq(posts.state, "withdrawn"))).returning({ userId: posts.userId });
     if (!post) return false;
-    const [page] = await tx.select({ handle: profiles.handle }).from(profiles).where(eq(profiles.userId, post.userId));
-    await recordAdminAction({ adminId: input.adminId, action: "text post let go", targetUserId: post.userId, targetId: input.postId, detail: `@${page?.handle ?? post.userId}` }, tx);
+    await recordAdminAction({ adminId: input.adminId, action: "text post let go", targetUserId: post.userId, targetId: input.postId, detail: `@${host?.handle ?? post.userId}` }, tx);
     return true;
   });
 }
@@ -274,6 +284,7 @@ export async function letTextPostGo(input: { postId: string; adminId: string }):
  */
 export async function letPostAgain(input: { hostUserId: string; adminId: string }): Promise<boolean> {
   return db.transaction(async (tx) => {
+    await holdHost(tx, input.hostUserId);
     const [page] = await tx
       .update(profiles)
       .set({ textPostsStoppedAt: null })
@@ -306,12 +317,12 @@ export type TextPostShown = {
  * read beside them, not in their places. Otherwise a post could be on her page for everyone and missing for her,
  * with its "Delete".
  */
-export async function textPostsOnPage(hostUserId: string, viewerId: string | null): Promise<{ posts: TextPostShown[]; box: { idStand: HostIdStand } | null }> {
+export async function textPostsOnPage(hostUserId: string, viewerId: string | null): Promise<{ posts: TextPostShown[]; box: { idStand: HostIdStand; /** Two of her posts were taken down: the box is closed, with the sentence. */ stopped: boolean } | null }> {
   const nothing = { posts: [], box: null };
   if (!(await switches()).textPosts) return nothing;
   const own = viewerId === hostUserId;
   if (viewerId && !own && (await isBlockedEitherWay(viewerId, hostUserId))) return nothing;
-  const [open] = await db.select({ userId: profiles.userId }).from(profiles).innerJoin(schema.user, eq(schema.user.id, profiles.userId)).where(and(eq(profiles.userId, hostUserId), pageIsOpen));
+  const [open] = await db.select({ userId: profiles.userId, stoppedAt: profiles.textPostsStoppedAt }).from(profiles).innerJoin(schema.user, eq(schema.user.id, profiles.userId)).where(and(eq(profiles.userId, hostUserId), pageIsOpen));
   if (!open) return nothing;
   const newest = (states: string[]) =>
     db
@@ -323,7 +334,7 @@ export async function textPostsOnPage(hostUserId: string, viewerId: string | nul
   const rows = own ? [...(await newest(SEEN)), ...(await newest(["taken_down", "waiting"]))].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || (a.id < b.id ? 1 : -1)) : await newest(SEEN);
   return {
     posts: rows.map((row) => ({ id: row.id, words: row.words, createdAt: row.createdAt, takenDown: row.state === "taken_down" ? (row.note ?? "") : null, waiting: row.state === "waiting" })),
-    box: own ? { idStand: hostIdStand(await identityState(hostUserId)) } : null,
+    box: own ? { idStand: hostIdStand(await identityState(hostUserId)), stopped: open.stoppedAt !== null } : null,
   };
 }
 
@@ -350,9 +361,14 @@ export async function textPostsWaiting(): Promise<StaffTextPost[]> {
   return staffPosts().where(inArray(posts.state, ["waiting", "withdrawn"])).orderBy(asc(posts.createdAt), asc(posts.id));
 }
 
-/** The newest text posts there are, for the founder's list: nobody reads a post before it shows, so this is where one is read. Without the ones that wait. */
+/** The newest text posts that are shown, for the founder's list: nobody reads a post before it shows, so this is where one is read. */
 export async function allTextPosts(limit: number = TEXT_POSTS.staffList): Promise<StaffTextPost[]> {
-  return staffPosts().where(inArray(posts.state, [...SEEN, "taken_down"])).orderBy(desc(posts.createdAt), desc(posts.id)).limit(limit);
+  return staffPosts().where(inArray(posts.state, SEEN)).orderBy(desc(posts.createdAt), desc(posts.id)).limit(limit);
+}
+
+/** Every post that is taken down, the newest first: however old it is, the founder can restore it. */
+export async function textPostsTakenDown(): Promise<StaffTextPost[]> {
+  return staffPosts().where(eq(posts.state, "taken_down")).orderBy(desc(posts.createdAt), desc(posts.id));
 }
 
 /** The hosts who cannot post because two of their posts were taken down, for the founder's "Let her post again". */

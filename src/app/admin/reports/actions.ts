@@ -217,34 +217,34 @@ export async function textPostsSwitchAction(formData: FormData) {
 }
 
 /**
- * "Take down" on one text post, with the few words she reads. The step writes its own line in the record of staff
- * actions, in the same database step. It can be undone with "Show again", so no box asks first. The second post of
- * hers that is taken down stops her posting, and the answer says so.
+ * "Take down" on one text post, with the few words she reads, typed in the box that asks first. The step writes its
+ * own line in the record of staff actions, in the same database step. It can be undone with "Restore". The second
+ * post of hers that is taken down stops her posting, and the answer says so.
  */
 export async function takeDownTextPostAction(formData: FormData) {
   const admin = await requireAdmin();
   const done = await takeDownTextPost({ postId: String(formData.get("postId") ?? ""), adminId: admin.id, note: String(formData.get("note") ?? "") });
   backToTextPosts(
     done === "no_note"
-      ? "Say which rule it is about first: she reads those words on her page. Nothing was changed."
+      ? "Say which rule it is about first: she reads those words. Nothing was changed."
       : done === "gone"
         ? "That post is no longer there, or is taken down already. Nothing was changed."
         : done === "stopped"
-          ? "That post is taken down. Only she still sees it, with your words. It is the second of her posts that is taken down, so she cannot post until you press \"Let her post again\"."
+          ? "That post is taken down. It is her second, so she cannot post until you press \"Let her post again\"."
           : "That post is taken down. Only she still sees it, with your words.",
   );
 }
 
-/** "Show again" on a text post that was taken down, or that three reports have hidden. Reports no longer hide it afterwards. */
+/** "Restore" on a text post that was taken down, or that three reports have hidden. Reports no longer hide it afterwards. */
 export async function showTextPostAgainAction(formData: FormData) {
   const admin = await requireAdmin();
   const shown = await showTextPostAgain({ postId: String(formData.get("postId") ?? ""), adminId: admin.id });
   backToTextPosts(
     shown === "posting_again"
-      ? "That post is shown again, and more reports will not hide it. Fewer than two of her posts are taken down now, so she can post again."
+      ? "That post is restored, and she can post again."
       : shown
-        ? "That post is shown again, and more reports will not hide it."
-        : "That post is no longer there, or is shown already. Nothing was changed.",
+        ? "That post is restored."
+        : "That post could not be restored: it is no longer there, or is shown already. Nothing was changed.",
   );
 }
 
@@ -252,14 +252,14 @@ export async function showTextPostAgainAction(formData: FormData) {
 export async function letTextPostGoAction(formData: FormData) {
   const admin = await requireAdmin();
   const gone = await letTextPostGo({ postId: String(formData.get("postId") ?? ""), adminId: admin.id });
-  backToTextPosts(gone ? "That post is deleted for good, as she asked. It does not count against her." : "That post is no longer there, or is not one she deleted. Nothing was changed.");
+  backToTextPosts(gone ? "That post is deleted for good." : "That post is no longer there, or is not one she deleted. Nothing was changed.");
 }
 
 /** "Let her post again" for a host whose posting was stopped by two posts taken down. */
 export async function letPostAgainAction(formData: FormData) {
   const admin = await requireAdmin();
   const done = await letPostAgain({ hostUserId: String(formData.get("hostUserId") ?? ""), adminId: admin.id });
-  backToTextPosts(done ? "She can post again. Her posts that were taken down stay taken down: the next one stops her again." : "She can post already. Nothing was changed.");
+  backToTextPosts(done ? "She can post again." : "She can post already. Nothing was changed.");
 }
 
 /** "Remove" on a host's intro video (plans/136-host-intro-video.md, rule 10): off her page, never taken again, written in the admins' record. */

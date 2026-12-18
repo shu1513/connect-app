@@ -13,18 +13,20 @@
  * herself either. A host whose posting is stopped reads the sentence with the support address. A reader she
  * blocked, or who blocked her, sees none of her posts. "Take down" needs the founder's few words, hides the post
  * from everyone but her, shows her those words, cannot be deleted by her, and is in the record of staff actions;
- * "Show again" brings it back for everyone and is in the record too. The founder's list holds the posts. Her
+ * "Restore" brings it back for everyone and is in the record too. The founder's list holds the posts. Her
  * newest thirty that are shown are the same thirty for her as for everyone, with a post that was taken down
  * beside them. Closing
  * her account deletes her text posts at once, whatever state each is in.
  *
  * Part 2. A report about a text post names its host, keeps the post's words, and blocks nobody. Two people do not
- * hide a post and three do; three sent at the same moment do; one person twice counts once; an account made today,
+ * hide a post and three do, when their reports are within 7 days; three sent at the same moment do; one person twice counts once; an account made today,
  * a paused one and a closed one do not count, nor a report the team has closed; she sees a hidden post greyed and
  * cannot delete it; a blocked person, she herself, and anyone while the switch is off cannot report. After "Show
  * again" more reports do not hide. "Delete" on a reported post hides and keeps it, with "Let it go" and "Take
  * down"; a post nobody reported, or reported only before the founder's last decision, is deleted for good. The
- * second "Take down" stops her posting and nothing else; "Let her post again"; "Show again" undoes the stop. And
+ * second "Take down" stops her posting and nothing else; "Let her post again"; "Restore" undoes the stop. A
+ * report that reaches the post's lock after it stopped being shown is not written. A post she deleted while it was
+ * reported does not count toward her three a day. Closing an account deletes her posts in every state and the stop. And
  * the founder's rule (F7): five customers who each paid her for a call report one of her text posts, none is
  * counted, the round does not pause her, and a sixth report, about her page, counts as one.
  *
@@ -194,7 +196,7 @@ async function main() {
     check("a paused host cannot post", (await why(cara, "Hello again")) === "not_now" && (await keptOf(cara)).length === 1);
     check("while her account is paused nothing of hers is shown, to herself either, and she gets no box", paused.posts.length === 0 && paused.box === null && (await wordsOn(cara, null)).length === 0 && (await wordsOn(cara, ben)).length === 0);
     await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, cara));
-    check("with the pause lifted her post is shown again", (await wordsOn(cara, null)).join() === "Hello from Cara");
+    check("with the pause lifted her post is restored", (await wordsOn(cara, null)).join() === "Hello from Cara");
 
     // Posting stopped (the step that sets this comes with part 2; writing asks it already).
     await db.update(schema.hostProfiles).set({ textPostsStoppedAt: new Date() }).where(eq(schema.hostProfiles.userId, cara));
@@ -212,11 +214,12 @@ async function main() {
     await db.delete(schema.blocks).where(eq(schema.blocks.blockerId, sam));
     check("with no block he sees them again", (await wordsOn(anna, sam)).length > 0);
 
-    // ---------------------------------------------------------------- the founder: "Take down" and "Show again"
-    console.log("\n\"Take down\" and \"Show again\"");
+    // ---------------------------------------------------------------- the founder: "Take down" and "Restore"
+    console.log("\n\"Take down\" and \"Restore\"");
     const [target] = (await keptOf(anna)).filter((post) => post.words === "A post on the next day");
     const shownBefore = (await wordsOn(anna, null)).length;
-    const listed = (await T.allTextPosts()).filter((post) => post.handle === `tp${RUN}anna`);
+    // (Asked without the list's limit of 50, so that other posts in the database cannot push hers out of it.)
+    const listed = (await T.allTextPosts(10_000)).filter((post) => post.handle === `tp${RUN}anna`);
     check("the founder's list holds her posts, the newest first", listed.length === 6 && listed.map((post) => post.id).join() === (await newestOf(anna)) && listed.every((post) => post.state === "shown"));
     check("\"Take down\" without the few words changes nothing", (await T.takeDownTextPost({ postId: target.id, adminId: staff, note: "  \n " })) === "no_note" && (await keptOf(anna)).find((post) => post.id === target.id)?.state === "shown" && (await actionsOn(target.id)).length === 0);
     check("\"Take down\" on a number that is no post changes nothing", (await T.takeDownTextPost({ postId: randomUUID(), adminId: staff, note: "spam" })) === "gone" && (await T.takeDownTextPost({ postId: "x", adminId: staff, note: "spam" })) === "gone");
@@ -230,15 +233,15 @@ async function main() {
     check("she cannot delete a post the founder took down", (await T.deleteTextPost(anna, target.id)) === "no" && (await keptOf(anna)).some((post) => post.id === target.id));
     check("taking it down a second time changes nothing", (await T.takeDownTextPost({ postId: target.id, adminId: staff, note: "again" })) === "gone" && (await keptOf(anna)).find((post) => post.id === target.id)?.decidedNote === "advertising another service");
     check("the step is in the record of staff actions, with whose post it was", (await actionsOn(target.id)).join() === `text post taken down|${staff}|${anna}|@tp${RUN}anna: advertising another service`);
-    check("the founder's list says so", (await T.allTextPosts()).some((post) => post.id === target.id && post.state === "taken_down" && post.note === "advertising another service"));
+    check("it is among the posts that are taken down, with the founder's words, and not among the newest that are shown", (await T.textPostsTakenDown()).some((post) => post.id === target.id && post.state === "taken_down" && post.note === "advertising another service") && !(await T.allTextPosts(10_000)).some((post) => post.id === target.id));
 
     const again = await T.showTextPostAgain({ postId: target.id, adminId: staff });
     const cleared = (await keptOf(anna)).find((post) => post.id === target.id);
-    check("\"Show again\": everyone sees it again, and the few words are gone", again === "shown" && cleared?.state === "cleared" && cleared.decidedNote === null && cleared.decidedBy === staff && (await wordsOn(anna, null)).includes("A post on the next day") && (await T.textPostsOnPage(anna, anna)).posts.every((post) => post.takenDown === null));
+    check("\"Restore\": everyone sees it again, and the few words are gone", again === "shown" && cleared?.state === "cleared" && cleared.decidedNote === null && cleared.decidedBy === staff && (await wordsOn(anna, null)).includes("A post on the next day") && (await T.textPostsOnPage(anna, anna)).posts.every((post) => post.takenDown === null));
     check("it stands where it stood: the newest first", (await wordsOn(anna, ben)).length === shownBefore && (await idsOn(anna, ben)) === (await newestOf(anna)) && (await idsOn(anna, ben)).split(",").indexOf(target.id) === 2);
-    check("\"Show again\" on a post that is shown changes nothing", !(await T.showTextPostAgain({ postId: target.id, adminId: staff })) && !(await T.showTextPostAgain({ postId: randomUUID(), adminId: staff })));
-    check("both steps are in the record of staff actions", (await actionsOn(target.id)).join("\n") === [`text post shown again|${staff}|${anna}|@tp${RUN}anna`, `text post taken down|${staff}|${anna}|@tp${RUN}anna: advertising another service`].join("\n"));
-    check("a post shown again can be taken down again, and deleted by her once it is shown", (await T.takeDownTextPost({ postId: target.id, adminId: staff, note: "spam" })) === "done" && (await T.showTextPostAgain({ postId: target.id, adminId: staff })) === "shown" && (await T.deleteTextPost(anna, target.id)) === "deleted");
+    check("\"Restore\" on a post that is shown changes nothing", !(await T.showTextPostAgain({ postId: target.id, adminId: staff })) && !(await T.showTextPostAgain({ postId: randomUUID(), adminId: staff })));
+    check("both steps are in the record of staff actions", (await actionsOn(target.id)).join("\n") === [`text post restored|${staff}|${anna}|@tp${RUN}anna`, `text post taken down|${staff}|${anna}|@tp${RUN}anna: advertising another service`].join("\n"));
+    check("a post restored can be taken down again, and deleted by her once it is shown", (await T.takeDownTextPost({ postId: target.id, adminId: staff, note: "spam" })) === "done" && (await T.showTextPostAgain({ postId: target.id, adminId: staff })) === "shown" && (await T.deleteTextPost(anna, target.id)) === "deleted");
 
     // ================================================================ part 2: "Report", three reports hide, two strikes
     console.log("\n\"Report\" under a text post");
@@ -256,6 +259,8 @@ async function main() {
     const reportsOn = async (postId: string) => db.select().from(schema.reports).where(and(eq(schema.reports.context, R.TEXT_POST_PLACE), eq(schema.reports.contextId, postId)));
     const hersOf = async (hostId: string, postId: string) => (await T.textPostsOnPage(hostId, hostId)).posts.find((one) => one.id === postId);
     const stoppedAt = async (hostId: string) => (await db.select({ at: schema.hostProfiles.textPostsStoppedAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId)))[0]?.at ?? null;
+    /** What the report's own step finds under the post's lock: whether a report may still be written about it. */
+    const held = (postId: string, hostId: string) => db.transaction((tx) => T.holdTextPost(tx, postId, hostId));
     const staffLines = async (hostId: string) => (await db.select().from(schema.adminActions).where(eq(schema.adminActions.targetUserId, hostId))).map((row) => `${row.action}|${row.detail}`).sort();
 
     const p1 = await post(erin, "A post that three people report.\nIts second line.");
@@ -279,6 +284,14 @@ async function main() {
     await reportPost(pausedOne, p1);
     check("nor does a paused account", (await stateOf(p1)) === "shown" && (await reportsOn(p1)).length === 5);
     check("nor a closed one", (await refusal(reportPost(closedOne, p1))) === "taken" && (await stateOf(p1)) === "shown" && (await reportsOn(p1)).length === 6);
+    // The line of 3 days itself: an account one hour younger does not count, one an hour older does.
+    const pLine = await post(erin, "A post for the line of three days.");
+    await reportPost(r1, pLine);
+    await reportPost(r2, pLine);
+    await reportPost(await person("almost3", 3 - 1 / 24), pLine);
+    check("an account 3 days less an hour old does not count", (await stateOf(pLine)) === "shown");
+    await reportPost(await person("just3", 3 + 1 / 24), pLine);
+    check("an account 3 days and an hour old does", (await stateOf(pLine)) === "waiting");
     await reportPost(r3, p1);
     check("the third person hides it: nobody sees it any more", (await stateOf(p1)) === "waiting" && !(await idsOn(erin, null)).includes(p1) && !(await idsOn(erin, ben)).includes(p1) && !(await idsOn(erin, r3)).includes(p1));
     const hidden = await hersOf(erin, p1);
@@ -286,31 +299,40 @@ async function main() {
     check("she cannot delete a post that three reports have hidden", (await T.deleteTextPost(erin, p1)) === "no" && (await stateOf(p1)) === "waiting");
     check("a post that is hidden cannot be reported any more", (await refusal(reportPost(r4, p1))) === "Post not found." && (await reportsOn(p1)).length === 7);
     const waits = (await T.textPostsWaiting()).find((row) => row.id === p1);
-    check("it waits for the founder, with its open reports counted, and is not among the newest posts", waits?.state === "waiting" && waits.reports === 7 && waits.handle === erinHandle && !(await T.allTextPosts()).some((row) => row.id === p1));
+    check("it waits for the founder, with its open reports counted, and is not among the newest posts", waits?.state === "waiting" && waits.reports === 7 && waits.handle === erinHandle && !(await T.allTextPosts(10_000)).some((row) => row.id === p1));
     check("where the reported post stands is read for its reports", (await T.textPostStates([p1, randomUUID(), "x"])).get(p1) === "waiting" && (await T.textPostStates([p1, randomUUID(), "x"])).size === 1);
 
-    console.log("\n\"Show again\" on a hidden post");
-    check("\"Show again\": everyone sees it again", (await T.showTextPostAgain({ postId: p1, adminId: staff })) === "shown" && (await stateOf(p1)) === "cleared" && (await idsOn(erin, null)).includes(p1) && (await hersOf(erin, p1))?.waiting === false && !(await T.textPostsWaiting()).some((row) => row.id === p1));
+    console.log("\n\"Restore\" on a hidden post");
+    check("\"Restore\": everyone sees it again", (await T.showTextPostAgain({ postId: p1, adminId: staff })) === "shown" && (await stateOf(p1)) === "cleared" && (await idsOn(erin, null)).includes(p1) && (await hersOf(erin, p1))?.waiting === false && !(await T.textPostsWaiting()).some((row) => row.id === p1));
     await reportPost(r4, p1);
-    check("after \"Show again\" more reports do not hide it", (await stateOf(p1)) === "cleared" && (await reportsOn(p1)).filter((row) => row.status === "open").length === 8 && (await idsOn(erin, null)).includes(p1));
+    check("after \"Restore\" more reports do not hide it", (await stateOf(p1)) === "cleared" && (await reportsOn(p1)).filter((row) => row.status === "open").length === 8 && (await idsOn(erin, null)).includes(p1));
 
     console.log("\n\"Delete\" on a reported post");
-    check("\"Delete\" on a post shown again, with a report made since: it is hidden and kept", (await T.deleteTextPost(erin, p1)) === "kept" && (await stateOf(p1)) === "withdrawn" && TEXT_WORDS.removedKept === "Your post is no longer shown. Our team still has to look at it.");
+    check("\"Delete\" on a post restored, with a report made since: it is hidden and kept", (await T.deleteTextPost(erin, p1)) === "kept" && (await stateOf(p1)) === "withdrawn" && TEXT_WORDS.removedKept === "Your post is no longer shown. Our team still has to look at it.");
     check("nobody sees it, she neither, and it waits for the founder", !(await idsOn(erin, null)).includes(p1) && !(await idsOn(erin, erin)).includes(p1) && (await T.textPostsWaiting()).find((row) => row.id === p1)?.state === "withdrawn");
-    check("she cannot delete it a second time, and \"Show again\" is not for a post she deleted", (await T.deleteTextPost(erin, p1)) === "no" && (await T.showTextPostAgain({ postId: p1, adminId: staff })) === false && (await stateOf(p1)) === "withdrawn");
+    check("she cannot delete it a second time, and \"Restore\" is not for a post she deleted", (await T.deleteTextPost(erin, p1)) === "no" && (await T.showTextPostAgain({ postId: p1, adminId: staff })) === false && (await stateOf(p1)) === "withdrawn");
     check("\"Let it go\": it is deleted for good, counts as no strike, and is in the record", (await T.letTextPostGo({ postId: p1, adminId: staff })) && (await stateOf(p1)) === "gone" && (await stoppedAt(erin)) === null && (await staffLines(erin)).includes(`text post let go|@${erinHandle}`));
-    check("\"Let it go\" a second time, or on a post she did not delete, changes nothing", !(await T.letTextPostGo({ postId: p1, adminId: staff })) && !(await T.letTextPostGo({ postId: randomUUID(), adminId: staff })));
+    check("\"Let it go\" a second time, or on a number that is no post, changes nothing", !(await T.letTextPostGo({ postId: p1, adminId: staff })) && !(await T.letTextPostGo({ postId: randomUUID(), adminId: staff })));
+    check("\"Let it go\" on a post she did not delete changes nothing: one hidden by three reports stays", !(await T.letTextPostGo({ postId: pLine, adminId: staff })) && (await stateOf(pLine)) === "waiting");
     check("the reports about it still hold its words", (await reportsOn(p1)).length === 8 && (await reportsOn(p1)).every((row) => (JSON.parse(row.snapshot) as { textPost?: { words?: string } }).textPost?.words?.startsWith("A post that three people report.")));
 
     const p2 = await post(erin, "Reported once, then deleted by her.");
     await reportPost(r5, p2);
     check("\"Delete\" on a post with one open report: hidden and kept", (await T.deleteTextPost(erin, p2)) === "kept" && (await stateOf(p2)) === "withdrawn" && !(await idsOn(erin, null)).includes(p2));
+    check("a report that reaches the post's lock after her \"Delete\" is not written", !(await held(p2, erin)) && (await held(randomUUID(), erin)) === false);
     check("\"Take down\" on it is a strike she reads on her page", (await T.takeDownTextPost({ postId: p2, adminId: staff, note: "spam" })) === "done" && (await stateOf(p2)) === "taken_down" && (await hersOf(erin, p2))?.takenDown === "spam" && (await stoppedAt(erin)) === null);
     const p3 = await post(erin, "Nobody reported this one.");
+    check("\"Let it go\" on a post that is shown changes nothing", !(await T.letTextPostGo({ postId: p3, adminId: staff })) && (await stateOf(p3)) === "shown");
     check("a post nobody reported is still deleted for good", (await T.deleteTextPost(erin, p3)) === "deleted" && (await stateOf(p3)) === "gone");
-    const p4 = await post(erin, "Reported, hidden by three, shown again, then deleted.");
+    // A post she deleted while it was reported does not use up one of her three posts of the day (M6).
+    const hedy = await host("hedy");
+    const hedyPosts = [await T.writeTextPost(hedy, "Hedy's first"), await T.writeTextPost(hedy, "Hedy's second"), await T.writeTextPost(hedy, "Hedy's third")];
+    const hedyThird = hedyPosts[2].ok ? hedyPosts[2].id : "";
+    await reportPost(r2, hedyThird);
+    check("a post she deleted while it was reported does not count toward her three: she writes it again at once", (await why(hedy, "Hedy's fourth")) === "too_many" && (await T.deleteTextPost(hedy, hedyThird)) === "kept" && (await why(hedy, "Hedy's third, written again")) === "posted" && (await why(hedy, "Hedy's fourth")) === "too_many");
+    const p4 = await post(erin, "Reported, hidden by three, restored, then deleted.");
     for (const reporter of [r4, r5, r6]) await reportPost(reporter, p4);
-    check("three reports hide it; shown again, with no report since, she deletes it for good", (await stateOf(p4)) === "waiting" && (await T.showTextPostAgain({ postId: p4, adminId: staff })) === "shown" && (await T.deleteTextPost(erin, p4)) === "deleted" && (await stateOf(p4)) === "gone");
+    check("three reports hide it; restored, with no report since, she deletes it for good", (await stateOf(p4)) === "waiting" && (await T.showTextPostAgain({ postId: p4, adminId: staff })) === "shown" && (await T.deleteTextPost(erin, p4)) === "deleted" && (await stateOf(p4)) === "gone");
     const p5 = await post(erin, "Reported, and the team closed the report.");
     await reportPost(r6, p5);
     await closeReport({ reportId: (await reportsOn(p5))[0].id, adminId: staff, note: "check: nothing wrong" });
@@ -321,6 +343,24 @@ async function main() {
     await closeReport({ reportId: (await reportsOn(p6)).find((row) => row.reporterId === r4)!.id, adminId: staff, note: "check: nothing wrong" });
     await reportPost(r6, p6);
     check("nor does a closed report count toward the three", (await stateOf(p6)) === "shown" && (await reportsOn(p6)).length === 3);
+
+    // The three must report within 7 days (the founder, 17 December 2026). Two reports that are 8 days old and one of
+    // today do not hide a post; with one that is 6 days old and one more of today, three are within 7 days.
+    console.log("\nThree reports within 7 days");
+    const [w1, w2, w3, w4, w5] = await Promise.all(["w1", "w2", "w3", "w4", "w5"].map((name) => person(name, 20)));
+    const pWeek = await post(erin, "Reported twice, eight days ago.");
+    const oldReport = (reporterId: string, daysAgo: number) => db.insert(schema.reports).values({ reporterId, reportedId: erin, context: R.TEXT_POST_PLACE, contextId: pWeek, reason: "other", text: "check", createdAt: new Date(Date.now() - daysAgo * 24 * HOUR) });
+    await oldReport(w1, 8);
+    await oldReport(w2, 8);
+    await reportPost(w3, pWeek);
+    check("two reports 8 days old and one of today do not hide a post", (await stateOf(pWeek)) === "shown" && (await reportsOn(pWeek)).length === 3 && R.TEXT_POSTS.reportsWithinDays === 7);
+    check("the founder's row still counts every open report, whatever its age", (await T.allTextPosts(10_000)).find((row) => row.id === pWeek)?.reports === 3);
+    await oldReport(w4, 6);
+    await reportPost(w5, pWeek);
+    check("a third report within 7 days hides it", (await stateOf(pWeek)) === "waiting" && (await reportsOn(pWeek)).length === 5);
+    const pOld = await post(erin, "Reported once, eight days ago, then deleted by her.");
+    await db.insert(schema.reports).values({ reporterId: w1, reportedId: erin, context: R.TEXT_POST_PLACE, contextId: pOld, reason: "other", text: "check", createdAt: new Date(Date.now() - 8 * 24 * HOUR) });
+    check("\"Delete\" keeps a post with an open report however old the report is", (await T.deleteTextPost(erin, pOld)) === "kept" && (await stateOf(pOld)) === "withdrawn");
 
     console.log("\nThree reports at the same moment");
     // Five posts, one after the other, each reported by the same three people at the same moment. Without the post's
@@ -350,10 +390,12 @@ async function main() {
     await setSwitches({ textPosts: false });
     check("with the founder's switch off no text post can be reported", (await refusal(reportPost(r1, p7))) === "Post not found.");
     await setSwitches({ textPosts: true });
+    check("under the post's lock a report may be written about a post that is shown, and not about one that is hidden or taken down", (await held(p7, erin)) && !(await held(atOnce[1], erin)) && !(await held(p2, erin)));
     check("none of those wrote a report", (await reportsOn(p7)).length === 0 && (await T.openTextPost(p7, r1))?.hostName === "Host erin" && (await T.openTextPost(p7, r1))?.words === "A post for those who cannot report it.");
-    // What the phone apps may send is a list of their own (src/lib/app-door/report.ts): a copy of today knows no text post.
+    // What the phone apps may send is a list of their own (src/lib/app-door/report.ts). Only that file's words are
+    // read here; that the apps' door refuses any other place is proved by scripts/app-posts-check.ts and its like.
     const appPlaces = /APP_REPORT_PLACES = \[([^\]]*)\]/.exec(readFileSync("src/lib/app-door/report.ts", "utf8"))?.[1] ?? "textpost";
-    check("the phone apps' own list of places has no text post yet (part 4 adds it)", appPlaces.includes("\"video\"") && !appPlaces.includes(R.TEXT_POST_PLACE));
+    check("the phone apps' own list of places, as its file has it, names no text post yet (part 4 adds it)", appPlaces.includes("\"video\"") && !appPlaces.includes(R.TEXT_POST_PLACE));
 
     // ---------------------------------------------------------------- two strikes
     console.log("\nTwo posts taken down stop her posting");
@@ -363,23 +405,22 @@ async function main() {
     const [f1, f2, f3] = [await post(fay, "Fay's first.", "shown", 30), await post(fay, "Fay's second.", "shown", 29), await post(fay, "Fay's third.", "shown", 28)];
     check("the first \"Take down\" does not stop her", (await T.takeDownTextPost({ postId: f1, adminId: staff, note: "spam" })) === "done" && (await stoppedAt(fay)) === null && (await T.hostsStoppedPosting()).every((row) => row.userId !== fay));
     check("the second does", (await T.takeDownTextPost({ postId: f2, adminId: staff, note: "spam again" })) === "stopped" && (await stoppedAt(fay)) !== null && (await T.hostsStoppedPosting()).some((row) => row.userId === fay && row.handle === fayHandle));
-    check("she reads why, with the support address", (await said(fay, "Hello again")) === `You cannot post at the moment, because two of your posts were removed. Write to us if you think this is a mistake. ${SUPPORT_EMAIL}`);
+    check("she reads why, with the support address, and her box is closed", (await said(fay, "Hello again")) === `You cannot post at the moment, because two of your posts were removed. Write to us if you think this is a mistake. ${SUPPORT_EMAIL}` && (await T.textPostsOnPage(fay, fay)).box?.stopped === true);
     const fayRow = (await db.select().from(schema.user).where(eq(schema.user.id, fay)))[0];
     check("nothing else of hers changes: her account is not paused, her page is open, her third post is shown", fayRow.pausedAt === null && (await wordsOn(fay, null)).join() === "Fay's third." && (await T.textPostsOnPage(fay, fay)).box?.idStand === "passed");
     check("the stop is in the record of staff actions", (await staffLines(fay)).includes(`text posting stopped|@${fayHandle}: 2 of her posts are taken down`));
-    check("\"Let her post again\": she can post, and is off the founder's list", (await T.letPostAgain({ hostUserId: fay, adminId: staff })) && (await stoppedAt(fay)) === null && (await why(fay, "Fay posts again")) === "posted" && (await T.hostsStoppedPosting()).every((row) => row.userId !== fay) && (await staffLines(fay)).includes(`text posting allowed again|@${fayHandle}`));
+    check("\"Let her post again\": she can post, and is off the founder's list", (await T.letPostAgain({ hostUserId: fay, adminId: staff })) && (await stoppedAt(fay)) === null && (await T.textPostsOnPage(fay, fay)).box?.stopped === false && (await why(fay, "Fay posts again")) === "posted" && (await T.hostsStoppedPosting()).every((row) => row.userId !== fay) && (await staffLines(fay)).includes(`text posting allowed again|@${fayHandle}`));
     check("pressed a second time it changes nothing", !(await T.letPostAgain({ hostUserId: fay, adminId: staff })) && !(await T.letPostAgain({ hostUserId: "nobody", adminId: staff })));
     check("her two posts stay taken down, so the next one stops her again", (await T.takeDownTextPost({ postId: f3, adminId: staff, note: "spam a third time" })) === "stopped" && (await stoppedAt(fay)) !== null);
-    check("\"Show again\" on one of three leaves her stopped", (await T.showTextPostAgain({ postId: f3, adminId: staff })) === "shown" && (await stoppedAt(fay)) !== null);
-    check("\"Show again\" undoes the stop once fewer than two are taken down", (await T.showTextPostAgain({ postId: f2, adminId: staff })) === "posting_again" && (await stoppedAt(fay)) === null && (await staffLines(fay)).filter((line) => line === `text posting allowed again|@${fayHandle}`).length === 2);
+    check("\"Restore\" on one of three leaves her stopped", (await T.showTextPostAgain({ postId: f3, adminId: staff })) === "shown" && (await stoppedAt(fay)) !== null);
+    check("\"Restore\" undoes the stop once fewer than two are taken down", (await T.showTextPostAgain({ postId: f2, adminId: staff })) === "posting_again" && (await stoppedAt(fay)) === null && (await staffLines(fay)).filter((line) => line === `text posting allowed again|@${fayHandle}`).length === 2);
     // A post three reports have hidden, and one she deleted while reported, are strikes too when taken down.
     check("\"Take down\" on a post that three reports have hidden is her second strike", (await T.takeDownTextPost({ postId: atOnce[0], adminId: staff, note: "advertising" })) === "stopped" && (await stoppedAt(erin)) !== null && (await hersOf(erin, atOnce[0]))?.takenDown === "advertising" && (await hersOf(erin, atOnce[0]))?.waiting === false);
-    await db.update(schema.hostProfiles).set({ textPostsStoppedAt: null }).where(eq(schema.hostProfiles.userId, erin));
 
     // ---------------------------------------------------------------- F7: reports about a post never pause her account
     console.log("\nReports about a text post never count toward the pause of her account (F7)");
     const gina = await host("gina");
-    // A post the founder has shown again: five people can report it, since reports no longer hide it.
+    // A post the founder has restored: five people can report it, since reports no longer hide it.
     const g1 = await post(gina, "Five paying customers report this post.", "cleared");
     const five = await Promise.all(["c1", "c2", "c3", "c4", "c5"].map((name) => person(name, 10)));
     for (const customer of five) {
@@ -395,7 +436,7 @@ async function main() {
     const round = await runAutoPauses(at, gina);
     const facts = await reportFacts(gina, at);
     check("five customers who each paid her report one of her text posts: none is counted, and the round does not pause her", (await reportsOn(g1)).length === 5 && !(await countedReporters(at, gina)).has(gina) && facts.reporters === 0 && facts.people === 5 && round.paused.length === 0 && (await db.select().from(schema.user).where(eq(schema.user.id, gina)))[0].pausedAt === null, `counted ${facts.reporters} of ${facts.people}, paused ${round.paused.length}`);
-    check("and the post is still shown: reports do not hide a post the founder has shown again", (await stateOf(g1)) === "cleared");
+    check("and the post is still shown: reports do not hide a post the founder has restored", (await stateOf(g1)) === "cleared");
     await db.insert(schema.reports).values({ reporterId: five[0], reportedId: gina, context: "profile", contextId: `tp${RUN}gina`, reason: "other", text: "check", createdAt: new Date(Date.now() - 1000) });
     const later = new Date();
     const pageRound = await runAutoPauses(later, gina);
@@ -425,6 +466,13 @@ async function main() {
     check("another host's posts are not touched", (await keptOf(cara)).length === 1 && (await keptOf(dora)).length === R.TEXT_POSTS.onPage + 6 && (await keptOf(dora)).some((post) => post.state === "taken_down"));
     await closeAccount({ userId: dora, by: dora, byOwner: true });
     check("an account its owner deletes: her text posts are deleted at once, the one taken down too", (await keptOf(dora)).length === 0);
+    // Erin has posts in every state, and her posting is stopped.
+    check("\"Delete\" on a post with two open reports keeps it", (await T.deleteTextPost(erin, p6)) === "kept");
+    const erinStates = [...new Set((await keptOf(erin)).map((one) => one.state))].sort().join();
+    check("before: she has posts that are shown, hidden, deleted while reported and taken down, and cannot post", erinStates === "shown,taken_down,waiting,withdrawn" && (await stoppedAt(erin)) !== null && (await T.hostsStoppedPosting()).some((row) => row.userId === erin), erinStates);
+    await closeAccount({ userId: erin, by: staff });
+    check("her account is closed: every one of them is deleted at once, and the reports keep their words", (await keptOf(erin)).length === 0 && (await T.textPostsWaiting()).every((row) => row.hostUserId !== erin) && (await reportsOn(p6)).length === 3);
+    check("the stop of her posting goes with it: she is off the founder's list", (await stoppedAt(erin)) === null && (await T.hostsStoppedPosting()).every((row) => row.userId !== erin));
   } finally {
     // Only what this run made is removed, and the founder's switch is put back.
     await setSwitches({ textPosts: before.textPosts }).catch((error) => check("afterwards: the founder's switch for text posts is put back", false, String(error)));

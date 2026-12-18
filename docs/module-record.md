@@ -21189,7 +21189,7 @@ carefully". The founder's switch is born off, so nothing changes for anyone unti
   shows the start of the post.
 - The founder, on "Reports and safety", section "Hosts' text posts": the tick "Hosts can
   write text posts", the newest 50 posts, "Take down" with the field "Which rule (she reads
-  this)", and "Show again". Each step is in the record of staff actions. A post taken down is
+  this)", and "Restore". Each step is in the record of staff actions. A post taken down is
   shown only to her, greyed, with "Removed by Connect: …".
 - Closing an account deletes its text posts at once.
 - One migration, 0131, for the whole feature: the table `text_posts`, the switch
@@ -21208,8 +21208,8 @@ carefully". The founder's switch is born off, so nothing changes for anyone unti
 Checked: `src/lib/posts/text-rules.test.ts` (65 tests) and the new
 `scripts/text-posts-check.ts` (68 checks) on a private check database: switch off and on, each
 refusal with its sentence, the fourth post, six presses at the same moment, delete, a host
-without the ID check, a hidden page, a paused host, a blocked reader, "Take down" and "Show
-again" with the record, and closing an account. Four rules were taken out one at a time (the
+without the ID check, a hidden page, a paused host, a blocked reader, "Take down" and "Restore"
+ with the record, and closing an account. Four rules were taken out one at a time (the
 lock, the block, the ID check, the delete at closing) and the script failed each time.
 `scripts/posts-check.ts` and `scripts/intro-video-check.ts` still pass. All tests, the type
 check, the style check, and a build. Not run here, because they need the website:
@@ -21242,15 +21242,15 @@ carefully". The founder's switch is still off, so nothing changes for anyone unt
   The post's line is held while a report is written and counted, so three reports sent at the
   same moment hide it too. She sees the post greyed: "Not shown. Our team is looking at this
   post."
-- The founder, on "Reports and safety": "Waiting for you" with "Show again" and "Take down",
+- The founder, on "Reports and safety": "Waiting for you" with "Restore" and "Take down",
   or, for a post she deleted while it was reported, "Let it go" and "Take down"; "Take this
   post down" on each report about a post; the hosts who cannot post, with "Let her post
-  again". After "Show again" more reports do not hide the post.
+  again". After "Restore" more reports do not hide the post.
 - "Delete" on a post with an open report hides it for everyone and keeps it for the founder:
   "Your post is no longer shown. Our team still has to look at it." A post nobody reported is
   still deleted for good.
 - The second post taken down stops her posting (`host_profiles.text_posts_stopped_at`), and
-  nothing else of hers. "Show again" takes a strike back.
+  nothing else of hers. "Restore" takes a strike back.
 - The founder's rule (F7): `textpost` is in `ABOUT_A_POST`, so a report about a text post
   never counts toward the automatic pause of her account.
 - No migration, no email. Nothing the phone apps are handed changed, and their own list of
@@ -21265,7 +21265,7 @@ carefully". The founder's switch is still off, so nothing changes for anyone unt
 
 Checked: `scripts/text-posts-check.ts` (118 checks, 50 new) on a private check database: two
 people do not hide and three do, three at the same moment, one person twice, an account made
-today, a paused and a closed one, a closed report, a blocked person, "Show again", "Delete" on
+today, a paused and a closed one, a closed report, a blocked person, "Restore", "Delete" on
 a reported post, "Let it go", the second "Take down", "Let her post again", and the five
 paying customers whose reports about a text post do not count. `scripts/auto-pause-check.ts`
 (58, one new), `scripts/posts-check.ts` (90) and `scripts/safety-check.ts` still pass. Fifteen
@@ -21273,3 +21273,36 @@ rules were taken out one at a time and a script failed each time. All tests, the
 and the style check. Walked in a hidden Chrome at 1280 and 390 wide; the one finding that is
 not about this part (the founder's page is wider than a narrow phone when a report is open)
 is in the plan.
+
+After the build, three readers and the founder. Astra read the code (ten points), CodeRabbit's
+ten points on part 1 were decided here, and a tester walked the pages in Chrome at 1280 and
+390 wide (all 11 steps work; ten findings). The founder looked at the founder's page: "a lot
+of repeated stuff" and "this long long text". Taken: the section "Hosts' text posts" has no
+explaining sentence any more, each post is one row with one "Take down", and the line "Which
+rule (she reads this)" is in the box that asks first (`src/components/block-sure.tsx`, new
+row in `src/app/admin/reports/text-post-row.tsx`); a list "Taken down" holds every post that
+is taken down, with "Restore", also on its report; a report is written only about a post
+that is still shown, and "Post not found." is said on the home page; a post she deleted
+while it was reported does not use one of her three a day; her box is closed while her
+posting is stopped; closing an account empties the stop; the report asks for her line before
+the post's, so it cannot wait for the deleting of her account; she has no report form for
+her own post; pasted line breaks stay, and words in which nothing can be seen are nothing
+written; the four older boxes on a report fit a narrow phone, and the day of an earlier
+action is the reader's own. Not taken, each with its reason in the plan: a block made after
+a report, a roll-back to before text posts, a stale "Restore", the switch and its record
+line, a post sent as the switch goes off, the two readings of her own page, a double press
+on "Send report", the post's words in the record, the faint greying (a separate change).
+`scripts/text-posts-check.ts` now has 129 checks; nine more rules were taken out one at a
+time and it failed each time. All checks pass again, and the changed screens were walked
+again at both widths.
+
+The founder then asked for a time limit on the three reports: "maybe there should be a time
+limit of how far those 3 reports are apart". Decided with them: 7 days, and any reasons. Only
+open reports of the last 7 days count toward the three (`TEXT_POSTS.reportsWithinDays`).
+"Delete" on a reported post and the count on the founder's row do not ask a report's age.
+`scripts/text-posts-check.ts` has 133 checks; with the rule taken out it failed.
+
+Two last points from the founder: the founder's button for a text post is "Restore", not
+"Show again" (its answer "That post is restored.", the record "text post restored"; a host's
+own "Show again" for a video keeps its name), and a row's buttons stand together after the
+words.

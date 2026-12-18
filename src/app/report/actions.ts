@@ -9,7 +9,7 @@ import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { block, BlockError, unblock } from "@/lib/safety/blocks";
 import { blockReported, sendReportFor } from "@/lib/safety/report-form";
 import { isAboutAPost, REPORT_WORDS } from "@/lib/safety/report-words";
-import { ReportError } from "@/lib/safety/reports";
+import { POST_NOT_FOUND, ReportError } from "@/lib/safety/reports";
 import { requireUser } from "@/lib/session";
 
 /** Files a report. The person reported is worked out on the server from where the report was made. */
@@ -29,6 +29,8 @@ export async function sendReport(formData: FormData) {
       console.error(`[safety] report failed (${errorSummary(error)})`);
       redirect(withNotice(`/report?${context}=${encodeURIComponent(contextId)}`, REPORT_WORDS.wrong));
     }
+    // A post that is not there any more has no form to go back to (the form would be "not found"): said on the home page.
+    if (error.message === POST_NOT_FOUND) redirect(withNotice("/", error.message));
     redirect(withNotice(`/report?${context}=${encodeURIComponent(contextId)}`, error.message));
   }
   // A report about a post: the thank-you on the home page, as before. A report about a person: the thank-you on the

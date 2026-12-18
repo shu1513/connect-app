@@ -29,7 +29,8 @@ export default async function ReportPage(props: PageProps<"/report">) {
   if (context === "video" && !video) notFound();
   // And for a text post she wrote (plans/144-text-posts-by-hosts.md): only one this person can see right now.
   const textPost = context === "textpost" ? await openTextPost(contextId, user.id) : null;
-  if (context === "textpost" && !textPost) notFound();
+  // (She herself has no form for her own post: sending it would be refused.)
+  if (context === "textpost" && (!textPost || textPost.hostId === user.id)) notFound();
   const notice = readNotice("/report", query);
   // Said only when true: the call really was ended with the button. And "has been ended for both" only once the
   // room is written down as closed; until then, "is being ended" (as in the phone app).
