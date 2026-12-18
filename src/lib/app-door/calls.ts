@@ -157,6 +157,8 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
           },
         }
       : {}),
+    // In the button's place, for a person whose connected calendar holds this call (plans/145, part 3).
+    ...(page.inCalendar ? { inCalendar: page.inCalendar } : {}),
     // A call that is over, or was cancelled, leads to its results, as the website's page does.
     details: over ? { label: CALL_WORDS.details } : null,
     // Once the call is over, the two can still report or block each other: the screen that follows "End call now" does it.

@@ -1,5 +1,5 @@
 import type { AppAccount, AppHostingPhoto } from "../../../src/lib/app-door/types";
-import { isAccount, NOT_KNOWN, saidAfterStep, startZone } from "./account-rules";
+import { calendarStart, isAccount, NOT_KNOWN, saidAfterStep, startZone } from "./account-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const ownPhoto = (over: Partial<AppHostingPhoto> = {}): AppHostingPhoto => ({
@@ -121,5 +121,33 @@ describe("what the screen says after a step", () => {
     expect(saidAfterStep({ ok: true, data: { said: "" } })).toBe(NOT_KNOWN);
     expect(saidAfterStep({ ok: true, data: { said: 3 } })).toBe(NOT_KNOWN);
     expect(NOT_KNOWN).toBe("We could not tell whether that was saved. Look at what the screen shows now.");
+  });
+});
+
+describe("\"Your calendar\" on the Account screen (plans/145, part 3)", () => {
+  const part = { title: "Your calendar", line: null, connect: "Connect Google Calendar", unlink: null, notOpened: "Google's page could not be opened on this phone. Nothing was changed. Please try again." };
+
+  it("takes an answer with none, and each way the part can stand", () => {
+    expect(isAccount(account())).toBe(true);
+    expect(isAccount(account({ yourCalendar: part }))).toBe(true);
+    expect(isAccount(account({ yourCalendar: { ...part, line: "Connected to Google Calendar.", connect: null, unlink: { label: "Unlink", ask: "Unlink Google Calendar?" } } }))).toBe(true);
+    expect(isAccount(account({ yourCalendar: { ...part, line: "Your Google Calendar is no longer connected.", connect: "Connect again" } }))).toBe(true);
+    expect(isAccount(account({ yourCalendar: { ...part, line: "Your Google Calendar is no longer connected.", connect: null } }))).toBe(true);
+  });
+
+  it("refuses a part that is not whole", () => {
+    for (const broken of [null, "x", {}, { ...part, title: "" }, { ...part, notOpened: undefined }, { ...part, line: "" }, { ...part, connect: 1 }, { ...part, unlink: {} }, { ...part, unlink: { label: "Unlink", ask: "" } }, { ...part, unlink: undefined }]) {
+      expect(isAccount({ ...account(), yourCalendar: broken })).toBe(false);
+    }
+  });
+
+  it("opens Google's own sign-in page for connecting, and no other", () => {
+    const tryId = "1b4e28ba-2fa1-41d2-883f-0016d3cca427";
+    const google = "https://accounts.google.com/o/oauth2/v2/auth?client_id=x&state=app.abc";
+    expect(calendarStart({ url: google, tryId })).toEqual({ url: google, tryId });
+    for (const url of ["http://accounts.google.com/o/oauth2/v2/auth", "https://accounts.google.com.example.test/o/oauth2/v2/auth", "https://user:pw@accounts.google.com/", "https://example.test/?next=https://accounts.google.com/", "connect://account", "", null, 7]) {
+      expect(calendarStart({ url, tryId })).toBeNull();
+    }
+    for (const broken of [null, "x", {}, { url: google }, { url: google, tryId: "" }, { said: "Something." }]) expect(calendarStart(broken)).toBeNull();
   });
 });

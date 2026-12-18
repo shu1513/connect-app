@@ -3974,6 +3974,100 @@ export const textPosts = pgTable(
   },
   (t) => [index("text_posts_host_idx").on(t.userId, t.createdAt), check("text_posts_state", sql`${t.state} in ('shown', 'waiting', 'withdrawn', 'cleared', 'taken_down')`)],
 );
+
+// ---------------------------------------------------------------------------
+// A connected calendar (plans/145-calls-in-your-own-calendar/03-connect-google-calendar.md)
+// ---------------------------------------------------------------------------
+
+/**
+ * A person's connected calendar: one row for a person who pressed "Connect Google Calendar" and allowed it on
+ * Google's screen. One connection for each person. The helper's calendar round writes the person's booked calls
+ * into the calendar named here, and nothing is ever read from it.
+ *
+ * The address of the outside account is not kept: the calendar permission does not hand it to us.
+ */
+export const calendarConnections = pgTable(
+  "calendar_connections",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** Which service: "google". (Outlook comes with part 4 of the plan.) */
+    service: text("service").notNull(),
+    /** The calendar we made there and write into: its number at the service. Never another calendar of the person's. */
+    calendarId: text("calendar_id").notNull(),
+    /**
+     * The lasting key the service gave us to write later, locked: it cannot be read without a secret that is not
+     * in the database (src/lib/calendar/key-lock.ts). Never logged, locked or not.
+     */
+    lockedKey: text("locked_key").notNull(),
+    connectedAt: timestamp("connected_at", { withTimezone: true }).notNull().defaultNow(),
+    /**
+     * Since when the connection no longer works: the service refused the key, or our calendar is gone there.
+     * Empty while it works. From this moment the person's emails carry calendar files again, and the round asks
+     * the service nothing for them.
+     */
+    stoppedAt: timestamp("stopped_at", { withTimezone: true }),
+  },
+  (t) => [check("calendar_connections_service", sql`${t.service} in ('google')`)],
+);
+
+/**
+ * The entry we wrote into a person's connected calendar for one call: one row for each call and person. It holds
+ * the entry's number at the service and the start we wrote, so the helper's round knows what to move and what to
+ * remove. A row stays when the person deleted the entry at the service themselves: it is what keeps the round
+ * from putting the entry back.
+ */
+export const calendarEntries = pgTable(
+  "calendar_entries",
+  {
+    callId: uuid("call_id")
+      .notNull()
+      .references(() => calls.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** The entry's number at the service. We choose it ourselves, from the call and the person. */
+    entryId: text("entry_id").notNull(),
+    /** The start the entry was last written with. Another start on the call means the entry is to be moved. */
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    /**
+     * When the service said the entry is there. The row is written BEFORE the service is asked, with this empty:
+     * an answer that got lost then leaves a row that says "asked, not known", and the round asks again (or, if
+     * the call was cancelled meanwhile, takes the entry out). Without the row a lost answer would be forgotten.
+     */
+    writtenAt: timestamp("written_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.callId, t.userId] }), index("calendar_entries_user_idx").on(t.userId)],
+);
+
+/**
+ * A try at connecting a calendar that was started in the phone app (decision 7 of the plan's overview). The
+ * phone's browser sheet has no sign-in of ours, so the try itself says who it is for: the random value the service
+ * hands back is looked up here by its fingerprint. A try is used once, and counts for ten minutes. `result` is
+ * what the app is told when it asks what the try came to: "connected", "refused" (the person said no at the
+ * service) or "failed".
+ */
+export const calendarConnectTries = pgTable(
+  "calendar_connect_tries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** Fingerprint of the random value the service sends back. The value itself is kept nowhere. */
+    stateHash: text("state_hash").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    /** When somebody came back from the service with the value: only the first return counts. */
+    returnedAt: timestamp("returned_at", { withTimezone: true }),
+    result: text("result"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("calendar_connect_tries_state_uq").on(t.stateHash), index("calendar_connect_tries_user_idx").on(t.userId)],
+);
+export type CalendarConnection = typeof calendarConnections.$inferSelect;
+export type CalendarEntryRow = typeof calendarEntries.$inferSelect;
 export type TextPost = typeof textPosts.$inferSelect;
 export type PostSource = typeof postSources.$inferSelect;
 export type NetworkPost = typeof networkPosts.$inferSelect;

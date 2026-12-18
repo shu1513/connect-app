@@ -1,7 +1,9 @@
 import { router, useFocusEffect } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import { Fragment, useCallback, useRef, useState } from "react";
-import type { AppAccount, AppAccountDone } from "../../../../src/lib/app-door/types";
-import { isAccount, saidAfterStep, startZone } from "@/lib/account-rules";
+import { Alert, AppState, Linking, Platform, View } from "react-native";
+import type { AppAccount, AppAccountDone, AppConnectCalendarDone } from "../../../../src/lib/app-door/types";
+import { calendarStart, isAccount, NOT_KNOWN, saidAfterStep, startZone } from "@/lib/account-rules";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { APP_VERSION, SERVER, TEST_SCREENS } from "@/lib/config";
@@ -11,7 +13,7 @@ import { useOpening } from "@/lib/opening";
 import { pausedWords } from "@/lib/opening-rules";
 import { zoneShown } from "@/lib/where-rules";
 import { Photo } from "@/ui/photo";
-import { Button, Card, Field, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Words } from "@/ui/pieces";
+import { Button, Card, Field, Heading, Loading, Notice, Page, Problem, QuietLink, TextLink, Tick, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 import { ZoneList } from "@/ui/zone-list";
 
@@ -25,9 +27,33 @@ function phoneTimeZone(): string | null {
 }
 
 /**
+ * The try the person is at Google for, to connect their Google Calendar, if any (the server's id of it). Kept
+ * here, not in the screen: the way back from Google's page can draw this screen anew, and whichever drawing the
+ * person is on when they are back asks what became of the try, once.
+ */
+let atGoogle: {
+  tryId: string;
+  /** Who pressed the button: nobody else's sign-in ever asks about this try. */
+  owner: string;
+  /** The question under way, so that two reasons to ask at the same moment ask once. */
+  asking: ReturnType<typeof ask<AppConnectCalendarDone>> | null;
+  /** How often the server has said that Google is still being asked. */
+  waits: number;
+  /**
+   * An iPhone's sheet with Google's page is still up. The try is not asked about meanwhile: asking about a try
+   * nobody has come back for ends it, and the person may be in the middle of Google's screen.
+   */
+  sheetUp: boolean;
+} | null = null;
+/** While Google is still being asked, the try is asked about again this often, for a minute at most (the server gives a return no longer). */
+const ASK_AGAIN_MS = 3000;
+const ASK_AGAIN_TIMES = 20;
+
+/**
  * Account (plans/45-phone-apps/18-the-account-page.md): the website's account page on a phone, in
  * the website's order. A person's details, photo, ratings and ID; the way to a new password, to
- * their memberships and to Hosting; reminders and calendar invitations by email; the people they blocked; signing out; and, while
+ * their memberships and to Hosting; reminders and calendar invitations by email; "Your calendar", where a Google
+ * Calendar is connected without leaving the app (plans/145, part 3); the people they blocked; signing out; and, while
  * the server says it is switched on, the way to "Delete your account" (part 19).
  *
  * Every sentence and every limit is the server's. A step is sent, the server's sentence about it
@@ -63,6 +89,9 @@ export default function AccountPlace() {
   const newest = useRef(0);
   /** Counts up with everything the person types or chooses here, so that a reading can tell whether anything was typed while it was under way. */
   const edits = useRef(0);
+  /** Whether this screen is the one in front, and its timer for asking about a try at Google again. */
+  const focused = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   /**
    * Reads how things stand. Gives back whether a whole answer came. `since`: the count of edits when the press
@@ -100,14 +129,75 @@ export default function AccountPlace() {
     return false;
   }, [askOpening, nowCalled, myId]);
 
+  /**
+   * Back from Google's page: the server's sentence about that try (nothing when the calendar was connected: the
+   * screen's own line says so), and everything read again. The try is forgotten only once the server has answered
+   * with how it ended: with no connection it is asked about again on the next visit, and while Google is still
+   * being asked, every few seconds. Says whether it read the screen (false: there was nothing to ask).
+   */
+  const backFromGoogle = useCallback(
+    async function back(): Promise<boolean> {
+      const mine = atGoogle;
+      if (!mine) return false;
+      // Somebody else is signed in on this phone by now: the try is not theirs to ask about.
+      if (mine.owner !== myId) {
+        atGoogle = null;
+        return false;
+      }
+      if (mine.sheetUp) return false;
+      const asking = (mine.asking ??= ask<AppConnectCalendarDone>("/api/app/account/google-calendar/done", { body: { tryId: mine.tryId } }));
+      const answer = await asking;
+      if (mine.asking === asking) mine.asking = null;
+      const unreachable = !answer.ok && answer.code === "unreachable";
+      const again = answer.ok && answer.data?.again === true && mine.waits < ASK_AGAIN_TIMES;
+      if (atGoogle === mine && !unreachable && !again) atGoogle = null;
+      await read();
+      if (again) {
+        // Nothing is said meanwhile. Asked again only by the screen in front, and only by one timer.
+        if (atGoogle === mine && focused.current && !timer.current) {
+          mine.waits += 1;
+          timer.current = setTimeout(() => {
+            timer.current = null;
+            void back();
+          }, ASK_AGAIN_MS);
+        }
+        return true;
+      }
+      setSaid(answer.ok ? (typeof answer.data?.said === "string" && answer.data.said !== "" ? answer.data.said : null) : unreachable ? NOT_KNOWN : answer.message);
+      return true;
+    },
+    [myId, read],
+  );
+
   useFocusEffect(
     useCallback(() => {
-      void read();
+      focused.current = true;
+      // With a try at Google under way, the try is asked about (which reads the screen too); otherwise the screen is read as always.
+      void backFromGoogle().then((asked) => (asked ? undefined : read()));
+      // An Android phone shows Google's page on top of the app, in the app's own window (`createTask: false` below),
+      // so the app is in front again only when that page was closed. (An iPhone's sheet is part of the app: there
+      // the step itself waits for the sheet to close.)
+      const state = AppState.addEventListener("change", (now) => {
+        if (now === "active" && atGoogle && Platform.OS !== "ios") void backFromGoogle();
+      });
+      // The page Google's sign-in ends on has a link back into the app. On an iPhone the sheet is still up when
+      // that link is pressed: it is closed, and the step that waits for it then asks about the try.
+      // Only that link (it leads to this very screen): another link into the app must not close Google's page
+      // under the person's hands.
+      const link = Linking.addEventListener("url", ({ url }) => {
+        const toHere = /(^|[/:])account$/.test(url.replace(/[?#].*$/, "").replace(/\/+$/, ""));
+        if (atGoogle && Platform.OS === "ios" && toHere) void Promise.resolve(WebBrowser.dismissBrowser()).catch(() => {});
+      });
       return () => {
+        focused.current = false;
+        if (timer.current) clearTimeout(timer.current);
+        timer.current = null;
+        state.remove();
+        link.remove();
         // Leaving this place: an answer still on its way is no longer used.
         newest.current++;
       };
-    }, [read]),
+    }, [read, backFromGoogle]),
   );
 
   /** Sends one step, says the server's sentence about it, and reads everything again. */
@@ -128,6 +218,64 @@ export default function AccountPlace() {
     setBusy(null);
   }
 
+  /**
+   * "Connect Google Calendar" (plans/145, part 3; decision 7 of the plan's overview): the server starts the try
+   * and names Google's own page, which opens in the phone's browser sheet. Only ever an address of Google's own
+   * (`calendarStart`). On an iPhone the step waits until the sheet is closed; an Android phone comes back to the
+   * app by itself, and the question about the try is asked then. `notOpened`: the server's sentence for a phone
+   * that opened nothing.
+   */
+  async function connectCalendar(notOpened: string) {
+    if (busy || !myId) return;
+    setBusy("google-calendar");
+    setSaid(null);
+    const answer = await ask<unknown>("/api/app/account/google-calendar/start", { body: {} });
+    const started = answer.ok ? calendarStart(answer.data) : null;
+    if (!started) {
+      // Refused, not reached, or an answer that names no page of Google's: nothing was opened and nothing changed.
+      if (!(await read())) setAccount(null);
+      setSaid(answer.ok ? notOpened : answer.code === "unreachable" ? UNREACHABLE : answer.message);
+      setBusy(null);
+      return;
+    }
+    const mine = (atGoogle = { tryId: started.tryId, owner: myId, asking: null, waits: 0, sheetUp: Platform.OS === "ios" });
+    // Only ever the phone's browser sheet, never its ordinary browser: the app must know when the page is closed.
+    // (An iPhone answers when the sheet is closed; an Android phone as soon as the page is open.)
+    const opened = await WebBrowser.openBrowserAsync(started.url, { createTask: false }).then(
+      () => true,
+      () => false,
+    );
+    mine.sheetUp = false;
+    // What the try came to is said by `backFromGoogle`, now or when the person is back.
+    if (!opened || Platform.OS === "ios") await backFromGoogle();
+    if (!opened) setSaid(notOpened);
+    setBusy(null);
+  }
+
+  /**
+   * "Unlink", after the server's question ("Unlink Google Calendar?"), as beside a connected social account
+   * (plans/137). Done, it says nothing: the line is gone, and the button is back.
+   */
+  function unlinkCalendar(unlink: { label: string; ask: string }) {
+    Alert.alert(unlink.ask, undefined, [
+      { text: "Not now", style: "cancel" },
+      {
+        text: unlink.label,
+        style: "destructive",
+        onPress: () =>
+          void (async () => {
+            if (busy) return;
+            setBusy("google-calendar-unlink");
+            setSaid(null);
+            const answer = await ask<AppAccountDone>("/api/app/account/google-calendar/unlink", { body: {} });
+            if (!(await read())) setAccount(null);
+            setSaid(answer.ok ? null : answer.code === "unreachable" ? NOT_KNOWN : answer.message);
+            setBusy(null);
+          })(),
+      },
+    ]);
+  }
+
   /** Ends this phone's session on the server and wipes what the phone kept. The first screens open at once. */
   async function leave() {
     setLeaving(true);
@@ -142,6 +290,8 @@ export default function AccountPlace() {
   // "Email me calendar invitations for my calls" (plans/145, part 1). A server from before it sends no such switch, and none is shown.
   const calendarSwitch = account?.notifications.calendar ?? null;
   const calendarOn = calendar ?? calendarSwitch?.on ?? false;
+  // "Your calendar" (plans/145, part 3): only where the server sends it. Every word is the server's.
+  const yourCalendar = account?.yourCalendar ?? null;
 
   return (
     <Page
@@ -287,6 +437,22 @@ export default function AccountPlace() {
               </>
             ) : null}
           </Card>
+
+          {/* No sentence explains the button (the founder, 17 December 2026). "Unlink" is small grey words, not a button. */}
+          {yourCalendar ? (
+            <Card>
+              <Heading>{yourCalendar.title}</Heading>
+              {yourCalendar.line ? (
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                  <View style={{ flex: 1 }}>
+                    <Words>{yourCalendar.line}</Words>
+                  </View>
+                  {yourCalendar.unlink ? <QuietLink label={yourCalendar.unlink.label} says={yourCalendar.unlink.ask.replace("?", "")} busy={busy === "google-calendar-unlink"} disabled={busy !== null} onPress={() => unlinkCalendar(yourCalendar.unlink!)} /> : null}
+                </View>
+              ) : null}
+              {yourCalendar.connect ? <Button label={yourCalendar.connect} kind="plain" busy={busy === "google-calendar"} disabled={busy !== null} onPress={() => void connectCalendar(yourCalendar.notOpened)} /> : null}
+            </Card>
+          ) : null}
 
           <Card>
             <Heading>{account.blocked.title}</Heading>

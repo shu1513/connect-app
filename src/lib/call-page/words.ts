@@ -235,6 +235,11 @@ export const CALL_WORDS = {
   calendarFile: "Apple Calendar or another (file)",
   /** For the phone app, when the phone opened neither its browser sheet nor its browser. */
   calendarNotOpened: "The calendar could not be opened on this phone. Please try again.",
+  /**
+   * In place of the button, for a person with a connected calendar whose entry of this call was written there
+   * (plans/145-calls-in-your-own-calendar/03-connect-google-calendar.md).
+   */
+  inGoogleCalendar: "In your Google Calendar.",
   /** What cancelling means changed between the page being shown and the button being pressed. */
   cancelChanged: "Cancelling this call is no longer free: it would now be charged in full. Nothing was cancelled. Please read what cancelling means now.",
   /** The website's form was sent without saying what its page showed. */

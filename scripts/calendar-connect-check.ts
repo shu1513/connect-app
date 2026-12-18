@@ -1,0 +1,1036 @@
+/**
+ * Testing tool: "Connect Google Calendar" (plans/145-calls-in-your-own-calendar/03-connect-google-calendar.md),
+ * against a database made for checking. GOOGLE IS NEVER ASKED: a small server on this computer stands in for it
+ * and writes down everything it was asked. The code reaches it through a setting only a check sets
+ * (`GOOGLE_CALENDAR_STAND_IN`), which is taken only for an address of this computer and a database whose name ends
+ * in "_check" (src/lib/calendar/google.ts). No real Google key is used, and no email leaves.
+ *
+ * What it proves.
+ *   - The switch: with `GOOGLE_CALENDAR` off and no named test person, connecting is open for nobody and the
+ *     helper's round asks Google nothing; a named test person can connect while the switch is off; the switch
+ *     opens it for everybody; without the secret that locks the keys nothing is offered and the round does nothing;
+ *     a stand-in address that is not this computer's switches everything off.
+ *   - Connecting from the website: where the person is sent; a return is stopped by our own checks (the note, the
+ *     value, the person, a "no" at Google) before Google is asked anything; a good return makes our own calendar
+ *     and keeps the lasting key locked: it cannot be read from the database without the secret.
+ *   - The round: a booked call makes one entry; a second round makes no second one and asks nothing; a move moves
+ *     it; a cancellation removes it; a waiting request, a "call now" and a call a check script made get none; a
+ *     call whose invitation was already written by email gets no entry and its "moved" and "cancelled" emails still
+ *     carry the file; connected, a newly booked call's email carries no file and the host gets no short email; the
+ *     entry has no guest and no address of the other person, and says nothing about money; a request repeated
+ *     after a lost answer makes no second entry; an entry the person deleted is not put back; a Google that fails
+ *     changes nothing and is asked again; one person's failure does not stop the others.
+ *   - A refused key marks the connection, the next email carries a file again, and a call booked in between shows
+ *     the button; any other failure marks nothing; our calendar gone at Google marks it too.
+ *   - "Unlink" removes the coming entries and our copy of the key, leaves the entries of past calls, and asks
+ *     Google to cancel nothing; it deletes our rows also when Google does not answer. Connecting again makes a
+ *     fresh calendar and takes the coming entries out of the earlier one.
+ *   - From the phone app: the try connects without the website's sign-in; it cannot be used a second time, nor
+ *     after its ten minutes, nor asked about by another person; a try nobody came back for is ended by asking.
+ *   - A wiped account leaves nothing in the three tables.
+ *   - With `--app`, the same through the running website: the Account page and the app's answer show nothing to a
+ *     person connecting is not open for, and the button to a named test person; the start address sends to
+ *     Google's page with the note in a cookie; the return address connects once; the app's three steps; and the
+ *     call's page says "In your Google Calendar." in the button's place.
+ *
+ * It makes its own people, removes the bookings and the calendar rows it made, and leaves people and calls as test
+ * data, as the booking check does. No Stripe: every call here is free.
+ *
+ * Usage (the library alone):
+ *   DATABASE_URL=…/something_check npx tsx scripts/calendar-connect-check.ts
+ * Usage (also through the running website; start it with exactly these settings, and stop it afterwards):
+ *   GOOGLE_CLIENT_ID=pretend-client GOOGLE_CLIENT_SECRET=pretend-client-secret \
+ *   CALENDAR_KEY_SECRET=check-secret-that-locks-the-calendar-keys GOOGLE_CALENDAR= \
+ *   GOOGLE_CALENDAR_TESTERS=calendar-check-tester@example.test GOOGLE_CALENDAR_STAND_IN=http://127.0.0.1:3451 \
+ *     npx next dev --port 3450
+ *   … npx tsx scripts/calendar-connect-check.ts --app=http://localhost:3450
+ */
+import { config } from "dotenv";
+config({ path: ".env.local", quiet: true });
+
+import { randomBytes, randomUUID } from "node:crypto";
+import http from "node:http";
+import { Temporal } from "@js-temporal/polyfill";
+import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
+import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
+import type { AppAccount, AppCallPage, Refusal } from "../src/lib/app-door/types";
+import { APP_ORIGIN } from "../src/lib/auth-rules";
+import { APP_NAME } from "../src/lib/home/app-name";
+import { TERMS_VERSION } from "../src/lib/terms";
+import { readCalendarFile } from "./calendar-file-facts";
+import { requireLocalDatabase } from "./local-only";
+
+const APP = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? null;
+const PORT = Number(process.argv.find((arg) => arg.startsWith("--google-port="))?.slice("--google-port=".length) ?? 3451);
+const STAND_IN = `http://127.0.0.1:${PORT}`;
+const CHECK_SECRET = "check-secret-that-locks-the-calendar-keys";
+const TESTER = "calendar-check-tester@example.test";
+const RUN = randomUUID().slice(0, 8);
+
+// The settings of this run, whatever the settings file holds. Nothing here is a real key.
+const SITE = (process.env.PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3450").replace(/\/$/, "");
+Object.assign(process.env, { GOOGLE_CLIENT_ID: "pretend-client", GOOGLE_CLIENT_SECRET: "pretend-client-secret", CALENDAR_KEY_SECRET: CHECK_SECRET, GOOGLE_CALENDAR_STAND_IN: STAND_IN, PUBLIC_APP_URL: SITE });
+process.env.BETTER_AUTH_SECRET ||= "pretend-signing-secret";
+delete process.env.GOOGLE_CALENDAR;
+delete process.env.GOOGLE_CALENDAR_TESTERS;
+
+let failures = 0;
+function check(label: string, ok: boolean, detail = "") {
+  console.log(`${ok ? "  ok  " : " FAIL "} ${label}${detail ? `  (${detail})` : ""}`);
+  if (!ok) failures++;
+}
+
+// ---------------------------------------------------------------------------
+// The stand-in for Google
+// ---------------------------------------------------------------------------
+
+const SCOPE = "https://www.googleapis.com/auth/calendar.app.created";
+type Entry = { id: string; summary: string; description: string; location: string; start: { dateTime: string }; end: { dateTime: string }; [more: string]: unknown };
+/** One request the stand-in got. `key`: the short key in its header. Never printed. */
+type Asked = { method: string; path: string; key: string | null; form: URLSearchParams | null; json: Record<string, unknown> | null };
+const google = {
+  asked: [] as Asked[],
+  /** Our calendars at "Google", each with its entries by their number. */
+  calendars: new Map<string, Map<string, Entry>>(),
+  shortKeys: new Set<string>(),
+  /** Lasting keys "Google" no longer takes: answered with 400 and "invalid_grant". */
+  refused: new Set<string>(),
+  /** Lasting keys whose request for a short key fails for a reason that is not about the key. */
+  failing: new Set<string>(),
+  /** When set: every request about an entry is answered with this status. */
+  entriesDown: null as number | null,
+  /** The next so many entries added to this calendar are taken, and the answer "gets lost" (a 500 instead). */
+  lose: null as { calendar: string; times: number } | null,
+  /** Entries "Google" will not remove: answered with 403. */
+  wontRemove: new Set<string>(),
+  /** Run once while the next entry is being added to this calendar, before it is taken and answered. */
+  duringWrite: null as { calendar: string; run: () => Promise<unknown> } | null,
+  made: 0,
+};
+const sinceMark = () => google.asked.length;
+const askedSince = (mark: number) => google.asked.slice(mark);
+const entriesIn = (calendarId: string) => [...(google.calendars.get(calendarId)?.values() ?? [])];
+
+function standIn(): Promise<http.Server> {
+  const server = http.createServer((request, response) => {
+    const chunks: Buffer[] = [];
+    request.on("data", (chunk: Buffer) => chunks.push(chunk));
+    request.on("end", () => {
+      const body = Buffer.concat(chunks).toString("utf8");
+      const url = new URL(request.url ?? "/", STAND_IN);
+      const kind = request.headers["content-type"] ?? "";
+      let json: Record<string, unknown> | null = null;
+      try {
+        json = kind.includes("json") && body ? (JSON.parse(body) as Record<string, unknown>) : null;
+      } catch {
+        json = null;
+      }
+      const form = kind.includes("x-www-form-urlencoded") ? new URLSearchParams(body) : null;
+      const key = (request.headers.authorization ?? "").startsWith("Bearer ") ? (request.headers.authorization ?? "").slice(7) : null;
+      google.asked.push({ method: request.method ?? "", path: url.pathname, key, form, json });
+      const answer = (status: number, value?: unknown) => {
+        response.writeHead(status, { "content-type": "application/json" });
+        response.end(value === undefined ? "" : JSON.stringify(value));
+      };
+
+      if (request.method === "POST" && url.pathname === "/token" && form) {
+        if (form.get("grant_type") === "authorization_code") {
+          const code = form.get("code") ?? "";
+          if (code.startsWith("bad")) return answer(400, { error: "invalid_grant", error_description: "Bad Request" });
+          const shortKey = `short-${++google.made}-${randomUUID()}`;
+          google.shortKeys.add(shortKey);
+          return answer(200, { access_token: shortKey, expires_in: 3599, token_type: "Bearer", scope: code.startsWith("unticked") ? "openid" : SCOPE, ...(code.startsWith("no-lasting") ? {} : { refresh_token: `lasting-${code}-${randomUUID()}` }) });
+        }
+        const lasting = form.get("refresh_token") ?? "";
+        if (google.refused.has(lasting)) return answer(400, { error: "invalid_grant", error_description: "Token has been expired or revoked." });
+        if (google.failing.has(lasting)) return answer(500, { error: "internal_failure" });
+        const shortKey = `short-${++google.made}-${randomUUID()}`;
+        google.shortKeys.add(shortKey);
+        return answer(200, { access_token: shortKey, expires_in: 3599, token_type: "Bearer", scope: SCOPE });
+      }
+
+      const path = url.pathname.split("/").map(decodeURIComponent);
+      // /calendar/v3/calendars[/<calendar>/events[/<entry>]]
+      if (path[1] === "calendar" && path[2] === "v3" && path[3] === "calendars") {
+        if (!key || !google.shortKeys.has(key)) return answer(401, { error: { code: 401 } });
+        if (request.method === "POST" && path.length === 4) {
+          const id = `calendar-${++google.made}@group.calendar.google.com`;
+          google.calendars.set(id, new Map());
+          return answer(200, { id, summary: json?.summary });
+        }
+        if (path[5] === "events") {
+          if (google.entriesDown) return answer(google.entriesDown, { error: { code: google.entriesDown } });
+          const calendar = google.calendars.get(path[4]);
+          if (request.method === "POST" && path.length === 6) {
+            if (!calendar) return answer(404, { error: { code: 404 } });
+            const entry = json as Entry;
+            if (calendar.has(entry.id)) return answer(409, { error: { code: 409 } });
+            const hook = google.duringWrite?.calendar === path[4] ? google.duringWrite : null;
+            if (hook) {
+              google.duringWrite = null;
+              void hook.run().then(() => {
+                calendar.set(entry.id, entry);
+                answer(200, entry);
+              });
+              return;
+            }
+            calendar.set(entry.id, entry);
+            if (google.lose?.calendar === path[4] && google.lose.times > 0) {
+              google.lose.times--;
+              return answer(500, { error: { code: 500 } });
+            }
+            return answer(200, entry);
+          }
+          const entry = calendar?.get(path[6]);
+          if (request.method === "PATCH" && path.length === 7) {
+            if (!calendar || !entry) return answer(404, { error: { code: 404 } });
+            Object.assign(entry, json);
+            return answer(200, entry);
+          }
+          if (request.method === "DELETE" && path.length === 7) {
+            if (google.wontRemove.has(path[6])) return answer(403, { error: { code: 403 } });
+            if (!calendar || !entry) return answer(410, { error: { code: 410 } });
+            calendar.delete(path[6]);
+            return answer(204);
+          }
+        }
+      }
+      return answer(404, { error: "not an address of the stand-in" });
+    });
+  });
+  return new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(PORT, "127.0.0.1", () => resolve(server));
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Asking the running website (only with --app)
+// ---------------------------------------------------------------------------
+
+type Jar = Map<string, string>;
+type Reply = { status: number; json: unknown; text: string; headers: http.IncomingHttpHeaders };
+
+/** One request sent exactly as given, following no redirect. */
+function plain(path: string, options: { method?: string; body?: unknown; headers?: Record<string, string>; jar?: Jar } = {}): Promise<Reply> {
+  const url = new URL(path.startsWith("http") ? path : `${APP}${path}`);
+  const payload = options.body !== undefined ? JSON.stringify(options.body) : undefined;
+  const headers: Record<string, string> = { ...options.headers };
+  if (payload !== undefined) headers["content-type"] = "application/json";
+  if (payload !== undefined || options.method === "POST") headers["content-length"] = String(Buffer.byteLength(payload ?? ""));
+  return new Promise((resolve, reject) => {
+    const request = http.request(url, { method: options.method ?? (payload !== undefined ? "POST" : "GET"), headers }, (response) => {
+      const chunks: Buffer[] = [];
+      response.on("data", (chunk: Buffer) => chunks.push(chunk));
+      response.on("end", () => {
+        const text = Buffer.concat(chunks).toString("utf8");
+        for (const cookie of response.headers["set-cookie"] ?? []) {
+          const [pair, ...attributes] = cookie.split(";");
+          const at = pair.indexOf("=");
+          const name = pair.slice(0, at).trim();
+          const value = pair.slice(at + 1);
+          if (!value || attributes.some((a) => /^\s*max-age=0\s*$/i.test(a)) || attributes.some((a) => /^\s*expires=Thu, 01 Jan 1970/i.test(a))) options.jar?.delete(name);
+          else options.jar?.set(name, value);
+        }
+        let json: unknown = null;
+        try {
+          json = JSON.parse(text);
+        } catch {
+          // not JSON
+        }
+        resolve({ status: response.statusCode ?? 0, json, text, headers: response.headers });
+      });
+    });
+    request.on("error", reject);
+    if (payload !== undefined) request.write(payload);
+    request.end();
+  });
+}
+const asCookie = (jar: Jar) => [...jar].map(([name, value]) => `${name}=${value}`).join("; ");
+/** A request the way the phone app sends it: to the door with its sign-in in the app's own header, to the login tool as the kit does. */
+function asApp(path: string, options: { body?: unknown; jar?: Jar } = {}): Promise<Reply> {
+  const kept = options.jar?.size ? asCookie(options.jar) : null;
+  const headers: Record<string, string> = { [APP_HEADER]: "android 1.0.0" };
+  if (path.startsWith("/api/app/")) {
+    if (kept) headers[SIGN_IN_HEADER] = kept;
+  } else {
+    headers["expo-origin"] = APP_ORIGIN;
+    if (kept) headers.cookie = kept;
+  }
+  return plain(path, { ...options, headers });
+}
+/** A request the way a browser sends it: from one of our own pages, or (`from: "elsewhere"`) from another website. */
+function asBrowser(path: string, options: { method?: string; body?: unknown; jar?: Jar; from?: "elsewhere"; top?: boolean } = {}): Promise<Reply> {
+  const headers: Record<string, string> = options.top ? { "sec-fetch-site": "cross-site", "sec-fetch-mode": "navigate", "sec-fetch-dest": "document" } : options.from ? { origin: "https://elsewhere.example", "sec-fetch-site": "cross-site" } : { origin: APP ?? "", "sec-fetch-site": "same-origin" };
+  if (options.jar?.size) headers.cookie = asCookie(options.jar);
+  return plain(path, { ...options, headers });
+}
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const refusal = (reply: Reply) => (reply.json as Refusal | null)?.error?.code ?? `no code, status ${reply.status}`;
+/** The words a person reads in a piece of a page: no tags, no comments, one space between words. */
+const wordsOf = (html: string) => html.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
+const calendarPart = (html: string) => html.match(/<section id="calendar"[\s\S]*?<\/section>/)?.[0] ?? null;
+
+async function main() {
+  requireLocalDatabase();
+  const { db, schema } = await import("../src/db");
+  const [{ name: database }] = (await db.execute(sql`select current_database() as name`)) as unknown as { name: string }[];
+  if (!database.endsWith("_check")) throw new Error(`This script stands in for Google and makes people and calls, so it only runs against a database made for checking (a name ending in "_check"), not "${database}".`);
+
+  const G = await import("../src/lib/calendar/google");
+  const C = await import("../src/lib/calendar/connections");
+  const K = await import("../src/lib/calendar/key-lock");
+  const W = await import("../src/lib/calendar/way");
+  const { runCalendarRound } = await import("../src/lib/calendar/round");
+  const { calendarEntryOf } = W;
+  const B = await import("../src/lib/booking/bookings");
+  const M = await import("../src/lib/booking/move-call");
+  const { cancelCall } = await import("../src/lib/payments/cancel");
+  const { otherNameOf } = await import("../src/lib/call-page/other-name");
+  const { ACCOUNT_WORDS } = await import("../src/lib/account/account-words");
+  const { CALL_WORDS } = await import("../src/lib/call-page/words");
+  const { CALENDAR_SENTENCE } = await import("../src/lib/calendar/ics");
+  const Wiping = await import("../src/lib/profiles/wiping");
+  const { writeNote } = await import("../src/lib/profiles/login-note");
+
+  const connections = schema.calendarConnections;
+  const entries = schema.calendarEntries;
+  const tries = schema.calendarConnectTries;
+  const MIN = 60_000;
+  const DAY = 24 * 60 * MIN;
+  const ZONE = "America/New_York";
+  const now = new Date();
+  type Person = { id: string; name: string; email: string };
+  const made: string[] = [];
+  let count = 0;
+
+  /** A ready-to-use person: confirmed, welcomed, ID checked (a first free call needs it). */
+  async function person(kind: string): Promise<Person> {
+    const id = `cc-${RUN}-${++count}-${kind}`;
+    const row = { id, name: `${kind[0].toUpperCase()}${kind.slice(1)} ${RUN}${count}`, email: `calcheck-${RUN}-${count}@example.test` };
+    await db.insert(schema.user).values({ ...row, emailVerified: true, adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone: ZONE });
+    await db.insert(schema.identityChecks).values({ userId: id, stripeSessionId: `vs_calcheck_${randomUUID()}`, status: "verified", adult: true, verifiedName: row.name, checkedAt: now });
+    made.push(id);
+    return row;
+  }
+  /** A free host with calls of 30 minutes and weekly hours from 9 to 12 every day (New York time). */
+  async function makeHost(p: Person, display: string): Promise<void> {
+    const handle = `cc${RUN}${++count}`;
+    await db.insert(schema.hostProfiles).values({ userId: p.id, handle, handleKey: handle, displayName: display, pricePer15Cents: 0, status: "approved", usConfirmedAt: now });
+    await db.insert(schema.hostSettings).values({ userId: p.id, payoutsReady: true, freeCancelMinutes: 0 });
+    await db.insert(schema.hostCalendars).values({ userId: p.id, timeZone: ZONE, lengths: "30", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
+    for (let weekday = 1; weekday <= 7; weekday++) await db.insert(schema.weeklyHours).values({ hostId: p.id, weekday, startMinute: 540, endMinute: 720 });
+  }
+  const today = Temporal.Now.zonedDateTimeISO(ZONE).toPlainDate();
+  /** A moment so many days from today, at this time of day in New York. */
+  const at = (days: number, hour: number, minute = 0) => new Date(today.add({ days }).toPlainDateTime({ hour, minute }).toZonedDateTime(ZONE).epochMilliseconds);
+  /** The same moment as it is typed into the form: "2027-01-06T20:00". */
+  const typed = (days: number, hour: number, minute = 0) => today.add({ days }).toPlainDateTime({ hour, minute }).toString().slice(0, 16);
+
+  /** A request for a call, as the booking page sends it. Free, so no card step. */
+  async function request(customer: Person, hostPerson: Person, startsAt: Date) {
+    const offer = (await B.offerOf(hostPerson.id))!;
+    const asked = await B.askForCall({ customer, hostId: hostPerson.id, startsAt, lengthMinutes: 30, note: "", requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: offer.pricePer15Cents, freeCancelMinutes: offer.freeCancelMinutes }, now });
+    // A person may send a host three requests a day. This script sends more, so each is dated two days back at once.
+    await db.update(schema.bookings).set({ requestedAt: new Date(now.getTime() - 2 * DAY) }).where(eq(schema.bookings.id, asked.booking.id));
+    return asked.booking;
+  }
+  /** A booked call: the request, and the host's yes. */
+  async function bookedCall(customer: Person, hostPerson: Person, startsAt: Date) {
+    const booking = await request(customer, hostPerson, startsAt);
+    const { callId } = await B.accept({ bookingId: booking.id, hostId: hostPerson.id, now });
+    return { callId, bookingId: booking.id };
+  }
+  /** One person proposes another time, the other chooses it: the same call moves. */
+  async function move(callId: string, proposer: Person, chooser: Person, days: number, hour: number) {
+    const proposal = await M.proposeForCall({ personId: proposer.id, callId, stretches: [{ start: typed(days, hour), end: typed(days, hour + 2) }], zone: ZONE, now });
+    await M.chooseMovedTime({ proposalId: proposal.id, personId: chooser.id, startsAt: at(days, hour), now });
+    return proposal.id;
+  }
+  const callRow = async (id: string) => (await db.select().from(schema.calls).where(eq(schema.calls.id, id)))[0];
+  const cancel = async (callId: string, by: "host" | "customer") => cancelCall({ call: await callRow(callId), payment: null, by, now });
+  const emailOf = async (key: string) => (await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, key)))[0];
+  const connectionOf = async (who: { id: string }) => (await db.select().from(connections).where(eq(connections.userId, who.id)))[0];
+  const entryRows = (who: { id: string }) => db.select().from(entries).where(eq(entries.userId, who.id));
+  const entryRow = async (who: { id: string }, callId: string) => (await entryRows(who)).find((row) => row.callId === callId);
+  const round = () => runCalendarRound(new Date());
+  /** What the call's page shows about the calendar, for one of its two people (as gather.ts asks it). */
+  const onPage = async (who: Person, callId: string) => {
+    const call = await callRow(callId);
+    const role = call.hostId === who.id ? "host" : "customer";
+    return W.calendarOnPage(await calendarEntryOf(call, role, await otherNameOf(call, role), new Date()), callId, who.id);
+  };
+
+  /** One connecting from the website, from the press to the return, as the two addresses run it. `change` alters what comes back. */
+  type Back = Parameters<typeof C.finishConnect>[0];
+  const connectOnWebsite = async (who: Person, code: string, change: (back: Back) => void = () => undefined) => {
+    const settings = G.googleCalendarSettings()!;
+    const started = C.startConnect({ userId: who.id, now: new Date(), settings });
+    const back: Back = { settings, code, state: new URL(started.url).searchParams.get("state"), refused: false, now: new Date(), note: started.note, userId: who.id };
+    change(back);
+    return { said: await C.finishConnect(back), url: started.url };
+  };
+
+  const server = await standIn();
+  try {
+    // ----------------------------------------------------------------------
+    console.log("\n1. The switch, the named test people, and the secret");
+    const tom = await person("tom");
+    const ana = await person("ana");
+    const maya = await person("maya");
+    await makeHost(maya, `Maya Lopez ${RUN}`);
+    const mayaShown = `Maya Lopez ${RUN}`;
+    {
+      const settings = G.googleCalendarSettings();
+      check("the settings are there, and Google is reached at the stand-in on this computer", settings !== null && settings.at.keys === STAND_IN && settings.at.calendar === STAND_IN && settings.at.screen === STAND_IN);
+      check("the return address is the site's own address with the fixed path", settings?.returnUrl === `${SITE}/api/calendar/google/return`, settings?.returnUrl);
+      check("with the switch off and no named test person, connecting is open for nobody", !G.calendarConnectOpenFor(tom.email) && !G.calendarConnectOpenFor(maya.email));
+      const mark = sinceMark();
+      await round();
+      check("and the round asks Google nothing", askedSince(mark).length === 0);
+
+      process.env.GOOGLE_CALENDAR_TESTERS = ` ${tom.email.toUpperCase()} , someone-else@example.test,`;
+      check("a named test person can connect while the switch is off, however the address is written; nobody else can", G.calendarConnectOpenFor(tom.email) && !G.calendarConnectOpenFor(ana.email) && !G.calendarConnectOpenFor("") && !G.calendarConnectOpenFor("example.test"));
+      process.env.GOOGLE_CALENDAR = "on";
+      check("the switch opens it for everybody", G.calendarConnectOpenFor(ana.email) && G.calendarConnectOpenFor(maya.email));
+      process.env.GOOGLE_CALENDAR = "yes";
+      check("only the word \"on\" switches it on", !G.calendarConnectOpenFor(ana.email) && G.calendarConnectOpenFor(tom.email));
+      delete process.env.GOOGLE_CALENDAR;
+
+      process.env.CALENDAR_KEY_SECRET = "";
+      check("without the secret that locks the keys, connecting is open for nobody, a named test person included", G.googleCalendarSettings() === null && !G.calendarConnectOpenFor(tom.email));
+      process.env.CALENDAR_KEY_SECRET = "too-short";
+      check("a secret that is too short to be one counts as none", G.googleCalendarSettings() === null);
+      process.env.CALENDAR_KEY_SECRET = CHECK_SECRET;
+
+      process.env.GOOGLE_CALENDAR_STAND_IN = "https://google.example";
+      const elsewhere = G.googleCalendarSettings();
+      process.env.GOOGLE_CALENDAR_STAND_IN = "http://10.0.0.5:3451";
+      const otherComputer = G.googleCalendarSettings();
+      process.env.GOOGLE_CALENDAR_STAND_IN = STAND_IN;
+      check("a stand-in that is not an address of this computer switches the whole feature off: no key is sent to an address typed by mistake", elsewhere === null && otherComputer === null && G.googleCalendarSettings() !== null);
+      const real = process.env.DATABASE_URL;
+      process.env.DATABASE_URL = (real ?? "").replace(/_check(\?|$)/, "_live$1");
+      const notForChecking = G.googleCalendarSettings();
+      process.env.DATABASE_URL = real;
+      check("and so does a stand-in beside a database that is not one made for checking", notForChecking === null);
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n2. Connecting from the website: leaving for Google and coming back");
+    // Booked before Tom connects, with his switch for calendar emails on: this call's invitation goes by email.
+    const before = await bookedCall(tom, maya, at(5, 9));
+    {
+      const settings = G.googleCalendarSettings()!;
+      const started = C.startConnect({ userId: tom.id, now: new Date(), settings });
+      const url = new URL(started.url);
+      const sent = url.searchParams;
+      check("the person is sent to Google's screen", `${url.origin}${url.pathname}` === `${STAND_IN}/o/oauth2/v2/auth`, started.url.split("?")[0]);
+      check("with our key, the fixed return address, and the one narrow permission", sent.get("client_id") === "pretend-client" && sent.get("redirect_uri") === `${SITE}/api/calendar/google/return` && sent.get("response_type") === "code" && sent.get("scope") === SCOPE && G.GOOGLE_CALENDAR_SCOPE === SCOPE);
+      check("asking for a lasting key, with Google's screen shown each time, and for nothing a person allowed before", sent.get("access_type") === "offline" && sent.get("prompt") === "consent" && !sent.has("include_granted_scopes") && [...sent.keys()].sort().join(",") === "access_type,client_id,prompt,redirect_uri,response_type,scope,state");
+      check("the value Google hands back is random, and the note holds no key of ours", (sent.get("state") ?? "").length >= 32 && !(sent.get("state") ?? "").includes(".") && !started.note.includes("pretend-client-secret") && started.maxAgeSeconds === 600);
+
+      const mark = sinceMark();
+      const stopped = [
+        ["no note", await connectOnWebsite(tom, "web-1", (back) => (back.note = undefined))],
+        ["a changed note", await connectOnWebsite(tom, "web-1", (back) => (back.note = `${back.note}x`))],
+        ["another value than the one Google was sent", await connectOnWebsite(tom, "web-1", (back) => (back.state = "another-value"))],
+        ["no value at all", await connectOnWebsite(tom, "web-1", (back) => (back.state = null))],
+        ["another person signed in", await connectOnWebsite(tom, "web-1", (back) => (back.userId = ana.id))],
+        ["a note that is ten minutes old", await connectOnWebsite(tom, "web-1", (back) => (back.now = new Date(Date.now() + 10 * MIN + 1000)))],
+        ["a note written for another kind of sign-in", await connectOnWebsite(tom, "web-1", (back) => (back.note = writeNote("youtube-login", { state: back.state ?? "", userId: tom.id, expiresAt: new Date(Date.now() + 10 * MIN) }, settings.signingSecret)))],
+      ] as const;
+      check("a return is stopped by our own checks, with one sentence: " + stopped.map(([why]) => why).join("; "), stopped.every(([, result]) => result.said === ACCOUNT_WORDS.calendarNotConnected), stopped.filter(([, result]) => result.said !== ACCOUNT_WORDS.calendarNotConnected).map(([why]) => why).join("; "));
+      const saidNo = await connectOnWebsite(tom, "web-1", (back) => (back.refused = true));
+      const noCode = await connectOnWebsite(tom, "web-1", (back) => (back.code = null));
+      check("a \"no\" on Google's screen says so", saidNo.said === ACCOUNT_WORDS.calendarSaidNo && noCode.said === ACCOUNT_WORDS.calendarSaidNo && ACCOUNT_WORDS.calendarSaidNo === "You did not connect Google Calendar. Nothing was changed.");
+      check("in none of these was Google asked anything, and nothing was saved", askedSince(mark).length === 0 && (await connectionOf(tom)) === undefined);
+
+      const refusedCode = await connectOnWebsite(tom, "bad-code");
+      const unticked = await connectOnWebsite(tom, "unticked-1");
+      const noLasting = await connectOnWebsite(tom, "no-lasting-1");
+      check("a code Google will not take, a key without our permission, and an answer with no lasting key each save nothing", [refusedCode, unticked, noLasting].every((one) => one.said === ACCOUNT_WORDS.calendarNotConnected) && (await connectionOf(tom)) === undefined && google.calendars.size === 0);
+
+      const paused = await person("paused");
+      await db.update(schema.user).set({ pausedAt: now }).where(eq(schema.user.id, paused.id));
+      check("an account paused meanwhile connects nothing, and Google is not asked for it", (await connectOnWebsite(paused, "web-paused")).said === ACCOUNT_WORDS.calendarNotConnected && (await connectionOf(paused)) === undefined && !google.asked.some((one) => one.form?.get("code") === "web-paused"));
+
+      const good = sinceMark();
+      const connected = await connectOnWebsite(tom, "web-tom");
+      const row = await connectionOf(tom);
+      const swap = askedSince(good).find((one) => one.path === "/token");
+      const calendarMade = askedSince(good).find((one) => one.path === "/calendar/v3/calendars");
+      check("a good return says nothing (the page's own line says it) and saves the connection", connected.said === "" && row?.service === "google" && row.stoppedAt === null);
+      check("Google was asked twice: to swap the code, with our secret in the body, and to make one calendar named as the app is", askedSince(good).length === 2 && swap?.form?.get("grant_type") === "authorization_code" && swap.form.get("code") === "web-tom" && swap.form.get("client_secret") === "pretend-client-secret" && swap.form.get("redirect_uri") === `${SITE}/api/calendar/google/return` && calendarMade?.method === "POST" && JSON.stringify(calendarMade.json) === JSON.stringify({ summary: APP_NAME }));
+      check("the calendar we write into is the one Google made for us", row !== undefined && google.calendars.has(row.calendarId) && google.calendars.size === 1);
+      const lasting = K.unlockKey(row?.lockedKey ?? "", CHECK_SECRET);
+      check("the lasting key is kept locked: with the secret it opens, and it is the key Google gave", lasting !== null && lasting.startsWith("lasting-web-tom-"));
+      check("without the secret it cannot be read: not from the row as it is, not with another secret, and its text is nowhere in the row", !JSON.stringify(row).includes("lasting-web-tom") && K.unlockKey(row?.lockedKey ?? "", `${CHECK_SECRET}x`) === null && (row?.lockedKey ?? "").split(".").every((part) => !Buffer.from(part, "base64url").toString("latin1").includes("lasting-web-tom")));
+      check("no short key and no secret of ours is kept in the row", !JSON.stringify(row).includes("short-") && !JSON.stringify(row).includes("pretend-client-secret"));
+      check("the address of the Google account is not kept: the row has no such field", Object.keys(row ?? {}).sort().join(",") === "calendarId,connectedAt,lockedKey,service,stoppedAt,userId");
+      check("the Account page's question now says \"working\", and the way is the connected calendar", (await C.connectionStateOf(db, tom.id)) === "working" && (await W.calendarWayOf(db, tom.id)) === "connected" && (await W.calendarWayOf(db, ana.id)) === "email");
+    }
+    const tomCalendar = (await connectionOf(tom))!.calendarId;
+
+    // ----------------------------------------------------------------------
+    console.log("\n3. The round: a booked call is written, moved and removed");
+    {
+      const first = sinceMark();
+      await round();
+      check("a call whose invitation was already written for him by email gets no entry: it stays with the email, and Google is asked nothing", (await emailOf(`accepted:${before.bookingId}:customer`))?.calendarFile != null && askedSince(first).length === 0 && entriesIn(tomCalendar).length === 0 && (await entryRows(tom)).length === 0);
+
+      // A request that still waits, and a call a check script made: neither is a booked call.
+      const waiting = await request(tom, maya, at(6, 9));
+      // (In these two he is the one who is called: a person may have three free calls coming up as a customer.)
+      const testCall = await B.createTestCall({ hostId: tom.id, customerId: ana.id, startsAt: at(7, 9), endsAt: at(7, 9, 30), pricePer15Cents: 0, freeCancelMinutes: 0 });
+      // A "call now": a call with a booking of that kind, as it stands once the host has said yes.
+      const [nowCall] = await db.insert(schema.calls).values({ hostId: tom.id, customerId: ana.id, startsAt: at(8, 9), endsAt: at(8, 9, 30), roomName: `calcheck-${randomUUID()}`, pricePer15Cents: 0 }).returning();
+      const [waitingRow] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, waiting.id));
+      await db.insert(schema.bookings).values({ ...waitingRow, id: randomUUID(), requestKey: randomUUID(), hostId: tom.id, customerId: ana.id, source: "now", stage: "accepted", callId: nowCall.id, startsAt: nowCall.startsAt, endsAt: nowCall.endsAt, createdAt: now });
+      const none = sinceMark();
+      await round();
+      check("a request that waits, a \"call now\" and a call a check script made get no entry, and Google is asked nothing", askedSince(none).length === 0 && entriesIn(tomCalendar).length === 0, `${askedSince(none).length} requests; made ${testCall.callId.slice(0, 8)}`);
+
+      // Booked while connected.
+      const booked = await bookedCall(tom, maya, at(5, 9, 35));
+      const yes = await emailOf(`accepted:${booked.bookingId}:customer`);
+      const forHost = await emailOf(`accepted:${booked.bookingId}:host`);
+      check("connected, the email about his newly booked call carries no file", yes !== undefined && yes.calendarFile === null);
+      check("the host is not connected: her short email still carries her own file", readCalendarFile(forHost?.calendarFile)?.title === `Call with ${tom.name} (${APP_NAME})`);
+      check("no connecting is open for her, so her short email has no line about it", forHost !== undefined && !forHost.body.includes("Connect your calendar"));
+      check("before the round has run, his call's page shows neither the button nor the line", JSON.stringify(await onPage(tom, booked.callId)) === JSON.stringify({ button: null, inCalendar: false }));
+
+      const write = sinceMark();
+      await round();
+      const asked = askedSince(write);
+      const posted = asked.find((one) => one.method === "POST" && one.path.endsWith("/events"));
+      const entry = entriesIn(tomCalendar)[0];
+      check("the round asks Google twice: for a fresh short key from the lasting one, then to add the entry with that short key", asked.length === 2 && asked[0].path === "/token" && asked[0].form?.get("grant_type") === "refresh_token" && (asked[0].form?.get("refresh_token") ?? "").startsWith("lasting-web-tom-") && posted?.path === `/calendar/v3/calendars/${encodeURIComponent(tomCalendar)}/events` && (posted.key ?? "").startsWith("short-"));
+      check("one entry, in our own calendar", entriesIn(tomCalendar).length === 1 && google.calendars.size === 1);
+      check("its title names the other person; its place is the call's page; its text is the one sentence and the address", entry?.summary === `Call with ${mayaShown} (${APP_NAME})` && entry.location === `${SITE}/calls/${booked.callId}` && entry.description === `${CALENDAR_SENTENCE}\n${SITE}/calls/${booked.callId}`, JSON.stringify(entry));
+      check("its start and end are the call's own moments in world time", entry?.start.dateTime === at(5, 9, 35).toISOString() && entry.end.dateTime === at(5, 10, 5).toISOString() && Object.keys(entry.start).join() === "dateTime");
+      check("it has no guest, no address of anybody, and nothing about money: only these six fields", Object.keys(entry ?? {}).sort().join(",") === "description,end,id,location,start,summary" && !/@/.test(JSON.stringify({ ...entry, id: "" })) && !JSON.stringify(entry).includes(maya.email) && !/\$|held|pay|charge|price/i.test(JSON.stringify(entry)));
+      check("its number is ours, made from the call and the person, in the letters Google takes", entry?.id === G.googleEntryId(booked.callId, tom.id) && /^[0-9a-v]{5,1024}$/.test(entry.id) && G.googleEntryId(booked.callId, tom.id) !== G.googleEntryId(booked.callId, maya.id));
+      const rowOfIt = await entryRow(tom, booked.callId);
+      check("we wrote down the entry's number and the start we wrote", rowOfIt?.entryId === entry?.id && rowOfIt?.startsAt.getTime() === at(5, 9, 35).getTime());
+      check("his call's page now says \"In your Google Calendar.\" in the button's place", JSON.stringify(await onPage(tom, booked.callId)) === JSON.stringify({ button: null, inCalendar: true }) && CALL_WORDS.inGoogleCalendar === "In your Google Calendar.");
+      check("the host, who has no connection, has the button as before", (await onPage(maya, booked.callId)).button !== null && !(await onPage(maya, booked.callId)).inCalendar);
+
+      const again = sinceMark();
+      await round();
+      await round();
+      check("a second and a third round make no second entry, and ask Google nothing at all", askedSince(again).length === 0 && entriesIn(tomCalendar).length === 1);
+
+      console.log("   …a request that is repeated after a lost answer");
+      await db.delete(entries).where(and(eq(entries.userId, tom.id), eq(entries.callId, booked.callId)));
+      const repeat = sinceMark();
+      await round();
+      check("Google refuses the number it already has, which counts as written: still one entry, and our row is back", askedSince(repeat).filter((one) => one.method === "POST" && one.path.endsWith("/events")).length === 1 && entriesIn(tomCalendar).length === 1 && (await entryRow(tom, booked.callId))?.entryId === entry?.id);
+
+      console.log("   …the call is moved");
+      await move(booked.callId, maya, tom, 6, 20);
+      const moving = sinceMark();
+      await round();
+      const patched = askedSince(moving).find((one) => one.method === "PATCH");
+      check("the entry is moved: one request for the same entry, with the new start and end and nothing else", askedSince(moving).length === 2 && patched?.path === `/calendar/v3/calendars/${encodeURIComponent(tomCalendar)}/events/${entry?.id}` && JSON.stringify(patched.json) === JSON.stringify({ start: { dateTime: at(6, 20).toISOString() }, end: { dateTime: at(6, 20, 30).toISOString() } }));
+      check("it is the same entry at the new time, and we wrote the new start down", entriesIn(tomCalendar).length === 1 && entriesIn(tomCalendar)[0].start.dateTime === at(6, 20).toISOString() && entriesIn(tomCalendar)[0].summary === `Call with ${mayaShown} (${APP_NAME})` && (await entryRow(tom, booked.callId))?.startsAt.getTime() === at(6, 20).getTime());
+      const settled = sinceMark();
+      await round();
+      check("the next round asks nothing", askedSince(settled).length === 0);
+
+      console.log("   …the call that stays with the email is moved too");
+      const proposalId = await move(before.callId, maya, tom, 6, 21);
+      const movedMail = await emailOf(`proposal:${proposalId}:moved:customer`);
+      const stays = sinceMark();
+      await round();
+      check("its \"moved\" email still carries the file, for the new time, and the round leaves the call alone", readCalendarFile(movedMail?.calendarFile)?.startsAt.getTime() === at(6, 21).getTime() && readCalendarFile(movedMail?.calendarFile)?.count === 1 && askedSince(stays).length === 0 && entriesIn(tomCalendar).length === 1);
+      const movedOther = await emailOf((await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, tom.email), like(schema.emailOutbox.dedupeKey, "proposal:%:moved:customer")))).find((row) => row.dedupeKey !== `proposal:${proposalId}:moved:customer`)?.dedupeKey ?? "none");
+      check("the \"moved\" email of the call that is in his connected calendar carries no file", movedOther !== undefined && movedOther.calendarFile === null);
+
+      console.log("   …a call is cancelled");
+      await cancel(booked.callId, "customer");
+      check("he cancelled a call that is in his connected calendar: no short email is written to take it out", (await emailOf(`cancelled_by_customer:${booked.bookingId}:customer`)) === undefined);
+      const removing = sinceMark();
+      await round();
+      const removed = askedSince(removing).find((one) => one.method === "DELETE");
+      check("the entry is removed: one request for that entry, and our row is gone", askedSince(removing).length === 2 && removed?.path === `/calendar/v3/calendars/${encodeURIComponent(tomCalendar)}/events/${entry?.id}` && entriesIn(tomCalendar).length === 0 && (await entryRow(tom, booked.callId)) === undefined);
+      const quiet = sinceMark();
+      await round();
+      check("the next round asks nothing, and a cancelled call gets no new entry", askedSince(quiet).length === 0 && entriesIn(tomCalendar).length === 0);
+      await cancel(before.callId, "host");
+      check("the call that stays with the email is cancelled by the host: his email carries the cancellation file", readCalendarFile((await emailOf(`cancelled_by_host:${before.bookingId}:customer`))?.calendarFile)?.method === "CANCEL");
+      const [waitingNow] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, waiting.id));
+      check("nothing here changed a booking: the waiting request still waits", waitingNow.stage === "waiting");
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n4. Both people connected; an entry deleted at Google; a Google that fails");
+    process.env.GOOGLE_CALENDAR = "on";
+    const mayaSaid = await connectOnWebsite(maya, "web-maya");
+    const mayaCalendar = (await connectionOf(maya))!.calendarId;
+    const both = await bookedCall(tom, maya, at(7, 10, 10));
+    {
+      check("the host connected too, into a calendar of her own", mayaSaid.said === "" && mayaCalendar !== tomCalendar && google.calendars.size === 2);
+      check("connected, the host gets no short email after \"Accept\", and the customer's carries no file", (await emailOf(`accepted:${both.bookingId}:host`)) === undefined && (await emailOf(`accepted:${both.bookingId}:customer`))?.calendarFile === null);
+      await round();
+      const his = entriesIn(tomCalendar).find((one) => one.location.endsWith(both.callId));
+      const hers = entriesIn(mayaCalendar).find((one) => one.location.endsWith(both.callId));
+      check("each has an entry of their own, with a number of their own, that names the other", his?.summary === `Call with ${mayaShown} (${APP_NAME})` && hers?.summary === `Call with ${tom.name} (${APP_NAME})` && his.id !== hers.id);
+      check("neither entry holds an address of the other person, or a guest", [his, hers].every((one) => one !== undefined && !JSON.stringify(one).includes(tom.email) && !JSON.stringify(one).includes(maya.email) && !("attendees" in one)));
+      check("both pages say it is in the calendar", (await onPage(tom, both.callId)).inCalendar && (await onPage(maya, both.callId)).inCalendar);
+
+      console.log("   …she deletes her entry at Google, and the call is then moved");
+      google.calendars.get(mayaCalendar)!.delete(hers!.id);
+      const idle = sinceMark();
+      await round();
+      check("deleting an entry changes nothing: the call stands, and the entry is not put back", askedSince(idle).length === 0 && (await callRow(both.callId)).cancelledAt === null && entriesIn(mayaCalendar).length === 0);
+      await move(both.callId, tom, maya, 8, 20);
+      const afterMove = sinceMark();
+      await round();
+      const forHer = askedSince(afterMove).filter((one) => one.path.includes(encodeURIComponent(mayaCalendar)));
+      check("at the move his entry moves; hers is asked for once, is gone, and is not made again", entriesIn(tomCalendar).find((one) => one.id === his!.id)?.start.dateTime === at(8, 20).toISOString() && forHer.length === 1 && forHer[0].method === "PATCH" && entriesIn(mayaCalendar).length === 0);
+      const afterGone = sinceMark();
+      await round();
+      check("and the next round asks nothing about it", askedSince(afterGone).length === 0 && (await entryRow(maya, both.callId))?.startsAt.getTime() === at(8, 20).getTime());
+
+      console.log("   …Google fails, and one person's failure does not stop the others");
+      const third = await bookedCall(await person("guest"), maya, at(9, 9));
+      await move(both.callId, maya, tom, 9, 20);
+      google.entriesDown = 500;
+      const down = sinceMark();
+      await round();
+      check("while Google fails nothing is written down as done, and nobody's connection is marked", askedSince(down).some((one) => one.method === "PATCH") && (await entryRow(tom, both.callId))?.startsAt.getTime() === at(8, 20).getTime() && (await entryRow(maya, third.callId))?.writtenAt === null && (await connectionOf(tom))?.stoppedAt === null && (await connectionOf(maya))?.stoppedAt === null);
+      google.entriesDown = null;
+      const tomLasting = K.unlockKey((await connectionOf(tom))!.lockedKey, CHECK_SECRET)!;
+      google.failing.add(tomLasting);
+      const oneDown = sinceMark();
+      await round();
+      check("with one person's key request failing, the other person's entry is still written", (await entryRow(maya, third.callId)) !== undefined && entriesIn(mayaCalendar).some((one) => one.location.endsWith(third.callId)) && askedSince(oneDown).length >= 3);
+      check("a failure that is not Google's \"invalid_grant\" marks nothing: his connection still counts as working", (await connectionOf(tom))?.stoppedAt === null && (await entryRow(tom, both.callId))?.startsAt.getTime() === at(8, 20).getTime());
+      google.failing.delete(tomLasting);
+      await round();
+      check("the next round does what was left: his entry is moved", (await entryRow(tom, both.callId))?.startsAt.getTime() === at(9, 20).getTime() && entriesIn(tomCalendar).find((one) => one.id === his!.id)?.start.dateTime === at(9, 20).toISOString());
+
+      console.log("   …the round does not ask the switch, and stops without the secret");
+      delete process.env.GOOGLE_CALENDAR;
+      const fourth = await bookedCall(await person("guest"), maya, at(10, 9));
+      await round();
+      check("with the switch off again, a person who is connected is still served", !G.calendarConnectOpenFor(maya.email) && (await entryRow(maya, fourth.callId)) !== undefined);
+      const fifth = await bookedCall(await person("guest"), maya, at(11, 9));
+      process.env.CALENDAR_KEY_SECRET = "";
+      const noSecret = sinceMark();
+      await round();
+      check("without the secret the round does nothing", askedSince(noSecret).length === 0 && (await entryRow(maya, fifth.callId)) === undefined);
+      process.env.CALENDAR_KEY_SECRET = `${CHECK_SECRET}-another`;
+      const wrongSecret = sinceMark();
+      await round();
+      check("with another secret no key can be unlocked: Google is asked nothing, and no connection is marked", askedSince(wrongSecret).length === 0 && (await connectionOf(maya))?.stoppedAt === null);
+      process.env.CALENDAR_KEY_SECRET = CHECK_SECRET;
+      await round();
+      check("with the right secret back, the round goes on as before", (await entryRow(maya, fifth.callId)) !== undefined);
+      process.env.GOOGLE_CALENDAR = "on";
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n5. When the connection stops working");
+    {
+      // Booked while Maya is still connected: her email carries no file. Only then does Google refuse her key.
+      const between = await bookedCall(await person("guest"), maya, at(12, 9));
+      check("booked while she is connected: no short email for her", (await emailOf(`accepted:${between.bookingId}:host`)) === undefined);
+      const mayaLasting = K.unlockKey((await connectionOf(maya))!.lockedKey, CHECK_SECRET)!;
+      google.refused.add(mayaLasting);
+      const refusing = sinceMark();
+      await round();
+      const marked = await connectionOf(maya);
+      check("Google refuses her key: the connection is marked as no longer working, and nothing else is asked for her", marked?.stoppedAt != null && askedSince(refusing).filter((one) => (one.form?.get("refresh_token") ?? "") === mayaLasting).length === 1 && !askedSince(refusing).some((one) => one.path.includes(encodeURIComponent(mayaCalendar))));
+      check("the Account page's question now says \"stopped\", and her calls travel by email again", (await C.connectionStateOf(db, maya.id)) === "stopped" && (await W.calendarWayOf(db, maya.id)) === "email");
+      check("no email was written about it", (await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, maya.email), or(like(schema.emailOutbox.subject, "%Google%"), like(schema.emailOutbox.subject, "%calendar%"))))).length === 0);
+      check("the call booked in between got no entry and no file: its page shows the button again", (await entryRow(maya, between.callId)) === undefined && (await onPage(maya, between.callId)).button !== null && !(await onPage(maya, between.callId)).inCalendar);
+      check("a call whose entry was written shows neither the button nor the line while the connection does not work", JSON.stringify(await onPage(maya, both.callId)) === JSON.stringify({ button: null, inCalendar: false }));
+      const next = await bookedCall(await person("guest"), maya, at(13, 9));
+      const short = await emailOf(`accepted:${next.bookingId}:host`);
+      check("the next booking's email carries a file again, with the line about connecting (it is open for her)", readCalendarFile(short?.calendarFile)?.method === "REQUEST" && short?.body.includes("This email puts it into your calendar.\nConnect your calendar on your Account page and these emails stop.") === true, short?.body);
+      const later = sinceMark();
+      await round();
+      check("the round asks Google nothing more for her", !askedSince(later).some((one) => (one.form?.get("refresh_token") ?? "") === mayaLasting || one.path.includes(encodeURIComponent(mayaCalendar))));
+
+      console.log("   …our calendar is gone at Google");
+      const gone = await person("gone");
+      await connectOnWebsite(gone, "web-gone");
+      const goneCalendar = (await connectionOf(gone))!.calendarId;
+      const goneCall = await bookedCall(gone, maya, at(12, 9, 35));
+      google.calendars.delete(goneCalendar);
+      await round();
+      check("the person removed our calendar on purpose: the connection is marked as no longer working, and no new calendar is made", (await connectionOf(gone))?.stoppedAt != null && (await entryRow(gone, goneCall.callId))?.writtenAt === null && !google.calendars.has(goneCalendar) && (await onPage(gone, goneCall.callId)).button !== null);
+
+      console.log("   …she connects again");
+      const comingOld = entriesIn(mayaCalendar).length;
+      const reconnect = sinceMark();
+      const againSaid = await connectOnWebsite(maya, "web-maya-again");
+      const fresh = await connectionOf(maya);
+      const deletes = askedSince(reconnect).filter((one) => one.method === "DELETE");
+      check("connecting again makes a fresh calendar and a working connection, with our earlier rows gone", againSaid.said === "" && fresh?.stoppedAt === null && fresh.calendarId !== mayaCalendar && google.calendars.has(fresh.calendarId) && (await entryRows(maya)).length === 0);
+      check("the coming entries are taken out of the earlier calendar, so that no call shows twice", comingOld > 0 && deletes.length >= comingOld && deletes.every((one) => one.path.includes(encodeURIComponent(mayaCalendar))) && entriesIn(mayaCalendar).length === 0, `${comingOld} entries, ${deletes.length} requests`);
+      await round();
+      const written = entriesIn(fresh!.calendarId);
+      check("the round then writes the coming calls into the new calendar, the one booked in between included", written.some((one) => one.location.endsWith(between.callId)) && written.some((one) => one.location.endsWith(both.callId)) && (await onPage(maya, between.callId)).inCalendar);
+      check("but not the call whose invitation went to her by email meanwhile: it stays with the email", !written.some((one) => one.location.endsWith(next.callId)) && (await entryRow(maya, next.callId)) === undefined);
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n6. \"Unlink\"");
+    {
+      const connection = (await connectionOf(maya))!;
+      // One call of hers is made to lie in the past, with its entry: a call that is over stays in the calendar.
+      const [pastRow] = (await entryRows(maya)).slice(0, 1);
+      await db.update(entries).set({ startsAt: new Date(Date.now() - DAY) }).where(and(eq(entries.userId, maya.id), eq(entries.callId, pastRow.callId)));
+      const coming = (await entryRows(maya)).filter((row) => row.startsAt.getTime() > Date.now());
+      const mark = sinceMark();
+      await C.unlinkCalendar(maya.id, new Date());
+      const asked = askedSince(mark);
+      check("the coming entries are removed at Google, each by its own request, after one request for a short key", coming.length > 0 && asked.filter((one) => one.method === "DELETE").length === coming.length && asked.filter((one) => one.path === "/token").length === 1 && coming.every((row) => !google.calendars.get(connection.calendarId)!.has(row.entryId)));
+      check("the entry of the call that is over stays in her calendar", google.calendars.get(connection.calendarId)!.has(pastRow.entryId));
+      check("our rows and our copy of the key are deleted", (await connectionOf(maya)) === undefined && (await entryRows(maya)).length === 0);
+      check("Google is asked to cancel nothing: no request to hand a key back, and none but the short key and the removals", asked.every((one) => (one.path === "/token" && one.form?.get("grant_type") === "refresh_token") || one.method === "DELETE") && !google.asked.some((one) => /revoke/i.test(one.path)));
+      const after = await bookedCall(await person("guest"), maya, at(13, 9, 35));
+      check("from then on her new calls travel in the email again, and the round writes nothing for her", readCalendarFile((await emailOf(`accepted:${after.bookingId}:host`))?.calendarFile)?.method === "REQUEST" && (await C.connectionStateOf(db, maya.id)) === "none" && (await onPage(maya, after.callId)).button !== null);
+      const unlinked = sinceMark();
+      await round();
+      check("the round asks Google nothing for her", !askedSince(unlinked).some((one) => one.path.includes(encodeURIComponent(connection.calendarId))));
+
+      console.log("   …while Google does not answer");
+      const tomConnection = (await connectionOf(tom))!;
+      const left = entriesIn(tomConnection.calendarId).length;
+      google.failing.add(K.unlockKey(tomConnection.lockedKey, CHECK_SECRET)!);
+      await C.unlinkCalendar(tom.id, new Date());
+      check("our rows and our copy of the key are deleted all the same; what Google has stays there", (await connectionOf(tom)) === undefined && (await entryRows(tom)).length === 0 && left > 0 && entriesIn(tomConnection.calendarId).length === left);
+      await C.unlinkCalendar(tom.id, new Date());
+      check("unlinking with nothing connected does nothing", (await connectionOf(tom)) === undefined);
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n7. From the phone app: a try that says who it is for");
+    {
+      const settings = G.googleCalendarSettings()!;
+      const started = await C.startConnectFromApp({ userId: ana.id, now: new Date(), settings });
+      const state = new URL(started.url).searchParams.get("state");
+      const [tryRow] = await db.select().from(tries).where(eq(tries.id, started.tryId));
+      check("the app is given Google's own page and the try's id; the value Google hands back is told apart by its shape", started.url.startsWith(`${STAND_IN}/o/oauth2/v2/auth?`) && C.isAppState(state) && !C.isAppState("a-website-value") && !C.isAppState(null));
+      check("the try is written down for her, for ten minutes, and the value itself is kept nowhere", tryRow.userId === ana.id && Math.abs(tryRow.expiresAt.getTime() - Date.now() - 10 * MIN) < 5000 && tryRow.returnedAt === null && !JSON.stringify(tryRow).includes(state ?? "-"));
+
+      const others = sinceMark();
+      check("another person asking about her try is told nothing, and the try stays open", JSON.stringify(await C.connectTryState({ userId: tom.id, tryId: started.tryId, now: new Date() })) === JSON.stringify({ said: "", again: false }) && (await db.select().from(tries).where(eq(tries.id, started.tryId)))[0].returnedAt === null);
+      await C.finishConnectFromApp({ settings, code: "app-other", state: "app.a-value-nobody-was-given", refused: false, now: new Date() });
+      await C.finishConnectFromApp({ settings, code: "app-other", state: (state ?? "").replace(/^app\./, ""), refused: false, now: new Date() });
+      check("a value nobody was given connects nothing, and Google is not asked", askedSince(others).length === 0 && (await connectionOf(ana)) === undefined);
+
+      // The return: nobody is signed in to the website, and no cookie is read. The try says who it is for.
+      const back = sinceMark();
+      await C.finishConnectFromApp({ settings, code: "app-ana", state, refused: false, now: new Date() });
+      const row = await connectionOf(ana);
+      check("the return connects her calendar with no sign-in of the website's: the try says who it is for", row?.service === "google" && row.stoppedAt === null && (K.unlockKey(row.lockedKey, CHECK_SECRET) ?? "").startsWith("lasting-app-ana-") && askedSince(back).length === 2);
+      check("the app, asking as her, is told nothing: its screen's own line says it is connected", JSON.stringify(await C.connectTryState({ userId: ana.id, tryId: started.tryId, now: new Date() })) === JSON.stringify({ said: "", again: false }));
+      const second = sinceMark();
+      await C.finishConnectFromApp({ settings, code: "app-ana-second", state, refused: false, now: new Date() });
+      check("the same value a second time does nothing: Google is not asked again, and her connection is as it was", askedSince(second).length === 0 && (await connectionOf(ana))?.calendarId === row?.calendarId && (await connectionOf(ana))?.lockedKey === row?.lockedKey);
+      check("nobody else got a connection from it", (await connectionOf(tom)) === undefined);
+
+      console.log("   …tries that come to nothing");
+      const late = await C.startConnectFromApp({ userId: tom.id, now: new Date(Date.now() - 11 * MIN), settings });
+      const lateMark = sinceMark();
+      await C.finishConnectFromApp({ settings, code: "app-late", state: new URL(late.url).searchParams.get("state"), refused: false, now: new Date() });
+      check("a try that is more than ten minutes old connects nothing", askedSince(lateMark).length === 0 && (await connectionOf(tom)) === undefined);
+
+      const closed = await C.startConnectFromApp({ userId: tom.id, now: new Date(), settings });
+      check("a try nobody came back for (he closed Google's page): asking about it ends it, with one sentence", JSON.stringify(await C.connectTryState({ userId: tom.id, tryId: closed.tryId, now: new Date() })) === JSON.stringify({ said: ACCOUNT_WORDS.calendarSaidNo, again: false }));
+      const tooLate = sinceMark();
+      await C.finishConnectFromApp({ settings, code: "app-closed", state: new URL(closed.url).searchParams.get("state"), refused: false, now: new Date() });
+      check("a return that comes after that connects nothing", askedSince(tooLate).length === 0 && (await connectionOf(tom)) === undefined);
+
+      const no = await C.startConnectFromApp({ userId: tom.id, now: new Date(), settings });
+      await C.finishConnectFromApp({ settings, code: null, state: new URL(no.url).searchParams.get("state"), refused: true, now: new Date() });
+      check("a \"no\" on Google's screen: the app is told so, and nothing is connected", (await C.connectTryState({ userId: tom.id, tryId: no.tryId, now: new Date() })).said === ACCOUNT_WORDS.calendarSaidNo && (await connectionOf(tom)) === undefined);
+      const failed = await C.startConnectFromApp({ userId: tom.id, now: new Date(), settings });
+      await C.finishConnectFromApp({ settings, code: "bad-code", state: new URL(failed.url).searchParams.get("state"), refused: false, now: new Date() });
+      check("a code Google will not take: the app is told that nothing was connected", JSON.stringify(await C.connectTryState({ userId: tom.id, tryId: failed.tryId, now: new Date() })) === JSON.stringify({ said: ACCOUNT_WORDS.calendarNotConnected, again: false }));
+      const under = await C.startConnectFromApp({ userId: tom.id, now: new Date(), settings });
+      await db.update(tries).set({ returnedAt: new Date() }).where(eq(tries.id, under.tryId));
+      check("while a return is still asking Google, the app is told to ask again in a moment", JSON.stringify(await C.connectTryState({ userId: tom.id, tryId: under.tryId, now: new Date() })) === JSON.stringify({ said: "", again: true }));
+      check("and not for ever: after a minute it is told that nothing was connected", JSON.stringify(await C.connectTryState({ userId: tom.id, tryId: under.tryId, now: new Date(Date.now() + 61_000) })) === JSON.stringify({ said: ACCOUNT_WORDS.calendarNotConnected, again: false }));
+      check("a try's id that is none, or no id at all, says nothing", JSON.stringify(await C.connectTryState({ userId: tom.id, tryId: randomUUID(), now: new Date() })) === JSON.stringify({ said: "", again: false }) && JSON.stringify(await C.connectTryState({ userId: tom.id, tryId: "not-an-id", now: new Date() })) === JSON.stringify({ said: "", again: false }));
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n7b. Answers that get lost, an unlink in between, and an entry Google will not remove");
+    {
+      // A host of their own, so that no time here meets a call from the steps above.
+      const host = await person("second-host");
+      await makeHost(host, "Second Host");
+      const late = await person("late");
+      await connectOnWebsite(late, "web-late");
+      const lateCalendar = (await connectionOf(late))!.calendarId;
+      const inLate = (callId: string) => entriesIn(lateCalendar).find((one) => one.location.endsWith(callId));
+
+      const lost = await bookedCall(late, host, at(6, 9));
+      google.lose = { calendar: lateCalendar, times: 1 };
+      await round();
+      check('Google takes an entry and its answer gets lost: our row says "asked, not known", and the page does not say the call is in the calendar', inLate(lost.callId) !== undefined && (await entryRow(late, lost.callId))?.writtenAt === null && (await onPage(late, lost.callId)).inCalendar === false);
+      await move(lost.callId, host, late, 6, 10);
+      await round();
+      const lostRow = await entryRow(late, lost.callId);
+      check("the call was moved before the next round: still one entry, now at the call's new time, and our row says it is written", entriesIn(lateCalendar).length === 1 && inLate(lost.callId)?.start.dateTime === at(6, 10).toISOString() && lostRow?.writtenAt != null && lostRow.startsAt.getTime() === at(6, 10).getTime() && (await onPage(late, lost.callId)).inCalendar === true);
+
+      const lostThenOff = await bookedCall(late, host, at(7, 9));
+      google.lose = { calendar: lateCalendar, times: 1 };
+      await round();
+      const there = inLate(lostThenOff.callId) !== undefined;
+      await cancel(lostThenOff.callId, "customer");
+      await round();
+      check("an answer got lost and the call was cancelled before the next round: the entry is taken out all the same", there && inLate(lostThenOff.callId) === undefined && (await entryRow(late, lostThenOff.callId)) === undefined);
+      google.lose = null;
+
+      const between = await bookedCall(late, host, at(8, 9));
+      google.duringWrite = { calendar: lateCalendar, run: () => C.unlinkCalendar(late.id, new Date()) };
+      await round();
+      check("she unlinks while Google is being asked: the entry that was just written is taken out again, and nothing of hers is left with us", google.duringWrite === null && inLate(between.callId) === undefined && (await entryRows(late)).length === 0 && (await connectionOf(late)) === undefined);
+
+      const stuck = await person("stuck");
+      await connectOnWebsite(stuck, "web-stuck");
+      const stuckCalendar = (await connectionOf(stuck))!.calendarId;
+      const inStuck = (callId: string) => entriesIn(stuckCalendar).find((one) => one.location.endsWith(callId));
+      const off = await bookedCall(stuck, host, at(10, 9));
+      await round();
+      const offId = inStuck(off.callId)?.id ?? "";
+      await cancel(off.callId, "customer");
+      const next = await bookedCall(stuck, host, at(11, 9));
+      google.wontRemove.add(offId);
+      await round();
+      check("an entry Google will not remove does not hold up the person's other entries, and marks nothing", offId !== "" && inStuck(next.callId) !== undefined && (await entryRow(stuck, next.callId))?.writtenAt != null && (await entryRow(stuck, off.callId)) !== undefined && (await connectionOf(stuck))?.stoppedAt === null);
+      const dayLater = sinceMark();
+      await runCalendarRound(new Date(at(10, 9).getTime() + 25 * 60 * 60_000));
+      check("a day after that call's time the round has stopped asking about it", !askedSince(dayLater).some((one) => one.path.includes(encodeURIComponent(stuckCalendar))));
+      google.wontRemove.delete(offId);
+      await round();
+      check("once Google takes the removal, the entry of the cancelled call is gone", inStuck(off.callId) === undefined && (await entryRow(stuck, off.callId)) === undefined);
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n8. A wiped account");
+    {
+      const wiped = await person("wiped");
+      await connectOnWebsite(wiped, "web-wiped");
+      const call = await bookedCall(wiped, maya, at(12, 10, 10));
+      await round();
+      await C.startConnectFromApp({ userId: wiped.id, now: new Date(), settings: G.googleCalendarSettings()! });
+      check("before: the account has a connection, an entry and a try", (await connectionOf(wiped)) !== undefined && (await entryRow(wiped, call.callId)) !== undefined && (await db.select().from(tries).where(eq(tries.userId, wiped.id))).length === 1);
+      // Deleted by its owner 30 days ago, with its coming call cancelled then, as the closing does.
+      await cancel(call.callId, "customer");
+      const deletedAt = new Date(Date.now() - 30 * DAY);
+      await db.update(schema.user).set({ closedAt: deletedAt, deletedByOwnerAt: deletedAt }).where(eq(schema.user.id, wiped.id));
+      const outcome = await Wiping.wipe(wiped.id, new Date(), { idCheckRemoved: async () => "removed", customerRemoved: async () => true });
+      const left = [(await db.select().from(connections).where(eq(connections.userId, wiped.id))).length, (await db.select().from(entries).where(eq(entries.userId, wiped.id))).length, (await db.select().from(tries).where(eq(tries.userId, wiped.id))).length];
+      check("after the wipe nothing of it is left in any of the three tables", outcome !== "not_due" && left.join(",") === "0,0,0", `${outcome}; ${left.join(",")}`);
+    }
+
+    // ----------------------------------------------------------------------
+    if (APP) await throughTheWebsite();
+    else console.log("\n(Not asked through a running website: run with --app=http://localhost:3450 for that. See the top of this file.)");
+
+    /** The same through the running website: its pages, its two addresses and the app's door. */
+    async function throughTheWebsite() {
+      console.log(`\n9. Through the running website at ${APP}`);
+      const up = await asBrowser("/login").catch(() => null);
+      if (!up || up.status !== 200) throw new Error(`The website is not running at ${APP}. Start it first, with the settings at the top of this file.`);
+      await db.delete(schema.rateLimit);
+      // An earlier run that stopped half-way may have left the test person's address taken.
+      await db.update(schema.user).set({ email: `calcheck-left-${randomUUID()}@example.test` }).where(eq(schema.user.email, TESTER));
+
+      type Signed = Person & { app: Jar; web: Jar };
+      /** Signs up the app's way, confirms the email in a browser, finishes "18 and terms" (pretended), and signs in both ways. */
+      async function signedUp(name: string, email: string): Promise<Signed> {
+        await db.delete(schema.rateLimit);
+        const password = randomBytes(12).toString("base64url");
+        const full = `Calcheck ${name} ${RUN}`;
+        await asApp("/api/auth/sign-up/email", { body: { name: full, email, password, callbackURL: `${APP}/welcome` } });
+        let link = "";
+        for (let i = 0; i < 25 && !link; i++) {
+          const found = await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, email), like(schema.emailOutbox.subject, "%Confirm your email%"))).orderBy(desc(schema.emailOutbox.createdAt));
+          link = found[0]?.body.match(/https?:\/\/\S+/)?.[0] ?? "";
+          if (!link) await pause(200);
+        }
+        if (!link) throw new Error(`No confirmation email for the person "${name}"`);
+        await asBrowser(link, { jar: new Map() });
+        const [row] = await db.select().from(schema.user).where(eq(schema.user.email, email));
+        made.push(row.id);
+        await db.update(schema.user).set({ adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone: ZONE }).where(eq(schema.user.id, row.id));
+        await db.insert(schema.identityChecks).values({ userId: row.id, stripeSessionId: `vs_calcheck_${randomUUID()}`, status: "verified", adult: true, verifiedName: full, checkedAt: now });
+        const app: Jar = new Map();
+        const web: Jar = new Map();
+        const one = await asApp("/api/auth/sign-in/email", { body: { email, password }, jar: app });
+        const two = await asBrowser("/api/auth/sign-in/email", { body: { email, password }, jar: web });
+        if (one.status !== 200 || two.status !== 200) throw new Error(`Could not sign in the person "${name}": ${one.status}, ${two.status}`);
+        return { id: row.id, name: full, email, app, web };
+      }
+      const account = async (who: Signed): Promise<AppAccount> => (await asApp("/api/app/account", { jar: who.app })).json as AppAccount;
+      const page = async (who: Signed) => (await asBrowser("/account", { jar: who.web })).text;
+      const step = (who: Signed | null, name: string, body: unknown = {}) => asApp(`/api/app/account/google-calendar/${name}`, { jar: who?.app, body });
+
+      const olga = await signedUp("olga", `calcheck-${RUN}-olga@example.test`); // connecting is not open for her
+      const tess = await signedUp("tess", TESTER); // the named test person
+
+      // Is the website really working on this same database, and with the stand-in for Google?
+      {
+        const html = await page(tess);
+        if (!html.includes(tess.name)) throw new Error(`The website at ${APP} does not show the person this script just made: it is running against another database.`);
+        if (calendarPart(html) === null) throw new Error(`The website at ${APP} does not offer connecting to ${TESTER}: start it with the settings at the top of this file.`);
+      }
+
+      console.log("   …a person connecting is not open for");
+      {
+        const html = await page(olga);
+        const answer = await account(olga);
+        check("her Account page has no part \"Your calendar\", and names Google Calendar nowhere", calendarPart(html) === null && !html.includes("Google Calendar") && html.includes(olga.name));
+        check("the app's answer has no such part either", answer.details !== undefined && !("yourCalendar" in answer) && !JSON.stringify(answer).includes("Google Calendar"));
+        const mark = sinceMark();
+        const pressed = await asBrowser("/api/calendar/google/start", { method: "POST", jar: olga.web });
+        check("the start address does nothing for her: back to her Account page, no note, nothing of Google's", pressed.status === 303 && pressed.headers.location === "/account" && !olga.web.has("connect_calendar_google") && askedSince(mark).length === 0, `${pressed.status} ${pressed.headers.location}`);
+        check("the app's step to start is refused, and no try is written", refusal(await step(olga, "start")) === "not_found" && (await db.select().from(tries).where(eq(tries.userId, olga.id))).length === 0);
+      }
+
+      console.log("   …the named test person, on the website");
+      {
+        const html = await page(tess);
+        const part = calendarPart(html);
+        check("her Account page has the part, with the button and no sentence under it", part !== null && wordsOf(part) === "Your calendar Connect Google Calendar" && /data-account-calendar="none"/.test(part), part ? wordsOf(part) : "no part");
+        check("the button is a plain form to the start address", /<form[^>]*method="post"[^>]*action="\/api\/calendar\/google\/start"/.test(part ?? "") || /<form[^>]*action="\/api\/calendar\/google\/start"[^>]*method="post"/.test(part ?? ""));
+        const elsewhere = await asBrowser("/api/calendar/google/start", { method: "POST", jar: tess.web, from: "elsewhere" });
+        const nobody = await asBrowser("/api/calendar/google/start", { method: "POST", jar: new Map() });
+        check("the start address refuses a press from another website, and sends someone who is not signed in to sign in", elsewhere.status === 403 && nobody.status === 303 && (nobody.headers.location ?? "").startsWith("/login?next=") && !tess.web.has("connect_calendar_google"));
+
+        const pressed = await asBrowser("/api/calendar/google/start", { method: "POST", jar: tess.web });
+        const sentTo = new URL(pressed.headers.location ?? "http://none.invalid/");
+        const cookie = (pressed.headers["set-cookie"] ?? []).find((one) => one.startsWith("connect_calendar_google=")) ?? "";
+        check("pressed, she is sent to Google's screen with a value of ours", pressed.status === 303 && `${sentTo.origin}${sentTo.pathname}` === `${STAND_IN}/o/oauth2/v2/auth` && sentTo.searchParams.get("scope") === SCOPE && sentTo.searchParams.get("redirect_uri") === `${APP}/api/calendar/google/return` && (sentTo.searchParams.get("state") ?? "").length >= 32, `${pressed.status} ${(pressed.headers.location ?? "").split("?")[0]}`);
+        check("the note is in a cookie a page cannot read, sent only to this part's two addresses, for ten minutes", /;\s*HttpOnly/i.test(cookie) && /;\s*Path=\/api\/calendar\/google(;|$)/i.test(cookie) && /;\s*Max-Age=600/i.test(cookie) && /;\s*SameSite=lax/i.test(cookie) && /;\s*Secure/i.test(cookie));
+        const state = sentTo.searchParams.get("state") ?? "";
+
+        const wrong = await asBrowser(`/api/calendar/google/return?code=web-tess-wrong&state=another-value`, { jar: new Map(tess.web), top: true });
+        check("a return with another value connects nothing, and says so on her Account page", wrong.status === 307 && (wrong.headers.location ?? "").startsWith("/account?notice=") && (wrong.headers.location ?? "").endsWith("#calendar") && decodeURIComponent(wrong.headers.location ?? "").includes(ACCOUNT_WORDS.calendarNotConnected) && (await connectionOf(tess)) === undefined, `${wrong.status} ${wrong.headers.location}`);
+        const asOlga = await asBrowser(`/api/calendar/google/return?code=web-tess-olga&state=${encodeURIComponent(state)}`, { jar: new Map([...olga.web, ["connect_calendar_google", tess.web.get("connect_calendar_google") ?? ""]]), top: true });
+        check("her note and value in another person's browser connect nothing, for either of them", asOlga.status === 307 && (await connectionOf(tess)) === undefined && (await connectionOf(olga)) === undefined);
+
+        const mark = sinceMark();
+        const back = await asBrowser(`/api/calendar/google/return?code=web-tess&state=${encodeURIComponent(state)}`, { jar: tess.web, top: true });
+        const row = await connectionOf(tess);
+        check("the return connects her calendar and sends her to her Account page with nothing to say", back.status === 307 && back.headers.location === "/account#calendar" && row?.stoppedAt === null && askedSince(mark).length === 2 && askedSince(mark)[0].form?.get("code") === "web-tess" && askedSince(mark)[0].form?.get("client_id") === "pretend-client", `${back.status} ${back.headers.location}`);
+        check("the website locked the key with the secret: it opens with it, and not without", (K.unlockKey(row?.lockedKey ?? "", CHECK_SECRET) ?? "").startsWith("lasting-web-tess-") && K.unlockKey(row?.lockedKey ?? "", `${CHECK_SECRET}x`) === null);
+        check("the return removed the note from her browser", !tess.web.has("connect_calendar_google"));
+        const twice = sinceMark();
+        const repeat = await asBrowser(`/api/calendar/google/return?code=web-tess-again&state=${encodeURIComponent(state)}`, { jar: tess.web, top: true });
+        check("the same return a second time connects nothing more, and Google is not asked", repeat.status === 307 && (repeat.headers.location ?? "").startsWith("/account?notice=") && askedSince(twice).length === 0 && (await connectionOf(tess))?.lockedKey === row?.lockedKey);
+
+        const after = calendarPart(await page(tess));
+        check("her Account page now says \"Connected to Google Calendar.\" with the small \"Unlink\", and nothing else", after !== null && wordsOf(after) === "Your calendar Connected to Google Calendar. Unlink" && /data-account-calendar="working"/.test(after), after ? wordsOf(after) : "no part");
+        const answer = await account(tess);
+        check("the app's answer says the same: the line, \"Unlink\" with its question, and no button", JSON.stringify(answer.yourCalendar) === JSON.stringify({ title: "Your calendar", line: "Connected to Google Calendar.", connect: null, unlink: { label: "Unlink", ask: "Unlink Google Calendar?" }, notOpened: ACCOUNT_WORDS.calendarNotOpened }), JSON.stringify(answer.yourCalendar));
+        check("neither holds the key, the calendar's number or the secret", [after ?? "", JSON.stringify(answer)].every((text) => !text.includes(row?.lockedKey ?? "-") && !text.includes(row?.calendarId ?? "-") && !text.includes("lasting-") && !text.includes(CHECK_SECRET)));
+      }
+
+      console.log("   …the call's page, on the website and in the app");
+      {
+        const call = await bookedCall(tess, maya, at(12, 10, 45));
+        const callPage = async () => (await asApp(`/api/app/calls/${call.callId}`, { jar: tess.app })).json as AppCallPage;
+        const html = async () => (await asBrowser(`/calls/${call.callId}`, { jar: tess.web })).text;
+        const early = await callPage();
+        check("before the round has run: neither the button nor the line, in the app and on the website", early.title !== undefined && early.calendar === undefined && early.inCalendar === undefined && !(await html()).includes("data-add-to-calendar") && !(await html()).includes("data-in-calendar"));
+        await round();
+        const written = await callPage();
+        const shown = await html();
+        check("once the round has written the entry, the app's answer says \"In your Google Calendar.\" and has no button", written.inCalendar === "In your Google Calendar." && written.calendar === undefined);
+        check("and so does the website's page", /data-in-calendar[^>]*>In your Google Calendar\.</.test(shown) && !shown.includes("data-add-to-calendar"));
+      }
+
+      console.log("   …\"Unlink\" from the app, then connecting from inside the app");
+      {
+        const connection = (await connectionOf(tess))!;
+        const mark = sinceMark();
+        const unlinked = await step(tess, "unlink");
+        check("the app's \"Unlink\" removes her coming entry at Google and deletes our rows, and says nothing", unlinked.status === 200 && JSON.stringify(unlinked.json) === JSON.stringify({ said: "" }) && (await connectionOf(tess)) === undefined && (await entryRows(tess)).length === 0 && entriesIn(connection.calendarId).length === 0 && askedSince(mark).some((one) => one.method === "DELETE") && !google.asked.some((one) => /revoke/i.test(one.path)));
+        const answer = await account(tess);
+        check("the app's answer has the button again", JSON.stringify(answer.yourCalendar) === JSON.stringify({ title: "Your calendar", line: null, connect: "Connect Google Calendar", unlink: null, notOpened: ACCOUNT_WORDS.calendarNotOpened }), JSON.stringify(answer.yourCalendar));
+        check("nobody who is not signed in to the app can start, ask or unlink", (await Promise.all([step(null, "start"), step(null, "done", { tryId: randomUUID() }), step(null, "unlink")])).every((reply) => reply.status === 401 || reply.status === 403) && refusal(await step(tess, "no-such-step")) === "not_found");
+
+        const started = await step(tess, "start");
+        const sent = started.json as { url?: string; tryId?: string } | null;
+        const url = new URL(sent?.url ?? "http://none.invalid/");
+        const state = url.searchParams.get("state") ?? "";
+        check("the app's step to start answers with Google's own page and the try's id, and nothing else", started.status === 200 && Object.keys(sent ?? {}).sort().join(",") === "tryId,url" && `${url.origin}${url.pathname}` === `${STAND_IN}/o/oauth2/v2/auth` && state.startsWith("app.") && url.searchParams.get("redirect_uri") === `${APP}/api/calendar/google/return`);
+        check("another person asking about her try is told nothing", JSON.stringify((await step(olga, "done", { tryId: sent?.tryId })).json) === JSON.stringify({ said: "", again: false }) && (await connectionOf(olga)) === undefined);
+
+        // The phone's browser sheet: no cookie, no sign-in of ours. (And, a moment later, somebody else's browser.)
+        const mark2 = sinceMark();
+        const back = await asBrowser(`/api/calendar/google/return?code=app-tess&state=${encodeURIComponent(state)}`, { jar: new Map(), top: true });
+        const row = await connectionOf(tess);
+        check("the return, with no sign-in of the website's, connects her calendar and ends on the fixed page", back.status === 307 && back.headers.location === "/calendar/done" && row?.stoppedAt === null && (K.unlockKey(row.lockedKey, CHECK_SECRET) ?? "").startsWith("lasting-app-tess-") && askedSince(mark2).length === 2, `${back.status} ${back.headers.location}`);
+        const done = await asBrowser("/calendar/done", { jar: new Map(), top: true });
+        check("that page asks for no sign-in, says nothing about the result, and leads back into the app's Account screen", done.status === 200 && done.text.includes(`href="${APP_ORIGIN}account"`) && !done.text.includes("Connected") && !done.text.includes(tess.name));
+        const mark3 = sinceMark();
+        const inOlgas = await asBrowser(`/api/calendar/google/return?code=app-tess-olga&state=${encodeURIComponent(state)}`, { jar: olga.web, top: true });
+        check("the same value a second time, from another person's signed-in browser: nothing more, for anybody", inOlgas.status === 307 && inOlgas.headers.location === "/calendar/done" && askedSince(mark3).length === 0 && (await connectionOf(olga)) === undefined && (await connectionOf(tess))?.lockedKey === row?.lockedKey);
+        const told = await step(tess, "done", { tryId: sent?.tryId });
+        check("the app asks what the try came to: nothing to say, and its screen's own line says it", told.status === 200 && JSON.stringify(told.json) === JSON.stringify({ said: "", again: false }) && (await account(tess)).yourCalendar?.line === "Connected to Google Calendar.");
+
+        const closed = (await step(tess, "start")).json as { tryId: string };
+        const said = (await step(tess, "done", { tryId: closed.tryId })).json;
+        check("a try she closed Google's page on: one sentence, and her connection is as it was", JSON.stringify(said) === JSON.stringify({ said: ACCOUNT_WORDS.calendarSaidNo, again: false }) && (await connectionOf(tess))?.lockedKey === row?.lockedKey);
+        check("a body that names no try says nothing", JSON.stringify((await step(tess, "done", { tryId: 7 })).json) === JSON.stringify({ said: "", again: false }) && JSON.stringify((await step(tess, "done")).json) === JSON.stringify({ said: "", again: false }));
+      }
+
+      console.log("   …a paused account");
+      {
+        await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: "calendar check" }).where(eq(schema.user.id, tess.id));
+        const answer = await account(tess);
+        check("paused, she is shown her connection and can unlink, but is offered no connecting", answer.yourCalendar?.line === "Connected to Google Calendar." && answer.yourCalendar.unlink !== null && refusal(await step(tess, "start")) === "not_found");
+        const unlinked = await step(tess, "unlink");
+        const html = await page(tess);
+        check("after \"Unlink\" a paused person has no part \"Your calendar\" at all, in the app or on the website", unlinked.status === 200 && (await connectionOf(tess)) === undefined && !("yourCalendar" in (await account(tess))) && calendarPart(html) === null);
+        await db.update(schema.user).set({ pausedAt: null, pausedReason: null }).where(eq(schema.user.id, tess.id));
+      }
+    }
+  } finally {
+    server.close();
+    const ids = made.length ? made : ["-"];
+    const quietly = async (what: PromiseLike<unknown>) =>
+      Promise.resolve(what).catch((error: Error) => {
+        failures++;
+        console.log(` FAIL  could not remove something of this run: ${error.message.slice(0, 120)}`);
+      });
+    // The calendar rows of this run, then its bookings, so the hosts' calendars are clear. People and calls are
+    // left as test data, as the booking check leaves them; the test person's address is freed for the next run.
+    await quietly(db.delete(entries).where(inArray(entries.userId, ids)));
+    await quietly(db.delete(connections).where(inArray(connections.userId, ids)));
+    await quietly(db.delete(tries).where(inArray(tries.userId, ids)));
+    const mine = await db.select({ id: schema.bookings.id }).from(schema.bookings).where(or(inArray(schema.bookings.customerId, ids), inArray(schema.bookings.hostId, ids)));
+    const bookingIds = mine.map((row) => row.id);
+    if (bookingIds.length) {
+      for (const id of bookingIds) await quietly(db.delete(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `%:${id}:%`)));
+      await quietly(db.delete(schema.busyEntries).where(inArray(schema.busyEntries.bookingId, bookingIds)));
+      await quietly(db.delete(schema.bookings).where(inArray(schema.bookings.id, bookingIds)));
+    }
+    await quietly(db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `calcheck-${RUN}-%`)));
+    await quietly(db.delete(schema.emailOutbox).where(eq(schema.emailOutbox.to, TESTER)));
+    await quietly(db.delete(schema.session).where(inArray(schema.session.userId, ids)));
+    await quietly(db.update(schema.hostProfiles).set({ status: "suspended", hidden: true }).where(inArray(schema.hostProfiles.userId, ids)));
+    await quietly(db.update(schema.user).set({ email: `calcheck-${RUN}-tester@example.test` }).where(eq(schema.user.email, TESTER)));
+    if (APP) await quietly(db.delete(schema.rateLimit));
+  }
+
+  console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) FAILED.`);
+  process.exit(failures === 0 ? 0 : 1);
+}
+
+main().catch((error) => {
+  // The error's own words, never the whole error: it can carry what was sent, or a line of the database's.
+  console.error(error instanceof Error ? `${error.name}: ${error.message}` : "The script stopped on something that is not an error.");
+  process.exit(1);
+});

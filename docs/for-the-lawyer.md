@@ -5224,14 +5224,19 @@ its title, also after the post is deleted.
     Connect. What would the Privacy Policy have to say, and is a contract with that company
     needed?
 
-## 91. Booked calls are put into people's own calendars (new, plan 145, 17 December 2026; asked for by the founder; the first way, in the emails, is built and not sent to anyone real yet; the "Add to calendar" button is built too; the rest is a plan)
+## 91. Booked calls are put into people's own calendars (new, plan 145, 17 December 2026; asked for by the founder; the first way, in the emails, is built and not sent to anyone real yet; the "Add to calendar" button is built too; "Connect Google Calendar" is built and switched off; Outlook and iCloud are a plan)
 
 **What is built (17 December 2026).** The first way below, "In the emails", with the switch
 on the Account page and the two short emails of question 10. No such email has gone to a real
 person: the checks read the emails where they are written and send none. The button "Add to
 calendar" on a call's page is built as well (17 December 2026), on the website and in the
-phone apps; what it does is under "The button" below, with questions 13 and 14. A connected
-calendar is a plan only. Two more points were decided by the
+phone apps; what it does is under "The button" below, with questions 13 and 14. **"Connect Google
+Calendar" is built too (17 December 2026), and switched off:** nobody can connect until the
+founder switches it on, or names a few test people. It has never been tried with a real
+Google account. What it does is under "What Connect keeps for a connected calendar" below,
+with questions 15 to 19; the draft of the privacy text for it is
+`docs/legal/connect-google-calendar-proposed-wording.md`, and the live privacy page is not
+changed. Outlook and iCloud are a plan only. Two more points were decided by the
 founder that day, after the plan was written, and are marked below: the phone apps write
 nothing into a phone's calendar (so question 7 falls away), and connecting a calendar is to
 be offered inside the phone app too.
@@ -5319,11 +5324,19 @@ person's name, the time and the web address of the call's page. It is emptied wh
 email's text is: two years after the email went, or when a deleted account's details are
 removed. One new yes/no is kept on a person: whether their emails carry such files.
 
-**What Connect would keep for a connected calendar.** Which service it is; which calendar
-Connect writes into; a lasting key from Google or Microsoft, kept locked; and, for each call,
-the number of the entry it wrote. Not the address of the person's Google or Microsoft account:
-Connect does not ask for it. All of it is deleted when the person unlinks and when their
-account is wiped. Connect reads nothing from anybody's calendar.
+**What Connect keeps for a connected calendar (built for Google, 17 December 2026).** Which
+service it is; the number of the calendar Connect made and writes into; a lasting key from
+Google, kept locked (it cannot be read without a secret that is not in the database); when
+the person connected and, if Google stopped taking the key, since when; and, for each call,
+the number of the entry it wrote, the start it wrote and when Google said the entry is
+there. Not the address of the person's
+Google account: Connect does not ask for it, and does not learn it. All of it is deleted when
+the person unlinks and when their account is wiped. Connect reads nothing from anybody's
+calendar, and asks Google for one permission only: to make a calendar of its own in the
+person's Google Calendar and write there. For a try at connecting that was started in the
+phone app, Connect also keeps a small record: who started it, when, until when it counted,
+whether somebody came back from Google with it, and what it came to. These records are
+deleted when the account is wiped, and not before (question 18).
 
 **What "Unlink" does not do.** Connect deletes its copy of the key and removes the coming
 entries, but it does not ask Google to cancel the key. Google's page says that cancelling
@@ -5498,3 +5511,60 @@ The questions:
     browser's history on that phone and in the records Connect's hosting company keeps of
     requests; after the 5 minutes it opens nothing. Is that an acceptable way to hand a
     person their own entry, and does the Privacy Policy have to mention it?
+
+15. **The privacy page is the only place that explains the calendar button (built, 17
+    December 2026).** The founder wants no explaining text on screens. So the Account page
+    shows the button "Connect Google Calendar" and nothing under it; the plan's sentence
+    ("Creator Blvd adds your booked calls to a calendar of its own in your Google Calendar.
+    It cannot see anything else there.") is on no screen. After the button comes Google's own
+    screen, with Google's words for the permission ("Make secondary Google calendars, and
+    see, create, change, and delete events on them"), and the person allows it there. Is
+    Google's screen, with the privacy page behind it, enough for a person to know what they
+    allow? Or must a line stand beside the button, or a link to the privacy page? The draft
+    wording is in `docs/legal/connect-google-calendar-proposed-wording.md`; please read it
+    against Google's rules of question 4 before the founder asks Google.
+
+16. **Nobody is told when a connection stops working.** If the person takes the permission
+    away at Google, or Google ends the key, Connect notices at the next call it has to
+    write. It then says so on the Account page ("Your Google Calendar is no longer
+    connected.", with "Connect again") and sends no email about it (a new email needs the
+    founder's yes). From that moment the person's emails carry calendar files again. One
+    call can fall in between: booked while Connect still believed the calendar was
+    connected, so its email carried no file, and then not written because the key was
+    refused. Its page shows "Add to calendar" again, and nothing else tells the person. They
+    could miss that call, and a customer who misses a booked call can be charged for it. Is
+    the line on the Account page enough, or does the person have to be told at once? (It is
+    the same kind of point as question 11.)
+
+17. **A key Google no longer takes is still kept.** After the moment of question 16, Connect
+    keeps the locked key, although it opens nothing any more, until the person connects
+    again or unlinks. The Account page in that state offers "Connect again" and no "Unlink"
+    (the founder named what that state shows). Should such a key be deleted by itself, at
+    once or after some time? And if Connect's own calendar is gone at Google (the person
+    deleted it there), Connect treats that the same way: is that right, or should it count
+    as "Unlink", with everything deleted?
+
+18. **Connecting from inside the phone app: who a try belongs to, and a link passed on.**
+    The phone opens Google's page in its browser sheet, which has no sign-in of Connect's.
+    So Connect writes the try down when the signed-in app starts it, and the try says who it
+    is for; the random value Google hands back counts once, for ten minutes. Two points:
+    - *A link passed on.* If the person who started hands Google's page to somebody else, and
+      that somebody allows it with their own Google account, the starter's booked calls are
+      written into the other person's calendar: the times, and the names of the people the
+      starter has calls with. The starter did it themselves, and the other person pressed
+      "Allow" on Google's screen; but the people named did not choose it. Does anything have
+      to be said or done about this? (It is close to question 2: a name goes to a place its
+      owner did not choose.)
+    - *The records of tries* are kept until the account is wiped; nothing removes an old one
+      sooner. They hold no key and no value, only who tried, when, and what it came to.
+      Should they be removed after some time, and does the Privacy Policy have to name them?
+
+19. **What "Unlink" leaves behind at Google (built).** "Unlink" removes the entries of coming
+    calls and deletes Connect's copy of the key. It leaves, in the person's Google Calendar,
+    the calendar named "Creator Blvd" with the entries of calls that are over, which name
+    the other people of those calls. If Google does not answer at that moment, the coming
+    entries stay there too, and Connect can no longer remove them, having deleted its key.
+    Someone who connects a second time gets a second calendar of the same name. And Connect
+    stays on Google's list of apps with access (question 12). The founder wants no sentence
+    about any of this on a screen; the draft of the privacy text says it. Is that enough,
+    and should a person who deletes their account be told that the calendar stays at Google?

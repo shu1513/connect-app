@@ -2,8 +2,8 @@
  * The always-on helper. It closes rooms. Beside that, in loops of their own, it
  * does the payment and booking work that has to happen on a schedule (see
  * src/lib/payments/jobs.ts), writes reminders, sends what is in the outbox,
- * has the pictures of diaries checked, decides the follows after calls, and removes
- * the details of people who deleted their account.
+ * has the pictures of diaries checked, decides the follows after calls, removes
+ * the details of people who deleted their account, and keeps connected calendars right.
  *
  * Every few seconds it looks for calls past their closing time and makes sure
  * nobody is left in the room. It keeps watching each call for a while after
@@ -67,6 +67,7 @@ async function main() {
   const { wipeDeletedAccounts } = await import("../src/lib/profiles/wiping");
   const { letGoKeptClaims } = await import("../src/lib/safety/id-claims");
   const { nextWipeRoundAfter } = await import("../src/lib/profiles/delete-words");
+  const { runCalendarRound } = await import("../src/lib/calendar/round");
 
   const closesAt = sql`${schema.calls.endsAt} + make_interval(secs => ${CLOSE_LATE_SECONDS})`;
   // Counted from when the room was actually closed, in case this helper was down at the scheduled time.
@@ -371,6 +372,19 @@ async function main() {
   }
 
   /**
+   * Connected calendars (plans/145-calls-in-your-own-calendar/03-connect-google-calendar.md), in a loop of their
+   * own, about twice a minute: a call that was booked, moved or cancelled is written into, moved in or removed
+   * from the calendar of each of its people who connected one. It asks Google, and a slow Google must never delay
+   * closing a room, the money work or an email. With nobody connected it asks the database one question and
+   * Google nothing.
+   */
+  let calendarPasses = 0;
+  async function calendarPass() {
+    if (calendarPasses++ % 6 !== 0) return;
+    await runCalendarRound(new Date()).catch((error) => console.error(`[calendar] the round failed (${error instanceof Error ? error.name : "unknown error"}); will retry`));
+  }
+
+  /**
    * Notifications for phones are handed to the outside service in a loop of their own: an alert for someone who
    * asks for a call now lives two minutes, and a slow email service must never use that time up.
    */
@@ -405,6 +419,7 @@ async function main() {
     await uncollectedRerunPass();
     await uncollectedTellPass();
     await wipePass();
+    await calendarPass();
     await autoPauseRound;
     process.exit(0);
   }
@@ -425,7 +440,7 @@ async function main() {
       await sleep();
     }
   }
-  await Promise.all([loop("closer", tick), loop("jobs", pass), loop("reminders", remindPass), loop("email", sendPass), loop("phone notices", phonePass), loop("connection tests", testPass), loop("pictures", picturePass), loop("follows", followPass), loop("disputes", disputePass), loop("notices", noticePass), loop("uncollected", uncollectedPass), loop("earnings reminders", earningsRemindersPass), loop("uncollected tries", uncollectedRerunPass), loop("uncollected notices", uncollectedTellPass), loop("wiping", wipePass)]);
+  await Promise.all([loop("closer", tick), loop("jobs", pass), loop("reminders", remindPass), loop("email", sendPass), loop("phone notices", phonePass), loop("connection tests", testPass), loop("pictures", picturePass), loop("follows", followPass), loop("disputes", disputePass), loop("notices", noticePass), loop("uncollected", uncollectedPass), loop("earnings reminders", earningsRemindersPass), loop("uncollected tries", uncollectedRerunPass), loop("uncollected notices", uncollectedTellPass), loop("wiping", wipePass), loop("calendars", calendarPass)]);
   // A round of pauses that is under way is finished before the helper exits.
   await autoPauseRound;
   process.exit(0);

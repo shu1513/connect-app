@@ -145,6 +145,7 @@ async function main() {
   if (!up || up.status !== 200) throw new Error(`The app is not running at ${BASE}. Start it first.`);
   await db.delete(schema.rateLimit);
   const { ACCOUNT_WORDS, emailWords } = await import("../src/lib/account/account-words");
+  const { calendarConnectOpenFor } = await import("../src/lib/calendar/google");
   const { SUPPORT_EMAIL } = await import("../src/lib/terms");
   const { PHOTO_WORDS, photoNotice } = await import("../src/lib/profiles/photo-words");
   const { supportedBy } = await import("../src/lib/contributions/views");
@@ -269,6 +270,8 @@ async function main() {
     check("signed out, the answer is refused with \"Please sign in.\"", refusal(await get(null)) === "not_signed_in" && refusedWith(await get(null)) === "Please sign in.");
     check("signed out, every step is refused the same way, the photo's two addresses too", (await Promise.all([...steps.map((step) => post(null, step, {})), upload(null, { raw: form("picture") }), post(null, "photo/remove")])).every((reply) => refusal(reply) === "not_signed_in" && refusedWith(reply) === "Please sign in."));
     check("a step that does not exist is not found", refusal(await post(hana, "anything", {})) === "not_found");
+    // "Your calendar" (plans/145-calls-in-your-own-calendar, part 3): its three steps have an address of their own.
+    check("signed out, the three steps of \"Your calendar\" are refused the same way", (await Promise.all(["start", "done", "unlink"].map((step) => post(null, `google-calendar/${step}`, {})))).every((reply) => refusal(reply) === "not_signed_in"));
     check("there is no step for the emails about hosts a person follows: not found, whatever is sent", refusal(await post(hana, "follow-emails", { on: false })) === "not_found" && refusal(await post(hana, "follows", { on: false })) === "not_found" && (await rowOf(hana)).followEmails === true);
 
     // ----------------------------------------------------------------------
@@ -283,6 +286,18 @@ async function main() {
     // The second switch (plans/145-calls-in-your-own-calendar, part 1): on for everybody from the first day.
     check("the second switch, \"Email me calendar invitations for my calls\": its label, and on to begin with", keys(first.notifications.calendar ?? {}) === "label,on" && first.notifications.calendar?.label === "Email me calendar invitations for my calls" && first.notifications.calendar.label === ACCOUNT_WORDS.calendar && first.notifications.calendar.on === true && before.calendarEmails === true);
     const after = await rowOf(hana);
+    // "Your calendar" (plans/145, part 3). Whether connecting is open for her is read from this script's own settings,
+    // which are the website's own when both read the same settings file: closed, unless the founder switched it on.
+    {
+      const open = calendarConnectOpenFor(hana.email);
+      const part = first.yourCalendar;
+      check(open ? "\"Your calendar\": connecting is open, so the answer has the part with its button and nothing connected" : "\"Your calendar\": connecting is not open for her, so the answer has no such part", open ? JSON.stringify(part) === JSON.stringify({ title: "Your calendar", line: null, connect: "Connect Google Calendar", unlink: null, notOpened: ACCOUNT_WORDS.calendarNotOpened }) : part === undefined, JSON.stringify(part));
+      if (!open) check("and the step that starts connecting is refused", refusal(await post(hana, "google-calendar/start", {})) === "not_found");
+      const asked = await post(hana, "google-calendar/done", { tryId: randomUUID() });
+      const unlinked = await post(hana, "google-calendar/unlink", {});
+      check("asking about a try that is not hers says nothing, and \"Unlink\" with nothing connected does nothing", JSON.stringify(asked.json) === JSON.stringify({ said: "", again: false }) && unlinked.status === 200 && JSON.stringify(unlinked.json) === JSON.stringify({ said: "" }));
+      check("none of this left a row about a calendar", (await db.select().from(schema.calendarConnections).where(eq(schema.calendarConnections.userId, hana.id))).length === 0 && (await db.select().from(schema.calendarConnectTries).where(eq(schema.calendarConnectTries.userId, hana.id))).length === 0);
+    }
     check("reading wrote nothing: her row is as it was, and no photo, try, calendar or settings were made", JSON.stringify(after) === JSON.stringify(before) && (await photosOf(hana)).length === 0 && (await triesOf(hana)).length === 0 && (await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hana.id))).length === 0 && (await db.select().from(schema.hostSettings).where(eq(schema.hostSettings.userId, hana.id))).length === 0);
 
     // ----------------------------------------------------------------------

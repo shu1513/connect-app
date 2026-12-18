@@ -8,11 +8,16 @@
  * It reads no membership either (part 13 has its own list), not the reason an account was paused
  * (a person at Connect types it, and it can be about anything), and not the switch for emails
  * about hosts a person follows (it also rules emails about a diary, so it stays on the website).
+ *
+ * "Your calendar" (plans/145-calls-in-your-own-calendar/03-connect-google-calendar.md) is here as on the website:
+ * whether a Google Calendar is connected, and the words of its buttons. Never the key, and never which calendar.
  */
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { ACCOUNT_LIMITS, ACCOUNT_WORDS, emailWords } from "@/lib/account/account-words";
+import { connectionStateOf } from "@/lib/calendar/connections";
+import { calendarConnectOpenFor } from "@/lib/calendar/google";
 import { PHOTO_WORDS } from "@/lib/profiles/photo-words";
 import { averageFor } from "@/lib/ratings/ratings";
 import { averageText, type ShownAverage } from "@/lib/ratings/rules";
@@ -27,7 +32,7 @@ import type { AppAccount, AppHostingPhoto } from "./types";
 const ratingLine = (lead: string, shown: ShownAverage | null) => `${lead} ${shown ? `★ ${averageText(shown)}` : ACCOUNT_WORDS.notEnough}`;
 
 export async function accountFor(person: { id: string; name: string; email: string; timeZone: string | null; paused: boolean }, now: Date = new Date()): Promise<AppAccount> {
-  const [[row], blocked, asHost, asCustomer, identity, host] = await Promise.all([
+  const [[row], blocked, asHost, asCustomer, identity, host, calendar] = await Promise.all([
     db.select({ reminders: schema.user.reminderEmails, calendar: schema.user.calendarEmails }).from(schema.user).where(eq(schema.user.id, person.id)),
     blockedBy(person.id),
     averageFor(person.id, "host", now),
@@ -35,7 +40,11 @@ export async function accountFor(person: { id: string; name: string; email: stri
     // What Connect has saved about the ID check. Stripe is not asked: that is the ID screen's own doing.
     identityState(person.id),
     hasProfile(person.id),
+    connectionStateOf(db, person.id),
   ]);
+  // "Your calendar" (plans/145, part 3): the button only while connecting is open for this person, and never for a
+  // paused account, as on the website. A connection that is there is always shown, whatever the switch says.
+  const mayConnect = !person.paused && calendarConnectOpenFor(person.email);
   return {
     details: {
       title: ACCOUNT_WORDS.detailsTitle,
@@ -81,6 +90,17 @@ export async function accountFor(person: { id: string; name: string; email: stri
       list: blocked.map(({ id, name }) => ({ id, name })),
       unblock: ACCOUNT_WORDS.unblock,
     },
+    ...(calendar !== "none" || mayConnect
+      ? {
+          yourCalendar: {
+            title: ACCOUNT_WORDS.yourCalendarTitle,
+            line: calendar === "working" ? ACCOUNT_WORDS.calendarConnected : calendar === "stopped" ? ACCOUNT_WORDS.calendarStopped : null,
+            connect: calendar === "working" || !mayConnect ? null : calendar === "stopped" ? ACCOUNT_WORDS.calendarAgain : ACCOUNT_WORDS.calendarConnect,
+            unlink: calendar === "working" ? { label: ACCOUNT_WORDS.calendarUnlink, ask: ACCOUNT_WORDS.calendarUnlinkAsk } : null,
+            notOpened: ACCOUNT_WORDS.calendarNotOpened,
+          },
+        }
+      : {}),
     close: ACCOUNT_WORDS.close(SUPPORT_EMAIL),
   };
 }
