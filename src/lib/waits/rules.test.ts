@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { countMarks, dayShort, hourName, markAt, markOf, marksInZone, partsOfMark, readMarks, WAIT_WORDS, weekdaysFrom } from "@/lib/home/wait-hours";
 import { calendarEnd, insideMarks, lookAt, readWaitKey, WAIT, waitEmailsAddress, waitKey, waitMessage, type Look } from "./rules";
 
@@ -28,6 +28,19 @@ describe("the marks of a week", () => {
     // Late on Sunday in Los Angeles is already Monday in UTC.
     expect(markAt(Date.parse("2027-01-04T07:30:00Z"), LA)).toBe(markOf(7, 23));
     expect(markAt(NOW, "Not/AZone")).toBeNull();
+  });
+
+  it("reads the weekday also where the device hands it over as plain text, as the phones do", () => {
+    const real = Intl.DateTimeFormat.prototype.formatToParts;
+    const asThePhones = vi.spyOn(Intl.DateTimeFormat.prototype, "formatToParts").mockImplementation(function (this: Intl.DateTimeFormat, date) {
+      return real.call(this, date).map((part) => (part.type === "weekday" ? { ...part, type: "literal" as const } : part));
+    });
+    try {
+      expect(markAt(NOW, LA)).toBe(markOf(1, 9));
+      expect(marksInZone([markOf(3, 17)], "America/New_York", LA, NOW)).toEqual([markOf(3, 14)]);
+    } finally {
+      asThePhones.mockRestore();
+    }
   });
 
   it("reads only a list of whole hours of a week", () => {

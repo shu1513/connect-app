@@ -260,6 +260,7 @@ function OneHostPage({ handle, first }: { handle: string; first: { start: string
         handle={handle}
         wait={page.wait}
         zone={shownZone}
+        phoneZone={zone}
         onSignUp={signedIn ? null : () => wayIn("/sign-up", null)}
         onDone={(words) => {
           setNotice(words);

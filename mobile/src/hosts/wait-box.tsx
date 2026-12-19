@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppHostPage } from "../../../src/lib/app-door/types";
 import { dayShort, dayWhole, hourName, markOf, marksInZone, WAIT_WORDS, weekdaysFrom } from "../../../src/lib/home/wait-hours";
+import { zoneName } from "../../../src/lib/home/zone-list";
 import { ask } from "@/lib/api";
 import { weekStartOf } from "@/lib/host-rules";
 import { Button, Notice, QuietLink, TextLink, Words } from "@/ui/pieces";
@@ -15,32 +16,33 @@ const MARKED = "#2563eb";
 /**
  * "Tell me when a time opens" on a host's screen (plans/149-tell-me-when-a-time-opens.md, part 3): the link, the
  * small week a person marks whole hours on, and what stands in the link's place once he has asked. As on the
- * website: the hours are on the clock the calendar above shows, and hold for every week.
+ * website: the hours are on the clock the calendar above shows, and hold for every week. The small week names
+ * that clock itself (a host with no open times has no calendar above it), its marks move with a zone picked
+ * while it is open, and hours he did not touch are sent back exactly as they were saved.
  *
- * `wait`: what the server sent with her page. `onSignUp`: for someone who is not signed in, the way to sign-up in
+ * `wait`: what the server sent with her page. `phoneZone`: the phone's own zone, by which a zone is named. `onSignUp`: for someone who is not signed in, the way to sign-up in
  * place of the small week. `onDone`: it was saved or stopped; the screen says the words and reads her page again.
  */
-export function WaitBox({ handle, wait, zone, onSignUp, onDone }: { handle: string; wait: NonNullable<AppHostPage["wait"]>; zone: string; onSignUp: (() => void) | null; onDone: (words: string | null) => void }) {
+export function WaitBox({ handle, wait, zone, phoneZone, onSignUp, onDone }: { handle: string; wait: NonNullable<AppHostPage["wait"]>; zone: string; phoneZone: string; onSignUp: (() => void) | null; onDone: (words: string | null) => void }) {
   const colors = useColors();
   const firstWeekday = weekStartOf(useCalendars()[0]?.firstWeekday);
-  const [open, setOpen] = useState(false);
-  const [marks, setMarks] = useState<Set<number>>(new Set());
+  // The marks with the clock they were made on, and whether he has touched them since the small week opened.
+  const [edit, setEdit] = useState<{ marks: number[]; zone: string; at: number; touched: boolean } | null>(null);
   const [busy, setBusy] = useState<"save" | "stop" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
   if (onSignUp) return <TextLink label={WAIT_WORDS.link} onPress={onSignUp} />;
 
+  const marks = new Set(edit ? marksInZone(edit.marks, edit.zone, zone, edit.at) : []);
   function begin() {
-    setMarks(new Set(wait.mine ? marksInZone(wait.mine.marks, wait.mine.timeZone, zone, Date.now()) : []));
+    setEdit({ marks: wait.mine?.marks ?? [], zone: wait.mine?.timeZone ?? zone, at: Date.now(), touched: false });
     setProblem(null);
-    setOpen(true);
   }
   function toggle(mark: number) {
-    setMarks((before) => {
-      const after = new Set(before);
-      if (!after.delete(mark)) after.add(mark);
-      return after;
-    });
+    if (!edit) return;
+    const after = new Set(marks);
+    if (!after.delete(mark)) after.add(mark);
+    setEdit({ marks: [...after], zone, at: edit.at, touched: true });
   }
   async function send(what: "save" | "stop") {
     if (busy) return;
@@ -48,16 +50,16 @@ export function WaitBox({ handle, wait, zone, onSignUp, onDone }: { handle: stri
     setProblem(null);
     const answer =
       what === "save"
-        ? await ask<{ words?: unknown }>(`/api/app/hosts/${handle}/wait`, { body: { marks: [...marks].sort((a, b) => a - b), timeZone: zone, length: wait.length, ...(wait.mine ? { waitId: wait.mine.id } : {}) } })
+        ? await ask<{ words?: unknown }>(`/api/app/hosts/${handle}/wait`, { body: { ...(edit?.touched ? { marks: [...marks].sort((a, b) => a - b), timeZone: zone } : { marks: edit?.marks ?? [], timeZone: edit?.zone ?? zone }), length: wait.length, ...(wait.mine ? { waitId: wait.mine.id } : {}) } })
         : await ask<{ words?: unknown }>(`/api/app/hosts/${handle}/wait/stop`, { body: {} });
     setBusy(null);
     if (answer.ok) {
-      setOpen(false);
+      setEdit(null);
       onDone(typeof answer.data.words === "string" ? answer.data.words : null);
     } else setProblem(answer.message || WAIT_WORDS.wentWrong);
   }
 
-  if (!open) {
+  if (!edit) {
     return wait.mine ? (
       <View>
         <Words>{WAIT_WORDS.saved}</Words>
@@ -78,6 +80,7 @@ export function WaitBox({ handle, wait, zone, onSignUp, onDone }: { handle: stri
       <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
         {WAIT_WORDS.title}
       </Text>
+      <Text style={[styles.zone, { color: colors.soft }]}>Time zone: {zoneName(zone, phoneZone)}</Text>
       <View style={styles.week}>
         <View style={styles.line}>
           <View style={styles.hour} />
@@ -111,14 +114,15 @@ export function WaitBox({ handle, wait, zone, onSignUp, onDone }: { handle: stri
       </View>
       {problem ? <Notice>{problem}</Notice> : null}
       <Button label={WAIT_WORDS.save} busy={busy === "save"} disabled={marks.size === 0} onPress={() => void send("save")} />
-      <QuietLink label={WAIT_WORDS.cancel} disabled={busy !== null} onPress={() => setOpen(false)} />
+      <QuietLink label={WAIT_WORDS.cancel} disabled={busy !== null} onPress={() => setEdit(null)} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 20 },
-  title: { fontSize: type.body, fontWeight: "700", marginBottom: 8 },
+  title: { fontSize: type.body, fontWeight: "700" },
+  zone: { fontSize: 13, marginBottom: 8 },
   week: { marginBottom: 12 },
   line: { flexDirection: "row", alignItems: "center" },
   hour: { width: 46 },
