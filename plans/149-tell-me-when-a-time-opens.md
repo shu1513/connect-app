@@ -164,8 +164,8 @@ No sentence that explains a rule goes on any screen (the founder's standing rule
   5. If there is news and he was not told in the last 24 hours, he is told once about all of
      it. The message and the wait are saved in one step, and `known_starts` becomes everything
      that matches now.
-- **When he saves his marks,** everything that matches at that moment goes into `known_starts`:
-  it is on the page in front of him.
+- **When he saves his marks,** everything that matches at that moment goes into `known_starts`.
+  Saving draws her page anew, so those times are on the page in front of him.
 - **Who is not told:** a customer whose account is paused or closed, a pair where either
   blocked the other (`mayStillAct`), and a customer with a request waiting for her answer
   (choice F). A host who is paused or cannot be paid has no open times, so the round finds
@@ -187,7 +187,9 @@ So, until the founder has an address and the lawyer has looked:
 
 - The email is **written but not sent**. Its text is still the message inside the app, and the
   phone notification goes out.
-- The day the address is set, the emails go out with it as their last line. No other change.
+- The address is set only after the lawyer has looked. Setting it is the one switch: from that
+  day the emails go out with it as their last line, and nothing else changes. No second switch
+  is built for the lawyer's yes; the founder sets the address, and only then.
 - The address is a setting of this email's own. The follower emails keep theirs, which stays
   empty, so "Maya is available now" stays switched off as the founder decided.
 
@@ -290,6 +292,21 @@ Its verdict: ready with changes, seven points. Six are taken, one in another way
 
 I stopped after this round: the points went from seven to four, and what is left is for each
 part's own check when it is built.
+
+## What CodeRabbit found (pull request #499)
+
+Three minor points. One is taken, as words.
+
+1. **Taken, as words.** The plan said the emails wait for the address and the lawyer, and then
+   that setting the address starts them. It now says the address is set only after the lawyer
+   has looked. No second switch.
+2. **Not taken.** A time opens in the seconds between Bob loading her page and pressing "Tell
+   me": it counts as known, and he gets no message about it. Saving draws the page anew, so it
+   is in front of him at that moment.
+3. **Not taken.** Bob is told, stops, asks again, and another time opens within 24 hours: he
+   can get a second message that day. He asked for it again himself. Keeping his last message's
+   time after he stopped would mean keeping something about him after the end, and the plan
+   keeps nothing.
 
 ## What is not built, and why (kept up to date)
 
