@@ -5660,17 +5660,11 @@ nearest cent, and it stands beside each length where she sets them and where the
    explaining text on screens). The fee, with its fixed amount, is still said where she sets her
    price and in the Payment Terms. Is it enough that it is said there?
 
-2. **A length too cheap for a card is not offered.** A card cannot be charged less than 50
-   cents. At the lowest price ($1.00 for 15 minutes, a trial setting) a call of 5, 6 or 7 minutes
-   costs less than that. Such a length is now left out of what customers are offered; before, it
-   was shown and refused at booking. The host is not told in words; she sees the price beside
-   the length. No document describes this.
-
-3. **Odd lengths and odd cents.** A 16-minute call at $25.00 per 15 minutes is $26.67. The
+2. **Odd lengths and odd cents.** A 16-minute call at $25.00 per 15 minutes is $26.67. The
    documents say a call's price follows its length at the host's price per 15 minutes; they do
    not say "to the nearest cent". Should they?
 
-4. **The grey sentences on the host's calendar page are gone or shorter** (the founder, the same
+3. **The grey sentences on the host's calendar page are gone or shorter** (the founder, the same
    day: no descriptions that are not needed). Removed: "Changing this moves your future open
    times. Calls already booked do not move." (time zone); "How close to its start a time can
    still be asked for. You answer a request within 24 hours, and no later than 5 minutes before

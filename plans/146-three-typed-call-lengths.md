@@ -68,10 +68,7 @@ member books with membership time.
    such a number before the form is sent, with the browser's own words.
 7. After a save the rows stand shortest first. While she types they stay where they are.
 8. Members' bookings, "call now", kept times and proposed times read the same lengths, as before.
-9. A length whose whole price is less than a card can be charged (50 cents) is not offered to
-   customers. At the lowest price, $1.00 for 15 minutes, that is 5, 6 and 7 minutes. Before, such a
-   length was shown and then refused when it was booked ("This call is too short to be charged
-   for."). Maya sees the price beside the box as she types, so she sees why.
+
 
 ### A host who has a longer list today
 
@@ -185,14 +182,37 @@ Astra (GPT-6.3 Astra, high effort) read the plan against the code before anythin
 points, "Sound to build: no".
 
 Taken: an installed app would have refused the whole calendar screen without its note under the
-lengths, so the note is still sent, empty; a length too cheap for a card is no longer offered
-(rule 9); the old app's two ends are checked as lengths, so an odd end such as 16 minutes is
+lengths, so the note is still sent, empty; a length too cheap for a card was no longer offered
+(taken out again after the look at the code, see below); the old app's two ends are checked as lengths, so an odd end such as 16 minutes is
 taken; and four places where this plan said something the code does not do (a waiting request
 can still be accepted, a kept time goes on holding its place, a member with little time left,
 and the two small lists that stay), which are now said as they are.
 
 Not taken: turning those two small lists into buttons. They have at most three entries, one is
 the host's own, and the other is shown for no host who charges.
+
+## What Astra found in the code
+
+Astra (GPT-6.3 Astra, high effort) read the finished code: 8 points, "Sound to merge: no".
+
+Three of them (a member who could book nothing, a host at the lowest price whose every length
+was too cheap and who then could not be called at all, a kept time she could choose and not
+save) all came from one rule I had added after Astra's look at the plan: not offering a length
+whose price is under what a card can be charged (50 cents). That rule is **taken out again**.
+Such a length is shown and refused when it is booked ("This call is too short to be charged
+for."), as it was before this plan. It only exists at the trial price of $1.00 for 15 minutes
+(5, 6 and 7 minutes), and she sees the price beside the box.
+
+Taken: the app sends her typed lengths without the old two ends, so a server from before
+refuses the form where it would have saved the old range and said "saved"; the server refuses
+"lengths" that are not a list; on the website the rows are drawn afresh when her saved lengths
+change, not when anything else about her calendar changes (typing was lost when she saved her
+hours in between); taking a row away in the app closes the keyboard, so the cursor cannot land
+in another length's box; two checks that did not test what their sentence said.
+
+Not taken: letting the app's box hold signs that are not digits so that the server can refuse
+them. The box shows exactly what will be saved ("12.5" typed is "125" in the box as she types),
+and a price stands beside it.
 
 ## The files
 
@@ -201,7 +221,6 @@ the host's own, and the other is shown for no host who charges.
   `LENGTH_STEP_MINUTES` and `lengthRange` go; an installed app's lists and its two ends are
   `OLD_LENGTH_CHOICES_MINUTES` and `lengthsFromEnds`.
 - `src/lib/booking/calendar.ts`: `saveCalendarChoices` refuses a wrong length and more than three.
-- `src/lib/booking/bookings.ts`: a length too cheap for a card is left out of what is offered.
 - `src/lib/booking/calendar-words.ts`: the new labels and the refusal; the hint goes.
 - `src/app/host/calendar/page.tsx`, `actions.ts`, and a small part that runs in the browser,
   `src/components/call-lengths-field.tsx`, for the rows, the price as she types, × and "Add length".

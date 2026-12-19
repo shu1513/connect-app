@@ -953,8 +953,8 @@ async function main() {
         return problem instanceof BookingError && /cannot be booked right now/.test(problem.message);
       };
       check("a 25-minute call at that same time would be fine", (await times(host.id, 25, 168)).length > 0 && offer.lengths.includes(25));
-      check("a length that is not one of her three is refused, whatever the browser sends", (await notOffered(125)) && (await notOffered(5)) && (await notOffered(30)));
-      check("and so is one that is not a whole number of minutes", (await notOffered(12)) && (await notOffered(25.5)));
+      check("a length that is not one of her three is refused, whatever the browser sends", (await notOffered(125)) && (await notOffered(5)) && (await notOffered(30)) && (await notOffered(12)));
+      check("and so is one that is not a whole number of minutes", await notOffered(25.5));
       check("a calendar that already exists keeps its list when it is opened", (await calendarOf(host.id, "America/New_York")).lengths === "16,25,90");
       const fresh = await customer("new14");
       check("a new calendar starts with 15 minutes, 30 minutes and 1 hour", (await calendarOf(fresh.id, "America/New_York")).lengths === "15,30,60" && DEFAULT_LENGTHS.join(",") === "15,30,60");
@@ -962,12 +962,6 @@ async function main() {
       const long36 = Array.from({ length: 36 }, (_, i) => (i + 1) * 5).join(",");
       await db.update(schema.hostCalendars).set({ lengths: long36 }).where(eq(schema.hostCalendars.userId, host.id));
       check("a stored list of 5 minutes to 3 hours is offered as 5 minutes, 30 minutes and 3 hours, and the row is not rewritten", (await B.offerOf(host.id))!.lengths.join(",") === "5,30,180" && (await calendarOf(host.id, "America/New_York")).lengths === long36);
-      // A length too cheap for a card is not offered: at $1.00 for 15 minutes, 5 and 7 minutes cost under 50 cents, 8 minutes costs 53.
-      await db.update(schema.hostCalendars).set({ lengths: "5,7,8" }).where(eq(schema.hostCalendars.userId, hana.id));
-      const [{ was }] = await db.select({ was: schema.hostProfiles.pricePer15Cents }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hana.id));
-      await db.update(schema.hostProfiles).set({ pricePer15Cents: 100 }).where(eq(schema.hostProfiles.userId, hana.id));
-      check("at the lowest price, a length that costs less than a card can be charged is not offered", (await B.offerOf(hana.id))!.lengths.join(",") === "8", (await B.offerOf(hana.id))!.lengths.join(","));
-      await db.update(schema.hostProfiles).set({ pricePer15Cents: was }).where(eq(schema.hostProfiles.userId, hana.id));
 
       // A paid host at $20 per 15 minutes: the price follows the chosen length.
       await db.update(schema.hostCalendars).set({ lengths: "25,90,360" }).where(eq(schema.hostCalendars.userId, hana.id));

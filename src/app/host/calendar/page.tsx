@@ -178,8 +178,8 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
             Calendar time zone
             <TimeZoneSelect zones={timeZones()} saved={calendar.timeZone} />
           </label>
-          {/* (The key: after a save the rows are drawn afresh, shortest first; after a refused one what she typed stays.) */}
-          <CallLengthsField key={calendar.updatedAt.getTime()} saved={lengths} pricePer15Cents={ownPrice} className={field} />
+          {/* (The key: when her saved lengths change the rows are drawn afresh, shortest first; after a refused save, or a save of something else on this page, what she typed stays.) */}
+          <CallLengthsField key={lengths.join(",")} saved={lengths} pricePer15Cents={ownPrice} className={field} />
           <label className="block">
             How soon before a call it can be booked
             <select name="noticeMinutes" defaultValue={calendar.noticeMinutes} className={`${field} block`}>

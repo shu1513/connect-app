@@ -222,6 +222,15 @@ export function lengthsToSend(rows: readonly string[]): number[] {
   return rows.filter((typed) => typed !== "").map(Number);
 }
 
+/**
+ * What Save sends when her lengths are typed: the form with her lengths, and WITHOUT the two old ends. A server that
+ * does not know typed lengths then refuses the form (it needs the ends), where with the ends it would save the old
+ * range and say "saved".
+ */
+export function choicesWithLengths(form: ChoicesForm, rows: readonly string[]): Omit<ChoicesForm, "shortest" | "longest"> & { lengths: number[] } {
+  return { timeZone: form.timeZone, noticeMinutes: form.noticeMinutes, horizonWeeks: form.horizonWeeks, breakMinutes: form.breakMinutes, lengths: lengthsToSend(rows) };
+}
+
 /** The minutes of one box when they are a length the server would take (it sends the two ends), or null. */
 export function lengthOf(typed: string, lengths: { min?: number; max?: number }): number | null {
   const minutes = typed === "" ? NaN : Number(typed);

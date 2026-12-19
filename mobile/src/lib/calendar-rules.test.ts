@@ -1,5 +1,5 @@
 import type { AppCalendar, AppCalendarCut } from "../../../src/lib/app-door/types";
-import { choicesOf, clockDate, clockOf, clockRead, cutBody, dayRead, dayWithClock, doneOf, hoursStamp, isCalendar, keepCardOf, proposeWeekOf, savedHoursOf, stampDate, stampOf, stampWords, startPicks, wordsOf, lengthInWords, lengthOf, lengthPriceWords, lengthRowsOf, lengthsToSend, minutesTyped } from "./calendar-rules";
+import { choicesOf, choicesWithLengths, clockDate, clockOf, clockRead, cutBody, dayRead, dayWithClock, doneOf, hoursStamp, isCalendar, keepCardOf, proposeWeekOf, savedHoursOf, stampDate, stampOf, stampWords, startPicks, wordsOf, lengthInWords, lengthOf, lengthPriceWords, lengthRowsOf, lengthsToSend, minutesTyped } from "./calendar-rules";
 
 const choice = (value: number, words: string) => ({ value, words });
 const calendar: AppCalendar = {
@@ -88,6 +88,8 @@ describe("her call lengths, typed (plans/146-three-typed-call-lengths.md)", () =
     expect(minutesTyped("4000")).toBe("400");
     expect(lengthsToSend(["60", "", "16"])).toEqual([60, 16]);
     expect(lengthsToSend(["", ""])).toEqual([]);
+    // Save sends her lengths without the two old ends: a server from before typed lengths refuses that form, where with the ends it would save the old range.
+    expect(choicesWithLengths(choicesOf(typed as never), ["16", "135"])).toEqual({ timeZone: "Europe/Berlin", noticeMinutes: 10, horizonWeeks: typed.choices.horizon.saved, breakMinutes: typed.choices.break.saved, lengths: [16, 135] });
   });
 
   it("a price stands beside a number the server would take, and beside no other", () => {

@@ -22194,8 +22194,7 @@ start, the price beside each. From Astra's design answer (asked for by the found
 "Minutes" and "Price" headings, the cross and "Add length", rows that stay where they are while
 she types and are put in order on Save, the customer's rows with the price on the right, plain
 words for a single length, and reading an old long list as three. Mine: 5 to 360 as the limits
-(the limits the app already had), the words from an hour on under the box, and leaving a length
-too cheap for a card (under 50 cents) out of what customers are offered.
+(the limits the app already had) and the words from an hour on under the box.
 
 Astra read the plan before the build (8 points; 3 taken into the code, 5 were corrections of
 what the plan said). They are listed in the plan.
@@ -22211,5 +22210,17 @@ sentences on the host's calendar page are gone (time zone, notice, break, "Time 
 bookings), "Shortest notice" is now "How soon before a call it can be booked", and the five
 sentences under "A time for one person" are two short ones. An installed app still expects
 these parts, so they are sent empty; the new app shows nothing for an empty one. The removed
-sentences are listed in the lawyer file (point 92, number 4).
+sentences are listed in the lawyer file (point 92, number 3).
+
+Astra read the finished code too (8 points; they are in the plan). Three came from a rule of
+mine, not offering a length that costs under 50 cents, which is taken out again: it left a
+member with nothing to book and a host at the lowest price with no way to be called. Five small
+points were taken, one was not.
+
+Checked: the type check and the style check, website and phone app; all tests; on a private
+check database with a test website: `booking-check`, `now-check`, `app-calendar-check`,
+`phone-size-check`, `hosting-browser-check`, `app-hosts-check` and `follow-check`; a real try
+in a hidden browser at a phone's width (pictures to the founder); and both phone apps by hand,
+on the iPhone simulator and the Android test phone (typing, the price beside the box, adding
+and removing a length, Save with the keyboard up, the customer's rows).
 

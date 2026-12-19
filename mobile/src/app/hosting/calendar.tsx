@@ -7,7 +7,7 @@ import { UNREACHABLE } from "@/lib/api-rules";
 import { GRID_WORDS, isChanged, setOf, startDraft, type Draft, type HoursToSave } from "../../../../src/lib/home/hours-draft";
 import { HoursGrid } from "@/hosting/hours-grid";
 import { KeepWeek } from "@/hosting/keep-week";
-import { choicesOf, cutBody, doneOf, hoursStamp, isCalendar, keepCardOf, lengthInWords, lengthOf, lengthPriceWords, lengthRowsOf, lengthsToSend, minutesTyped, savedHoursOf, startPicks, wordsOf, type ChoicesForm, type Pick } from "@/lib/calendar-rules";
+import { choicesOf, choicesWithLengths, cutBody, doneOf, hoursStamp, isCalendar, keepCardOf, lengthInWords, lengthOf, lengthPriceWords, lengthRowsOf, minutesTyped, savedHoursOf, startPicks, wordsOf, type ChoicesForm, type Pick } from "@/lib/calendar-rules";
 import { useOpening } from "@/lib/opening";
 import { Asker } from "@/requests/asker";
 import { zoneShown } from "@/lib/where-rules";
@@ -71,7 +71,7 @@ function LengthRows({ lengths, rows, onRows, disabled }: { lengths: AppCalendar[
               />
               <Text style={[lengthStyles.body, lengthStyles.price, { color: colors.text }]}>{minutes !== null && price !== null ? lengthPriceWords(price, minutes) : ""}</Text>
               {rows.length > 1 && !disabled ? (
-                <Pressable accessibilityRole="button" accessibilityLabel={lengths.remove} onPress={() => (setAdded(null), onRows(rows.filter((_, at) => at !== index)))} style={[lengthStyles.remove, lengthStyles.removeButton, { borderColor: colors.edge }]}>
+                <Pressable accessibilityRole="button" accessibilityLabel={lengths.remove} onPress={() => (Keyboard.dismiss(), setAdded(null), onRows(rows.filter((_, at) => at !== index)))} style={[lengthStyles.remove, lengthStyles.removeButton, { borderColor: colors.edge }]}>
                   <Text style={[lengthStyles.body, { color: colors.text }]}>×</Text>
                 </Pressable>
               ) : (
@@ -510,7 +510,7 @@ export default function HostCalendarScreen() {
         {choices.break.hint ? <Words soft>{choices.break.hint}</Words> : null}
         {unsaved ? <Words soft>Not saved yet.</Words> : null}
         {/* (The number keyboard of a length has no key that closes it: Save closes it, so that the answer can be seen.) */}
-        <Button label={choices.save} busy={busy === "choices"} disabled={off_} onPress={() => (Keyboard.dismiss(), void step("choices", "choices", savedLengths ? { ...form, lengths: lengthsToSend(lengthRows) } : form, () => (setChanged({}), setTypedLengths(null))))} />
+        <Button label={choices.save} busy={busy === "choices"} disabled={off_} onPress={() => (Keyboard.dismiss(), void step("choices", "choices", savedLengths ? choicesWithLengths(form, lengthRows) : form, () => (setChanged({}), setTypedLengths(null))))} />
       </Card>
     </Page>
   );

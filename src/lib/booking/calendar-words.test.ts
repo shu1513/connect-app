@@ -24,7 +24,7 @@ describe("a host's calendar, as the website and the app both say it", () => {
     for (const word of ["lengthsLabel", "lengthsMinutes", "lengthsPrice", "addLength", "removeLength"]) expect(field, word).toContain(`CALENDAR_WORDS.${word}`);
     expect([lengthsLabel, lengthsMinutes, lengthsPrice, addLength, removeLength]).toEqual(["Call lengths", "Minutes", "Price", "Add length", "Remove this length"]);
     expect([shortest, longest]).toEqual(["Shortest call", "Longest call"]);
-    expect(readFileSync("src/lib/app-door/calendar.ts", "utf8")).toContain('hint: "",');
+    expect(readFileSync("src/lib/app-door/calendar.ts", "utf8")).toMatch(/longestLabel: CALENDAR_WORDS\.longest,\n\s+hint: "",/);
     expect([lengthsNone, lengthsWrong, lengthsTooMany]).toEqual(["Offer at least one call length.", "A call length is from 5 to 360 minutes.", "Offer up to 3 call lengths."]);
     expect(lengthsEndsWrong).toBe("Choose your shortest and your longest call from the lists. The shortest cannot be longer than the longest.");
     // The forms' answers are read from the file by the website's own actions.

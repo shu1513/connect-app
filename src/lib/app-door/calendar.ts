@@ -222,6 +222,7 @@ export async function saveChoicesFor(person: Host, sent: Record<string, unknown>
   // Her lengths as a list of minutes (plans/146-three-typed-call-lengths.md). An app installed before that sends
   // "shortest" and "longest" instead, read below.
   const typed = Array.isArray(sent.lengths) ? sent.lengths : null;
+  if (sent.lengths !== undefined && !typed) throw new CalendarError(CALENDAR_WORDS.needsAll);
   // The notice, in minutes (plans/101-booking-on-short-notice.md). An app installed before that change sends its
   // whole form under the old name: there 24, 48 and 72 are hours, as they were, and any other value is one of the
   // choices this server gave it, which are minutes (no number is in both lists).

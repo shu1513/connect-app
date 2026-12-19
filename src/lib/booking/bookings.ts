@@ -177,11 +177,7 @@ export async function offerOf(hostId: string, reader: Pick<typeof db, "select"> 
   // Everything else is refused exactly as for anyone.
   // A host who is paused for missed calls cannot be booked by anyone, her members included (plans/99-host-misses-calls.md).
   if (!row || row.profile.status !== "approved" || (row.profile.hidden && !opts.forMember) || row.closedAt || row.pausedAt || row.profile.callsPausedAt) return null;
-  // Her one to three lengths (plans/146-three-typed-call-lengths.md). One whose whole price is under the smallest
-  // amount a card can be charged is not offered: booking it is refused below ("too short to be charged for"), and
-  // since she types her lengths, 6 or 7 minutes at the lowest price would be such a one.
-  const price = row.profile.pricePer15Cents;
-  const lengths = readLengths(row.calendar.lengths).filter((minutes) => price === 0 || bookedTotalCents(price, minutes * 60) >= MIN_CHARGE_CENTS);
+  const lengths = readLengths(row.calendar.lengths);
   const weekly = await reader.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, hostId));
   const dates = await ownDaysOf(reader, hostId);
   const asked = new Date();
