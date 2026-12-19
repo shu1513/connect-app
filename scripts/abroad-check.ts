@@ -176,7 +176,7 @@ async function main() {
     atStripe.add(account.id);
     await stripe().accounts.update(account.id, {
       business_type: "individual",
-      ...(country === "US" ? { business_profile: { mcc: "8999", url: "https://accessible.stripe.com", product_description: `Private one-to-one video calls with fans, booked and paid for on ${APP_NAME}.` } } : {}),
+      ...(country === "US" ? { business_profile: { mcc: "8999", url: "https://accessible.stripe.com", product_description: `Private one-on-one video calls with fans, booked and paid for on ${APP_NAME}.` } } : {}),
       individual: {
         first_name: "Jenny",
         last_name: "Rosen",

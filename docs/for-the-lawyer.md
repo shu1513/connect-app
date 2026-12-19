@@ -1120,7 +1120,7 @@ Questions:
 
 - **The sentences that say what the camera is for.** Both were changed in this part to name the
   check. On an iPhone the phone's own question now says "Connect uses the camera during a
-  one-to-one video call, so the person you are talking to can see you, and for a connection
+  one-on-one video call, so the person you are talking to can see you, and for a connection
   check that you start yourself." On Android the app says, before the phone asks, "Connect uses
   the camera only during the call, so that [name] can see you, and for a connection check that
   you start yourself." Is that wording enough? Apple asks that this sentence say what the

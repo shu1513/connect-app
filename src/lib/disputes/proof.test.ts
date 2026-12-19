@@ -55,7 +55,7 @@ describe("the proof for a call", () => {
     expect(proof.customer_name).toBe("Ben Buyer");
     expect(proof.customer_email_address).toBe("ben@example.test");
     expect(proof.service_date).toBe("2027-01-10");
-    expect(proof.product_description).toContain("private one-to-one video call with Ana Host");
+    expect(proof.product_description).toContain("private one-on-one video call with Ana Host");
     expect(proof.uncategorized_text).toContain("$20.00 per 15 minutes ($13.33 for the booked time)");
     expect(proof.uncategorized_text).toContain("$13.33 was taken on 2027-01-11 20:03 UTC");
     expect(proof.access_activity_log).toContain("The host joined at 2027-01-10 20:00 UTC and left at 2027-01-10 20:10 UTC");
@@ -294,7 +294,7 @@ describe("the proof after a person's details were removed (plans/45, part 19c)",
       expect(proof.customer_email_address).toBe("ben@example.test");
       expect(text(proof)).not.toMatch(/Ana Host|A deleted account|(with|of|give) a host\b/);
     }
-    expect(proofFrom({ ...facts, hostName: null }).product_description).toContain(`a private one-to-one video call with the host, booked on ${APP_NAME}`);
+    expect(proofFrom({ ...facts, hostName: null }).product_description).toContain(`a private one-on-one video call with the host, booked on ${APP_NAME}`);
     expect(proofFrom({ ...facts, hostName: null, about: month }).product_description).toContain(`month 2 of a membership with the host on ${APP_NAME}`);
     expect(proofFrom({ ...facts, hostName: null, about: { ...gift, projectName: null } }).product_description).toContain(`a contribution the customer chose to make to a project, a project of the host on ${APP_NAME}`);
     expect(proofFrom({ ...facts, hostName: null, about: { ...gift, tip: true, projectName: null } }).product_description).toContain(`a tip the customer chose to give the host on ${APP_NAME}`);

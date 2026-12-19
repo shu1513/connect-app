@@ -27,7 +27,7 @@ export default function FirstOpening() {
     <Page title={APP_NAME}>
       {said ? <Notice>{said}</Notice> : null}
       <Words>Go from following to talking.</Words>
-      <Words soft>Private one-to-one video calls with the people you follow.</Words>
+      <Words soft>Private one-on-one video calls with the people you follow.</Words>
       <Button label="Sign in" onPress={() => router.push("/sign-in")} />
       <Button label="Create account" kind="plain" onPress={() => router.push("/sign-up")} />
       {/* As on the website, hosts can be looked for, and their pages read, without an account (part 05). */}

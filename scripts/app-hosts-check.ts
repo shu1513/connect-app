@@ -305,7 +305,7 @@ async function main() {
       );
       check("with her confirmed social account as a link, and not the one she only claimed", p?.socials.length === 1 && p.socials[0].label === "Instagram" && p.socials[0].url.startsWith("https://") && !guest.reply.text.includes(`unproven${RUN}`), JSON.stringify(p?.socials));
       check("its heading is her confirmed account, which leads to that account, with the name she typed below it", p?.heading.main === `Instagram @maya${RUN}` && p.heading.below === maya.displayName && p.heading.url === `https://www.instagram.com/maya${RUN}/`, JSON.stringify(p?.heading));
-      check("with her photo, her price and what a call is", p?.photoId === mayaPhoto && p.price === "Free private video call" && p.callWords === "A private one-to-one video call. Free to cancel any time before the call starts.");
+      check("with her photo, her price and what a call is", p?.photoId === mayaPhoto && p.price === "Free private video call" && p.callWords === "A private one-on-one video call. Free to cancel any time before the call starts.");
       check("a visitor who is not signed in gets no Follow button (the founder, 18 December 2026)", p?.follow === null && p.own === false);
       // The site's public address, which need not be the one this script was started with (plans/70, choice N2).
       const site = (process.env.PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");

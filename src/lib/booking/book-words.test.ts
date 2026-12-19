@@ -112,9 +112,9 @@ describe("which points of the booking page are in view (plans/75-easier-to-use.m
 
 describe("booking on short notice (plans/101-booking-on-short-notice.md)", () => {
   it("the app's first line says the cancelling rule only when cancelling is free until the call starts: a rule that costs something is in view among the points, and not said twice", () => {
-    expect(whatIsAskedFor(true, 0)).toBe("A live, private one-to-one video call. It is not recorded. You can cancel for free any time before the call starts.");
-    expect(whatIsAskedFor(true, 1440)).toBe("A live, private one-to-one video call. It is not recorded.");
-    expect(whatIsAskedFor(true, 1440, true)).toBe("A live, private one-to-one video call. It is not recorded.");
+    expect(whatIsAskedFor(true, 0)).toBe("A live, private one-on-one video call. It is not recorded. You can cancel for free any time before the call starts.");
+    expect(whatIsAskedFor(true, 1440)).toBe("A live, private one-on-one video call. It is not recorded.");
+    expect(whatIsAskedFor(true, 1440, true)).toBe("A live, private one-on-one video call. It is not recorded.");
     // A free call can always be cancelled for free, however close it is.
     expect(whatIsAskedFor(false, 1440, true)).toBe(whatIsAskedFor(false, 1440));
   });

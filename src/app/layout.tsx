@@ -7,7 +7,7 @@ import { APP_NAME } from "@/lib/home/app-name";
 export const metadata: Metadata = {
   // Each page gives its own name; the site name is added after it.
   title: { default: APP_NAME, template: `%s — ${APP_NAME}` },
-  description: "Private one-to-one video calls.",
+  description: "Private one-on-one video calls.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

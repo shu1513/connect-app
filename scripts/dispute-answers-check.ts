@@ -164,10 +164,10 @@ async function main() {
       const stripeSide = await atStripe(d.id);
       row = await rowOf(d.id);
       check("after the choice the app sends its proof at once: Stripe shows one submission", stripeSide.evidence_details?.submission_count === 1 && stripeSide.status === "under_review", `${stripeSide.evidence_details?.submission_count} ${stripeSide.status}`);
-      check("Stripe has the app's own fields: the customer, the call, and the record of who was in it", stripeSide.evidence.customer_name === customer.name && stripeSide.evidence.customer_email_address === customer.email && Boolean(stripeSide.evidence.product_description?.includes("private one-to-one video call")) && Boolean(stripeSide.evidence.access_activity_log?.includes("The host joined at")) && Boolean(stripeSide.evidence.service_date));
+      check("Stripe has the app's own fields: the customer, the call, and the record of who was in it", stripeSide.evidence.customer_name === customer.name && stripeSide.evidence.customer_email_address === customer.email && Boolean(stripeSide.evidence.product_description?.includes("private one-on-one video call")) && Boolean(stripeSide.evidence.access_activity_log?.includes("The host joined at")) && Boolean(stripeSide.evidence.service_date));
       check("the letter puts the bank's reason first and names what was taken", Boolean(stripeSide.evidence.uncategorized_text?.startsWith("The cardholder says they did not make")) && Boolean(stripeSide.evidence.uncategorized_text?.includes("$13.33 was taken")), stripeSide.evidence.uncategorized_text?.slice(0, 120));
       check("the letter has no link and no internet address in it", !/https?:\/\//.test(JSON.stringify(stripeSide.evidence)) && stripeSide.evidence.customer_purchase_ip === null);
-      check("the answer is recorded as the app's own, with what Stripe's reply showed", row.answer === "proof" && row.answeredAt !== null && Boolean(row.proof?.includes("private one-to-one video call")) && row.answerAttempt === 1);
+      check("the answer is recorded as the app's own, with what Stripe's reply showed", row.answer === "proof" && row.answeredAt !== null && Boolean(row.proof?.includes("private one-on-one video call")) && row.answerAttempt === 1);
       await answerDisputes(new Date(), { disputeIds: [d.id] });
       await answerOne(d.id, new Date());
       check("nothing is ever sent a second time", (await atStripe(d.id)).evidence_details?.submission_count === 1 && (await rowOf(d.id)).answerAttempt === 1);
