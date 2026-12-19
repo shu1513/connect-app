@@ -214,6 +214,24 @@ Not taken: letting the app's box hold signs that are not digits so that the serv
 them. The box shows exactly what will be saved ("12.5" typed is "125" in the box as she types),
 and a price stands beside it.
 
+## What CodeRabbit found
+
+Five points, all marked minor; none taken.
+
+- Two are about the website being put back to the version before this one after a host has
+  typed lengths: the old version does not read a length such as 16 minutes, and an old settings
+  save writes the whole range again. True; going back would need her lengths looked at by hand.
+  There are no real hosts yet.
+- A customer who is in the card step for a kept time, at a length that an old long list had and
+  the three read from it do not, at the moment this goes live: the step ends without a call.
+  Nobody is in that step: the app has no real customers yet.
+- An installed app and the website saving the same host's settings in the same instant: the
+  older save can win. Two saves in one instant by one host, and both always could overwrite
+  each other.
+- On the website, lengths typed in another order and saved (60, 30, 15 where 15, 30, 60 were
+  saved) stay in the typed order on the screen until the page is opened again. What is stored
+  and what a customer sees are in order.
+
 ## The files
 
 - `src/lib/booking/rules.ts`: `MIN_LENGTH_MINUTES`, `LENGTHS_MOST`, `isLength`, `threeLengths`,

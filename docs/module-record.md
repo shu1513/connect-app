@@ -22224,3 +22224,7 @@ in a hidden browser at a phone's width (pictures to the founder); and both phone
 on the iPhone simulator and the Android test phone (typing, the price beside the box, adding
 and removing a length, Save with the keyboard up, the customer's rows).
 
+CodeRabbit read the pull request (#495): five minor points, none taken; each is in the plan
+with the reason (three are about going back to the old version or about people mid-step at the
+moment of going live, and there are no real hosts or customers yet).
+
