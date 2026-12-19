@@ -137,7 +137,7 @@ function OrDivider() {
 function GoogleNote({ found, page, next, errorTo }: { found: InAppBrowser; page: "login" | "signup"; next: string; errorTo: string }) {
   const words = googleNote(found, page);
   return (
-    <div className="mb-4 rounded border border-neutral-400 p-3 text-sm" data-google-note>
+    <div className="mt-4 rounded border border-neutral-400 p-3 text-sm" data-google-note>
       <p className="font-medium">{words.lead}</p>
       <p className="mt-2">{words.how}</p>
       <p className="mt-3">
@@ -152,27 +152,30 @@ function GoogleNote({ found, page, next, errorTo }: { found: InAppBrowser; page:
 export type OutsideSignIns = { google: boolean; facebook: boolean };
 
 /**
- * The buttons above the email form, with their "or". Inside another app's built-in browser a note stands in the
- * Google button's place; the Facebook button stays, since Facebook does not refuse a sign-in there. `inApp` comes
- * from the page, which read the browser's name.
+ * The buttons above the email form, with their "or". Inside another app's built-in browser there is no Google
+ * button (a note under the form says why, `GoogleNoteUnder`); the Facebook button stays, since Facebook does not
+ * refuse a sign-in there. `inApp` comes from the page, which read the browser's name.
  */
-function OutsideWays({ ways, inApp, page, next, errorTo }: { ways: OutsideSignIns; inApp: InAppBrowser | null; page: "login" | "signup"; next: string; errorTo: string }) {
-  if (!ways.google && !ways.facebook) return null;
-  const note = ways.google && inApp;
+function OutsideWays({ ways, inApp, next, errorTo }: { ways: OutsideSignIns; inApp: InAppBrowser | null; next: string; errorTo: string }) {
+  const google = ways.google && !inApp;
+  if (!google && !ways.facebook) return null;
   return (
     <>
-      {note && <GoogleNote found={inApp} page={page} next={next} errorTo={errorTo} />}
-      {(ways.facebook || !note) && (
-        <>
-          <div className="space-y-3">
-            {ways.google && !note && <GoogleButton next={next} errorTo={errorTo} />}
-            {ways.facebook && <FacebookButton next={next} errorTo={errorTo} />}
-          </div>
-          <OrDivider />
-        </>
-      )}
+      <div className="space-y-3">
+        {google && <GoogleButton next={next} errorTo={errorTo} />}
+        {ways.facebook && <FacebookButton next={next} errorTo={errorTo} />}
+      </div>
+      <OrDivider />
     </>
   );
+}
+
+/**
+ * The note about Google, inside another app's built-in browser. It stands UNDER the email form
+ * (plans/147-sign-up-to-book.md): what works there, Facebook and the email form, comes first.
+ */
+function GoogleNoteUnder({ ways, inApp, page, next, errorTo }: { ways: OutsideSignIns; inApp: InAppBrowser | null; page: "login" | "signup"; next: string; errorTo: string }) {
+  return ways.google && inApp ? <GoogleNote found={inApp} page={page} next={next} errorTo={errorTo} /> : null;
 }
 
 export function LoginForm({ ways, inApp, next }: { ways: OutsideSignIns; inApp: InAppBrowser | null; next: string }) {
@@ -247,7 +250,7 @@ export function LoginForm({ ways, inApp, next }: { ways: OutsideSignIns; inApp: 
 
   return (
     <div className="mt-6">
-      <OutsideWays ways={ways} inApp={inApp} page="login" next={next} errorTo={carrying("/login", next)} />
+      <OutsideWays ways={ways} inApp={inApp} next={next} errorTo={carrying("/login", next)} />
       <form method="post" onSubmit={onSubmit} className="space-y-4">
         <label className="block text-sm">
           Email
@@ -259,6 +262,7 @@ export function LoginForm({ ways, inApp, next }: { ways: OutsideSignIns; inApp: 
           {busy ? "Signing in…" : "Sign in"}
         </button>
       </form>
+      <GoogleNoteUnder ways={ways} inApp={inApp} page="login" next={next} errorTo={carrying("/login", next)} />
       <p className="mt-4 text-sm">
         <Link href={carrying("/forgot-password", next)} className="inline-flex min-h-11 items-center underline underline-offset-2">
           Forgot password?
@@ -316,7 +320,7 @@ export function SignUpForm({ ways, inApp, next, step }: { ways: OutsideSignIns; 
 
   return (
     <div className="mt-6">
-      <OutsideWays ways={ways} inApp={inApp} page="signup" next={afterWelcome(next)} errorTo={carrying("/login", next)} />
+      <OutsideWays ways={ways} inApp={inApp} next={afterWelcome(next)} errorTo={carrying("/login", next)} />
       <form method="post" onSubmit={onSubmit} className="space-y-4">
         <label className="block text-sm">
           Your name
@@ -358,6 +362,7 @@ export function SignUpForm({ ways, inApp, next, step }: { ways: OutsideSignIns; 
           explains what we do with your information.
         </p>
       </form>
+      <GoogleNoteUnder ways={ways} inApp={inApp} page="signup" next={afterWelcome(next)} errorTo={carrying("/login", next)} />
       <p className="mt-4 text-sm">
         Already have an account?{" "}
         <Link href={carrying("/login", next)} className="underline underline-offset-2">

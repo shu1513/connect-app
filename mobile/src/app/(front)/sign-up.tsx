@@ -1,9 +1,12 @@
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import type { AppSignUpStep } from "../../../../src/lib/app-door/types";
+import { WAY_WORDS } from "../../../../src/lib/home/on-the-way";
 import { ask } from "@/lib/api";
 import { rememberCheckEmail, signUp } from "@/lib/auth";
 import { signUpProblem } from "@/lib/auth-rules";
+import { wantedHostPage } from "@/lib/after-sign-in";
+import { localSpan } from "@/lib/home-rules";
 import { openWebsite } from "@/lib/website";
 import { isSignUpStep } from "@/lib/where-rules";
 import { Button, Field, Page, TextLink, Tick, Words } from "@/ui/pieces";
@@ -48,6 +51,8 @@ export default function SignUp() {
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
+  // Someone who chose a time on a host's page is told whose call this is, and which time (plans/147-sign-up-to-book.md).
+  const [way] = useState(() => wantedHostPage());
 
   useEffect(() => {
     let left = false;
@@ -87,7 +92,8 @@ export default function SignUp() {
   }
 
   return (
-    <Page title="Create your account">
+    <Page title={way ? WAY_WORDS.signUp(way.name) : "Create your account"}>
+      {way?.chosen ? <Words>{localSpan(way.chosen.start, way.chosen.minutes)}</Words> : null}
       <Field label="Your name" value={name} onChangeText={setName} autoComplete="name" textContentType="name" maxLength={50} />
       <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" textContentType="username" />
       <Field

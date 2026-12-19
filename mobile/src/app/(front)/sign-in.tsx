@@ -1,8 +1,11 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
+import { WAY_WORDS } from "../../../../src/lib/home/on-the-way";
+import { wantedHostPage } from "@/lib/after-sign-in";
 import { forgetStep, rememberCheckEmail, signIn } from "@/lib/auth";
 import { CODE_RAN_OUT, CODE_TOO_MANY, GENERIC, NOT_REACHED } from "@/lib/auth-rules";
 import { useOpening } from "@/lib/opening";
+import { localSpan } from "@/lib/home-rules";
 import { someoneSignedIn } from "@/lib/opening-rules";
 import { Button, Field, Notice, Page, TextLink, Words } from "@/ui/pieces";
 
@@ -21,6 +24,8 @@ export default function SignIn() {
   const [busy, setBusy] = useState(false);
   /** One sending at a time, whether it was the button or the keyboard's own "done" that asked. */
   const sending = useRef(false);
+  // Someone who chose a time on a host's page is told whose call this is, and which time (plans/147-sign-up-to-book.md).
+  const [way] = useState(() => wantedHostPage());
 
   async function submit() {
     const address = email.trim();
@@ -51,7 +56,8 @@ export default function SignIn() {
   }
 
   return (
-    <Page title="Sign in">
+    <Page title={way ? WAY_WORDS.signIn(way.name) : "Sign in"}>
+      {way?.chosen ? <Words>{localSpan(way.chosen.start, way.chosen.minutes)}</Words> : null}
       {typeof given.again === "string" && given.again ? <Notice>{given.again === "many" ? CODE_TOO_MANY : CODE_RAN_OUT}</Notice> : null}
       <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" textContentType="username" />
       <Field

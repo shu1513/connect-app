@@ -137,6 +137,10 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   const startDate = typeof query.start === "string" ? new Date(query.start) : null;
   const askedStart = startDate && !Number.isNaN(startDate.getTime()) ? startDate.toISOString() : null;
   const { offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, project, latestPost, mine, offerIdCheck, keptForViewer, videos, introVideo } = await gatherHostPage(viewer, profile, query, { project: true, kept: true });
+  // A time is only chosen together with its length: an address that names no length, or a length she no longer offers (she took it
+  // away while the person signed up, say) opens with no time chosen, never with that start at another length and
+  // another price (plans/147-sign-up-to-book.md, Astra's point 1).
+  const boxStart = askedStart && typeof query.length === "string" && Number(query.length) === chosen ? askedStart : null;
   // Her short text posts (plans/144-text-posts-by-hosts.md), and for her the box to write one. Read apart from what the
   // phone apps are handed (`gatherHostPage`), by the rules her videos have; nothing while the founder's switch is off.
   // "Show more" (the founder, 17 December 2026): her first six posts, then ten more at each press, until her first
@@ -404,7 +408,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
                 {offerIdCheck && (
                   <>
                     {" "}
-                    <Link href={`/identity?next=${encodeURIComponent(`/h/${profile.handle}`)}`} className="underline underline-offset-2">
+                    <Link href={`/identity?next=${encodeURIComponent(boxStart ? `/h/${profile.handle}?length=${chosen}&start=${encodeURIComponent(boxStart)}` : `/h/${profile.handle}`)}`} className="underline underline-offset-2">
                       Confirm yours
                     </Link>
                   </>
@@ -422,8 +426,8 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
                   hrefBase={`/h/${profile.handle}?length=${chosen}`}
                   goOn={RESERVE}
                   box={{
-                    start: askedStart,
-                    node: askedStart ? <RequestBox profile={profile} asked={{ start: askedStart, length: chosen }} here={`/h/${profile.handle}?length=${chosen}&start=${encodeURIComponent(askedStart)}`} now={new Date()} /> : null,
+                    start: boxStart,
+                    node: boxStart ? <RequestBox profile={profile} asked={{ start: boxStart, length: chosen }} here={`/h/${profile.handle}?length=${chosen}&start=${encodeURIComponent(boxStart)}`} now={new Date()} /> : null,
                   }}
                 />
               </div>

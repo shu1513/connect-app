@@ -1,3 +1,4 @@
+import { forgetHostPage } from "@/lib/after-sign-in";
 import { Redirect, router } from "expo-router";
 import { useEffect, useState } from "react";
 import { checkEmailStep } from "@/lib/auth";
@@ -28,8 +29,9 @@ export default function FirstOpening() {
       {said ? <Notice>{said}</Notice> : null}
       <Words>Go from following to talking.</Words>
       <Words soft>Private one-on-one video calls with the people you follow.</Words>
-      <Button label="Sign in" onPress={() => router.push("/sign-in")} />
-      <Button label="Create account" kind="plain" onPress={() => router.push("/sign-up")} />
+      {/* From here it is no host's call any more: the screens that follow name nobody (plans/147-sign-up-to-book.md). */}
+      <Button label="Sign in" onPress={() => (forgetHostPage(), router.push("/sign-in"))} />
+      <Button label="Create account" kind="plain" onPress={() => (forgetHostPage(), router.push("/sign-up"))} />
       {/* As on the website, hosts can be looked for, and their pages read, without an account (part 05). */}
       <TextLink label="Look for a host first" onPress={() => router.push("/find")} />
       {/* For a creator: the website's page about hosting, in the phone's browser sheet (plans/108-become-a-host-page.md). */}

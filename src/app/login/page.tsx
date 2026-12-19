@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth-forms";
+import { bookingWayOf, ChosenTime } from "@/components/booking-way";
+import { WAY_WORDS } from "@/lib/home/on-the-way";
 import { facebookSignInConfigured, googleSignInConfigured } from "@/lib/auth";
 import { outsideSignInProblem } from "@/lib/facebook-sign-in";
 import { inAppBrowser } from "@/lib/in-app-browser";
@@ -30,15 +32,19 @@ export default async function LoginPage(props: PageProps<"/login">) {
   if (person && !person.closed && person.emailVerified) redirect(next);
   const message = typeof error === "string" ? outsideSignInProblem(error, via) : typeof notice === "string" ? NOTICES[notice] : undefined;
 
+  // Someone who chose a time on a host's page is told whose call this is, and which time (plans/147-sign-up-to-book.md).
+  const way = await bookingWayOf(next);
+
   return (
     <SitePage bare className={warm.auth}>
-      <h1 className={warm.title}>Sign in</h1>
+      <h1 className={warm.title}>{way ? WAY_WORDS.signIn(way.hostName) : "Sign in"}</h1>
+      <ChosenTime way={way} />
       {message && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
           {message}
         </p>
       )}
-      {/* Inside Instagram's or TikTok's own browser a note stands in the Google button's place (plans/73-google-in-app-browsers.md). */}
+      {/* Inside Instagram's or TikTok's own browser there is no Google button, and a note under the form says why (plans/73-google-in-app-browsers.md, plans/147-sign-up-to-book.md). */}
       <LoginForm ways={{ google: googleSignInConfigured, facebook: facebookSignInConfigured }} inApp={inAppBrowser((await headers()).get("user-agent"))} next={next} />
     </SitePage>
   );

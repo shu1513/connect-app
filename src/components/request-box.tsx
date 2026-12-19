@@ -25,14 +25,24 @@ export async function RequestBox({ profile, asked, here, now }: { profile: { use
   const box = `mt-4 rounded-xl border border-neutral-400 p-4`;
   const person = await getSignedIn();
   if (!person || person.closed || !person.emailVerified || !person.welcomed) {
-    // Looking needs no account; asking does. The way in leads back to this same time.
+    // Looking needs no account; asking does. The way in leads back to this same time, with this box in view
+    // (`#request`: the calendar brings it on screen, slot-picker.tsx).
     const signedOut = !person || person.closed || !person.emailVerified;
-    const door = signedOut ? "/login" : "/welcome";
+    const back = encodeURIComponent(`${here}#request`);
     return (
       <div className={box} data-request-box="sign-in">
-        <Link href={`${door}?next=${encodeURIComponent(here)}`} className={`${warm.button} ${warm.reserve}`}>
-          {signedOut ? BOOK_WORDS.signIn : BOOK_WORDS.termsFirst}
+        {/* Someone who came by her link is new, most likely: straight to sign-up (plans/147-sign-up-to-book.md). */}
+        <Link href={`${signedOut ? "/signup" : "/welcome"}?next=${back}`} className={`${warm.button} ${warm.reserve}`}>
+          {signedOut ? BOOK_WORDS.signUp : BOOK_WORDS.termsFirst}
         </Link>
+        {signedOut && (
+          <p className="mt-3 text-sm">
+            {BOOK_WORDS.haveAccount}{" "}
+            <Link href={`/login?next=${back}`} className="underline underline-offset-2">
+              {BOOK_WORDS.signIn}
+            </Link>
+          </p>
+        )}
       </div>
     );
   }

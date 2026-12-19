@@ -256,12 +256,22 @@ async function main() {
 
       // Looking needs no account: her page opens with the time chosen, and the box under it is the way in.
       const stopped = await page(chosen);
-      const login = `/login?next=${encodeURIComponent(chosen)}`;
-      check("picking a time while logged out offers logging in, carrying the time", stopped.status === 200 && stopped.words.includes("Log in or sign up to request this call") && linksOf(stopped.text).includes(login), String(stopped.status));
+      // The way in is sign-up, and it leads back to this time with the request box in view (plans/147-sign-up-to-book.md).
+      const back = encodeURIComponent(`${chosen}#request`);
+      const login = `/login?next=${back}`;
+      check(
+        "picking a time while logged out offers signing up, and signing in under it, both carrying the time",
+        stopped.status === 200 && stopped.words.includes("Sign up to request this call") && !stopped.words.includes("Log in or sign up") && linksOf(stopped.text).includes(`/signup?next=${back}`) && linksOf(stopped.text).includes(login),
+        String(stopped.status),
+      );
       const loginPage = await page(login);
-      check("the login page's \"Create an account\" link carries the time too", linksOf(loginPage.text).includes(`/signup?next=${encodeURIComponent(chosen)}`), linksOf(loginPage.text).filter((l) => l.startsWith("/signup")).join(" "));
-      const signupPage = await page(`/signup?next=${encodeURIComponent(chosen)}`);
-      check("and the sign-up page's \"Log in\" link carries it back", linksOf(signupPage.text).includes(`/login?next=${encodeURIComponent(chosen)}`));
+      check("the login page's \"Create an account\" link carries the time too", linksOf(loginPage.text).includes(`/signup?next=${back}`), linksOf(loginPage.text).filter((l) => l.startsWith("/signup")).join(" "));
+      check("the login page names the host and shows the chosen time", loginPage.words.includes(`Sign in to book a call with Jo Journey ${RUN}`) && loginPage.text.includes("data-chosen-time") && /<time[^>]*datetime="([^"]*)"/i.exec(loginPage.text)?.[1] === slot.toISOString());
+      const signupPage = await page(`/signup?next=${back}`);
+      check("the sign-up page names the host and shows the chosen time", signupPage.words.includes(`Sign up to book a call with Jo Journey ${RUN}`) && signupPage.text.includes("data-chosen-time") && /<time[^>]*datetime="([^"]*)"/i.exec(signupPage.text)?.[1] === slot.toISOString());
+      check("and the sign-up page's \"Log in\" link carries it back", linksOf(signupPage.text).includes(login));
+      const plain = await page("/signup");
+      check("a sign-up page with no host to go to is as before", plain.words.includes("Create your account") && !plain.text.includes("data-chosen-time"));
       check("a sign-up page told to go to another site afterwards drops that", linksOf((await page("/signup?next=https%3A%2F%2Fevil.example%2Fx")).text).includes("/login"));
     }
     const customer = await signUp("customer", chosen);
@@ -448,7 +458,7 @@ async function main() {
     await walk("a visitor", undefined, [
       ["/", 200], ["/search", 200], [`/search?q=Jo+Journey+${RUN}`, 200], [`/h/${handle}`, 200], ["/login", 200], ["/signup", 200], ["/forgot-password", 200], ["/check-email", 200],
       ["/rules", 200], ["/terms", 200], ["/privacy", 200], ["/unsubscribe", 200], ["/reset-password", 200], ["/h/nobody_here_at_all", 404],
-      [`/h/${handle}/now?length=15`, `/login?next=${encodeURIComponent(`/h/${handle}/now?length=15`)}`], ["/admin/secure", "/login"],
+      [`/h/${handle}/now?length=15`, `/signup?next=${encodeURIComponent(`/h/${handle}/now?length=15`)}`], ["/admin/secure", "/login"],
       ["/account", "/login?next=%2Faccount"], ["/contacts", "/login?next=%2Fcontacts"], ["/host", "/login?next=%2Fhost"], ["/host/requests", "/login?next=%2Fhost%2Frequests"],
       // Messages, and a conversation (plans/49): the login first, then back to where they were.
       ["/messages", "/login?next=%2Fmessages"], [`/conversations/${noContribution}`, `/login?next=${encodeURIComponent(`/conversations/${noContribution}`)}`],

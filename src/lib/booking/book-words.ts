@@ -9,6 +9,7 @@
 import { formatMoney } from "@/lib/payments/access";
 import { AFTER_CALL_MINUTES, END_NOW_RULE, KEPT_LEAD_MINUTES, LIMITS, PAY, lengthWords, noticeWords } from "./rules";
 import { APP_NAME } from "@/lib/home/app-name";
+import { WAY_WORDS } from "@/lib/home/on-the-way";
 import { MAX_SAVED_CARDS } from "./saved-card-rules";
 
 /** A piece of a sentence: plain words, words to stress, or an exact moment (as an ISO time). */
@@ -69,8 +70,10 @@ export const BOOK_WORDS = {
   idLine: (hostName: string) => `${hostName} can see that your ID is confirmed, never your ID or the name on it.`,
   /** The one button of the box on the host's calendar (plans/122-book-on-the-calendar.md): it sends the request, with the card for a paid call. */
   send: "Request to book",
-  /** For someone who is not signed in yet: the way in, and back to the same time. */
-  signIn: "Log in or sign up to request this call",
+  /** For someone who is not signed in yet: straight to sign-up, and back to the same time (plans/147-sign-up-to-book.md). Someone who has an account gets the small line under it. The words are the phone apps' too. */
+  signUp: WAY_WORDS.toRequest,
+  haveAccount: WAY_WORDS.haveAccount,
+  signIn: WAY_WORDS.signInLink,
   /** For someone who is signed in and has new terms to accept first (plans/91): the way to that one screen, and back to the same time. */
   termsFirst: "Accept the updated terms to request this call",
   /** The phone app's booking screen, until its own part of plan 122: for a paid call its button leads on to the card. */

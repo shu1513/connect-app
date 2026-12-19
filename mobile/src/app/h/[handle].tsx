@@ -1,9 +1,10 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { Alert, AppState, Linking, Pressable, Share, StyleSheet, Text, View } from "react-native";
 import type { AppFollowDone, AppHostPage } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
+import { WAY_WORDS, chosenWhole } from "../../../../src/lib/home/on-the-way";
 import { rememberHostPage } from "@/lib/after-sign-in";
 import { localSpan, localTime, phoneZone, ratingWords } from "@/lib/home-rules";
 import { isHostPage, nowPayAfter } from "@/lib/host-rules";
@@ -14,7 +15,7 @@ import { RequestBox } from "@/hosts/request-box";
 import { HostPosts } from "@/posts/host-posts";
 import { HostVideos } from "@/posts/host-videos";
 import { IntroVideo } from "@/posts/intro-video";
-import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
+import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words, useKeepInSight, usePageView } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
 import { Sentence } from "@/ui/sentence";
 import { shape, type, useColors } from "@/ui/theme";
@@ -32,17 +33,20 @@ import { shape, type, useColors } from "@/ui/theme";
  * its times to its screens (part 13), "report" to its own.
  */
 export default function HostPage() {
-  const { handle: given } = useLocalSearchParams<{ handle?: string | string[] }>();
+  const { handle: given, start, length } = useLocalSearchParams<{ handle?: string | string[]; start?: string | string[]; length?: string | string[] }>();
   const handle = typeof given === "string" ? given : "";
+  // The time someone chose here before signing up or signing in: the page opens with it chosen again
+  // (plans/147-sign-up-to-book.md). Only a whole time counts; her calendar says whether it is still open.
+  const [first] = useState(() => chosenWhole(start, length, new Date()));
   // A screen of its own for each host: when another host's page is opened in this place, nothing of the first
   // one's page, price or buttons is left standing.
-  return <OneHostPage key={handle} handle={handle} />;
+  return <OneHostPage key={handle} handle={handle} first={first} />;
 }
 
 /** Said at the top of a host's page to a paused person, who may look but not follow or ask. */
 const PAUSED_HERE = "Your account is paused. You can look at this page, but you cannot follow a host or ask for a call.";
 
-function OneHostPage({ handle }: { handle: string }) {
+function OneHostPage({ handle, first }: { handle: string; first: { start: string; minutes: number } | null }) {
   const colors = useColors();
   const { opening, refresh: askOpening } = useOpening();
   const signedIn = opening.kind === "ready" && opening.start.me !== null;
@@ -51,7 +55,7 @@ function OneHostPage({ handle }: { handle: string }) {
   const [page, setPage] = useState<AppHostPage | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
-  const [length, setLength] = useState<number | null>(null);
+  const [length, setLength] = useState<number | null>(first?.minutes ?? null);
   const [memberLength, setMemberLength] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pulling, setPulling] = useState(false);
@@ -190,37 +194,45 @@ function OneHostPage({ handle }: { handle: string }) {
   }
 
   /**
+   * Someone only looking, on their way in (plans/147-sign-up-to-book.md): the app notes her page and the time that
+   * was chosen, so the screens in between can name her and the page opens again with that time once they are in.
+   */
+  function wayIn(door: "/sign-up" | "/sign-in", chosen: { start: string; minutes: number | null } | null) {
+    rememberHostPage(handle, page?.name ?? "", chosen);
+    router.push(door);
+  }
+
+  /**
    * "Call now" with a length: on to what is read before asking for it (the same screen as for a time). Someone only
    * looking signs in first. `null`: a call now that has no length (plans/85-call-now-pay-after.md).
    */
   function callNow(minutes: number | null) {
-    if (!signedIn) {
-      rememberHostPage(handle);
-      router.push("/sign-in");
-      return;
-    }
+    if (!signedIn) return wayIn("/sign-up", null);
     router.push({ pathname: "/book/[handle]", params: minutes === null ? { handle, now: "1" } : { handle, now: "1", length: String(minutes) } });
   }
 
   /**
    * A time was chosen on her calendar: the request stands right there, under the times, with no other screen
-   * (plans/122-book-on-the-calendar.md). Someone only looking signs in first, and comes back to this page.
+   * (plans/122-book-on-the-calendar.md). Someone only looking signs up or signs in first, and comes back to this page and this time.
    */
   function requestBox(start: string, minutes: number | null) {
     if (!minutes) return null;
     if (!signedIn) {
+      // Someone who came by her link is new, most likely: straight to sign-up, with the way in for the others under it.
       return (
-        <Button
-          label={SIGN_IN_TO_REQUEST}
-          onPress={() => {
-            rememberHostPage(handle);
-            router.push("/sign-in");
-          }}
-        />
+        <>
+          <Button label={WAY_WORDS.toRequest} onPress={() => wayIn("/sign-up", { start, minutes })} />
+          <TextLink label={`${WAY_WORDS.haveAccount} ${WAY_WORDS.signInLink}`} onPress={() => wayIn("/sign-in", { start, minutes })} />
+        </>
       );
     }
-    // A box of its own for each time: nothing typed for one is left standing for another.
-    return <RequestBox key={`${start} ${minutes}`} handle={handle} time={{ start, length: minutes }} kept={null} />;
+    // A box of its own for each time: nothing typed for one is left standing for another. The box of the time that was
+    // chosen before signing up or signing in is brought into sight when the page opens with it (plans/147-sign-up-to-book.md).
+    return (
+      <IntoSight key={`${start} ${minutes}`} on={first?.start === start}>
+        <RequestBox handle={handle} time={{ start, length: minutes }} kept={null} />
+      </IntoSight>
+    );
   }
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
@@ -392,11 +404,10 @@ function OneHostPage({ handle }: { handle: string }) {
               {page.ask.words ? <Words>{page.ask.words}</Words> : null}
               <Lengths lengths={page.ask.lengths} chosen={page.ask.chosen} onChoose={setLength} />
               {page.ask.askUntil ? <Words soft>{page.ask.askUntil}</Words> : null}
-              {page.ask.noTimes ? <Words soft>{page.ask.noTimes}</Words> : <OpenTimes starts={page.ask.starts} zone={zone} now={clock} under={page.own ? undefined : (start) => requestBox(start, page.ask.chosen)} />}
+              {page.ask.noTimes ? <Words soft>{page.ask.noTimes}</Words> : <OpenTimes starts={page.ask.starts} zone={zone} now={clock} first={first && first.minutes === page.ask.chosen ? first.start : undefined} under={page.own ? undefined : (start) => requestBox(start, page.ask.chosen)} />}
             </>
           )}
         </Card>
-        {!signedIn ? <Words soft>To ask for a call you need an account.</Words> : null}
         {/* Her new videos as posts (plans/103-new-videos-as-posts.md, part 3), under everything that books a call, as on the website. */}
         {/* A server that knows text posts sends her videos and text posts in one list (plans/144-text-posts-by-hosts.md, part 4). */}
         {page.posts ? (
@@ -451,10 +462,29 @@ function QuietButton({ label, busy = false, onPress }: { label: string; busy?: b
   );
 }
 
+/**
+ * Brings what is in it into sight while the page opens: the request under a time that was chosen before signing up
+ * or signing in stands far down the page, and a page that opens at its top would look as if nothing was chosen.
+ * Only for the first moments (the box fills in after the server's answer); after that the page is the person's to move.
+ */
+function IntoSight({ on, children }: { on: boolean; children: ReactNode }) {
+  const whole = useRef<ComponentRef<typeof View>>(null);
+  const { settled } = usePageView();
+  const [opening, setOpening] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setOpening(false), 4000);
+    return () => clearTimeout(timer);
+  }, []);
+  useKeepInSight(whole, on && opening, String(settled));
+  return (
+    <View ref={whole} collapsable={false}>
+      {children}
+    </View>
+  );
+}
+
 /** The button under a chosen time (the website's word: `RESERVE` in src/lib/profiles/host-page-words.ts). It sends nothing: the next screen does. */
 const RESERVE = "Reserve";
-/** For someone only looking, in the request's place (the website's words: `BOOK_WORDS.signIn` in src/lib/booking/book-words.ts). */
-const SIGN_IN_TO_REQUEST = "Log in or sign up to request this call";
 /** What the person has chosen is blue, as on the website (plans/120). */
 const CHOSEN_BLUE = "#2563eb";
 

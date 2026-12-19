@@ -43,8 +43,8 @@ const BUILT_IN = [
 ];
 
 const PAGES = [
-  { path: "/login", fields: ["email", "password"], how: "Sign in with your email below. If you joined with Google, open this page in Safari or Chrome:", links: [`href="/signup?${CARRIED}"`, 'href="/forgot-password"'] },
-  { path: "/signup", fields: ["name", "email", "password"], how: "Use your email below. Or open this page in Safari or Chrome:", links: [`href="/login?${CARRIED}"`] },
+  { path: "/login", fields: ["email", "password"], how: "Sign in with your email above. If you joined with Google, open this page in Safari or Chrome:", links: [`href="/signup?${CARRIED}"`, `href="/forgot-password?${CARRIED}"`] },
+  { path: "/signup", fields: ["name", "email", "password"], how: "Use your email above. Or open this page in Safari or Chrome:", links: [`href="/login?${CARRIED}"`] },
 ];
 
 let failures = 0;
@@ -58,14 +58,17 @@ function check(label: string, ok: boolean, detail: unknown = "") {
 async function read(path: string, agent: string) {
   const answer = await fetch(`${BASE}${path}?${CARRIED}`, { headers: { "user-agent": agent }, redirect: "manual" });
   const text = (await answer.text()).replace(/<script\b[\s\S]*?<\/script>/g, "");
-  // The note alone: from its own mark to the email form that follows it.
+  // The note alone: from its own mark to the end of its last button. It stands under the email form
+  // (plans/147-sign-up-to-book.md): what works inside another app's browser comes first.
   const noteAt = text.indexOf("data-google-note");
-  const formAt = noteAt < 0 ? -1 : text.indexOf("<form", noteAt);
+  const lastAt = noteAt < 0 ? -1 : text.indexOf("Try Google anyway", noteAt);
+  const formAt = text.indexOf("</form>");
   return {
     status: answer.status,
     button: text.includes("Continue with Google"),
     note: noteAt >= 0,
-    noteText: noteAt < 0 ? "" : text.slice(noteAt, formAt < 0 ? undefined : formAt),
+    under: noteAt >= 0 && formAt >= 0 && noteAt > formAt,
+    noteText: noteAt < 0 ? "" : text.slice(noteAt, lastAt < 0 ? undefined : lastAt + "Try Google anyway".length),
     says: (words: string) => text.includes(words),
   };
 }
@@ -92,9 +95,9 @@ async function main() {
       const seen = await read(page.path, browser.agent);
       if (google) {
         check(
-          `${browser.who}: the note is there and says "inside ${browser.inside}"`,
-          seen.note && seen.says(`Google sign-in may not work inside ${browser.inside}.`) && seen.says(page.how),
-          { note: seen.note },
+          `${browser.who}: the note is there, under the email form, and says "inside ${browser.inside}"`,
+          seen.note && seen.under && seen.says(`Google sign-in may not work inside ${browser.inside}.`) && seen.says(page.how),
+          { note: seen.note, under: seen.under },
         );
         check(`${browser.who}: "Copy link" and "Try Google anyway" are there, and "Continue with Google" is not`, seen.says("Copy link") && seen.says("Try Google anyway") && !seen.button, { button: seen.button });
         check(

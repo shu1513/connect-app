@@ -71,10 +71,11 @@ export default function HomePlace() {
     wasPulling.current = pulling;
   }, [pulling, home]);
 
-  // Someone who picked a time on a host's page before signing in is taken back to that page, once.
+  // Someone who picked a time on a host's page before signing in is taken back to that page, once, with that time
+  // chosen again (plans/147-sign-up-to-book.md).
   useEffect(() => {
-    const handle = takeHostPage();
-    if (handle) router.push({ pathname: "/h/[handle]", params: { handle } });
+    const wanted = takeHostPage();
+    if (wanted) router.push({ pathname: "/h/[handle]", params: { handle: wanted.handle, ...(wanted.chosen ? { start: wanted.chosen.start, length: String(wanted.chosen.minutes) } : {}) } });
   }, []);
 
   // "Take calls again", for a host who is not taking calls after missed calls (plans/99-host-misses-calls.md): the
