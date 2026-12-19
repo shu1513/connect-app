@@ -37,6 +37,8 @@ export type Telling = {
   emailEnd?: string;
   /** Headers for the email alone, such as the ones a mail program's own "unsubscribe" reads. */
   emailHeaders?: Record<string, string>;
+  /** No email at all, only the message (plans/149: while there is no postal address to put under it). */
+  noEmail?: boolean;
 };
 
 /**
@@ -52,6 +54,7 @@ export async function tell(tx: Writer, telling: Telling): Promise<boolean> {
     .values({ userId: telling.to.id, subject: telling.subject, body: telling.text, path, key: telling.key })
     .onConflictDoNothing()
     .returning({ id: schema.messages.id });
+  if (telling.noEmail) return written.length > 0;
   const emailed = await queueEmail(tx, {
     to: telling.to.email,
     key: telling.key,

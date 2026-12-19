@@ -5695,7 +5695,7 @@ Questions:
 1. **Is this email an advertisement in law, although Bob asked for it himself, for this one
    host and these hours?** If so it needs the sender's postal address and a way to stop, like
    the emails to followers in section 5, and there is no registered company and no address yet.
-   The plan takes the careful reading: the email is written but not sent until an address
+   The plan takes the careful reading: no email is written until an address
    exists, while the phone notification and the message inside the app go out. Every email has
    one link that stops it.
 2. **The UK and Europe:** is Bob's own marking of the hours, on that host's page, enough consent
