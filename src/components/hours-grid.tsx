@@ -34,7 +34,7 @@ import {
   weekdayName,
   weekdayOfDay,
 } from "@/lib/home/hours-draft";
-import { markOf, WAIT_WORDS } from "@/lib/home/wait-hours";
+import { hourName, markOf, WAIT_WORDS } from "@/lib/home/wait-hours";
 import { CalendarBox } from "./calendar-box";
 import { warm } from "./warm-ui";
 import { weekStart } from "./week-start";
@@ -632,8 +632,12 @@ function Painter({
                   {Array.from({ length: 24 }, (_, hour) => ({ hour, people: waiting[markOf(weekdayOfDay(one), hour)] ?? 0 }))
                     .filter(({ people }) => people > 0)
                     .map(({ hour, people }) => (
-                      <span key={`waiting-${hour}`} className="pointer-events-none absolute right-0.5 z-10 rounded-full bg-[#1c1917] px-1 text-[10px] leading-[14px] font-semibold text-white" style={{ top: (hour + 1) * HOUR - 17 }} title={WAIT_WORDS.waiting(people)} aria-label={WAIT_WORDS.waiting(people)} data-hours-waiting={`${hour}:${people}`}>
-                        {people}
+                      <span key={`waiting-${hour}`} className="pointer-events-none absolute right-0.5 z-10 rounded-full bg-[#1c1917] px-1 text-[10px] leading-[14px] font-semibold text-white" style={{ top: (hour + 1) * HOUR - 17 }} data-hours-waiting={`${hour}:${people}`}>
+                        <span aria-hidden>{people}</span>
+                        {/* Read out with its day and hour: the bare number says nothing to someone who does not see where it stands. */}
+                        <span className="sr-only">
+                          {dayName(one)}, {hourName(hour)}: {WAIT_WORDS.waiting(people)}
+                        </span>
                       </span>
                     ))}
                   {/* A block that does not exist yet: being painted, or waiting in its box. */}

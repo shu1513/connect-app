@@ -71,6 +71,10 @@ describe("the marks of a week", () => {
     ];
     expect(countMarks(people, LA, NOW)).toEqual({ [markOf(3, 14)]: 3, [markOf(4, 16)]: 1 });
     expect(countMarks([], LA, NOW)).toEqual({});
+    // Clocks half an hour apart: 2 PM in Kolkata is 12:30 to 1:30 AM in Los Angeles in winter, and counts in both hours. Once for one person.
+    const winter = Date.parse("2026-12-21T17:00:00Z");
+    expect(countMarks([{ marks: [markOf(3, 14)], timeZone: "Asia/Kolkata" }], LA, winter)).toEqual({ [markOf(3, 0)]: 1, [markOf(3, 1)]: 1 });
+    expect(countMarks([{ marks: [markOf(3, 14), markOf(3, 15)], timeZone: "Asia/Kolkata" }], LA, winter)).toEqual({ [markOf(3, 0)]: 1, [markOf(3, 1)]: 1, [markOf(3, 2)]: 1 });
     expect(WAIT_WORDS.waiting(1)).toBe("1 person is waiting for a time");
     expect(WAIT_WORDS.waiting(3)).toBe("3 people are waiting for a time");
   });

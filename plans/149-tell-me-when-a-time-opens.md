@@ -391,13 +391,20 @@ Both things on part 2's list: the line on Maya's home page and the numbers on he
   time", a link to her hours calendar. Nothing at zero.
 - **The number is a small dark dot in the lower corner of the hour,** clear of the words of a
   block, which start at its top. It takes no press: she paints and presses what is under it as
-  always. Pointing at it says "2 people are waiting for a time".
+  always. A screen reader reads it with its day and hour: "Wed 16, 2 PM: 2 people are waiting
+  for a time".
 - **The numbers stand on every day of the week shown, also on days that have passed.** People
   mark hours of the week, not dates. Late in a week the calendar's days have mostly passed,
   and the link from her home page would lead to a calendar with nothing on it.
 - **Each person's hours are turned into her time zone as the clocks stand this week,** also
   when she looks at a later week.
 - **While the founder's switch is off there is no line and no number.**
+
+Astra (GPT-6.3) read part 2's code: four points, all taken. An hour marked on a clock half an
+hour apart from hers (2 PM in Kolkata is 12:30 to 1:30 AM in Los Angeles) was counted in one of
+her hours only: now in both. The clocks were compared once for each person, which took a second
+and a half for a hundred people: now once for each time zone. The number was read out bare:
+now with its day and hour. And a note that showed on pointing could never show: taken out.
 
 Checked by six more checks in `scripts/time-waits-check.ts` (three people, one in New York,
 one she has blocked and who is still counted; the switch; a closed account) and by hand in a
