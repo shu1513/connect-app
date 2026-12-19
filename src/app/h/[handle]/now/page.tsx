@@ -36,7 +36,8 @@ export default async function CallNowPage(props: PageProps<"/h/[handle]/now">) {
   const minutes = Number(query.length);
   const here = `/h/${profile.handle}/now?length=${minutes || ""}`;
   const person = await getSignedIn();
-  if (!person || person.closed || !person.emailVerified) redirect(`/login?next=${encodeURIComponent(here)}`);
+  // Someone new, most likely, who came by her link: straight to sign-up, which names her (plans/147-sign-up-to-book.md).
+  if (!person || person.closed || !person.emailVerified) redirect(`/signup?next=${encodeURIComponent(here)}`);
   if (!person.welcomed) redirect(`/welcome?next=${encodeURIComponent(here)}`);
   const problem = readNotice(`/h/${profile.handle}/now`, query);
   const page = await gatherNowPage(person, profile, query.length, new Date());

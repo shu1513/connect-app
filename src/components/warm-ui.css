@@ -395,7 +395,8 @@
   accent-color: #c2410c;
 }
 
-.warm-auth [role="status"] {
+/* Not while it is empty: the place a "Copy link" keeps for what it will say drew an empty pill (plans/147-sign-up-to-book.md). */
+.warm-auth [role="status"]:not(:empty) {
   border: 1px solid #fed7aa;
   border-radius: 12px;
   background: #fff7ed;

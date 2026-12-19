@@ -79,6 +79,15 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box }:
     pressed.current = null;
     showBox();
   }, [boxStart]);
+  // Someone who comes back from signing up or signing in (plans/147-sign-up-to-book.md): the address they return to
+  // ends in "#request", and the box is brought into view once, when the calendar is there. Any other page opened
+  // with a time stays put, as before.
+  const cameBack = useRef(false);
+  useEffect(() => {
+    if (!zone || cameBack.current || boxStart === null || window.location.hash !== "#request") return;
+    cameBack.current = true;
+    showBox();
+  }, [zone, boxStart]);
   // Before the browser has said its time zone no calendar can be drawn. The box for the time in the address is in
   // the page all the same, as the server sent it: a page opened with a time shows its request at once.
   if (!zone)
@@ -91,7 +100,10 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box }:
 
   // A page opened with a time in its address (a link from before, or coming back from logging in) opens on that time's day, with the time chosen.
   const asked = box?.start && starts.includes(box.start) ? box.start : null;
-  const askedDay = asked ? dayOf(new Date(asked), zone) : null;
+  // A time in the address that is no longer open (taken while the person signed up, say) still opens its own day
+  // when that day has other times: they stand right above "That time is no longer open". With none left that day,
+  // `whatToShow` falls back to her first open day.
+  const askedDay = box?.start ? dayOf(new Date(box.start), zone) : null;
   const shown = whatToShow(open, last ?? (askedDay ? { month: askedDay.slice(0, 7), day: askedDay } : null));
   // The page writes its own sentence for a host with no open times, and never draws an empty calendar.
   if (!shown) return null;

@@ -1,7 +1,7 @@
 import { useCalendars } from "expo-localization";
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { type Shown, monthAfter, monthBefore, openDays, opensEarlier, opensLater, showMonth, timesInParts, weeksOf, whatToShow } from "../../../src/lib/home/month";
+import { type Shown, monthAfter, monthBefore, monthOf, openDays, opensEarlier, opensLater, showMonth, timesInParts, weeksOf, whatToShow } from "../../../src/lib/home/month";
 import { dayOf } from "../../../src/lib/home/rules";
 import { weekStartOf } from "@/lib/host-rules";
 import { Button } from "@/ui/pieces";
@@ -55,20 +55,27 @@ const timeName = (iso: string, zone: string, which = false) => new Date(iso).toL
  *
  * With `under`, a touch chooses the time in the same way, and what `under` gives for it stands under the times in
  * the button's place: the request itself, with no other screen (plans/122-book-on-the-calendar.md).
+ *
+ * With `first`, the calendar opens with that time chosen: the time someone picked before signing up or signing in
+ * (plans/147-sign-up-to-book.md).
  */
-export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, goOn, goOnWith, under }: { starts: string[]; zone: string; now: number; marked?: string[]; markedLabel?: string; onChoose?: (iso: string) => void; goOn?: string; goOnWith?: string; under?: (iso: string) => ReactNode }) {
+export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, goOn, goOnWith, under, first }: { starts: string[]; zone: string; now: number; marked?: string[]; markedLabel?: string; onChoose?: (iso: string) => void; goOn?: string; goOnWith?: string; under?: (iso: string) => ReactNode; first?: string }) {
   const colors = useColors();
   // The day the phone's own weeks start on (plans/70-open-times-calendar.md, part 4): asked of the phone itself, and
   // again when its settings change. Sunday when it gives none. Asked here, above the line that draws nothing.
   const firstWeekday = weekStartOf(useCalendars()[0]?.firstWeekday);
   const { fontScale } = useWindowDimensions();
   const open = useMemo(() => openDays(starts, zone), [starts, zone]);
-  const [last, setLast] = useState<Shown | null>(null);
+  // `first`: the calendar opens on that time's day with the time chosen, while it is open; on her first open day otherwise.
+  const [last, setLast] = useState<Shown | null>(() => {
+    const day = first ? dayOf(new Date(first), zone) : null;
+    return day ? { month: monthOf(day), day } : null;
+  });
   // Counts the presses on a day: after each, the screen reader is taken to the day's heading, once it names that day.
   const [pressed, setPressed] = useState(0);
   // The time touched last. It counts only while the day shown still has it: another day, another length or a time
   // that was taken since leaves nothing chosen, and no button.
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(first ?? null);
   const dayHeading = useRef<ComponentRef<typeof Text>>(null);
   useEffect(() => {
     // So the next swipe is the day's first time, and nobody has to go through the rest of the month.

@@ -67,8 +67,8 @@ describe("the note in the Google button's place", () => {
   it("points to the email form and to Safari or Chrome, on both pages", () => {
     const signup = googleNote({ app: "TikTok" }, "signup").how;
     const login = googleNote({ app: "TikTok" }, "login").how;
-    expect(signup.startsWith("Use your email below. Or open this page in Safari or Chrome: ")).toBe(true);
-    expect(login.startsWith("Sign in with your email below. If you joined with Google, open this page in Safari or Chrome: ")).toBe(true);
+    expect(signup.startsWith("Use your email above. Or open this page in Safari or Chrome: ")).toBe(true);
+    expect(login.startsWith("Sign in with your email above. If you joined with Google, open this page in Safari or Chrome: ")).toBe(true);
     for (const how of [signup, login]) expect(how.endsWith('choose "Open in browser", or copy the link and paste it there.')).toBe(true);
   });
 

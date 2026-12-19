@@ -1,7 +1,8 @@
 /**
  * A browser built into another app (plans/73-google-in-app-browsers.md). A link in an Instagram or TikTok bio
  * opens inside that app, and Google refuses a sign-in that comes from there. The sign-in and sign-up pages read
- * the browser's name (the "User-Agent" line of the request) and show a note where the Google button stands.
+ * the browser's name (the "User-Agent" line of the request) and show a note in the Google button's stead, under the
+ * email form since plans/147-sign-up-to-book.md: what works there comes first.
  *
  * Plain rules, nothing of the server in them. The answer only ever decides what stands in the Google button's
  * place: the email form is never touched, and the note keeps a "Try Google anyway", so a wrong answer locks
@@ -64,7 +65,7 @@ export function googleNote(found: InAppBrowser, page: "login" | "signup"): { lea
     lead: `Google sign-in may not work inside ${found.app ?? "this app"}.`,
     how:
       page === "signup"
-        ? `Use your email below. Or open this page in Safari or Chrome: ${WAYS_OUT}`
-        : `Sign in with your email below. If you joined with Google, open this page in Safari or Chrome: ${WAYS_OUT}`,
+        ? `Use your email above. Or open this page in Safari or Chrome: ${WAYS_OUT}`
+        : `Sign in with your email above. If you joined with Google, open this page in Safari or Chrome: ${WAYS_OUT}`,
   };
 }
