@@ -183,7 +183,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
         handle={profile.handle}
         hostId={profile.userId}
         length={waitLength}
-        saved={waitSaved ? { marks: waitSaved.hours, timeZone: waitSaved.timeZone } : null}
+        saved={waitSaved ? { id: waitSaved.id, marks: waitSaved.hours, timeZone: waitSaved.timeZone } : null}
         back={`/h/${profile.handle}${typeof query.length === "string" && chosen ? `?length=${chosen}` : ""}`}
         signIn={viewer ? null : `${!waitPerson || waitPerson.closed || !waitPerson.emailVerified ? "/signup" : "/welcome"}?next=${encodeURIComponent(`/h/${profile.handle}#wait`)}`}
       />

@@ -19,8 +19,9 @@ export default async function UnsubscribePage(props: PageProps<"/unsubscribe">) 
   const follows = readStops(what) === "follows";
   const wait = readStops(what) === "wait";
   const handle = typeof host === "string" ? host : "";
-  // Her name is shown only for a handle that is a host's: never words out of the address itself.
-  const hostName = wait ? await hostNameForStop(handle) : null;
+  // Her name is shown only to the person the link belongs to, and only for a host he waits for: never words out of
+  // the address itself, and never whether a handle is somebody's.
+  const hostName = wait ? await hostNameForStop(value, handle) : null;
   // The diary is only named while projects are switched on at all (plans/69, decision 6).
   const diaries = follows && (await switches()).projects !== "off";
   async function stop(formData: FormData) {

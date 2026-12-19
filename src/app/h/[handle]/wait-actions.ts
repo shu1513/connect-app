@@ -22,7 +22,10 @@ export async function saveWaitAction(formData: FormData) {
   if (!marks) notice = WAIT_WORDS.noMarks;
   else {
     try {
-      await saveWait({ customerId: user.id, handle: String(formData.get("handle") ?? ""), marks, timeZone: String(formData.get("timeZone") ?? ""), lengthMinutes: Number(formData.get("length")), now: new Date() });
+      const waitId = String(formData.get("waitId") ?? "");
+      const saved = await saveWait({ customerId: user.id, handle: String(formData.get("handle") ?? ""), marks, timeZone: String(formData.get("timeZone") ?? ""), lengthMinutes: Number(formData.get("length")), now: new Date(), waitId: /^[0-9a-f-]{36}$/.test(waitId) ? waitId : null });
+      // The hours he was changing are gone by now: he booked a call with her, or stopped it in another tab.
+      if (!saved) notice = WAIT_WORDS.notNow;
     } catch (error) {
       if (!(error instanceof WaitError)) console.error(`[time waits] could not save (${error instanceof Error ? error.name : "unknown error"})`);
       notice = error instanceof WaitError ? error.message : WAIT_WORDS.wentWrong;

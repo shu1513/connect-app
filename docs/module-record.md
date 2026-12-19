@@ -22348,8 +22348,12 @@ days, and that the host sees how many wait. Mine: hours of the week that repeat,
 the far-end rule, the limit of 20, no name on the locked screen, the email waiting for an
 address, the list on the Following page, and every word on the screens.
 
+Astra read the finished code: fourteen points, three high (the page behind the stop link named
+any host, also a hidden one; a block made while the helper was writing; a wait saved in the
+moment its host closed her account). Eleven taken, three not, each in the plan.
+
 Checked: the type check and the style check; all tests (23 new ones for the rule);
-`scripts/time-waits-check.ts`, 59 checks on a private check database, with a real call booked
-and cancelled; by hand in a browser at computer and phone width (ask, change, the message, the
+`scripts/time-waits-check.ts`, 69 checks on a private check database, with a real call booked
+and cancelled, run again after Astra's points; by hand in a browser at computer and phone width (ask, change, the message, the
 email's stop link, the list). Not tried: a member and hours for members only, and a real email
 leaving (none is sent yet).

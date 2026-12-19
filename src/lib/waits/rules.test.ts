@@ -58,6 +58,8 @@ describe("the marks of a week", () => {
     // A clock half an hour off: the hour the marked hour begins in.
     expect(marksInZone([markOf(3, 14)], LA, "Asia/Kolkata", NOW)).toEqual([markOf(4, 3)]);
     expect(marksInZone([5, 62], LA, LA, NOW)).toEqual([5, 62]);
+    // The week the clocks go forward in Los Angeles has no Sunday 2 AM: the mark is found a week later, not lost.
+    expect(marksInZone([markOf(7, 2), markOf(3, 14)], LA, "America/New_York", Date.parse("2027-03-08T17:00:00Z"))).toEqual([markOf(3, 17), markOf(7, 5)]);
   });
 
   it("keeps only the times that start inside a marked hour", () => {

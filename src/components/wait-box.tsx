@@ -19,7 +19,7 @@ const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
  * `saved`: what he asked for before, with the clock it was marked on. `signIn`: where someone who is not signed in
  * is sent in place of the box; his marks are not carried through sign-up.
  */
-export function WaitBox({ handle, hostId, length, saved, back, signIn }: { handle: string; hostId: string; length: number; saved: { marks: number[]; timeZone: string } | null; back: string; signIn: string | null }) {
+export function WaitBox({ handle, hostId, length, saved, back, signIn }: { handle: string; hostId: string; length: number; saved: { id: string; marks: number[]; timeZone: string } | null; back: string; signIn: string | null }) {
   const zone = useViewZone(true);
   const [open, setOpen] = useState(false);
   const [marks, setMarks] = useState<Set<number>>(new Set());
@@ -79,6 +79,7 @@ export function WaitBox({ handle, hostId, length, saved, back, signIn }: { handl
       <input type="hidden" name="length" value={length} />
       <input type="hidden" name="timeZone" value={zone} />
       <input type="hidden" name="back" value={back} />
+      {saved && <input type="hidden" name="waitId" value={saved.id} />}
       <input type="hidden" name="marks" value={JSON.stringify([...marks].sort((a, b) => a - b))} />
       <h3 className="font-semibold">{WAIT_WORDS.title}</h3>
       <div className="mt-2 grid grid-cols-[3rem_repeat(7,minmax(0,1fr))] gap-1" role="group" aria-label={WAIT_WORDS.title}>

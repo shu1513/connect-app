@@ -79,7 +79,7 @@ async function main() {
   const messagesTo = async (userId: string) => (await db.select().from(schema.messages).where(eq(schema.messages.userId, userId))).filter((message) => readWaitKey(message.key) !== null);
   const emailsTo = async (email: string) => db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, email), like(schema.emailOutbox.dedupeKey, "time-wait:%")));
   const noticesTo = async (userId: string) => db.select().from(schema.phoneNotices).where(and(eq(schema.phoneNotices.userId, userId), eq(schema.phoneNotices.variant, "time_opened")));
-  const save = (customer: { id: string }, to: { handle: string }, marks: number[], now: Date) => W.saveWait({ customerId: customer.id, handle: to.handle, marks, timeZone: LA, lengthMinutes: 30, now });
+  const save = (customer: { id: string }, to: { handle: string }, marks: number[], now: Date, waitId?: string) => W.saveWait({ customerId: customer.id, handle: to.handle, marks, timeZone: LA, lengthMinutes: 30, now, waitId });
   /** What a refused save said, or null when it went through. */
   const refusal = async (work: Promise<unknown>) => {
     const error = await work.then(() => null).catch((e) => e);
@@ -146,6 +146,7 @@ async function main() {
     check("Thursday and Friday open together: he is told once", (await round(at(30 * MINUTE))) === 1 && (await messagesTo(dan.id)).length === 1);
     const danText = (await messagesTo(dan.id))[0]?.body ?? "";
     check("the message names three times, then how many more", danText.split("\n").filter((line) => /^(Thu|Fri), /.test(line)).length === 3 && /\nand \d+ more$/.test(danText), danText);
+    check("the look before sending asks about the three times that are written out", (await waitRow(dan.id, maya.id)).toldStarts.length === 3);
     check("Bob did not mark those hours and hears nothing", (await messagesTo(bob.id)).length === 1);
     // Bob adds Saturday morning to his hours an hour after his message; Maya opens it.
     await save(bob, maya, [WED_2, SAT_9], at(HOUR));
@@ -227,11 +228,16 @@ async function main() {
     console.log("\n7. Stopping");
     const token = await unsubscribeTokenFor(bob.id);
     check("an unknown link stops nothing", !(await W.stopWaitWithToken("x".repeat(32), maya.handle)) && Boolean(await waitRow(bob.id, maya.id)));
+    check("the page behind the link shows her name to Bob, who waits for her", (await W.hostNameForStop(token, maya.handle)) === maya.displayName);
+    check("and to nobody else: not without his secret, and not for a host he does not wait for", (await W.hostNameForStop("x".repeat(32), maya.handle)) === null && (await W.hostNameForStop("", maya.handle)) === null && (await W.hostNameForStop(token, "nobody-such")) === null);
     check("the link in Bob's email stops it, without signing in", (await W.stopWaitWithToken(token, maya.handle)) && (await waitRow(bob.id, maya.id)) === undefined);
-    check("the page behind the link shows her name only for a real host", (await W.hostNameForStop(maya.handle)) === maya.displayName && (await W.hostNameForStop("nobody-such")) === null);
+    check("after that the page shows her name no more", (await W.hostNameForStop(token, maya.handle)) === null);
     check("Dan's list names Maya", (await W.waitsOf(dan.id)).map((wait) => wait.hostId).join() === maya.id);
+    const dansWait = (await waitRow(dan.id, maya.id)).id;
+    check("Dan changes his hours: the same wait, with the new hours", (await save(dan, maya, [WED_2], at(4 * HOUR + 30 * MINUTE), dansWait)) && (await waitRow(dan.id, maya.id)).id === dansWait && (await waitRow(dan.id, maya.id)).hours.join() === String(WED_2));
     await W.stopWait({ customerId: dan.id, hostId: maya.id });
     check('"Stop" on his list ends it', (await waitRow(dan.id, maya.id)) === undefined && (await W.waitsOf(dan.id)).length === 0);
+    check("a change still open in another tab does not bring it back", !(await save(dan, maya, [WED_2, THU_4], at(4 * HOUR + 40 * MINUTE), dansWait)) && (await waitRow(dan.id, maya.id)) === undefined);
 
     // ----------------------------------------------------------------------
     console.log("\n8. At most 20 hosts, and the founder's switch");
@@ -273,11 +279,24 @@ async function main() {
     check("the next day the coming Monday is in view, nothing else is open for him, and he is told", (await round(at(DAY), { hostIds: [oda.id] })) === 1 && (await messagesTo(moe.id)).length === 1);
 
     // ----------------------------------------------------------------------
-    console.log("\n10. A closed account");
+    console.log("\n10. A host takes all her hours away, and puts them back");
+    const pia = await host("pia");
+    await openHour(pia.id, 3, 14);
+    const quin = await person("quin");
+    await save(quin, pia, [WED_2], at(0));
+    check("Quin knows of Pia's Wednesday times", (await waitRow(quin.id, pia.id)).knownStarts.length > 0);
+    await closeHour(pia.id, 3, 14);
+    check("Pia removes her only hours: nothing to tell, and what he knew of is forgotten", (await round(at(10 * MINUTE), { hostIds: [pia.id] })) === 0 && (await waitRow(quin.id, pia.id)).knownStarts.length === 0);
+    await openHour(pia.id, 3, 14);
+    check("she puts them back: he is told", (await round(at(20 * MINUTE), { hostIds: [pia.id] })) === 1 && (await messagesTo(quin.id)).length === 1);
+
+    // ----------------------------------------------------------------------
+    console.log("\n11. A closed account");
     await closeAccount({ userId: gus.id, by: gus.id });
     check("Gus closes his account: his wait is gone", (await waitRow(gus.id, maya.id)) === undefined);
     await closeAccount({ userId: nia.id, by: nia.id });
     check("Nia closes hers: Lee no longer waits for her", (await waitRow(lee.id, nia.id)) === undefined && (await W.waitsOf(lee.id)).length === 0);
+    check("and nobody can ask about a closed host", (await refusal(save(lee, nia, [WED_2], at(8 * DAY)))) === WAIT_WORDS.notNow && (await waitRow(lee.id, nia.id)) === undefined);
   } finally {
     // What this run made is removed, so the next run starts clean. (People are left as test data, like the other booking scripts do.)
     if (made.length) {

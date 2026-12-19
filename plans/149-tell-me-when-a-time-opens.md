@@ -324,21 +324,64 @@ Everything on part 1's list. Where the build chose something the plan left open:
   its own for one kind would have needed a new column.
 - **The page behind the email's stop link** has a heading, "A time that opens", and the one
   button "Stop telling me about Maya". After the press it says "Stopped."
-- **Nothing is looked at while requests are switched off for the whole site,** or while a host
-  has as many waiting requests as a host may have. Bob's list of known times is left as it is,
-  so nothing is told twice afterwards.
+- **Nothing is looked at while requests are switched off for the whole site.** Bob's list of
+  known times is left as it is, so nothing is told twice afterwards.
 - **A blocked person who tries to ask** is told "That cannot be saved right now.", the same
   words as for any other reason. Nothing says there is a block.
 - **The email's setting is `TIME_OPENS_EMAILS_ADDRESS`.** An email written before the address
   was set does not carry it and is never sent.
 - **The Privacy Policy has a new draft version, 2026-12-19.**
 
-Checked by `scripts/time-waits-check.ts` (59 checks on a private "_check" database: Bob marks,
+Checked by `scripts/time-waits-check.ts` (69 checks on a private "_check" database: Bob marks,
 Maya opens the hour, one message; a real call is booked and cancelled; the 24 hours; a block, a
 pause, a waiting request; the email's last look; the stop link; the limit of 20; the switch; the
 far end of the calendar; closed accounts) and by hand in a browser at computer and phone width.
 **Not covered by that script: a member and hours for members only.** A membership needs a paid
 host with a payout account, which the script does not make.
+
+## What Astra found in part 1's code (GPT-6.3 Astra, 19 December 2026)
+
+Fourteen points, three of them high. Eleven taken, three not.
+
+Taken:
+
+1. **The page behind the stop link named any host, also a hidden one,** to anyone who typed
+   her handle into the address. Now her name is shown only to the person the link's secret
+   belongs to, and only for a host he waits for. Everything else reads "That link is not valid."
+2. **A block made in the very moment the helper was writing Bob's message.** The message is
+   now written only after a second look, in the same step, that the two may still act.
+3. **A host who deletes her account stayed named in Bob's message.** The wipe now empties such
+   a message, found by the link to her page.
+4. **A host who took all her hours away and put them back:** Bob was never told, because his
+   list of known times was left as it was. Now a host who cannot be booked has no open times:
+   what he knew of is forgotten, and is news when she can be booked again. Only reasons on
+   Bob's own side (a pause, a block, a waiting request, money owed, the ID check) leave his
+   list as it is.
+5. **A member with little time left was told about a shorter call than he chose.** One length
+   now holds for both kinds of time; a member's times count only when his time covers it.
+6. **The email's last look asked about every time that had opened,** also ones the message
+   only counted ("and 1 more"). It now asks about the three it names.
+7. **Requests switched off for the whole site** now also hold back a message already written.
+8. **Changing hours while looking in another time zone lost an hour** in the week the clocks
+   go forward. Two weeks are now looked through.
+9. **The message was shown in the phone apps already,** before part 3. That line is taken out
+   again and comes with part 3.
+10. **Bob saving in the same moment Maya closes her account** left a wait for a closed
+    account. Both accounts are now held while he saves.
+11. **Bob changing his hours in one tab after he booked, or stopped, in another** brought the
+    wait back. A change now changes only the row it was opened for, and a row that is gone
+    stays gone. And the helper now reads who waits before it reads her calendar, so hours
+    saved while it works are never overwritten from an older look.
+
+Not taken:
+
+- **The length of a member's calendar** (`mlength`) for the wait. The link stands in the
+  ordinary section of her page and takes that section's length.
+- **Bob has used up his three requests to Maya for today,** and is told about a time he can
+  only ask for tomorrow. Rare, it passes in a day, and the message is true: the time is open.
+- **Her page hidden in the very moment the helper writes.** The email and the notification are
+  looked at again before they go; the message inside the app names times he could see a
+  second earlier.
 
 ## What is not built, and why (kept up to date)
 

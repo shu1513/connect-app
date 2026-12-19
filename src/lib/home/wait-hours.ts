@@ -60,20 +60,23 @@ export function readMarks(value: unknown): number[] | null {
 
 /**
  * Marks made on one clock, as they read on another: for someone who changes his hours while looking at the times in
- * another zone than the one he marked them in. Each marked hour is found once in the week that begins now, by its
- * first quarter of an hour, and named by the hour it falls in on the other clock.
+ * another zone than the one he marked them in. Each marked hour is found once, the first time it comes from now on,
+ * by its first quarter of an hour, and named by the hour it falls in on the other clock. Two weeks are looked
+ * through: on the night the clocks go forward an hour of the first week does not exist.
  */
 export function marksInZone(marks: number[], from: string, to: string, now: number): number[] {
   if (from === to) return [...marks];
   const QUARTER = 15 * 60_000;
   const marked = new Set(marks);
   const found = new Set<number>();
+  const done = new Set<number>();
   const start = Math.floor(now / QUARTER) * QUARTER;
   let before = markAt(start - QUARTER, from);
-  for (let step = 0; step < WAIT_HOURS.inAWeek * 4; step++) {
+  for (let step = 0; step < WAIT_HOURS.inAWeek * 4 * 2 && done.size < marked.size; step++) {
     const moment = start + step * QUARTER;
     const mark = markAt(moment, from);
-    if (mark !== null && mark !== before && marked.has(mark)) {
+    if (mark !== null && mark !== before && marked.has(mark) && !done.has(mark)) {
+      done.add(mark);
       const there = markAt(moment, to);
       if (there !== null) found.add(there);
     }
