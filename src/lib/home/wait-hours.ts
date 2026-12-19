@@ -85,6 +85,18 @@ export function marksInZone(marks: number[], from: string, to: string, now: numb
   return [...found].sort((a, b) => a - b);
 }
 
+/**
+ * For a host: how many people marked each hour of the week, on her own clock. Each person counts once for an hour,
+ * and only hours somebody marked are in the answer.
+ */
+export function countMarks(people: Array<{ marks: number[]; timeZone: string }>, timeZone: string, now: number): Record<number, number> {
+  const numbers: Record<number, number> = {};
+  for (const person of people) {
+    for (const mark of new Set(marksInZone(person.marks, person.timeZone, timeZone, now))) numbers[mark] = (numbers[mark] ?? 0) + 1;
+  }
+  return numbers;
+}
+
 /** "12 AM", "1 AM", … "11 PM": an hour of the day as the small week names its rows. */
 export function hourName(hour: number): string {
   const twelve = hour % 12 === 0 ? 12 : hour % 12;
@@ -113,6 +125,8 @@ export const WAIT_WORDS = {
   stop: "Stop",
   /** Closes the small week without saving. */
   cancel: "Cancel",
+  /** For the host: on her home page, a link to her hours; and what a number on her hours calendar stands for. */
+  waiting: (people: number) => (people === 1 ? "1 person is waiting for a time" : `${people} people are waiting for a time`),
   /** On the person's own Following page. */
   listTitle: "Waiting for a time",
   /** Said once after saving, stopping, or when something is refused. */

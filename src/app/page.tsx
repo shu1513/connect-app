@@ -49,6 +49,7 @@ import { detailsWithheld } from "@/lib/booking/details-withheld";
 import { openRequestPath } from "@/lib/booking/request-onward";
 import { REQUEST_WORDS } from "@/lib/booking/request-words";
 import { APP_NAME } from "@/lib/home/app-name";
+import { WAIT_WORDS } from "@/lib/home/wait-hours";
 
 /**
  * What a visitor sees at the front address: what Connect is, and the ways in. Under the search box stand up to six
@@ -155,7 +156,7 @@ export default async function HomePage(props: PageProps<"/">) {
   const query = await props.searchParams;
   const notice = readNotice("/", query);
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/home/gather.ts).
-  const { drawn, day, cut, earnedAllTimeCents, followerCount, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
+  const { drawn, day, cut, earnedAllTimeCents, followerCount, waitingCount, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
   // The card of the next call is only on the page while that call is urgent (plans/69, decision 1).
   const card = urgent && next && nextListed ? { call: next, listed: nextListed } : null;
   // The price of the next call is not held on the customer's card yet: nobody can enter, and the card says who waits for what.
@@ -248,6 +249,12 @@ export default async function HomePage(props: PageProps<"/">) {
             {followerCount > 0 && (
               <Link href="/host/followers" className={plainLink} data-follower-count={followerCount}>
                 {FOLLOWERS_WORDS.count(followerCount)}
+              </Link>
+            )}
+            {/* How many people asked to be told when she has a time open, and the way to the hours they marked (plans/149). Never a "0". */}
+            {waitingCount > 0 && (
+              <Link href="/host/calendar" className={plainLink} data-waiting-count={waitingCount}>
+                {WAIT_WORDS.waiting(waitingCount)}
               </Link>
             )}
           </p>
