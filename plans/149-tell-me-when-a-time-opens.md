@@ -90,7 +90,10 @@ hours, and Maya never learns that someone wanted an evening.
   cannot block a person, look again, and learn from the numbers which hours were his.
 - M. **A signed-out visitor sees the same button.** It leads to sign-up and back to her page,
   as "Sign up to book this call" does (plan 147). His marks are not carried through sign-up.
-- N. **All the words below.**
+- N. **Bob's own short list.** On his Following page, under the hosts he follows: "Waiting for
+  a time" with each host he waits for and, small and grey, "Stop". It is there so he can always
+  stop, also when a host has hidden her page and he can no longer open it.
+- O. **All the words below.**
 
 ## The words
 
@@ -106,6 +109,8 @@ No sentence that explains a rule goes on any screen (the founder's standing rule
 - Email and message text: the times, one on each line (at most three, then "and 4 more"), the
   link "See Maya's calendar", and the last line "Stop telling me about Maya".
 - A time that is gone: nothing new. Her page shows its calendar as always.
+- Bob's Following page: the heading **"Waiting for a time"**, a line for each host with her
+  name and, small and grey, **"Stop"**.
 - Maya's home page: **"3 people are waiting for a time"**, a link to her hours calendar. With
   one: "1 person is waiting for a time". Nothing at zero.
 - Maya's hours calendar: a small number in the corner of each hour people wait for.
@@ -142,9 +147,10 @@ No sentence that explains a rule goes on any screen (the founder's standing rule
   ends: nothing is kept afterwards.
 - **What "open for Bob" means.** A time her page would show him, for his call length, that he
   could really ask for: not a time at which he has a call of his own, not a time that already
-  has as many requests as one time may have, and nothing at all while he owes for a call or his
-  account is paused. For a member, the times his membership time covers count as well, beside
-  the ordinary ones, as on her page.
+  has as many requests as one time may have, and nothing at all while he owes for a call, his
+  account is paused, or she takes only people who passed the ID check and he has not. For a
+  member, the times his membership time covers count as well, beside the ordinary ones, as on
+  her page.
 - **A round in the helper, every 5 minutes.** For each host somebody waits for, it works out
   her open times once for each call length waited for. Then, for each person waiting:
   1. **Matching** times are the ones open for him that start inside an hour he marked.
@@ -166,6 +172,9 @@ No sentence that explains a rule goes on any screen (the founder's standing rule
   nothing for her. A hidden host can still be booked by her members, and only they are told.
 - **The email has an end time:** the start of the first time it names. An email that could not
   be sent by then is dropped.
+- **A time only a member could book** is named in a message only to a member. If Bob is no
+  longer her member when the email's turn comes, an email that names such a time is dropped
+  whole: its words were saved when it was written and cannot be cut.
 
 ## The email and the law
 
@@ -192,7 +201,8 @@ Three parts, each its own pull request with the usual flow (Astra, then CodeRabb
 **Part 1: asking and being told (website and server).**
 
 1. The table `time_waits` (one database change).
-2. "Tell me when a time opens" on a host's page, the small week, saving, changing, stopping.
+2. "Tell me when a time opens" on a host's page, the small week, saving, changing, stopping,
+   and Bob's short list on his Following page (choice N).
 3. The helper's round and its rule, with tests of the rule alone: two times at once make one
    message; a time that opens twice; the far end of the calendar with and without a known time;
    the 24 hours; a member and members-only hours.
@@ -210,11 +220,12 @@ Three parts, each its own pull request with the usual flow (Astra, then CodeRabb
     `docs/module-record.md` gets its section.
 
 **Part 2: Maya sees how many wait (website).** The numbers on her hours calendar and the line
-on her home page. Counted fresh when the page is drawn: people who still wait and could still
-ask her (not paused, closed or blocked). Each person's hours are turned into her time zone for
-the week shown.
+on her home page. Counted fresh when the page is drawn: everyone who waits, whatever else is
+so between the two (choice L). A closed account has no row any more. Each person's hours are
+turned into her time zone for the week shown.
 
-**Part 3: the phone apps.** The same link and small week on a host's screen, the notification
+**Part 3: the phone apps.** The same link and small week on a host's screen, Bob's short list,
+the notification
 opening her screen, and Maya's numbers on the app's hours screen. The message's kind is added
 to the list of messages the apps may show (`APP_MESSAGE_KEYS` in
 `src/lib/app-door/connect-message-rules.ts`); its button leads to her screen. A copy of the app
@@ -268,6 +279,18 @@ Its verdict: ready with changes, seven points. Six are taken, one in another way
 7. **Taken.** No second switch for the follower emails: this email gets a postal-address
    setting of its own, and theirs stays empty.
 
+**Second look (the same day): not ready, four points, all taken.**
+
+1. Part 2 still left blocked people out of Maya's numbers, against choice L. Corrected.
+2. A host who takes only people who passed the ID check: Bob is not told while he has not.
+3. An email that names a members-only time could go out after Bob stopped being a member. Such
+   an email is dropped.
+4. If Maya hides her page before Bob's first message, he had no way left to stop. He now has a
+   short list of his own (choice N).
+
+I stopped after this round: the points went from seven to four, and what is left is for each
+part's own check when it is built.
+
 ## What is not built, and why (kept up to date)
 
 - **A time limit.** The founder's decision: it ends when he books.
@@ -282,6 +305,5 @@ Its verdict: ready with changes, seven points. Six are taken, one in another way
 - **Choosing which of the three ways to be told.** All three, or stop.
 - **Showing Maya who waits.** Numbers only.
 - **Carrying a visitor's marks through sign-up.** He marks after signing up.
-- **A list of everyone Bob waits for** on one page. Each ask lives on its host's page.
 - **Telling Bob when Maya is "available now".** That is the follower email of plan 31, which
   the founder keeps switched off.
