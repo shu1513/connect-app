@@ -319,7 +319,7 @@ async function main() {
     await reportPost(await person("just3", 3 + 1 / 24), pLine);
     check("an account 3 days and an hour old does", (await stateOf(pLine)) === "waiting");
     await reportPost(r3, p1);
-    check("the third person hides it: nobody sees it any more", (await stateOf(p1)) === "waiting" && !(await idsOn(erin, ben)).includes(p1) && !(await idsOn(erin, ben)).includes(p1) && !(await idsOn(erin, r3)).includes(p1));
+    check("the third person hides it: nobody sees it any more", (await stateOf(p1)) === "waiting" && !(await idsOn(erin, ben)).includes(p1) && !(await idsOn(erin, r3)).includes(p1));
     const hidden = await hersOf(erin, p1);
     check("she sees it greyed, with the sentence that the team is looking", hidden?.waiting === true && hidden.takenDown === null && TEXT_WORDS.waiting === "Not shown. Our team is looking at this post.");
     check("she cannot delete a post that three reports have hidden", (await T.deleteTextPost(erin, p1)) === "no" && (await stateOf(p1)) === "waiting");

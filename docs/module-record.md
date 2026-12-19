@@ -22119,3 +22119,15 @@ in as a made-up customer, "Follow" under her words and her two posts under the c
 Not tried: the phone apps on a phone (the change there is one button that is no longer drawn;
 the rest comes from the server).
 
+What the second reviewer found (Astra, GPT-6.3 Astra asked for, effort high, one round, three
+points; "the new server correctly withholds both kinds of posts, including with `?after=`",
+signed-in behaviour, a member on a hidden page, the intro video and the three headings "look
+correct"): two taken, one not. Taken: a check in `text-posts-check` asked the same reader
+twice after the change, and is one question now; the visitor's check in `follow-check` would
+also have passed on a page that did not open, and now asks for the page itself (its answer,
+her name) before it looks for the button. Not taken: a new app that talks to a server from
+before this change still shows a guest her posts, because that server still sends them.
+That is the old rule on an old server; the server goes out before any app, and no app is in a
+store. (The follow button is handled for that case, because there it would have been a
+button that does nothing.) Both scripts were run again after the two changes and pass.
+
