@@ -12,6 +12,7 @@ import { blockSent } from "@/lib/requests-fresh";
 import { useOpening } from "@/lib/opening";
 import { OpenTimes } from "@/hosts/open-times";
 import { RequestBox } from "@/hosts/request-box";
+import { ShownZone } from "@/lib/shown-zone";
 import { HostPosts } from "@/posts/host-posts";
 import { HostVideos } from "@/posts/host-videos";
 import { IntroVideo } from "@/posts/intro-video";
@@ -235,7 +236,9 @@ function OneHostPage({ handle, first }: { handle: string; first: { start: string
     // chosen before signing up or signing in is brought into sight when the page opens with it (plans/147-sign-up-to-book.md).
     return (
       <IntoSight key={`${start} ${minutes}`} on={first?.start === start}>
-        <RequestBox handle={handle} time={{ start, length: minutes }} kept={null} />
+        <ShownZone.Provider value={pickedZone}>
+          <RequestBox handle={handle} time={{ start, length: minutes }} kept={null} />
+        </ShownZone.Provider>
       </IntoSight>
     );
   }

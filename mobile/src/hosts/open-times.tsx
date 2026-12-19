@@ -82,11 +82,17 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
   // Another time zone was picked (or the phone moved): a time that is chosen stays chosen, so the calendar goes to
   // the day it falls on there. With no time chosen, the day shown stays.
   const [lastZone, setLastZone] = useState(zone);
+  // What is shown, as this very drawing knows it: the day set just below counts at once (Astra on plan 148: read a
+  // moment later, the old day, with no times left on it there, sent the calendar to her first open day).
+  let lastNow = last;
   if (lastZone !== zone) {
     setLastZone(zone);
-    if (picked !== null && starts.includes(picked)) {
+    // Only a time that was the chosen one on the day shown: a time touched on Monday is not brought back when the
+    // person has since opened Tuesday.
+    if (picked !== null && starts.includes(picked) && last?.day === dayOf(new Date(picked), lastZone)) {
       const day = dayOf(new Date(picked), zone);
-      setLast({ month: monthOf(day), day });
+      lastNow = { month: monthOf(day), day };
+      setLast(lastNow);
     }
   }
   // The short list of time zones, open under the line that names the zone.
@@ -97,10 +103,10 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
     if (pressed > 0 && dayHeading.current) AccessibilityInfo.sendAccessibilityEvent(dayHeading.current, "focus");
   }, [pressed]);
 
-  const shown = whatToShow(open, last);
+  const shown = whatToShow(open, lastNow);
   // What is shown is kept, also a day nobody touched (the first open day counts as chosen): so times read again
   // later, with an earlier day open or a day's times back, never move the calendar away from a day that still has times.
-  if (shown && (shown.month !== last?.month || shown.day !== last?.day)) setLast(shown);
+  if (shown && (shown.month !== lastNow?.month || shown.day !== lastNow?.day)) setLast(shown);
   // The page writes its own sentence for a host with no open times, and never draws an empty calendar.
   if (!shown) return null;
 

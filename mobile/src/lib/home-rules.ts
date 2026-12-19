@@ -227,12 +227,12 @@ export function phoneZone(): string {
 }
 
 /** A moment as the website writes one: "Nov 20, 5:00 PM PST", in the phone's own zone and language. With `seconds`, to the second, for a call's record. */
-export function localTime(iso: string, options: { seconds?: boolean } = {}): string {
+export function localTime(iso: string, options: { seconds?: boolean; /** Another zone than the phone's own (a visitor picked it on a host's page). */ zone?: string } = {}): string {
   const moment = new Date(iso);
   // The day and the time are written apart and joined with a comma. Asked for both at once, an iPhone puts "at"
   // between them ("Dec 1 at 6:55 PM"), which reads badly after "opens at" (plans/61-walk-findings.md).
-  const day = moment.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-  const time = moment.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", ...(options.seconds ? { second: "2-digit" as const } : {}), timeZoneName: "short" });
+  const day = moment.toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: options.zone });
+  const time = moment.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", ...(options.seconds ? { second: "2-digit" as const } : {}), timeZoneName: "short", timeZone: options.zone });
   return `${day}, ${time}`;
 }
 /**
@@ -255,8 +255,8 @@ export function timeOnly(iso: string): string {
   return new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
 }
 /** Only the day, with its year: "Nov 12, 2026". */
-export function dateOnly(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+export function dateOnly(iso: string, zone?: string): string {
+  return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: zone });
 }
 /** Noon of a calendar day, read as a plain date: its name never slips to a neighbour. */
 const plainDay = (day: string) => new Date(`${day}T12:00:00Z`);

@@ -21,9 +21,13 @@ const subscribe = (listener: () => void) => {
 /** The browser's own time zone. */
 export const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-/** The zone the calendars show: the one picked, otherwise the browser's own. Null until the page runs in the browser. */
-export function useViewZone(): string | null {
-  return useSyncExternalStore(subscribe, () => chosen ?? browserZone(), () => null);
+/**
+ * The zone a calendar shows: the one picked, otherwise the browser's own. Null until the page runs in the browser.
+ * Only a calendar that has the list itself follows the choice (`follows`): one without it (the page of times a
+ * host proposes) stays in the browser's own zone, since nobody could change it back there.
+ */
+export function useViewZone(follows: boolean): string | null {
+  return useSyncExternalStore(subscribe, () => (follows ? chosen : null) ?? browserZone(), () => null);
 }
 
 /** A zone picked from the list. The browser's own zone is no choice: the page is back to following the browser. */

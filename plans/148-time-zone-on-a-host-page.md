@@ -52,6 +52,44 @@ The founder asked for the line to be tappable and agreed to the plain name. Thes
 - **After signing up, the page is back in the device's own zone.** The link in the email opens
   the site anew, often in another window. The time Ben chose is the same moment and stays chosen.
 
+## What Astra found in the code (GPT-6.3 Astra, 19 December 2026)
+
+Its verdict: not ready, six points. All six are taken.
+
+1. **High.** On the night the clocks go back, two different moments have the same time of day.
+   Ben picks New York time for a host in London on such a morning and sees "1:30 AM" twice. The
+   apps already said which clock each means; the website did not (and never had, for someone
+   who lives there). Now both read "1:30 AM EDT" and "1:30 AM EST".
+2. In the apps, Ben's chosen time moved to the next day in the zone he picked, and the day he
+   came from had no time left there: the calendar went to Maya's first open day and his request
+   box was gone. The new day now counts at once.
+3. On the website the choice followed Priya to the page of times a host proposes, which has no
+   list to change it back. Only a calendar that has the list follows the choice now.
+4. In the apps, the moments written inside the request box ("Full details") stayed in the
+   phone's zone while the calendar showed another. They follow the calendar now, as on the website.
+5. Maya chose a time on Monday, then opened Tuesday; picking a zone jumped back to Monday and
+   brought that request back. Now only a time that is the chosen one on the day shown is carried over.
+6. Anna picks a zone, changes her laptop's own zone and comes back to a host through a link on
+   the site: the list could show another line than the zone the calendar used. The zone shown
+   always has a line now.
+
+## How it was checked
+
+- The type check and the style check, website and phone app; all tests (2584 on the website,
+  518 in the app); the phone bundle built for Android, as a proof that the shared list loads.
+- On a private check database with a test website: `journey-check` and `phone-size-check`
+  (which now expects the list, with a plain name chosen, and still no list for call lengths).
+- A real walk in a hidden browser at a phone's width, pictures to the founder: the plain name;
+  the 24 lines; Eastern Time picked, the same moment still chosen three hours later on the clock
+  with its box; a late evening time that goes to the next day with the calendar; another day
+  opened and no jump back; the page loaded anew, back on the device's zone; nothing wider than
+  the screen.
+- The iPhone app by hand on the simulator: the line as a link, the short list under it, the
+  times moving with the zone, and a chosen 11:30 PM that became 12:30 AM on the next day with
+  the calendar on that day.
+- **Not tried:** the Android phone, and the night the clocks go back (no host's calendar
+  reaches that far; the rule is the one the apps already use).
+
 ## What is not built, and why (kept up to date)
 
 - **Every zone in the world on the list.** See above.
