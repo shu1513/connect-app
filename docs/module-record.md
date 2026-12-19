@@ -22377,6 +22377,6 @@ New: `src/lib/waits/numbers.ts` (the two counts) and `countMarks` in
 Mine: where the line and the number stand, and that the numbers also stand on days that have
 passed.
 
-Checked: the type check and the style check; all tests; `scripts/time-waits-check.ts`, now 75
-checks; by hand in a browser at computer and phone width.
+Checked: the type check and the style check; all tests; `scripts/time-waits-check.ts`, now 76
+checks (one came with part 1's review); by hand in a browser at computer and phone width.
 
