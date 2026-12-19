@@ -477,7 +477,7 @@ export type AppHome = {
    * nobody follows her. `callsPause`: the box of a host who is not taking calls after missed calls (plans/99, part 2);
    * null for everyone else, and for a paused account (its own notice stands in its place, as on the website).
    */
-  hosting: { page: string | null; shareUrl: string | null; visits: string[] | null; followers: string | null; callsPause?: AppCallsPause | null } | null;
+  hosting: { page: string | null; shareUrl: string | null; visits: string[] | null; followers: string | null; /** "3 people are waiting for a time", the way to her hours (plans/149, part 3). Null at none; a server from before sends none. */ waiting?: string | null; callsPause?: AppCallsPause | null } | null;
   /** Every call the page speaks of: the soonest few that are not over, and the ones around the day in view. */
   calls: AppCall[];
   /**
@@ -657,6 +657,14 @@ export type AppHostPage = {
   block?: { label: string; sure: string; yes: string; no: string } | null;
   /** Her page's address on the web, for sharing: only for a page anyone may open. */
   shareUrl: string | null;
+  /**
+   * "Tell me when a time opens" (plans/149-tell-me-when-a-time-opens.md, part 3): shown under her calendar when this
+   * is there. `length`: the call length the hours are saved for. `mine`: the hours this viewer has marked for her, on
+   * the clock of `timeZone`, or null. Null on her own page, for someone who blocked her, when she cannot be asked at
+   * all, and while the founder's switch is off. A server from before sends none. Saved by POST
+   * /api/app/hosts/[handle]/wait, stopped by POST /api/app/hosts/[handle]/wait/stop.
+   */
+  wait?: { length: number; mine: { id: string; marks: number[]; timeZone: string } | null } | null;
   /**
    * Whether the app sends its small signal "this page was opened" (POST /api/app/hosts/[handle]/visit), once for each
    * opening (plans/72-page-visits.md, part 2): only while the founder's switch for counting visits is on, the page is
@@ -2600,6 +2608,11 @@ export type AppFollowing = {
   labels: { available: string; callNow: string; unfollow: string; contacts: string };
   emails: { note: string; accountOff: string | null; online: string; between: string; and: string; anyTime: string; save: string; hours: AppNumberChoice[] } | null;
   hosts: AppFollowedHost[];
+  /**
+   * "Waiting for a time" (plans/149, part 3): the hosts this person asked to be told about, each with "Stop" (POST
+   * /api/app/hosts/[handle]/wait/stop). Null when there is none; a server from before sends none.
+   */
+  waiting?: { title: string; stop: string; hosts: Array<{ handle: string; name: string }> } | null;
 };
 
 /**
@@ -2768,6 +2781,8 @@ export type AppCalendar = {
     off: Array<{ startsAt: string; endsAt: string }>;
     /** Why hours for members only cannot be changed in the app as things stand, or null when they can. */
     membersLocked: string | null;
+    /** How many people wait for a time in each hour of her week, by the hour's mark (plans/149, part 3; src/lib/home/wait-hours.ts). Only hours somebody marked; a server from before sends none. */
+    waiting?: Record<string, number>;
   };
   /** Her own bookings as a customer that take her time. */
   own: { title: string; words: string; list: Array<{ bookingId: string; words: string }> } | null;

@@ -318,7 +318,47 @@ async function main() {
     check("Sam closes his account: he is counted no more", (await N.waitingCountOf(rae.id)) === 2 && JSON.stringify(await numbers()) === JSON.stringify({ [WED_2]: 2 }));
 
     // ----------------------------------------------------------------------
-    console.log("\n12. A closed account");
+    console.log("\n12. The phone apps (part 3)");
+    const { hostPageFor } = await import("../src/lib/app-door/host-page");
+    const { calendarFor } = await import("../src/lib/app-door/calendar");
+    const { appMessagesOf } = await import("../src/lib/messages/messages");
+    const { wayFor } = await import("../src/lib/app-door/connect-message-rules");
+    const appSwitches = { memberships: "off" as const, tips: false, availableNow: true, messages: true, accountDeletion: true };
+    const vera = await host("vera");
+    await openHour(vera.id, 3, 14);
+    const wes = await person("wes");
+    const xia = await person("xia");
+    const screenFor = (viewer: { id: string } | null) => hostPageFor(viewer ? { id: viewer.id } : null, vera.handle, {}, appSwitches, { counted: false, signedInId: viewer?.id ?? null });
+    const first = await screenFor(wes);
+    check("her screen offers it to someone signed in, with nothing marked yet", first?.wait?.length === 30 && first.wait.mine === null);
+    const looking = await screenFor(null);
+    check("and to someone only looking", Boolean(looking?.wait) && looking?.wait?.mine === null);
+    check("not on her own screen", (await screenFor(vera))?.wait === null);
+    await save(wes, vera, [THU_4], at(0));
+    const mine = (await screenFor(wes))?.wait?.mine;
+    check("what he marked comes back with her screen", mine?.marks.join() === String(THU_4) && mine?.timeZone === LA && mine?.id === (await waitRow(wes.id, vera.id)).id);
+    await db.insert(schema.blocks).values({ blockerId: xia.id, blockedId: vera.id });
+    check("someone who blocked her is offered nothing", !(await screenFor(xia))?.wait);
+    // (His list on the app's Following screen and the line on her home screen are read by files a script cannot load:
+    // they are looked at in the app itself. What they are made from, `waitsOf` and `waitingCountOf`, is checked above.)
+    const herHours = await calendarFor({ id: vera.id, timeZone: LA, paused: false }, "off", at(0));
+    check("her hours screen gets the numbers", JSON.stringify(herHours.grid.waiting) === JSON.stringify({ [THU_4]: 1 }));
+    await openHour(vera.id, 4, 16);
+    check("she opens the hour he marked: he is told", (await round(at(10 * MINUTE), { hostIds: [vera.id] })) === 1);
+    const shown = await appMessagesOf(wes.id);
+    check("the message is among those the apps show, and its button leads to her screen", shown.length === 1 && JSON.stringify(wayFor(shown[0].path, shown[0].key)) === JSON.stringify({ kind: "host", handle: vera.handle }));
+    // The same message, had it named a time only a member can book: its key ends in ":m".
+    if (shown[0]) await db.update(schema.messages).set({ key: `${shown[0].key}:m` }).where(eq(schema.messages.id, shown[0].id));
+    check("one that names a time for members only is not shown in the apps", (await appMessagesOf(wes.id)).length === 0 && (await messagesTo(wes.id)).length === 1);
+    await setSwitches({ timeWaitsOff: true });
+    try {
+      check("switched off: her screen offers nothing", (await screenFor(wes))?.wait === null);
+    } finally {
+      await setSwitches({ timeWaitsOff: false });
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n13. A closed account");
     await closeAccount({ userId: gus.id, by: gus.id });
     check("Gus closes his account: his wait is gone", (await waitRow(gus.id, maya.id)) === undefined);
     await closeAccount({ userId: nia.id, by: nia.id });

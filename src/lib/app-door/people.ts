@@ -13,6 +13,7 @@
  * making the marks of the asker's own list again, as it is at that moment, and comparing. So a
  * step can only ever reach someone on the asker's own list.
  */
+import { WAIT_WORDS } from "@/lib/home/wait-hours";
 import "server-only";
 import { lengthWords } from "@/lib/booking/rules";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
@@ -177,6 +178,9 @@ export async function followingFor(person: Asker, switches: AppSwitches, now: Da
   );
   const emailsOn = followEmailsOn();
   const accountOn = emailsOn && followed.length > 0 ? await followEmailsOf(person.id) : true;
+  // The hosts he asked to be told about when a time opens (plans/149, part 3), as on the website's Following page.
+  // (Loaded only here: that file reads open times and much else, which a reading of this list never needs.)
+  const waiting = await (await import("@/lib/waits/waits")).waitsOf(person.id);
   const hosts = inListOrder(
     followed
       .map((host) => {
@@ -194,6 +198,7 @@ export async function followingFor(person: Asker, switches: AppSwitches, now: Da
     said,
     refreshSeconds: FOLLOW.refreshSeconds,
     labels: { available: FOLLOWING_WORDS.available, callNow: FOLLOWING_WORDS.callNow, unfollow: FOLLOWING_WORDS.unfollow, contacts: FOLLOWING_WORDS.toContacts },
+    waiting: waiting.length > 0 ? { title: WAIT_WORDS.listTitle, stop: WAIT_WORDS.stop, hosts: waiting.map((host) => ({ handle: host.handle, name: host.displayName })) } : null,
     emails:
       emailsOn && followed.length > 0
         ? {

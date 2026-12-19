@@ -1,13 +1,13 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { AppState, Pressable, Text } from "react-native";
+import { AppState, Pressable, Text, View } from "react-native";
 import type { AppFollowing, AppNumberChoice } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, whereNext } from "@/lib/api-rules";
 import { useWatch } from "@/lib/here";
 import { useOpening } from "@/lib/opening";
 import { choicesBody, hourWords, isFollowing, type EmailChoice } from "@/lib/people-rules";
-import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
+import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, QuietLink, TextLink, Tick, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 
 const NOT_KNOWN = "We could not tell whether that was done. Look at what the screen shows now before you try again.";
@@ -146,6 +146,22 @@ export default function FollowingScreen() {
     setBusy(null);
   }
 
+  /** "Stop" beside a host he asked to be told about (plans/149, part 3): her line goes, and the list is read again. */
+  async function stopWaiting(handle: string) {
+    if (working.current) return;
+    working.current = true;
+    const still = watch();
+    setBusy(`wait:${handle}`);
+    setSaid(null);
+    const answer = await ask<{ words?: unknown }>(`/api/app/hosts/${handle}/wait/stop`, { body: {} });
+    newest.current++;
+    if (!answer.ok && whereNext(answer.code) !== "stay") void askOpening();
+    await read();
+    if (still()) setSaid(answer.ok ? (typeof answer.data.words === "string" ? answer.data.words : null) : answer.code === "unreachable" ? NOT_KNOWN : answer.message);
+    working.current = false;
+    setBusy(null);
+  }
+
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
   const form = page?.emails ?? null;
   const off = busy !== null;
@@ -225,6 +241,18 @@ export default function FollowingScreen() {
               </Card>
             );
           })}
+          {/* The hosts he asked to be told about when a time opens (plans/149, part 3), as on the website's Following page. */}
+          {page.waiting ? (
+            <Card>
+              <Heading>{page.waiting.title}</Heading>
+              {page.waiting.hosts.map((host) => (
+                <View key={host.handle} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 20 }}>
+                  <TextLink label={host.name} onPress={() => router.push({ pathname: "/h/[handle]", params: { handle: host.handle } })} />
+                  <QuietLink label={page.waiting!.stop} says={`${page.waiting!.stop}: ${host.name}`} busy={busy === `wait:${host.handle}`} disabled={off} onPress={() => void stopWaiting(host.handle)} />
+                </View>
+              ))}
+            </Card>
+          ) : null}
           <TextLink label={page.labels.contacts} onPress={() => router.push("/contacts")} />
         </>
       ) : problem ? (

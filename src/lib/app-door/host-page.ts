@@ -30,6 +30,8 @@ import { postsFor, videosFor } from "./posts";
 import { readAfter } from "@/lib/posts/rules";
 import { textPostsOnPage } from "@/lib/posts/text";
 import { mayInApp } from "./rules";
+import { switches as siteSwitches } from "@/lib/safety/switches";
+import { waitOf } from "@/lib/waits/waits";
 import type { AppHostPage, AppSearch, AppSwitches } from "./types";
 
 /**
@@ -134,6 +136,12 @@ export async function hostPageFor(
   // one rule (rules.ts, mayInApp), which the booking's own address asks too.
   const memberCanBook = Boolean(member) && mayInApp(switches.memberships, member!.month.status === "held" ? "book_held" : "book_paid");
   const closed = notTakingWords(profile.displayName, offer, page.chosen);
+  // "Tell me when a time opens" (plans/149, part 3), by the rule of the website's page: for the length of the ordinary
+  // calendar, or of the member's own when only that one can be booked; never on her own page, nor for someone who blocked her.
+  const viewerBlocks = viewer && viewer.id !== profile.userId ? await hasBlocked(viewer.id, profile.userId) : false;
+  const waitLength = offer && page.chosen && offer.canTakePaid ? page.chosen : memberCanBook ? page.memberChosen : null;
+  const waitShown = Boolean(waitLength) && viewer?.id !== profile.userId && visits.signedInId !== profile.userId && !viewerBlocks && !(await siteSwitches()).timeWaitsOff;
+  const waitMine = waitShown && viewer ? await waitOf(viewer.id, profile.userId) : null;
   // A first joining at its card step is nobody's membership yet: shown only where the apps may take that payment.
   const ownState = memberships && page.own && (page.own.status === "joining" || page.own.status === "unpaid" || page.own.status === "paused") ? page.own.status : null;
   const state = ownState === "joining" && !page.own?.since && !mayInApp(switches.memberships, "pay") ? null : ownState;
@@ -171,11 +179,12 @@ export async function hostPageFor(
     report: viewer && viewer.id !== profile.userId && profile.openToAll ? REPORT_WORDS.reportPage : null,
     // Blocking her from her page, beside the report link (plans/120, decision 29); not once the viewer has blocked her.
     block:
-      viewer && viewer.id !== profile.userId && profile.openToAll && !(await hasBlocked(viewer.id, profile.userId))
+      viewer && viewer.id !== profile.userId && profile.openToAll && !viewerBlocks
         ? { label: BLOCK_WORDS.label(profile.displayName), sure: END_WORDS.blockWhat(profile.displayName, { memberships }, "host"), yes: BLOCK_WORDS.yes, no: BLOCK_WORDS.no }
         : null,
     // A shared link leads to her page on the web: the same address the website's "Share your link" gives (plans/70, choice N2).
     shareUrl: profile.openToAll ? hostPageAddress(profile.handle) : null,
+    wait: waitShown && waitLength ? { length: waitLength, mine: waitMine ? { id: waitMine.id, marks: waitMine.hours, timeZone: waitMine.timeZone } : null } : null,
     // The app sends its signal "this page was opened" only for a page anyone can open, and never from her own page.
     // Whether the visit counts is still the server's to say when the signal comes (src/lib/visits/count.ts).
     tellVisit: visits.counted && profile.openToAll && visits.signedInId !== profile.userId,

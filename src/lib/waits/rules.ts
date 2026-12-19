@@ -91,12 +91,16 @@ export function lookAt(look: Look): Looked {
   return { known: tell ? matching : [...stillKnown, ...silent].sort((a, b) => a - b), lookedUntil: look.calendarEnd, news, tell };
 }
 
-/** The key of the message, its email and its phone notification: the wait, and the moment he was told. */
-export const waitKey = (waitId: string, toldAt: Date): string => `time-wait:${waitId}:${toldAt.getTime()}`;
+/**
+ * The key of the message, its email and its phone notification: the wait, and the moment he was told. A message that
+ * names a time only a member can book ends in ":m": the phone apps do not show that one (part 3), because they may
+ * not name a member's times while memberships are switched off for them.
+ */
+export const waitKey = (waitId: string, toldAt: Date, membersOnly = false): string => `time-wait:${waitId}:${toldAt.getTime()}${membersOnly ? ":m" : ""}`;
 
 /** Reads such a key. Null for any other. */
 export function readWaitKey(key: string): { waitId: string; toldAt: number } | null {
-  const parts = /^time-wait:([0-9a-f-]{36}):(\d{1,16})$/.exec(key);
+  const parts = /^time-wait:([0-9a-f-]{36}):(\d{1,16})(:m)?$/.exec(key);
   return parts ? { waitId: parts[1], toldAt: Number(parts[2]) } : null;
 }
 

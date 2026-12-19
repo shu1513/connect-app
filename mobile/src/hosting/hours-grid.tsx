@@ -28,6 +28,7 @@ import {
   weekdayName,
   weekdayOfDay,
 } from "../../../src/lib/home/hours-draft";
+import { hourName, markOf, WAIT_WORDS } from "../../../src/lib/home/wait-hours";
 import { CalendarBox } from "@/home/calendar-box";
 import { Button, Notice, TextLink, Tick, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
@@ -160,8 +161,10 @@ export function HoursGrid({
 
   // The hours drawn: daytime, and as much earlier and later as any of her hours reach, so every block is in sight on every day.
   const every = [...saved.weekly, ...draft.weekly, ...Object.values(saved.dates).flat(), ...Object.values(draft.dates).flatMap((list) => list ?? [])];
-  const fromHour = whole ? 0 : Math.min(DAYTIME.from, ...every.map((block) => Math.floor(block.startMinute / 60)));
-  const toHour = whole ? 24 : Math.max(DAYTIME.to, ...every.map((block) => Math.ceil(block.endMinute / 60)));
+  // And the hours people wait for a time in (plans/149, part 3): a number nobody sees says nothing.
+  const waitedHours = Object.keys(grid.waiting ?? {}).map((mark) => Number(mark) % 24).filter((hour) => Number.isInteger(hour));
+  const fromHour = whole ? 0 : Math.min(DAYTIME.from, ...every.map((block) => Math.floor(block.startMinute / 60)), ...waitedHours);
+  const toHour = whole ? 24 : Math.max(DAYTIME.to, ...every.map((block) => Math.ceil(block.endMinute / 60)), ...waitedHours.map((hour) => hour + 1));
   const height = (toHour - fromHour) * HOUR;
   const place = (block: { startMinute: number; endMinute: number }) => ({ top: ((block.startMinute - fromHour * 60) / 60) * HOUR, height: Math.max(((block.endMinute - block.startMinute) / 60) * HOUR - 1, 6) });
   const offParts = segmentsOf(
@@ -355,6 +358,17 @@ export function HoursGrid({
                     </Text>
                   </View>
                 ) : null}
+                {/* How many people asked to be told when a time opens in this hour (plans/149, part 3): a small number in the
+                    hour's lower corner, as on the website. It takes no touch: what is under it is tapped as always. */}
+                {Array.from({ length: toHour - fromHour }, (_, index) => ({ hour: fromHour + index, people: grid.waiting?.[String(markOf(weekdayOfDay(one), fromHour + index))] ?? 0 }))
+                  .filter(({ people }) => people > 0)
+                  .map(({ hour, people }) => (
+                    <View key={`waiting-${hour}`} pointerEvents="none" accessible accessibilityLabel={`${dayLong(one)}, ${hourName(hour)}: ${WAIT_WORDS.waiting(people)}`} style={[styles.waiting, { top: (hour - fromHour + 1) * HOUR - 18, backgroundColor: colors.text }]}>
+                      <Text allowFontScaling={false} style={[styles.waitingWords, { color: colors.page }]}>
+                        {people}
+                      </Text>
+                    </View>
+                  ))}
                 {/* Time off: a grey band over whatever hours lie under it, so she sees why a day is closed. It is changed further down the screen. */}
                 {offParts
                   .filter((part) => part.day === one)
@@ -533,6 +547,8 @@ const styles = StyleSheet.create({
   edge: { position: "absolute", left: 0, right: 0, height: EDGE, alignItems: "center", justifyContent: "center" },
   grip: { width: 20, height: 3, borderRadius: 2, backgroundColor: "rgba(22,101,52,0.45)" },
   off: { position: "absolute", left: 0, right: 0, paddingHorizontal: 3, overflow: "hidden" },
+  waiting: { position: "absolute", right: 2, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 4, alignItems: "center", justifyContent: "center" },
+  waitingWords: { fontSize: 10, fontWeight: "700", lineHeight: 14 },
   keys: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   key: { flexDirection: "row", alignItems: "center", gap: 6 },
   keyBox: { width: 12, height: 12, borderRadius: 3 },

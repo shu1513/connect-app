@@ -258,7 +258,7 @@ async function lookFor(wait: TimeWait, host: HostLook, now: Date): Promise<boole
     // What the message names, which is what the look before sending asks about: the first three.
     const named = looked.news.slice(0, WAIT.namedTimes);
     const membersOnly = named.some((start) => open.find((time) => time.start === start)?.membersOnly);
-    const key = waitKey(wait.id, now);
+    const key = waitKey(wait.id, now, membersOnly);
     const words = waitMessage(profile.displayName, looked.news, wait.timeZone);
     const stop = stopAddresses(token, profile.handle);
     const address = waitEmailsAddress();

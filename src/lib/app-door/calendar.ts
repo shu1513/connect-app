@@ -13,6 +13,7 @@
  * can keep one for, keeping one, removing one. Each person is sent as a choice the server made,
  * never as an account id.
  */
+import { waitNumbersOf } from "@/lib/waits/numbers";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { ownBookingsTakingTime } from "@/lib/booking/bookings";
@@ -116,6 +117,8 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
   const ownPrice = ownProfile && ownProfile.pricePer15Cents > 0 ? ownProfile.pricePer15Cents : null;
   const zone = calendar.timeZone;
   const today = todayIn(zone, now);
+  // How many people asked to be told when a time opens, for each hour of her week (plans/149, part 3): numbers only.
+  const waiting = await waitNumbersOf(person.id, zone, now);
   return {
     paused: person.paused ? CALENDAR_WORDS.paused : null,
     title: CALENDAR_WORDS.title,
@@ -149,6 +152,7 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
       dates: ownDays.filter((date) => date.day >= today).map((date) => ({ day: date.day, hours: date.hours.map((block) => ({ startMinute: block.startMinute, endMinute: block.endMinute, membersOnly: block.membersOnly === true })) })),
       off: off.map((one) => ({ startsAt: one.startsAt.toISOString(), endsAt: one.endsAt.toISOString() })),
       membersLocked: full ? null : CALENDAR_WORDS.touchesMembers,
+      waiting,
     },
     own:
       own.length > 0

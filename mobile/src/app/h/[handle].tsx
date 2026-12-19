@@ -11,6 +11,7 @@ import { isHostPage, nowPayAfter } from "@/lib/host-rules";
 import { blockSent } from "@/lib/requests-fresh";
 import { useOpening } from "@/lib/opening";
 import { OpenTimes } from "@/hosts/open-times";
+import { WaitBox } from "@/hosts/wait-box";
 import { RequestBox } from "@/hosts/request-box";
 import { ShownZone } from "@/lib/shown-zone";
 import { HostPosts } from "@/posts/host-posts";
@@ -249,6 +250,24 @@ function OneHostPage({ handle, first }: { handle: string; first: { start: string
     );
   }
 
+  /**
+   * "Tell me when a time opens" (plans/149, part 3): under her calendar, or under the member's own when only that one
+   * can be booked. Someone only looking signs up first; what was saved or stopped is said at the top, and the page read again.
+   */
+  const waitBox = (under: "ask" | "member") =>
+    page?.wait && (under === "ask") === !page.ask.closed ? (
+      <WaitBox
+        handle={handle}
+        wait={page.wait}
+        zone={shownZone}
+        onSignUp={signedIn ? null : () => wayIn("/sign-up", null)}
+        onDone={(words) => {
+          setNotice(words);
+          void latestLoad.current();
+        }}
+      />
+    ) : null;
+
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
   if (gone) {
     return (
@@ -380,6 +399,7 @@ function OneHostPage({ handle, first }: { handle: string; first: { start: string
                 )}
               </>
             )}
+            {waitBox("member")}
           </Card>
         ) : null}
 
@@ -419,6 +439,7 @@ function OneHostPage({ handle, first }: { handle: string; first: { start: string
               <Lengths lengths={page.ask.lengths} chosen={page.ask.chosen} onChoose={setLength} />
               {page.ask.askUntil ? <Words soft>{page.ask.askUntil}</Words> : null}
               {page.ask.noTimes ? <Words soft>{page.ask.noTimes}</Words> : <OpenTimes starts={page.ask.starts} zone={shownZone} onZone={pickZone} now={clock} first={first && first.minutes === page.ask.chosen ? first.start : undefined} under={page.own ? undefined : (start) => requestBox(start, page.ask.chosen)} />}
+              {waitBox("ask")}
             </>
           )}
         </Card>

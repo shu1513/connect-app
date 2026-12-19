@@ -7,6 +7,7 @@
  * must not have can travel inside something it may: not a customer's email, not the diary choice
  * that sits in a followed host's line, not a field added to a record later.
  */
+import { WAIT_WORDS } from "@/lib/home/wait-hours";
 import "server-only";
 import { appChoices } from "./choices";
 import { feedForApp, writeBoxFor } from "./posts";
@@ -116,6 +117,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
           visits: ownPage ? await visitLinesFor(person.id, home.drawn, { membersNamed: switches.memberships !== "off" }) : null,
           // "5 followers", the way to her list, as in the website's line "Hosting" (plans/98): nothing while nobody follows her.
           followers: home.followerCount > 0 ? FOLLOWERS_WORDS.count(home.followerCount) : null,
+          // "3 people are waiting for a time", the way to her hours (plans/149, part 3): nothing while nobody waits.
+          waiting: home.waitingCount > 0 ? WAIT_WORDS.waiting(home.waitingCount) : null,
           callsPause,
         }
       : null,
