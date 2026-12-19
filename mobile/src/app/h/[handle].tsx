@@ -66,6 +66,11 @@ function OneHostPage({ handle, first }: { handle: string; first: { start: string
   const [clock, setClock] = useState(() => Date.now());
   // The phone's time zone, looked at again with every reading of the page: the calendar of open times says by it which day a time falls on.
   const [zone, setZone] = useState(phoneZone);
+  // The zone picked from the line above the calendar (plans/148-time-zone-on-a-host-page.md): only for this
+  // screen, never saved. Picking the phone's own zone is no choice: the screen follows the phone again.
+  const [pickedZone, setPickedZone] = useState<string | null>(null);
+  const shownZone = pickedZone ?? zone;
+  const pickZone = (next: string) => setPickedZone(next === phoneZone() ? null : next);
   const newest = useRef(0);
   /** The newest reading that got the page: an older reading's "not found" counts unless a newer one got it since. */
   const gotIt = useRef(0);
@@ -355,7 +360,7 @@ function OneHostPage({ handle, first }: { handle: string; first: { start: string
                 ) : (
                   <OpenTimes
                     starts={member.times.map((time) => time.startsAt)}
-                    zone={zone}
+                    zone={shownZone} onZone={pickZone}
                     now={clock}
                     marked={member.times.filter((time) => time.membersOnly).map((time) => time.startsAt)}
                     markedLabel="A time for members only"
@@ -404,7 +409,7 @@ function OneHostPage({ handle, first }: { handle: string; first: { start: string
               {page.ask.words ? <Words>{page.ask.words}</Words> : null}
               <Lengths lengths={page.ask.lengths} chosen={page.ask.chosen} onChoose={setLength} />
               {page.ask.askUntil ? <Words soft>{page.ask.askUntil}</Words> : null}
-              {page.ask.noTimes ? <Words soft>{page.ask.noTimes}</Words> : <OpenTimes starts={page.ask.starts} zone={zone} now={clock} first={first && first.minutes === page.ask.chosen ? first.start : undefined} under={page.own ? undefined : (start) => requestBox(start, page.ask.chosen)} />}
+              {page.ask.noTimes ? <Words soft>{page.ask.noTimes}</Words> : <OpenTimes starts={page.ask.starts} zone={shownZone} onZone={pickZone} now={clock} first={first && first.minutes === page.ask.chosen ? first.start : undefined} under={page.own ? undefined : (start) => requestBox(start, page.ask.chosen)} />}
             </>
           )}
         </Card>

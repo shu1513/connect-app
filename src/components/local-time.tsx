@@ -1,6 +1,7 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useContext, useSyncExternalStore } from "react";
+import { ViewZone } from "@/components/view-zone";
 
 const subscribe = () => () => {};
 
@@ -12,6 +13,9 @@ const subscribe = () => () => {};
  * With `minutes`, a call's start and end: "Dec 15, 1:55 PM – 2:25 PM PST" (the founder, 14 December 2026:
  * a person sees at once when the call is over). The zone stands once, after the end.
  * `mobile/src/lib/home-rules.ts` (`localSpan`) writes the same for the phone apps.
+ *
+ * Under a host's calendar whose visitor picked another time zone (plans/148-time-zone-on-a-host-page.md), the
+ * time is written in that zone, like the calendar's own times. Everywhere else `timeZone` is undefined: the browser's own.
  */
 export function LocalTime({ iso, seconds = false, year = false, dateOnly = false, minutes }: { iso: string; seconds?: boolean; year?: boolean; dateOnly?: boolean; minutes?: number }) {
   const inBrowser = useSyncExternalStore(
@@ -19,19 +23,20 @@ export function LocalTime({ iso, seconds = false, year = false, dateOnly = false
     () => true,
     () => false,
   );
+  const timeZone = useContext(ViewZone) ?? undefined;
 
   // Only the day, with its year: for a day in the past that needs no time beside it ("the last on Nov 12, 2026").
   if (dateOnly) {
-    return <time dateTime={iso}>{inBrowser ? new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : iso.slice(0, 10)}</time>;
+    return <time dateTime={iso}>{inBrowser ? new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric", timeZone }) : iso.slice(0, 10)}</time>;
   }
 
   if (minutes && minutes > 0) {
     const start = new Date(iso);
     const end = new Date(start.getTime() + minutes * 60_000);
     // On the night the clocks change, the start and the end carry different zone names: then each has its own.
-    const zoneOf = (moment: Date) => new Intl.DateTimeFormat(undefined, { timeZoneName: "short" }).formatToParts(moment).find((part) => part.type === "timeZoneName")?.value;
-    const from = start.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: zoneOf(start) === zoneOf(end) ? undefined : "short" });
-    const to = end.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+    const zoneOf = (moment: Date) => new Intl.DateTimeFormat(undefined, { timeZoneName: "short", timeZone }).formatToParts(moment).find((part) => part.type === "timeZoneName")?.value;
+    const from = start.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: zoneOf(start) === zoneOf(end) ? undefined : "short", timeZone });
+    const to = end.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZoneName: "short", timeZone });
     return <time dateTime={iso}>{inBrowser ? `${from} – ${to}` : iso.replace("T", " ").replace(/(\.\d+)?Z$/, " UTC")}</time>;
   }
 
@@ -45,6 +50,7 @@ export function LocalTime({ iso, seconds = false, year = false, dateOnly = false
         minute: "2-digit",
         second: seconds ? "2-digit" : undefined,
         timeZoneName: seconds ? undefined : "short",
+        timeZone,
       })
     : iso.replace("T", " ").replace(/(\.\d+)?Z$/, " UTC");
 

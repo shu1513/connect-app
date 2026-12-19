@@ -338,6 +338,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
               ) : (
                 <div className={warm.slots}>
                   <SlotPicker
+                  zoneChoice
                     starts={memberTimes.map((time) => time.startsAt.toISOString())}
                     hrefBase={`/h/${profile.handle}/book?as=member&length=${memberChosen}`}
                     goOn={RESERVE}
@@ -422,6 +423,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
               <div className={warm.slots}>
                 {/* Asking happens right here, under the chosen time (plans/122-book-on-the-calendar.md): no page of its own. */}
                 <SlotPicker
+                  zoneChoice
                   starts={starts.map((s) => s.toISOString())}
                   hrefBase={`/h/${profile.handle}?length=${chosen}`}
                   goOn={RESERVE}
