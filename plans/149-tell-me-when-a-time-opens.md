@@ -453,6 +453,35 @@ Checked by six more checks in `scripts/time-waits-check.ts` (three people, one i
 one she has blocked and who is still counted; the switch; a closed account) and by hand in a
 browser at computer and phone width.
 
+## What part 3 built (19 December 2026)
+
+Everything of parts 1 and 2, in the phone apps.
+
+- **On a host's screen,** under her calendar: the link "Tell me when a time opens", the small
+  week of seven days and 24 hours, and afterwards "You'll be told when a time opens." with
+  "Change" and "Stop". Someone who is not signed in is led to sign-up. The small week names its
+  time zone, as on the website.
+- **On Bob's Following screen:** "Waiting for a time", each host's name and "Stop".
+- **The message from Creator Blvd** is shown in the apps, and a touch on the phone
+  notification leads to her screen.
+- **On Maya's home screen:** "2 people are waiting for a time", which leads to her hours. On
+  her hours, the small dark number in each hour people marked, read out with its day and hour.
+- **A message that names a time for members only is not shown in the apps.** The apps show
+  only what they may show of memberships (plan 45), and a list of messages cannot ask the
+  switch for each line. Such a message is still on the website, and its phone notification
+  goes out while memberships are fully on for the apps. Mine.
+- **Two new operations for the apps:** save the hours, and stop. Both answer the same whether
+  or not the host exists, so they tell nobody whether a handle is somebody's.
+
+Found on the iPhone simulator, and fixed: **hours saved in another time zone were shown as none
+in the app.** The phones' own clock hands a weekday over in another form than a computer does,
+and the shared rule did not read it. The website was never affected.
+
+Checked by ten more checks in `scripts/time-waits-check.ts` (86 now), a new part in
+`scripts/app-hosts-check.ts` that plays the two operations as the app does, and by hand on the
+iPhone simulator as a visitor, as Bob and as Maya. Not walked on an Android phone: the Android
+build was made, and the screens are the same code.
+
 ## What is not built, and why (kept up to date)
 
 - **A time limit.** The founder's decision: it ends when he books.
