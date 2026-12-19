@@ -5682,8 +5682,9 @@ nearest cent, and it stands beside each length where she sets them and where the
 
 Bob wants to talk to Maya on a weekday evening, and her evenings are all booked. On her page he
 marks the hours of the week that suit him. When a time opens inside those hours (a call is
-cancelled or moved, or she adds hours), Bob gets a notification on his phone, a message from
-Creator Blvd inside the app, and an email "Maya has a time open: Wed, Jan 6, 2:00 PM". Nothing
+cancelled or moved, or she adds hours), Bob gets a notification on his phone ("A time you asked
+about has opened.", no name), a message from Creator Blvd inside the app, and an email "Maya has
+a time open: Wed, Jan 6, 2:00 PM". Nothing
 is kept for him: he asks for the call as anyone does. It ends when he books a call with her or
 stops it; there is no time limit (the founder's decision). At most one message about one host
 in 24 hours. Maya sees how many people wait for which hours, never who. The plan is
@@ -5706,7 +5707,8 @@ Questions:
 4. **What is kept:** the hours he marked, his time zone, the call length and the times he was
    already told about, for as long as he waits; deleted when it ends. Must the Privacy Policy
    name this on its own, and does the host seeing "3 people are waiting" for an hour count as
-   sharing Bob's data with her when the number is 1?
+   sharing Bob's data with her when the number is 1? (The numbers count everyone who waits,
+   also a person she has blocked, so that blocking someone cannot show her which hours were his.)
 5. **The emails to followers ("Maya is available now") stay switched off by the founder's own
-   decision of 19 December 2026**, whatever the answer to section 5. The plan gives them a
-   switch of their own, so that setting the postal address does not switch them on.
+   decision of 19 December 2026**, whatever the answer to section 5. The new email gets a
+   postal-address setting of its own, so that setting it does not switch the follower emails on.

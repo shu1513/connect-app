@@ -27,7 +27,9 @@ hours, and Maya never learns that someone wanted an evening.
    week comes into view at the far end of her calendar. If the open time starts inside an hour
    Bob marked, he is told.
 3. **He is told three ways at once:** a notification on his phone, a message from Creator Blvd
-   inside the app, and an email. All three name the time and lead to that day on Maya's page.
+   inside the app, and an email. The message and the email name Maya and the time and lead to
+   her page. The notification says only that a time has opened: nothing on a locked phone ever
+   names a person (the apps' rule since plan 45).
 4. **One message for everything that opened.** If Wednesday 2 PM and Thursday 4 PM open at the
    same moment, Bob gets one email and one message naming both, never two. He gets at most one
    about Maya in 24 hours. What opens during those 24 hours is in the next one, if it is still
@@ -77,13 +79,15 @@ hours, and Maya never learns that someone wanted an evening.
   time, or he books as a member. A request she says no to does not end it.
 - H. **A member is told about members-only hours too.** Someone who is not a member never is.
 - I. **One ask per host, at most 20 hosts per person.**
-- J. **The message inside the app is the email's own text**, shown in Messages as "From Creator
-  Blvd", as plan 142 does for a host's "no".
+- J. **The message inside the app and the email are one pair with the same words**, shown in
+  Messages as "From Creator Blvd", as plan 142 does for a host's "no".
 - K. **The email needs the sender's postal address before it can go out.** See "The email and
   the law" below. The phone notification and the message in the app need nothing and work from
   the first day.
 - L. **Maya sees every hour people marked,** also hours she does not offer at all. Those are the
-  most useful: they show her where opening hours would bring calls.
+  most useful: they show her where opening hours would bring calls. The numbers count everyone
+  who waits, also someone she has blocked (he is never told anything, but he counts). So she
+  cannot block a person, look again, and learn from the numbers which hours were his.
 - M. **A signed-out visitor sees the same button.** It leads to sign-up and back to her page,
   as "Sign up to book this call" does (plan 147). His marks are not carried through sign-up.
 - N. **All the words below.**
@@ -96,8 +100,7 @@ No sentence that explains a rule goes on any screen (the founder's standing rule
 - The box: title **"When can you talk?"**, the week, the button **"Tell me"**.
 - After saving, in place of the link: **"You'll be told when a time opens."** with **"Change"**
   and, small and grey, **"Stop"**.
-- Phone notification: **"Maya has a time open"** and under it the first time, "Wed, Jan 6,
-  2:00 PM".
+- Phone notification: **"A time you asked about has opened."** No name and no time.
 - Email subject: **"Maya has a time open: Wed, Jan 6, 2:00 PM"**. With several: "Maya has 2
   times open".
 - Email and message text: the times, one on each line (at most three, then "and 4 more"), the
@@ -116,12 +119,16 @@ No sentence that explains a rule goes on any screen (the founder's standing rule
   can this person ask Maya for, for this length": her hours, her time off, her booked calls and
   breaks, her notice, a paused host, a host who cannot be paid. The new feature asks that
   function and adds no rule of its own about what is open.
-- **The look before sending** of a phone notification (`stillSo` in
-  `src/lib/notifications/phone-notices.ts`): one more case there asks whether one of the times
-  is still open and Bob still waits.
-- **The message from Creator Blvd** and its notification (`queueConnectWrote`, plan 142).
-- **The helper** that runs every few seconds (`worker/closer.ts`) and already does rounds like
-  this one.
+- **The look before sending.** A phone notification is looked at once more at the moment it
+  goes (`stillSo` in `src/lib/notifications/phone-notices.ts`), and so are some emails
+  (`noLongerWanted` in `src/lib/notifications/delivery.ts`, as for the follower emails). Both
+  get one more case, and both ask the same question: does Bob still wait, may he still be told,
+  and is one of the times this message names still open for him?
+- **A message from Creator Blvd with its email,** written as a pair (`tell` in
+  `src/lib/messages/messages.ts`). The message stays when the email is not sent. The phone
+  notification is written beside them (`queueNotice`).
+- **The helper** (`worker/closer.ts`), which already runs rounds like this one. No new
+  scheduler.
 - **The week grid** people mark hours on (`src/components/hours-grid.tsx`,
   `mobile/src/hosting/mark-times.tsx`). Whether Bob's small week can be built from these or is
   simpler as its own small piece is decided when part 1 is built.
@@ -133,23 +140,30 @@ No sentence that explains a rule goes on any screen (the founder's standing rule
   knows about (`known_starts`), how far her calendar reached at the last look (`looked_until`)
   and when he was last told (`told_at`). One row for each pair. The row is deleted when it
   ends: nothing is kept afterwards.
+- **What "open for Bob" means.** A time her page would show him, for his call length, that he
+  could really ask for: not a time at which he has a call of his own, not a time that already
+  has as many requests as one time may have, and nothing at all while he owes for a call or his
+  account is paused. For a member, the times his membership time covers count as well, beside
+  the ordinary ones, as on her page.
 - **A round in the helper, every 5 minutes.** For each host somebody waits for, it works out
   her open times once for each call length waited for. Then, for each person waiting:
-  1. **Matching** times are the open ones that start inside an hour he marked.
+  1. **Matching** times are the ones open for him that start inside an hour he marked.
   2. Times he knew of that are no longer open are dropped from `known_starts`. A time that
      opens a second time is news again.
-  3. **New** times are the matching ones he does not know of yet. Among them, a time beyond
-     `looked_until` (the calendar's far end moved) counts only when none of his known times is
+  3. **New** times are the matching ones he does not know of yet. A new time beyond
+     `looked_until` (the calendar's far end moved) is news only when none of his known times is
      still open (choice E). Otherwise it joins `known_starts` silently.
-  4. If there is something new and he was not told in the last 24 hours, he is told once about
-     all of it, and `known_starts` becomes everything that matches now.
-  5. If the 24 hours are not over, nothing is written. The new times stay new until they are.
+  4. Steps 2 and 3 and the new `looked_until` are saved on every round, also during the 24
+     hours after a message. Times that are news stay out of `known_starts` until he is told.
+  5. If there is news and he was not told in the last 24 hours, he is told once about all of
+     it. The message and the wait are saved in one step, and `known_starts` becomes everything
+     that matches now.
 - **When he saves his marks,** everything that matches at that moment goes into `known_starts`:
   it is on the page in front of him.
 - **Who is not told:** a customer whose account is paused or closed, a pair where either
   blocked the other (`mayStillAct`), and a customer with a request waiting for her answer
-  (choice F). A host who is paused, hidden or cannot be paid has no open times, so the round
-  finds nothing for her.
+  (choice F). A host who is paused or cannot be paid has no open times, so the round finds
+  nothing for her. A hidden host can still be booked by her members, and only they are told.
 - **The email has an end time:** the start of the first time it names. An email that could not
   be sent by then is dropped.
 
@@ -165,6 +179,8 @@ So, until the founder has an address and the lawyer has looked:
 - The email is **written but not sent**. Its text is still the message inside the app, and the
   phone notification goes out.
 - The day the address is set, the emails go out with it as their last line. No other change.
+- The address is a setting of this email's own. The follower emails keep theirs, which stays
+  empty, so "Maya is available now" stays switched off as the founder decided.
 
 This is my reading, not a lawyer's. It is in `docs/for-the-lawyer.md`, section 93, with the
 question whether an email the person asked for needs the address at all.
@@ -187,10 +203,9 @@ Three parts, each its own pull request with the usual flow (Astra, then CodeRabb
 7. A switch on the founder's page, "Tell me when a time opens", born on. Off hides the link and
    stops the round.
 8. A real check script on a "_check" database: Bob marks, a call is cancelled, Bob is told once.
-9. **The follower emails get a switch of their own.** Today the postal address is their only
-   switch (`FOLLOW_EMAILS_ADDRESS`), so setting it for this plan's email would switch "Maya is
-   available now" on too. The founder wants that one kept off. Part 1 adds a separate switch for
-   the follower emails, born off.
+9. **A postal-address setting of this email's own.** The follower emails' only switch is their
+   own address setting (`FOLLOW_EMAILS_ADDRESS`). It is not reused and stays empty, so "Maya is
+   available now" stays off.
 10. The Privacy Policy draft names what is kept (the hours, for which host, until it ends), and
     `docs/module-record.md` gets its section.
 
@@ -200,9 +215,12 @@ ask her (not paused, closed or blocked). Each person's hours are turned into her
 the week shown.
 
 **Part 3: the phone apps.** The same link and small week on a host's screen, the notification
-opening her screen on the right day, and Maya's numbers on the app's hours screen. A copy of
-the app from before this part gets the notification through the kind it already knows (a
-message from Creator Blvd). Nothing in it is about paying, so the store rules of plan 45 are
+opening her screen, and Maya's numbers on the app's hours screen. The message's kind is added
+to the list of messages the apps may show (`APP_MESSAGE_KEYS` in
+`src/lib/app-door/connect-message-rules.ts`); its button leads to her screen. A copy of the app
+from before this part gets the notification as the kind it already knows ("Creator Blvd has
+written to you"). While memberships are switched off for the apps, a time only a member could
+book is not named there. Nothing else in it is about paying, so the store rules of plan 45 are
 not touched.
 
 ## What can go wrong
@@ -216,10 +234,39 @@ not touched.
   told, at most once a day, for as long as he waits. Every email has the stop link. See "not
   built".
 - **Maya guesses who waits.** With "1 person" on a Saturday evening she might guess. She is
-  shown no name, no photo and no time of asking.
+  shown no name, no photo and no time of asking, and blocking someone does not change the
+  numbers (choice L). When Bob books and his ask ends, the number drops; by then she knows him
+  anyway.
 - **The round's work.** One working-out of open times for each host with someone waiting, every
   5 minutes. Fine for the first hosts. If one host ever has thousands waiting, the round is the
   place to look.
+
+## What Astra found in the plan (GPT-6.3 Astra, 19 December 2026)
+
+Its verdict: ready with changes, seven points. Six are taken, one in another way than it advised.
+
+1. **Taken.** I had written that nothing is saved during the 24 hours after a message. Then a
+   time Bob knew could close and open again unnoticed. Every round now saves what closed, what
+   joined silently and how far the calendar reached; only the news waits.
+2. **No change.** Astra walked the rule through (a cancellation tomorrow while a far time is
+   known, two hours opening together, a whole new day, a host who is always full, hours in
+   which she is usually free) and found no simpler rule that behaves the same. Its one addition
+   for the build: the calendar's far end is counted in the host's time zone, and by whether the
+   whole call fitted before.
+3. **Taken.** "Open" as her calendar has it is not yet "open for Bob": he may have a call of
+   his own then, the time may be full of requests, he may owe for a call, and a member has
+   times of his own. See "What 'open for Bob' means".
+4. **Taken.** The email is looked at again at the moment of sending, like the phone
+   notification. I had only given it an end time.
+5. **Taken.** I had the wrong helper for the message: the message and its email are written as
+   a pair, the notification beside them. And a notification must not name Maya or the time on
+   a locked screen, so it says "A time you asked about has opened."
+6. **Taken, differently.** Maya could block someone she knows, look again, and see which hours'
+   numbers fell. Astra advised showing only a total and refreshing it late. I kept the hours,
+   which are the useful part, and made the numbers count everyone who waits, blocked or not.
+   Blocking then changes nothing she can see.
+7. **Taken.** No second switch for the follower emails: this email gets a postal-address
+   setting of its own, and theirs stays empty.
 
 ## What is not built, and why (kept up to date)
 
