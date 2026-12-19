@@ -36,8 +36,8 @@ page with no time chosen.
 
 ### On the website
 
-1. **The button under the time reads "Sign up to request this call"** and leads straight to the
-   sign-up page. Under it, small: "Already have an account? Sign in".
+1. **The button under the time reads "Sign up to book this call"** and leads straight to the
+   sign-up page. Under it, small: "Sign in".
 2. **The sign-up page is headed "Sign up to book a call with Maya Lopez"** (the founder's words),
    and under the heading stands the time Ben chose: "Dec 24, 3:00 PM – 3:30 PM PST (30 minutes)".
    The sign-in page, reached from the small link, is headed "Sign in to book a call with Maya
@@ -62,8 +62,8 @@ link").
 
 ### In the phone apps
 
-1. The button under the time reads "Sign up to request this call" and opens "Create account";
-   "Already have an account? Sign in" stands under it.
+1. The button under the time reads "Sign up to book this call" and opens "Create account";
+   "Sign in" stands under it.
 2. "Create account" and "Sign in" are headed "Sign up to book a call with Maya Lopez" and "Sign
    in to book a call with Maya Lopez", with the chosen time under the heading.
 3. After signing in, Maya's page opens with the length and the time Ben chose, chosen again.
@@ -87,9 +87,9 @@ The founder asked for the best experience and left the rest to me. These are min
   leaves little room in a pop-up; saved passwords fill in more reliably on a page; a pop-up would
   be built twice. With the button leading straight there it is the same number of taps. Astra
   said the same.
-- **The words.** Button: "Sign up to request this call" ("request", because Maya still has to
-  accept; the button after signing up reads "Request to book"). Heading: the founder's "Sign up
-  to book a call with …".
+- **The words, at first.** I wrote "Sign up to request this call" ("request", because Maya
+  still has to accept) with "Already have an account? Sign in" under it. The founder changed
+  both the next day (see "The founder's changes of 19 December 2026").
 - **No price on the sign-up page.** Ben saw it a moment ago beside the length, and sees it again
   in the request box. Astra suggested showing it throughout; I left it out to keep the page short.
 - **The time line is written from the address** (a real moment in the future and a length of 1
@@ -179,6 +179,22 @@ page's "Forgot password?" link without the address it has carried for some time.
 with Google" nor "Continue with Facebook" today. Both are built and work on this Mac; the live
 server has no keys for them. Facebook also needs Meta's review before the public can use it
 (plan 107). Until then someone new on the live site signs up with an email and a password.
+
+## The founder's changes of 19 December 2026
+
+After reading the report the founder asked for two shorter wordings, and they are in:
+
+- The button: **"Sign up to book this call"** (was "Sign up to request this call"). It now
+  matches the heading of the page it leads to. That Maya still has to accept is said in the next
+  step, where the button reads "Request to book".
+- The line under it: **"Sign in"** alone (was "Already have an account? Sign in").
+
+The founder also asked whether "That time is no longer open" could go, showing only the day's
+other times. I advised keeping the one line (without it Ben sees nothing chosen and may think
+the page forgot his choice), and the founder decided: **keep the line**.
+
+A text change only: checks, a real look with pictures, pull request, merge; no CodeRabbit and no
+Astra, as agreed for small text changes.
 
 ## What is not built, and why (kept up to date)
 

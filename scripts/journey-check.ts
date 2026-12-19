@@ -261,7 +261,7 @@ async function main() {
       const login = `/login?next=${back}`;
       check(
         "picking a time while logged out offers signing up, and signing in under it, both carrying the time",
-        stopped.status === 200 && stopped.words.includes("Sign up to request this call") && !stopped.words.includes("Log in or sign up") && linksOf(stopped.text).includes(`/signup?next=${back}`) && linksOf(stopped.text).includes(login),
+        stopped.status === 200 && stopped.words.includes("Sign up to book this call") && !stopped.words.includes("Already have an account") && !stopped.words.includes("Log in or sign up") && linksOf(stopped.text).includes(`/signup?next=${back}`) && linksOf(stopped.text).includes(login),
         String(stopped.status),
       );
       const loginPage = await page(login);
