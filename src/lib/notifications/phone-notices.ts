@@ -285,6 +285,12 @@ async function stillSo(row: Pick<PhoneNotice, "kind" | "userId" | "aboutId" | "v
         if (proposal.endedHow !== (row.variant === "call_moved" ? "chosen" : "ran_out")) return false;
         return mayStillAct(proposal.hostId, proposal.customerId);
       }
+      if (row.variant === "time_opened") {
+        // A time he asked to be told about (plans/149): he still waits, may be told, and one of the times is still open for him.
+        // (Loaded only here: that file reads open times, and itself writes notifications through this one.)
+        const { waitNoticeStillSo } = await import("@/lib/waits/waits");
+        return waitNoticeStillSo(row.eventKey, row.userId, now);
+      }
       if (row.variant === "proposal_none") {
         // The person answered "None of these work": for the one who sent the times, while the two may still act with each other.
         const [proposal] = await db.select().from(schema.timeProposals).where(eq(schema.timeProposals.id, row.aboutId));
@@ -705,6 +711,12 @@ export async function noticeFor(person: { id: string; sessionId: string }, phone
         const [kept] = await db.select({ id: schema.keptTimes.id, handle: schema.hostProfiles.handle }).from(schema.keptTimes).innerJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, schema.keptTimes.hostId)).where(eq(schema.keptTimes.id, found.notice.aboutId!));
         if (!kept) return null;
         return found.notice.variant === "kept" ? { screen: "kept", handle: kept.handle, id: kept.id } : { screen: "host", handle: kept.handle };
+      }
+      // A time that opened for someone who asked to be told (plans/149) leads to her page.
+      if (found.notice.variant === "time_opened") {
+        const { hostHandleOfWait } = await import("@/lib/waits/waits");
+        const handle = await hostHandleOfWait(found.notice.aboutId!);
+        return handle ? { screen: "host", handle } : null;
       }
       // Money she owes back has a screen of its own, which asks the server itself (part 16b).
       if (found.notice.variant === "debt") return { screen: "owed", id: found.notice.aboutId! };

@@ -31,6 +31,12 @@ export type Telling = {
   emailExpiresAt?: Date;
   /** A calendar file for the email to carry (plans/145, part 1). Only the email has it: the message in the app is as it was. */
   calendarFile?: string | null;
+  /** The words above the link in the email, in place of "Read it in the app" (plans/149: "See Maya's calendar"). */
+  emailLinkWords?: string;
+  /** Last lines for the email alone (plans/149): a link that stops it without signing in, which a message inside the app must not carry. */
+  emailEnd?: string;
+  /** Headers for the email alone, such as the ones a mail program's own "unsubscribe" reads. */
+  emailHeaders?: Record<string, string>;
 };
 
 /**
@@ -50,8 +56,9 @@ export async function tell(tx: Writer, telling: Telling): Promise<boolean> {
     to: telling.to.email,
     key: telling.key,
     subject: telling.subject,
-    text: `${telling.text}\n${path ? `\nRead it in the app:\n${appUrl()}${path}\n` : ""}\nYou can read every message from ${APP_NAME} under "Messages" in the app:\n${appUrl()}/messages\n`,
+    text: `${telling.text}\n${path ? `\n${telling.emailLinkWords ?? "Read it in the app"}:\n${appUrl()}${path}\n` : ""}\nYou can read every message from ${APP_NAME} under "Messages" in the app:\n${appUrl()}/messages\n${telling.emailEnd ? `\n${telling.emailEnd}\n` : ""}`,
     expiresAt: telling.emailExpiresAt,
+    headers: telling.emailHeaders,
     calendarFile: telling.calendarFile,
   });
   // The two are a pair. One without the other means this key was used somewhere else for something else:

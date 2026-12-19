@@ -284,6 +284,18 @@ export async function sixCountriesSwitchAction(formData: FormData) {
   back(on ? "People can apply as hosts from the six countries." : "Nobody can apply as a host from the six countries now. Hosts who are there already go on as before.");
 }
 
+/**
+ * "Tell me when a time opens" (plans/149-tell-me-when-a-time-opens.md): on from the day it was merged. This is the
+ * founder's stop: while it is off, the link is not shown and nobody is told. Nobody's marked hours are deleted.
+ */
+export async function timeWaitsSwitchAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const on = formData.get("timeWaits") === "on";
+  await setSwitches({ timeWaitsOff: !on });
+  await recordAdminAction({ adminId: admin.id, action: "time waits switch set", detail: on ? "on" : "off" });
+  back(on ? "Customers can ask to be told when a time opens." : "Nobody is told when a time opens now.");
+}
+
 /** The memberships switch: off, on for the hosts named by their handle, or on for everyone. */
 /**
  * The switches for the phone apps (plans/45-phone-apps/01-the-door.md). The server reads them for

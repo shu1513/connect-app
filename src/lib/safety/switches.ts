@@ -26,6 +26,8 @@ export type Switches = {
   projectsHosts: string[];
   /** Tips on the website (plans/44, decision 12): on unless the founder switched them off. */
   tipsOff: boolean;
+  /** "Tell me when a time opens" (plans/149-tell-me-when-a-time-opens.md): on unless the founder switched it off. Off hides the link and stops the round; nobody's hours are deleted. */
+  timeWaitsOff: boolean;
   /** The switches for the phone apps (plans/45-phone-apps/01-the-door.md). The website does not read them. */
   appMemberships: AppMembershipsSwitch;
   appTips: boolean;
@@ -100,6 +102,8 @@ export async function switches(reader: Pick<typeof db, "select"> = db): Promise<
     projectsHosts: (row?.projectsHosts ?? "").split(",").filter(Boolean),
     // Tips are on unless the founder switched them off (plans/44, decision 12): no row yet means on.
     tipsOff: row?.tipsOff ?? false,
+    // "Tell me when a time opens" is on unless the founder switched it off: no row yet means on.
+    timeWaitsOff: row?.timeWaitsOff ?? false,
     // The apps: before the founder has saved any switch, each is where its column starts. Memberships in the apps
     // start "off" (plans/45-phone-apps/13-memberships.md, decision 7).
     appMemberships: row ? asAppPosition(row.appMemberships) : "off",
@@ -136,6 +140,7 @@ export async function setSwitches(values: Partial<Omit<Switches, "pageVisitsOnAt
     ...(values.projects !== undefined ? { projects: asPosition(values.projects) } : {}),
     ...(values.projectsHosts !== undefined ? { projectsHosts: [...new Set(values.projectsHosts)].join(",") } : {}),
     ...(values.tipsOff !== undefined ? { tipsOff: values.tipsOff } : {}),
+    ...(values.timeWaitsOff !== undefined ? { timeWaitsOff: values.timeWaitsOff } : {}),
     ...(values.appMemberships !== undefined ? { appMemberships: asAppPosition(values.appMemberships) } : {}),
     ...(values.appTips !== undefined ? { appTips: values.appTips } : {}),
     ...(values.appAvailableNow !== undefined ? { appAvailableNow: values.appAvailableNow } : {}),

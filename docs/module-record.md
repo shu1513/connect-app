@@ -22306,3 +22306,50 @@ simulator. Not tried: the Android phone, and the night the clocks go back.
 CodeRabbit read the pull request (#498): four minor points, one taken (in the apps, picking
 the phone's own zone takes it as it is at that moment); the other three describe the
 calendar's rule from before this plan, and each is in the plan with the reason.
+
+## Tell me when a time opens, part 1: asking and being told (plan 149, 2026-12-19)
+
+The founder asked whether a customer could be told when a booked-up host has a time open, in
+hours he picks on her page. Plan: `plans/149-tell-me-when-a-time-opens.md`. This is part 1 of
+three: the website and the server. Part 2 shows the host how many people wait; part 3 is the
+phone apps.
+
+On a host's page, under her calendar, is the link "Tell me when a time opens". It opens a small
+week, seven days across and the hours down ("When can you talk?"). Bob marks whole hours and
+presses "Tell me". In the link's place then stands "You'll be told when a time opens." with
+"Change" and a small grey "Stop". His Following page lists the hosts he waits for under "Waiting
+for a time", each with "Stop". Someone who is not signed in is sent to sign up and comes back
+to her page.
+
+Every five minutes the helper looks at each host somebody waits for. When a time opens that
+starts inside an hour Bob marked, he gets a message from Creator Blvd, a notification on his
+phone ("A time you asked about has opened.") and an email, all three written in one step. Two
+times that open together make one message. He gets at most one message about one host in 24
+hours. A new week coming into view at the far end of her calendar is no news while he still has
+a time to take. It ends when he books a call with her, when he stops it, or when either account
+is closed. He can wait for at most 20 hosts.
+
+Not told: a paused or closed customer, a blocked pair, someone whose request waits for her
+answer, someone who owes for a call, someone without the ID check when she asks for it.
+
+**The email is written but not sent.** US law asks for a postal address in such an email and
+there is none yet. It goes out from the day the setting `TIME_OPENS_EMAILS_ADDRESS` holds an
+address, which waits for the lawyer (`docs/for-the-lawyer.md`, section 93). The follower emails'
+own setting is not touched: "Maya is available now" stays off.
+
+New: the table `time_waits` and the column `site_switches.time_waits_off` (database change
+0136). The founder's page has the switch "Tell me when a time opens", born on; off hides the
+link and stops the helper's look, and nobody's hours are deleted. The rule is
+`src/lib/waits/rules.ts`, the rest `src/lib/waits/waits.ts`. The Privacy Policy has a new draft
+version, 2026-12-19.
+
+The founder decided: the feature, the email too, that it ends when he books and not after 30
+days, and that the host sees how many wait. Mine: hours of the week that repeat, the 24 hours,
+the far-end rule, the limit of 20, no name on the locked screen, the email waiting for an
+address, the list on the Following page, and every word on the screens.
+
+Checked: the type check and the style check; all tests (23 new ones for the rule);
+`scripts/time-waits-check.ts`, 59 checks on a private check database, with a real call booked
+and cancelled; by hand in a browser at computer and phone width (ask, change, the message, the
+email's stop link, the list). Not tried: a member and hours for members only, and a real email
+leaving (none is sent yet).

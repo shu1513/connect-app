@@ -33,6 +33,7 @@ import { keptForProposal, proposalChosen } from "./proposals";
 import { cardToUse, keepCard, leftACardList } from "./saved-cards";
 import { hasBlockFrom, ownDaysFor, stretchesFor, isOpenStart, openStarts, todayIn, withOwnBreak, type Interval, type OwnDay } from "./slots";
 import { APP_NAME } from "@/lib/home/app-name";
+import { endWaitInStep } from "@/lib/waits/end";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -1394,6 +1395,8 @@ async function acceptInStep(tx: Tx, booking: Booking, at: Date): Promise<{ callI
     .where(eq(schema.bookings.id, booking.id))
     .returning();
   await queueBookingEmails(tx, accepted, "accepted");
+  // He has booked a call with her: "Tell me when a time opens" ends (plans/149-tell-me-when-a-time-opens.md, choice G).
+  await endWaitInStep(tx, booking.customerId, booking.hostId);
   // The kept time this request was for has done its work: it ends as booked, and a later cancelling of the call
   // does not bring it back (plans/56, decision 11).
   if (booking.keptTimeId) await tx.update(schema.keptTimes).set({ endedAt: at, endedHow: "booked" }).where(eq(schema.keptTimes.id, booking.keptTimeId));

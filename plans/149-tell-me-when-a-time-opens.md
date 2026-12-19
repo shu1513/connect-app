@@ -308,6 +308,38 @@ Three minor points. One is taken, as words.
    time after he stopped would mean keeping something about him after the end, and the plan
    keeps nothing.
 
+## What part 1 built (19 December 2026)
+
+Everything on part 1's list. Where the build chose something the plan left open:
+
+- **The small week is its own small piece** (`src/components/wait-box.tsx`), not the grid hosts
+  mark their hours on: 24 rows of seven squares, a press marks or unmarks one. The grid of plan
+  94 drags blocks with their own times and would have been bent a long way.
+- **One more word on the screen: "Cancel"**, beside "Tell me". It closes the small week without
+  saving. Without it the open week could only be closed by loading the page again.
+- **Bob changes his hours while looking in another time zone.** His marks are turned into the
+  zone the page shows now, and saved in that zone.
+- **The message inside the app has the Messages page's usual link, "Open".** The email says
+  "See Maya's calendar". The Messages page has one word for every message's link, and a word of
+  its own for one kind would have needed a new column.
+- **The page behind the email's stop link** has a heading, "A time that opens", and the one
+  button "Stop telling me about Maya". After the press it says "Stopped."
+- **Nothing is looked at while requests are switched off for the whole site,** or while a host
+  has as many waiting requests as a host may have. Bob's list of known times is left as it is,
+  so nothing is told twice afterwards.
+- **A blocked person who tries to ask** is told "That cannot be saved right now.", the same
+  words as for any other reason. Nothing says there is a block.
+- **The email's setting is `TIME_OPENS_EMAILS_ADDRESS`.** An email written before the address
+  was set does not carry it and is never sent.
+- **The Privacy Policy has a new draft version, 2026-12-19.**
+
+Checked by `scripts/time-waits-check.ts` (59 checks on a private "_check" database: Bob marks,
+Maya opens the hour, one message; a real call is booked and cancelled; the 24 hours; a block, a
+pause, a waiting request; the email's last look; the stop link; the limit of 20; the switch; the
+far end of the calendar; closed accounts) and by hand in a browser at computer and phone width.
+**Not covered by that script: a member and hours for members only.** A membership needs a paid
+host with a payout account, which the script does not make.
+
 ## What is not built, and why (kept up to date)
 
 - **A time limit.** The founder's decision: it ends when he books.
@@ -322,5 +354,8 @@ Three minor points. One is taken, as words.
 - **Choosing which of the three ways to be told.** All three, or stop.
 - **Showing Maya who waits.** Numbers only.
 - **Carrying a visitor's marks through sign-up.** He marks after signing up.
+- **"See Maya's calendar" as the link's words inside the app.** See "What part 1 built".
+- **A real check of a member's times.** See "What part 1 built"; the code path is the same one
+  her page uses for a member.
 - **Telling Bob when Maya is "available now".** That is the follower email of plan 31, which
   the founder keeps switched off.

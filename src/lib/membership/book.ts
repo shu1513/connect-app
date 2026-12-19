@@ -27,6 +27,7 @@ import { MIN_CHARGE_CENTS } from "@/lib/payments/pricing";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { identityState } from "@/lib/safety/identity";
 import { switches } from "@/lib/safety/switches";
+import { endWaitInStep } from "@/lib/waits/end";
 import { hostForMember } from "./access";
 import { takeNow } from "./charge";
 import { lockMembership, lockMonth } from "./locks";
@@ -318,6 +319,8 @@ async function bookInOneStep(asked: Input, found: { membership: Membership; mont
     const endsAt = new Date(input.startsAt.getTime() + input.lengthMinutes * MINUTE);
     const busyUntil = new Date(endsAt.getTime() + offer.breakMinutes * MINUTE);
 
+    // He has booked a call with her: "Tell me when a time opens" ends (plans/149-tell-me-when-a-time-opens.md, choice G).
+    await endWaitInStep(tx, customer.id, hostId);
     const [call] = await tx
       .insert(schema.calls)
       // A member's call counts like a booked call: the host's time in the room is what counts.

@@ -1,0 +1,338 @@
+/**
+ * "Tell me when a time opens" (plans/149-tell-me-when-a-time-opens.md): a customer marks hours of the week
+ * on a host's page, and is told when a time opens inside them.
+ *
+ * - What is open is asked of the one rule for open times (bookings.ts, membership/book.ts). Nothing here
+ *   decides that a time is open; this file only takes away the times this one person could not ask for.
+ * - The helper looks every five minutes (`runWaitRound`). What is news is decided by rules.ts.
+ * - He is told three ways in one database step: a message from the app with its email (`tell`), and a
+ *   notification on his phones. The email waits for a postal address (rules.ts, `waitEmailsAddress`).
+ * - Nothing is kept for him, and nothing here ever says who else waits or who got a time.
+ */
+import { and, asc, eq, sql } from "drizzle-orm";
+import { db, schema } from "@/db";
+import type { TimeWait } from "@/db/schema";
+import { busyOf, offerOf, slotInput, takenAsHost, type Offer } from "@/lib/booking/bookings";
+import { LIMITS, takenUntil } from "@/lib/booking/rules";
+import { isCalendarZone, openStarts, type Interval } from "@/lib/booking/slots";
+import { APP_NAME } from "@/lib/home/app-name";
+import { WAIT_HOURS, WAIT_WORDS } from "@/lib/home/wait-hours";
+import { memberBookingView, memberOpenTimes } from "@/lib/membership/book";
+import { appUrl, tell } from "@/lib/messages/messages";
+import { queueConnectWrote } from "@/lib/notifications/phone-notices";
+import { unsubscribeTokenFor } from "@/lib/notifications/unsubscribe";
+import { whyOwes } from "@/lib/payments/owing";
+import { hostForMemberByHandle } from "@/lib/membership/access";
+import { publicProfile } from "@/lib/profiles/profiles";
+import { identityState } from "@/lib/safety/identity";
+import { mayStillAct } from "@/lib/safety/may-act";
+import { switches } from "@/lib/safety/switches";
+import { calendarEnd, insideMarks, lookAt, NO_ADDRESS_YET, readWaitKey, waitEmailsAddress, waitKey, waitMessage } from "./rules";
+
+const MINUTE = 60_000;
+const waits = schema.timeWaits;
+
+/** A refusal the person is shown as it is. */
+export class WaitError extends Error {}
+
+/** A time that is open for one waiting person. `membersOnly`: only a member could book it. */
+type OpenTime = { start: number; membersOnly: boolean };
+
+/** What is the same for everyone who waits for one host, worked out once in a round. */
+type HostLook = {
+  /** What she offers to everyone, or null: her page is hidden, she is paused, or she has no calendar. */
+  offer: Offer | null;
+  /** What she is taken for. */
+  taken: Interval[];
+  /** The start times that already have as many waiting requests as one time may have. */
+  fullStarts: Set<number>;
+};
+
+/** Null: she takes no more requests for now (as many wait as a host may have), so nothing is looked at this round. */
+async function hostLookOf(hostId: string, now: Date): Promise<HostLook | null> {
+  const waiting = await db
+    .select({ startsAt: schema.bookings.startsAt, n: sql<number>`count(*)::int` })
+    .from(schema.bookings)
+    .where(and(eq(schema.bookings.hostId, hostId), eq(schema.bookings.stage, "waiting")))
+    .groupBy(schema.bookings.startsAt);
+  if (waiting.reduce((sum, row) => sum + row.n, 0) >= LIMITS.perHost) return null;
+  const offer = await offerOf(hostId);
+  return { offer, taken: await takenAsHost(db, hostId, now), fullStarts: new Set(waiting.filter((row) => row.n >= LIMITS.perStart).map((row) => row.startsAt.getTime())) };
+}
+
+/** The call length a time is looked at with: the one he chose, or her shortest when she no longer offers it. */
+function lengthFor(chosen: number, offered: readonly number[]): number | null {
+  if (offered.length === 0) return null;
+  return offered.includes(chosen) ? chosen : Math.min(...offered);
+}
+
+/**
+ * The times that are open for this person right now and start inside an hour he marked. Null when he is not
+ * to be told anything at this moment and nothing about him is to change: his account is paused, the two may
+ * not act with each other, he owes for a call, a request of his waits for her answer, she takes only people
+ * who passed the ID check and he has not, or she cannot be booked by him at all.
+ */
+async function openFor(wait: Pick<TimeWait, "customerId" | "hostId" | "hours" | "timeZone" | "lengthMinutes">, host: HostLook, now: Date): Promise<OpenTime[] | null> {
+  if (!(await mayStillAct(wait.customerId, wait.hostId))) return null;
+  if (await whyOwes(db, wait.customerId)) return null;
+  const [asking] = await db
+    .select({ id: schema.bookings.id })
+    .from(schema.bookings)
+    .where(and(eq(schema.bookings.customerId, wait.customerId), eq(schema.bookings.hostId, wait.hostId), eq(schema.bookings.stage, "waiting")))
+    .limit(1);
+  if (asking) return null;
+  const ordinary = host.offer && host.offer.canTakePaid ? host.offer : null;
+  // A member reaches her through his membership, also while her page is hidden.
+  const member = await memberBookingView(wait.customerId, wait.hostId, now);
+  if (!ordinary && !member) return null;
+  if ((ordinary?.verifiedOnly || member?.offer.verifiedOnly) && !(await identityState(wait.customerId)).passed) return null;
+
+  const found = new Map<number, OpenTime & { minutes: number }>();
+  const ordinaryLength = ordinary ? lengthFor(wait.lengthMinutes, ordinary.lengths) : null;
+  if (ordinary && ordinaryLength) {
+    for (const start of openStarts(slotInput(ordinary, host.taken, ordinaryLength, now))) {
+      if (!host.fullStarts.has(start.getTime())) found.set(start.getTime(), { start: start.getTime(), membersOnly: false, minutes: ordinaryLength });
+    }
+  }
+  const memberLength = member ? lengthFor(wait.lengthMinutes, member.lengths) : null;
+  if (member && memberLength) {
+    for (const time of await memberOpenTimes(member, memberLength, now)) {
+      const start = time.startsAt.getTime();
+      if (!found.has(start)) found.set(start, { start, membersOnly: time.membersOnly, minutes: memberLength });
+    }
+  }
+  // Not a time at which he has a call of his own, with the time kept free after it.
+  const own = await busyOf(db, wait.customerId, now);
+  const free = [...found.values()].filter((time) => !own.some((taken) => taken.start.getTime() < takenUntil(new Date(time.start + time.minutes * MINUTE)).getTime() && taken.end.getTime() > time.start));
+  const inside = new Set(insideMarks(free.map((time) => time.start), wait.hours, wait.timeZone));
+  return free.filter((time) => inside.has(time.start)).map(({ start, membersOnly }) => ({ start, membersOnly }));
+}
+
+/** How far her calendar reaches for this person: a member's is hers as a member sees it. */
+async function calendarEndFor(wait: Pick<TimeWait, "customerId" | "hostId">, host: HostLook, now: Date): Promise<number | null> {
+  const offer = host.offer ?? (await offerOf(wait.hostId, db, { forMember: true }));
+  return offer ? calendarEnd(now, offer.timeZone, offer.horizonWeeks) : null;
+}
+
+// ---------------------------------------------------------------------------
+// Asking, changing, stopping
+// ---------------------------------------------------------------------------
+
+/** The person's own wait with one host, or null. */
+export async function waitOf(customerId: string, hostId: string): Promise<TimeWait | null> {
+  const [row] = await db.select().from(waits).where(and(eq(waits.customerId, customerId), eq(waits.hostId, hostId)));
+  return row ?? null;
+}
+
+/**
+ * Saves the hours a person marked on a host's page, new or changed. Who waits comes from the login; which host,
+ * from the page's handle, read as that person may read it (a hidden page opens for her members only).
+ * Everything that matches at this moment counts as known: saving draws her page anew, so it is in front of him.
+ */
+export async function saveWait(input: { customerId: string; handle: string; marks: number[]; timeZone: string; lengthMinutes: number; now: Date }): Promise<void> {
+  const { customerId, now } = input;
+  if ((await switches()).timeWaitsOff) throw new WaitError(WAIT_WORDS.notNow);
+  if (!isCalendarZone(input.timeZone)) throw new WaitError(WAIT_WORDS.notNow);
+  // Her page as this person may open it: open to everyone, or hidden and he is her member or invited (profiles/host-page.ts, `hostProfileFor`).
+  const profile = (await publicProfile(input.handle)) ?? (await hostForMemberByHandle(customerId, input.handle));
+  if (!profile || profile.userId === customerId) throw new WaitError(WAIT_WORDS.notNow);
+  const hostId = profile.userId;
+  // A block either way looks like a page that takes no calls: the same refusal as for anything else.
+  if (!(await mayStillAct(customerId, hostId))) throw new WaitError(WAIT_WORDS.notNow);
+  const host = await hostLookOf(hostId, now);
+  const member = await memberBookingView(customerId, hostId, now);
+  const offer = host?.offer ?? member?.offer ?? (await offerOf(hostId)) ?? null;
+  if (!offer) throw new WaitError(WAIT_WORDS.notNow);
+  const lengthMinutes = lengthFor(input.lengthMinutes, offer.lengths);
+  if (!lengthMinutes) throw new WaitError(WAIT_WORDS.notNow);
+  const wait = { customerId, hostId, hours: input.marks, timeZone: input.timeZone, lengthMinutes };
+  const open = host ? await openFor(wait, host, now) : null;
+  const knownStarts = (open ?? []).map((time) => time.start);
+  const lookedUntil = new Date(calendarEnd(now, offer.timeZone, offer.horizonWeeks));
+  await db.transaction(async (tx) => {
+    // One at a time for one person, so the limit holds.
+    await tx.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, customerId)).for("update");
+    const mine = await tx.select({ hostId: waits.hostId }).from(waits).where(eq(waits.customerId, customerId));
+    if (!mine.some((row) => row.hostId === hostId) && mine.length >= WAIT_HOURS.perPerson) throw new WaitError(WAIT_WORDS.tooMany);
+    await tx
+      .insert(waits)
+      .values({ ...wait, knownStarts, lookedUntil, createdAt: now, updatedAt: now })
+      // A change keeps when he was last told: the 24 hours hold across it.
+      .onConflictDoUpdate({ target: [waits.customerId, waits.hostId], set: { hours: wait.hours, timeZone: wait.timeZone, lengthMinutes, knownStarts, lookedUntil, updatedAt: now } });
+  });
+}
+
+/** Stops it: the row is deleted. Anyone may stop their own, also with a paused account. */
+export async function stopWait(input: { customerId: string; hostId: string }): Promise<void> {
+  await db.delete(waits).where(and(eq(waits.customerId, input.customerId), eq(waits.hostId, input.hostId)));
+}
+
+/** The link in an email stops it without signing in: the person's own secret, and the host's handle. False for an unknown secret. */
+export async function stopWaitWithToken(token: string, handle: string): Promise<boolean> {
+  if (!/^[A-Za-z0-9_-]{20,}$/.test(token)) return false;
+  const [person] = await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.unsubscribeToken, token));
+  if (!person) return false;
+  const [host] = await db.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.handle, handle.trim().toLowerCase()));
+  // An unknown host: there is nothing of his to stop, which is what he asked for.
+  if (host) await stopWait({ customerId: person.id, hostId: host.userId });
+  return true;
+}
+
+/** The host's name for the button on the page behind that link. Null for a handle that is no host's. */
+export async function hostNameForStop(handle: string): Promise<string | null> {
+  const [host] = await db.select({ displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.handle, handle.trim().toLowerCase()));
+  return host?.displayName ?? null;
+}
+
+/** Everyone a person waits for, by name, for the short list on his own Following page. Also a host whose page he can no longer open. */
+export async function waitsOf(customerId: string): Promise<Array<{ hostId: string; displayName: string; handle: string }>> {
+  return db
+    .select({ hostId: waits.hostId, displayName: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle })
+    .from(waits)
+    .innerJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, waits.hostId))
+    .where(eq(waits.customerId, customerId))
+    .orderBy(asc(schema.hostProfiles.displayName));
+}
+
+// ---------------------------------------------------------------------------
+// The round
+// ---------------------------------------------------------------------------
+
+/** The address of the page that stops it from an email, and the one a mail program posts to. */
+function stopAddresses(token: string, handle: string): { page: string; oneClick: string } {
+  const query = `token=${token}&what=wait&host=${encodeURIComponent(handle)}`;
+  return { page: `${appUrl()}/unsubscribe?${query}`, oneClick: `${appUrl()}/api/unsubscribe?${query}` };
+}
+
+/** One look for one waiting person, and the message if there is news. Returns whether he was told. */
+async function lookFor(wait: TimeWait, host: HostLook, now: Date): Promise<boolean> {
+  const [person] = await db
+    .select({ id: schema.user.id, email: schema.user.email, closedAt: schema.user.closedAt })
+    .from(schema.user)
+    .where(eq(schema.user.id, wait.customerId));
+  // A closed account waits for nothing (closing removes the row; this is the second look).
+  if (!person || person.closedAt) {
+    await db.delete(waits).where(eq(waits.id, wait.id));
+    return false;
+  }
+  const open = await openFor(wait, host, now);
+  const end = await calendarEndFor(wait, host, now);
+  if (open === null || end === null) return false;
+  const looked = lookAt({ matching: open.map((time) => time.start), known: wait.knownStarts, lookedUntil: wait.lookedUntil.getTime(), calendarEnd: end, lengthMs: wait.lengthMinutes * MINUTE, toldAt: wait.toldAt?.getTime() ?? null, now: now.getTime() });
+  const [profile] = looked.tell ? await db.select({ displayName: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, wait.hostId)) : [];
+  const token = looked.tell ? await unsubscribeTokenFor(wait.customerId) : "";
+  return db.transaction(async (tx) => {
+    // Only as it was when it was looked at: marks he changed, or an ask he stopped, since then wait for the next round.
+    const [mine] = await tx.select({ updatedAt: waits.updatedAt }).from(waits).where(eq(waits.id, wait.id)).for("update");
+    if (!mine || mine.updatedAt.getTime() !== wait.updatedAt.getTime()) return false;
+    if (!looked.tell || !profile) {
+      await tx.update(waits).set({ knownStarts: looked.known, lookedUntil: new Date(looked.lookedUntil), updatedAt: now }).where(eq(waits.id, wait.id));
+      return false;
+    }
+    const membersOnly = looked.news.some((start) => open.find((time) => time.start === start)?.membersOnly);
+    const key = waitKey(wait.id, now);
+    const words = waitMessage(profile.displayName, looked.news, wait.timeZone);
+    const stop = stopAddresses(token, profile.handle);
+    const address = waitEmailsAddress();
+    // No longer worth sending once the first time it names has begun.
+    const worthUntil = new Date(Math.min(...looked.news));
+    const told = await tell(tx, {
+      to: { id: person.id, email: person.email },
+      key,
+      subject: words.subject,
+      text: words.text,
+      path: `/h/${profile.handle}`,
+      emailExpiresAt: worthUntil,
+      emailLinkWords: `See ${profile.displayName}'s calendar`,
+      emailEnd: `Stop telling me about ${profile.displayName}:\n${stop.page}${address ? `\n\n${APP_NAME} · ${address}` : ""}`,
+      emailHeaders: { "List-Unsubscribe": `<${stop.oneClick}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+    });
+    if (told) await queueConnectWrote(tx, { to: person.id, key, cause: "time_opened", aboutId: wait.id, expiresAt: worthUntil });
+    await tx
+      .update(waits)
+      .set({ knownStarts: looked.known, lookedUntil: new Date(looked.lookedUntil), toldAt: now, toldStarts: looked.news, toldMembersOnly: membersOnly, updatedAt: now })
+      .where(eq(waits.id, wait.id));
+    return told;
+  });
+}
+
+/**
+ * The helper's round: for each host somebody waits for, one look for each person waiting. `only` keeps a check
+ * script's round to its own hosts. Returns how many people were told.
+ */
+export async function runWaitRound(now: Date, only?: { hostIds: string[] }): Promise<number> {
+  const all = await switches();
+  if (all.timeWaitsOff || all.requestsOff) return 0;
+  const hosts = (await db.selectDistinct({ hostId: waits.hostId }).from(waits)).map((row) => row.hostId).filter((hostId) => !only || only.hostIds.includes(hostId));
+  let told = 0;
+  for (const hostId of hosts) {
+    try {
+      const host = await hostLookOf(hostId, now);
+      if (!host) continue;
+      for (const wait of await db.select().from(waits).where(eq(waits.hostId, hostId))) {
+        try {
+          if (await lookFor(wait, host, now)) told++;
+        } catch (error) {
+          console.error(`[time waits] the look for one waiting person failed (${error instanceof Error ? error.name : "unknown error"}); will retry`);
+        }
+      }
+    } catch (error) {
+      console.error(`[time waits] the look at one host failed (${error instanceof Error ? error.name : "unknown error"}); will retry`);
+    }
+  }
+  return told;
+}
+
+// ---------------------------------------------------------------------------
+// The look before sending
+// ---------------------------------------------------------------------------
+
+/**
+ * Whether a message that was written is still worth sending, at this very moment: it is the newest about this
+ * wait, he still waits and may be told, and one of the times it names is still open for him. A message that
+ * names a time only a member could book goes to a member only. Returns why not, or null.
+ */
+async function stillWorthSaying(key: string, userId: string | null, now: Date): Promise<string | null> {
+  const read = readWaitKey(key);
+  if (!read) return "not a message about a time that opened";
+  const [wait] = await db.select().from(waits).where(eq(waits.id, read.waitId));
+  if (!wait || (userId !== null && wait.customerId !== userId)) return "they no longer wait for this host";
+  if (wait.toldAt?.getTime() !== read.toldAt) return "a newer message was written since";
+  if ((await switches()).timeWaitsOff) return "telling of open times is switched off";
+  const host = await hostLookOf(wait.hostId, now);
+  const open = host ? await openFor(wait, host, now) : null;
+  if (!open) return "they are not to be told at the moment";
+  if (!wait.toldStarts.some((start) => open.some((time) => time.start === start))) return "the times it names are no longer open";
+  if (wait.toldMembersOnly && !(await memberBookingView(wait.customerId, wait.hostId, now))) return "it names a time for members, and they are no longer a member";
+  return null;
+}
+
+/** The look before the phone notification goes, and when it is touched (phone-notices.ts, `stillSo`). */
+export async function waitNoticeStillSo(key: string, userId: string, now: Date): Promise<boolean> {
+  return (await stillWorthSaying(key, userId, now)) === null;
+}
+
+/** The host's handle for a touched notification: it leads to her page. Null once the wait is gone. */
+export async function hostHandleOfWait(waitId: string): Promise<string | null> {
+  const [row] = await db.select({ handle: schema.hostProfiles.handle }).from(waits).innerJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, waits.hostId)).where(eq(waits.id, waitId));
+  return row?.handle ?? null;
+}
+
+/**
+ * The last look before the email is sent (delivery.ts, `noLongerWanted`). `undefined` for an email that is not
+ * one of these; otherwise why it must not be sent, or null. While there is no postal address it is never sent:
+ * its words stay as the message inside the app. An email written before the address was set does not carry it,
+ * and is not sent either.
+ */
+export async function waitEmailProblem(email: { dedupeKey: string | null; to: string; body: string }, at: Date): Promise<string | null | undefined> {
+  const key = email.dedupeKey ?? "";
+  const read = readWaitKey(key);
+  if (!read) return undefined;
+  const address = waitEmailsAddress();
+  if (!address || !email.body.includes(address)) return NO_ADDRESS_YET;
+  const problem = await stillWorthSaying(key, null, at);
+  if (problem) return problem;
+  // Only ever to his address as it is now.
+  const [person] = await db.select({ email: schema.user.email }).from(waits).innerJoin(schema.user, eq(schema.user.id, waits.customerId)).where(eq(waits.id, read.waitId));
+  return person && person.email.trim().toLowerCase() === email.to.trim().toLowerCase() ? null : "their address has changed";
+}

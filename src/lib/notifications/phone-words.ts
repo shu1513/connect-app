@@ -73,9 +73,10 @@ export const MESSAGE_ALERT_WAIT_MS = 10_000;
  * lead somewhere in the app (the kept time itself, the host's page); the others say where to read. And one for the
  * person a host proposed other times to (plans/131-propose-all-free-times.md), and one for the host when that person
  * answers "None of these work"; and two for a booked call: it moved to another time, and nobody chose from the
- * times in time (plans/131, part 2). Those four lead to the proposal's own screen in the app (part 3).
+ * times in time (plans/131, part 2). Those four lead to the proposal's own screen in the app (part 3). And one for a
+ * person who asked to be told when a host has a time open (plans/149-tell-me-when-a-time-opens.md): it leads to her page.
  */
-export const WROTE_CAUSES = ["dispute_choice", "debt", "collection", "kept", "kept_removed", "proposed", "proposal_none", "call_moved", "proposal_ran_out"] as const;
+export const WROTE_CAUSES = ["dispute_choice", "debt", "collection", "kept", "kept_removed", "proposed", "proposal_none", "call_moved", "proposal_ran_out", "time_opened"] as const;
 export type WroteCause = (typeof WROTE_CAUSES)[number];
 
 /** What the app says once such a notification was touched: the apps have no screen for these messages. */
@@ -90,9 +91,13 @@ const REMINDER_WORDS: Record<(typeof REMINDER_VARIANTS)[number], string> = {
   open: "The room for your call is open.",
 };
 
+/** A time opened that the person asked to be told about (plans/149). Who, and when, is said in the app: no name on a locked screen. */
+export const TIME_OPENED_WORDS = "A time you asked about has opened.";
+
 /** The words of a kind (and, for a reminder, of which reminder). The same for every person and every event of that kind. */
 export function noticeWords(kind: NoticeKind, variant: string | null = null): Words {
   if (kind === "reminder" && variant !== null && variant in REMINDER_WORDS) return { ...WORDS.reminder, body: REMINDER_WORDS[variant as keyof typeof REMINDER_WORDS] };
+  if (kind === "connect_wrote" && variant === "time_opened") return { ...WORDS.connect_wrote, body: TIME_OPENED_WORDS };
   return WORDS[kind];
 }
 

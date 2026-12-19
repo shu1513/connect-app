@@ -339,8 +339,20 @@ describe("which version is in effect", () => {
     expect(flat("privacy-policy", "2026-12-12")).not.toContain("Cards saved in your account");
   });
 
-  it("the newest Privacy Policy says that the hosts a person asks for a call, and the hosts they follow, see the accounts they connected (plans/132)", () => {
-    expect(DOCUMENTS["privacy-policy"].versions.at(-1)!.version).toBe("2026-12-17");
+  it("the newest Privacy Policy says what is kept for someone who asks to be told when a host has a time open (plans/149)", () => {
+    expect(DOCUMENTS["privacy-policy"].versions.at(-1)!.version).toBe("2026-12-19");
+    const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
+    const privacy = flat("2026-12-19");
+    expect(privacy).toContain('If you press "Tell me when a time opens" on a host\'s page, we keep which host it is, the hours of the week you marked,');
+    expect(privacy).toContain("**A host sees how many people asked to be told when a time opens,** for each hour of the week, as numbers only: never a name, a photo, or when someone asked.");
+    expect(privacy).toContain("| The hours you marked to be told when a host has a time open | Until you stop it, until you book a call with that host, or until your account or the host's is closed |");
+    expect(privacy).toContain("you can withdraw it at any time, also from the link in each such email");
+    // The draft before keeps its words: a shown version is never edited.
+    expect(flat("2026-12-17")).not.toContain("Tell me when a time opens");
+  });
+
+  it("the Privacy Policy of 17 December says that the hosts a person asks for a call, and the hosts they follow, see the accounts they connected (plans/132)", () => {
+    expect(DOCUMENTS["privacy-policy"].versions.at(-2)!.version).toBe("2026-12-17");
     const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
     const privacy = flat("2026-12-17");
     expect(privacy).toContain("**A host you ask for a call sees** your name, your photo if you have one, the social accounts you connected,");

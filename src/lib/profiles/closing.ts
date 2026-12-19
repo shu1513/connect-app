@@ -18,6 +18,7 @@ import { ownPaymentOn } from "@/lib/payments/own";
 import { deletedEmail } from "./delete-words";
 import { settleClaimsAtDeletion } from "@/lib/safety/id-claims";
 import { APP_NAME } from "@/lib/home/app-name";
+import { endWaitsOfInStep } from "@/lib/waits/end";
 
 /** The reason stored on an account its owner deleted. A fixed sentence: nothing a person typed. */
 export const DELETED_BY_OWNER = "Deleted by its owner.";
@@ -98,6 +99,8 @@ export async function closeAccount(input: {
     await deleteSourcesInStep(tx, input.userId);
     // So are the text posts they wrote (plans/144-text-posts-by-hosts.md, M11), whatever state each is in.
     await tx.delete(schema.textPosts).where(eq(schema.textPosts.userId, input.userId));
+    // Nobody waits for a time with a closed account, and it waits for nobody (plans/149-tell-me-when-a-time-opens.md).
+    await endWaitsOfInStep(tx, input.userId);
     if (input.byOwner) {
       await queueEmail(tx, { to: closed[0].email, ...deletedEmail({ name: closed[0].name, reference: input.userId, supportEmail: SUPPORT_EMAIL, photoDeleted, host: hostProfile.length > 0 }), key: `account-deleted:${input.userId}` });
     }

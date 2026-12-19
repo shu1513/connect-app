@@ -459,6 +459,8 @@ async function removeInStep(tx: Tx, file: PersonFile, cases: OpenCase[], needed:
   await tx.delete(s.hostNotes).where(or(eq(s.hostNotes.hostId, me), eq(s.hostNotes.customerId, me)));
   await tx.delete(s.hostDatedNotes).where(or(eq(s.hostDatedNotes.hostId, me), eq(s.hostDatedNotes.customerId, me)));
   await tx.delete(s.follows).where(or(eq(s.follows.followerId, me), eq(s.follows.hostId, me)));
+  // The hours they wait for a time in, and everyone's who waits for them (plans/149): closing already removed them; this is the second look.
+  await tx.delete(s.timeWaits).where(or(eq(s.timeWaits.customerId, me), eq(s.timeWaits.hostId, me)));
   await tx.delete(s.suggestionHides).where(or(eq(s.suggestionHides.viewerId, me), eq(s.suggestionHides.hostId, me)));
   await tx.delete(s.suggestionShows).where(or(eq(s.suggestionShows.viewerId, me), eq(s.suggestionShows.hostId, me)));
   await tx.delete(s.suggestionDays).where(eq(s.suggestionDays.viewerId, me));
