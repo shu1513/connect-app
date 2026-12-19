@@ -6,6 +6,8 @@ import { LocalTime } from "@/components/local-time";
 import { RequestBox } from "@/components/request-box";
 import { SlotPicker } from "@/components/slot-picker";
 import { FollowButton } from "@/components/follow-button";
+import { WaitBox } from "@/components/wait-box";
+import { waitOf } from "@/lib/waits/waits";
 import { readNotice } from "@/lib/notice";
 import { timeWords } from "@/lib/membership/rules";
 import { NOW, perMinuteCents } from "@/lib/booking/now-rules";
@@ -167,6 +169,25 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   // Counting visits (plans/72-page-visits.md): only while the founder's switch is on, the page is open to all, and
   // the person looking is not the host. Drawing the page still only reads; the signal is the browser's own request.
   // (The login itself is asked, as the counting does: a host who must accept new terms first is still the host.)
+  // "Tell me when a time opens" (plans/149-tell-me-when-a-time-opens.md): under her calendar, for everyone but herself and
+  // someone who has blocked her; not while the founder's switch is off. Someone who is not signed in is sent to sign up
+  // and comes back here; his marks are not carried through.
+  const waitLength = offer && chosen && offer.canTakePaid ? chosen : memberChosen;
+  const waitShown = Boolean(waitLength) && viewer?.id !== profile.userId && !viewerBlocks && !(await switches()).timeWaitsOff;
+  const waitSaved = waitShown && viewer ? await waitOf(viewer.id, profile.userId) : null;
+  const waitPerson = waitShown && !viewer ? await getSignedIn() : null;
+  // (Her own page, opened before she accepted new terms: she is read as a guest above, and is shown no link.)
+  const waitNode =
+    waitShown && waitLength && waitPerson?.id !== profile.userId ? (
+      <WaitBox
+        handle={profile.handle}
+        hostId={profile.userId}
+        length={waitLength}
+        saved={waitSaved ? { id: waitSaved.id, marks: waitSaved.hours, timeZone: waitSaved.timeZone } : null}
+        back={`/h/${profile.handle}${typeof query.length === "string" && chosen ? `?length=${chosen}` : ""}`}
+        signIn={viewer ? null : `${!waitPerson || waitPerson.closed || !waitPerson.emailVerified ? "/signup" : "/welcome"}?next=${encodeURIComponent(`/h/${profile.handle}#wait`)}`}
+      />
+    ) : null;
   const tellVisit = profile.openToAll && (await getSignedIn())?.id !== profile.userId && (await switches()).pageVisitsOnAt !== null;
 
   return (
@@ -347,6 +368,11 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
                   />
                 </div>
               )}
+              {!(offer && chosen && offer.canTakePaid) && (
+                <div id="wait" className="scroll-mt-4">
+                  {waitNode}
+                </div>
+              )}
             </>
           )}
         </section>
@@ -434,6 +460,9 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
                 />
               </div>
             )}
+            <div id="wait" className="scroll-mt-4">
+              {waitNode}
+            </div>
           </>
         )}
       </section>

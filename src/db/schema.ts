@@ -685,6 +685,8 @@ export const siteSwitches = pgTable("site_switches", {
   projectsHosts: text("projects_hosts").notNull().default(""),
   /** Tips after a call (plans/44): on for every host unless the founder switches them off. */
   tipsOff: boolean("tips_off").notNull().default(false),
+  /** "Tell me when a time opens" (plans/149): on unless the founder switches it off. Off hides the link and stops the round. */
+  timeWaitsOff: boolean("time_waits_off").notNull().default(false),
   /**
    * The moment the tool against known pictures of child abuse first answered correctly. From then on it
    * counts as switched on, whether or not its settings are still there (plans/24, child-safety.ts).
@@ -1425,6 +1427,49 @@ export const follows = pgTable(
     check("follows_hours", sql`(${t.hoursFrom} is null) = (${t.hoursTo} is null)`),
     check("follows_how", sql`${t.how} in ('self', 'call')`),
     check("follows_not_self", sql`${t.followerId} <> ${t.hostId}`),
+  ],
+);
+
+/**
+ * "Tell me when a time opens" (plans/149-tell-me-when-a-time-opens.md): a customer waits for a time with a
+ * host inside the hours of the week he marked. One row for each pair. The row is deleted when it ends (he books
+ * a call with her, he stops it, either account is closed): nothing is kept afterwards.
+ */
+export const timeWaits = pgTable(
+  "time_waits",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    customerId: text("customer_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    hostId: text("host_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** The hours of the week he marked, each as weekday (1 Monday to 7 Sunday) minus one, times 24, plus the hour: 0 to 167. On his own clock (`timeZone`). */
+    hours: jsonb("hours").$type<number[]>().notNull(),
+    /** The time zone his marks are in: the one her page showed him when he saved. */
+    timeZone: text("time_zone").notNull(),
+    /** The call length chosen on her page when he saved. A time counts for him only if a call of this length fits. */
+    lengthMinutes: integer("length_minutes").notNull(),
+    /** The start times he already knows about, as moments in milliseconds: open when he saved, or named in a message. */
+    knownStarts: jsonb("known_starts").$type<number[]>().notNull().default([]),
+    /** How far her calendar reached at the last look: a time beyond it has only come into view since. */
+    lookedUntil: timestamp("looked_until", { withTimezone: true }).notNull(),
+    /** When he was last told. At most one message about one host in 24 hours. */
+    toldAt: timestamp("told_at", { withTimezone: true }),
+    /** The times the last message named, for the look before it is sent: one of them must still be open for him. */
+    toldStarts: jsonb("told_starts").$type<number[]>().notNull().default([]),
+    /** Whether the last message named a time only a member could book: such a message goes to a member only. */
+    toldMembersOnly: boolean("told_members_only").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("time_waits_pair").on(t.customerId, t.hostId),
+    // Everyone who waits for one host: what the round and her numbers read.
+    index("time_waits_host_idx").on(t.hostId),
+    check("time_waits_not_self", sql`${t.customerId} <> ${t.hostId}`),
+    check("time_waits_length", sql`${t.lengthMinutes} > 0`),
   ],
 );
 
@@ -4091,6 +4136,7 @@ export type UncollectedTry = typeof uncollectedTries.$inferSelect;
 export type PayoutReturn = typeof payoutReturns.$inferSelect;
 export type Call = typeof calls.$inferSelect;
 export type Follow = typeof follows.$inferSelect;
+export type TimeWait = typeof timeWaits.$inferSelect;
 export type Contribution = typeof contributions.$inferSelect;
 export type ContributionPayment = typeof contributionPayments.$inferSelect;
 export type ContributionRefund = typeof contributionRefunds.$inferSelect;

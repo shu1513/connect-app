@@ -2,7 +2,9 @@
  * Switching emails off from a link in an email, without logging in. The link
  * carries a secret that can only ever switch something off for that one
  * person: reminders, or (with `what=follows`) the emails about hosts they
- * follow (plans/31; that switch itself is in follows/emails.ts). Opening the
+ * follow (plans/31; that switch itself is in follows/emails.ts), or (with
+ * `what=wait` and a host) being told when that one host has a time open
+ * (plans/149; src/lib/waits/waits.ts). Opening the
  * link does nothing by itself (link scanners open links); a button on the
  * page, or the one-click header, does.
  */
@@ -30,8 +32,8 @@ export async function unsubscribeTokenFor(userId: string): Promise<string> {
 }
 
 /** Which emails a link stops. */
-export type Stops = "reminders" | "follows";
-export const readStops = (value: unknown): Stops => (value === "follows" ? "follows" : "reminders");
+export type Stops = "reminders" | "follows" | "wait";
+export const readStops = (value: unknown): Stops => (value === "follows" ? "follows" : value === "wait" ? "wait" : "reminders");
 const whatPart = (what: Stops) => (what === "follows" ? "&what=follows" : "");
 
 /** The page with the button (for the email's text). */

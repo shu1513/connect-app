@@ -27,6 +27,7 @@ import { MIN_CHARGE_CENTS } from "@/lib/payments/pricing";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { identityState } from "@/lib/safety/identity";
 import { switches } from "@/lib/safety/switches";
+import { endWaitInStep } from "@/lib/waits/end";
 import { hostForMember } from "./access";
 import { takeNow } from "./charge";
 import { lockMembership, lockMonth } from "./locks";
@@ -323,6 +324,9 @@ async function bookInOneStep(asked: Input, found: { membership: Membership; mont
       // A member's call counts like a booked call: the host's time in the room is what counts.
       .values({ hostId, customerId: customer.id, startsAt: input.startsAt, endsAt, roomName: `call-${randomUUID()}`, pricePer15Cents: month.pricePer15Cents, freeCancelMinutes: offer.freeCancelMinutes, billing: "host" })
       .returning();
+    // He has booked a call with her: "Tell me when a time opens" ends (plans/149-tell-me-when-a-time-opens.md, choice G).
+    // After the call is written, which holds both accounts' lines: the order in which saving his hours takes them.
+    await endWaitInStep(tx, customer.id, hostId);
     const terms = {
       hostId,
       customerId: customer.id,

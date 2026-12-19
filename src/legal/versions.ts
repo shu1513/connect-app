@@ -483,6 +483,19 @@ const HOSTS_SEE_ACCOUNTS_PRIVACY: DocumentVersion = {
   summary:
     "The short version and sections 2.1, 2.3, 3 and 4.1: if you do not host, the name of a social account you connected is now shown, with a link to it, to the hosts you ask for a call and the hosts you follow. It is shown to no other user, and it stops being shown when you remove the account.",
 };
+/**
+ * The draft of 19 December 2026 of the Privacy Policy (plans/149-tell-me-when-a-time-opens.md): what is kept when a
+ * person asks to be told when a host has a time open, how long, and that the host sees numbers only. A draft follows
+ * a draft, so it takes effect on the day it is added: nothing was in force.
+ */
+const TIME_WAITS_PRIVACY: DocumentVersion = {
+  version: "2026-12-19",
+  effectiveFrom: "2026-12-19",
+  addedOn: "2026-12-19",
+  draft: true,
+  summary:
+    "Sections 2.2, 3, 4.1, 7 and 9.1: if you ask to be told when a host has a time open, we keep the hours you marked for that host until you stop it, you book a call with them, or an account is closed. The host sees how many people wait for each hour, never who.",
+};
 /** The same change in the Terms of Service: section 14 names what a host you ask for a call sees. */
 const HOSTS_SEE_ACCOUNTS_TERMS: DocumentVersion = {
   version: "2026-12-17",
@@ -570,7 +583,7 @@ export const DOCUMENTS: Record<DocumentName, { title: string; path: string; vers
   "payment-terms": { title: "Payment Terms", path: "/payment-terms", versions: [...first(), review(REVIEW["payment-terms"]), PAY_AFTER_PAYMENT_TERMS, TIP_FEE_PAYMENT_TERMS, SAVED_CARDS_PAYMENT_TERMS, BLOCK_CANCELS_PAYMENT_TERMS] },
   "community-rules": { title: "Community Rules", path: "/rules", versions: [...second(`Rule 7: ${ONE_PICTURE}`), review(REVIEW["community-rules"])] },
   "host-agreement": { title: "Host Agreement", path: "/host-agreement", versions: [...second(`Section 4.8: ${ONE_PICTURE} A customer may send us such a picture of a call with you.`), review(REVIEW["host-agreement"]), SILENT_HOST_AGREEMENT, SILENT_HOST_CHARGE, CLOSED_ACCOUNT_CHARGE, ID_BEFORE_CALL_HOST_AGREEMENT, OWN_COUNTRY_CHANGE, SIX_COUNTRIES_HOST_AGREEMENT, PAY_AFTER_HOST_AGREEMENT, FOLLOWERS_HOST_AGREEMENT, MISSED_CALLS_HOST_AGREEMENT, FOLLOWER_HOST_PAGE_HOST_AGREEMENT, SELF_EMPLOYED_HOST_AGREEMENT, TIP_FEE_HOST_AGREEMENT, HOSTS_SEE_ACCOUNTS_HOST_AGREEMENT] },
-  "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: [...third("A picture you add to a report: what it is, that only our staff see it, and that it is deleted 30 days after the report is closed. And that our staff may look at a host's ID picture at Stripe when a customer reports that someone else took that host's call.", "Section 4.2 and \"Face data\": a host about whom a report that someone else took a call is open is asked for a face check before each call. Amazon Web Services does it for us, with the host's consent, and nothing of it is kept but one line for each check. Section 4.3 names Amazon Web Services."), VISITS_DRAFT, review(REVIEW["privacy-policy"]), sixMonths("A picture you add to a report is now deleted 6 months after the report is closed. It was 30 days (the short version at the top, and section 7)."), SILENT_HOST_PRIVACY, OPEN_CASE_PRIVACY, ONE_ID_PRIVACY, PAY_AFTER_PRIVACY, FOLLOWERS_PRIVACY, FOLLOWER_HOST_PAGE_PRIVACY, FACEBOOK_SIGN_IN_PRIVACY, EMAIL_THROUGH_AMAZON_PRIVACY, SAVED_CARDS_PRIVACY, CUSTOMERS_CONNECT_PRIVACY, HOSTS_SEE_ACCOUNTS_PRIVACY] },
+  "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: [...third("A picture you add to a report: what it is, that only our staff see it, and that it is deleted 30 days after the report is closed. And that our staff may look at a host's ID picture at Stripe when a customer reports that someone else took that host's call.", "Section 4.2 and \"Face data\": a host about whom a report that someone else took a call is open is asked for a face check before each call. Amazon Web Services does it for us, with the host's consent, and nothing of it is kept but one line for each check. Section 4.3 names Amazon Web Services."), VISITS_DRAFT, review(REVIEW["privacy-policy"]), sixMonths("A picture you add to a report is now deleted 6 months after the report is closed. It was 30 days (the short version at the top, and section 7)."), SILENT_HOST_PRIVACY, OPEN_CASE_PRIVACY, ONE_ID_PRIVACY, PAY_AFTER_PRIVACY, FOLLOWERS_PRIVACY, FOLLOWER_HOST_PAGE_PRIVACY, FACEBOOK_SIGN_IN_PRIVACY, EMAIL_THROUGH_AMAZON_PRIVACY, SAVED_CARDS_PRIVACY, CUSTOMERS_CONNECT_PRIVACY, HOSTS_SEE_ACCOUNTS_PRIVACY, TIME_WAITS_PRIVACY] },
   "copyright-policy": { title: "Copyright and Content Complaints Policy", path: "/copyright", versions: [...first(), review(REVIEW["copyright-policy"])] },
   "identity-check-notice": { title: "Identity Check Notice", path: "/identity-notice", versions: [...third("Section 3: our staff may look at a host's ID pictures at Stripe when a customer reports that someone else took a call of that host. Section 6: before the check you tick a box that you are doing it yourself, with your own ID.", "New section 3a: the face check before a call, for a host about whom a report that someone else took a call is open. Amazon Web Services does it for us; nothing of it is kept but one line for each check. Section 5: our rule for destroying face data."), review(REVIEW["identity-check-notice"]), ID_BEFORE_CALL_NOTICE, ONE_ID_NOTICE] },
   /** The short notice beside the box that is ticked before a face check (plans/62-stand-in-hosts.md, part 4, decision 34). The consent is a line for this document. */

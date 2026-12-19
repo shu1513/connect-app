@@ -1,0 +1,49 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { readMarks, WAIT_WORDS } from "@/lib/home/wait-hours";
+import { withNotice } from "@/lib/notice";
+import { safeNext } from "@/lib/safe-next";
+import { requireActiveUser, requireUser } from "@/lib/session";
+import { saveWait, stopWait, WaitError } from "@/lib/waits/waits";
+
+/** Back on a host's page, the page opens where the link stands. (The address carries the notice, so the place is added after it.) */
+const place = (back: string) => (back.startsWith("/h/") ? "#wait" : "");
+
+/**
+ * "Tell me when a time opens" (plans/149-tell-me-when-a-time-opens.md): saves the hours a person marked on a host's
+ * page, new or changed. Who asks comes from the login, never from the form; which host, from the page's handle.
+ */
+export async function saveWaitAction(formData: FormData) {
+  const user = await requireActiveUser();
+  const back = safeNext(formData.get("back"));
+  const marks = readMarks(String(formData.get("marks") ?? ""));
+  let notice: string = WAIT_WORDS.nowSaved;
+  if (!marks) notice = WAIT_WORDS.noMarks;
+  else {
+    try {
+      const waitId = String(formData.get("waitId") ?? "");
+      const saved = await saveWait({ customerId: user.id, handle: String(formData.get("handle") ?? ""), marks, timeZone: String(formData.get("timeZone") ?? ""), lengthMinutes: Number(formData.get("length")), now: new Date(), waitId: /^[0-9a-f-]{36}$/.test(waitId) ? waitId : null });
+      // The hours he was changing are gone by now: he booked a call with her, or stopped it in another tab.
+      if (!saved) notice = WAIT_WORDS.notNow;
+    } catch (error) {
+      if (!(error instanceof WaitError)) console.error(`[time waits] could not save (${error instanceof Error ? error.name : "unknown error"})`);
+      notice = error instanceof WaitError ? error.message : WAIT_WORDS.wentWrong;
+    }
+  }
+  redirect(`${withNotice(back, notice)}${place(back)}`);
+}
+
+/** Stops it. Anyone may stop their own, also with a paused account. */
+export async function stopWaitAction(formData: FormData) {
+  const user = await requireUser();
+  const back = safeNext(formData.get("back"));
+  let notice: string = WAIT_WORDS.nowStopped;
+  try {
+    await stopWait({ customerId: user.id, hostId: String(formData.get("hostId") ?? "") });
+  } catch (error) {
+    console.error(`[time waits] could not stop (${error instanceof Error ? error.name : "unknown error"})`);
+    notice = WAIT_WORDS.wentWrong;
+  }
+  redirect(`${withNotice(back, notice)}${place(back)}`);
+}

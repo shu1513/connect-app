@@ -420,6 +420,15 @@ async function removeInStep(tx: Tx, file: PersonFile, cases: OpenCase[], needed:
         notExists(tx.select({ one: sql`1` }).from(mail).where(and(eq(mail.dedupeKey, notes.key), inArray(mail.status, WAITING)))),
       ),
     );
+  // A message to somebody else that a time of hers had opened (plans/149-tell-me-when-a-time-opens.md) names her and
+  // leads to her page. Its key holds only the number of the wait, which is gone, so it is found by that link, before
+  // her handle is replaced.
+  if (handle) {
+    await tx
+      .update(notes)
+      .set({ subject: MESSAGE_REMOVED, body: MESSAGE_REMOVED, path: null })
+      .where(and(ne(notes.userId, me), ne(notes.body, MESSAGE_REMOVED), sql`${notes.key} like 'time-wait:%'`, eq(notes.path, `/h/${handle}`), notExists(tx.select({ one: sql`1` }).from(mail).where(and(eq(mail.dedupeKey, notes.key), inArray(mail.status, WAITING))))));
+  }
   // The person's own are deleted, each together with its email: a message and its email are a pair under one key
   // (messages.ts), so a message goes once its email no longer carries that key.
   await tx.delete(notes).where(and(eq(notes.userId, me), notExists(tx.select({ one: sql`1` }).from(mail).where(eq(mail.dedupeKey, notes.key)))));
@@ -459,6 +468,8 @@ async function removeInStep(tx: Tx, file: PersonFile, cases: OpenCase[], needed:
   await tx.delete(s.hostNotes).where(or(eq(s.hostNotes.hostId, me), eq(s.hostNotes.customerId, me)));
   await tx.delete(s.hostDatedNotes).where(or(eq(s.hostDatedNotes.hostId, me), eq(s.hostDatedNotes.customerId, me)));
   await tx.delete(s.follows).where(or(eq(s.follows.followerId, me), eq(s.follows.hostId, me)));
+  // The hours they wait for a time in, and everyone's who waits for them (plans/149): closing already removed them; this is the second look.
+  await tx.delete(s.timeWaits).where(or(eq(s.timeWaits.customerId, me), eq(s.timeWaits.hostId, me)));
   await tx.delete(s.suggestionHides).where(or(eq(s.suggestionHides.viewerId, me), eq(s.suggestionHides.hostId, me)));
   await tx.delete(s.suggestionShows).where(or(eq(s.suggestionShows.viewerId, me), eq(s.suggestionShows.hostId, me)));
   await tx.delete(s.suggestionDays).where(eq(s.suggestionDays.viewerId, me));

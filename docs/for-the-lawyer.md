@@ -5695,7 +5695,7 @@ Questions:
 1. **Is this email an advertisement in law, although Bob asked for it himself, for this one
    host and these hours?** If so it needs the sender's postal address and a way to stop, like
    the emails to followers in section 5, and there is no registered company and no address yet.
-   The plan takes the careful reading: the email is written but not sent until an address
+   The plan takes the careful reading: no email is written until an address
    exists, while the phone notification and the message inside the app go out. Every email has
    one link that stops it.
 2. **The UK and Europe:** is Bob's own marking of the hours, on that host's page, enough consent
@@ -5712,3 +5712,8 @@ Questions:
 5. **The emails to followers ("Maya is available now") stay switched off by the founder's own
    decision of 19 December 2026**, whatever the answer to section 5. The new email gets a
    postal-address setting of its own, so that setting it does not switch the follower emails on.
+6. **The Privacy Policy draft of 19 December 2026 now names this** (sections 2.2, 3, 4.1, 7 and
+   9.1, written with part 1 of the build). It gives "your consent, given for each host by
+   marking the hours" as the ground for telling Bob, and "legitimate interest" for showing the
+   host the numbers. Are those the right grounds? The setting that holds the postal address is
+   `TIME_OPENS_EMAILS_ADDRESS`; it is empty, so no such email has been sent.

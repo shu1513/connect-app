@@ -12,6 +12,9 @@ import { readNotice } from "@/lib/notice";
 import { projectsCover, switches } from "@/lib/safety/switches";
 import { requireUser } from "@/lib/session";
 import { saveChoicesAction, unfollowAction } from "./actions";
+import { stopWaitAction } from "@/app/h/[handle]/wait-actions";
+import { WAIT_WORDS } from "@/lib/home/wait-hours";
+import { waitsOf } from "@/lib/waits/waits";
 
 const HOURS = HOUR_NAMES;
 
@@ -25,6 +28,8 @@ export default async function FollowingPage(props: PageProps<"/following">) {
   const user = await requireUser("/following");
   const notice = readNotice("/following", await props.searchParams);
   const hosts = await followedHosts(user.id, new Date());
+  // The hosts he asked to be told about when a time opens (plans/149): here he can always stop, also for a page he can no longer open.
+  const waiting = await waitsOf(user.id);
   // The emails of plans/31, only while they are switched on for the whole site (there is a postal address for them).
   const emails = followEmailsOn() ? { accountOn: await followEmailsOf(user.id) } : null;
   // The diary tick is only shown for a host whose project can be seen (plans/69, decision 6). The switch is read once for the whole list.
@@ -157,6 +162,26 @@ export default async function FollowingPage(props: PageProps<"/following">) {
             </li>
           ))}
         </ul>
+      )}
+
+      {waiting.length > 0 && (
+        <section className="mt-8 text-sm" data-waiting>
+          <h2 className="text-lg font-semibold">{WAIT_WORDS.listTitle}</h2>
+          <ul className="mt-2">
+            {waiting.map((wait) => (
+              <li key={wait.hostId} className="flex flex-wrap items-center gap-x-4">
+                <span className="font-semibold">{wait.displayName}</span>
+                <form action={stopWaitAction}>
+                  <input type="hidden" name="hostId" value={wait.hostId} />
+                  <input type="hidden" name="back" value="/following" />
+                  <button type="submit" className="inline-flex min-h-11 items-center underline underline-offset-2 opacity-70">
+                    {WAIT_WORDS.stop}
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <p className="mt-8 text-sm">

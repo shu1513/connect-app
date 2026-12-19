@@ -25,7 +25,8 @@ import { requireAdmin } from "@/lib/session";
 import { decideProfileAction, closeAccountAction } from "../people/actions";
 import { faceCheckConfigured } from "@/lib/safety/face-services";
 import { FACE_TRIES } from "@/lib/safety/face-words";
-import { accountDeletionAction, appSwitchesAction, closeReportAction, faceCheckSwitchAction, hideVideoPostAction, removeIntroVideoAction, postsSwitchAction, letPostAgainAction, textPostsSwitchAction, liftPauseAction, membershipsSwitchAction, pageVisitsAction, pauseAction, sixCountriesSwitchAction, standInDecisionAction, switchesAction, warnAction } from "./actions";
+import { accountDeletionAction, appSwitchesAction, closeReportAction, faceCheckSwitchAction, hideVideoPostAction, removeIntroVideoAction, postsSwitchAction, letPostAgainAction, textPostsSwitchAction, liftPauseAction, membershipsSwitchAction, pageVisitsAction, pauseAction, sixCountriesSwitchAction,
+  timeWaitsSwitchAction, standInDecisionAction, switchesAction, warnAction } from "./actions";
 import { SIX_HOST_COUNTRIES } from "@/lib/profiles/countries";
 import { failingSources } from "@/lib/posts/jobs";
 import { isPostNetwork, POST_NETWORKS, postAddress, POSTS } from "@/lib/posts/rules";
@@ -820,6 +821,16 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
       <form action={sixCountriesSwitchAction} className="mt-2 space-y-2 text-sm">
         <label className="flex items-center gap-2">
           <input type="checkbox" name="sixCountries" defaultChecked={!current.sixCountriesOff} /> People can apply from the six countries
+        </label>
+        <button type="submit" className={button}>
+          Save
+        </button>
+      </form>
+
+      <h2 className="mt-10 text-lg font-semibold">Tell me when a time opens</h2>
+      <form action={timeWaitsSwitchAction} className="mt-2 space-y-2 text-sm">
+        <label className="flex items-center gap-2">
+          <input type="checkbox" name="timeWaits" defaultChecked={!current.timeWaitsOff} /> Customers can ask to be told when a time opens
         </label>
         <button type="submit" className={button}>
           Save

@@ -185,8 +185,9 @@ registered company and no such address yet. For the same reason the emails to fo
 
 So, until the founder has an address and the lawyer has looked:
 
-- The email is **written but not sent**. Its text is still the message inside the app, and the
-  phone notification goes out.
+- **No email is written.** Its text is still the message inside the app, and the phone
+  notification goes out. (First built as "written but not sent"; changed after CodeRabbit's
+  review of part 1, see below: an email that is never written cannot be sent by mistake.)
 - The address is set only after the lawyer has looked. Setting it is the one switch: from that
   day the emails go out with it as their last line, and nothing else changes. No second switch
   is built for the lawyer's yes; the founder sets the address, and only then.
@@ -308,6 +309,123 @@ Three minor points. One is taken, as words.
    time after he stopped would mean keeping something about him after the end, and the plan
    keeps nothing.
 
+## What part 1 built (19 December 2026)
+
+Everything on part 1's list. Where the build chose something the plan left open:
+
+- **The small week is its own small piece** (`src/components/wait-box.tsx`), not the grid hosts
+  mark their hours on: 24 rows of seven squares, a press marks or unmarks one. The grid of plan
+  94 drags blocks with their own times and would have been bent a long way.
+- **One more word on the screen: "Cancel"**, beside "Tell me". It closes the small week without
+  saving. Without it the open week could only be closed by loading the page again.
+- **Bob changes his hours while looking in another time zone.** His marks are turned into the
+  zone the page shows now, and saved in that zone.
+- **The message inside the app has the Messages page's usual link, "Open".** The email says
+  "See Maya's calendar". The Messages page has one word for every message's link, and a word of
+  its own for one kind would have needed a new column.
+- **The page behind the email's stop link** has a heading, "A time that opens", and the one
+  button "Stop telling me about Maya". After the press it says "Stopped."
+- **Nothing is looked at while requests are switched off for the whole site.** Bob's list of
+  known times is left as it is, so nothing is told twice afterwards.
+- **A blocked person who tries to ask** is told "That cannot be saved right now.", the same
+  words as for any other reason. Nothing says there is a block.
+- **The email's setting is `TIME_OPENS_EMAILS_ADDRESS`.** An email written before the address
+  was set does not carry it and is never sent.
+- **The Privacy Policy has a new draft version, 2026-12-19.**
+
+Checked by `scripts/time-waits-check.ts` (69 checks on a private "_check" database: Bob marks,
+Maya opens the hour, one message; a real call is booked and cancelled; the 24 hours; a block, a
+pause, a waiting request; the email's last look; the stop link; the limit of 20; the switch; the
+far end of the calendar; closed accounts) and by hand in a browser at computer and phone width.
+**Not covered by that script: a member and hours for members only.** A membership needs a paid
+host with a payout account, which the script does not make.
+
+## What Astra found in part 1's code (GPT-6.3 Astra, 19 December 2026)
+
+Fourteen points, three of them high. Eleven taken, three not.
+
+Taken:
+
+1. **The page behind the stop link named any host, also a hidden one,** to anyone who typed
+   her handle into the address. Now her name is shown only to the person the link's secret
+   belongs to, and only for a host he waits for. Everything else reads "That link is not valid."
+2. **A block made in the very moment the helper was writing Bob's message.** The message is
+   now written only after a second look, in the same step, that the two may still act.
+3. **A host who deletes her account stayed named in Bob's message.** The wipe now empties such
+   a message, found by the link to her page.
+4. **A host who took all her hours away and put them back:** Bob was never told, because his
+   list of known times was left as it was. Now a host who cannot be booked has no open times:
+   what he knew of is forgotten, and is news when she can be booked again. Only reasons on
+   Bob's own side (a pause, a block, a waiting request, money owed, the ID check) leave his
+   list as it is.
+5. **A member with little time left was told about a shorter call than he chose.** One length
+   now holds for both kinds of time; a member's times count only when his time covers it.
+6. **The email's last look asked about every time that had opened,** also ones the message
+   only counted ("and 1 more"). It now asks about the three it names.
+7. **Requests switched off for the whole site** now also hold back a message already written.
+8. **Changing hours while looking in another time zone lost an hour** in the week the clocks
+   go forward. Two weeks are now looked through.
+9. **The message was shown in the phone apps already,** before part 3. That line is taken out
+   again and comes with part 3.
+10. **Bob saving in the same moment Maya closes her account** left a wait for a closed
+    account. Both accounts are now held while he saves.
+11. **Bob changing his hours in one tab after he booked, or stopped, in another** brought the
+    wait back. A change now changes only the row it was opened for, and a row that is gone
+    stays gone. And the helper now reads who waits before it reads her calendar, so hours
+    saved while it works are never overwritten from an older look.
+
+Not taken:
+
+- **The length of a member's calendar** (`mlength`) for the wait. The link stands in the
+  ordinary section of her page and takes that section's length.
+- **Bob has used up his three requests to Maya for today,** and is told about a time he can
+  only ask for tomorrow. Rare, it passes in a day, and the message is true: the time is open.
+- **Her page hidden in the very moment the helper writes.** The email and the notification are
+  looked at again before they go; the message inside the app names times he could see a
+  second earlier.
+
+## What CodeRabbit found in part 1's code (pull request #500)
+
+Eleven points on lines and six about the whole, all but one marked minor. Taken:
+
+1. **An email could leave without a postal address** if an older helper ran beside the new
+   one, or after a step back to older code: the email was written, and only the new helper
+   knew to hold it. Now no email is written at all while there is no address.
+2. **The small week did not say which clock it is on.** A host with no open times has no
+   calendar above it, and so no "Time zone" line. The small week now has that line itself.
+3. **Picking another time zone on the calendar while the small week is open** left the marked
+   squares where they were, but sent them on the new clock. The marks now move with the clock.
+4. **Opening "Change" in another time zone and saving without touching anything** saved the
+   moved hours, which can lose an hour on the night the clocks change. Hours he did not touch
+   are now sent back exactly as they were saved, on the clock they were saved on.
+5. **Maya's own account paused and resumed:** Bob's list of known times was left as it was, so
+   he was not told when she could be booked again. Her pause now empties it, like every other
+   reason on her side (point 4 of Astra's list above).
+6. **A time for members only on a phone while the apps show no memberships:** the notification
+   led to a screen the app cannot open. It is now not sent then.
+7. **Two rare stand-stills between two database steps** (a member booking and saving his
+   hours in the same moment; deleting an account while the helper writes to it). The steps
+   now take what they hold in the same order. Nothing was lost before; one of the two had to
+   be tried again.
+8. **The check script switched the feature on at its end,** whatever it had found. It now
+   puts the switch back as it was.
+
+Not taken:
+
+- **No message for someone who has not passed the ID check that a free call asks for.** The
+  message is what leads him to the check; held back, he would wait and never learn why.
+- **The call length when she no longer offers the one he chose,** on the calendar's last day.
+  At worst one time is not announced to someone who already knows of an open one.
+- **A founder's switch flipped in the very second a message is written.** One message more or
+  less; the email and the notification are looked at again before they go.
+- **The stop link: an old email stopping a newer ask for the same host, and the secret of any
+  of his emails being enough to stop.** Both stop only his own asking about a host he named,
+  which is what the link says. A link bound to one ask would stop nothing after he changed
+  his hours.
+- **Older code running against the new table** (a wait not ended at a booking, a
+  notification the older helper does not know). This is about the order of putting it
+  online: website first, then the helper, as always.
+
 ## What is not built, and why (kept up to date)
 
 - **A time limit.** The founder's decision: it ends when he books.
@@ -322,5 +440,8 @@ Three minor points. One is taken, as words.
 - **Choosing which of the three ways to be told.** All three, or stop.
 - **Showing Maya who waits.** Numbers only.
 - **Carrying a visitor's marks through sign-up.** He marks after signing up.
+- **"See Maya's calendar" as the link's words inside the app.** See "What part 1 built".
+- **A real check of a member's times.** See "What part 1 built"; the code path is the same one
+  her page uses for a member.
 - **Telling Bob when Maya is "available now".** That is the follower email of plan 31, which
   the founder keeps switched off.

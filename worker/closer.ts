@@ -68,6 +68,7 @@ async function main() {
   const { letGoKeptClaims } = await import("../src/lib/safety/id-claims");
   const { nextWipeRoundAfter } = await import("../src/lib/profiles/delete-words");
   const { runCalendarRound } = await import("../src/lib/calendar/round");
+  const { runWaitRound } = await import("../src/lib/waits/waits");
 
   const closesAt = sql`${schema.calls.endsAt} + make_interval(secs => ${CLOSE_LATE_SECONDS})`;
   // Counted from when the room was actually closed, in case this helper was down at the scheduled time.
@@ -385,6 +386,17 @@ async function main() {
   }
 
   /**
+   * "Tell me when a time opens" (plans/149-tell-me-when-a-time-opens.md): every five minutes, a look at each host
+   * somebody waits for. In a loop of its own: working out open times for many people must never hold up a room or
+   * the money work.
+   */
+  let waitPasses = 0;
+  async function waitPass() {
+    if (waitPasses++ % 60 !== 0) return;
+    await runWaitRound(new Date()).catch((error) => console.error(`[time waits] the round failed (${error instanceof Error ? error.name : "unknown error"}); will retry`));
+  }
+
+  /**
    * Notifications for phones are handed to the outside service in a loop of their own: an alert for someone who
    * asks for a call now lives two minutes, and a slow email service must never use that time up.
    */
@@ -420,6 +432,7 @@ async function main() {
     await uncollectedTellPass();
     await wipePass();
     await calendarPass();
+    await waitPass();
     await autoPauseRound;
     process.exit(0);
   }
@@ -440,7 +453,7 @@ async function main() {
       await sleep();
     }
   }
-  await Promise.all([loop("closer", tick), loop("jobs", pass), loop("reminders", remindPass), loop("email", sendPass), loop("phone notices", phonePass), loop("connection tests", testPass), loop("pictures", picturePass), loop("follows", followPass), loop("disputes", disputePass), loop("notices", noticePass), loop("uncollected", uncollectedPass), loop("earnings reminders", earningsRemindersPass), loop("uncollected tries", uncollectedRerunPass), loop("uncollected notices", uncollectedTellPass), loop("wiping", wipePass), loop("calendars", calendarPass)]);
+  await Promise.all([loop("closer", tick), loop("jobs", pass), loop("reminders", remindPass), loop("email", sendPass), loop("phone notices", phonePass), loop("connection tests", testPass), loop("pictures", picturePass), loop("follows", followPass), loop("disputes", disputePass), loop("notices", noticePass), loop("uncollected", uncollectedPass), loop("earnings reminders", earningsRemindersPass), loop("uncollected tries", uncollectedRerunPass), loop("uncollected notices", uncollectedTellPass), loop("wiping", wipePass), loop("calendars", calendarPass), loop("time waits", waitPass)]);
   // A round of pauses that is under way is finished before the helper exits.
   await autoPauseRound;
   process.exit(0);

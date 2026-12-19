@@ -22,6 +22,7 @@ import { amazonConfigured, amazonTransport } from "./amazon-send";
 import { membershipReminderProblem } from "./membership-reminders";
 import { reminderCutFromEmail } from "./reminder-rules";
 import { followEmailProblem } from "@/lib/follows/emails";
+import { readWaitKey } from "@/lib/waits/rules";
 import { noticeEmailProblem } from "@/legal/notices";
 import { movesInKey } from "@/lib/booking/rules";
 import { ownPaymentOn } from "@/lib/payments/own";
@@ -184,6 +185,9 @@ async function noLongerWanted(email: typeof schema.emailOutbox.$inferSelect): Pr
   // An email to a follower (plans/31) is asked about in full, as things stand at this moment.
   const follower = await followEmailProblem(key, new Date(), email.to);
   if (follower !== undefined) return follower;
+  // "Maya has a time open" (plans/149): asked in full as things stand now, and never sent while there is no postal address.
+  // (Loaded only for such an email: that file reads open times, and itself writes messages.)
+  if (readWaitKey(email.dedupeKey ?? "")) return (await (await import("@/lib/waits/waits")).waitEmailProblem(email, new Date())) ?? null;
   // The notice of a coming version of a legal document (plans/46, part 2): not to a closed account, and not once its day was moved.
   const notice = await noticeEmailProblem(key, new Date());
   if (notice !== undefined) return notice;

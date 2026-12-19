@@ -1,0 +1,129 @@
+/**
+ * The rule of "Tell me when a time opens" (plans/149-tell-me-when-a-time-opens.md): from the times that
+ * are open for a waiting person right now and what he already knows, which of them are news, and
+ * whether he is told now. Plain logic with no database, so it can be tested on its own.
+ */
+import { Temporal } from "@js-temporal/polyfill";
+import { markAt } from "@/lib/home/wait-hours";
+
+const HOUR = 3_600_000;
+
+export const WAIT = {
+  /** One person gets at most one message about one host in this long. */
+  tellEveryMs: 24 * HOUR,
+  /** How often the helper looks. */
+  roundEveryMs: 5 * 60_000,
+  /** A message names at most this many times, then "and 4 more". */
+  namedTimes: 3,
+} as const;
+
+/**
+ * Where a host's calendar ends: the start of the day after its last one, on her own clock. The rule for open
+ * times lays out `horizonWeeks * 7` calendar days beginning with her today (slots.ts, hoursAsStretches).
+ */
+export function calendarEnd(now: Date, timeZone: string, horizonWeeks: number): number {
+  const today = Temporal.Instant.fromEpochMilliseconds(now.getTime()).toZonedDateTimeISO(timeZone).toPlainDate();
+  return today.add({ days: horizonWeeks * 7 }).toZonedDateTime({ timeZone, plainTime: Temporal.PlainTime.from("00:00") }).epochMilliseconds;
+}
+
+/** Of these start times, the ones that begin inside an hour the person marked, on the clock his marks are in. */
+export function insideMarks(starts: number[], marks: number[], timeZone: string): number[] {
+  const marked = new Set(marks);
+  return starts.filter((start) => {
+    const mark = markAt(start, timeZone);
+    return mark !== null && marked.has(mark);
+  });
+}
+
+export type Look = {
+  /** The times open for him now that start inside an hour he marked. */
+  matching: number[];
+  /** The times he knew of at the last look. */
+  known: number[];
+  /** How far her calendar reached at the last look. */
+  lookedUntil: number;
+  /** How far it reaches now. */
+  calendarEnd: number;
+  /** His call's length, in milliseconds: a call that ends beyond the old end of the calendar did not fit before. */
+  lengthMs: number;
+  /** When he was last told, or null. */
+  toldAt: number | null;
+  now: number;
+};
+
+export type Looked = {
+  /** What he knows of from now on. Saved on every look. */
+  known: number[];
+  /** Saved on every look. */
+  lookedUntil: number;
+  /** The times that are news, the earliest first. Told now only if `tell`; otherwise they stay news. */
+  news: number[];
+  tell: boolean;
+};
+
+/**
+ * One look for one waiting person.
+ *
+ * 1. A time he knew of that is no longer open is forgotten: if it opens a second time, it is news again.
+ * 2. A matching time he does not know of is news. Except one that only came into view because her calendar's far
+ *    end moved on: that is news only when none of the times he knows of is still open. Otherwise he already has
+ *    a time to take, and a customer who marked hours in which she is usually free would hear of the new far day
+ *    every day. Such a time joins what he knows silently.
+ * 3. News is told at once, all of it in one message, unless he was told in the last 24 hours. Then it waits and
+ *    stays news. What closed and what joined silently is saved all the same.
+ * 4. Once he is told, he knows of everything that matches.
+ */
+export function lookAt(look: Look): Looked {
+  const matching = [...new Set(look.matching)].sort((a, b) => a - b);
+  const open = new Set(matching);
+  const stillKnown = look.known.filter((start) => open.has(start));
+  const knows = new Set(stillKnown);
+  const hasOneToTake = stillKnown.length > 0;
+  const news: number[] = [];
+  const silent: number[] = [];
+  for (const start of matching) {
+    if (knows.has(start)) continue;
+    const cameIntoView = start + look.lengthMs > look.lookedUntil;
+    if (cameIntoView && hasOneToTake) silent.push(start);
+    else news.push(start);
+  }
+  const tell = news.length > 0 && (look.toldAt === null || look.now - look.toldAt >= WAIT.tellEveryMs);
+  return { known: tell ? matching : [...stillKnown, ...silent].sort((a, b) => a - b), lookedUntil: look.calendarEnd, news, tell };
+}
+
+/** The key of the message, its email and its phone notification: the wait, and the moment he was told. */
+export const waitKey = (waitId: string, toldAt: Date): string => `time-wait:${waitId}:${toldAt.getTime()}`;
+
+/** Reads such a key. Null for any other. */
+export function readWaitKey(key: string): { waitId: string; toldAt: number } | null {
+  const parts = /^time-wait:([0-9a-f-]{36}):(\d{1,16})$/.exec(key);
+  return parts ? { waitId: parts[1], toldAt: Number(parts[2]) } : null;
+}
+
+/**
+ * The postal address for the last line of the email "Maya has a time open". US law asks for the sender's
+ * address in an email that offers something for sale, also when the person asked for it; while there is none,
+ * the email is written (its words are the message inside the app) and not sent. A setting of this email's own:
+ * the follower emails have theirs (`FOLLOW_EMAILS_ADDRESS`), which the founder keeps empty. Read each time.
+ */
+export function waitEmailsAddress(): string | null {
+  const address = (process.env.TIME_OPENS_EMAILS_ADDRESS ?? "").replace(/\s+/g, " ").trim();
+  return address === "" ? null : address;
+}
+
+/** Why the email is not sent while there is no address. */
+export const NO_ADDRESS_YET = "not sent by email: no postal address yet (plans/149)";
+
+function timeLine(start: number, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(new Date(start));
+}
+
+/** The words of the message and its email: the host, and the times, the earliest first. */
+export function waitMessage(hostName: string, news: number[], timeZone: string): { subject: string; text: string } {
+  const sorted = [...news].sort((a, b) => a - b);
+  const named = sorted.slice(0, WAIT.namedTimes).map((start) => timeLine(start, timeZone));
+  const more = sorted.length - named.length;
+  const subject = sorted.length === 1 ? `${hostName} has a time open: ${named[0]}` : `${hostName} has ${sorted.length} times open`;
+  const text = `${sorted.length === 1 ? `${hostName} has a time open:` : `${hostName} has times open:`}\n\n${named.join("\n")}${more > 0 ? `\nand ${more} more` : ""}`;
+  return { subject, text };
+}
