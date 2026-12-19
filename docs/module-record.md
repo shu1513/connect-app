@@ -22302,3 +22302,7 @@ Checked: the type check and the style check, website and phone app; all tests; o
 check database with a test website `journey-check` and `phone-size-check`; a real walk in a
 hidden browser at a phone's width (pictures to the founder); the iPhone app by hand on the
 simulator. Not tried: the Android phone, and the night the clocks go back.
+
+CodeRabbit read the pull request (#498): four minor points, one taken (in the apps, picking
+the phone's own zone takes it as it is at that moment); the other three describe the
+calendar's rule from before this plan, and each is in the plan with the reason.

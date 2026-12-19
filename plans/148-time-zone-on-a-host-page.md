@@ -73,6 +73,23 @@ Its verdict: not ready, six points. All six are taken.
    the site: the list could show another line than the zone the calendar used. The zone shown
    always has a line now.
 
+## What CodeRabbit found (pull request #498)
+
+Four minor points. One is taken.
+
+1. **Taken.** In the apps: the phone itself changes zone while Maya's page is open, the page's
+   next reading fails, and Ben then picks the phone's new zone from the list. The calendar fell
+   back to the old zone. Picking the phone's own zone now takes it as it is at that moment.
+2. **Not taken (apps and website, two comments).** Ben chooses 11:30 PM on Monday, opens Tuesday,
+   then picks a zone in which that 11:30 PM falls on Tuesday: the time is chosen again, with
+   its request. That is the calendar's rule from before this plan, on both: a time that was
+   chosen counts again whenever the day shown has it (going back to Monday brings it back the
+   same way). It is the time he chose, shown as such, and nothing is sent without his press.
+3. **Not taken.** A calendar nobody has touched shows Maya's first open day. Her first open
+   time can fall on the 22nd in New York and on the 21st in Los Angeles, so after picking Los
+   Angeles the untouched calendar shows the 21st. That is her first open day there, which is
+   what an untouched calendar shows; a day the person pressed stays.
+
 ## How it was checked
 
 - The type check and the style check, website and phone app; all tests (2584 on the website,

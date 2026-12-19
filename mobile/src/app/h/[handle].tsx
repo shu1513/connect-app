@@ -71,7 +71,13 @@ function OneHostPage({ handle, first }: { handle: string; first: { start: string
   // screen, never saved. Picking the phone's own zone is no choice: the screen follows the phone again.
   const [pickedZone, setPickedZone] = useState<string | null>(null);
   const shownZone = pickedZone ?? zone;
-  const pickZone = (next: string) => setPickedZone(next === phoneZone() ? null : next);
+  const pickZone = (next: string) => {
+    // The phone's own zone, as it is this moment: the screen takes it at once (the phone may have moved since the
+    // page was last read, and that reading may have failed), so the calendar and the request box agree.
+    const own = phoneZone();
+    if (next === own) setZone(own);
+    setPickedZone(next === own ? null : next);
+  };
   const newest = useRef(0);
   /** The newest reading that got the page: an older reading's "not found" counts unless a newer one got it since. */
   const gotIt = useRef(0);
