@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LENGTH_CHOICES_MINUTES } from "@/lib/booking/rules";
+import { MIN_LENGTH_MINUTES } from "@/lib/booking/rules";
 import {
   APPROVE_NOTE,
   ASK_WINDOW_MS,
@@ -297,7 +297,7 @@ describe("when a share can be collected", () => {
     expect(readyToCollectAt({ callEndsAt: END, chargedAt: aLittleLate, refundAsked: false })).toEqual(aLittleLate);
   });
   it("a share is never ready while the customer could still ask, also after the shortest call a host can offer", () => {
-    const shortest = Math.min(...LENGTH_CHOICES_MINUTES) * 60_000;
+    const shortest = MIN_LENGTH_MINUTES * 60_000;
     expect(DEADLINE_CUSHION_MS).toBeLessThan(shortest);
     // A request is accepted before this moment, and not at it.
     const askingOver = START.getTime() + ASK_WINDOW_MS + DEADLINE_CUSHION_MS;

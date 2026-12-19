@@ -8,7 +8,7 @@ import { db, schema } from "@/db";
 import type { DayBlock, HostCalendar } from "@/db/schema";
 import { CALENDAR_WORDS, dayOverlap, dayTooMany, hoursOverlap, hoursTooMany } from "./calendar-words";
 import { ownDaysOf } from "./own-days";
-import { BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, HORIZON_CHOICES_WEEKS, LENGTH_CHOICES_MINUTES, NOTICE_CHOICES_MINUTES, readLengths } from "./rules";
+import { BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, HORIZON_CHOICES_WEEKS, isLength, LENGTHS_MOST, NOTICE_CHOICES_MINUTES, readLengths } from "./rules";
 import { hasBlockFrom, isCalendarZone, todayIn } from "./slots";
 import { randomUUID } from "node:crypto";
 import type { Membership } from "@/db/schema";
@@ -54,9 +54,14 @@ export async function saveCalendarChoices(
   userId: string,
   input: { timeZone: string; lengths: number[]; noticeMinutes: number; horizonWeeks: number; breakMinutes: number },
 ): Promise<void> {
-  const lengths = [...new Set(input.lengths)].filter((n) => includes(LENGTH_CHOICES_MINUTES, n)).sort((a, b) => a - b);
+  // One to three lengths, each a whole number of minutes she typed (plans/146-three-typed-call-lengths.md). The same
+  // length twice counts once; a number that is not a length is refused, never dropped: nothing is saved in her name
+  // that she did not type.
+  const lengths = [...new Set(input.lengths)].sort((a, b) => a - b);
   if (!isCalendarZone(input.timeZone)) throw new CalendarError("Choose your calendar's time zone from the list.");
-  if (lengths.length === 0) throw new CalendarError("Offer at least one call length.");
+  if (lengths.length === 0) throw new CalendarError(CALENDAR_WORDS.lengthsNone);
+  if (!lengths.every(isLength)) throw new CalendarError(CALENDAR_WORDS.lengthsWrong);
+  if (lengths.length > LENGTHS_MOST) throw new CalendarError(CALENDAR_WORDS.lengthsTooMany);
   if (!includes(NOTICE_CHOICES_MINUTES, input.noticeMinutes)) throw new CalendarError("Choose one of the listed notice periods.");
   if (!includes(HORIZON_CHOICES_WEEKS, input.horizonWeeks)) throw new CalendarError("Choose how far ahead you can be booked from the list.");
   if (!includes(BREAK_CHOICES_MINUTES, input.breakMinutes)) throw new CalendarError("Choose one of the listed breaks.");

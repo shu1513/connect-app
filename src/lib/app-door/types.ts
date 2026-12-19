@@ -587,7 +587,12 @@ export type AppSearch = {
 };
 
 /** A length a call can have, with its words for a list to choose from: "30 minutes, $40.00". */
-export type AppLength = { minutes: number; words: string };
+/**
+ * One length a call can have. `words` is the finished line ("30 minutes, $50.00"). `length` and `price` are its two
+ * parts, for a row with the price on the right (plans/146-three-typed-call-lengths.md); `price` is null where none is
+ * said (a member's own calendar), and a server from before 18 December 2026 sends neither.
+ */
+export type AppLength = { minutes: number; words: string; length?: string; price?: string | null };
 
 /**
  * A host's introduction video on her page in the app (plans/136-host-intro-video.md, part 3): one YouTube video of
@@ -2808,7 +2813,31 @@ export type AppCalendar = {
     title: string;
     /** `common`: the short list, as finished lines (plans/96); a server from before it sends none. `zones`: every name the server accepts, for "More time zones". */
     zone: { label: string; hint: string; saved: string; zones: string[]; common?: AppZoneChoice[] };
-    lengths: { label: string; shortestLabel: string; longestLabel: string; hint: string; choices: AppNumberChoice[]; shortest: number; longest: number };
+    /**
+     * Her call lengths (plans/146-three-typed-call-lengths.md): `offered` is her one to three lengths in minutes, which
+     * she types; `most`, `min` and `max` are the limits, `pricePer15Cents` her price in cents (null when she has
+     * none), from which the screen says the price of a call beside each length, and the four words are the screen's.
+     * A server from before 18 December 2026 sends none of these, only the rest: two labels, a note, a list of
+     * choices and her shortest and longest call, which an app installed before then still shows.
+     */
+    lengths: {
+      label: string;
+      offered?: number[];
+      most?: number;
+      min?: number;
+      max?: number;
+      pricePer15Cents?: number | null;
+      minutesLabel?: string;
+      priceLabel?: string;
+      add?: string;
+      remove?: string;
+      shortestLabel: string;
+      longestLabel: string;
+      hint: string;
+      choices: AppNumberChoice[];
+      shortest: number;
+      longest: number;
+    };
     notice: { label: string; hint: string; choices: AppNumberChoice[]; saved: number };
     horizon: { label: string; choices: AppNumberChoice[]; saved: number };
     break: { label: string; hint: string; choices: AppNumberChoice[]; saved: number };

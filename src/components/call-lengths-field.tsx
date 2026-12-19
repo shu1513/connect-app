@@ -1,0 +1,84 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { CALENDAR_WORDS } from "@/lib/booking/calendar-words";
+import { isLength, LENGTHS_MOST, lengthWords, MAX_LENGTH_MINUTES, MIN_LENGTH_MINUTES } from "@/lib/booking/rules";
+import { moneyText } from "@/lib/format";
+import { bookedTotalCents } from "@/lib/payments/pricing";
+
+/**
+ * A host's call lengths in "Your choices" (plans/146-three-typed-call-lengths.md): one to three rows, each a
+ * number box for the minutes (the browser's own, with its up and down arrows), the price of such a call beside it
+ * as she types, and a × that takes the row away. "Add length" stands under the rows while there are fewer than three.
+ *
+ * Every box is sent as "length"; an empty one is no length. The browser's number box refuses a number outside 5 to
+ * 360 before the form is sent, and the server checks the same again (src/lib/booking/calendar.ts).
+ * `pricePer15Cents` is null for someone with no host page yet: no price is shown then.
+ */
+export function CallLengthsField({ saved, pricePer15Cents, className }: { saved: readonly number[]; pricePer15Cents: number | null; className: string }) {
+  // (A key per row, so that taking one away never moves what she typed from one box into another.)
+  const [rows, setRows] = useState(() => saved.map((minutes, index) => ({ key: index, typed: String(minutes) })));
+  const nextKey = useRef(saved.length);
+  const added = useRef<number | null>(null);
+  const change = (key: number, typed: string) => setRows((now) => now.map((row) => (row.key === key ? { ...row, typed } : row)));
+  const add = () => {
+    // (The key is taken here, not inside the update: React may run an update twice, and the new box must have the key the cursor is waiting for.)
+    const key = nextKey.current++;
+    added.current = key;
+    setRows((now) => [...now, { key, typed: "" }]);
+  };
+  return (
+    <fieldset>
+      <legend>{CALENDAR_WORDS.lengthsLabel}</legend>
+      <div className="mt-1 grid grid-cols-[6.5rem_minmax(0,1fr)_2.75rem] items-center gap-x-3 gap-y-1" data-call-lengths>
+        <span className="opacity-70">{CALENDAR_WORDS.lengthsMinutes}</span>
+        <span className="text-right opacity-70">{pricePer15Cents === null ? "" : CALENDAR_WORDS.lengthsPrice}</span>
+        <span />
+        {rows.map((row) => {
+          const minutes = row.typed.trim() === "" ? null : Number(row.typed);
+          const good = isLength(minutes);
+          return (
+            <div key={row.key} className="contents" data-call-length>
+              <input
+                type="number"
+                name="length"
+                inputMode="numeric"
+                min={MIN_LENGTH_MINUTES}
+                max={MAX_LENGTH_MINUTES}
+                step={1}
+                value={row.typed}
+                aria-label={CALENDAR_WORDS.lengthsMinutes}
+                // The cursor goes into a box she has just added.
+                ref={(box) => {
+                  if (box && added.current === row.key) {
+                    added.current = null;
+                    box.focus();
+                  }
+                }}
+                onChange={(event) => change(row.key, event.currentTarget.value)}
+                className={`${className} w-full`}
+              />
+              <span className="text-right" data-call-length-price>
+                {good && pricePer15Cents !== null ? moneyText(bookedTotalCents(pricePer15Cents, minutes * 60)) : ""}
+              </span>
+              {rows.length > 1 ? (
+                <button type="button" aria-label={CALENDAR_WORDS.removeLength} onClick={() => setRows((now) => now.filter((one) => one.key !== row.key))} className="flex h-11 w-11 items-center justify-center rounded border border-neutral-400 text-lg leading-none">
+                  ×
+                </button>
+              ) : (
+                <span />
+              )}
+              {/* From 1 hour on, the length in words, so that she can check what she typed: "135" is "2 hours 15 minutes". */}
+              {good && minutes >= 60 ? <span className="col-span-3 -mt-0.5 opacity-70">{lengthWords(minutes)}</span> : null}
+            </div>
+          );
+        })}
+      </div>
+      {rows.length < LENGTHS_MOST ? (
+        <button type="button" onClick={add} className="mt-2 rounded border border-neutral-500 px-3 py-1.5">
+          + {CALENDAR_WORDS.addLength}
+        </button>
+      ) : null}
+    </fieldset>
+  );
+}

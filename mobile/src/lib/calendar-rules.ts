@@ -9,6 +9,7 @@
  */
 import type { AppCalendar, AppCalendarCut, AppCalendarDone, AppKeepCard, AppNumberChoice, AppProposeWeek } from "../../../src/lib/app-door/types";
 import type { SavedHours } from "../../../src/lib/home/hours-draft";
+import { moneyText } from "../../../src/lib/home/money";
 import { isZoneChoices } from "./where-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -88,6 +89,8 @@ export function isCalendar(value: unknown): value is AppCalendar {
   const rest = choices.break;
   if (!hasTexts(zone, ["label", "hint", "saved"]) || !isTexts(zone.zones) || (zone.common !== undefined && !isZoneChoices(zone.common))) return false;
   if (!hasTexts(lengths, ["label", "shortestLabel", "longestLabel", "hint"]) || !isChoices(lengths.choices) || !isNumber(lengths.shortest) || !isNumber(lengths.longest)) return false;
+  // Her lengths for typing (plans/146-three-typed-call-lengths.md). A server from before them sends none of these parts; one that sends them sends them all.
+  if (lengths.offered !== undefined && !(Array.isArray(lengths.offered) && lengths.offered.every(isNumber) && isNumber(lengths.most) && isNumber(lengths.min) && isNumber(lengths.max) && (lengths.pricePer15Cents === null || isNumber(lengths.pricePer15Cents)) && hasTexts(lengths, ["minutesLabel", "priceLabel", "add", "remove"]))) return false;
   if (!hasTexts(notice, ["label", "hint"]) || !isChoices(notice.choices) || !isNumber(notice.saved)) return false;
   if (!hasTexts(horizon, ["label"]) || !isChoices(horizon.choices) || !isNumber(horizon.saved)) return false;
   return hasTexts(rest, ["label", "hint"]) && isChoices(rest.choices) && isNumber(rest.saved);
@@ -197,6 +200,50 @@ export type ChoicesForm = { timeZone: string; shortest: number; longest: number;
 export function choicesOf(page: AppCalendar): ChoicesForm {
   const { zone, lengths, notice, horizon } = page.choices;
   return { timeZone: zone.saved, shortest: lengths.shortest, longest: lengths.longest, noticeMinutes: notice.saved, horizonWeeks: horizon.saved, breakMinutes: page.choices.break.saved };
+}
+
+/**
+ * Her call lengths as she types them (plans/146-three-typed-call-lengths.md): one box per length, each holding the
+ * minutes as she typed them. Null from a server that only knows a shortest and a longest call: the two lists are
+ * shown then.
+ */
+export function lengthRowsOf(page: AppCalendar): string[] | null {
+  const offered = page.choices.lengths.offered;
+  return offered ? offered.map(String) : null;
+}
+
+/** What is typed into a box of minutes: digits only, and no more of them than a length has. */
+export function minutesTyped(typed: string): string {
+  return typed.replace(/[^0-9]/g, "").slice(0, 3);
+}
+
+/** The lengths the boxes hold, as the server is sent them: an empty box is no length. Whether each is a length is the server's to say. */
+export function lengthsToSend(rows: readonly string[]): number[] {
+  return rows.filter((typed) => typed !== "").map(Number);
+}
+
+/** The minutes of one box when they are a length the server would take (it sends the two ends), or null. */
+export function lengthOf(typed: string, lengths: { min?: number; max?: number }): number | null {
+  const minutes = typed === "" ? NaN : Number(typed);
+  return Number.isInteger(minutes) && minutes >= (lengths.min ?? 0) && minutes <= (lengths.max ?? Infinity) ? minutes : null;
+}
+
+/**
+ * The price of a call of this length, shown beside the box as she types: her price for 15 minutes times the length,
+ * to the nearest cent. The same arithmetic as the server's `bookedTotalCents` (src/lib/payments/pricing.ts), which
+ * the app's bundler cannot read; a test here holds the two to the same amounts.
+ */
+export function lengthPriceWords(pricePer15Cents: number, minutes: number): string {
+  return moneyText(Math.floor((2 * pricePer15Cents * minutes + 15) / 30));
+}
+
+/** A length of an hour or more in words, under its box, so that she can check what she typed: 135 is "2 hours 15 minutes". The server's `lengthWords`, which the app's bundler cannot read. */
+export function lengthInWords(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  const h = hours === 0 ? "" : hours === 1 ? "1 hour" : `${hours} hours`;
+  const m = rest === 0 ? "" : rest === 1 ? "1 minute" : `${rest} minutes`;
+  return [h, m].filter(Boolean).join(" ");
 }
 
 /** The words of a choice, for showing what is chosen now. */

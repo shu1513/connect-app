@@ -892,8 +892,8 @@ async function main() {
       // First with 10 minutes offered as well, to have a time that is good for a 10-minute call.
       await saveCalendarChoices(host.id, { timeZone: "America/New_York", lengths: [5, 10, 15], noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 2 });
       const [goodForTen] = await times(host.id, 10);
-      // Then the host ticks 5 and 15 minutes only. (7 is not one of the choices: a made-up value is dropped.)
-      await saveCalendarChoices(host.id, { timeZone: "America/New_York", lengths: [5, 7, 15], noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 2 });
+      // Then the host offers 5 and 15 minutes only.
+      await saveCalendarChoices(host.id, { timeZone: "America/New_York", lengths: [5, 15], noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 2 });
       const offer = (await B.offerOf(host.id))!;
       check("a host can offer 5-minute calls", offer.lengths.join(",") === "5,15", offer.lengths.join(","));
       const five = await times(host.id, 5);
@@ -915,16 +915,25 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n14. A host sets a shortest and a longest call; the customer picks a length between them");
+    console.log("\n14. A host offers one to three call lengths, typed as minutes (plans/146); the customer picks one of them");
     {
       const { saveCalendarChoices, calendarOf } = await import("../src/lib/booking/calendar");
-      const { DEFAULT_LENGTHS, lengthRange } = await import("../src/lib/booking/rules");
+      const { DEFAULT_LENGTHS } = await import("../src/lib/booking/rules");
+      const { CalendarError } = await import("../src/lib/booking/calendar");
+      const { CALENDAR_WORDS } = await import("../src/lib/booking/calendar-words");
       const host = await freeHost("host14", 5);
       const fay = await customer("fay14");
       const choices = { timeZone: "America/New_York", noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 };
-      await saveCalendarChoices(host.id, { ...choices, lengths: lengthRange(10, 120)! });
+      // What saving refuses, each with its own sentence, and nothing is saved by a refused save.
+      const refused = async (lengths: number[]) => saveCalendarChoices(host.id, { ...choices, lengths }).then(() => "saved", (e: unknown) => (e instanceof CalendarError ? e.message : String(e)));
+      const before = (await calendarOf(host.id, "America/New_York")).lengths;
+      check("no length at all is refused", (await refused([])) === CALENDAR_WORDS.lengthsNone);
+      check("a number that is not a length is refused: under 5 minutes, over 6 hours, not a whole number", (await refused([4, 30])) === CALENDAR_WORDS.lengthsWrong && (await refused([30, 361])) === CALENDAR_WORDS.lengthsWrong && (await refused([12.5])) === CALENDAR_WORDS.lengthsWrong && (await refused([NaN])) === CALENDAR_WORDS.lengthsWrong);
+      check("four lengths are refused", (await refused([15, 30, 45, 60])) === CALENDAR_WORDS.lengthsTooMany);
+      check("and none of those changed her calendar", (await calendarOf(host.id, "America/New_York")).lengths === before);
+      await saveCalendarChoices(host.id, { ...choices, lengths: [90, 16, 25, 16] });
       const offer = (await B.offerOf(host.id))!;
-      check("10 minutes to 2 hours: every step of 5 minutes between them is offered", offer.lengths.length === 23 && offer.lengths[0] === 10 && offer.lengths[22] === 120, offer.lengths.join(","));
+      check("16, 25 and 90 minutes, typed in any order and one of them twice: those three are offered, shortest first", offer.lengths.join(",") === "16,25,90", offer.lengths.join(","));
       const [first] = await times(host.id, 25);
       const short = await ask(fay, host.id, first, 25);
       check("a 25-minute call can be asked for", short.booking.stage === "waiting" && short.booking.lengthMinutes === 25 && short.booking.endsAt.getTime() - short.booking.startsAt.getTime() === 25 * MINUTE);
@@ -939,19 +948,29 @@ async function main() {
       check("and it is accepted as a call of 1 hour 30 minutes", ninety.endsAt.getTime() - ninety.startsAt.getTime() === 90 * MINUTE);
       // Refused because the host does not offer the length, not for any other reason (a closed time has its own message).
       const notOffered = async (lengthMinutes: number) => {
-        const [free] = await times(host.id, 30, 168);
+        const [free] = await times(host.id, 25, 168);
         const problem = await ask(fay, host.id, free, lengthMinutes).then(() => null, (e: unknown) => e as Error);
         return problem instanceof BookingError && /cannot be booked right now/.test(problem.message);
       };
-      check("a 30-minute call at that same time would be fine", (await times(host.id, 30, 168)).length > 0 && offer.lengths.includes(30));
-      check("a length outside the host's range is refused, whatever the browser sends", (await notOffered(125)) && (await notOffered(5)));
-      check("and so is a length that is not a step of 5 minutes", (await notOffered(12)) && (await notOffered(30.5)));
-      check("a calendar that already exists keeps its list when it is opened", (await calendarOf(host.id, "America/New_York")).lengths === lengthRange(10, 120)!.join(","));
+      check("a 25-minute call at that same time would be fine", (await times(host.id, 25, 168)).length > 0 && offer.lengths.includes(25));
+      check("a length that is not one of her three is refused, whatever the browser sends", (await notOffered(125)) && (await notOffered(5)) && (await notOffered(30)));
+      check("and so is one that is not a whole number of minutes", (await notOffered(12)) && (await notOffered(25.5)));
+      check("a calendar that already exists keeps its list when it is opened", (await calendarOf(host.id, "America/New_York")).lengths === "16,25,90");
       const fresh = await customer("new14");
-      check("a new calendar starts with 15 minutes to 1 hour", (await calendarOf(fresh.id, "America/New_York")).lengths === DEFAULT_LENGTHS.join(",") && DEFAULT_LENGTHS[0] === 15 && DEFAULT_LENGTHS[DEFAULT_LENGTHS.length - 1] === 60);
+      check("a new calendar starts with 15 minutes, 30 minutes and 1 hour", (await calendarOf(fresh.id, "America/New_York")).lengths === "15,30,60" && DEFAULT_LENGTHS.join(",") === "15,30,60");
+      // A list from before, when she offered every step of 5 minutes between two ends: read as three, and left as it is in the database.
+      const long36 = Array.from({ length: 36 }, (_, i) => (i + 1) * 5).join(",");
+      await db.update(schema.hostCalendars).set({ lengths: long36 }).where(eq(schema.hostCalendars.userId, host.id));
+      check("a stored list of 5 minutes to 3 hours is offered as 5 minutes, 30 minutes and 3 hours, and the row is not rewritten", (await B.offerOf(host.id))!.lengths.join(",") === "5,30,180" && (await calendarOf(host.id, "America/New_York")).lengths === long36);
+      // A length too cheap for a card is not offered: at $1.00 for 15 minutes, 5 and 7 minutes cost under 50 cents, 8 minutes costs 53.
+      await db.update(schema.hostCalendars).set({ lengths: "5,7,8" }).where(eq(schema.hostCalendars.userId, hana.id));
+      const [{ was }] = await db.select({ was: schema.hostProfiles.pricePer15Cents }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hana.id));
+      await db.update(schema.hostProfiles).set({ pricePer15Cents: 100 }).where(eq(schema.hostProfiles.userId, hana.id));
+      check("at the lowest price, a length that costs less than a card can be charged is not offered", (await B.offerOf(hana.id))!.lengths.join(",") === "8", (await B.offerOf(hana.id))!.lengths.join(","));
+      await db.update(schema.hostProfiles).set({ pricePer15Cents: was }).where(eq(schema.hostProfiles.userId, hana.id));
 
-      // A paid host with every length, at $20 per 15 minutes: the price follows the chosen length.
-      await db.update(schema.hostCalendars).set({ lengths: lengthRange(5, 360)!.join(",") }).where(eq(schema.hostCalendars.userId, hana.id));
+      // A paid host at $20 per 15 minutes: the price follows the chosen length.
+      await db.update(schema.hostCalendars).set({ lengths: "25,90,360" }).where(eq(schema.hostCalendars.userId, hana.id));
       const ivy = await customer("ivy14");
       const [p25] = await times(hana.id, 25, 96);
       const paid25 = await ask(ivy, hana.id, p25, 25);

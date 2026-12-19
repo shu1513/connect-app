@@ -23,6 +23,7 @@ export const warm = {
   headerInner: "warm-headerInner",
   input: "warm-input",
   length: "warm-length",
+  lengthOnly: "warm-length-only",
   menu: "warm-menu",
   monthArrow: "warm-monthArrow",
   monthNext: "warm-monthNext",

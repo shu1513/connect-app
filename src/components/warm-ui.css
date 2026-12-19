@@ -259,11 +259,16 @@
   background: #f5f5f4;
 }
 
-/* The lengths a call can have on a host's page, one pill each; the one chosen is filled, as in the apps. */
+/* The lengths a call can have on a host's page: one row each, the length on the left and its price on the right
+   (plans/146-three-typed-call-lengths.md; pills side by side before). The one chosen is filled, as in the apps. */
 .warm-length {
-  display: inline-flex;
+  display: flex;
+  width: 100%;
+  max-width: 22rem;
   min-height: 44px;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   border: 1px solid #a8a29e;
   border-radius: 9999px;
   background: white;
@@ -282,6 +287,15 @@
   background: #2563eb;
   font-weight: 700;
   color: white;
+}
+
+/* A host's only length: the same two parts as plain words, with nothing to press. */
+.warm-length-only {
+  display: flex;
+  width: 100%;
+  max-width: 22rem;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 /* A time of the chosen day (src/components/slot-picker.tsx): a pill with narrow sides, so three fit in a row on a phone.

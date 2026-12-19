@@ -39,13 +39,12 @@ import {
 } from "@/lib/booking/calendar";
 import { cutAnswer, cutAnswerForSet } from "@/lib/booking/cut-answer";
 import { ownDaysOf } from "@/lib/booking/own-days";
-import { keepCardFor, keepTime, type KeepWeek, keepWeekFor, keptIntroWords, keptTimesOfHost, peopleToKeepFor, removeKeptTime } from "@/lib/booking/kept-times";
+import { keepCardFor, keepTime, type KeepWeek, keepWeekFor, keptTimesOfHost, peopleToKeepFor, removeKeptTime } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import {
   breakChoice,
   CALENDAR_WORDS,
-  lengthsHintFor,
   clockText,
   CUT_WORDS,
   cutChange,
@@ -57,9 +56,7 @@ import {
   ownLine,
   zoneWords,
 } from "@/lib/booking/calendar-words";
-import { profileCountry } from "@/lib/payments/hosts";
-import { paymentTermsFor } from "@/lib/payments/pay-way";
-import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, firstLength, HORIZON_CHOICES_WEEKS, isUuid, LENGTH_CHOICES_MINUTES, lengthRange, lengthWords, NOTICE_CHOICES_MINUTES, OLD_NOTICE_CHOICES_HOURS, readLengths, SHORTEST_NOTICE_MINUTES } from "@/lib/booking/rules";
+import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, firstLength, HORIZON_CHOICES_WEEKS, isUuid, LENGTHS_MOST, lengthsFromEnds, lengthWords, MAX_LENGTH_MINUTES, MIN_LENGTH_MINUTES, NOTICE_CHOICES_MINUTES, OLD_LENGTH_CHOICES_MINUTES, OLD_NOTICE_CHOICES_HOURS, readLengths, SHORTEST_NOTICE_MINUTES } from "@/lib/booking/rules";
 import { isCalendarZone, todayIn } from "@/lib/booking/slots";
 import { weekdayOfDay } from "@/lib/home/hours-draft";
 import { cutTouchesSomeone, hostMinutes } from "@/lib/membership/room";
@@ -114,6 +111,9 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
   const full = mayTouchMembers(position);
   const readLengthsSaved = readLengths(calendar.lengths);
   const lengths = readLengthsSaved.length > 0 ? readLengthsSaved : DEFAULT_LENGTHS;
+  // Her price, for the price of a call beside each of her lengths. None for someone with no host page, or a page from when a price of zero was allowed.
+  const [ownProfile] = await db.select({ pricePer15Cents: schema.hostProfiles.pricePer15Cents }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, person.id));
+  const ownPrice = ownProfile && ownProfile.pricePer15Cents > 0 ? ownProfile.pricePer15Cents : null;
   const zone = calendar.timeZone;
   const today = todayIn(zone, now);
   return {
@@ -154,19 +154,20 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
       own.length > 0
         ? {
             title: CALENDAR_WORDS.ownTitle,
-            words: CALENDAR_WORDS.ownIntro,
+            // (A grey sentence stood under each heading until 18 December 2026; an installed app still expects the part, so it is sent empty.)
+            words: "",
             list: own.map((one) => ({ bookingId: one.bookingId, words: ownLine({ from: inZone(zone, one.startsAt), to: inZone(zone, one.endsAt), hostName: one.hostName, waiting: one.waiting, freeAgain: inZone(zone, one.freeAgainAt) }) })),
           }
         : null,
     off: {
       title: CALENDAR_WORDS.offTitle,
-      words: CALENDAR_WORDS.offIntro,
+      words: "",
       list: off.map((one) => ({ id: one.id, words: `${inZone(zone, one.startsAt)} to ${inZone(zone, one.endsAt)}` })),
       labels: { from: CALENDAR_WORDS.from, to: CALENDAR_WORDS.to, add: CALENDAR_WORDS.addOff, remove: CALENDAR_WORDS.remove },
     },
     kept: {
       title: KEPT_WORDS.title,
-      words: await keptIntroWords(person.id),
+      words: KEPT_WORDS.words,
       none: keepFor.length === 0 ? KEPT_WORDS.noPeople : null,
       // The name with the day of the last call beside it, as finished words: an app that is already installed shows them as they come.
       people: keepFor.map((one) => ({ key: personKey(person.id, one.userId), name: KEPT_WORDS.personLine(one.name, dayInZone(zone, one.lastCallAt)) })),
@@ -180,19 +181,33 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
     },
     choices: {
       title: CALENDAR_WORDS.choicesTitle,
-      zone: { label: CALENDAR_WORDS.zoneLabel, hint: CALENDAR_WORDS.zoneHint, saved: zone, zones: timeZones(), common: zoneList(zone) },
+      zone: { label: CALENDAR_WORDS.zoneLabel, hint: "", saved: zone, zones: timeZones(), common: zoneList(zone) },
       lengths: {
         label: CALENDAR_WORDS.lengthsLabel,
+        // Her one to three lengths, typed as minutes, with what the screen needs to show a price beside each as she
+        // types (plans/146-three-typed-call-lengths.md). `pricePer15Cents` is null for someone with no price yet.
+        offered: [...lengths],
+        most: LENGTHS_MOST,
+        min: MIN_LENGTH_MINUTES,
+        max: MAX_LENGTH_MINUTES,
+        pricePer15Cents: ownPrice,
+        minutesLabel: CALENDAR_WORDS.lengthsMinutes,
+        priceLabel: CALENDAR_WORDS.lengthsPrice,
+        add: CALENDAR_WORDS.addLength,
+        remove: CALENDAR_WORDS.removeLength,
+        // What an app installed before 18 December 2026 reads: two lists, her shortest and her longest (the ends of
+        // her lengths; the lists also name her own lengths, so that an odd one such as 16 minutes has its words), and
+        // a note under them, which is empty now.
         shortestLabel: CALENDAR_WORDS.shortest,
         longestLabel: CALENDAR_WORDS.longest,
-        hint: lengthsHintFor(paymentTermsFor((await profileCountry(person.id)) ?? "US").feeFixedCents),
-        choices: LENGTH_CHOICES_MINUTES.map((minutes) => ({ value: minutes, words: lengthWords(minutes) })),
+        hint: "",
+        choices: [...new Set([...OLD_LENGTH_CHOICES_MINUTES, ...lengths])].sort((a, b) => a - b).map((minutes) => ({ value: minutes, words: lengthWords(minutes) })),
         shortest: lengths[0],
         longest: lengths[lengths.length - 1],
       },
-      notice: { label: CALENDAR_WORDS.noticeLabel, hint: CALENDAR_WORDS.noticeHint, choices: NOTICE_CHOICES_MINUTES.map((minutes) => ({ value: minutes, words: noticeChoice(minutes) })), saved: calendar.noticeMinutes },
+      notice: { label: CALENDAR_WORDS.noticeLabel, hint: "", choices: NOTICE_CHOICES_MINUTES.map((minutes) => ({ value: minutes, words: noticeChoice(minutes) })), saved: calendar.noticeMinutes },
       horizon: { label: CALENDAR_WORDS.horizonLabel, choices: HORIZON_CHOICES_WEEKS.map((weeks) => ({ value: weeks, words: horizonChoice(weeks) })), saved: calendar.horizonWeeks },
-      break: { label: CALENDAR_WORDS.breakLabel, hint: CALENDAR_WORDS.breakHint, choices: BREAK_CHOICES_MINUTES.map((minutes) => ({ value: minutes, words: breakChoice(minutes) })), saved: Math.max(calendar.breakMinutes, AFTER_CALL_MINUTES) },
+      break: { label: CALENDAR_WORDS.breakLabel, hint: "", choices: BREAK_CHOICES_MINUTES.map((minutes) => ({ value: minutes, words: breakChoice(minutes) })), saved: Math.max(calendar.breakMinutes, AFTER_CALL_MINUTES) },
       save: CALENDAR_WORDS.save,
     },
   };
@@ -204,15 +219,26 @@ const text = (value: unknown): value is string => typeof value === "string" && v
 /** "Your choices", saved as the website's form saves them. Every value must be there, and of its kind: a missing one is never read as a choice. */
 export async function saveChoicesFor(person: Host, sent: Record<string, unknown>): Promise<string> {
   const { timeZone, shortest, longest, horizonWeeks, breakMinutes } = sent;
+  // Her lengths as a list of minutes (plans/146-three-typed-call-lengths.md). An app installed before that sends
+  // "shortest" and "longest" instead, read below.
+  const typed = Array.isArray(sent.lengths) ? sent.lengths : null;
   // The notice, in minutes (plans/101-booking-on-short-notice.md). An app installed before that change sends its
   // whole form under the old name: there 24, 48 and 72 are hours, as they were, and any other value is one of the
   // choices this server gave it, which are minutes (no number is in both lists).
   const old = sent.noticeHours;
   const noticeMinutes = whole(sent.noticeMinutes) ? sent.noticeMinutes : whole(old) ? ((OLD_NOTICE_CHOICES_HOURS as readonly number[]).includes(old) ? old * 60 : old) : null;
-  if (!text(timeZone) || !whole(shortest) || !whole(longest) || noticeMinutes === null || !whole(horizonWeeks) || !whole(breakMinutes)) throw new CalendarError(CALENDAR_WORDS.needsAll);
-  await calendarOf(person.id, person.timeZone);
-  const lengths = lengthRange(shortest, longest);
-  if (!lengths) throw new CalendarError(CALENDAR_WORDS.lengthsWrong);
+  if (!text(timeZone) || (typed ? !typed.every((one) => typeof one === "number") : !whole(shortest) || !whole(longest)) || noticeMinutes === null || !whole(horizonWeeks) || !whole(breakMinutes)) throw new CalendarError(CALENDAR_WORDS.needsAll);
+  const calendar = await calendarOf(person.id, person.timeZone);
+  let lengths: number[];
+  if (typed) lengths = typed as number[];
+  else {
+    // The old app's two ends. Left as she has them, her lengths stay exactly as they are (her middle one too);
+    // changed, they become the two ends and the step of 5 minutes closest to 30 minutes between them.
+    const now = readLengths(calendar.lengths);
+    const ends = lengthsFromEnds(shortest as number, longest as number);
+    if (!ends) throw new CalendarError(CALENDAR_WORDS.lengthsEndsWrong);
+    lengths = now.length > 0 && now[0] === shortest && now[now.length - 1] === longest ? now : ends;
+  }
   await saveCalendarChoices(person.id, { timeZone, lengths, noticeMinutes, horizonWeeks, breakMinutes });
   return CALENDAR_WORDS.choicesSaved;
 }

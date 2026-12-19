@@ -46,7 +46,10 @@ marked when the page opens is the one closest to 30 minutes, as before.
 If Maya offers one length there is nothing to choose: Ben reads that length and its price as
 plain words, with no button.
 
-There is no drop-down list of lengths any more, on the website or in the apps.
+Where Ben books a call at a time there is no drop-down list of lengths any more, on the website
+or in the apps. (Two small lists stay as they are, each now with at most three entries: the one
+Maya herself uses to keep a time for one person, and the one for a "call now" with a chosen
+length, which only a host with free calls from before 19 November 2026 still shows.)
 
 A member's own calendar on her page ("mlength") gets the same rows, without a price, since a
 member books with membership time.
@@ -65,6 +68,10 @@ member books with membership time.
    such a number before the form is sent, with the browser's own words.
 7. After a save the rows stand shortest first. While she types they stay where they are.
 8. Members' bookings, "call now", kept times and proposed times read the same lengths, as before.
+9. A length whose whole price is less than a card can be charged (50 cents) is not offered to
+   customers. At the lowest price, $1.00 for 15 minutes, that is 5, 6 and 7 minutes. Before, such a
+   length was shown and then refused when it was booked ("This call is too short to be charged
+   for."). Maya sees the price beside the box as she types, so she sees why.
 
 ### A host who has a longer list today
 
@@ -77,10 +84,19 @@ of 30 minutes to 1 hour reads as 30 and 60, since the one closest to 30 is her s
 Her settings show those in the boxes, and her next save stores them. Until then the long list
 stays in the database, read as three.
 
-What this does to things already asked for: a request, a kept time or a proposed time for a length
-that is no longer one of her three (say 20 minutes) is refused when it is acted on, in the words
-the app already has for a host who changed her lengths. Booked calls are not touched: a booked
-call never looks at her lengths again. The app has no real hosts yet, so nobody is waiting.
+What this does to things already asked for, for a length that is no longer one of her three (say
+20 minutes). All of it is what the app already does when a host changes her lengths by hand:
+
+- A request that is already waiting for Maya's answer can still be accepted, and one in its card
+  step can still finish that step: neither looks at her lengths again.
+- A new request for that length is refused.
+- A time Maya is keeping for one person, or has proposed, at that length can no longer be booked.
+  A kept time goes on holding its place in her calendar until she removes it or it runs out.
+- A member with very little time left may find that none of the three lengths fits it, where one
+  of the old steps did.
+- Booked calls are not touched.
+
+The app has no real hosts yet, so nobody is waiting.
 
 ## The phone apps
 
@@ -131,7 +147,8 @@ box; the number keyboard without arrows in the apps; no change to the database.
   counted once. Less to build and nothing to read.
 - **Rewriting the stored lists.** Reading a long list as three does the same with no change to
   the database.
-- **"Call now" with lengths** keeps its buttons as they are; with at most three they fit.
+- **The two small lists that stay** (see above): a kept time's length, and a "call now" with a
+  chosen length. Each has at most three entries now, and a paid "call now" has no length at all.
 
 ## For the lawyer
 
@@ -140,12 +157,51 @@ a fixed amount for each paid call "so on a short call at a low price it takes a 
 no longer on that screen. The fixed amount is still said where she sets her price and in the
 Payment Terms. Written into `docs/for-the-lawyer.md` with this change.
 
+## The grey sentences on the same page (added while building)
+
+The founder, on seeing the first picture of the new settings: "we don't need to say 'Changing
+this moves your future open times. Calls already booked do not move.' also we should remove
+descriptions that are unnecessary or shorten the ones we absolutely must have", and "instead of
+the heading 'Shortest notice', we can just use a short description as the heading and skip the
+description".
+
+So, on the host's calendar page, website and apps:
+
+- Gone: the sentence under the time zone; the two under "Shortest notice"; the two under "Break
+  after each call"; the one under "Time off"; the two under "Taken by your own bookings".
+- "Shortest notice" is now "How soon before a call it can be booked" (my wording; the founder
+  asked for a heading that says it).
+- Under "A time for one person" five sentences became two: "Keep a time for a past customer.
+  They can book it without waiting for your answer." And "There is nobody you can keep a time
+  for right now." lost its second sentence.
+- An installed app expects these parts, so the server sends them empty; the new app shows
+  nothing for an empty one. (An installed app shows a little empty space there.)
+
+No rule changed. The removed sentences are listed in the lawyer file.
+
+## What Astra found in this plan
+
+Astra (GPT-6.3 Astra, high effort) read the plan against the code before anything was built: 8
+points, "Sound to build: no".
+
+Taken: an installed app would have refused the whole calendar screen without its note under the
+lengths, so the note is still sent, empty; a length too cheap for a card is no longer offered
+(rule 9); the old app's two ends are checked as lengths, so an odd end such as 16 minutes is
+taken; and four places where this plan said something the code does not do (a waiting request
+can still be accepted, a kept time goes on holding its place, a member with little time left,
+and the two small lists that stay), which are now said as they are.
+
+Not taken: turning those two small lists into buttons. They have at most three entries, one is
+the host's own, and the other is shown for no host who charges.
+
 ## The files
 
 - `src/lib/booking/rules.ts`: `MIN_LENGTH_MINUTES`, `LENGTHS_MOST`, `isLength`, `threeLengths`,
   `readLengths` (reads at most three), `DEFAULT_LENGTHS` = 15, 30, 60. `LENGTH_CHOICES_MINUTES`,
-  `LENGTH_STEP_MINUTES` and `lengthRange` go, but for what an installed app still needs.
+  `LENGTH_STEP_MINUTES` and `lengthRange` go; an installed app's lists and its two ends are
+  `OLD_LENGTH_CHOICES_MINUTES` and `lengthsFromEnds`.
 - `src/lib/booking/calendar.ts`: `saveCalendarChoices` refuses a wrong length and more than three.
+- `src/lib/booking/bookings.ts`: a length too cheap for a card is left out of what is offered.
 - `src/lib/booking/calendar-words.ts`: the new labels and the refusal; the hint goes.
 - `src/app/host/calendar/page.tsx`, `actions.ts`, and a small part that runs in the browser,
   `src/components/call-lengths-field.tsx`, for the rows, the price as she types, × and "Add length".

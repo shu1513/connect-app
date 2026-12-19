@@ -458,30 +458,47 @@ const SIGN_IN_TO_REQUEST = "Log in or sign up to request this call";
 /** What the person has chosen is blue, as on the website (plans/120). */
 const CHOSEN_BLUE = "#2563eb";
 
-/** The lengths a call can have, to choose one from. The one chosen is marked; choosing another asks the server for its times. */
+/**
+ * The lengths a call can have, to choose one from: a host offers one to three (plans/146-three-typed-call-lengths.md),
+ * so each is a row, the length on the left and its price on the right. The one chosen is marked; choosing another
+ * asks the server for its times. A single length is plain words: there is nothing to choose. (A server from before
+ * that sends each length as one finished line only, which is then the whole row.)
+ */
 function Lengths({ lengths, chosen, onChoose }: { lengths: AppHostPage["ask"]["lengths"]; chosen: number | null; onChoose: (minutes: number) => void }) {
   const colors = useColors();
   if (lengths.length === 0) return null;
+  const parts = (one: AppHostPage["ask"]["lengths"][number], color: string, bold: boolean) => (
+    <>
+      <Text style={[styles.small, styles.lengthWords, { color }, bold ? styles.bold : null]}>{one.length ?? one.words}</Text>
+      {one.length && one.price ? <Text style={[styles.small, { color }, bold ? styles.bold : null]}>{one.price}</Text> : null}
+    </>
+  );
   return (
     <View style={styles.gap}>
-      <Text style={[styles.small, styles.bold, { color: colors.text }]}>Length</Text>
-      <View style={styles.lengths} accessibilityRole="radiogroup">
-        {lengths.map((one) => {
-          const on = one.minutes === chosen;
-          return (
-            <Pressable
-              key={one.minutes}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: on, checked: on }}
-              accessibilityLabel={one.words}
-              onPress={() => onChoose(one.minutes)}
-              style={[styles.length, on ? { backgroundColor: CHOSEN_BLUE, borderColor: CHOSEN_BLUE } : { borderColor: colors.edge }]}
-            >
-              <Text style={[styles.small, on ? { color: "#ffffff", fontWeight: "700" } : { color: colors.text }]}>{one.words}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <Text style={[styles.small, styles.bold, { color: colors.text }]}>Call length</Text>
+      {lengths.length === 1 ? (
+        <View style={styles.lengthOnly} accessible accessibilityLabel={lengths[0].words}>
+          {parts(lengths[0], colors.text, false)}
+        </View>
+      ) : (
+        <View style={styles.lengths} accessibilityRole="radiogroup">
+          {lengths.map((one) => {
+            const on = one.minutes === chosen;
+            return (
+              <Pressable
+                key={one.minutes}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on, checked: on }}
+                accessibilityLabel={one.words}
+                onPress={() => onChoose(one.minutes)}
+                style={[styles.length, on ? { backgroundColor: CHOSEN_BLUE, borderColor: CHOSEN_BLUE } : { borderColor: colors.edge }]}
+              >
+                {parts(one, on ? "#ffffff" : colors.text, on)}
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
     </View>
   );
 }
@@ -501,6 +518,8 @@ const styles = StyleSheet.create({
   available: { borderWidth: 1, borderRadius: 24, padding: 20, gap: 8 },
   availableHead: { flexDirection: "row", alignItems: "center", gap: 8 },
   dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: "#16a34a" },
-  lengths: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  length: { minHeight: 44, borderWidth: 1, borderRadius: 22, paddingHorizontal: 16, alignItems: "center", justifyContent: "center" },
+  lengths: { gap: 8 },
+  length: { minHeight: 44, borderWidth: 1, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  lengthOnly: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  lengthWords: { flex: 1 },
 });

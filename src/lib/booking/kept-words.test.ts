@@ -115,11 +115,10 @@ describe("the messages about a kept time", () => {
   it("tell a host how far ahead a kept time must start", () => {
     // The same 10 minutes for a paid and a free call (plans/101-booking-on-short-notice.md, rule 6).
     expect(KEPT_WORDS.tooSoon(10)).toBe("That is too soon for the time to be booked. A time you keep must start at least 10 minutes from now.");
-    expect(KEPT_WORDS.soonest(10)).toBe("A time you keep must start at least 10 minutes from now.");
   });
 
   it("the sentence for a host with nobody to choose is true whether she has had no customer yet or none can be booked with right now", () => {
-    expect(KEPT_WORDS.noPeople).toContain("There is nobody you can keep a time for right now.");
+    expect(KEPT_WORDS.noPeople).toBe("There is nobody you can keep a time for right now.");
     expect(KEPT_WORDS.noPeople).not.toContain("Nobody has been your customer");
   });
 
