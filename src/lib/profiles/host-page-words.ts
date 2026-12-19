@@ -41,9 +41,9 @@ export const RESERVE = "Reserve";
  */
 export const LENGTH_BUTTONS_MOST = 6;
 
-/** The heading over the calendar of her open times: "Maya's availability" (the founder, 14 December 2026). Under a member's own calendar, or under "Available now", it says what this second way is. */
+/** The heading over the calendar of her open times: "Book a one-on-one call with Maya" (the founder, 18 December 2026; before, "Maya's availability"). Under a member's own calendar, or under "Available now", it says what this second way is. */
 export function askTitle(member: boolean, availableNow: boolean, displayName: string): string {
-  return member ? "Or ask the ordinary way, at the regular price" : availableNow ? "Or ask for a call later" : `${displayName}'s availability`;
+  return member ? "Or ask the ordinary way, at the regular price" : availableNow ? "Or ask for a call later" : `Book a one-on-one call with ${displayName}`;
 }
 
 /** Why nothing can be asked for, when nothing can: the host takes no calls now, or cannot be paid yet. Null when she can be asked. */

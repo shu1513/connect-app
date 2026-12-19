@@ -69,8 +69,9 @@ export async function gatherHostPage(viewer: { id: string } | null, profile: Hos
   // host has blocked the viewer plays no part, so the button never gives a block away (plans/30, decision 3).
   // A new follow is only offered on a page that is open to everyone: that is what can be followed. Someone who
   // already follows keeps "Following / Unfollow" on a hidden page they can still open as a member.
+  // Someone who is not signed in gets no button (the founder, 18 December 2026): a visitor's page is for booking a call.
   const ownFollow = viewer && viewer.id !== profile.userId && !(await hasBlocked(viewer.id, profile.userId)) ? await followingOf(viewer.id, profile.userId) : null;
-  const follow = viewer?.id === profile.userId ? null : !viewer ? (profile.openToAll ? ("visitor" as const) : null) : ownFollow === "following" || profile.openToAll ? ownFollow : null;
+  const follow = viewer?.id === profile.userId ? null : !viewer ? null : ownFollow === "following" || profile.openToAll ? ownFollow : null;
   // A member of this host: their time left and the times they can book with it, beside the ordinary way.
   const memberView = withMembership && viewer && viewer.id !== profile.userId && !blocked ? await memberBookingView(viewer.id, profile.userId, new Date()) : null;
   // Their own membership with this host, whatever state it is in: an invitation, the card step, a failed payment or a pause each get a line and a link.
@@ -96,10 +97,11 @@ export async function gatherHostPage(viewer: { id: string } | null, profile: Hos
   // The times she keeps for this viewer (plans/56, decision 7): only those the one rule says can be booked right now.
   const keptForViewer = options.kept && offer && viewer && viewer.id !== profile.userId ? await keptTimesFor(viewer.id, offer, new Date()) : [];
   // Her new videos as posts (plans/103-new-videos-as-posts.md): only on a page that is open to everyone, and not with a
-  // block either way. She herself also gets the ones she hid, to show them again.
-  const videos = profile.openToAll && !blocked ? await postsOfHost(profile.userId, { own: viewer?.id === profile.userId }) : [];
-  // Her introduction video (plans/136-host-intro-video.md, rule 7): the rule her posts have. Only on a page that is open to
-  // everyone, and not with a block either way.
+  // block either way. She herself also gets the ones she hid, to show them again. Only for someone signed in (the
+  // founder, 18 December 2026): a visitor's page is for booking a call. Her text posts follow the same rule (posts/text.ts).
+  const videos = viewer && profile.openToAll && !blocked ? await postsOfHost(profile.userId, { own: viewer?.id === profile.userId }) : [];
+  // Her introduction video (plans/136-host-intro-video.md, rule 7): only on a page that is open to everyone, and not with
+  // a block either way. A visitor who is not signed in sees it too, unlike her posts.
   const introVideo = profile.openToAll && !blocked ? await introVideoOf(profile.userId) : null;
   return { keptForViewer, blocked, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, languages, project, latestPost, mine, offerIdCheck, videos, introVideo };
 }

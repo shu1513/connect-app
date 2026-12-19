@@ -216,20 +216,21 @@ async function main() {
 
     // ---- A host's page
     const forGuest = await page(null);
+    check("a guest who is not signed in gets none of her videos (the founder, 18 December 2026), and the app's own reader takes that page", isHostPage(forGuest) && forGuest.videos === null && forGuest.follow === null);
+    const forSam = await page(sam);
     check(
-      "a guest sees her shown videos on her page, newest first, and neither the hidden nor the held one",
-      forGuest?.videos?.list.map((video) => video.id).join() === shownIds.join() && forGuest.videos.title === POST_WORDS.title("Anna Postcheck") && forGuest.videos.note === POST_WORDS.cookies("YouTube"),
-      JSON.stringify(forGuest?.videos?.list.map((video) => video.words)),
+      "someone signed in sees her shown videos on her page, newest first, and neither the hidden nor the held one",
+      forSam?.videos?.list.map((video) => video.id).join() === shownIds.join() && forSam.videos.title === POST_WORDS.title("Anna Postcheck") && forSam.videos.note === POST_WORDS.cookies("YouTube"),
+      JSON.stringify(forSam?.videos?.list.map((video) => video.words)),
     );
-    const first = forGuest?.videos?.list[0];
+    const first = forSam?.videos?.list[0];
     check(
       "each video carries its picture on Connect's own server, YouTube's player without cookies, its own page there, and its words",
       first?.picture === `/posts/${idOf(1)}/picture` && first.player === `https://www.youtube-nocookie.com/embed/${key(1)}?autoplay=1&rel=0` && first.address.includes(key(1)) && first.address.startsWith("https://www.youtube.com/") && first.network === "YouTube" && first.words === `Video 1 of ${RUN}` && first.play === POST_WORDS.play(first.words) && !("watch" in first) && first.hidden === false && !Number.isNaN(Date.parse(first.publishedAt)),
       JSON.stringify(first),
     );
-    check("a guest has no \"Report\" and no \"Hide\"; the first six are shown before \"Show more\"", forGuest?.videos?.own === false && forGuest.videos.report === null && forGuest.videos.shownFirst === 6 && forGuest.videos.more === POST_WORDS.more);
-    check("the app's own reader takes the page and its videos, for a guest and for herself", isHostPage(forGuest) && isVideos(forGuest?.videos) && isHostPage(await page(anna)) && isVideos((await page(anna))?.videos));
-    const forSam = await page(sam);
+    check("the first six are shown before \"Show more\"", forSam?.videos?.shownFirst === 6 && forSam.videos.more === POST_WORDS.more);
+    check("the app's own reader takes the page and its videos, for him and for herself", isHostPage(forSam) && isVideos(forSam?.videos) && isHostPage(await page(anna)) && isVideos((await page(anna))?.videos));
     check("someone signed in has \"Report\" under each video, and no \"Hide\"", forSam?.videos?.report === POST_WORDS.report && forSam.videos.own === false && forSam.videos.list.length === 12);
     const forAnna = await page(anna);
     check(
@@ -331,7 +332,7 @@ async function main() {
       isHostPage(pageForSam) && isPosts(pageForSam?.posts) && listed.length === 6 && "text" in listed[0] && listed[0].text.id === words.id && listed.slice(1).every((one) => "video" in one) && listed.slice(1).map((one) => ("video" in one ? one.video.id : "")).join() === shownIds.slice(0, 5).join() && pageForSam?.posts?.next !== null && pageForSam?.posts?.more === POST_WORDS.more,
       JSON.stringify({ n: listed.length, next: pageForSam?.posts?.next }),
     );
-    check("to him: \"Report\", no \"Delete\", no line to write in; to a guest not even \"Report\"", pageForSam?.posts?.report === POST_WORDS.report && pageForSam.posts.remove === null && pageForSam.posts.write === null && pageForSam.posts.own === false && (await newPage(null))?.posts?.report === null);
+    check("to him: \"Report\", no \"Delete\", no line to write in; a guest who is not signed in gets no posts at all", pageForSam?.posts?.report === POST_WORDS.report && pageForSam.posts.remove === null && pageForSam.posts.write === null && pageForSam.posts.own === false && (await newPage(null))?.posts === null);
     const further = await newPage(sam, `?after=${encodeURIComponent(pageForSam?.posts?.next ?? "")}`);
     check("\"Show more\": the same six and the seven that are left, none twice, and the button is gone", isPosts(further?.posts) && further?.posts?.list.length === 13 && new Set(further.posts.list.map((one) => ("text" in one ? one.text.id : one.video.id))).size === 13 && further.posts.next === null);
     check("a place that is no place is read as none", (await newPage(sam, "?after=nonsense"))?.posts?.list.length === 6);

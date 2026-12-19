@@ -295,14 +295,13 @@ function OneHostPage({ handle }: { handle: string }) {
 
         {/* Her own words first, then her accounts, then "Follow" (the founder, 14 December 2026; plans/120). The price is
             beside each length in her calendar; there is no price box and no "See open times". */}
-        {page.follow === "visitor" ? (
-          <QuietButton label="Sign in to follow" onPress={() => router.push("/sign-in")} />
-        ) : page.follow === "following" ? (
+        {page.follow === "following" ? (
           <View style={styles.followLine}>
             <Text style={[styles.small, styles.bold, { color: colors.text }]}>Following</Text>
             <TextLink label="Unfollow" onPress={() => void setFollow("unfollow")} />
           </View>
-        ) : page.follow ? (
+        ) : page.follow === "none" || page.follow === "ended" ? (
+          // Nothing for someone who is not signed in (the founder, 18 December 2026); a server from before that day still says "visitor" for them.
           <QuietButton label="Follow" busy={following} onPress={() => void setFollow("follow")} />
         ) : null}
 

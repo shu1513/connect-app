@@ -328,6 +328,8 @@ export type TextPostShown = {
 export async function textPostsOnPage(hostUserId: string, viewerId: string | null, after: After | null = null): Promise<{ posts: TextPostShown[]; box: { idStand: HostIdStand; /** Two of her posts were taken down: the box is closed, with the sentence. */ stopped: boolean } | null }> {
   const nothing = { posts: [], box: null };
   if (!(await switches()).textPosts) return nothing;
+  // Only for someone signed in (the founder, 18 December 2026), as her videos (profiles/host-page.ts): a visitor's page is for booking a call.
+  if (!viewerId) return nothing;
   const own = viewerId === hostUserId;
   if (viewerId && !own && (await isBlockedEitherWay(viewerId, hostUserId))) return nothing;
   const [open] = await db.select({ userId: profiles.userId, stoppedAt: profiles.textPostsStoppedAt }).from(profiles).innerJoin(schema.user, eq(schema.user.id, profiles.userId)).where(and(eq(profiles.userId, hostUserId), pageIsOpen));

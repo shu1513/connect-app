@@ -22066,3 +22066,56 @@ Not tried: a real iPhone with iCloud; a Mac's Calendar; the button inside our ow
 (the hand-over it uses was tried from Safari); how often Apple fetches with the Calendar
 closed.
 
+## A host's page for booking first: no follow button and no posts when not signed in, and a new heading (2026-12-18)
+
+Asked for by the founder on 18 December 2026, after seeing a picture of a host's page with her
+intro video: "I would remove 'Sign in to follow' for the customers who are not signed in.
+Customers are not interested in following. They are interested in booking the host for a
+call, so I want to keep them focused on that." And: on the page a visitor sees there should
+be no posts; signed in, her posts should be there. And the heading over her calendar: "Book
+a one-on-one call with Maya Lopez" in place of "Maya Lopez's availability".
+
+No plan of its own (the founder: "if this is small ... we don't need to do the plan flow").
+
+What was built, website and phone apps:
+
+- **One page, two views.** A host still has one page and one address. Someone who is not
+  signed in sees her photo, name, accounts, intro video, her own words and the calendar.
+  Someone signed in sees the same page with "Follow" and, at the bottom, her posts. Not
+  built: a second, separate profile page. That would give each host two addresses to share.
+- **No "Sign in to follow".** The page's gathering (`src/lib/profiles/host-page.ts`) hands
+  no follow state to someone who is not signed in, so neither the website nor the apps draw a
+  button. The button's "visitor" form is removed. An app that meets a server from before
+  this day (which still says "visitor") draws nothing for it.
+- **No posts for someone who is not signed in.** Her videos as posts (the same gathering) and
+  her text posts (`textPostsOnPage` in `src/lib/posts/text.ts`) are read only for a signed-in
+  viewer. Both the website's page and the apps' answer take them from these two places, so the
+  rule is written once for each kind of post. Her intro video is not a post: everyone sees it.
+- **The heading.** `askTitle` says "Book a one-on-one call with <her name>". The apps are sent
+  the heading by the server, so an app already installed shows the new one too. The headings
+  "Or ask for a call later" (while she is available now) and the one a member reads stay.
+
+Left as it was, and said to the founder: other places say "one-to-one" ("A private
+one-to-one video call" on the booking page and in the terms). The heading uses the
+founder's words, "one-on-one".
+
+Records changed with it: plans 103 (F11), 120 and 144 each say what changed; the lawyer file's
+sections 56 and 90 said a post "can be read by anyone and found by search engines", and now
+say that only someone signed in reads a host's posts (anyone can still make a free account).
+
+Checked: the type check and the style check, website and phone app; all tests (2,574
+website, 509 phone app); on a private check database with a test website on it:
+`text-posts-check`, `app-posts-check`, `app-hosts-check`, `follow-check` (with the pages
+themselves) and `phone-size-check`, all passing. Five of their checks said the old thing
+(a visitor is offered "Sign in to follow", a guest sees her videos, the heading) and say the
+new thing now. One check in `text-posts-check` had fallen behind before this change ("the
+phone apps' list names no text post yet"; part 4 of plan 144 added it) and is brought up to
+date.
+
+Looked at in a real browser (hidden Chrome at a phone's width, a made-up host with an intro
+video and two text posts): not signed in, no follow button, the new heading, no posts; signed
+in as a made-up customer, "Follow" under her words and her two posts under the calendar.
+
+Not tried: the phone apps on a phone (the change there is one button that is no longer drawn;
+the rest comes from the server).
+
