@@ -37,7 +37,7 @@ export const INTRO_WORDS = {
   isSet: "Your intro video is on your page.",
   seePage: "See your page",
   /** A host with no YouTube channel (the founder, 15 December 2026: she is invited to connect one). */
-  connectFirst: "Connect your YouTube channel first. A new channel with one unlisted video is enough.",
+  connectFirst: "Connect your YouTube channel first. A new channel with one video is enough.",
   connectNotOpen: "Connecting YouTube is not open yet.",
   notOpen: "Not open yet.",
 
@@ -82,7 +82,7 @@ export const INTRO_WORDS = {
   ownCannotPlayApp: 'Your intro video cannot be played. Choose another one under "Hosting", "Your accounts".',
   needsSignInApp: `On ${APP_NAME}'s website, under "Hosting", press "Connect your YouTube" once more. Then save your video here.`,
   /** In the phone apps, where an account is connected on the website. */
-  connectFirstApp: `Connect your YouTube channel first, on ${APP_NAME}'s website, under "Hosting". A new channel with one unlisted video is enough.`,
+  connectFirstApp: `Connect your YouTube channel first, on ${APP_NAME}'s website, under "Hosting". A new channel with one video is enough.`,
 
   /** The founder's pages. */
   staffTitle: "Hosts' intro videos",
