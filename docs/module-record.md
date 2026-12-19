@@ -22241,8 +22241,9 @@ the sign-in page, which named nobody; "Check your email" said "You can sign in o
 done" though the link signs the person in; and inside Instagram's or TikTok's browser a box
 about Google stood above the ways that work.
 
-Now the button reads "Sign up to request this call" and leads straight to sign-up, with
-"Already have an account? Sign in" under it. The sign-up and sign-in pages are headed "Sign up
+Now the button reads "Sign up to book this call" and leads straight to sign-up, with "Sign in"
+under it (the founder's words of 19 December 2026; at first they were "Sign up to request this
+call" and "Already have an account? Sign in"). The sign-up and sign-in pages are headed "Sign up
 to book a call with Maya Lopez" / "Sign in to book a call with Maya Lopez" with the chosen time
 under the heading (only for a page open to everyone). "Check your email" is one sentence that
 says to open the link within one hour to continue booking with her. The link from the email

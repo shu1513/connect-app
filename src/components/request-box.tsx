@@ -37,7 +37,6 @@ export async function RequestBox({ profile, asked, here, now }: { profile: { use
         </Link>
         {signedOut && (
           <p className="mt-3 text-sm">
-            {BOOK_WORDS.haveAccount}{" "}
             <Link href={`/login?next=${back}`} className="underline underline-offset-2">
               {BOOK_WORDS.signIn}
             </Link>

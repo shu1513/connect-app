@@ -71,8 +71,7 @@ export const BOOK_WORDS = {
   /** The one button of the box on the host's calendar (plans/122-book-on-the-calendar.md): it sends the request, with the card for a paid call. */
   send: "Request to book",
   /** For someone who is not signed in yet: straight to sign-up, and back to the same time (plans/147-sign-up-to-book.md). Someone who has an account gets the small line under it. The words are the phone apps' too. */
-  signUp: WAY_WORDS.toRequest,
-  haveAccount: WAY_WORDS.haveAccount,
+  signUp: WAY_WORDS.toBook,
   signIn: WAY_WORDS.signInLink,
   /** For someone who is signed in and has new terms to accept first (plans/91): the way to that one screen, and back to the same time. */
   termsFirst: "Accept the updated terms to request this call",

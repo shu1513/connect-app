@@ -221,8 +221,8 @@ function OneHostPage({ handle, first }: { handle: string; first: { start: string
       // Someone who came by her link is new, most likely: straight to sign-up, with the way in for the others under it.
       return (
         <>
-          <Button label={WAY_WORDS.toRequest} onPress={() => wayIn("/sign-up", { start, minutes })} />
-          <TextLink label={`${WAY_WORDS.haveAccount} ${WAY_WORDS.signInLink}`} onPress={() => wayIn("/sign-in", { start, minutes })} />
+          <Button label={WAY_WORDS.toBook} onPress={() => wayIn("/sign-up", { start, minutes })} />
+          <TextLink label={WAY_WORDS.signInLink} onPress={() => wayIn("/sign-in", { start, minutes })} />
         </>
       );
     }
