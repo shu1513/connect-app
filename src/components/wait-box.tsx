@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { saveWaitAction, stopWaitAction } from "@/app/h/[handle]/wait-actions";
 import { dayShort, dayWhole, hourName, markOf, marksInZone, WAIT_WORDS, weekdaysFrom } from "@/lib/home/wait-hours";
-import { useViewZone } from "./view-zone";
+import { zoneName } from "@/lib/home/zone-list";
+import { browserZone, useViewZone } from "./view-zone";
 import { warm } from "./warm-ui";
 import { weekStart } from "./week-start";
 
@@ -14,15 +15,18 @@ const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 /**
  * "Tell me when a time opens" on a host's page (plans/149-tell-me-when-a-time-opens.md): the link, the small week
  * a person marks whole hours on, and what stands in the link's place once he has asked. The hours are on the clock
- * the calendar above shows (plans/148), and hold for every week.
+ * the calendar above shows (plans/148), and hold for every week. The small week names that clock itself: a host
+ * with no open times has no calendar above it.
+ *
+ * The marks are kept with the clock they were made on. Another zone picked from the calendar while the small week
+ * is open moves them to that clock; hours he did not touch are sent back exactly as they were saved.
  *
  * `saved`: what he asked for before, with the clock it was marked on. `signIn`: where someone who is not signed in
  * is sent in place of the box; his marks are not carried through sign-up.
  */
 export function WaitBox({ handle, hostId, length, saved, back, signIn }: { handle: string; hostId: string; length: number; saved: { id: string; marks: number[]; timeZone: string } | null; back: string; signIn: string | null }) {
   const zone = useViewZone(true);
-  const [open, setOpen] = useState(false);
-  const [marks, setMarks] = useState<Set<number>>(new Set());
+  const [edit, setEdit] = useState<{ marks: number[]; zone: string; at: number; touched: boolean } | null>(null);
 
   if (signIn) {
     return (
@@ -36,19 +40,19 @@ export function WaitBox({ handle, hostId, length, saved, back, signIn }: { handl
   // Before the browser has said its time zone there is no clock to mark hours on.
   if (!zone) return null;
 
+  const here = zone;
+  const marks = new Set(edit ? marksInZone(edit.marks, edit.zone, here, edit.at) : []);
   function begin() {
-    setMarks(new Set(saved && zone ? marksInZone(saved.marks, saved.timeZone, zone, Date.now()) : []));
-    setOpen(true);
+    setEdit({ marks: saved?.marks ?? [], zone: saved?.timeZone ?? here, at: Date.now(), touched: false });
   }
   function toggle(mark: number) {
-    setMarks((before) => {
-      const after = new Set(before);
-      if (!after.delete(mark)) after.add(mark);
-      return after;
-    });
+    if (!edit) return;
+    const after = new Set(marks);
+    if (!after.delete(mark)) after.add(mark);
+    setEdit({ marks: [...after], zone: here, at: edit.at, touched: true });
   }
 
-  if (!open) {
+  if (!edit) {
     return saved ? (
       <div className="mt-4 flex flex-wrap items-center gap-x-4 text-sm" data-wait="saved">
         <span>{WAIT_WORDS.saved}</span>
@@ -77,11 +81,14 @@ export function WaitBox({ handle, hostId, length, saved, back, signIn }: { handl
     <form action={saveWaitAction} className="mt-4 text-sm" data-wait="box">
       <input type="hidden" name="handle" value={handle} />
       <input type="hidden" name="length" value={length} />
-      <input type="hidden" name="timeZone" value={zone} />
+      <input type="hidden" name="timeZone" value={edit.touched ? here : edit.zone} />
       <input type="hidden" name="back" value={back} />
       {saved && <input type="hidden" name="waitId" value={saved.id} />}
-      <input type="hidden" name="marks" value={JSON.stringify([...marks].sort((a, b) => a - b))} />
+      <input type="hidden" name="marks" value={JSON.stringify(edit.touched ? [...marks].sort((a, b) => a - b) : edit.marks)} />
       <h3 className="font-semibold">{WAIT_WORDS.title}</h3>
+      <p className="text-xs opacity-70" data-wait-zone>
+        Time zone: {zoneName(here, browserZone())}
+      </p>
       <div className="mt-2 grid grid-cols-[3rem_repeat(7,minmax(0,1fr))] gap-1" role="group" aria-label={WAIT_WORDS.title}>
         <span />
         {days.map((weekday) => (
@@ -116,7 +123,7 @@ export function WaitBox({ handle, hostId, length, saved, back, signIn }: { handl
         <button type="submit" disabled={marks.size === 0} className={`${warm.button} disabled:opacity-50`}>
           {WAIT_WORDS.save}
         </button>
-        <button type="button" onClick={() => setOpen(false)} className={`${link} opacity-70`}>
+        <button type="button" onClick={() => setEdit(null)} className={`${link} opacity-70`}>
           {WAIT_WORDS.cancel}
         </button>
       </div>

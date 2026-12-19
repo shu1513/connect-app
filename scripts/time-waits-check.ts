@@ -40,7 +40,7 @@ async function main() {
   const B = await import("../src/lib/booking/bookings");
   const { cancelCall } = await import("../src/lib/payments/cancel");
   const { closeAccount } = await import("../src/lib/profiles/closing");
-  const { setSwitches } = await import("../src/lib/safety/switches");
+  const { setSwitches, switches } = await import("../src/lib/safety/switches");
   const { unsubscribeTokenFor } = await import("../src/lib/notifications/unsubscribe");
   const { markAt, markOf, WAIT_HOURS, WAIT_WORDS } = await import("../src/lib/home/wait-hours");
   const { NO_ADDRESS_YET, readWaitKey } = await import("../src/lib/waits/rules");
@@ -100,6 +100,10 @@ async function main() {
   const SAT_9 = markOf(6, 9);
   const SUN_9 = markOf(7, 9);
 
+  // The founder's switch is put back at the end as it was found.
+  const switchWas = (await switches()).timeWaitsOff;
+  await setSwitches({ timeWaitsOff: false });
+
   try {
     const maya = await host("maya");
     const only = { hostIds: [maya.id] };
@@ -124,11 +128,8 @@ async function main() {
     check("one message, however many times opened", bobMessages.length === 1 && bobMessages[0].subject === `${maya.displayName} has ${wednesdays.length} times open`, bobMessages[0]?.subject);
     check("the message leads to her page", bobMessages[0]?.path === `/h/${maya.handle}`);
     const bobEmails = await emailsTo(bob.email);
-    check("its email is written with the same key", bobEmails.length === 1 && bobEmails[0].dedupeKey === bobMessages[0]?.key);
-    check('the email ends with "Stop telling me about Maya" and a link that needs no sign-in', bobEmails[0]?.body.includes(`Stop telling me about ${maya.displayName}:`) && bobEmails[0].body.includes("/unsubscribe?token=") && bobEmails[0].body.includes(`what=wait&host=${maya.handle}`));
-    check('the email\'s link reads "See Maya\'s calendar"', Boolean(bobEmails[0]?.body.includes(`See ${maya.displayName}'s calendar:\n`) && bobEmails[0].body.includes(`/h/${maya.handle}\n`)));
+    check("with no postal address no email is written at all: the words stay as the message", bobEmails.length === 0, bobEmails.length);
     check("the message inside the app carries no such link", !bobMessages[0]?.body.includes("unsubscribe"));
-    check("with no postal address the email is not sent", (await W.waitEmailProblem(bobEmails[0], at(11 * MINUTE))) === NO_ADDRESS_YET);
     const bobNotices = await noticesTo(bob.id);
     check("a notification for his phone is written", bobNotices.length === 1 && bobNotices[0].kind === "connect_wrote" && bobNotices[0].eventKey === bobMessages[0]?.key);
     check("it is still true just before it goes", await W.waitNoticeStillSo(bobNotices[0].eventKey, bob.id, at(11 * MINUTE)));
@@ -207,14 +208,21 @@ async function main() {
     await db.delete(schema.blocks).where(and(eq(schema.blocks.blockerId, maya.id), eq(schema.blocks.blockedId, hal.id)));
     await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, ivy.id));
     check("once the block and the pause are gone, both are told", (await round(new Date(now5.getTime() + 10 * MINUTE))) === 2);
+    await db.update(schema.user).set({ pausedAt: now5 }).where(eq(schema.user.id, maya.id));
+    check("Maya's own account is paused: nobody is told, and what they knew of is forgotten", (await round(new Date(now5.getTime() + 11 * MINUTE))) === 0 && (await waitRow(ivy.id, maya.id)).knownStarts.length === 0);
+    await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, maya.id));
 
     // ----------------------------------------------------------------------
     console.log("\n6. The email is looked at again before it is sent");
     const [halEmail] = await emailsTo(hal.email);
     const later = new Date(now5.getTime() + 15 * MINUTE);
+    const [halMessage] = await messagesTo(hal.id);
+    check("with a postal address set, the email is written, with the message's key", Boolean(halEmail) && halEmail.dedupeKey === halMessage?.key);
+    check('the email ends with "Stop telling me about Maya" and a link that needs no sign-in', Boolean(halEmail?.body.includes(`Stop telling me about ${maya.displayName}:`) && halEmail.body.includes("/unsubscribe?token=") && halEmail.body.includes(`what=wait&host=${maya.handle}`)));
+    check('the email\'s link reads "See Maya\'s calendar"', Boolean(halEmail?.body.includes(`See ${maya.displayName}'s calendar:\n`) && halEmail.body.includes(`/h/${maya.handle}\n`)));
     check("written with a postal address set, it carries the address", Boolean(halEmail?.body.includes("1 Check Street, Checktown, CA 90000")));
     check("and may be sent while the time is open", (await W.waitEmailProblem(halEmail, later)) === null, await W.waitEmailProblem(halEmail, later));
-    check("Bob's earlier email, written without the address, is still not sent", (await W.waitEmailProblem(bobEmails[0], later)) !== null);
+    check("an email that does not carry the address is not sent", (await W.waitEmailProblem({ ...halEmail, body: "Written before there was an address." }, later)) === NO_ADDRESS_YET);
     check("an email of another kind is none of this look's business", (await W.waitEmailProblem({ dedupeKey: "accepted:x:customer", to: hal.email, body: "" }, later)) === undefined);
     await db.update(schema.user).set({ email: `timewaits-${RUN}-hal-new@example.test` }).where(eq(schema.user.id, hal.id));
     check("not to an address he has changed since", (await W.waitEmailProblem(halEmail, later)) === "their address has changed");
@@ -381,7 +389,7 @@ async function main() {
       await db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, made));
       await db.update(schema.hostProfiles).set({ status: "suspended", hidden: true }).where(inArray(schema.hostProfiles.userId, made));
     }
-    await setSwitches({ timeWaitsOff: false });
+    await setSwitches({ timeWaitsOff: switchWas });
   }
 
   console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) FAILED.`);

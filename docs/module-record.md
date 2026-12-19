@@ -22332,8 +22332,8 @@ is closed. He can wait for at most 20 hosts.
 Not told: a paused or closed customer, a blocked pair, someone whose request waits for her
 answer, someone who owes for a call, someone without the ID check when she asks for it.
 
-**The email is written but not sent.** US law asks for a postal address in such an email and
-there is none yet. It goes out from the day the setting `TIME_OPENS_EMAILS_ADDRESS` holds an
+**No email is written yet.** US law asks for a postal address in such an email and
+there is none yet. It is written and sent from the day the setting `TIME_OPENS_EMAILS_ADDRESS` holds an
 address, which waits for the lawyer (`docs/for-the-lawyer.md`, section 93). The follower emails'
 own setting is not touched: "Maya is available now" stays off.
 
@@ -22352,9 +22352,13 @@ Astra read the finished code: fourteen points, three high (the page behind the s
 any host, also a hidden one; a block made while the helper was writing; a wait saved in the
 moment its host closed her account). Eleven taken, three not, each in the plan.
 
+CodeRabbit read pull request #500: eleven points on lines and six about the whole, one of them
+marked major (an older helper could have sent the email without the postal address; now no
+email is written at all while there is none). Eight taken, five not, each in the plan.
+
 Checked: the type check and the style check; all tests (23 new ones for the rule);
-`scripts/time-waits-check.ts`, 69 checks on a private check database, with a real call booked
-and cancelled, run again after Astra's points; by hand in a browser at computer and phone width (ask, change, the message, the
+`scripts/time-waits-check.ts`, 70 checks on a private check database, with a real call booked
+and cancelled, run again after Astra's points and after CodeRabbit's; by hand in a browser at computer and phone width (ask, change, the message, the
 email's stop link, the list). Not tried: a member and hours for members only, and a real email
 leaving (none is sent yet).
 

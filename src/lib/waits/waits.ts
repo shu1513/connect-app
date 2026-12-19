@@ -74,10 +74,14 @@ function lengthFor(chosen: number, offered: readonly number[]): number | null {
  *
  * Null when it is he who is not to be told anything at this moment, and nothing about his wait is to change:
  * his account is paused, the two may not act with each other, he owes for a call, a request of his waits for
- * her answer, or she takes only people who passed the ID check and he has not.
+ * her answer, or she takes only people who passed the ID check and he has not. (Her own paused account is her
+ * side: she cannot be booked, and nothing of hers is open.)
  */
 async function openFor(wait: Pick<TimeWait, "customerId" | "hostId" | "hours" | "timeZone" | "lengthMinutes">, host: HostLook, now: Date): Promise<OpenTime[] | null> {
-  if (!(await mayStillAct(wait.customerId, wait.hostId))) return null;
+  if (!(await mayStillAct(wait.customerId, wait.hostId))) {
+    const [her] = await db.select({ pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, wait.hostId));
+    return her?.pausedAt ? [] : null;
+  }
   if (await whyOwes(db, wait.customerId)) return null;
   const [asking] = await db
     .select({ id: schema.bookings.id })
@@ -246,6 +250,8 @@ async function lookFor(wait: TimeWait, host: HostLook, now: Date): Promise<boole
   const [profile] = looked.tell ? await db.select({ displayName: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, wait.hostId)) : [];
   const token = looked.tell ? await unsubscribeTokenFor(wait.customerId) : "";
   return db.transaction(async (tx) => {
+    // His account's line first, then his wait: the order in which saving and deleting an account take the two.
+    await tx.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, wait.customerId)).for("key share");
     // Only as it was when it was looked at: marks he changed, or an ask he stopped, since then wait for the next round.
     const [mine] = await tx.select({ updatedAt: waits.updatedAt }).from(waits).where(eq(waits.id, wait.id)).for("update");
     if (!mine || mine.updatedAt.getTime() !== wait.updatedAt.getTime()) return false;
@@ -274,6 +280,8 @@ async function lookFor(wait: TimeWait, host: HostLook, now: Date): Promise<boole
       emailLinkWords: `See ${profile.displayName}'s calendar`,
       emailEnd: `Stop telling me about ${profile.displayName}:\n${stop.page}${address ? `\n\n${APP_NAME} · ${address}` : ""}`,
       emailHeaders: { "List-Unsubscribe": `<${stop.oneClick}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+      // While there is no postal address no email is written at all: nothing that an older helper could send.
+      noEmail: !address,
     });
     if (told) await queueConnectWrote(tx, { to: person.id, key, cause: "time_opened", aboutId: wait.id, expiresAt: worthUntil });
     await tx
@@ -323,12 +331,13 @@ export async function runWaitRound(now: Date, only?: { hostIds: string[] }): Pro
  * names a time only a member could book goes to a member only. ("The times it names": the first three, which are
  * the ones written out.) Returns why not, or null.
  */
-async function stillWorthSaying(key: string, userId: string | null, now: Date): Promise<string | null> {
+async function stillWorthSaying(key: string, userId: string | null, now: Date, membershipsInApps = true): Promise<string | null> {
   const read = readWaitKey(key);
   if (!read) return "not a message about a time that opened";
   const [wait] = await db.select().from(waits).where(eq(waits.id, read.waitId));
   if (!wait || (userId !== null && wait.customerId !== userId)) return "they no longer wait for this host";
   if (wait.toldAt?.getTime() !== read.toldAt) return "a newer message was written since";
+  if (wait.toldMembersOnly && !membershipsInApps) return "it names a time for members, and the apps show no memberships at the moment";
   const all = await switches();
   if (all.timeWaitsOff || all.requestsOff) return "telling of open times is switched off";
   const open = await openFor(wait, await hostLookOf(wait.hostId, now), now);
@@ -338,9 +347,12 @@ async function stillWorthSaying(key: string, userId: string | null, now: Date): 
   return null;
 }
 
-/** The look before the phone notification goes, and when it is touched (phone-notices.ts, `stillSo`). */
-export async function waitNoticeStillSo(key: string, userId: string, now: Date): Promise<boolean> {
-  return (await stillWorthSaying(key, userId, now)) === null;
+/**
+ * The look before the phone notification goes, and when it is touched (phone-notices.ts, `stillSo`).
+ * `membershipsInApps`: a time for members only is said on a phone only while memberships are fully on for the apps.
+ */
+export async function waitNoticeStillSo(key: string, userId: string, now: Date, membershipsInApps = true): Promise<boolean> {
+  return (await stillWorthSaying(key, userId, now, membershipsInApps)) === null;
 }
 
 /** The host's handle for a touched notification: it leads to her page. Null once the wait is gone. */

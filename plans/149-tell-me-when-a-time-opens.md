@@ -185,8 +185,9 @@ registered company and no such address yet. For the same reason the emails to fo
 
 So, until the founder has an address and the lawyer has looked:
 
-- The email is **written but not sent**. Its text is still the message inside the app, and the
-  phone notification goes out.
+- **No email is written.** Its text is still the message inside the app, and the phone
+  notification goes out. (First built as "written but not sent"; changed after CodeRabbit's
+  review of part 1, see below: an email that is never written cannot be sent by mistake.)
 - The address is set only after the lawyer has looked. Setting it is the one switch: from that
   day the emails go out with it as their last line, and nothing else changes. No second switch
   is built for the lawyer's yes; the founder sets the address, and only then.
@@ -382,6 +383,48 @@ Not taken:
 - **Her page hidden in the very moment the helper writes.** The email and the notification are
   looked at again before they go; the message inside the app names times he could see a
   second earlier.
+
+## What CodeRabbit found in part 1's code (pull request #500)
+
+Eleven points on lines and six about the whole, all but one marked minor. Taken:
+
+1. **An email could leave without a postal address** if an older helper ran beside the new
+   one, or after a step back to older code: the email was written, and only the new helper
+   knew to hold it. Now no email is written at all while there is no address.
+2. **The small week did not say which clock it is on.** A host with no open times has no
+   calendar above it, and so no "Time zone" line. The small week now has that line itself.
+3. **Picking another time zone on the calendar while the small week is open** left the marked
+   squares where they were, but sent them on the new clock. The marks now move with the clock.
+4. **Opening "Change" in another time zone and saving without touching anything** saved the
+   moved hours, which can lose an hour on the night the clocks change. Hours he did not touch
+   are now sent back exactly as they were saved, on the clock they were saved on.
+5. **Maya's own account paused and resumed:** Bob's list of known times was left as it was, so
+   he was not told when she could be booked again. Her pause now empties it, like every other
+   reason on her side (point 4 of Astra's list above).
+6. **A time for members only on a phone while the apps show no memberships:** the notification
+   led to a screen the app cannot open. It is now not sent then.
+7. **Two rare stand-stills between two database steps** (a member booking and saving his
+   hours in the same moment; deleting an account while the helper writes to it). The steps
+   now take what they hold in the same order. Nothing was lost before; one of the two had to
+   be tried again.
+8. **The check script switched the feature on at its end,** whatever it had found. It now
+   puts the switch back as it was.
+
+Not taken:
+
+- **No message for someone who has not passed the ID check that a free call asks for.** The
+  message is what leads him to the check; held back, he would wait and never learn why.
+- **The call length when she no longer offers the one he chose,** on the calendar's last day.
+  At worst one time is not announced to someone who already knows of an open one.
+- **A founder's switch flipped in the very second a message is written.** One message more or
+  less; the email and the notification are looked at again before they go.
+- **The stop link: an old email stopping a newer ask for the same host, and the secret of any
+  of his emails being enough to stop.** Both stop only his own asking about a host he named,
+  which is what the link says. A link bound to one ask would stop nothing after he changed
+  his hours.
+- **Older code running against the new table** (a wait not ended at a booking, a
+  notification the older helper does not know). This is about the order of putting it
+  online: website first, then the helper, as always.
 
 ## What part 2 built (19 December 2026)
 
