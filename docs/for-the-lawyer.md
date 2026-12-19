@@ -5677,3 +5677,38 @@ nearest cent, and it stands beside each length where she sets them and where the
    minutes from now. The rules themselves did not change. Does a host have to be told any of
    this on the screen where she sets it, or is the Host Agreement enough?
 
+
+## 93. A customer asks to be told when a host has a time open (new, plan 149, 19 December 2026; asked for by the founder; a plan only, nothing built yet)
+
+Bob wants to talk to Maya on a weekday evening, and her evenings are all booked. On her page he
+marks the hours of the week that suit him. When a time opens inside those hours (a call is
+cancelled or moved, or she adds hours), Bob gets a notification on his phone ("A time you asked
+about has opened.", no name), a message from Creator Blvd inside the app, and an email "Maya has
+a time open: Wed, Jan 6, 2:00 PM". Nothing
+is kept for him: he asks for the call as anyone does. It ends when he books a call with her or
+stops it; there is no time limit (the founder's decision). At most one message about one host
+in 24 hours. Maya sees how many people wait for which hours, never who. The plan is
+`plans/149-tell-me-when-a-time-opens.md`.
+
+Questions:
+
+1. **Is this email an advertisement in law, although Bob asked for it himself, for this one
+   host and these hours?** If so it needs the sender's postal address and a way to stop, like
+   the emails to followers in section 5, and there is no registered company and no address yet.
+   The plan takes the careful reading: the email is written but not sent until an address
+   exists, while the phone notification and the message inside the app go out. Every email has
+   one link that stops it.
+2. **The UK and Europe:** is Bob's own marking of the hours, on that host's page, enough consent
+   for the email and for the notification on his phone? Is anything more needed, such as a
+   sentence at the box or a separate tick? (The founder's rule is no explaining text on screens,
+   so the box has none.)
+3. **No end date.** Bob may be emailed for months if the host is always full and he never books
+   or stops it, at most once a day. Is a limit needed, or a regular "do you still want this"?
+4. **What is kept:** the hours he marked, his time zone, the call length and the times he was
+   already told about, for as long as he waits; deleted when it ends. Must the Privacy Policy
+   name this on its own, and does the host seeing "3 people are waiting" for an hour count as
+   sharing Bob's data with her when the number is 1? (The numbers count everyone who waits,
+   also a person she has blocked, so that blocking someone cannot show her which hours were his.)
+5. **The emails to followers ("Maya is available now") stay switched off by the founder's own
+   decision of 19 December 2026**, whatever the answer to section 5. The new email gets a
+   postal-address setting of its own, so that setting it does not switch the follower emails on.
