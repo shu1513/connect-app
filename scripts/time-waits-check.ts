@@ -45,6 +45,7 @@ async function main() {
   const { markAt, markOf, WAIT_HOURS, WAIT_WORDS } = await import("../src/lib/home/wait-hours");
   const { NO_ADDRESS_YET, readWaitKey } = await import("../src/lib/waits/rules");
   const W = await import("../src/lib/waits/waits");
+  const N = await import("../src/lib/waits/numbers");
   const waits = schema.timeWaits;
 
   // The pretend now: the next Monday, 9 AM in Los Angeles, at least a day from the real clock.
@@ -299,7 +300,33 @@ async function main() {
     check("she puts them back: he is told", (await round(at(20 * MINUTE), { hostIds: [pia.id] })) === 1 && (await messagesTo(quin.id)).length === 1);
 
     // ----------------------------------------------------------------------
-    console.log("\n11. A closed account");
+    console.log("\n11. What the host sees: numbers only (part 2)");
+    const rae = await host("rae");
+    await openHour(rae.id, 3, 14);
+    const sam = await person("sam");
+    const tia = await person("tia");
+    const uma = await person("uma");
+    await save(sam, rae, [WED_2, THU_4], at(0));
+    await save(uma, rae, [WED_2], at(0));
+    // Tia looks from New York: her Wednesday 5 PM is Rae's Wednesday 2 PM.
+    await db.insert(waits).values({ customerId: tia.id, hostId: rae.id, hours: [markOf(3, 17)], timeZone: "America/New_York", lengthMinutes: 30, lookedUntil: at(0) });
+    const numbers = () => N.waitNumbersOf(rae.id, LA, at(0));
+    check("Rae sees how many people wait", (await N.waitingCountOf(rae.id)) === 3);
+    check("and for which hours, on her own clock", JSON.stringify(await numbers()) === JSON.stringify({ [WED_2]: 3, [THU_4]: 1 }));
+    await db.insert(schema.blocks).values({ blockerId: rae.id, blockedId: uma.id });
+    check("someone she blocks is still counted, so the numbers do not tell her whose hours were whose", (await N.waitingCountOf(rae.id)) === 3 && (await numbers())[WED_2] === 3);
+    check("a host nobody waits for sees no number", (await N.waitingCountOf(sam.id)) === 0 && Object.keys(await N.waitNumbersOf(sam.id, LA, at(0))).length === 0);
+    await setSwitches({ timeWaitsOff: true });
+    try {
+      check("switched off: no numbers", (await N.waitingCountOf(rae.id)) === 0 && Object.keys(await numbers()).length === 0);
+    } finally {
+      await setSwitches({ timeWaitsOff: false });
+    }
+    await closeAccount({ userId: sam.id, by: sam.id });
+    check("Sam closes his account: he is counted no more", (await N.waitingCountOf(rae.id)) === 2 && JSON.stringify(await numbers()) === JSON.stringify({ [WED_2]: 2 }));
+
+    // ----------------------------------------------------------------------
+    console.log("\n12. A closed account");
     await closeAccount({ userId: gus.id, by: gus.id });
     check("Gus closes his account: his wait is gone", (await waitRow(gus.id, maya.id)) === undefined);
     await closeAccount({ userId: nia.id, by: nia.id });

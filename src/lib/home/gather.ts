@@ -24,6 +24,7 @@ import { gotANo } from "@/lib/booking/rules";
 import { keptTimeOver, keptTimesOfHost } from "@/lib/booking/kept-times";
 import { choicesWaitingFor } from "@/lib/booking/waiting-choices";
 import { followerCountOf } from "@/lib/follows/followers";
+import { waitingCountOf } from "@/lib/waits/numbers";
 import { diaryNews, followedHosts } from "@/lib/follows/follows";
 import { asksByTime, CALENDAR, type KeptBlock, type OwnAsk, parseDay, viewRange } from "@/lib/home/calendar";
 import { customerDetailsFor } from "@/lib/home/customer-details";
@@ -139,7 +140,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   // A customer knows their host by the display name on the host's page, never by the host's account name.
   const myHostIds = [...new Set(every.filter((c) => c.customerId === user.id).map((c) => c.hostId))];
   const callIds = every.map((c) => c.id);
-  const [people, hostProfiles, payments, toAnswer, followed, aboutOf, ownProfiles, memberTime, notesRead, openKept, earnedAllTimeCents, followerCount] = await Promise.all([
+  const [people, hostProfiles, payments, toAnswer, followed, aboutOf, ownProfiles, memberTime, notesRead, openKept, earnedAllTimeCents, followerCount, waitingCount] = await Promise.all([
     otherIds.length > 0 ? db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, otherIds)) : [],
     myHostIds.length > 0 ? db.select({ userId: schema.hostProfiles.userId, displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, myHostIds)) : [],
     callIds.length > 0 ? db.select().from(schema.payments).where(inArray(schema.payments.callId, callIds)) : [],
@@ -164,6 +165,8 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     earnedAllTime(user.id),
     // How many people follow her (plans/98-your-followers.md). None for someone nobody follows: one short question.
     followerCountOf(user.id),
+    // How many people asked to be told when she has a time open (plans/149-tell-me-when-a-time-opens.md, part 2). None for someone nobody waits for.
+    waitingCountOf(user.id),
   ]);
   const keptTimes: KeptBlock[] = openKept.map((kept) => ({ id: kept.id, name: kept.name, startsAt: kept.startsAt.toISOString(), endsAt: new Date(kept.startsAt.getTime() + kept.lengthMinutes * 60_000).toISOString() }));
   // A host with nothing else on her calendar whose only note is on a day far from these still gets the calendar: its
@@ -232,6 +235,8 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     earnedAllTimeCents,
     /** How many people follow this person as a host: for the link in the line "Hosting" (plans/98-your-followers.md). */
     followerCount,
+    /** How many people wait for a time with this person as a host: for the link in the line "Hosting" (plans/149). */
+    waitingCount,
     hasCalls,
     /** This person's soonest calls that are not over (a few), as the database has them. */
     soonest,

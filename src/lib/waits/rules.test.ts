@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { dayShort, hourName, markAt, markOf, marksInZone, partsOfMark, readMarks, weekdaysFrom } from "@/lib/home/wait-hours";
+import { countMarks, dayShort, hourName, markAt, markOf, marksInZone, partsOfMark, readMarks, WAIT_WORDS, weekdaysFrom } from "@/lib/home/wait-hours";
 import { calendarEnd, insideMarks, lookAt, readWaitKey, WAIT, waitEmailsAddress, waitKey, waitMessage, type Look } from "./rules";
 
 const HOUR = 3_600_000;
@@ -60,6 +60,23 @@ describe("the marks of a week", () => {
     expect(marksInZone([5, 62], LA, LA, NOW)).toEqual([5, 62]);
     // The week the clocks go forward in Los Angeles has no Sunday 2 AM: the mark is found a week later, not lost.
     expect(marksInZone([markOf(7, 2), markOf(3, 14)], LA, "America/New_York", Date.parse("2027-03-08T17:00:00Z"))).toEqual([markOf(3, 17), markOf(7, 5)]);
+  });
+
+  it("counts for a host how many people marked each hour, on her clock", () => {
+    const people = [
+      { marks: [markOf(3, 14), markOf(4, 16)], timeZone: LA },
+      // Wednesday 5 PM in New York is Wednesday 2 PM for a host in Los Angeles.
+      { marks: [markOf(3, 17)], timeZone: "America/New_York" },
+      { marks: [markOf(3, 14)], timeZone: LA },
+    ];
+    expect(countMarks(people, LA, NOW)).toEqual({ [markOf(3, 14)]: 3, [markOf(4, 16)]: 1 });
+    expect(countMarks([], LA, NOW)).toEqual({});
+    // Clocks half an hour apart: 2 PM in Kolkata is 12:30 to 1:30 AM in Los Angeles in winter, and counts in both hours. Once for one person.
+    const winter = Date.parse("2026-12-21T17:00:00Z");
+    expect(countMarks([{ marks: [markOf(3, 14)], timeZone: "Asia/Kolkata" }], LA, winter)).toEqual({ [markOf(3, 0)]: 1, [markOf(3, 1)]: 1 });
+    expect(countMarks([{ marks: [markOf(3, 14), markOf(3, 15)], timeZone: "Asia/Kolkata" }], LA, winter)).toEqual({ [markOf(3, 0)]: 1, [markOf(3, 1)]: 1, [markOf(3, 2)]: 1 });
+    expect(WAIT_WORDS.waiting(1)).toBe("1 person is waiting for a time");
+    expect(WAIT_WORDS.waiting(3)).toBe("3 people are waiting for a time");
   });
 
   it("keeps only the times that start inside a marked hour", () => {

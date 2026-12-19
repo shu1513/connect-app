@@ -34,6 +34,7 @@ import {
   weekdayName,
   weekdayOfDay,
 } from "@/lib/home/hours-draft";
+import { hourName, markOf, WAIT_WORDS } from "@/lib/home/wait-hours";
 import { CalendarBox } from "./calendar-box";
 import { warm } from "./warm-ui";
 import { weekStart } from "./week-start";
@@ -94,7 +95,10 @@ export function HoursGrid({
   forMembers,
   startMembers = false,
   owner,
+  waiting = NOBODY_WAITS,
 }: {
+  /** How many people wait for a time in each hour of her week, by the hour's mark (plans/149, part 2; wait-hours.ts). Only hours somebody marked. */
+  waiting?: Record<number, number>;
   /** Whose calendar this is. It goes back with Save: a tab left open while someone else signed in in this browser must not save its hours to that other account. */
   owner: string;
   /** Her calendar's time zone. */
@@ -184,7 +188,7 @@ export function HoursGrid({
       {/* Kept while the step for her members is shown, so what she painted is still there when she comes back. Drawn anew (the `key`) only when the server holds other hours: after a save. */}
       {/* While a save is on its way nothing here answers: a block painted then was not sent, and would be gone when the saved hours are drawn. */}
       <div hidden={asked !== null} inert={pending}>
-        <Painter key={stamp} saved={saved} timeZone={timeZone} today={today} off={off} forMembers={forMembers} startMembers={openForMembers} shown={shown} onShow={setShown} scrolledRef={scrolledTo} pending={pending} said={asked ? null : said} onTouched={() => setSaid(null)} onSave={(set) => send(set)} />
+        <Painter key={stamp} waiting={waiting} saved={saved} timeZone={timeZone} today={today} off={off} forMembers={forMembers} startMembers={openForMembers} shown={shown} onShow={setShown} scrolledRef={scrolledTo} pending={pending} said={asked ? null : said} onTouched={() => setSaid(null)} onSave={(set) => send(set)} />
       </div>
     </div>
   );
@@ -220,7 +224,10 @@ type BoxState = { day: string; ref: BlockRef | null; from: string; to: string; m
 type Paint = { kind: "paint"; pointer: number; day: string; anchor: number; at: number; fromY: number; moved: boolean };
 type Pull = { kind: "start" | "end" | "move"; pointer: number; day: string; ref: BlockRef; block: Block; startMinute: number; endMinute: number; grab: number; fromY: number; moved: boolean };
 
+const NOBODY_WAITS: Record<number, number> = {};
+
 function Painter({
+  waiting,
   saved,
   timeZone,
   today,
@@ -235,6 +242,7 @@ function Painter({
   onTouched,
   onSave,
 }: {
+  waiting: Record<number, number>;
   saved: SavedHours;
   timeZone: string;
   today: string;
@@ -617,6 +625,21 @@ function Painter({
                       </div>
                     );
                   })}
+                  {/* How many people asked to be told when a time opens in this hour (plans/149, part 2): a small number in
+                      the hour's lower corner, clear of the words of a block. People mark hours of the week, so it stands on every day shown, also one that has passed:
+                      the link on her home page leads here, and late in a week there would be nothing to see. It takes no press:
+                      what is under it is painted as always. */}
+                  {Array.from({ length: 24 }, (_, hour) => ({ hour, people: waiting[markOf(weekdayOfDay(one), hour)] ?? 0 }))
+                    .filter(({ people }) => people > 0)
+                    .map(({ hour, people }) => (
+                      <span key={`waiting-${hour}`} className="pointer-events-none absolute right-0.5 z-10 rounded-full bg-[#1c1917] px-1 text-[10px] leading-[14px] font-semibold text-white" style={{ top: (hour + 1) * HOUR - 17 }} data-hours-waiting={`${hour}:${people}`}>
+                        <span aria-hidden>{people}</span>
+                        {/* Read out with its day and hour: the bare number says nothing to someone who does not see where it stands. */}
+                        <span className="sr-only">
+                          {dayName(one)}, {hourName(hour)}: {WAIT_WORDS.waiting(people)}
+                        </span>
+                      </span>
+                    ))}
                   {/* A block that does not exist yet: being painted, or waiting in its box. */}
                   {painting && (
                     <div className={`pointer-events-none absolute right-px left-px rounded-md px-1 text-[11px] leading-[13px] ${(drag?.kind === "paint" ? startMembers : box?.membersOnly) ? LOOK.members.fresh : LOOK.open.fresh}`} style={place(painting)} data-hours-new={`${painting.startMinute}-${painting.endMinute}`} data-hours-members={(drag?.kind === "paint" ? startMembers : box?.membersOnly) ? "" : undefined}>

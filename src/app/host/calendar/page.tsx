@@ -20,6 +20,7 @@ import { requireUser } from "@/lib/session";
 import { timeZones } from "@/lib/time-zones";
 import { addOff, removeKeptAction, removeOff, saveChoices } from "./actions";
 import { SitePage } from "@/components/site-page";
+import { waitNumbersOf } from "@/lib/waits/numbers";
 
 export const metadata: Metadata = { title: "Available hours" };
 
@@ -48,6 +49,8 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
   const lengths = saved.length > 0 ? saved : DEFAULT_LENGTHS;
   const [ownProfile] = await db.select({ pricePer15Cents: schema.hostProfiles.pricePer15Cents }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
   const ownPrice = ownProfile && ownProfile.pricePer15Cents > 0 ? ownProfile.pricePer15Cents : null;
+  // How many people asked to be told when a time opens, for each hour of her week (plans/149, part 2): numbers only.
+  const waiting = await waitNumbersOf(user.id, calendar.timeZone, new Date());
   const field = "mt-1 rounded border border-neutral-400 bg-transparent px-3 py-2";
   const button = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
 
@@ -79,6 +82,7 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
         forMembers={forMembers}
         // From "Add hours just for members" on her Hosting page: what she paints on the calendar now is for members only.
         startMembers={params.members === "1"}
+        waiting={waiting}
       />
 
       {ownBookings.length > 0 && (

@@ -22361,3 +22361,22 @@ Checked: the type check and the style check; all tests (23 new ones for the rule
 and cancelled, run again after Astra's points and after CodeRabbit's; by hand in a browser at computer and phone width (ask, change, the message, the
 email's stop link, the list). Not tried: a member and hours for members only, and a real email
 leaving (none is sent yet).
+
+## Tell me when a time opens, part 2: the host sees how many wait (plan 149, 2026-12-19)
+
+Maya's home page says "2 people are waiting for a time" in her "Hosting" row, a link to her
+hours calendar; nothing at zero. On the calendar a small dark number stands in the lower corner
+of each hour people marked, on every day of the week shown. She sees numbers only, never who.
+Everyone who waits is counted, also someone she has blocked, so she cannot block a person and
+read from the numbers which hours were his. Nothing is shown while the founder's switch is off.
+
+New: `src/lib/waits/numbers.ts` (the two counts) and `countMarks` in
+`src/lib/home/wait-hours.ts`. No database change. The count for the home page is gathered in
+`src/lib/home/gather.ts`, where the phone apps' home screen takes it from in part 3.
+
+Mine: where the line and the number stand, and that the numbers also stand on days that have
+passed.
+
+Checked: the type check and the style check; all tests; `scripts/time-waits-check.ts`, now 76
+checks (one came with part 1's review); by hand in a browser at computer and phone width.
+
