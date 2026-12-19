@@ -131,12 +131,32 @@ Its verdict: ready, no serious point, six smaller ones. All six are taken.
 6. The journey check accepted any time on the sign-up and sign-in pages. It now compares the
    time shown with the time chosen.
 
+## What CodeRabbit found (pull request #496)
+
+Three minor points and one trivial one. Two are taken.
+
+1. **Taken.** A website address with a start and no length still opened that start at her
+   default length. Now the address must name the length, as in the apps.
+2. **Taken, the first half.** In the apps, a time taken while Ben signed up left nothing under
+   the calendar, as if he had chosen nothing. Now the place under the times says "That time is
+   no longer open" (the server's own words, as on the website), in sight, until he touches
+   another time. Not taken: the same for a host who has no open time left at all. Her page then
+   says so in its own sentence, where the calendar would be.
+3. **Not taken.** In the apps: Maya takes a length away while her page is open on Ben's phone,
+   the page reads her times again, and the time he chose stays chosen at her other length. The
+   same happens today with any time a person chose by hand, the box names the length and the
+   price, and the mending offered (drawing the calendar anew for each length) would also lose
+   the day when someone changes the length himself.
+4. **Not taken (trivial).** The sign-up pages now read the host's name; if that read fails, the
+   page fails. It is the same database that sign-up, sign-in and "Resend" need: when it cannot
+   be read, none of them works either.
+
 ## How it was checked
 
 - The type check and the style check, website and phone app; all tests (2583 on the website, 518
   in the app); the phone bundle is built for Android as a proof that the shared file loads.
 - On a private check database with a test website: `journey-check` and `google-in-app-check`
-  (Google switched on), both passing, run again after Astra's points.
+  (Google switched on), both passing, run again after Astra's and CodeRabbit's points.
 - A real walk in a hidden browser at a phone's width, pictures to the founder: the button and
   its two links; the sign-up page with Maya's name and the time; the same inside Instagram's
   browser (Facebook, the form, then the box about Google); a real sign-up, the new sentence on
@@ -146,7 +166,8 @@ Its verdict: ready, no serious point, six smaller ones. All six are taken.
 - The iPhone app on the simulator, by hand: the button and the line under it; "Create account"
   and "Sign in" with Maya's name and the time; signing in as someone new, the "One last step"
   tick, and back on Maya's page with 30 minutes and 11:25 PM chosen and the request box filled
-  in; opening her page with a time and seeing the page move to the box.
+  in; opening her page with a time and seeing the page move to the box; opening it with a
+  time that is not open and reading "That time is no longer open", then touching another time.
 - **Not tried: the Android phone.** The same code runs there; the page's move to the box uses
   the piece plan 144 already uses on both phones.
 

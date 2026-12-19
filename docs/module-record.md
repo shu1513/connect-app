@@ -22265,5 +22265,10 @@ check database with a test website `journey-check` and `google-in-app-check`; a 
 hidden browser at a phone's width with a real sign-up and email link (pictures to the founder);
 and the iPhone app by hand on the simulator. The Android phone was not tried.
 
+CodeRabbit read the pull request (#496): three minor points and one trivial one. Two are taken
+(a website address must name the length for its time to be chosen again; the app says "That
+time is no longer open" where it showed nothing), two are not; each is in the plan with the
+reason.
+
 Found on the way: the live site shows neither "Continue with Google" nor "Continue with
 Facebook" (no keys on the live server; Facebook also waits for Meta's review).

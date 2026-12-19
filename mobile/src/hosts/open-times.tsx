@@ -96,7 +96,9 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
   const times = shown.day ? (timesOf.get(shown.day) ?? []) : [];
   // A time is chosen first (and not led on with at once) where a button or the request itself comes under the times.
   const chooses = Boolean(goOn) || Boolean(under);
-  const chosenTime = chooses && picked !== null && times.includes(picked) ? picked : null;
+  // The time the page opened with keeps its place under the times when it was taken since: what comes under it then
+  // says so, where nothing at all would look as if no time had been chosen (plans/147-sign-up-to-book.md).
+  const chosenTime = chooses && picked !== null && (times.includes(picked) || (picked === first && !starts.includes(picked))) ? picked : null;
   // On the night the clocks go back, two different moments have the same time of day: then each says which it is.
   const plainTimes = times.map((iso) => timeName(iso, zone));
   const twice = new Set(plainTimes).size < plainTimes.length;
