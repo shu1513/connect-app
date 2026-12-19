@@ -6,7 +6,6 @@ import { LocalTime } from "@/components/local-time";
 import { RequestBox } from "@/components/request-box";
 import { SlotPicker } from "@/components/slot-picker";
 import { FollowButton } from "@/components/follow-button";
-import { LengthChoice } from "@/components/length-choice";
 import { readNotice } from "@/lib/notice";
 import { timeWords } from "@/lib/membership/rules";
 import { NOW, perMinuteCents } from "@/lib/booking/now-rules";
@@ -21,7 +20,7 @@ import { formatMoney } from "@/lib/payments/access";
 import { HostPhoto } from "@/components/host-photo";
 import { Rating } from "@/components/rating";
 import { gatherHostPage, hostPageAddress, hostProfileFor } from "@/lib/profiles/host-page";
-import { ASK_WORDS, LENGTH_BUTTONS_MOST, RESERVE, askTitle, lengthChoice, membershipLinkWords, membershipStateWords, notTakingWords } from "@/lib/profiles/host-page-words";
+import { ASK_WORDS, RESERVE, askTitle, lengthChoice, lengthPrice, membershipLinkWords, membershipStateWords, notTakingWords } from "@/lib/profiles/host-page-words";
 import { PREVIEW_SIZE, previewCode, previewDescription, previewTitle } from "@/lib/profiles/preview-words";
 import { firstLines } from "@/lib/projects/rules";
 import { getSignedIn, getUser } from "@/lib/session";
@@ -48,34 +47,37 @@ export const dynamic = "force-dynamic";
 const lengthList = `${warm.input} mt-1 block`;
 
 /**
- * The lengths a call can have, to choose one from (plans/75-easier-to-use.md, choice C). Up to six: a button per
- * length, each a plain link that shows that length's times at once. More: a drop-down that sends itself as soon as a
- * length is picked. Either way the page is loaded again, as plan 70 (choice I) decided: the calendar opens on the first
- * open day again, and the other length choice on the page shows what the page was really given. So the buttons are
- * plain <a> links on purpose, not <Link>, which would keep the calendar's chosen day and a drop-down's old choice.
- * `name` is what the page's address calls the choice, `section` the part of the page it belongs to.
+ * The lengths a call can have, to choose one from: a host offers one to three (plans/146-three-typed-call-lengths.md),
+ * so each is a row, the length on the left and its price on the right, and there is no drop-down any more. A single
+ * length is plain words: there is nothing to choose. Each row is a plain link that shows that length's times at once,
+ * and the page is loaded again, as plan 70 (choice I) decided: the calendar opens on the first open day again. So the
+ * rows are plain <a> links on purpose, not <Link>, which would keep the calendar's chosen day.
+ * `name` is what the page's address calls the choice, `section` the part of the page it belongs to; `price` is null
+ * where no price is said (a member books with membership time).
  */
-function Lengths({ handle, name, section, lengths, chosen, words }: { handle: string; name: "length" | "mlength"; section: "ask" | "member"; lengths: number[]; chosen: number; words: (minutes: number) => string }) {
-  if (lengths.length > LENGTH_BUTTONS_MOST) {
-    return (
-      <form method="get" action={`/h/${handle}#${section}`} className="mt-5 text-sm" data-lengths={section}>
-        <label className="block min-w-0 max-w-full">
-          Length
-          <LengthChoice name={name} chosen={chosen} choices={lengths.map((minutes) => ({ minutes, words: words(minutes) }))} className={lengthList} />
-        </label>
-      </form>
-    );
-  }
+function Lengths({ handle, name, section, lengths, chosen, price }: { handle: string; name: "length" | "mlength"; section: "ask" | "member"; lengths: number[]; chosen: number; price: ((minutes: number) => string) | null }) {
+  const row = (minutes: number) => (
+    <>
+      <span>{lengthWords(minutes)}</span>
+      {price ? <span className="whitespace-nowrap">{price(minutes)}</span> : null}
+    </>
+  );
   return (
     <div className="mt-5 text-sm" data-lengths={section}>
-      <p id={`${section}-length`}>Length</p>
-      <div className="mt-1 flex flex-wrap gap-2" role="group" aria-labelledby={`${section}-length`}>
-        {lengths.map((minutes) => (
-          <a key={minutes} href={`/h/${handle}?${name}=${minutes}#${section}`} aria-current={minutes === chosen ? "true" : undefined} className={warm.length}>
-            {words(minutes)}
-          </a>
-        ))}
-      </div>
+      <p id={`${section}-length`}>Call length</p>
+      {lengths.length === 1 ? (
+        <p className={`${warm.lengthOnly} mt-1`} data-length-only>
+          {row(lengths[0])}
+        </p>
+      ) : (
+        <div className="mt-1 flex flex-col gap-2" role="group" aria-labelledby={`${section}-length`}>
+          {lengths.map((minutes) => (
+            <a key={minutes} href={`/h/${handle}?${name}=${minutes}#${section}`} aria-current={minutes === chosen ? "true" : undefined} className={warm.length}>
+              {row(minutes)}
+            </a>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -326,7 +328,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
               <p className="mt-2">
                 A call you book with your membership is booked at once: {profile.displayName} does not need to accept it. It must end before your month ends.
               </p>
-              <Lengths handle={profile.handle} name="mlength" section="member" lengths={memberView.lengths} chosen={memberChosen} words={lengthWords} />
+              <Lengths handle={profile.handle} name="mlength" section="member" lengths={memberView.lengths} chosen={memberChosen} price={null} />
               {memberTimes.length === 0 ? (
                 <p className="mt-4 text-sm opacity-70">There are no open times for this length before your month ends. Please look again later.</p>
               ) : (
@@ -409,7 +411,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
                 )}
               </p>
             )}
-            <Lengths handle={profile.handle} name="length" section="ask" lengths={offer.lengths} chosen={chosen} words={(minutes) => lengthChoice(minutes, offer.pricePer15Cents)} />
+            <Lengths handle={profile.handle} name="length" section="ask" lengths={offer.lengths} chosen={chosen} price={(minutes) => lengthPrice(minutes, offer.pricePer15Cents)} />
             {starts.length === 0 ? (
               <p className="mt-4 text-sm opacity-70">{ASK_WORDS.noTimes}</p>
             ) : (

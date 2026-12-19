@@ -5644,3 +5644,36 @@ The questions:
     that moment enough? And a call that is cancelled leaves the list, and so the calendar,
     only at Apple's next fetch, which Apple times: a person could see a cancelled call in
     their calendar for a while (question 11 has the same point for a moved call).
+
+## 92. A host offers up to three call lengths and types them (new, plan 146, 18 December 2026; the founder's decision)
+
+**What changed.** A host used to choose a shortest and a longest call, and a customer could book
+any step of 5 minutes between the two. Now a host offers one, two or three lengths, each a whole
+number of minutes from 5 to 360 that she types (16 minutes is allowed), and a customer picks one
+of them. The price of a call still follows its length at her price for 15 minutes, rounded to the
+nearest cent, and it stands beside each length where she sets them and where the customer picks.
+
+1. **A sentence about Stripe's fixed amount left one screen.** Where a host set her lengths she
+   read: "Stripe's part of the fee includes 30 cents for each paid call, whatever its length, so
+   on a short call at a low price it takes a larger part. The same 30 cents is taken again each
+   time paid time is added during a call." That paragraph is gone (the founder wants no
+   explaining text on screens). The fee, with its fixed amount, is still said where she sets her
+   price and in the Payment Terms. Is it enough that it is said there?
+
+2. **Odd lengths and odd cents.** A 16-minute call at $25.00 per 15 minutes is $26.67. The
+   documents say a call's price follows its length at the host's price per 15 minutes; they do
+   not say "to the nearest cent". Should they?
+
+3. **The grey sentences on the host's calendar page are gone or shorter** (the founder, the same
+   day: no descriptions that are not needed). Removed: "Changing this moves your future open
+   times. Calls already booked do not move." (time zone); "How close to its start a time can
+   still be asked for. You answer a request within 24 hours, and no later than 5 minutes before
+   the start." (the heading is now "How soon before a call it can be booked"); "With a short
+   break, your next customer may already be waiting in their room while you finish. Their
+   waiting is never counted."; the sentences under "Time off" and "Taken by your own bookings".
+   Shortened: under "A time for one person" she now reads "Keep a time for a past customer. They
+   can book it without waiting for your answer." Before, it also said "by keeping it you have
+   already said yes", "They pay your usual price" and that a kept time must start at least 10
+   minutes from now. The rules themselves did not change. Does a host have to be told any of
+   this on the screen where she sets it, or is the Host Agreement enough?
+

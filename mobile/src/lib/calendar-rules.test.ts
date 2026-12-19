@@ -1,5 +1,5 @@
 import type { AppCalendar, AppCalendarCut } from "../../../src/lib/app-door/types";
-import { choicesOf, clockDate, clockOf, clockRead, cutBody, dayRead, dayWithClock, doneOf, hoursStamp, isCalendar, keepCardOf, proposeWeekOf, savedHoursOf, stampDate, stampOf, stampWords, startPicks, wordsOf } from "./calendar-rules";
+import { choicesOf, choicesWithLengths, clockDate, clockOf, clockRead, cutBody, dayRead, dayWithClock, doneOf, hoursStamp, isCalendar, keepCardOf, proposeWeekOf, savedHoursOf, stampDate, stampOf, stampWords, startPicks, wordsOf, lengthInWords, lengthOf, lengthPriceWords, lengthRowsOf, lengthsToSend, minutesTyped } from "./calendar-rules";
 
 const choice = (value: number, words: string) => ({ value, words });
 const calendar: AppCalendar = {
@@ -64,6 +64,53 @@ const cut: AppCalendarCut = {
   save: "Save the new hours and these choices",
   cancel: "Do not change anything",
 };
+
+describe("her call lengths, typed (plans/146-three-typed-call-lengths.md)", () => {
+  const typed = { ...calendar, choices: { ...calendar.choices, lengths: { ...calendar.choices.lengths, offered: [15, 30, 60], most: 3, min: 5, max: 360, pricePer15Cents: 2500, minutesLabel: "Minutes", priceLabel: "Price", add: "Add length", remove: "Remove this length" } } };
+
+  it("a server that sends her lengths for typing sends every part of them, or the answer is not taken", () => {
+    expect(isCalendar(typed)).toBe(true);
+    expect(isCalendar({ ...typed, choices: { ...typed.choices, lengths: { ...typed.choices.lengths, pricePer15Cents: null } } })).toBe(true);
+    for (const [key, value] of [["offered", ["15"]], ["most", "3"], ["min", undefined], ["max", null], ["pricePer15Cents", "2500"], ["minutesLabel", undefined], ["add", 3]] as const) {
+      expect([key, isCalendar({ ...typed, choices: { ...typed.choices, lengths: { ...typed.choices.lengths, [key]: value } } })]).toEqual([key, false]);
+    }
+    // The grey sentences under the headings are sent empty since 18 December 2026: the answer is still taken.
+    expect(isCalendar({ ...typed, own: null, off: { ...typed.off, words: "" }, choices: { ...typed.choices, zone: { ...typed.choices.zone, hint: "" }, notice: { ...typed.choices.notice, hint: "" }, break: { ...typed.choices.break, hint: "" } } })).toBe(true);
+    // A server from before sends none of them: the two lists are shown.
+    expect(isCalendar(calendar)).toBe(true);
+    expect(lengthRowsOf(calendar as never)).toBeNull();
+    expect(lengthRowsOf(typed as never)).toEqual(["15", "30", "60"]);
+  });
+
+  it("a box holds digits only; an empty box is no length; what is sent is the numbers as typed", () => {
+    expect(minutesTyped("1a3 5")).toBe("135");
+    expect(minutesTyped("12.5")).toBe("125");
+    expect(minutesTyped("4000")).toBe("400");
+    expect(lengthsToSend(["60", "", "16"])).toEqual([60, 16]);
+    expect(lengthsToSend(["", ""])).toEqual([]);
+    // Save sends her lengths without the two old ends: a server from before typed lengths refuses that form, where with the ends it would save the old range.
+    expect(choicesWithLengths(choicesOf(typed as never), ["16", "135"])).toEqual({ timeZone: "Europe/Berlin", noticeMinutes: 10, horizonWeeks: typed.choices.horizon.saved, breakMinutes: typed.choices.break.saved, lengths: [16, 135] });
+  });
+
+  it("a price stands beside a number the server would take, and beside no other", () => {
+    const limits = { min: 5, max: 360 };
+    expect([lengthOf("5", limits), lengthOf("16", limits), lengthOf("360", limits)]).toEqual([5, 16, 360]);
+    expect([lengthOf("", limits), lengthOf("4", limits), lengthOf("361", limits), lengthOf("0", limits)]).toEqual([null, null, null, null]);
+  });
+
+  it("the price beside a length is the server's: her price for 15 minutes times the length, to the nearest cent", () => {
+    // The same amounts as `bookedTotalCents` gives (src/lib/payments/pricing.test.ts): $25.00 per 15 minutes.
+    expect([15, 30, 60, 135].map((minutes) => lengthPriceWords(2500, minutes))).toEqual(["$25.00", "$50.00", "$100.00", "$225.00"]);
+    expect([16, 20, 25, 5].map((minutes) => lengthPriceWords(2500, minutes))).toEqual(["$26.67", "$33.33", "$41.67", "$8.33"]);
+    // $1.00 per 15 minutes: 7 minutes is 46.67 cents, 8 minutes 53.33.
+    expect([5, 7, 8].map((minutes) => lengthPriceWords(100, minutes))).toEqual(["$0.33", "$0.47", "$0.53"]);
+    expect(lengthPriceWords(250_000, 360)).toBe("$60,000.00");
+  });
+
+  it("from an hour on a length is said in words under its box", () => {
+    expect([60, 61, 90, 120, 135, 360].map(lengthInWords)).toEqual(["1 hour", "1 hour 1 minute", "1 hour 30 minutes", "2 hours", "2 hours 15 minutes", "6 hours"]);
+  });
+});
 
 describe("the calendar's answer, as the app checks it before it shows it", () => {
   it("a whole answer is taken", () => {

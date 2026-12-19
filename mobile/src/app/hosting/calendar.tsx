@@ -1,19 +1,20 @@
 import { router, useFocusEffect, useLocalSearchParams, usePreventRemove } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { Alert } from "react-native";
+import { Alert, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import type { AppCalendar, AppCalendarCut, AppKeepCard, AppNumberChoice } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { GRID_WORDS, isChanged, setOf, startDraft, type Draft, type HoursToSave } from "../../../../src/lib/home/hours-draft";
 import { HoursGrid } from "@/hosting/hours-grid";
 import { KeepWeek } from "@/hosting/keep-week";
-import { choicesOf, cutBody, doneOf, hoursStamp, isCalendar, keepCardOf, savedHoursOf, startPicks, wordsOf, type ChoicesForm, type Pick } from "@/lib/calendar-rules";
+import { choicesOf, choicesWithLengths, cutBody, doneOf, hoursStamp, isCalendar, keepCardOf, lengthInWords, lengthOf, lengthPriceWords, lengthRowsOf, minutesTyped, savedHoursOf, startPicks, wordsOf, type ChoicesForm, type Pick } from "@/lib/calendar-rules";
 import { useOpening } from "@/lib/opening";
 import { Asker } from "@/requests/asker";
 import { zoneShown } from "@/lib/where-rules";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
 import { WhenField } from "@/ui/when";
 import { ZoneList } from "@/ui/zone-list";
+import { shape, type, useColors } from "@/ui/theme";
 
 /** Said when a step's answer cannot be read, or never came: it may have been done or not. */
 const NOT_KNOWN = "We could not tell whether that was done. Look at what the screen shows now before you try again.";
@@ -28,11 +29,76 @@ function Chooser({ label, choices, value, open, onToggle, onPick, disabled }: { 
       <Words>
         {label}: {wordsOf(choices, value)}
       </Words>
-      {disabled ? null : <TextLink label={open ? "Close the list" : `Change (${label.toLowerCase()})`} onPress={onToggle} />}
+      {disabled ? null : <TextLink label={open ? "Close the list" : "Change"} name={open ? undefined : `Change (${label.toLowerCase()})`} onPress={onToggle} />}
       {open && !disabled ? choices.map((one) => <Tick key={one.value} label={one.words} checked={one.value === value} onChange={() => onPick(one.value)} />) : null}
     </>
   );
 }
+
+/**
+ * Her call lengths (plans/146-three-typed-call-lengths.md): one to three rows, each a box for the minutes with the
+ * phone's number keyboard, the price of such a call on the right as she types, and a × that takes the row away;
+ * "Add length" under them while there are fewer than the most. From an hour on, the length stands in words under its
+ * box. Whether a number is a length is the server's to say when she saves: a number it would refuse shows no price.
+ */
+function LengthRows({ lengths, rows, onRows, disabled }: { lengths: AppCalendar["choices"]["lengths"]; rows: readonly string[]; onRows: (rows: string[]) => void; disabled: boolean }) {
+  const colors = useColors();
+  // The box that was just added takes the cursor.
+  const [added, setAdded] = useState<number | null>(null);
+  const price = lengths.pricePer15Cents ?? null;
+  return (
+    <View style={lengthStyles.rows}>
+      <View style={lengthStyles.row}>
+        <Text style={[lengthStyles.small, lengthStyles.box, { color: colors.soft }]}>{lengths.minutesLabel}</Text>
+        <Text style={[lengthStyles.small, lengthStyles.price, { color: colors.soft }]}>{price === null ? "" : lengths.priceLabel}</Text>
+        <View style={lengthStyles.remove} />
+      </View>
+      {rows.map((typed, index) => {
+        const minutes = lengthOf(typed, lengths);
+        return (
+          <View key={index} style={lengthStyles.one}>
+            <View style={lengthStyles.row}>
+              <TextInput
+                accessibilityLabel={lengths.minutesLabel}
+                keyboardType="number-pad"
+                inputMode="numeric"
+                maxLength={3}
+                editable={!disabled}
+                autoFocus={added === index}
+                value={typed}
+                onChangeText={(next) => onRows(rows.map((row, at) => (at === index ? minutesTyped(next) : row)))}
+                style={[lengthStyles.input, lengthStyles.box, { backgroundColor: colors.surface, borderColor: colors.edge, color: colors.text }]}
+              />
+              <Text style={[lengthStyles.body, lengthStyles.price, { color: colors.text }]}>{minutes !== null && price !== null ? lengthPriceWords(price, minutes) : ""}</Text>
+              {rows.length > 1 && !disabled ? (
+                <Pressable accessibilityRole="button" accessibilityLabel={lengths.remove} onPress={() => (Keyboard.dismiss(), setAdded(null), onRows(rows.filter((_, at) => at !== index)))} style={[lengthStyles.remove, lengthStyles.removeButton, { borderColor: colors.edge }]}>
+                  <Text style={[lengthStyles.body, { color: colors.text }]}>×</Text>
+                </Pressable>
+              ) : (
+                <View style={lengthStyles.remove} />
+              )}
+            </View>
+            {minutes !== null && minutes >= 60 ? <Text style={[lengthStyles.small, { color: colors.soft }]}>{lengthInWords(minutes)}</Text> : null}
+          </View>
+        );
+      })}
+      {rows.length < (lengths.most ?? 0) && !disabled ? <TextLink label={`+ ${lengths.add}`} onPress={() => (setAdded(rows.length), onRows([...rows, ""]))} /> : null}
+    </View>
+  );
+}
+
+const lengthStyles = StyleSheet.create({
+  rows: { gap: 8 },
+  one: { gap: 2 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12 },
+  box: { width: 104 },
+  input: { minHeight: shape.touch, borderWidth: 1, borderRadius: shape.field, paddingVertical: 10, paddingHorizontal: 14, fontSize: type.body },
+  price: { flex: 1, textAlign: "right" },
+  remove: { width: shape.touch, height: shape.touch },
+  removeButton: { borderWidth: 1, borderRadius: shape.field, alignItems: "center", justifyContent: "center" },
+  small: { fontSize: type.small, lineHeight: 20 },
+  body: { fontSize: type.body, lineHeight: 22 },
+});
 
 /**
  * A host's calendar (plans/45-phone-apps/15-a-hosts-hours.md): her hours, time off, and her
@@ -81,6 +147,8 @@ export default function HostCalendarScreen() {
   }, []);
   /** Only what she changed in "Your choices" and has not saved: everything else is always what the server last said. */
   const [changed, setChanged] = useState<Partial<ChoicesForm>>({});
+  // Her call lengths as she is typing them; null while they stand as the server last said (plans/146-three-typed-call-lengths.md).
+  const [typedLengths, setTypedLengths] = useState<string[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   /** The step for a cut in hours: the set it is about, what the server said it does, and her choices so far. */
   const [cut, setCut] = useState<{ set: HoursToSave; ask: AppCalendarCut; picks: Record<string, Pick> } | null>(null);
@@ -290,7 +358,10 @@ export default function HostCalendarScreen() {
 
   const saved = choicesOf(page);
   const form: ChoicesForm = { ...saved, ...changed };
-  const unsaved = (Object.keys(changed) as (keyof ChoicesForm)[]).some((key) => changed[key] !== saved[key]);
+  // Her lengths for typing, or null from a server that only knows a shortest and a longest call (then the two lists are shown, and sent).
+  const savedLengths = lengthRowsOf(page);
+  const lengthRows = typedLengths ?? savedLengths ?? [];
+  const unsaved = (Object.keys(changed) as (keyof ChoicesForm)[]).some((key) => changed[key] !== saved[key]) || (typedLengths !== null && typedLengths.join(",") !== (savedLengths ?? []).join(","));
   const change = (next: Partial<ChoicesForm>) => setChanged({ ...changed, ...next });
   // The card of the person chosen now, and the length chosen now (null: the one the server starts with).
   // Someone who is no longer on the list she was sent (a block, a closed account) is no longer chosen: not shown, not sent, and no card.
@@ -326,7 +397,7 @@ export default function HostCalendarScreen() {
       {page.own ? (
         <Card>
           <Heading>{page.own.title}</Heading>
-          <Words soft>{page.own.words}</Words>
+          {page.own.words ? <Words soft>{page.own.words}</Words> : null}
           {page.own.list.map((one) => (
             <TextLink key={one.bookingId} label={one.words} onPress={() => router.push({ pathname: "/bookings/[id]", params: { id: one.bookingId } })} />
           ))}
@@ -335,7 +406,7 @@ export default function HostCalendarScreen() {
 
       <Card>
         <Heading>{page.off.title}</Heading>
-        <Words soft>{page.off.words}</Words>
+        {page.off.words ? <Words soft>{page.off.words}</Words> : null}
         {page.off.list.map((one) => (
           <Card key={one.id}>
             <Words>{one.words}</Words>
@@ -417,22 +488,29 @@ export default function HostCalendarScreen() {
         <Words>
           {choices.zone.label}: {zoneShown(form.timeZone, choices.zone.common)}
         </Words>
-        {off_ ? null : <TextLink label={open === "zone" ? "Close the list" : `Change (${choices.zone.label.toLowerCase()})`} onPress={() => toggle("zone")} />}
+        {off_ ? null : <TextLink label={open === "zone" ? "Close the list" : "Change"} name={open === "zone" ? undefined : `Change (${choices.zone.label.toLowerCase()})`} onPress={() => toggle("zone")} />}
         {open === "zone" && !off_ ? <ZoneList common={choices.zone.common} zones={choices.zone.zones} value={form.timeZone} onPick={(timeZone) => (change({ timeZone }), setOpen(null))} /> : null}
-        <Words soft>{choices.zone.hint}</Words>
+        {choices.zone.hint ? <Words soft>{choices.zone.hint}</Words> : null}
 
         <Heading>{choices.lengths.label}</Heading>
-        <Chooser label={choices.lengths.shortestLabel} choices={choices.lengths.choices} value={form.shortest} open={open === "shortest"} onToggle={() => toggle("shortest")} onPick={(shortest) => (change({ shortest }), setOpen(null))} disabled={off_} />
-        <Chooser label={choices.lengths.longestLabel} choices={choices.lengths.choices} value={form.longest} open={open === "longest"} onToggle={() => toggle("longest")} onPick={(longest) => (change({ longest }), setOpen(null))} disabled={off_} />
-        <Words soft>{choices.lengths.hint}</Words>
+        {savedLengths ? (
+          <LengthRows lengths={choices.lengths} rows={lengthRows} onRows={setTypedLengths} disabled={off_} />
+        ) : (
+          <>
+            <Chooser label={choices.lengths.shortestLabel} choices={choices.lengths.choices} value={form.shortest} open={open === "shortest"} onToggle={() => toggle("shortest")} onPick={(shortest) => (change({ shortest }), setOpen(null))} disabled={off_} />
+            <Chooser label={choices.lengths.longestLabel} choices={choices.lengths.choices} value={form.longest} open={open === "longest"} onToggle={() => toggle("longest")} onPick={(longest) => (change({ longest }), setOpen(null))} disabled={off_} />
+            {choices.lengths.hint ? <Words soft>{choices.lengths.hint}</Words> : null}
+          </>
+        )}
 
         <Chooser label={choices.notice.label} choices={choices.notice.choices} value={form.noticeMinutes} open={open === "notice"} onToggle={() => toggle("notice")} onPick={(noticeMinutes) => (change({ noticeMinutes }), setOpen(null))} disabled={off_} />
-        <Words soft>{choices.notice.hint}</Words>
+        {choices.notice.hint ? <Words soft>{choices.notice.hint}</Words> : null}
         <Chooser label={choices.horizon.label} choices={choices.horizon.choices} value={form.horizonWeeks} open={open === "horizon"} onToggle={() => toggle("horizon")} onPick={(horizonWeeks) => (change({ horizonWeeks }), setOpen(null))} disabled={off_} />
         <Chooser label={choices.break.label} choices={choices.break.choices} value={form.breakMinutes} open={open === "break"} onToggle={() => toggle("break")} onPick={(breakMinutes) => (change({ breakMinutes }), setOpen(null))} disabled={off_} />
-        <Words soft>{choices.break.hint}</Words>
+        {choices.break.hint ? <Words soft>{choices.break.hint}</Words> : null}
         {unsaved ? <Words soft>Not saved yet.</Words> : null}
-        <Button label={choices.save} busy={busy === "choices"} disabled={off_} onPress={() => void step("choices", "choices", form, () => setChanged({}))} />
+        {/* (The number keyboard of a length has no key that closes it: Save closes it, so that the answer can be seen.) */}
+        <Button label={choices.save} busy={busy === "choices"} disabled={off_} onPress={() => (Keyboard.dismiss(), void step("choices", "choices", savedLengths ? choicesWithLengths(form, lengthRows) : form, () => (setChanged({}), setTypedLengths(null))))} />
       </Card>
     </Page>
   );

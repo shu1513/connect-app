@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { GRID_WORDS } from "@/lib/home/hours-draft";
-import { breakChoice, CALENDAR_WORDS, clockText, CUT_WORDS, cutChange, cutSetChange, cutInvitations, cutLeaving, cutMember, cutNeeded, cutOpenOffer, cutOwed, dayOverlap, dayTooMany, dayWords, horizonChoice, hoursAddedOn, hoursLine, hoursOverlap, hoursTooMany, noticeChoice, ownLine, zoneWords, lengthsHintFor } from "./calendar-words";
+import { breakChoice, CALENDAR_WORDS, clockText, CUT_WORDS, cutChange, cutSetChange, cutInvitations, cutLeaving, cutMember, cutNeeded, cutOpenOffer, cutOwed, dayOverlap, dayTooMany, dayWords, horizonChoice, hoursAddedOn, hoursLine, hoursOverlap, hoursTooMany, noticeChoice, ownLine, zoneWords } from "./calendar-words";
 
 /** A page's source as its sentences read: line breaks and indentation gone, the two written-out signs put back. */
 const read = (path: string) => readFileSync(path, "utf8").replace(/&apos;/g, "'").replace(/&quot;/g, '"').replace(/\\"/g, '"').replace(/\s+/g, " ");
@@ -12,25 +12,25 @@ describe("a host's calendar, as the website and the app both say it", () => {
   const grid = read("src/components/hours-grid.tsx");
 
   it("every sentence of the calendar page that the app says too is in the page's source, to the letter", () => {
-    const { choicesSaved, lengthsWrong, hoursAdded, hoursAddedMembers, hoursRemoved, hoursChanged, hoursGone, membersNotYetAdd, membersNotYetKeep, offAdded, offRemoved, cutSaved, wentWrong, paused, wentWrongApp, touchesMembers, needsAll, changedMeanwhile, lengthsHint, dayPast, dayTooFar, hoursSaved, hoursTitle, noticeHint, ...onThePage } = CALENDAR_WORDS;
+    const { choicesSaved, lengthsWrong, lengthsNone, lengthsTooMany, lengthsEndsWrong, lengthsLabel, lengthsMinutes, lengthsPrice, addLength, removeLength, shortest, longest, hoursAdded, hoursAddedMembers, hoursRemoved, hoursChanged, hoursGone, membersNotYetAdd, membersNotYetKeep, offAdded, offRemoved, cutSaved, wentWrong, paused, wentWrongApp, touchesMembers, needsAll, changedMeanwhile, dayPast, dayTooFar, hoursSaved, hoursTitle, ...onThePage } = CALENDAR_WORDS;
     for (const [key, sentence] of Object.entries(onThePage)) expect(page, key).toContain(sentence);
-    // The line under "Shortest notice" is said from the shared words themselves (plans/101-booking-on-short-notice.md).
-    expect(page).toContain("{CALENDAR_WORDS.noticeHint}");
-    expect(noticeHint).toBe("How close to its start a time can still be asked for. You answer a request within 24 hours, and no later than 5 minutes before the start.");
-    // The note under the call lengths is made here for the host's country (plans/78, piece 2a): the page and the app both ask for it.
-    expect(page).toContain("{lengthsHintFor(");
-    expect(readFileSync("src/lib/app-door/calendar.ts", "utf8")).toContain("hint: lengthsHintFor(");
-    expect(lengthsHint).toBe(lengthsHintFor(30));
-    expect(lengthsHintFor(30)).toBe(
-      "A customer picks any length between the two, in steps of 5 minutes. The price of a call follows its length: a 5-minute call costs a third of your 15-minute price. Stripe's part of the fee includes 30 cents for each paid call, whatever its length, so on a short call at a low price it takes a larger part. The same 30 cents is taken again each time paid time is added during a call.",
-    );
-    // A host in Japan, where Stripe has no fixed amount, reads nothing about one; a host in Australia reads her own.
-    expect(lengthsHintFor(0)).toBe("A customer picks any length between the two, in steps of 5 minutes. The price of a call follows its length: a 5-minute call costs a third of your 15-minute price.");
-    expect(lengthsHintFor(20)).toContain("Stripe's part of the fee includes 20 cents for each paid call");
+    // No grey sentence under a heading of this page any more (the founder, 18 December 2026): the headings say it.
+    for (const gone of ["Changing this moves", "How close to its start", "With a short break", "whatever your hours say", "Nobody can book you at these times"]) expect(page).not.toContain(gone);
+    expect(onThePage.noticeLabel).toBe("How soon before a call it can be booked");
+    // Her call lengths are a part of their own, which says its words from the shared ones (plans/146-three-typed-call-lengths.md);
+    // the two labels of the old lists are only an installed app's now, and the note under them is empty.
+    const field = read("src/components/call-lengths-field.tsx");
+    expect(page).toContain("<CallLengthsField ");
+    for (const word of ["lengthsLabel", "lengthsMinutes", "lengthsPrice", "addLength", "removeLength"]) expect(field, word).toContain(`CALENDAR_WORDS.${word}`);
+    expect([lengthsLabel, lengthsMinutes, lengthsPrice, addLength, removeLength]).toEqual(["Call lengths", "Minutes", "Price", "Add length", "Remove this length"]);
+    expect([shortest, longest]).toEqual(["Shortest call", "Longest call"]);
+    expect(readFileSync("src/lib/app-door/calendar.ts", "utf8")).toMatch(/longestLabel: CALENDAR_WORDS\.longest,\n\s+hint: "",/);
+    expect([lengthsNone, lengthsWrong, lengthsTooMany]).toEqual(["Offer at least one call length.", "A call length is from 5 to 360 minutes.", "Offer up to 3 call lengths."]);
+    expect(lengthsEndsWrong).toBe("Choose your shortest and your longest call from the lists. The shortest cannot be longer than the longest.");
     // The forms' answers are read from the file by the website's own actions.
     const actions = readFileSync("src/app/host/calendar/actions.ts", "utf8");
     // (Her hours are saved as one set, with one sentence; the sentences for one stretch added, changed or removed are still the phone app's.)
-    for (const key of ["choicesSaved", "lengthsWrong", "hoursSaved", "offAdded", "offRemoved", "cutSaved", "wentWrong"]) expect(actions, key).toContain(`CALENDAR_WORDS.${key}`);
+    for (const key of ["choicesSaved", "hoursSaved", "offAdded", "offRemoved", "cutSaved", "wentWrong"]) expect(actions, key).toContain(`CALENDAR_WORDS.${key}`);
     const door = readFileSync("src/lib/app-door/calendar.ts", "utf8");
     for (const key of ["hoursTitle", "hoursRemoved", "hoursChanged", "hoursGone", "membersNotYetAdd", "membersNotYetKeep"]) expect(door, key).toContain(`CALENDAR_WORDS.${key}`);
     expect(door).toContain("hoursAddedOn(");

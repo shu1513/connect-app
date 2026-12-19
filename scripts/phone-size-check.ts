@@ -164,7 +164,9 @@ async function main() {
     await db.insert(schema.socialAccounts).values(
       (["instagram", "tiktok"] as const).map((network, index) => ({ userId: mia.id, network, nameTyped: `@mia${RUN}`, nameKey: `mia${RUN}`, url: network === "instagram" ? `https://www.instagram.com/mia${RUN}/` : `https://www.tiktok.com/@mia${RUN}`, code: "check", codeExpiresAt: new Date(Date.now() + DAY), claimedAt: now, confirmedAt: new Date(now.getTime() + index * 1000) })),
     );
-    // Lena offers seven lengths, one more than fit as buttons.
+    // Lena has a list of seven lengths from before plan 146, when a host could offer that many: it is read as her shortest, her longest and the one closest to 30 minutes.
+    // Uma offers one length (her calls are free, as a check's host can be: a real host has a price).
+    const uma = await host("Uma", { hours: ALL_DAY, lengths: "45" });
     const lena = await host("Lena", { hours: ALL_DAY, lengths: "10,15,20,30,45,60,90" });
     // Quinn has a page and no calendar: she takes no calls right now.
     const quinn = await host("Quinn");
@@ -284,7 +286,8 @@ async function main() {
     // A time is a button since plans/120: a press chooses it, and "Reserve" under the times goes on. "data-go" is where that leads.
     const times = (section: "ask" | "member") => `#${section} .warm-slots button[data-go*="start="]`;
     const lengthButtons = (section: "ask" | "member") => `[data-lengths="${section}"] a`;
-    const chosenLength = (section: "ask" | "member") => textOf(`[data-lengths="${section}"] a[aria-current="true"]`);
+    // (A row is the length and, beside it, its price: read with one space between the two.)
+    const chosenLength = async (section: "ask" | "member") => (await textOf(`[data-lengths="${section}"] a[aria-current="true"]`)).replace(/\s+/g, " ").trim();
 
     // ----------------------------------------------------------------------
     console.log("\n1. A host's page for someone who is not signed in: her accounts under her name, her own words, then her calendar, and no \"Follow\" (plans/120; the founder, 18 December 2026)");
@@ -300,24 +303,28 @@ async function main() {
     check('someone who is not signed in has no "Report this page"', (await count("[data-report-page]")) === 0 && !(await said("Report this page")));
 
     // ----------------------------------------------------------------------
-    console.log("\n2. The lengths are buttons, and pressing one shows its times at once");
-    const labels = await inPage<string[]>(`[...document.querySelectorAll(${JSON.stringify(lengthButtons("ask"))})].map((a) => a.innerText.trim())`);
-    check('two lengths are two buttons with their prices, 30 minutes is the one chosen, and there is no drop-down and no "Show times"', labels.join(" | ") === "15 minutes, $20.00 | 30 minutes, $40.00" && (await chosenLength("ask")) === "30 minutes, $40.00" && (await count("#ask select")) === 0 && !(await said("Show times")), labels.join(" | "));
+    console.log("\n2. The lengths are rows, each with its price on the right, and pressing one shows its times at once (plans/146)");
+    const labels = await inPage<string[]>(`[...document.querySelectorAll(${JSON.stringify(lengthButtons("ask"))})].map((a) => a.innerText.replace(/\\s+/g, " ").trim())`);
+    const rowPlaces = await inPage<{ left: number; right: number; top: number }[]>(`[...document.querySelectorAll(${JSON.stringify(lengthButtons("ask"))})].map((a) => { const r = a.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top }; })`);
+    check('two lengths are two rows under "Call length", one under the other, each with its price; 30 minutes is the one chosen, and there is no drop-down and no "Show times"', labels.join(" | ") === "15 minutes $20.00 | 30 minutes $40.00" && (await chosenLength("ask")) === "30 minutes $40.00" && (await textOf("#ask-length")) === "Call length" && rowPlaces.length === 2 && rowPlaces[1].top > rowPlaces[0].top && rowPlaces[0].left === rowPlaces[1].left && rowPlaces[0].right === rowPlaces[1].right && (await count("#ask select")) === 0 && !(await said("Show times")), `${labels.join(" | ")} ${JSON.stringify(rowPlaces)}`);
     const thirty = await count(`${times("ask")}[data-go*="length=30"]`);
     check("the times shown at first are those of 30 minutes", thirty > 0 && (await count(times("ask"))) === thirty, `${thirty} of ${await count(times("ask"))}`);
     await press(`${lengthButtons("ask")}[href*="length=15"]`);
     const changed = await until(async () => (await count(`${times("ask")}[data-go*="length=15"]`)) > 0 && (await count(`${times("ask")}[data-go*="length=30"]`)) === 0);
-    check("one press on \"15 minutes\" shows the times of 15 minutes, with that button now the one chosen, and the calendar still in view", changed && (await chosenLength("ask")) === "15 minutes, $20.00" && (await inPage<string>("location.search")) === "?length=15" && (await inWindow("#ask")), `${await chosenLength("ask")} ${await inPage<string>("location.search")}`);
+    check("one press on \"15 minutes\" shows the times of 15 minutes, with that row now the one chosen, and the calendar still in view", changed && (await chosenLength("ask")) === "15 minutes $20.00" && (await inPage<string>("location.search")) === "?length=15" && (await inWindow("#ask")), `${await chosenLength("ask")} ${await inPage<string>("location.search")}`);
 
     // ----------------------------------------------------------------------
-    console.log("\n3. A host with more than six lengths: a drop-down that acts at once");
+    console.log("\n3. A longer list from before is read as three rows; a single length is plain words");
     await open(page(lena.handle), times("ask"));
-    check('seven lengths are a drop-down of seven, with no length buttons and no "Show times" button', (await count('#ask select[name="length"] option')) === 7 && (await count(lengthButtons("ask"))) === 0 && (await count("#ask form button")) === 0 && !(await said("Show times")), `${await count('#ask select[name="length"] option')} choices`);
-    check("it opens on 30 minutes, with that length's times", (await inPage<string>(`document.querySelector('#ask select[name="length"]').value`)) === "30" && (await count(`${times("ask")}[data-go*="length=30"]`)) > 0);
-    await inPage("window.__before = true");
-    await inPage(`(() => { const list = document.querySelector('#ask select[name="length"]'); list.value = "60"; list.dispatchEvent(new Event("change", { bubbles: true })); })()`);
-    const picked = await until(async () => (await count(`${times("ask")}[data-go*="length=60"]`)) > 0 && (await count(`${times("ask")}[data-go*="length=30"]`)) === 0);
-    check("picking 1 hour from it changes the times to that length's, with nothing else pressed, and the page is at the calendar", picked && (await inPage<string>(`document.querySelector('#ask select[name="length"]').value`)) === "60" && (await inPage<string>("location.search")) === "?length=60" && (await inPage<string>("location.hash")) === "#ask", `${await inPage<string>("location.search")}${await inPage<string>("location.hash")}`);
+    const lenaRows = await inPage<string[]>(`[...document.querySelectorAll(${JSON.stringify(lengthButtons("ask"))})].map((a) => a.querySelector("span").innerText.trim())`);
+    check('seven stored lengths are three rows: the shortest, the one closest to 30 minutes and the longest; no drop-down and no "Show times" button', lenaRows.join(" | ") === "10 minutes | 30 minutes | 1 hour 30 minutes" && (await count("#ask select")) === 0 && (await count("#ask form button")) === 0 && !(await said("Show times")), lenaRows.join(" | "));
+    check("it opens on 30 minutes, with that length's times", (await chosenLength("ask")).startsWith("30 minutes ") && (await count(`${times("ask")}[data-go*="length=30"]`)) > 0);
+    await press(`${lengthButtons("ask")}[href*="length=90"]`);
+    const picked = await until(async () => (await count(`${times("ask")}[data-go*="length=90"]`)) > 0 && (await count(`${times("ask")}[data-go*="length=30"]`)) === 0);
+    check("pressing 1 hour 30 minutes changes the times to that length's, and the page is at the calendar", picked && (await chosenLength("ask")).startsWith("1 hour 30 minutes ") && (await inPage<string>("location.search")) === "?length=90" && (await inPage<string>("location.hash")) === "#ask", `${await inPage<string>("location.search")}${await inPage<string>("location.hash")}`);
+    check("nothing on the page is wider than the screen", await notWider());
+    await open(page(uma.handle), times("ask"));
+    check("a host with one length: it stands as plain words with its price, with nothing to press, and its times are shown", (await textOf('[data-lengths="ask"] [data-length-only]')).replace(/\s+/g, " ").trim() === "45 minutes free" && (await count(lengthButtons("ask"))) === 0 && (await count("#ask select")) === 0 && (await count(`${times("ask")}[data-go*="length=45"]`)) > 0, await textOf('[data-lengths="ask"]'));
     check("nothing on the page is wider than the screen", await notWider());
 
     // ----------------------------------------------------------------------
@@ -338,7 +345,7 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n6. A member: the member's calendar stands above the ordinary one, also when the length first shown has no time left");
     await open(page(cleo.handle), '[data-lengths="member"]');
-    check("the member's box is there with both lengths as buttons, 30 minutes chosen, and no time for it", (await textOf("#member h2")) === "Your membership" && (await count(lengthButtons("member"))) === 2 && (await chosenLength("member")) === "30 minutes" && (await count(times("member"))) === 0 && (await textOf("#member")).includes("There are no open times for this length before your month ends."), `${await chosenLength("member")}, ${await count(times("member"))} times`);
+    check("the member's box is there with both lengths as rows (no price: a member books with membership time), 30 minutes chosen, and no time for it", (await textOf("#member h2")) === "Your membership" && (await count(lengthButtons("member"))) === 2 && (await chosenLength("member")) === "30 minutes" && (await count(times("member"))) === 0 && (await textOf("#member")).includes("There are no open times for this length before your month ends."), `${await chosenLength("member")}, ${await count(times("member"))} times`);
     check('there is no "See open times" any more: the member\'s box stands above the ordinary calendar', (await count("[data-see-times]")) === 0 && (await placeOf("#member"))!.bottom <= (await placeOf("#ask"))!.top);
     await press(`${lengthButtons("member")}[href*="mlength=15"]`);
     const memberTimes = await until(async () => (await count(`${times("member")}[data-go*="as=member"][data-go*="length=15"]`)) > 0);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isUuid, movedKeyPart, newRequestKey, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, takenUntil, answerDeadline, canMoveBooking, cardReminderDue, DEFAULT_LENGTHS, earliestStartFor, firstLength, latestRequestAt, LENGTH_CHOICES_MINUTES, lengthRange, lengthWords, readLengths } from "./rules";
+import { isUuid, movedKeyPart, newRequestKey, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, takenUntil, answerDeadline, canMoveBooking, cardReminderDue, DEFAULT_LENGTHS, earliestStartFor, firstLength, latestRequestAt, isLength, LENGTHS_MOST, lengthsFromEnds, MAX_LENGTH_MINUTES, MIN_LENGTH_MINUTES, threeLengths, lengthWords, readLengths } from "./rules";
 import { ANSWER_BEFORE_START_MS, KEPT, KEPT_LEAD_MINUTES, keptBookableUntil, keptStartBookable, NOTICE_CHOICES_MINUTES, noticeWords, PAY, payByAtAsking, payByAtYes, proposalExpiresAt, PROPOSAL_HOURS, SHORTEST_NOTICE_MINUTES, touches } from "./rules";
 import { OPEN_EARLY_SECONDS } from "@/lib/calls";
 import { MAX_HOLD_BEFORE_START_MS } from "@/lib/payments/rules";
@@ -194,41 +194,52 @@ describe("stages", () => {
 });
 
 describe("readLengths", () => {
-  it("keeps only the lengths that can be offered, once each, in order", () => {
-    expect(readLengths("60,15,15,20,abc")).toEqual([15, 20, 60]);
-    // A list ticked before hosts set a range is kept as it is.
-    expect(readLengths("5,10,15,30,45,60")).toEqual([5, 10, 15, 30, 45, 60]);
-    // Steps of 5 minutes from 5 minutes to 6 hours. Nothing shorter, longer, or in between.
-    expect(readLengths("0,1,4,5,7,10,90,360,365,3.5")).toEqual([5, 10, 90, 360]);
+  it("keeps only what is a length, once each, in order", () => {
+    expect(readLengths("60,15,15,abc")).toEqual([15, 60]);
+    // A whole number of minutes from 5 minutes to 6 hours, which she types: 7 and 16 are lengths. Nothing shorter, longer, or not whole.
+    expect(readLengths("0,1,4,5,365,3.5")).toEqual([5]);
+    expect(readLengths("7,16,360")).toEqual([7, 16, 360]);
     expect(readLengths("")).toEqual([]);
+    expect(readLengths(",,")).toEqual([]);
+  });
+  it("reads a longer list, from when a host offered every step between two ends, as three: the shortest, the longest, and the one closest to 30 minutes", () => {
+    expect(readLengths("15,20,25,30,35,40,45,50,55,60")).toEqual([15, 30, 60]);
+    expect(readLengths(Array.from({ length: 36 }, (_, i) => (i + 1) * 5).join(","))).toEqual([5, 30, 180]);
+    // The one closest to 30 minutes is her shortest, or her longest: two lengths.
+    expect(readLengths("30,35,40,45,50,55,60")).toEqual([30, 60]);
+    expect(readLengths("5,10,15,20")).toEqual([5, 20]);
+    // Two equally close: the shorter one.
+    expect(readLengths("10,25,35,90")).toEqual([10, 25, 90]);
+    // A list ticked before that, of more than three.
+    expect(readLengths("5,10,15,30,45,60")).toEqual([5, 30, 60]);
   });
 });
 
 describe("the lengths a host can offer", () => {
-  it("are every step of 5 minutes from 5 minutes to 6 hours", () => {
-    expect(LENGTH_CHOICES_MINUTES.length).toBe(72);
-    expect(LENGTH_CHOICES_MINUTES[0]).toBe(5);
-    expect(LENGTH_CHOICES_MINUTES[71]).toBe(360);
-    expect(LENGTH_CHOICES_MINUTES.every((n, i) => n === (i + 1) * 5)).toBe(true);
+  it("a length is a whole number of minutes from 5 to 360, and she offers at most three", () => {
+    expect([MIN_LENGTH_MINUTES, MAX_LENGTH_MINUTES, LENGTHS_MOST]).toEqual([5, 360, 3]);
+    for (const good of [5, 6, 16, 30, 135, 360]) expect(isLength(good), String(good)).toBe(true);
+    for (const bad of [0, 4, 361, 12.5, NaN, Infinity, -30, "30", null, undefined]) expect(isLength(bad), String(bad)).toBe(false);
   });
-  it("a host's shortest and longest call give every step between them", () => {
-    expect(lengthRange(10, 30)).toEqual([10, 15, 20, 25, 30]);
-    expect(lengthRange(45, 45)).toEqual([45]);
-    expect(lengthRange(5, 360)).toEqual(LENGTH_CHOICES_MINUTES);
+  it("three or fewer are left as they are, in order and once each", () => {
+    expect(threeLengths([60, 15, 30])).toEqual([15, 30, 60]);
+    expect(threeLengths([16, 16])).toEqual([16]);
+    expect(threeLengths([])).toEqual([]);
+    expect(threeLengths([5, 16, 135, 360])).toEqual([5, 16, 360]);
   });
-  it("two values that are not a range are refused, before any list is made", () => {
-    expect(lengthRange(30, 15)).toBeNull();
-    expect(lengthRange(7, 30)).toBeNull();
-    expect(lengthRange(5, 365)).toBeNull();
-    expect(lengthRange(0, 30)).toBeNull();
-    expect(lengthRange(3.5, 30)).toBeNull();
-    expect(lengthRange(NaN, 30)).toBeNull();
-    expect(lengthRange(5, 1e9)).toBeNull();
+  it("an installed app's shortest and longest become the two ends and the step closest to 30 minutes between them", () => {
+    expect(lengthsFromEnds(15, 60)).toEqual([15, 30, 60]);
+    expect(lengthsFromEnds(45, 45)).toEqual([45]);
+    expect(lengthsFromEnds(45, 50)).toEqual([45, 50]);
+    expect(lengthsFromEnds(5, 360)).toEqual([5, 30, 360]);
+    // An end she typed on the website, which the old lists do not have, is still an end.
+    expect(lengthsFromEnds(16, 90)).toEqual([16, 30, 90]);
+    // The step closest to 30 minutes is her shortest: two lengths.
+    expect(lengthsFromEnds(60, 90)).toEqual([60, 90]);
+    for (const [shortest, longest] of [[30, 15], [0, 30], [5, 365], [3.5, 30], [NaN, 30], [5, 1e9]]) expect(lengthsFromEnds(shortest, longest), `${shortest} to ${longest}`).toBeNull();
   });
-  it("a new calendar starts with 15 minutes to 1 hour", () => {
-    expect(DEFAULT_LENGTHS[0]).toBe(15);
-    expect(DEFAULT_LENGTHS[DEFAULT_LENGTHS.length - 1]).toBe(60);
-    expect(DEFAULT_LENGTHS.length).toBe(10);
+  it("a new calendar starts with 15 minutes, 30 minutes and 1 hour", () => {
+    expect(DEFAULT_LENGTHS).toEqual([15, 30, 60]);
     expect(readLengths(DEFAULT_LENGTHS.join(","))).toEqual(DEFAULT_LENGTHS);
   });
   it("the length shown first is the one closest to 30 minutes, the shorter when two are equally close", () => {

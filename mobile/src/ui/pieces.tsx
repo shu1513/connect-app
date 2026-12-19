@@ -302,10 +302,10 @@ export function Tick({ label, checked, onChange, children, radio = false }: { la
 }
 
 /** Words that lead somewhere when touched: another screen, or a page of the website. */
-export function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
+export function TextLink({ label, onPress, name }: { label: string; onPress: () => void; /** What a screen reader says, where the words shown are too short to tell two links apart ("Change"). */ name?: string }) {
   const colors = useColors();
   return (
-    <Pressable accessibilityRole="link" accessibilityLabel={label} onPress={onPress} style={styles.link} hitSlop={4}>
+    <Pressable accessibilityRole="link" accessibilityLabel={name ?? label} onPress={onPress} style={styles.link} hitSlop={4}>
       <Text style={[styles.words, styles.linkWords, { color: colors.accent }]}>{label}</Text>
     </Pressable>
   );

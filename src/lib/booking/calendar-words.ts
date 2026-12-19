@@ -6,7 +6,7 @@
  * source, so that the two cannot drift apart unnoticed.
  */
 import { timeWords } from "@/lib/membership/rules";
-import { noticeWords } from "./rules";
+import { LENGTHS_MOST, MAX_LENGTH_MINUTES, MIN_LENGTH_MINUTES, noticeWords } from "./rules";
 
 export const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
 
@@ -33,17 +33,6 @@ export function typedClockWords(typed: string, end = false): string {
   return clockWords(end && minutes === 0 ? 1440 : minutes);
 }
 
-/**
- * The note under "Call lengths you offer". `fixedCents` is the fixed amount in Stripe's part of the fee for a host's
- * country, in US cents (plans/78, piece 2a): 30 for the 33 countries of plan 27, another amount for the six, and none
- * in Japan, where the two sentences about it are left out.
- */
-export function lengthsHintFor(fixedCents: number): string {
-  const lengths = "A customer picks any length between the two, in steps of 5 minutes. The price of a call follows its length: a 5-minute call costs a third of your 15-minute price.";
-  if (fixedCents <= 0) return lengths;
-  return `${lengths} Stripe's part of the fee includes ${fixedCents} cents for each paid call, whatever its length, so on a short call at a low price it takes a larger part. The same ${fixedCents} cents is taken again each time paid time is added during a call.`;
-}
-
 export const CALENDAR_WORDS = {
   /**
    * The page of her hours: "Available hours" since the founder renamed it (7 December 2026, plans/94); before that "Hours and
@@ -65,26 +54,35 @@ export const CALENDAR_WORDS = {
   membersHint:
     'Hours marked "Members only" can be booked by your members with their membership time, and by nobody else. They count toward the room you have for members like any other hours.',
   ownTitle: "Taken by your own bookings",
-  ownIntro: "Calls you booked with other hosts, and requests of yours that wait for an answer. Nobody can book you at these times, or in your break after them.",
   offTitle: "Time off",
-  offIntro: "A holiday or an afternoon when you cannot take calls, whatever your hours say.",
   addOff: "Add time off",
   choicesTitle: "Your choices",
   zoneLabel: "Calendar time zone",
-  zoneHint: "Changing this moves your future open times. Calls already booked do not move.",
-  lengthsLabel: "Call lengths you offer",
+  /**
+   * Her call lengths (plans/146-three-typed-call-lengths.md): one to three, each typed as minutes, with the price of
+   * such a call beside it. Until 18 December 2026 she chose a shortest and a longest call from two long lists, under
+   * "Call lengths you offer", with a paragraph about steps of 5 minutes and Stripe's fixed amount; `shortest` and
+   * `longest` are still the labels of those two lists in a phone app installed before then.
+   */
+  lengthsLabel: "Call lengths",
+  lengthsMinutes: "Minutes",
+  lengthsPrice: "Price",
+  addLength: "Add length",
+  removeLength: "Remove this length",
   shortest: "Shortest call",
   longest: "Longest call",
-  lengthsHint: lengthsHintFor(30),
-  noticeLabel: "Shortest notice",
-  noticeHint: "How close to its start a time can still be asked for. You answer a request within 24 hours, and no later than 5 minutes before the start.",
+  // (Until 18 December 2026 this was "Shortest notice" with a grey sentence under it. The founder: a heading that says it, and no sentence. The grey sentences under the time zone, the break, "Time off" and her own bookings went the same day.)
+  noticeLabel: "How soon before a call it can be booked",
   horizonLabel: "How far ahead you can be booked",
   breakLabel: "Break after each call",
-  breakHint: "With a short break, your next customer may already be waiting in their room while you finish. Their waiting is never counted.",
 
   // What the forms answer.
   choicesSaved: "Your calendar settings were saved. They apply to requests made from now on.",
-  lengthsWrong: "Choose your shortest and your longest call from the lists. The shortest cannot be longer than the longest.",
+  lengthsNone: "Offer at least one call length.",
+  lengthsWrong: `A call length is from ${MIN_LENGTH_MINUTES} to ${MAX_LENGTH_MINUTES} minutes.`,
+  lengthsTooMany: `Offer up to ${LENGTHS_MOST} call lengths.`,
+  /** What an installed phone app is told about its two lists (it has no boxes to type in). */
+  lengthsEndsWrong: "Choose your shortest and your longest call from the lists. The shortest cannot be longer than the longest.",
   hoursAdded: "Those hours were added.",
   hoursAddedMembers: "Those hours were added, for your members only.",
   hoursRemoved: "Those hours were removed. Calls already booked in them still happen.",

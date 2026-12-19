@@ -9,15 +9,20 @@
 const HOUR = 3_600_000;
 const MINUTE = 60_000;
 
-/** The longest call a host can offer, and the step between two lengths (which is also the shortest call), in minutes. */
+/** The shortest and the longest call a host can offer, in minutes, and how many lengths she can offer at most (plans/146-three-typed-call-lengths.md). */
+export const MIN_LENGTH_MINUTES = 5;
 export const MAX_LENGTH_MINUTES = 360;
-export const LENGTH_STEP_MINUTES = 5;
+export const LENGTHS_MOST = 3;
+/** A call length a host can offer: a whole number of minutes from 5 to 360. She types it, so 16 is one too. */
+export function isLength(minutes: unknown): minutes is number {
+  return typeof minutes === "number" && Number.isInteger(minutes) && minutes >= MIN_LENGTH_MINUTES && minutes <= MAX_LENGTH_MINUTES;
+}
 /**
- * Every call length a host can offer: each step of 5 minutes from 5 minutes to 6 hours. A host sets
- * their shortest and their longest call, and the list stored for them holds every step between the
- * two. A customer picks one of those.
+ * The steps of 5 minutes from 5 minutes to 6 hours. Until 18 December 2026 these were the only lengths, and a host
+ * offered every one between her shortest and her longest. Kept for a phone app installed before then, which still
+ * shows its two lists of them (src/lib/app-door/calendar.ts).
  */
-export const LENGTH_CHOICES_MINUTES: readonly number[] = Array.from({ length: MAX_LENGTH_MINUTES / LENGTH_STEP_MINUTES }, (_, i) => (i + 1) * LENGTH_STEP_MINUTES);
+export const OLD_LENGTH_CHOICES_MINUTES: readonly number[] = Array.from({ length: MAX_LENGTH_MINUTES / 5 }, (_, i) => (i + 1) * 5);
 /**
  * How close to its start a time can still be asked for (plans/101-booking-on-short-notice.md, rule 1): a host chooses
  * her shortest notice from this list, in minutes (10 minutes, 1 hour, 4 hours, 1, 2 or 3 days). A new calendar starts
@@ -372,27 +377,39 @@ export function canMoveBooking(from: Stage, to: Stage): boolean {
   return NEXT[from].includes(to);
 }
 
-/** Reads the "15,30" list stored for a host. Unknown values are dropped. */
+/**
+ * At most three of a list of lengths: the shortest, the longest, and the one closest to 30 minutes (the shorter
+ * one when two are equally close). A list of three or fewer is left as it is. This is how a list stored before
+ * 18 December 2026 is read, when a host offered every step between two ends: 15 minutes to 1 hour reads as
+ * 15, 30 and 60 (plans/146-three-typed-call-lengths.md).
+ */
+export function threeLengths(lengths: readonly number[]): number[] {
+  const sorted = [...new Set(lengths)].sort((a, b) => a - b);
+  if (sorted.length <= LENGTHS_MOST) return sorted;
+  return [...new Set([sorted[0], firstLength(sorted)!, sorted[sorted.length - 1]])].sort((a, b) => a - b);
+}
+
+/** Reads the "15,30,60" list stored for a host: at most three lengths, shortest first. Unknown values are dropped. */
 export function readLengths(stored: string): number[] {
-  return [...new Set(stored.split(",").map(Number))].filter((n) => LENGTH_CHOICES_MINUTES.includes(n)).sort((a, b) => a - b);
+  return threeLengths(stored.split(",").map(Number).filter(isLength));
 }
 
 /**
- * Every length from a host's shortest call to their longest, or null when the two are not a range a
- * host can offer (not one of the choices, or the shortest longer than the longest).
+ * What an installed phone app's "shortest" and "longest" become (it knows no other way to say her lengths): the two
+ * ends and the step of 5 minutes closest to 30 minutes between them, or null when they are not two lengths in order.
  */
-export function lengthRange(shortest: number, longest: number): number[] | null {
-  if (!LENGTH_CHOICES_MINUTES.includes(shortest) || !LENGTH_CHOICES_MINUTES.includes(longest) || shortest > longest) return null;
-  return LENGTH_CHOICES_MINUTES.filter((n) => n >= shortest && n <= longest);
+export function lengthsFromEnds(shortest: number, longest: number): number[] | null {
+  if (!isLength(shortest) || !isLength(longest) || shortest > longest) return null;
+  return threeLengths([shortest, ...OLD_LENGTH_CHOICES_MINUTES.filter((n) => n > shortest && n < longest), longest]);
 }
 
 /**
- * The lengths a new calendar starts with: 15 minutes to 1 hour. (The shortest is the founder's, 5 December 2026;
- * 30 minutes before. A call now uses the same lengths, and a shortest call of 30 minutes kept customers from asking
- * for one in the half hour before a host's booked call: plans/84-available-now-slide.md, decision 10. The longest is
- * the founder's, 16 December 2026; 2 hours before: a new host who never looked at this is not booked for 2 hours.)
+ * The lengths a new calendar starts with: 15 minutes, 30 minutes and 1 hour (the founder, 18 December 2026; before,
+ * every step of 5 minutes from 15 minutes to 1 hour). The shortest is the founder's of 5 December 2026: a call now
+ * uses the same lengths, and a shortest call of 30 minutes kept customers from asking for one in the half hour before
+ * a host's booked call (plans/84-available-now-slide.md, decision 10). The longest is the founder's of 16 December 2026.
  */
-export const DEFAULT_LENGTHS: readonly number[] = lengthRange(15, 60)!;
+export const DEFAULT_LENGTHS: readonly number[] = [15, 30, 60];
 
 /** The length shown first: the offered one closest to 30 minutes, the shorter one when two are equally close. */
 export function firstLength(lengths: readonly number[]): number | null {

@@ -476,7 +476,7 @@ async function main() {
     const keepFirst = await inPage<{ chosen: string; card: boolean; columns: string; days: string; words: string }>(
       `(() => { const part = document.querySelector("[data-kept-times]"); return { chosen: part.querySelector('select[name="person"]').value, card: part.querySelector("[data-keep-card]") !== null, columns: part.querySelector("[data-keep-days]").dataset.keepColumns, days: part.querySelector("[data-keep-days]").dataset.keepDays, words: part.innerText }; })()`,
     );
-    check("the section says that a kept time is for one date and does not repeat", keepFirst.words.includes("It is for one date only and does not repeat every week."));
+    check("the section says in two short sentences what keeping a time is", keepFirst.words.includes("Keep a time for a past customer. They can book it without waiting for your answer.") && !keepFirst.words.includes("does not repeat every week"));
     check("nobody is chosen at first, no card is shown, and the calendar shows seven days", keepFirst.chosen === "" && !keepFirst.card && keepFirst.columns === "7", `${keepFirst.chosen} ${keepFirst.card} ${keepFirst.columns}`);
 
     await fill(person, newer.id);

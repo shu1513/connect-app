@@ -10,8 +10,9 @@ export const KEPT_WORDS = {
   // --- The host's calendar page
   title: "A time for one person",
   words:
-    "Keep a time for someone who has been your customer in a call. It is for one date only and does not repeat every week. Nobody else can ask you for that time, and they can book it without waiting for your answer: by keeping it you have already said yes. They pay your usual price. Your weekly hours and your time off do not limit a time you keep.",
-  noPeople: "There is nobody you can keep a time for right now. You can keep one for someone who has been your customer in a call, while the two of you can still book with each other.",
+    // (Five sentences until 18 December 2026; the founder: only what she must know, short.)
+    "Keep a time for a past customer. They can book it without waiting for your answer.",
+  noPeople: "There is nobody you can keep a time for right now.",
   person: "For",
   /** One person to choose; `lastCall` is the day of their last call, in her calendar's time zone. It tells two people with one name apart. */
   personLine: (name: string, lastCall: string) => `${name} (last call ${lastCall})`,
@@ -52,8 +53,6 @@ export const KEPT_WORDS = {
   notALength: "Choose one of the call lengths you offer.",
   /** (plans/101-booking-on-short-notice.md, rule 6: the same 10 minutes for a paid and a free call.) */
   tooSoon: (minutes: number) => `That is too soon for the time to be booked. A time you keep must start at least ${minutes} minutes from now.`,
-  /** The same rule, said under the section's words before anything is pressed (plans/61-walk-findings.md). */
-  soonest: (minutes: number) => `A time you keep must start at least ${minutes} minutes from now.`,
   tooFar: `A time can be kept up to ${KEPT.daysAhead} days ahead.`,
   taken: "You are already taken at that time: by a call, your break after one, a request of your own, or another time you are keeping.",
   tooMany: `You are already keeping ${KEPT.perHost} times. Remove one first.`,

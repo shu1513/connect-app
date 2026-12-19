@@ -26,7 +26,12 @@ export function callWords(freeCancelMinutes: number): string {
 
 /** One length in a list to choose from: "30 minutes, $40.00", or "30 minutes, free". (Since 14 December 2026 the lengths are where a host's page says her price: the price box left the page.) */
 export function lengthChoice(minutes: number, pricePer15Cents: number): string {
-  return `${lengthWords(minutes)}, ${pricePer15Cents > 0 ? moneyText(bookedTotalCents(pricePer15Cents, minutes * 60)) : "free"}`;
+  return `${lengthWords(minutes)}, ${lengthPrice(minutes, pricePer15Cents)}`;
+}
+
+/** The price of one length, as it stands on the right of its row on a host's page (plans/146-three-typed-call-lengths.md): "$40.00". ("free" only for a host page from before 19 November 2026, when a price of zero was still allowed.) */
+export function lengthPrice(minutes: number, pricePer15Cents: number): string {
+  return pricePer15Cents > 0 ? moneyText(bookedTotalCents(pricePer15Cents, minutes * 60)) : "free";
 }
 
 /** The button that led down to the calendar of open times (plans/75-easier-to-use.md, choice A). The website has no such button since 14 December 2026 (plans/120); an app built before still shows its own. */
@@ -34,12 +39,6 @@ export const SEE_TIMES = "See open times";
 
 /** The button under the times of a chosen day, once a time is pressed: it goes on to the page where the call is asked for (the founder, 14 December 2026). */
 export const RESERVE = "Reserve";
-
-/**
- * On the website, a host who offers this many lengths or fewer gets a button per length; with more it is a drop-down
- * (plans/75, choice C: a host may offer up to 72 lengths). The apps show a button for every length.
- */
-export const LENGTH_BUTTONS_MOST = 6;
 
 /** The heading over the calendar of her open times: "Book a one-on-one call with Maya" (the founder, 18 December 2026; before, "Maya's availability"). Under a member's own calendar, or under "Available now", it says what this second way is. */
 export function askTitle(member: boolean, availableNow: boolean, displayName: string): string {

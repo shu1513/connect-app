@@ -1,21 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TimeZoneSelect } from "@/components/time-zone-select";
+import { CallLengthsField } from "@/components/call-lengths-field";
 import { HoursGrid } from "@/components/hours-grid";
 import { KeepTime } from "@/components/keep-time";
-import { db } from "@/db";
+import { eq } from "drizzle-orm";
+import { db, schema } from "@/db";
 import { calendarOf, dayInZone, hasHours, hoursAndTimeOff, inZone, mayKeepMemberHours } from "@/lib/booking/calendar";
-import { CALENDAR_WORDS, lengthsHintFor, noticeChoice } from "@/lib/booking/calendar-words";
+import { noticeChoice } from "@/lib/booking/calendar-words";
 import { ownDaysOf } from "@/lib/booking/own-days";
 import { todayIn } from "@/lib/booking/slots";
 import { addDays } from "@/lib/home/calendar";
-import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, firstLength, HORIZON_CHOICES_WEEKS, LENGTH_CHOICES_MINUTES, lengthWords, NOTICE_CHOICES_MINUTES, readLengths } from "@/lib/booking/rules";
+import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, firstLength, HORIZON_CHOICES_WEEKS, lengthWords, NOTICE_CHOICES_MINUTES, readLengths } from "@/lib/booking/rules";
 import { ownBookingsTakingTime } from "@/lib/booking/bookings";
-import { keepWeekFor, keptIntroWords, keptTimesOfHost, peopleToKeepFor } from "@/lib/booking/kept-times";
+import { keepWeekFor, keptTimesOfHost, peopleToKeepFor } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { readNotice } from "@/lib/notice";
-import { profileCountry } from "@/lib/payments/hosts";
-import { paymentTermsFor } from "@/lib/payments/pay-way";
 import { requireUser } from "@/lib/session";
 import { timeZones } from "@/lib/time-zones";
 import { addOff, removeKeptAction, removeOff, saveChoices } from "./actions";
@@ -43,11 +43,11 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
   const keptTimes = await keptTimesOfHost(user.id, new Date());
   // What the calendar in that section is drawn from (plans/97): what she is taken for, and how soon and how far ahead a kept time may start.
   const keepWeek = await keepWeekFor(user.id, new Date());
-  // A host sets a shortest and a longest call. A list saved before that (ticked lengths) shows as its two ends.
+  // Her one to three call lengths (plans/146-three-typed-call-lengths.md), and her price, which stands beside each as the price of such a call.
   const saved = readLengths(calendar.lengths);
   const lengths = saved.length > 0 ? saved : DEFAULT_LENGTHS;
-  const shortest = lengths[0];
-  const longest = lengths[lengths.length - 1];
+  const [ownProfile] = await db.select({ pricePer15Cents: schema.hostProfiles.pricePer15Cents }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
+  const ownPrice = ownProfile && ownProfile.pricePer15Cents > 0 ? ownProfile.pricePer15Cents : null;
   const field = "mt-1 rounded border border-neutral-400 bg-transparent px-3 py-2";
   const button = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
 
@@ -84,10 +84,6 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
       {ownBookings.length > 0 && (
         <section className="mt-10">
           <h2 className="text-lg font-semibold">Taken by your own bookings</h2>
-          <p className="mt-1 text-sm opacity-70">
-            Calls you booked with other hosts, and requests of yours that wait for an answer. Nobody can book you at these times, or
-            in your break after them.
-          </p>
           <ul className="mt-3 space-y-1 text-sm">
             {ownBookings.map((own) => (
               <li key={own.bookingId}>
@@ -104,7 +100,6 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
 
       <section className="mt-10">
         <h2 className="text-lg font-semibold">Time off</h2>
-        <p className="mt-1 text-sm opacity-70">A holiday or an afternoon when you cannot take calls, whatever your hours say.</p>
         {off.length > 0 && (
           <ul className="mt-3 space-y-1 text-sm">
             {off.map((t) => (
@@ -139,7 +134,7 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
 
       <section className="mt-10" data-kept-times>
         <h2 className="text-lg font-semibold">{KEPT_WORDS.title}</h2>
-        <p className="mt-1 text-sm opacity-70">{await keptIntroWords(user.id)}</p>
+        <p className="mt-1 text-sm opacity-70">{KEPT_WORDS.words}</p>
         {keepFor.length === 0 ? (
           <p className="mt-3 text-sm">{KEPT_WORDS.noPeople}</p>
         ) : (
@@ -182,38 +177,11 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
           <label className="block">
             Calendar time zone
             <TimeZoneSelect zones={timeZones()} saved={calendar.timeZone} />
-            <span className="mt-1 block opacity-70">Changing this moves your future open times. Calls already booked do not move.</span>
           </label>
-          <fieldset>
-            <legend>Call lengths you offer</legend>
-            <div className="mt-1 flex flex-wrap gap-x-4 gap-y-2">
-              <label className="block">
-                Shortest call
-                <select name="shortest" defaultValue={shortest} className={`${field} block`}>
-                  {LENGTH_CHOICES_MINUTES.map((minutes) => (
-                    <option key={minutes} value={minutes}>
-                      {lengthWords(minutes)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block">
-                Longest call
-                <select name="longest" defaultValue={longest} className={`${field} block`}>
-                  {LENGTH_CHOICES_MINUTES.map((minutes) => (
-                    <option key={minutes} value={minutes}>
-                      {lengthWords(minutes)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <p className="mt-1 opacity-70">
-              {lengthsHintFor(paymentTermsFor((await profileCountry(user.id)) ?? "US").feeFixedCents)}
-            </p>
-          </fieldset>
+          {/* (The key: when her saved lengths change the rows are drawn afresh, shortest first; after a refused save, or a save of something else on this page, what she typed stays.) */}
+          <CallLengthsField key={lengths.join(",")} saved={lengths} pricePer15Cents={ownPrice} className={field} />
           <label className="block">
-            Shortest notice
+            How soon before a call it can be booked
             <select name="noticeMinutes" defaultValue={calendar.noticeMinutes} className={`${field} block`}>
               {NOTICE_CHOICES_MINUTES.map((minutes) => (
                 <option key={minutes} value={minutes}>
@@ -221,7 +189,6 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
                 </option>
               ))}
             </select>
-            <span className="mt-1 block opacity-70">{CALENDAR_WORDS.noticeHint}</span>
           </label>
           <label className="block">
             How far ahead you can be booked
@@ -242,10 +209,6 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
                 </option>
               ))}
             </select>
-            <span className="mt-1 block opacity-70">
-              With a short break, your next customer may already be waiting in their room while you finish. Their waiting is
-              never counted.
-            </span>
           </label>
           <button type="submit" className={button}>
             Save

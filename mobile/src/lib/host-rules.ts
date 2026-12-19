@@ -15,7 +15,8 @@ const isTextOrNull = (value: unknown): value is string | null => value === null 
 const isMoment = (value: unknown): value is string => isText(value) && !Number.isNaN(Date.parse(value));
 const isListOf = (value: unknown, each: (item: Record<string, unknown>) => boolean): boolean => Array.isArray(value) && value.every((item) => isThing(item) && each(item));
 const isRating = (value: unknown): boolean => value === null || (isThing(value) && typeof value.average === "number" && typeof value.count === "number");
-const isLengths = (value: unknown): boolean => isListOf(value, (length) => typeof length.minutes === "number" && isText(length.words));
+// (`length` and `price` are the two parts of a row, plans/146-three-typed-call-lengths.md: a server from before them sends neither, and no price is said on a member's own calendar.)
+const isLengths = (value: unknown): boolean => isListOf(value, (length) => typeof length.minutes === "number" && isText(length.words) && (length.length === undefined || isText(length.length)) && (length.price === undefined || length.price === null || isText(length.price)));
 const isNumberOrNull = (value: unknown): boolean => value === null || typeof value === "number";
 /** "Kept for you until …": words, and the moment the phone writes in its own time zone. */
 const isUntil = (value: unknown): boolean => Array.isArray(value) && value.length > 0 && value.every((part) => isText(part) || (isThing(part) && isMoment(part.time)));

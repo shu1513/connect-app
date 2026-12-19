@@ -21,7 +21,7 @@ import { timeWords } from "@/lib/membership/rules";
 import { formatMoney } from "@/lib/payments/access";
 
 import { gatherHostPage, hostPageAddress, hostProfileFor } from "@/lib/profiles/host-page";
-import { accountFirstHeading, ASK_WORDS, askTitle, callWords, hostHeading, lengthChoice, membershipLinkWords, membershipStateWords, notTakingWords, priceWords, typedHeading } from "@/lib/profiles/host-page-words";
+import { accountFirstHeading, ASK_WORDS, askTitle, callWords, hostHeading, lengthChoice, lengthPrice, membershipLinkWords, membershipStateWords, notTakingWords, priceWords, typedHeading } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
 import { INTRO_WORDS } from "@/lib/intro/words";
 import { hostsToExplore, searchHosts } from "@/lib/profiles/search";
@@ -189,7 +189,7 @@ export async function hostPageFor(
     confirmId: page.offerIdCheck,
     now: now
       ? {
-          lengths: now.lengths.map((minutes) => ({ minutes, words: lengthChoice(minutes, now.offer.pricePer15Cents) })),
+          lengths: now.lengths.map((minutes) => ({ minutes, words: lengthChoice(minutes, now.offer.pricePer15Cents), length: lengthWords(minutes), price: lengthPrice(minutes, now.offer.pricePer15Cents) })),
           answerMinutes: NOW.answerMinutes,
           paid: now.offer.pricePer15Cents > 0,
           freshSeconds: NOW_FRESH_SECONDS,
@@ -207,7 +207,7 @@ export async function hostPageFor(
       closed,
       // No sentence under the heading any more (the founder, 14 December 2026): that she has to accept is said where the call is asked for.
       words: null,
-      lengths: !closed && offer ? offer.lengths.map((minutes) => ({ minutes, words: lengthChoice(minutes, offer.pricePer15Cents) })) : [],
+      lengths: !closed && offer ? offer.lengths.map((minutes) => ({ minutes, words: lengthChoice(minutes, offer.pricePer15Cents), length: lengthWords(minutes), price: lengthPrice(minutes, offer.pricePer15Cents) })) : [],
       chosen: closed ? null : page.chosen,
       starts: closed ? [] : page.starts.map((start) => start.toISOString()),
       noTimes: !closed && page.starts.length === 0 ? ASK_WORDS.noTimes : null,
@@ -247,7 +247,7 @@ export async function hostPageFor(
                         : `This month's ${formatMoney(member.month.totalCents)} is only held on your card so far. A call cannot be booked with it in the app yet.`,
                   tooLittle: memberCanBook && !page.memberChosen,
                   canBook: memberCanBook,
-                  lengths: memberCanBook ? member.lengths.map((minutes) => ({ minutes, words: lengthWords(minutes) })) : [],
+                  lengths: memberCanBook ? member.lengths.map((minutes) => ({ minutes, words: lengthWords(minutes), length: lengthWords(minutes), price: null })) : [],
                   chosen: memberCanBook ? page.memberChosen : null,
                   times: memberCanBook ? page.memberTimes.map((time) => ({ startsAt: time.startsAt.toISOString(), membersOnly: time.membersOnly })) : [],
                 }

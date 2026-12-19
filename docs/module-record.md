@@ -22165,3 +22165,66 @@ yet; a customer's ID mark and rating line on a request's own screen). They were 
 the code from before this change, so that they failed before it is a reading, not a proof.
 They are left for a change of their own.
 
+## A host offers up to three call lengths, and types them (plan 146, 2026-12-18)
+
+The founder's decision: "the host offers 3 types of call lengths that customers can choose.
+one long list of 72 lengths is stupid", "hand type the call length is better, with the up and
+down arrow (the standard one)", "the default of 15 minutes, 30 minutes, 1 hours already
+pre-selected with prices next to them", and "the host can offer up to 3 but doesn't have to be
+3". The plan is `plans/146-three-typed-call-lengths.md`.
+
+What a host does now: under "Call lengths" she has one number box per length (the browser's own
+box with its up and down arrows; a number keyboard in the apps), the price of such a call beside
+it, a cross to take a length away and "Add length" while she has fewer than three. A length is
+any whole number of minutes from 5 to 360, so 16 minutes is allowed. A new host starts with 15,
+30 and 60 minutes. The two long lists ("Shortest call", "Longest call") and the grey paragraph
+under them are gone.
+
+What a customer sees: "Call length" and one row per length, its price on the right; a host with
+one length shows it as plain words. No drop-down list any more.
+
+How it is built: the lengths were always a stored list ("15,30,60"), and everything that reads
+them goes through one function (`readLengths`, `src/lib/booking/rules.ts`), so there is no
+change to the database. A longer list from before is read as three (the shortest, the longest
+and the one closest to 30 minutes) and is rewritten only when she saves. The apps get the new
+parts beside the old ones, so an installed app keeps working with its two lists.
+
+Whose idea each part is. The founder's: three at most, typed, the standard arrows, the 15/30/60
+start, the price beside each. From Astra's design answer (asked for by the founder): the
+"Minutes" and "Price" headings, the cross and "Add length", rows that stay where they are while
+she types and are put in order on Save, the customer's rows with the price on the right, plain
+words for a single length, and reading an old long list as three. Mine: 5 to 360 as the limits
+(the limits the app already had) and the words from an hour on under the box.
+
+Astra read the plan before the build (8 points; 3 taken into the code, 5 were corrections of
+what the plan said). They are listed in the plan.
+
+Not built, and why (also in the plan): the host's own small list for a kept time and the list
+for a "call now" with a chosen length stay drop-downs; each has at most three entries now.
+Nothing says "Free": every new host has a price.
+
+In the same change, on the founder's word while it was being built ("we should remove
+descriptions that are unnecessary or shorten the ones we absolutely must have", and "instead of
+the heading 'Shortest notice' we can just use a short description as the heading"): the grey
+sentences on the host's calendar page are gone (time zone, notice, break, "Time off", her own
+bookings), "Shortest notice" is now "How soon before a call it can be booked", and the five
+sentences under "A time for one person" are two short ones. An installed app still expects
+these parts, so they are sent empty; the new app shows nothing for an empty one. The removed
+sentences are listed in the lawyer file (point 92, number 3).
+
+Astra read the finished code too (8 points; they are in the plan). Three came from a rule of
+mine, not offering a length that costs under 50 cents, which is taken out again: it left a
+member with nothing to book and a host at the lowest price with no way to be called. Five small
+points were taken, one was not.
+
+Checked: the type check and the style check, website and phone app; all tests; on a private
+check database with a test website: `booking-check`, `now-check`, `app-calendar-check`,
+`phone-size-check`, `hosting-browser-check`, `app-hosts-check` and `follow-check`; a real try
+in a hidden browser at a phone's width (pictures to the founder); and both phone apps by hand,
+on the iPhone simulator and the Android test phone (typing, the price beside the box, adding
+and removing a length, Save with the keyboard up, the customer's rows).
+
+CodeRabbit read the pull request (#495): five minor points, none taken; each is in the plan
+with the reason (three are about going back to the old version or about people mid-step at the
+moment of going live, and there are no real hosts or customers yet).
+

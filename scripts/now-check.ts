@@ -105,14 +105,13 @@ async function main() {
       check("slid on: both lengths are offered, and there is no end time (the row holds the date that stands for \"no end\")", on.on && open?.lengths.join() === "15,30" && rowOn.availableUntil?.getTime() === NO_END.getTime());
       check("what the page is told carries no end time", !("availableUntil" in on));
       {
-        // A host who offers every length from 5 minutes to 6 hours, with nothing booked: no end time stands in the way of the longest.
-        const { LENGTH_CHOICES_MINUTES } = await import("../src/lib/booking/rules");
+        // A host who offers the shortest and the longest length there is, with nothing booked: no end time stands in the way of the longest.
         const wide = await person("wide");
         await makeHost(wide, 0, 1);
-        await db.update(schema.hostCalendars).set({ lengths: LENGTH_CHOICES_MINUTES.join(",") }).where(eq(schema.hostCalendars.userId, wide.id));
+        await db.update(schema.hostCalendars).set({ lengths: "5,30,360" }).where(eq(schema.hostCalendars.userId, wide.id));
         await N.setAvailableNow({ hostId: wide.id, on: true, now });
         const fits = (await B.instantOffer(wide.id, now))?.lengths ?? [];
-        check("a host with every length and nothing booked: every length is offered, the 6 hours included", fits.length === LENGTH_CHOICES_MINUTES.length && fits[0] === 5 && fits[fits.length - 1] === 360, fits.join(","));
+        check("a host with 5 minutes, 30 minutes and 6 hours and nothing booked: each is offered, the 6 hours included", fits.join(",") === "5,30,360", fits.join(","));
         await db.update(schema.hostCalendars).set({ availableUntil: null, availableSeenAt: null }).where(eq(schema.hostCalendars.userId, wide.id));
       }
       // The page stops saying "still here" (the tab was closed).

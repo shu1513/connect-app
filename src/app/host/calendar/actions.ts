@@ -8,7 +8,6 @@ import { CALENDAR_WORDS } from "@/lib/booking/calendar-words";
 import { cutAnswerForSet } from "@/lib/booking/cut-answer";
 import { keepCardFor, keepTime, removeKeptTime, type KeepCard } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
-import { lengthRange } from "@/lib/booking/rules";
 import { withNotice } from "@/lib/notice";
 import { getUser, requireActiveUser } from "@/lib/session";
 
@@ -27,9 +26,9 @@ export async function saveChoices(formData: FormData) {
   let notice: string;
   try {
     await calendarOf(user.id, user.timeZone);
-    // Both ends are checked before the list between them is made.
-    const lengths = lengthRange(Number(formData.get("shortest")), Number(formData.get("longest")));
-    if (!lengths) throw new CalendarError(CALENDAR_WORDS.lengthsWrong);
+    // Her call lengths, one box each (plans/146-three-typed-call-lengths.md). An empty box is no length; anything else is
+    // read as a number, and one that is not a length is refused where the choices are saved.
+    const lengths = formData.getAll("length").map((typed) => String(typed).trim()).filter((typed) => typed !== "").map(Number);
     await saveCalendarChoices(user.id, {
       timeZone: String(formData.get("timeZone") ?? ""),
       lengths,
