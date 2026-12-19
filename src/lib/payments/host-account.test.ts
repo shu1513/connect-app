@@ -41,7 +41,7 @@ describe("what Stripe is asked for when a host's payout account is opened", () =
       display_name: "Jo Host",
       defaults: {
         responsibilities: { fees_collector: "application", losses_collector: "application" },
-        profile: { business_url: "https://connect.example", product_description: `Private one-to-one video calls with fans, booked and paid for on ${APP_NAME}.` },
+        profile: { business_url: "https://connect.example", product_description: `Private one-on-one video calls with fans, booked and paid for on ${APP_NAME}.` },
       },
       dashboard: "express",
       identity: { country: "gb" },
@@ -72,7 +72,7 @@ describe("what Stripe is asked for when a host's payout account is opened", () =
   });
   it("leaves the web address out when there is no public one to give", () => {
     const { params } = payoutAccountRequest(jo, "DE", null);
-    expect((params.defaults as { profile: Record<string, unknown> }).profile).toEqual({ product_description: `Private one-to-one video calls with fans, booked and paid for on ${APP_NAME}.` });
+    expect((params.defaults as { profile: Record<string, unknown> }).profile).toEqual({ product_description: `Private one-on-one video calls with fans, booked and paid for on ${APP_NAME}.` });
     expect((params.identity as { country: string }).country).toBe("de");
   });
   it("uses one label for a person in a country, so a second press opens no second account", () => {

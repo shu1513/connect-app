@@ -1,6 +1,6 @@
 # Connect
 
-A web app where a customer pays for a private one-to-one video call with a host.
+A web app where a customer pays for a private one-on-one video call with a host.
 
 Built so far:
 

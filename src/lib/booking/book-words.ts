@@ -36,7 +36,7 @@ const CANCEL_RULE: Record<number, string> = {
  */
 export function whatIsAskedFor(paid: boolean, freeCancelMinutes: number, cancelPassed = false): string {
   const rule = paid && (cancelPassed || freeCancelMinutes > 0) ? "" : CANCEL_RULE[0];
-  return `A live, private one-to-one video call. It is not recorded. ${rule}`.trim();
+  return `A live, private one-on-one video call. It is not recorded. ${rule}`.trim();
 }
 
 export const BOOK_WORDS = {

@@ -918,7 +918,7 @@ export type AppBookSummary =
       /** The start in the host's own time zone, in words. */
       hostTime: string;
       price: string;
-      /** What is being asked for: a private one-to-one video call, and until when it can be cancelled for free. */
+      /** What is being asked for: a private one-on-one video call, and until when it can be cancelled for free. */
       what: string;
       pointsTitle: string;
       /** Whether the host offers calls as a business or as a private person, by her own statement; null when she has not said. */

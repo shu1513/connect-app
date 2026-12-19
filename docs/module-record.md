@@ -22131,3 +22131,37 @@ That is the old rule on an old server; the server goes out before any app, and n
 store. (The follow button is handled for that case, because there it would have been a
 button that does nothing.) Both scripts were run again after the two changes and pass.
 
+## "one-on-one" in place of "one-to-one" (2026-12-18)
+
+The founder, 18 December 2026, after the heading "Book a one-on-one call with Maya Lopez":
+"change 'one-to-one' to 'one-on-one' everywhere too."
+
+A change of words only. Changed: every sentence a person reads on the website and in the
+phone apps (the booking page's "A live, private one-on-one video call.", a host's page's
+words for the apps, the first screen of the apps, the site's short description for link
+previews), the questions an iPhone and an Android phone ask for the camera and the
+microphone (`mobile/app.json`; they reach a phone with the next build of the apps), what a
+new host's payout account at Stripe is told the business is, what a bank is sent as proof in
+a dispute, the README, and the tests and check scripts that hold the same sentences. The
+lawyer file's quotation of the camera question is changed with it.
+
+Not changed, and why:
+
+- **The legal documents** (Terms of Service and Community Rules, every dated version). A
+  version that people agreed to is kept as it was, and a changed current version is a new
+  version that everyone is asked to accept again. The new word goes in with the next real
+  change of the terms.
+- **Plans, research notes and earlier entries of this record.** They say what was decided and
+  written at the time. The lawyer file's own prose ("a private, paid, one-to-one video call")
+  is left too: it is not the app's text.
+- A payout account that already exists at Stripe keeps the description it was made with.
+
+Checked: the type check and the style check, website and phone app; all tests (2,574 and
+509); on a private check database with a test website on it: `app-hosts-check` and
+`link-preview-check` pass. `app-booking-check` and `app-now-check` pass in every check that
+reads one of these sentences; one check of the first and three of the second fail, and none
+of the four is about these words (a list of a call page's parts that does not name "opened"
+yet; a customer's ID mark and rating line on a request's own screen). They were not run on
+the code from before this change, so that they failed before it is a reading, not a proof.
+They are left for a change of their own.
+

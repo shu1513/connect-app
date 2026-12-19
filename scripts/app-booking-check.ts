@@ -268,7 +268,7 @@ async function main() {
         JSON.stringify([notSaid, asPrivate, asBusiness]).slice(0, 300),
       );
       check("a free call has no box about a card, and its button sends the request", f?.cardTerms === null && f.cardTermsVersion === null && f.button === "Request to book" && f.seen.price === 0 && f.seen.freeCancel === 1440);
-      check("it says what is asked for: a live one-to-one call that is not recorded, and a free call's own cancelling rule", f?.what === "A live, private one-to-one video call. It is not recorded. You can cancel for free any time before the call starts." && !JSON.stringify(f).includes("24 hours"), f?.what);
+      check("it says what is asked for: a live one-on-one call that is not recorded, and a free call's own cancelling rule", f?.what === "A live, private one-on-one video call. It is not recorded. You can cancel for free any time before the call starts." && !JSON.stringify(f).includes("24 hours"), f?.what);
       check("the host's own time is written in her time zone", f?.hostTime.startsWith(`For ${maya.displayName}: `) === true && /C[SD]T$/.test(f?.hostTime ?? ""), f?.hostTime);
       const answerBy = answerDeadline({ startsAt: new Date(slot), requestedAt: new Date() }).getTime();
       const said = f?.points.flat().find((part): part is { time: string } => typeof part === "object" && "time" in part);
@@ -289,7 +289,7 @@ async function main() {
       // The card on the same screen, with no box to tick (plans/121-saved-cards.md, plans/122-book-on-the-calendar.md).
       check("the card part of a paid call: Stripe's public key, no saved card yet, and the words the button stands under", p?.card?.title === "Your card" && /^pk_test_/.test(p.card.publishableKey) && p.card.saved.length === 0 && p.card.full === null && p.card.termsNew.startsWith(`By pressing "Request to book" you allow ${APP_NAME} to save this card for your future calls`) && p.card.termsNew.includes("$40.00") && p.card.savedLine === "Your card is saved for your next calls.", JSON.stringify(p?.card).slice(0, 300));
       check("a free call has no card part", f?.card === null);
-      check("a paid call says the same, without her cancelling rule when it costs something: that rule is in view among the points, and not said twice", p?.what === "A live, private one-to-one video call. It is not recorded.", p?.what);
+      check("a paid call says the same, without her cancelling rule when it costs something: that rule is in view among the points, and not said twice", p?.what === "A live, private one-on-one video call. It is not recorded.", p?.what);
       check("the points about the money are all there, with what ending the call himself costs", p?.points.length === 9 && JSON.stringify(p.points).includes("Nothing is charged now.") && JSON.stringify(p.points).includes("If you end the call yourself with") && JSON.stringify(p.points).includes("until 1 hour before the call starts") && (() => {
         // The card point says what can be said before the host's yes (plans/101, rule 3): the moment itself for a time more than 3 days ahead, "24 hours" closer in.
         const promised = payByAtAsking({ startsAt: new Date(paidSlot), now: new Date() });

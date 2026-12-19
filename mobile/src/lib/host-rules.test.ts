@@ -25,7 +25,7 @@ const page: AppHostPage = {
   follow: "none",
   price: "$25.00 per 15 minutes",
   seller: null,
-  callWords: "A private one-to-one video call. Free to cancel any time before the call starts.",
+  callWords: "A private one-on-one video call. Free to cancel any time before the call starts.",
   verifiedOnly: false,
   confirmId: false,
   now: null,

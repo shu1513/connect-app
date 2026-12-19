@@ -165,7 +165,7 @@ function activity(visits: Visit[]): string {
 }
 
 function callSentences(facts: ProofFacts, call: CallFacts): { what: string; service: string; cancel?: { rule: string; rebuttal?: string }; refund?: string } {
-  const booked = `a private one-to-one video call with ${hostOf(facts)}, booked on ${APP_NAME} for ${at(call.startsAt)} to ${at(call.endsAt)} at ${money(call.pricePer15Cents)} per 15 minutes (${money(call.bookedCents)} for the booked time)`;
+  const booked = `a private one-on-one video call with ${hostOf(facts)}, booked on ${APP_NAME} for ${at(call.startsAt)} to ${at(call.endsAt)} at ${money(call.pricePer15Cents)} per 15 minutes (${money(call.bookedCents)} for the booked time)`;
   const customerJoined = call.visits.some((visit) => visit.who === "customer");
   const hostJoined = call.visits.some((visit) => visit.who === "host");
   const paysFor = call.billing === "together" ? "the time the host and the customer were in the call together" : "the time the host was in the call room during the booked time";
@@ -300,7 +300,7 @@ export function proofFrom(facts: ProofFacts): Proof {
     .filter(Boolean)
     .join("\n\n");
   const proof: Proof = {
-    product_description: `${APP_NAME} is a website for private, paid, one-to-one video calls with hosts. This payment: ${parts.what}.`,
+    product_description: `${APP_NAME} is a website for private, paid, one-on-one video calls with hosts. This payment: ${parts.what}.`,
     // The two named fields are there only while Connect holds the customer's details.
     ...("deletedOn" in facts.customer ? {} : { customer_name: plain(facts.customer.name, "the customer"), customer_email_address: facts.customer.email }),
     uncategorized_text: facts.stage === "question" ? [opening(facts), `What was paid for: ${parts.what}. ${charged}${refunded}`, parts.service, agreements].filter(Boolean).join("\n\n") : letter,

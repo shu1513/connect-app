@@ -359,7 +359,7 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
         <Words>
           <Text style={styles.bold}>{summary.price}</Text>
         </Words>
-        {/* The grey line "A live, private one-to-one video call. It is not recorded. …" (`summary.what`) stood here; the
+        {/* The grey line "A live, private one-on-one video call. It is not recorded. …" (`summary.what`) stood here; the
             founder took it off the screen on 14 December 2026 (plans/120, decision 16). The server still sends it. */}
       </Card>
 

@@ -99,7 +99,7 @@ function tagsOf(html: string): Map<string, string> {
   return tags;
 }
 /** The description every page has that gives none of its own (src/app/layout.tsx). */
-const GENERAL_DESCRIPTION = "Private one-to-one video calls.";
+const GENERAL_DESCRIPTION = "Private one-on-one video calls.";
 /** Whether anything of a card is anywhere in a page: in its head, in its body, or in what the page hands its own script. */
 const hasCard = (html: string) => /(?<![a-z])(?:og|twitter):[a-z]/i.test(html);
 

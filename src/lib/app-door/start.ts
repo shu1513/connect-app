@@ -19,7 +19,7 @@ import type { AppStart, AppSwitches } from "./types";
  *
  * Tips reach the apps only when two switches are on: the website's own tip switch (plans/44,
  * decision 12: off there is off everywhere) and the apps' own, which is born off and stays off
- * until a store has said that a tip after a one-to-one call may be paid outside its own payment
+ * until a store has said that a tip after a one-on-one call may be paid outside its own payment
  * (plans/44, decision 18). The app is told afresh each time it opens: nothing about tips is
  * built into the app, so either switch works without a new version of it.
  */

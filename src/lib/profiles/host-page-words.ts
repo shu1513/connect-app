@@ -21,7 +21,7 @@ export function priceWords(pricePer15Cents: number): string {
 
 /** What the call is, and until when it can be cancelled for free. */
 export function callWords(freeCancelMinutes: number): string {
-  return `A private one-to-one video call. ${CANCEL_RULE[freeCancelMinutes] ?? ""}`.trim();
+  return `A private one-on-one video call. ${CANCEL_RULE[freeCancelMinutes] ?? ""}`.trim();
 }
 
 /** One length in a list to choose from: "30 minutes, $40.00", or "30 minutes, free". (Since 14 December 2026 the lengths are where a host's page says her price: the price box left the page.) */

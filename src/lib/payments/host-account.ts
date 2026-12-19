@@ -80,7 +80,7 @@ export function payoutAccountRequest(user: HostUser, country: string, siteAddres
     params: {
       contact_email: user.email,
       display_name: user.name,
-      defaults: { responsibilities, profile: { ...(siteAddress ? { business_url: siteAddress } : {}), product_description: `Private one-to-one video calls with fans, booked and paid for on ${APP_NAME}.` } },
+      defaults: { responsibilities, profile: { ...(siteAddress ? { business_url: siteAddress } : {}), product_description: `Private one-on-one video calls with fans, booked and paid for on ${APP_NAME}.` } },
       dashboard: "express",
       identity: { country: country.toLowerCase() },
       configuration: {
