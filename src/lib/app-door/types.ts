@@ -658,8 +658,8 @@ export type AppHostPage = {
    * open to all, and it is not the viewer's own page.
    */
   tellVisit: boolean;
-  /** The viewer's own following, "visitor" for someone not signed in, or null when no Follow button is shown. */
-  follow: "following" | "ended" | "none" | "visitor" | null;
+  /** The viewer's own following, or null when no Follow button is shown: on her own page, and for someone not signed in (who was sent "visitor" until 18 December 2026). */
+  follow: "following" | "ended" | "none" | null;
   price: string;
   /** Always null since 13 December 2026: her page no longer says whether she is a business or a private person (the booking summary does, under "Full details"). Kept because an app built before reads the page only when this part is there. */
   seller: string | null;

@@ -295,6 +295,19 @@ sight there.
     "Block" for a waiting request and has none on her page. No app has gone to a store yet,
     so there is no such app in anyone's hands; the server and the apps go out together.
 
+## Changed on 18 December 2026 (the founder)
+
+- Someone who is not signed in has no "Sign in to follow" button on her page: "customers are
+  not interested in following, they are interested in booking the host for a call, so I want
+  to keep them focused on that." Signed in, "Follow" stands where it stood.
+- Someone who is not signed in sees none of her posts either (plans 103 and 144 say the same).
+  It stays one page with one address: signed in, the same page also has "Follow" and her posts
+  at the bottom. Not built: a second, separate profile page (two addresses for one host).
+- The calendar box is headed "Book a one-on-one call with Maya Lopez" in place of "Maya
+  Lopez's availability". The two other headings stay ("Or ask for a call later", and the one a
+  member reads).
+- Her intro video (plan 136) is shown to everyone, signed in or not.
+
 ## For the lawyer
 
 docs/for-the-lawyer.md, section 75.

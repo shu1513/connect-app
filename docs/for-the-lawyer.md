@@ -3504,6 +3504,12 @@ Connect", and she can hide any single post. Nothing is sold: the posts are free 
 there are no posts for members only. All switches were off until the questions below are
 answered.
 
+**Changed on 18 December 2026 (the founder): only people who are signed in see a host's
+posts.** Someone who opens her page without signing in sees her name, her accounts, her intro
+video and her calendar, and none of her posts (videos or text). Anyone can make a free
+account and then sees them, so a post is still not private; but it is no longer on a page the
+whole internet and search engines can read. The same holds for the text posts of section 90.
+
 **Changed on 9 December 2026: the founder switched YouTube posts on** ("switch on the Youtube
 part"), before these questions were answered. From database change 0118 the founder's switch
 "Hosts' videos as posts" is born with YouTube ticked; the founder can untick it on the admin
@@ -5104,7 +5110,9 @@ things" (`plans/144-text-posts-by-hosts.md`). The plan, as it stands after the f
 answers of 17 December 2026 (the founder left every point to Claude except the last one here):
 a host who has passed the ID check writes plain text of up to 500 characters, at most 3 posts
 in 24 hours. The post is shown on her page, which anyone on the internet can open without
-signing in, and in the home feed of the people who follow her. No pictures, no replies. A post
+signing in, and in the home feed of the people who follow her. (Changed on 18 December 2026,
+the founder: her page still opens for anyone, but her posts are on it only for someone who is
+signed in. Anyone can make a free account, so a post is not private.) No pictures, no replies. A post
 with a web address in it, or with a word the message filter refuses, is not saved. Nobody at
 Connect reads a post before it shows. Every post has "Report". When three different people
 (with accounts at least 3 days old) have reported a post within 7 days it is hidden by itself, with no person
@@ -5220,7 +5228,8 @@ its title, also after the post is deleted.
    "what was kept with a report". Does that also cover a post she pressed "Delete" on, which is
    kept out of sight until the founder has looked at its report? She is told "Our team still
    has to look at it."
-6. A post can be read by anyone and found by search engines, and a host may write about another
+6. A post can be read by anyone who is signed in (until 18 December 2026: by anyone, and found
+   by search engines; anyone can still make a free account), and a host may write about another
    person, for example a customer, by name. Should the Community Rules forbid writing about the
    people she has calls with, and is anything else needed?
 7. A host may advertise in a post (a brand, her own goods). Should the rules say that marking

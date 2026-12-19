@@ -104,7 +104,9 @@ today. Sam is a customer who follows Anna.
   through (one post for the whole set). Stories are left out: Instagram does not let other
   sites show them. (8 December 2026.)
 - F11. People who are not signed in see a host's posts on her page only: "leave the front page
-  as it is for now." (8 December 2026.)
+  as it is for now." (8 December 2026.) **Changed on 18 December 2026 (the founder):** people
+  who are not signed in see no posts at all, on her page either: for them her page is for
+  booking a call. Signed in, her posts stand at the bottom of her page as before.
 - F12. The feed is ready when the page opens, loads more by itself, and puts the most relevant
   first: "the newsfeed we sort of preload with cache for a few right? like how instagram and
   facebook do it? also, as the person scrolls down, we load more yes? and the algorithm loads

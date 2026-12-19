@@ -1206,6 +1206,12 @@ screen. Nothing more was found to change. The one change in that round came from
 automatic security check of a commit (the limit on what the apps' post address reads, Astra's
 point 9 above).
 
+## Changed on 18 December 2026 (the founder): only for someone signed in
+
+Someone who is not signed in sees none of her posts on her page, text or video: for them her
+page is for booking a call. Signed in, everything in this plan holds as written. The rule is in
+`textPostsOnPage`; the record is in docs/module-record.md, "A host's page for booking first".
+
 ## What the automatic checks cannot test
 
 - Whether the mild filter is enough against what real hosts write.

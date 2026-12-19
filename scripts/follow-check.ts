@@ -528,7 +528,8 @@ async function main() {
         const blocking = await host("pageblocking", "Page Blocking");
         const mine = await host("pagemine", "Page Mine");
         await db.insert(schema.blocks).values([{ blockerId: blocking.id, blockedId: cory.id }, { blockerId: cory.id, blockedId: mine.id }]);
-        check("a visitor who is not signed in is offered 'Sign in to follow'", button((await get(`/h/${plain.handle}`, false)).text) === "visitor");
+        const asVisitor = await get(`/h/${plain.handle}`, false);
+        check("a visitor who is not signed in gets her page with no Follow button (the founder, 18 December 2026)", asVisitor.status === 200 && asVisitor.text.includes("data-host-heading") && asVisitor.text.includes("Page Plain") && button(asVisitor.text) === "none-drawn" && !asVisitor.text.includes("Sign in to follow"), String(asVisitor.status));
         check("the Follow button is the same on the page of a host who has blocked the viewer", button((await get(`/h/${plain.handle}`)).text) === "none" && button((await get(`/h/${blocking.handle}`)).text) === "none");
         check("and is not drawn for a host the viewer has blocked themselves", button((await get(`/h/${mine.handle}`)).text) === "none-drawn");
         await F.follow({ followerId: cory.id, handle: plain.handle, now });
