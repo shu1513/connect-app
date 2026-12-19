@@ -289,7 +289,7 @@ async function stillSo(row: Pick<PhoneNotice, "kind" | "userId" | "aboutId" | "v
         // A time he asked to be told about (plans/149): he still waits, may be told, and one of the times is still open for him.
         // (Loaded only here: that file reads open times, and itself writes notifications through this one.)
         const { waitNoticeStillSo } = await import("@/lib/waits/waits");
-        return waitNoticeStillSo(row.eventKey, row.userId, now);
+        return waitNoticeStillSo(row.eventKey, row.userId, now, await membershipsFullyOnForApps());
       }
       if (row.variant === "proposal_none") {
         // The person answered "None of these work": for the one who sent the times, while the two may still act with each other.
