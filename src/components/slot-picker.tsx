@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { ViewZone, browserZone, chooseZone, useViewZone } from "@/components/view-zone";
 import { warm } from "@/components/warm-ui";
 import { weekStartFrom } from "@/lib/home/calendar";
 import { type Shown, monthAfter, monthBefore, openDays, opensEarlier, opensLater, showMonth, timesInParts, weeksOf, whatToShow } from "@/lib/home/month";
 import { dayOf } from "@/lib/home/rules";
+import { zoneChoices, zoneName } from "@/lib/home/zone-list";
 
-const never = () => () => {};
-const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /** The first day of the week in the browser's language (0 Sunday, 1 Monday, …); Sunday when the browser cannot say. The home page calendar's rule. */
 function weekStart(): number {
@@ -30,7 +30,8 @@ const plain = (day: string) => new Date(`${day}T12:00:00Z`);
  */
 const named = (day: string, parts: Intl.DateTimeFormatOptions) => plain(day).toLocaleDateString(undefined, { ...parts, calendar: "gregory", timeZone: "UTC" });
 const dayName = (day: string) => named(day, { weekday: "long", month: "long", day: "numeric" });
-const timeName = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+/** A time of day in the zone the days are grouped by. With `which`, also which clock ("EDT"). */
+const timeName = (iso: string, timeZone: string, which = false) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZone, ...(which ? { timeZoneName: "short" as const } : {}) });
 /** 15 November 2026 is a Sunday: the short name of a day of the week (0 Sunday … 6 Saturday). */
 const weekdayName = (weekday: number) => plain(`2026-11-${15 + weekday}`).toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" });
 
@@ -42,14 +43,15 @@ const weekdayName = (weekday: number) => plain(`2026-11-${15 + weekday}`).toLoca
  * Everything is in the visitor's own time zone. The server cannot know that zone, so it sends
  * exact moments and the browser says which day each falls on. The rules are in `src/lib/home/month.ts`,
  * which the phone apps read too.
+ *
+ * The line above the calendar names the zone in plain words ("Pacific Time (Los Angeles)"). With `zoneChoice` (a
+ * host's own page) it is a list, and the visitor can look at the times in another zone
+ * (plans/148-time-zone-on-a-host-page.md, `view-zone.tsx`): a time that was chosen stays chosen, on the day it
+ * falls on there.
  */
-export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box }: { starts: string[]; hrefBase: string; /** The words of the button that goes on with the chosen time: "Reserve". */ goOn: string; /** Times to mark (for example, times for members only), with the words that say what the mark means. */ marked?: string[]; markedLabel?: string; /** Asking right here (plans/122-book-on-the-calendar.md): a press on a time puts it into the page's address (`hrefBase` + the start), and the server's box for the time in the address (`node`, for `start`) stands under the times. Without it, a button leads on to `hrefBase` + the start. */ box?: { start: string | null; node: React.ReactNode } }) {
-  const zone = useSyncExternalStore(never, browserZone, () => null);
-  const today = useSyncExternalStore(
-    never,
-    () => dayOf(new Date(), browserZone()),
-    () => null,
-  );
+export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box, zoneChoice = false }: { starts: string[]; hrefBase: string; /** The words of the button that goes on with the chosen time: "Reserve". */ goOn: string; /** Times to mark (for example, times for members only), with the words that say what the mark means. */ marked?: string[]; markedLabel?: string; /** Asking right here (plans/122-book-on-the-calendar.md): a press on a time puts it into the page's address (`hrefBase` + the start), and the server's box for the time in the address (`node`, for `start`) stands under the times. Without it, a button leads on to `hrefBase` + the start. */ box?: { start: string | null; node: React.ReactNode }; /** A host's own page: the line that names the time zone is a list, and the visitor can pick another zone to look at the times in. */ zoneChoice?: boolean }) {
+  const zone = useViewZone(zoneChoice);
+  const today = zone ? dayOf(new Date(), zone) : null;
   const open = useMemo(() => (zone ? openDays(starts, zone) : []), [starts, zone]);
   const [last, setLast] = useState<Shown | null>(null);
   // The time that was pressed. It counts only while its day is the one shown: another day starts with no time chosen.
@@ -71,6 +73,23 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box }:
   if (lastBoxStart !== boxStart) {
     setLastBoxStart(boxStart);
     if (boxStart === null) setPicked(null);
+  }
+  // Another time zone was picked: a time that is chosen stays chosen, so the calendar goes to the day it falls on
+  // there (11:30 PM in Los Angeles is the next day in New York). With no time chosen, the day shown stays.
+  const [lastZone, setLastZone] = useState(zone);
+  if (lastZone !== zone) {
+    setLastZone(zone);
+    const kept = picked ?? boxStart;
+    if (zone && lastZone && kept && starts.includes(kept)) {
+      // Only a time that was the chosen one on the day shown: a time pressed on Monday is not brought back when
+      // the person has since opened Tuesday (Astra on plan 148).
+      const dayIn = (iso: string, where: string) => {
+        const day = dayOf(new Date(iso), where);
+        return { month: day.slice(0, 7), day };
+      };
+      const was = whatToShow(openDays(starts, lastZone), last ?? (boxStart ? dayIn(boxStart, lastZone) : null));
+      if (was?.day === dayIn(kept, lastZone).day) setLast(dayIn(kept, zone));
+    }
   }
   const showBox = () => boxPlace.current?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   useEffect(() => {
@@ -109,11 +128,19 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box }:
   if (!shown) return null;
 
   const isMarked = new Set(marked ?? []);
+  // The short list is built around the browser's own zone, which is always on it (by its city where no line stands for it).
+  const own = browserZone();
+  const zones = zoneChoices(own);
+  const offered = [...(zones.first ? [zones.first.zone] : []), ...zones.groups.flatMap((group) => group.choices.map((choice) => choice.zone))];
   const monthName = named(`${shown.month}-15`, { month: "long", year: "numeric" });
   const firstWeekday = weekStart();
   const timesOf = new Map(open.map((one) => [one.day, one.starts]));
   const chosenName = shown.day ? dayName(shown.day) : null;
   const times = shown.day ? (timesOf.get(shown.day) ?? []) : [];
+  // On the night the clocks go back, two different moments have the same time of day: then each says which clock it
+  // means ("1:30 AM EDT", "1:30 AM EST"), as in the phone apps, and the buttons are wider for it.
+  const twice = new Set(times.map((iso) => timeName(iso, zone))).size < times.length;
+  const label = (iso: string) => timeName(iso, zone, twice);
   const pickedNow = picked ?? asked;
   const chosenTime = pickedNow !== null && times.includes(pickedNow) ? pickedNow : null;
   // The time the box was drawn for is not among the open times (taken meanwhile, say), and it is the one chosen
@@ -147,7 +174,30 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box }:
   return (
     <div className="mt-4">
       <p className="text-sm opacity-70">
-        Time zone: {zone.replace(/_/g, " ")}
+        {zoneChoice ? (
+          // The line is the list itself: a press opens the phone's or the browser's own chooser. A list is as wide as its
+          // longest line by nature; where the browser can (`field-sizing`), it is only as wide as the zone it shows,
+          // and stands on the line beside "Time zone:". Elsewhere it stands under it, at full width.
+          <label>
+            Time zone:{" "}
+            <select value={zone} onChange={(event) => chooseZone(event.target.value)} className="max-w-full cursor-pointer bg-transparent underline underline-offset-2 [field-sizing:content]" data-zone-choice>
+              {/* The zone shown always has a line: also one picked before the device's own zone changed, mid-visit. */}
+              {offered.includes(zone) ? null : <option value={zone}>{zoneName(zone, own)}</option>}
+              {zones.first ? <option value={zones.first.zone}>{zones.first.name}</option> : null}
+              {zones.groups.map((group) => (
+                <optgroup key={group.title} label={group.title}>
+                  {group.choices.map((choice) => (
+                    <option key={choice.zone} value={choice.zone}>
+                      {choice.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+        ) : (
+          `Time zone: ${zoneName(zone, own)}`
+        )}
         {isMarked.size > 0 && markedLabel ? `. ★ ${markedLabel}` : ""}
       </p>
       <div className="mt-3 grid gap-5 sm:grid-cols-[18rem_minmax(0,1fr)] sm:gap-6">
@@ -211,14 +261,14 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box }:
               {timesInParts(times, zone).map((part) => (
                 <div key={part.heading ?? "all"} className="mt-2" data-times-part={part.heading ?? ""}>
                   {part.heading && <h4 className="mb-1 text-xs font-semibold text-[#57534e]">{part.heading}</h4>}
-                  <div className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2">
+                  <div className={`grid gap-2 ${twice ? "grid-cols-[repeat(auto-fill,minmax(8rem,1fr))]" : "grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))]"}`}>
                     {part.starts.map((iso) => {
                       const star = isMarked.has(iso) && markedLabel ? markedLabel : null;
                       return (
                         // A press chooses the time (it turns blue); the button under the times goes on with it. Narrow sides, so three fit in a row on a phone.
                         // ("data-go": where that button will lead for this time, for the check scripts to read.)
-                        <button key={iso} type="button" data-go={`${hrefBase}&start=${encodeURIComponent(iso)}`} aria-pressed={iso === chosenTime} aria-label={`${chosenName}, ${timeName(iso)}${star ? `, ${star}` : ""}`} className={warm.time} onClick={() => pick(iso)}>
-                          {timeName(iso)}
+                        <button key={iso} type="button" data-go={`${hrefBase}&start=${encodeURIComponent(iso)}`} aria-pressed={iso === chosenTime} aria-label={`${chosenName}, ${label(iso)}${star ? `, ${star}` : ""}`} className={warm.time} onClick={() => pick(iso)}>
+                          {label(iso)}
                           {isMarked.has(iso) && (
                             <span title={markedLabel} className="ml-1" aria-hidden>
                               ★
@@ -232,13 +282,13 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box }:
               ))}
               {/* The one button that goes on, there once a time is chosen (the founder, 14 December 2026). A link, so it also opens in a new tab. */}
               <p className="sr-only" role="status">
-                {chosenTime ? `${timeName(chosenTime)} chosen. ${box ? "The request is under the times." : `${goOn} is under the times.`}` : ""}
+                {chosenTime ? `${label(chosenTime)} chosen. ${box ? "The request is under the times." : `${goOn} is under the times.`}` : ""}
               </p>
-              {box && leftOver && <div ref={boxPlace}>{box.node}</div>}
-              {box && chosenTime && (chosenTime === box.start ? <div ref={boxPlace}>{box.node}</div> : <p className="mt-4 text-sm opacity-70">One moment…</p>)}
+              {box && leftOver && <div ref={boxPlace}><ViewZone value={zone}>{box.node}</ViewZone></div>}
+              {box && chosenTime && (chosenTime === box.start ? <div ref={boxPlace}><ViewZone value={zone}>{box.node}</ViewZone></div> : <p className="mt-4 text-sm opacity-70">One moment…</p>)}
               {!box && chosenTime && (
                 <p className="mt-4">
-                  <Link href={`${hrefBase}&start=${encodeURIComponent(chosenTime)}`} className={`${warm.button} ${warm.reserve}`} aria-label={`${goOn}: ${chosenName}, ${timeName(chosenTime)}`} data-reserve>
+                  <Link href={`${hrefBase}&start=${encodeURIComponent(chosenTime)}`} className={`${warm.button} ${warm.reserve}`} aria-label={`${goOn}: ${chosenName}, ${label(chosenTime)}`} data-reserve>
                     {goOn}
                   </Link>
                 </p>

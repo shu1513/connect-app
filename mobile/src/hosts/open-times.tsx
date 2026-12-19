@@ -3,8 +3,11 @@ import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { type Shown, monthAfter, monthBefore, monthOf, openDays, opensEarlier, opensLater, showMonth, timesInParts, weeksOf, whatToShow } from "../../../src/lib/home/month";
 import { dayOf } from "../../../src/lib/home/rules";
+import { zoneList, zoneName } from "../../../src/lib/home/zone-list";
+import { phoneZone } from "@/lib/home-rules";
 import { weekStartOf } from "@/lib/host-rules";
-import { Button } from "@/ui/pieces";
+import { Button, TextLink } from "@/ui/pieces";
+import { ZoneList } from "@/ui/zone-list";
 import { type, useColors } from "@/ui/theme";
 
 /**
@@ -59,7 +62,7 @@ const timeName = (iso: string, zone: string, which = false) => new Date(iso).toL
  * With `first`, the calendar opens with that time chosen: the time someone picked before signing up or signing in
  * (plans/147-sign-up-to-book.md).
  */
-export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, goOn, goOnWith, under, first }: { starts: string[]; zone: string; now: number; marked?: string[]; markedLabel?: string; onChoose?: (iso: string) => void; goOn?: string; goOnWith?: string; under?: (iso: string) => ReactNode; first?: string }) {
+export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, goOn, goOnWith, under, first, onZone }: { starts: string[]; zone: string; now: number; marked?: string[]; markedLabel?: string; onChoose?: (iso: string) => void; goOn?: string; goOnWith?: string; under?: (iso: string) => ReactNode; first?: string; /** A host's own page: the line that names the time zone opens the short list, and the screen is told the zone picked from it. */ onZone?: (zone: string) => void }) {
   const colors = useColors();
   // The day the phone's own weeks start on (plans/70-open-times-calendar.md, part 4): asked of the phone itself, and
   // again when its settings change. Sunday when it gives none. Asked here, above the line that draws nothing.
@@ -76,20 +79,40 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
   // The time touched last. It counts only while the day shown still has it: another day, another length or a time
   // that was taken since leaves nothing chosen, and no button.
   const [picked, setPicked] = useState<string | null>(first ?? null);
+  // Another time zone was picked (or the phone moved): a time that is chosen stays chosen, so the calendar goes to
+  // the day it falls on there. With no time chosen, the day shown stays.
+  const [lastZone, setLastZone] = useState(zone);
+  // What is shown, as this very drawing knows it: the day set just below counts at once (Astra on plan 148: read a
+  // moment later, the old day, with no times left on it there, sent the calendar to her first open day).
+  let lastNow = last;
+  if (lastZone !== zone) {
+    setLastZone(zone);
+    // Only a time that was the chosen one on the day shown: a time touched on Monday is not brought back when the
+    // person has since opened Tuesday.
+    if (picked !== null && starts.includes(picked) && last?.day === dayOf(new Date(picked), lastZone)) {
+      const day = dayOf(new Date(picked), zone);
+      lastNow = { month: monthOf(day), day };
+      setLast(lastNow);
+    }
+  }
+  // The short list of time zones, open under the line that names the zone.
+  const [choosing, setChoosing] = useState(false);
   const dayHeading = useRef<ComponentRef<typeof Text>>(null);
   useEffect(() => {
     // So the next swipe is the day's first time, and nobody has to go through the rest of the month.
     if (pressed > 0 && dayHeading.current) AccessibilityInfo.sendAccessibilityEvent(dayHeading.current, "focus");
   }, [pressed]);
 
-  const shown = whatToShow(open, last);
+  const shown = whatToShow(open, lastNow);
   // What is shown is kept, also a day nobody touched (the first open day counts as chosen): so times read again
   // later, with an earlier day open or a day's times back, never move the calendar away from a day that still has times.
-  if (shown && (shown.month !== last?.month || shown.day !== last?.day)) setLast(shown);
+  if (shown && (shown.month !== lastNow?.month || shown.day !== lastNow?.day)) setLast(shown);
   // The page writes its own sentence for a host with no open times, and never draws an empty calendar.
   if (!shown) return null;
 
   const isMarked = new Set(marked ?? []);
+  // The phone's own zone: the short list is built around it, and it is always on the list.
+  const phone = phoneZone();
   const today = dayOf(new Date(now), zone);
   const timesOf = new Map(open.map((one) => [one.day, one.starts]));
   const chosenName = shown.day ? dayName(shown.day) : null;
@@ -126,9 +149,18 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
 
   return (
     <View style={styles.all}>
-      <Text style={[styles.small, { color: colors.soft }]}>
-        Time zone: {zone.replace(/_/g, " ")}{isMarked.size > 0 && markedLabel ? `. ★ ${markedLabel}` : ""}
-      </Text>
+      {onZone ? (
+        <>
+          {/* The line is the way to the list: a visitor who will be elsewhere on the day looks at the times as they are there. */}
+          <TextLink label={`Time zone: ${zoneName(zone, phone)}`} name={`Time zone: ${zoneName(zone, phone)}. ${choosing ? "Close the list" : "Change"}`} onPress={() => setChoosing(!choosing)} />
+          {choosing ? <ZoneList common={zoneList(phone)} value={zone} onPick={(next) => (setChoosing(false), onZone(next))} /> : null}
+          {isMarked.size > 0 && markedLabel ? <Text style={[styles.small, { color: colors.soft }]}>★ {markedLabel}</Text> : null}
+        </>
+      ) : (
+        <Text style={[styles.small, { color: colors.soft }]}>
+          Time zone: {zoneName(zone, phone)}{isMarked.size > 0 && markedLabel ? `. ★ ${markedLabel}` : ""}
+        </Text>
+      )}
       <View>
         <View style={styles.head}>
           {/* Off is said, and the arrow does nothing; it stays where the screen reader stands, so it can be pressed again later. */}

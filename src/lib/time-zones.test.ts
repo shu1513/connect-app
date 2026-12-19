@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { hourInZone, isTimeZone, OLD_ZONE_DATA_WORDS, placesWithOldClocks, timeZones, zoneAtSignUp, zoneChoices, zoneCity, zoneList, ZONE_GROUPS } from "./time-zones";
+import { hourInZone, isTimeZone, OLD_ZONE_DATA_WORDS, placesWithOldClocks, timeZones, zoneAtSignUp, zoneChoices, zoneCity, zoneList, zoneName, ZONE_GROUPS } from "./time-zones";
 
 describe("the time zones we accept", () => {
   it("has today's names, which phones report, also where the runtime lists only an older one", () => {
@@ -153,6 +153,18 @@ describe("the short list of time zones (plans/96)", () => {
     expect(list.slice(1)).toEqual(zoneList(null));
     expect(zoneCity("America/Argentina/Buenos_Aires")).toBe("Buenos Aires");
     expect(zoneCity("UTC")).toBe("UTC");
+  });
+
+  it("names a zone in plain words for the line above a host's calendar", () => {
+    // The visitor's own zone, and another one picked from the list built around it.
+    expect(zoneName("America/Los_Angeles", "America/Los_Angeles")).toBe("Pacific Time (Los Angeles)");
+    expect(zoneName("America/New_York", "America/Los_Angeles")).toBe("Eastern Time (New York, Toronto)");
+    // A zone that stands under a line keeps that line's name, also when the list was built for someone else.
+    expect(zoneName("Europe/Vienna", "Europe/Vienna")).toBe("Central Europe (Paris, Berlin, Madrid, Rome)");
+    expect(zoneName("America/Toronto", "America/Los_Angeles")).toBe("Eastern Time (New York, Toronto)");
+    // No line: its city.
+    expect(zoneName("Asia/Kolkata", "Asia/Kolkata")).toBe("Kolkata");
+    expect(zoneName("Asia/Kolkata", null)).toBe("Kolkata");
   });
 
   it("never names a zone twice, whoever it is for", () => {

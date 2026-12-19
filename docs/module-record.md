@@ -22273,3 +22273,36 @@ reason.
 
 Found on the way: the live site shows neither "Continue with Google" nor "Continue with
 Facebook" (no keys on the live server; Facebook also waits for Meta's review).
+
+## The time zone on a host's page, in plain words and open to change (plan 148, 2026-12-19)
+
+The founder asked whether a host's shared page shows its times in the visitor's own time zone
+(it did, from the phone or computer itself), and asked for a way to change the zone on that
+page. Plan: `plans/148-time-zone-on-a-host-page.md`.
+
+The small line above the calendar read "Time zone: America/Los Angeles". Now it reads "Time
+zone: Pacific Time (Los Angeles)", by the short list's names (plan 96), wherever the calendar
+of open times is drawn. On a host's page the line can be pressed: on the website it is the
+browser's own list, in the apps it opens the short list under it (24 common zones, the
+visitor's own always among them). Picking a zone changes only how the times are shown: the
+days, the times and the moments inside the request box. A time that was chosen stays chosen, on
+the day it falls on there. Nothing is saved or sent; the zone on a person's account is not
+touched; a page loaded anew is back on the device's zone.
+
+The short list moved to `src/lib/home/zone-list.ts`, so the apps build it on the phone from the
+same file. No database change, no switch.
+
+The founder decided: the line can be pressed, and it names the zone in plain words. Mine: the
+short list only, not saved, only on a host's page, the browser's own list on the website.
+
+Astra read the finished code: six points, one high (two times that read the same on the night
+the clocks go back, which the website never told apart); all six taken, each in the plan.
+
+Checked: the type check and the style check, website and phone app; all tests; on a private
+check database with a test website `journey-check` and `phone-size-check`; a real walk in a
+hidden browser at a phone's width (pictures to the founder); the iPhone app by hand on the
+simulator. Not tried: the Android phone, and the night the clocks go back.
+
+CodeRabbit read the pull request (#498): four minor points, one taken (in the apps, picking
+the phone's own zone takes it as it is at that moment); the other three describe the
+calendar's rule from before this plan, and each is in the plan with the reason.

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { zoneName } from "../../../src/lib/home/zone-list";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { dayName, phoneZone, timeOnly } from "@/lib/home-rules";
 import { byDay } from "@/lib/host-rules";
@@ -25,7 +26,7 @@ export function Slots({ starts, marked, markedLabel, onChoose }: { starts: strin
   return (
     <View style={styles.all}>
       <Text style={[styles.small, { color: colors.soft }]}>
-        Time zone: {zone.replace(/_/g, " ")}{isMarked.size > 0 && markedLabel ? `. ★ ${markedLabel}` : ""}
+        Time zone: {zoneName(zone, zone)}{isMarked.size > 0 && markedLabel ? `. ★ ${markedLabel}` : ""}
       </Text>
       {days.slice(0, daysShown).map(({ day, starts: times }) => {
         // On the night the clocks go back, two different moments have the same time of day: then each says which it is.
