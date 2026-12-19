@@ -62,7 +62,7 @@ async function read(path: string, agent: string) {
   // (plans/147-sign-up-to-book.md): what works inside another app's browser comes first.
   const noteAt = text.indexOf("data-google-note");
   const lastAt = noteAt < 0 ? -1 : text.indexOf("Try Google anyway", noteAt);
-  const formAt = text.indexOf("<form");
+  const formAt = text.indexOf("</form>");
   return {
     status: answer.status,
     button: text.includes("Continue with Google"),

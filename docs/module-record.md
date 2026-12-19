@@ -22228,3 +22228,42 @@ CodeRabbit read the pull request (#495): five minor points, none taken; each is 
 with the reason (three are about going back to the old version or about people mid-step at the
 moment of going live, and there are no real hosts or customers yet).
 
+
+## From a host's link to a booked call, for someone new (plan 147, 2026-12-18)
+
+The founder: most customers will first see Connect through a host's shared page; they pick a
+time, press book, should read "sign up to book a call with {host name}", sign up, and come back
+to the same page with their time chosen if it is still open. Plan:
+`plans/147-sign-up-to-book.md`.
+
+Before, the button under a chosen time read "Log in or sign up to request this call" and led to
+the sign-in page, which named nobody; "Check your email" said "You can sign in once that is
+done" though the link signs the person in; and inside Instagram's or TikTok's browser a box
+about Google stood above the ways that work.
+
+Now the button reads "Sign up to request this call" and leads straight to sign-up, with
+"Already have an account? Sign in" under it. The sign-up and sign-in pages are headed "Sign up
+to book a call with Maya Lopez" / "Sign in to book a call with Maya Lopez" with the chosen time
+under the heading (only for a page open to everyone). "Check your email" is one sentence that
+says to open the link within one hour to continue booking with her. The link from the email
+brings the person back to her page with the time pressed and the request box in view; a time
+taken in between says so, with the calendar on that day. Inside other apps' browsers the box
+about Google stands under the form. "Call now" takes a visitor the same way. The phone apps do
+the same: the button, the headings with the time, and after signing in her page with the length
+and time chosen and the request box brought into sight. The shared words and rules are one file
+in `src/lib/home/on-the-way.ts`. No new email, no database change, no switch.
+
+The founder decided: a page with these words, back to the same host with the time chosen, and
+the emailed link stays (no typed code). Mine: a page and not a pop-up, no price on the sign-up
+page, the same heading on sign-in, the box about Google under the form.
+
+Astra was asked about the flow first (it agreed, and preferred the link) and then read the
+finished code: ready, six smaller points, all taken; they are in the plan.
+
+Checked: the type check and the style check, website and phone app; all tests; on a private
+check database with a test website `journey-check` and `google-in-app-check`; a real walk in a
+hidden browser at a phone's width with a real sign-up and email link (pictures to the founder);
+and the iPhone app by hand on the simulator. The Android phone was not tried.
+
+Found on the way: the live site shows neither "Continue with Google" nor "Continue with
+Facebook" (no keys on the live server; Facebook also waits for Meta's review).

@@ -35,7 +35,7 @@ describe("a chosen time, as the phone apps hand it over", () => {
   });
 
   it("is nothing otherwise", () => {
-    for (const [start, length] of [[LATER, ""], [LATER, null], [LATER, "30 minutes"], [undefined, 30], [["x"], 30], ["2026-12-18T12:00:00Z", 30]] as const) {
+    for (const [start, length] of [[LATER, ""], [LATER, null], [LATER, "30 minutes"], [undefined, 30], [["x"], 30], ["2026-12-18T12:00:00Z", 30], ["+275760-09-13T00:00:00.000Z", 30]] as const) {
       expect(chosenWhole(start, length, NOW)).toBeNull();
     }
   });

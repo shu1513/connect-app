@@ -21,6 +21,11 @@ export function rememberHostPage(handle: string, name: string, chosen: { start: 
   wanted = /^[A-Za-z0-9_-]+$/.test(handle) ? { handle, name, chosen: chosen ? chosenWhole(chosen.start, chosen.minutes, new Date(now)) : null, at: now } : null;
 }
 
+/** Someone starts signing in or signing up from the app's first screen, not from a host's page: nothing is wanted any more. */
+export function forgetHostPage(): void {
+  wanted = null;
+}
+
 const still = (now: number) => (wanted && now - wanted.at >= 0 && now - wanted.at < KEEP_MS ? wanted : null);
 const whole = (chosen: ChosenTime | null, now: number) => chosen && chosenWhole(chosen.start, chosen.minutes, new Date(now));
 

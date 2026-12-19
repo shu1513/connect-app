@@ -266,9 +266,9 @@ async function main() {
       );
       const loginPage = await page(login);
       check("the login page's \"Create an account\" link carries the time too", linksOf(loginPage.text).includes(`/signup?next=${back}`), linksOf(loginPage.text).filter((l) => l.startsWith("/signup")).join(" "));
-      check("the login page names the host and shows the chosen time", loginPage.words.includes(`Sign in to book a call with Jo Journey ${RUN}`) && loginPage.text.includes("data-chosen-time"));
+      check("the login page names the host and shows the chosen time", loginPage.words.includes(`Sign in to book a call with Jo Journey ${RUN}`) && loginPage.text.includes("data-chosen-time") && /<time[^>]*datetime="([^"]*)"/i.exec(loginPage.text)?.[1] === slot.toISOString());
       const signupPage = await page(`/signup?next=${back}`);
-      check("the sign-up page names the host and shows the chosen time", signupPage.words.includes(`Sign up to book a call with Jo Journey ${RUN}`) && signupPage.text.includes("data-chosen-time"));
+      check("the sign-up page names the host and shows the chosen time", signupPage.words.includes(`Sign up to book a call with Jo Journey ${RUN}`) && signupPage.text.includes("data-chosen-time") && /<time[^>]*datetime="([^"]*)"/i.exec(signupPage.text)?.[1] === slot.toISOString());
       check("and the sign-up page's \"Log in\" link carries it back", linksOf(signupPage.text).includes(login));
       const plain = await page("/signup");
       check("a sign-up page with no host to go to is as before", plain.words.includes("Create your account") && !plain.text.includes("data-chosen-time"));

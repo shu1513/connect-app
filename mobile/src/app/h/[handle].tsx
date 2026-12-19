@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { Alert, AppState, Linking, Pressable, Share, StyleSheet, Text, View } from "react-native";
 import type { AppFollowDone, AppHostPage } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
@@ -15,7 +15,7 @@ import { RequestBox } from "@/hosts/request-box";
 import { HostPosts } from "@/posts/host-posts";
 import { HostVideos } from "@/posts/host-videos";
 import { IntroVideo } from "@/posts/intro-video";
-import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
+import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words, useKeepInSight, usePageView } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
 import { Sentence } from "@/ui/sentence";
 import { shape, type, useColors } from "@/ui/theme";
@@ -226,8 +226,13 @@ function OneHostPage({ handle, first }: { handle: string; first: { start: string
         </>
       );
     }
-    // A box of its own for each time: nothing typed for one is left standing for another.
-    return <RequestBox key={`${start} ${minutes}`} handle={handle} time={{ start, length: minutes }} kept={null} />;
+    // A box of its own for each time: nothing typed for one is left standing for another. The box of the time that was
+    // chosen before signing up or signing in is brought into sight when the page opens with it (plans/147-sign-up-to-book.md).
+    return (
+      <IntoSight key={`${start} ${minutes}`} on={first?.start === start}>
+        <RequestBox handle={handle} time={{ start, length: minutes }} kept={null} />
+      </IntoSight>
+    );
   }
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
@@ -399,7 +404,7 @@ function OneHostPage({ handle, first }: { handle: string; first: { start: string
               {page.ask.words ? <Words>{page.ask.words}</Words> : null}
               <Lengths lengths={page.ask.lengths} chosen={page.ask.chosen} onChoose={setLength} />
               {page.ask.askUntil ? <Words soft>{page.ask.askUntil}</Words> : null}
-              {page.ask.noTimes ? <Words soft>{page.ask.noTimes}</Words> : <OpenTimes starts={page.ask.starts} zone={zone} now={clock} first={first?.start} under={page.own ? undefined : (start) => requestBox(start, page.ask.chosen)} />}
+              {page.ask.noTimes ? <Words soft>{page.ask.noTimes}</Words> : <OpenTimes starts={page.ask.starts} zone={zone} now={clock} first={first && first.minutes === page.ask.chosen ? first.start : undefined} under={page.own ? undefined : (start) => requestBox(start, page.ask.chosen)} />}
             </>
           )}
         </Card>
@@ -454,6 +459,27 @@ function QuietButton({ label, busy = false, onPress }: { label: string; busy?: b
     >
       <Text style={[styles.quietLabel, { color: colors.text }]}>{label}</Text>
     </Pressable>
+  );
+}
+
+/**
+ * Brings what is in it into sight while the page opens: the request under a time that was chosen before signing up
+ * or signing in stands far down the page, and a page that opens at its top would look as if nothing was chosen.
+ * Only for the first moments (the box fills in after the server's answer); after that the page is the person's to move.
+ */
+function IntoSight({ on, children }: { on: boolean; children: ReactNode }) {
+  const whole = useRef<ComponentRef<typeof View>>(null);
+  const { settled } = usePageView();
+  const [opening, setOpening] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setOpening(false), 4000);
+    return () => clearTimeout(timer);
+  }, []);
+  useKeepInSight(whole, on && opening, String(settled));
+  return (
+    <View ref={whole} collapsable={false}>
+      {children}
+    </View>
   );
 }
 

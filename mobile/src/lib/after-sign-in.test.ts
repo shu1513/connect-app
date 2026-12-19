@@ -1,4 +1,4 @@
-import { rememberHostPage, takeHostPage, wantedHostPage } from "./after-sign-in";
+import { forgetHostPage, rememberHostPage, takeHostPage, wantedHostPage } from "./after-sign-in";
 
 const NOW = Date.parse("2026-12-18T12:00:00Z");
 const LATER = "2026-12-24T23:00:00.000Z";
@@ -30,6 +30,12 @@ describe("where a visitor wanted to go on", () => {
     expect(wantedHostPage(NOW + 31 * 60_000)).toBeNull();
     expect(takeHostPage(NOW + 3)).not.toBeNull();
     expect(wantedHostPage(NOW + 4)).toBeNull();
+  });
+  it("is forgotten when signing in starts somewhere else", () => {
+    rememberHostPage("maya", "Maya Lopez", { start: LATER, minutes: 30 }, NOW);
+    forgetHostPage();
+    expect(wantedHostPage(NOW + 1)).toBeNull();
+    expect(takeHostPage(NOW + 1)).toBeNull();
   });
   it("comes without a time that has no length, is no moment, or has passed meanwhile", () => {
     rememberHostPage("maya", "Maya Lopez", { start: LATER, minutes: null }, NOW);

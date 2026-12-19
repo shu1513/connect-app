@@ -68,6 +68,12 @@ link").
    in to book a call with Maya Lopez", with the chosen time under the heading.
 3. After signing in, Maya's page opens with the length and the time Ben chose, chosen again.
 4. The grey sentence "To ask for a call you need an account." is gone: the button says it.
+5. When Maya's page opens with a time chosen, the page moves down so the request box is in sight
+   (it stands far below the calendar). Only in the first four seconds; after that the page is
+   Ben's to move.
+6. Ben backs out of Maya's page and presses "Sign in" or "Create account" on the app's first
+   screen instead: the app forgets Maya, so those screens name nobody and he lands on his home
+   page (Astra's point 3).
 
 The apps have no Google or Facebook sign-in, so point 4 of the website has nothing to change
 there. The app remembers the host and the time only in its memory, for 30 minutes, as it did the
@@ -104,6 +110,54 @@ inside social apps; the box in view on return; the day of a taken time. Its advi
 email link was the founder's decision too. Not taken: the price on the sign-up page (above).
 A typed 6-digit code in place of the link was my suggestion; Astra and then the founder
 preferred the link.
+
+## What Astra found in the code (GPT-6.3 Astra, 18 December 2026)
+
+Its verdict: ready, no serious point, six smaller ones. All six are taken.
+
+1. Ben chooses 15 minutes; Maya takes that length away while he signs up but still offers 30
+   minutes at the same start. The request box could open for 30 minutes at another price. Now a
+   time is only chosen again together with the length the address names, on the website and in
+   the apps. (The website did this before plan 147 too.)
+2. For a host who only takes calls from people with a confirmed ID, the upper "Confirm yours"
+   link lost the chosen time; the request box's own link kept it. Both keep it now. (Older than
+   this plan.)
+3. The app remembered Maya for 30 minutes even when Ben then signed in from the first screen.
+   See point 6 of the apps above.
+4. A hand-made link naming the very last moment a clock can write broke the sign-up page (its
+   end half an hour later is no moment). Such a time is now no time.
+5. The check for the box about Google accepted a box that stood inside the form. It now looks
+   for the form's end.
+6. The journey check accepted any time on the sign-up and sign-in pages. It now compares the
+   time shown with the time chosen.
+
+## How it was checked
+
+- The type check and the style check, website and phone app; all tests (2583 on the website, 518
+  in the app); the phone bundle is built for Android as a proof that the shared file loads.
+- On a private check database with a test website: `journey-check` and `google-in-app-check`
+  (Google switched on), both passing, run again after Astra's points.
+- A real walk in a hidden browser at a phone's width, pictures to the founder: the button and
+  its two links; the sign-up page with Maya's name and the time; the same inside Instagram's
+  browser (Facebook, the form, then the box about Google); a real sign-up, the new sentence on
+  "Check your email", the link from the email, and back on Maya's page with the time pressed and
+  the request box in view; a time taken in between ("That time is no longer open", with the
+  calendar on that day); "Call now" as a visitor.
+- The iPhone app on the simulator, by hand: the button and the line under it; "Create account"
+  and "Sign in" with Maya's name and the time; signing in as someone new, the "One last step"
+  tick, and back on Maya's page with 30 minutes and 11:25 PM chosen and the request box filled
+  in; opening her page with a time and seeing the page move to the box.
+- **Not tried: the Android phone.** The same code runs there; the page's move to the box uses
+  the piece plan 144 already uses on both phones.
+
+Two older blemishes were found on the way and mended: an empty grey pill beside "Copy link" on
+the sign-up pages' look (`warm-ui.css`), and `google-in-app-check` still expecting the sign-in
+page's "Forgot password?" link without the address it has carried for some time.
+
+**Found, and the founder's to settle:** the live site (creatorblvd.com) shows neither "Continue
+with Google" nor "Continue with Facebook" today. Both are built and work on this Mac; the live
+server has no keys for them. Facebook also needs Meta's review before the public can use it
+(plan 107). Until then someone new on the live site signs up with an email and a password.
 
 ## What is not built, and why (kept up to date)
 

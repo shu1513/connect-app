@@ -19,6 +19,8 @@ export function chosenWhole(start: unknown, length: unknown, now: Date): { start
   const minutes = typeof length === "number" ? length : typeof length === "string" && length !== "" ? Number(length) : NaN;
   const moment = new Date(typeof start === "string" ? start : "");
   if (!Number.isInteger(minutes) || minutes < 1 || minutes > LONGEST || Number.isNaN(moment.getTime()) || moment.getTime() <= now.getTime()) return null;
+  // The last moment a clock can name has no end half an hour later: writing that end would break the page.
+  if (Number.isNaN(new Date(moment.getTime() + minutes * 60_000).getTime())) return null;
   return { start: moment.toISOString(), minutes };
 }
 
