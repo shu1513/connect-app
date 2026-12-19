@@ -28,7 +28,7 @@ export type SaveOutcome =
 export const INTRO_WORDS = {
   title: "Your intro video",
   navigation: "Intro video",
-  about: "A short video of you at the top of your page. It starts by itself, without sound, when someone opens your page.",
+  about: "A short video of you at the top of your page. It starts by itself, without sound.",
   linkLabel: "Link to a YouTube video from your channel",
   linkHint: "It can be public or unlisted.",
   save: "Save",
@@ -37,7 +37,7 @@ export const INTRO_WORDS = {
   isSet: "Your intro video is on your page.",
   seePage: "See your page",
   /** A host with no YouTube channel (the founder, 15 December 2026: she is invited to connect one). */
-  connectFirst: "Your intro video comes from YouTube. Connect your YouTube channel first. You can open a channel just for this, and an unlisted video is enough.",
+  connectFirst: "Connect your YouTube channel first. A new channel with one unlisted video is enough.",
   connectNotOpen: "Connecting YouTube is not open yet.",
   notOpen: "Not open yet.",
 
@@ -49,25 +49,25 @@ export const INTRO_WORDS = {
       case "bad_link":
         return 'That is not a link to a YouTube video. Paste the link from YouTube\'s "Share" button.';
       case "no_channel":
-        return "Connect your YouTube channel first. Nothing was changed.";
+        return "Connect your YouTube channel first.";
       case "needs_sign_in":
-        return 'Press "Connect your YouTube" once more, so that we know your channel. Then save your video. Nothing was changed.';
+        return 'Press "Connect your YouTube" once more. Then save your video.';
       case "no_video":
-        return 'We could not find this video. A private video cannot be used: set it to "Unlisted" or "Public" at YouTube.';
+        return 'We could not find this video. If it is private, set it to "Unlisted" or "Public" at YouTube.';
       case "other_channel":
-        return `This video is not from your YouTube channel @${name}. Nothing was changed.`;
+        return `This video is not from your YouTube channel @${name}. Paste a link to a video from that channel.`;
       case "no_embedding":
-        return 'YouTube does not let this video play on other sites. In YouTube Studio, open the video and tick "Allow embedding". Nothing was changed.';
+        return 'YouTube does not let this video play on other sites. In YouTube Studio, open the video and tick "Allow embedding".';
       case "for_kids":
-        return 'This video is marked "made for kids" at YouTube. Such a video cannot be an intro video. Nothing was changed.';
+        return 'This video is marked "made for kids" at YouTube. It cannot be your intro video.';
       case "taken_down":
         return `This video was taken down by ${APP_NAME}. It cannot be your intro video.`;
       case "limit":
         return "You have tried too often. Please try again in an hour.";
       case "not_open":
-        return "Intro videos are not open yet. Nothing was changed.";
+        return "Intro videos are not open yet.";
       case "try_later":
-        return "We could not ask YouTube right now. Nothing was changed. Please try again later.";
+        return "We could not ask YouTube right now. Please try again later.";
     }
   },
   removed: "Removed. Your page shows no intro video.",
@@ -80,9 +80,9 @@ export const INTRO_WORDS = {
   toHosting: "Hosting",
   /** The same in the phone apps, where the part is on her accounts screen. */
   ownCannotPlayApp: 'Your intro video cannot be played. Choose another one under "Hosting", "Your accounts".',
-  needsSignInApp: `On ${APP_NAME}'s website, under "Hosting", press "Connect your YouTube" once more, so that we know your channel. Then save your video here.`,
+  needsSignInApp: `On ${APP_NAME}'s website, under "Hosting", press "Connect your YouTube" once more. Then save your video here.`,
   /** In the phone apps, where an account is connected on the website. */
-  connectFirstApp: `Your intro video comes from YouTube. Connect your YouTube channel first, on ${APP_NAME}'s website, under "Hosting". You can open a channel just for this, and an unlisted video is enough.`,
+  connectFirstApp: `Connect your YouTube channel first, on ${APP_NAME}'s website, under "Hosting". A new channel with one unlisted video is enough.`,
 
   /** The founder's pages. */
   staffTitle: "Hosts' intro videos",
