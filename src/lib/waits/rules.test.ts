@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { countMarks, dayShort, hourName, markAt, markOf, marksInZone, partsOfMark, readMarks, WAIT_WORDS, weekdaysFrom } from "@/lib/home/wait-hours";
+import { blockPulled, blocksOf, blockTimes, countMarks, dayShort, hourName, markAt, markOf, marksInZone, partsOfMark, readMarks, sameMarks, WAIT_WORDS, weekdaysFrom, wholeDayNeeded, withBlockPulled, withoutBlock, withStretch } from "@/lib/home/wait-hours";
 import { calendarEnd, insideMarks, lookAt, readWaitKey, WAIT, waitEmailsAddress, waitKey, waitMessage, type Look } from "./rules";
 
 const HOUR = 3_600_000;
@@ -97,6 +97,77 @@ describe("the marks of a week", () => {
     const wednesdayTwoThirty = wednesdayTwo + 30 * 60_000;
     const wednesdayThree = wednesdayTwo + HOUR;
     expect(insideMarks([wednesdayTwo, wednesdayTwoThirty, wednesdayThree], [markOf(3, 14)], LA)).toEqual([wednesdayTwo, wednesdayTwoThirty]);
+  });
+});
+
+describe("the small week as blocks (plans/150)", () => {
+  const WED = 3;
+  const wed = (...hours: number[]) => hours.map((hour) => markOf(WED, hour));
+
+  it("draws a run of marked hours as one block, each weekday by itself", () => {
+    expect(blocksOf(wed(14, 15, 16, 20), WED)).toEqual([{ from: 14, to: 17 }, { from: 20, to: 21 }]);
+    expect(blocksOf(wed(14), 4)).toEqual([]);
+    // Wednesday 11 PM and Thursday midnight touch on the clock, and are two blocks: a block does not cross midnight.
+    const overNight = [markOf(WED, 23), markOf(4, 0)];
+    expect(blocksOf(overNight, WED)).toEqual([{ from: 23, to: 24 }]);
+    expect(blocksOf(overNight, 4)).toEqual([{ from: 0, to: 1 }]);
+    expect(blocksOf(Array.from({ length: 24 }, (_, hour) => markOf(WED, hour)), WED)).toEqual([{ from: 0, to: 24 }]);
+  });
+
+  it("adds a painted stretch whichever way it was dragged, and joins what it touches", () => {
+    expect(withStretch([], WED, 14, 16)).toEqual(wed(14, 15, 16));
+    expect(withStretch([], WED, 16, 14)).toEqual(wed(14, 15, 16));
+    expect(withStretch([], WED, 14, 14)).toEqual(wed(14));
+    expect(blocksOf(withStretch(wed(14, 15), WED, 16, 16), WED)).toEqual([{ from: 14, to: 17 }]);
+    // Another weekday's hours are left alone, and nothing is marked outside the day.
+    expect(withStretch([markOf(1, 9)], WED, -3, 40)).toEqual([markOf(1, 9), ...Array.from({ length: 24 }, (_, hour) => markOf(WED, hour))]);
+  });
+
+  it("takes one block away and leaves the others", () => {
+    expect(withoutBlock([markOf(1, 14), ...wed(14, 15, 16, 20)], WED, { from: 14, to: 17 })).toEqual([markOf(1, 14), ...wed(20)]);
+  });
+
+  it("pulls an edge by whole hours, never shorter than one hour, never out of the hours drawn", () => {
+    const block = { from: 14, to: 17 };
+    expect(blockPulled(block, "end", 18.6)).toEqual({ from: 14, to: 19 });
+    expect(blockPulled(block, "end", 9)).toEqual({ from: 14, to: 15 });
+    expect(blockPulled(block, "start", 12.4)).toEqual({ from: 12, to: 17 });
+    expect(blockPulled(block, "start", 23)).toEqual({ from: 16, to: 17 });
+    expect(blockPulled(block, "end", 30)).toEqual({ from: 14, to: 24 });
+    expect(blockPulled(block, "end", 30, { from: 7, to: 22 })).toEqual({ from: 14, to: 22 });
+    expect(blockPulled(block, "start", 2, { from: 7, to: 22 })).toEqual({ from: 7, to: 17 });
+  });
+
+  it("works a pull out from the marks as they stood, so pulling back undoes it", () => {
+    const before = wed(10, 11, 14, 15, 16);
+    const block = { from: 14, to: 17 };
+    // Pulled up over the block before it: the two are one.
+    const joined = withBlockPulled(before, WED, block, blockPulled(block, "start", 11));
+    expect(blocksOf(joined, WED)).toEqual([{ from: 10, to: 17 }]);
+    // Pulled back within the same pull: as before.
+    expect(withBlockPulled(before, WED, block, blockPulled(block, "start", 14))).toEqual(before);
+    expect(withBlockPulled(before, WED, block, blockPulled(block, "end", 15))).toEqual(wed(10, 11, 14));
+  });
+
+  it("knows a change from no change", () => {
+    expect(sameMarks([3, 1, 2], [1, 2, 3])).toBe(true);
+    expect(sameMarks([1, 2], [1, 2, 3])).toBe(false);
+    expect(sameMarks([], [])).toBe(true);
+  });
+
+  it("draws the whole day only when an hour lies outside 7 AM to 10 PM", () => {
+    expect(wholeDayNeeded(wed(7, 21))).toBe(false);
+    expect(wholeDayNeeded(wed(6))).toBe(true);
+    // A block that ends at 10 PM fits; an hour that begins at 10 PM does not.
+    expect(wholeDayNeeded(wed(22))).toBe(true);
+    expect(wholeDayNeeded([])).toBe(false);
+  });
+
+  it("names a block by its two times, midnight included, and a block of one hour by its beginning", () => {
+    expect(blockTimes({ from: 14, to: 17 })).toEqual(["2 PM", "5 PM"]);
+    expect(blockTimes({ from: 22, to: 24 })).toEqual(["10 PM", "12 AM"]);
+    expect(blockTimes({ from: 0, to: 12 })).toEqual(["12 AM", "12 PM"]);
+    expect(blockTimes({ from: 23, to: 24 })).toEqual(["11 PM"]);
   });
 });
 

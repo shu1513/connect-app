@@ -22429,3 +22429,37 @@ apps read the same three lines. The heading over the founder's switch says the s
 the one sentence of the Privacy Policy draft of 19 December 2026 that names the link (the draft
 was not online: the live page did not have the sentence). A change of words only: no Astra, no
 CodeRabbit. Checked: type check, style check and all tests of the website and of the apps.
+
+## Notify me on a calendar to drag on, part 1: the website (plan 150, 2026-12-19)
+
+The founder found the small week of 168 squares too much ("so many little squares") and asked
+for "a click/tab and drag approach like we did with how host selects the host's available
+times". The plan is `plans/150-notify-me-drag-calendar.md`; Astra read it before any code and
+its eight points went into the build.
+
+What changed: only how the small week is drawn and pressed. Seven day columns with the hours
+down; a run of marked hours is one blue block that says its two times; a mouse paints a stretch
+by dragging; a block's upper and lower edge can be pulled by whole hours, with a mouse or a
+finger; a press on a block takes it away; under a finger a tap marks one hour and a drag scrolls
+the page. 7 AM to 10 PM is drawn, with "Show the whole day". Every hour is still a button with
+its name for a keyboard and a screen reader, where a press marks or unmarks that one hour.
+
+What did not change: what is saved (whole hours of the week and the time zone), the server, the
+words, the host's numbers. No database change, and nothing new for the lawyer.
+
+Where: the rules in `src/lib/home/wait-hours.ts` (read by the phone apps too), the calendar in
+`src/components/wait-week.tsx`, the box around it in `src/components/wait-box.tsx`. The host's
+own calendar (`hours-grid.tsx`) was the model for the dragging but is not shared: it works with
+dates, quarter hours and a box for each block.
+
+Astra read the code: seven points, six taken (a quick pull out and back counted as a press; a
+broken-off pull could still take the block away; a second finger during a pull; the week
+folding up under a keyboard; two lines with one name; words cut off on a 360-pixel phone), one
+not (a mouse and a finger at once), each in the plan.
+
+Checked: type check, style check, all tests (2618, eight of them new). By hand in the browser
+on a private database, before and again after Astra's points: painting down and up, one hour by
+a click, pulling both edges, a pull put back, a press on a block, a press beside a block,
+keyboard presses, a finger's tap (played, not a real finger), "Show the whole day", saving,
+"Change", hours left untouched, another time zone (New York, Tokyo, London across midnight), and
+the look at 375 and 320 pixels. Not tried: a real finger on a real phone's browser.
