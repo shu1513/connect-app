@@ -1,4 +1,5 @@
 import { VideoView } from "@livekit/react-native";
+import { permissions } from "@livekit/react-native-webrtc";
 import { createLocalAudioTrack, createLocalVideoTrack, type LocalVideoTrack } from "livekit-client";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AppState, Linking, PermissionsAndroid, Platform, StyleSheet, View } from "react-native";
@@ -40,6 +41,16 @@ let askedForNoticesSinceOpened = false;
 /** How long a camera check that is to join by itself waits for the phone's camera before it shows itself. */
 const STRAIGHT_IN_WAIT_MS = 8_000;
 
+/** Whether the phone allows the camera and the microphone already. Found out without asking for either. */
+async function allowsBothAlready(): Promise<boolean> {
+  try {
+    const [camera, microphone] = await Promise.all([permissions.query({ name: "camera" }), permissions.query({ name: "microphone" })]);
+    return camera === "granted" && microphone === "granted";
+  } catch {
+    return false;
+  }
+}
+
 export function Lobby({
   words,
   joining,
@@ -62,7 +73,8 @@ export function Lobby({
   /** This camera check has left the screen. Said in the very step that takes it away, so nothing of it counts afterwards. */
   onLeft: () => void;
   /** The person pressed "Join". With what, the screen already knows: it was told through `onChoice`. */
-  onJoin: () => void;
+  /** `byItself`: the camera check joined from the ring, without a press. */
+  onJoin: (byItself?: boolean) => void;
 }) {
   const colors = useColors();
   const [may, setMay] = useState<May | null>(null);
@@ -123,6 +135,9 @@ export function Lobby({
   const wasJoining = useRef(false);
   /** Going straight in is over: it was done, or it could not be. From then on this is the camera check as it always was. */
   const [straightOver, setStraightOver] = useState(false);
+  // (Decided when this camera check comes to the screen: the screen takes its word back at the first try, and a
+  // camera check drawn after that one never joins by itself.)
+  const [startedStraight] = useState(straight === true);
   useEffect(() => {
     if (wasJoining.current && !joining) {
       setPressedJoin(false);
@@ -158,19 +173,29 @@ export function Lobby({
   }, [changeMay]);
   useEffect(() => {
     // Now (as soon as this has been drawn), and on coming back from the phone's settings: what is allowed may have changed there.
-    const first = setTimeout(() => void look().catch(() => changeMay({ camera: false, microphone: false, asked: false })), 0);
+    // Straight in is only for a phone that allows the camera and the microphone already. That is found out before
+    // anything is asked for: an iPhone that asks now, and hears "Allow", still waits for a press on "Join call".
+    const first = setTimeout(
+      () =>
+        void (startedStraight ? allowsBothAlready() : Promise.resolve(true))
+          .then((already) => {
+            if (!already) setStraightOver(true);
+            return look();
+          })
+          .catch(() => changeMay({ camera: false, microphone: false, asked: false })),
+      0,
+    );
     const listener = AppState.addEventListener("change", (state) => {
       if (state === "active") void look().catch(() => {});
-      // Straight in from the ring (plans/151, part 3) is for the phone in the person's hand: an app put away while
-      // it was getting ready joins nothing by itself. "Join call" waits. (The phone's own questions make the app
-      // "inactive", not "background".)
-      if (state === "background") setStraightOver(true);
+      // Straight in from the ring (plans/151, part 3) is for the phone in the person's hand: an app put away, or
+      // covered, while it was getting ready joins nothing by itself. "Join call" waits.
+      if (state !== "active") setStraightOver(true);
     });
     return () => {
       clearTimeout(first);
       listener.remove();
     };
-  }, [look, changeMay]);
+  }, [look, changeMay, startedStraight]);
 
   /** Asks the phone, once, after the person has read why. */
   async function allow() {
@@ -233,9 +258,6 @@ export function Lobby({
   }, [wantsCamera, wantsMicrophone, tell]);
 
   // Straight in: the phone has given both, and the camera has a picture. Joined once, with both on.
-  // (Decided when this camera check comes to the screen: the screen takes its word back at the first try, and a
-  // camera check drawn after that one never joins by itself.)
-  const [startedStraight] = useState(straight === true);
   const goingStraight = startedStraight && !straightOver;
   // (The screen redraws every second and hands a new `onJoin` each time: the wait below must not start anew with it.)
   const joinNow = useRef(onJoin);
@@ -257,7 +279,7 @@ export function Lobby({
       const go = () => setPressedJoin(true);
       go();
       tell();
-      joinNow.current();
+      joinNow.current(true);
       return undefined;
     }
     // A phone that answers nothing about its camera: the camera check, after a few seconds.

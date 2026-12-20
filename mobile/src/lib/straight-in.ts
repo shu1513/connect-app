@@ -14,7 +14,12 @@
  *
  * Both are kept in the app's own memory while it runs: not in an address, not on the phone's disk. An app that
  * was closed meanwhile has neither, and shows "Join".
+ *
+ * Straight in is for the phone in the person's hand, with the app open from the ring to the call. An app that is
+ * put away in between (it goes to the background), or a touch on a notification, takes every mark and note away:
+ * what follows is the camera check with "Join", as it always was.
  */
+import { AppState } from "react-native";
 
 /** A mark older than this counts for nothing: the way from the ring to the room's screen takes a moment. */
 export const STRAIGHT_IN_MARK_SECONDS = 20;
@@ -49,6 +54,28 @@ const asked = new Map<string, number>();
 export function markStraightIn(callId: string): void {
   marks.set(callId, Date.now());
 }
+
+/** How often the app has been put away, or a notification touched, since it started. */
+let breaks = 0;
+
+/** The app was put away, or a notification was touched: nothing left by a ring counts any more. */
+export function forgetTheRing(): void {
+  breaks++;
+  marks.clear();
+  asked.clear();
+}
+
+/** Asked at one moment, answered later: whether the app has stayed open, with no such break, since. */
+export function stayedHere(): () => boolean {
+  const was = breaks;
+  return () => breaks === was;
+}
+
+// (One listener for the app's whole life. A phone's own questions, such as "allow the microphone?", make an iPhone's
+// app "inactive", not "background"; the camera check looks at those itself, mobile/src/room/lobby.tsx.)
+AppState.addEventListener("change", (state) => {
+  if (state === "background") forgetTheRing();
+});
 
 /** Read, and taken away, by the room's screen. True once at most for each mark. */
 export function takeStraightIn(callId: string): boolean {

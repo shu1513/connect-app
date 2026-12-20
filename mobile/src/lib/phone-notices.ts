@@ -23,6 +23,7 @@ import type { AppNoticeOpened, AppPhoneRegistered } from "../../../src/lib/app-d
 import { ask } from "./api";
 import { PLATFORM, TEST_SCREENS } from "./config";
 import { afterFreshSignIn, CHANNELS, isKeptPhone, isNoticeOpened, isUrgent, isUuid, leadsTo, makeId, mayAsk, nextStep, noticeIdOf, NOW_SOUND, OVER, WHY, type KeptPhone } from "./phone-notice-rules";
+import { forgetTheRing } from "./straight-in";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 /** This phone's registration, as the phone keeps it. */
@@ -256,6 +257,8 @@ async function follow(notice: string | null, who: string, still: () => boolean):
     Alert.alert(APP_NAME, answer && !answer.ok && answer.code === "unreachable" ? answer.message : OVER);
     return;
   }
+  // (A touch on a notification is another way in than the ring: the call it leads to shows "Join". plans/151, part 3.)
+  forgetTheRing();
   const leads = leadsTo(answer.data);
   if ("words" in leads) Alert.alert(APP_NAME, leads.words);
   else if ("call" in leads) router.push({ pathname: "/results", params: { call: leads.call } });

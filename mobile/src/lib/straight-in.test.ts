@@ -1,4 +1,4 @@
-import { ASKED_HERE_MINUTES, askedHere, askedHereStands, justStarted, markAskedHere, markStands, markStraightIn, STRAIGHT_IN_AFTER_START_SECONDS, STRAIGHT_IN_MARK_SECONDS, takeAskedHere, takeStraightIn } from "./straight-in";
+import { ASKED_HERE_MINUTES, askedHere, forgetTheRing, stayedHere, askedHereStands, justStarted, markAskedHere, markStands, markStraightIn, STRAIGHT_IN_AFTER_START_SECONDS, STRAIGHT_IN_MARK_SECONDS, takeAskedHere, takeStraightIn } from "./straight-in";
 
 describe("straight into a call now (plans/151, part 3)", () => {
   const at = Date.parse("2026-12-19T20:00:00Z");
@@ -45,5 +45,20 @@ describe("straight into a call now (plans/151, part 3)", () => {
     expect(takeAskedHere("request-a")).toBe(true);
     expect(takeAskedHere("request-a")).toBe(false);
     expect(askedHere("request-a")).toBe(false);
+  });
+
+  it("an app that was put away, or a touched notification, takes every mark and note away", () => {
+    markStraightIn("call-away");
+    markAskedHere("request-away");
+    const here = stayedHere();
+    expect(here()).toBe(true);
+    forgetTheRing();
+    expect(here()).toBe(false);
+    expect(takeStraightIn("call-away")).toBe(false);
+    expect(takeAskedHere("request-away")).toBe(false);
+    // What is left afterwards counts again.
+    markStraightIn("call-away");
+    expect(stayedHere()()).toBe(true);
+    expect(takeStraightIn("call-away")).toBe(true);
   });
 });

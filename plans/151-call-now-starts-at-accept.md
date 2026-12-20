@@ -720,6 +720,32 @@ and the note in the app's memory only, and read the server only while the app is
 One point applied here too: an app that is put away while the call's screen is getting
 ready no longer joins by itself (`mobile/src/room/lobby.tsx`).
 
+**What CodeRabbit found in part 3 (pull request 516, 20 December 2026).** Five points, all
+taken. As on the website, each was a way for the app to join by itself although the phone
+was not in the person's hand the whole time.
+
+- **A touch on a notification** opened the request's screen, which took the "asked here"
+  note and went straight in. A touched notification now takes every mark and note away
+  (`forgetTheRing` in `mobile/src/lib/straight-in.ts`).
+- **The app put away** (it goes to the background) takes every mark and note away too, at
+  any moment between "Call now" or "Accept and start" and the call. This covers her press
+  on "Accept and start" with the app put away before the server answered, and the room's
+  screen getting ready.
+- **Another screen in front of the room's screen** ends straight in for that visit.
+- **A try already on its way to the server** when the app is put away is not used when the
+  answer comes.
+- **A phone that has to ask first.** An iPhone asked for the microphone, the person pressed
+  "Allow", and the app joined. The app now finds out before it asks for anything whether
+  both are allowed already (`allowsBothAlready` in `mobile/src/room/lobby.tsx`); if not,
+  "Join call" waits, also after "Allow". Tried on the simulator: with the microphone never
+  asked for, "Allow" led to the check screen with "Join call"; with both allowed, "Accept
+  and start" led straight into the call.
+
+So the rule in the apps is: straight in only when the app stays open and in front from the
+press to the call. Not checked: an Android phone. There a question from the phone itself
+(such as "allow notifications?", asked once after the first request) may count as the app
+being put away, and that one call would then show "Join call".
+
 **What Astra found in part 3's code (GPT-6.3 Astra, 20 December 2026).** Six points, all
 taken.
 
