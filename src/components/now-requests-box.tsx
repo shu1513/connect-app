@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { clockOf, NOW_WORDS } from "@/lib/booking/now-words";
-import { moneyText } from "@/lib/format";
 import { AboutCustomer } from "./about-customer";
 import { CustomerAccounts } from "./customer-accounts";
 import { HostPhoto } from "./host-photo";
@@ -16,7 +15,8 @@ function secondsLeft(iso: string, now: number): number {
  * The box that pops out when someone asks a host for a call right now (plans/89-available-now-everywhere.md,
  * decisions 9 and 10): in the middle of the screen, over whatever page is in front, with the page behind dimmed.
  * Each person asking is shown as her "Available now" page showed them: photo, name, rating as a customer, "ID
- * confirmed", her own note about them, the length and price, the countdown, and Accept, Decline, Decline and block.
+ * confirmed", her own note about them, the countdown, and Accept, Decline, Decline and block. No sentences to read
+ * and no price (it is her own): she has two minutes (the founder, 19 December 2026).
  *
  * It is the browser's own dialog. When it opens, the heading has the keyboard, not a button: a key she was about
  * to press on the page behind cannot answer a call. "Not now" and the Escape key put the box aside: nothing is
@@ -85,13 +85,9 @@ export function NowRequestsBox(props: { open: boolean; requests: NowRequest[]; b
               )}
             </p>
           )}
-          {/* What she is told before she takes a call that is paid for afterwards (plans/85, decisions 11 and 18): above "Accept and start". */}
-          {requests.some((request) => request.payAfter) && (
-            <div className="mt-3 rounded border border-neutral-400 p-3 text-sm" data-pay-after-host>
-              <p>{NOW_WORDS.payAfterHost}</p>
-              <p className="mt-2 opacity-80">{NOW_WORDS.payAfterHostFee}</p>
-            </div>
-          )}
+          {/* Nothing to read here: she has two minutes, so the callers come first (the founder, 19 December 2026). What
+              she is told about a call that is paid for afterwards (plans/85, decisions 11 and 18) stands where she
+              slides "Available now" on (now-slide.tsx), before anyone can ask. */}
           <ul className="mt-3 space-y-3">
             {requests.map((request) => {
               const seconds = now === null ? null : secondsLeft(request.respondBy, now);
@@ -100,7 +96,9 @@ export function NowRequestsBox(props: { open: boolean; requests: NowRequest[]; b
                   <div className="flex items-center gap-3">
                     <HostPhoto photoId={request.photoId} name={request.customerName} small />
                     <p className="text-lg font-semibold">
-                      {request.customerName} — {request.payAfter ? NOW_WORDS.payAfterRequest(moneyText(request.pricePer15Cents)) : `${request.lengthMinutes} minutes, free`}
+                      {/* A call that is paid for afterwards is every call now of a host who charges, at her own price: only the name. */}
+                      {request.customerName}
+                      {request.payAfter ? "" : ` — ${request.lengthMinutes} minutes, free`}
                     </p>
                   </div>
                   <CustomerAccounts accounts={request.accounts} plain className="mt-1" />
@@ -111,8 +109,7 @@ export function NowRequestsBox(props: { open: boolean; requests: NowRequest[]; b
                   {/* Folded until she opens it: she may be sharing her screen. */}
                   {request.about && <AboutCustomer key={request.id} name={request.customerName} text={request.about} folded />}
                   <p className="mt-2 text-sm opacity-80">
-                    {seconds === null ? "" : seconds > 0 ? `${NOW_WORDS.answerWithinBefore}${clockOf(seconds)}${NOW_WORDS.answerWithinAfter}` : NOW_WORDS.timeUp}
-                    {NOW_WORDS.acceptHint}
+                    {seconds === null ? "" : seconds > 0 ? `${NOW_WORDS.answerWithinBefore}${clockOf(seconds)}${NOW_WORDS.answerWithinAfter}`.trim() : NOW_WORDS.timeUp.trim()}
                   </p>
                   <div className="mt-3 flex flex-wrap gap-3 text-sm">
                     <button type="button" onClick={() => props.onAnswer(request.id, "accept")} disabled={busy !== null} className="min-h-11 rounded-full bg-green-700 px-5 py-2 font-semibold text-white disabled:opacity-60">
@@ -149,8 +146,7 @@ export function NowRequestsBox(props: { open: boolean; requests: NowRequest[]; b
               );
             })}
           </ul>
-          <p className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
-            <span className="opacity-70">{NOW_WORDS.asideHint}</span>
+          <p className="mt-4 flex justify-end text-sm">
             <button type="button" onClick={props.onAside} className="min-h-11 rounded-full border border-neutral-400 px-5 py-2">
               {NOW_WORDS.aside}
             </button>

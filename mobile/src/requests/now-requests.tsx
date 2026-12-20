@@ -77,8 +77,8 @@ export function NowRequests({ watch }: { watch: () => () => boolean }) {
               </Pressable>
             ) : null}
             <Text style={[styles.small, { color: colors.accentDeep }]}>
-              {left > 0 ? `${now.words.answerBefore}${clockWords(left)}${now.words.answerAfter}` : now.words.timeUp}
-              {now.words.hint}
+              {/* Only the clock: nothing to read while it rings (the founder, 19 December 2026). */}
+              {(left > 0 ? `${now.words.answerBefore}${clockWords(left)}${now.words.answerAfter}` : now.words.timeUp).trim()}
             </Text>
             <Button label={now.words.accept} busy={busy === `${request.id} accept`} disabled={waiting} onPress={() => void reply(request.id, "accept")} />
             <Button label={now.words.decline} kind="plain" busy={busy === `${request.id} decline`} disabled={waiting} onPress={() => void reply(request.id, "decline")} />

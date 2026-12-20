@@ -354,3 +354,24 @@ was found.
   wording and settings. The sound and the tab's title cover the common case. It can be its
   own small plan.
 - **Staying available with every Connect tab closed.** The phone apps are for that.
+
+## The box got shorter (19 December 2026)
+
+The founder, looking at a real try with five people asking at once: the block of sentences at
+the top of the box "is unnecessary for a host to read in this time crunch", and "Shorten it".
+
+- **The sentences about a call that is paid for afterwards are gone from the box.** They still
+  stand where she slides "Available now" on (plan 85, decisions 11 and 18: she is told
+  beforehand), in the Host Agreement and in the email.
+- **Each caller is their name, not "name — no fixed length, $40.00 per 15 minutes".** The
+  price is her own. A call with a chosen length (a host with no price) still says its length.
+- **Under each caller only the clock**: "Answer within 1:58." The sentence about what
+  accepting does is gone.
+- **The line beside "Not now" is gone.** The button stays.
+- **In the phone apps** the people asking stand first on the "Available now" screen while
+  someone is asking, above the slide and its sentences, and each has only the clock. An app
+  that is not updated still gets its sentence about accepting; its line about the price comes
+  empty.
+
+The founder asked for the block to go and for the box to be shorter. Which other lines went
+is Claude's choice.

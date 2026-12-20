@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { Fragment, useCallback, useState } from "react";
 import { AppState, StyleSheet, Switch, View } from "react-native";
 import { useWatch } from "@/lib/here";
 import { useNow } from "@/lib/now";
@@ -58,14 +58,19 @@ export default function AvailableNowScreen() {
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
   if (!read || !now) return problem ? <Problem words={problem} onRetry={() => void look()} onBack={back} /> : <Loading />;
-  return (
-    <Page refreshing={pulling} onRefresh={() => void pull()}>
-      <BackLink onBack={back} />
-      <Title>{now.title}</Title>
-      <Words soft>{now.intro}</Words>
-      {problem ? <Notice>{problem}</Notice> : null}
-      {said ? <Notice>{said}</Notice> : null}
-
+  // Someone is asking: they come first, and nothing stands above them to read. She has two minutes (the founder,
+  // 19 December 2026). The two parts keep their names, so that changing places does not start either of them anew.
+  const asking = now.requests.list.length > 0;
+  const askers = (
+    <Fragment key="askers">
+      <Heading>{now.requests.heading}</Heading>
+      {asking ? null : <Words soft>{now.requests.empty}</Words>}
+      {/* Accepting leads to the call's page, if this screen is still the one in front. */}
+      <NowRequests watch={watch} />
+    </Fragment>
+  );
+  const slide = (
+    <Fragment key="slide">
       {now.cannot ? (
         <Card>
           <Words>{now.cannot}</Words>
@@ -100,11 +105,16 @@ export default function AvailableNowScreen() {
           ))}
         </Card>
       ) : null}
-
-      <Heading>{now.requests.heading}</Heading>
-      {now.requests.list.length === 0 ? <Words soft>{now.requests.empty}</Words> : null}
-      {/* Accepting leads to the call's page, if this screen is still the one in front. */}
-      <NowRequests watch={watch} />
+    </Fragment>
+  );
+  return (
+    <Page refreshing={pulling} onRefresh={() => void pull()}>
+      <BackLink onBack={back} />
+      <Title>{now.title}</Title>
+      {asking ? null : <Words soft>{now.intro}</Words>}
+      {problem ? <Notice>{problem}</Notice> : null}
+      {said ? <Notice>{said}</Notice> : null}
+      {asking ? [askers, slide] : [slide, askers]}
     </Page>
   );
 }

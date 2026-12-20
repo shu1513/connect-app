@@ -63,7 +63,9 @@ export async function nowFor(host: { id: string }, place: string | null, now: Da
         photoId: request.photoId,
         // Words without a link (see `AppShownAccount`).
         accounts: request.accounts.map((one) => ({ ...one, url: null })),
-        line: request.payAfter ? NOW_WORDS.payAfterRequest(formatMoney(request.pricePer15Cents)) : `${request.lengthMinutes} minutes, free`,
+        // A call that is paid for afterwards has no line: only the caller, as in the website's box (the founder, 19
+        // December 2026: nothing to read while it rings). Empty, not left out: an installed app checks for a text.
+        line: request.payAfter ? "" : `${request.lengthMinutes} minutes, free`,
         rating: request.rating ? { average: request.rating.average, count: request.rating.count } : null,
         ratingWords: request.rating ? null : WAITING_WORDS.newCustomer,
         idConfirmed: request.idConfirmed,
