@@ -104,8 +104,8 @@ export function Page({ title, children, refreshing, onRefresh, said, place, stil
             moved();
           }}
           onContentSizeChange={moved}
-          // Pulling the page down asks the server again, on a page that has something to ask.
-          refreshControl={onRefresh ? <RefreshControl refreshing={refreshing ?? false} onRefresh={onRefresh} tintColor={colors.accent} colors={[colors.accent]} /> : undefined}
+          // Pulling the page down asks the server again, on a page that has something to ask. Not while the page stands still for an edge that is held (Android).
+          refreshControl={onRefresh ? <RefreshControl enabled={!still} refreshing={refreshing ?? false} onRefresh={onRefresh} tintColor={colors.accent} colors={[colors.accent]} /> : undefined}
         >
           <Settled.Provider value={{ settled, top: view.top, bottom: view.bottom }}>
             <Hold.Provider value={hold}>
