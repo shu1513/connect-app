@@ -5678,7 +5678,7 @@ nearest cent, and it stands beside each length where she sets them and where the
    this on the screen where she sets it, or is the Host Agreement enough?
 
 
-## 93. A customer asks to be told when a host has a time open (new, plan 149, 19 December 2026; asked for by the founder; a plan only, nothing built yet)
+## 93. A customer asks to be told when a host has a time open (new, plan 149, 19 December 2026; asked for by the founder; built the same day, not online yet)
 
 Bob wants to talk to Maya on a weekday evening, and her evenings are all booked. On her page he
 marks the hours of the week that suit him. When a time opens inside those hours (a call is

@@ -22419,3 +22419,13 @@ failed, all run again after Astra's points; by hand on the iPhone simulator as a
 customer and as a host. Not tried: an Android phone, a real notification arriving on a phone,
 and a member's hours (so Astra's points 1 and 3 are checked by reading only).
 
+
+## Notify me when a time opens: the words (plan 149, 2026-12-19)
+
+The founder found the button "Tell me" confusing and chose "Notify me". Three lines in
+`src/lib/home/wait-hours.ts` (`WAIT_WORDS`): the link "Notify me when a time opens", the button
+"Notify me", the saved line "You'll be notified when a time opens." The website and the phone
+apps read the same three lines. The heading over the founder's switch says the same, and so does
+the one sentence of the Privacy Policy draft of 19 December 2026 that names the link (the draft
+was not online: the live page did not have the sentence). A change of words only: no Astra, no
+CodeRabbit. Checked: type check, style check and all tests of the website and of the apps.

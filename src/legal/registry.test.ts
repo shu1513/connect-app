@@ -343,12 +343,12 @@ describe("which version is in effect", () => {
     expect(DOCUMENTS["privacy-policy"].versions.at(-1)!.version).toBe("2026-12-19");
     const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
     const privacy = flat("2026-12-19");
-    expect(privacy).toContain('If you press "Tell me when a time opens" on a host\'s page, we keep which host it is, the hours of the week you marked,');
+    expect(privacy).toContain('If you press "Notify me when a time opens" on a host\'s page, we keep which host it is, the hours of the week you marked,');
     expect(privacy).toContain("**A host sees how many people asked to be told when a time opens,** for each hour of the week, as numbers only: never a name, a photo, or when someone asked.");
     expect(privacy).toContain("| The hours you marked to be told when a host has a time open | Until you stop it, until you book a call with that host, or until your account or the host's is closed |");
     expect(privacy).toContain("you can withdraw it at any time, also from the link in each such email");
     // The draft before keeps its words: a shown version is never edited.
-    expect(flat("2026-12-17")).not.toContain("Tell me when a time opens");
+    expect(flat("2026-12-17")).not.toContain("Notify me when a time opens");
   });
 
   it("the Privacy Policy of 17 December says that the hosts a person asks for a call, and the hosts they follow, see the accounts they connected (plans/132)", () => {

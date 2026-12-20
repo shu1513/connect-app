@@ -109,7 +109,7 @@ call and in their own notes (section 6).
   on their page. A call with a host that took place also makes you follow that host, unless you
   choose "Don't follow" on the page after the call. You can unfollow at any time, and a host you
   unfollowed is not followed again for you. A host you follow sees that you do (section 4.1).
-- **Being told when a host has a time open.** If you press "Tell me when a time opens" on a
+- **Being told when a host has a time open.** If you press "Notify me when a time opens" on a
   host's page, we keep which host it is, the hours of the week you marked, the time zone and
   the call length the page showed, which open times we have already told you about, and when
   we last told you. The host sees how many people wait for each hour, never who (section 4.1).
