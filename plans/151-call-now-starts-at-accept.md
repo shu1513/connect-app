@@ -562,3 +562,94 @@ defect in charging, her earnings, the bank's holds or the timing of alerts.
   her yes, when no started call has one. It asks as of a second earlier now, so that it is
   the kind of call that says no.
 
+
+## How part 2 was built and checked (19 December 2026)
+
+The website: straight into the call from the ring. One pull request, on top of part 1.
+
+- **The mark.** The page that was ringing leaves a mark for this call in the tab's own short
+  memory at the moment it sends the person on: her box at "Accept and start"
+  (`src/components/now-keeper.tsx`), his waiting line when it learns of her yes
+  (`src/app/bookings/[id]/now-waiting.tsx`). The call's page reads the mark and takes it away
+  (`src/lib/call-page/straight-in.ts`). The mark is not in the address: it cannot be sent to
+  someone, and a reload does not bring it back.
+- **Straight in** (`src/app/calls/[id]/call-room.tsx`): with a mark no older than 20 seconds,
+  on a page that is in view, for a call that started no more than 30 seconds ago, the page
+  asks the browser for the camera and the microphone, then asks the server to join, and is in
+  the call. Meanwhile it says "Joining…" and draws no check screen.
+- **The safety net is the check screen of before.** The camera and the microphone are asked
+  for BEFORE anything is connected, so a "no" never leaves a silent person in a call that
+  counts. A "no" from the browser or a device ("Camera or microphone problem: …"), from the
+  server's join check, or a face check that is due: the check screen with its sentence and
+  "Join call".
+- **Only the tab he asked in.** His waiting line stands on every page of his that shows the
+  request (a second tab, another computer). His press on "Call now" leaves a note for that
+  one request in that tab ("asked here", good for 10 minutes,
+  `src/components/request-form.tsx`), and only that request's waiting line leaves the mark,
+  once. A call that has not started yet (a booked call whose room is open early) never
+  counts as just answered.
+- **Everyone else sees "Join call" as before:** a reload, the call's address opened afresh,
+  another tab or device, "Back" from the call, a tab that was not in view when she accepted
+  or that he left while the browser was asked, someone who comes back to his waiting page
+  more than 30 seconds after her yes.
+- **One line more for Sam, folded:** "When they accept, the call starts at once, with your
+  camera and microphone on." (the website's "Full details"). The phone apps get it in part 3.
+
+**The builder's choices (Claude's), each open to the founder:** 20 seconds for the mark and
+30 seconds after the start; a tab that is not in view does not switch a camera on; the mark
+in the tab's memory and not in the address.
+
+**Checked.** Tests (a new file for the mark's rules), type check, eslint. Then for real, with
+two hidden Chrome browsers that have a stand-in camera, on the private database with Stripe
+and the video service in test mode: a new host slid "Available now" on with the real switch,
+Sam pressed the real "Call now" (saved card), she pressed the real "Accept and start".
+
+- Two runs. She was in the call 1.0 and 3.6 seconds after her press, he 5.6 seconds after it
+  both times. Each saw the other's picture after about 6.5 seconds. Neither pressed
+  anything. No button for held-back sound appeared on either side.
+- His home page open on a second computer at the same time: it went to the call's page and
+  showed the check screen with "Join call". It did not join.
+- He pressed "Back" a few seconds into the call: the check screen, and nothing joined by
+  itself. He reloaded the call's page: the same. She opened the call's address afresh: the
+  same.
+- A browser that refuses the camera: he came to the check screen 2.3 seconds after her yes,
+  with "Camera or microphone problem: Permission denied", and was never connected. She was
+  in the call.
+
+**Not checked:** Safari and Firefox, and a real phone's browser (sound that a browser holds
+back until a press is most likely there; the call screen's button for it is unchanged). A
+face check that is due. Whether the two heard each other (the stand-in microphone is a
+beep; the pictures were looked at, the sound was not).
+
+**What CodeRabbit found in part 2 (pull request 515, 20 December 2026).** Five points, all
+taken. Each was a way for a camera to switch on although the person had turned away.
+
+- The mark and the "asked here" note were kept in the tab's `sessionStorage`, which comes
+  back with a reload and is copied into a duplicated tab. They are now kept only in the
+  memory of the page as it is loaded (`src/lib/call-page/straight-in.ts`).
+- A waiting tab that is out of view when her yes arrives leaves no mark.
+- A tab that was out of view at any moment since the call's page opened does not go
+  straight in, also when the person is back by the time the browser has answered.
+- After the browser's camera question, and again after the server's answer, the page asks
+  whether it is still open, was in view the whole time, and the call is at most 30 seconds
+  old. If not, nothing is connected and the check screen stands.
+- A page that was left while the browser asked no longer asks the server for a way in
+  (which would have taken the person out of another call's room).
+
+**What Astra found in part 2's code (GPT-6.3 Astra, 19 December 2026).** Five points.
+
+- **Taken:** his other computer, with his home page open, would have joined too, switched
+  its camera on, and thrown the first one out of the call. Now only the tab he asked in.
+- **Taken:** "Back" from the call brought the waiting line back, which sent him straight in
+  again. The note "asked here" is used up by the first time.
+- **Taken:** he could leave the tab while the server was asked, and the camera went on
+  behind his back. The page looks once more before it joins.
+- **Not taken:** a microphone pulled out in the second between the browser's "yes" and the
+  video service taking the devices leaves him connected without sound. The same can happen
+  after "Join call" today.
+- **Not taken:** she accepts, reloads before the call's page is drawn, and opens the call
+  again within 20 seconds: it joins by itself. She pressed "Accept" in that tab seconds ago.
+- **From Astra's read of part 3 (20 December), taken here too:** the note "asked here" was
+  one note for the tab, so a request that failed left it behind for the next call, asked
+  for anywhere. It now belongs to the one request.
+

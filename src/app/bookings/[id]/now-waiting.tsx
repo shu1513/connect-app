@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { clockOf, NOW_WORDS } from "@/lib/booking/now-words";
+import { markStraightIn, takeAskedHere } from "@/lib/call-page/straight-in";
 
 type Live = { stage: string; callId: string | null; respondBy: string | null; endedReason: string | null };
 
@@ -10,8 +11,8 @@ const POLL_MS = 2_000;
 
 /**
  * The customer's wait for an instant request. Asks every couple of seconds
- * where things stand; when the host accepts, goes to the call page (which
- * shows the hold being placed, then the Join button).
+ * where things stand; when the host accepts, goes to the call page, and
+ * straight into the call (plans/151, part 2).
  *
  * `plain`: inside a row of "Your requests" on the home page (plans/141-requests-on-the-home-page.md), where the
  * person waits after asking: the same words and the same way into the call, without the box around them.
@@ -46,6 +47,10 @@ export function NowWaiting(props: { bookingId: string; respondBy: string; hostNa
           setLive(next);
           if (next.stage === "accepted" && next.callId) {
             stopped = true;
+            // His waiting page turns into the call: he presses nothing (plans/151, part 2). Only in the tab he asked
+            // in, and once: another tab or computer of his, or this page come back to with "Back", shows "Join call".
+            // (A tab that is out of view when her yes arrives is not the phone he is holding: its note is used up, no mark.)
+            if (takeAskedHere(props.bookingId) && document.visibilityState === "visible") markStraightIn(next.callId);
             router.push(`/calls/${next.callId}`);
             return;
           }
