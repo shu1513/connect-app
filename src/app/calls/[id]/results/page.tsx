@@ -304,13 +304,13 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         </p>
       )}
 
-      <RefundRequest call={call} role={role} founder={founder} refund={refund} view={request} asking={typeof query.ask === "string" ? query.ask : null} kept={founder && request ? await keptFor("request", request.request.id) : null} />
-
       {money && (
         <p className="mt-6 font-medium" data-money-line>
           {money.words}
         </p>
       )}
+      {/* Asking for a refund (one line, closed until pressed) or the request and its answer: under the line about the money. */}
+      <RefundRequest call={call} role={role} founder={founder} refund={refund} view={request} asking={typeof query.ask === "string" ? query.ask : null} kept={founder && request ? await keptFor("request", request.request.id) : null} />
       {/* Everything the line is worked out from, closed until it is asked for (`detailsOpen`). */}
       <details className="mt-2" open={detailsOpen} data-call-details>
         <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm underline underline-offset-2">{RESULTS_WORDS.details}</summary>

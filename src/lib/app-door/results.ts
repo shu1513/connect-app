@@ -14,7 +14,7 @@ import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { END_WORDS } from "@/lib/call-page/end-words";
 import { hasEndedScreen } from "@/lib/call-page/ended";
 import { gatherResults } from "@/lib/call-page/results";
-import { receiptWords, RESULTS_WORDS } from "@/lib/call-page/results-words";
+import { moneyLine, receiptWords, RESULTS_WORDS } from "@/lib/call-page/results-words";
 import { CALL_WORDS } from "@/lib/call-page/words";
 import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { currentSplit } from "@/lib/payments/actions";
@@ -22,6 +22,7 @@ import { NOTE_MAX } from "@/lib/people/contacts";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
 import { comingDatedNotes } from "@/lib/people/dated-notes";
 import { owedPaymentOf } from "@/lib/payments/owing";
+import { hasBlocked } from "@/lib/follows/follows";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
@@ -64,6 +65,17 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
   // Someone whose details have been removed can be neither reported nor blocked nor written to; and nobody writes
   // across a block, whoever made it (a report blocks too). So those are not offered (plans/61-walk-findings.md).
   const [gone, blocked] = await Promise.all([detailsRemoved(otherId), isBlockedEitherWay(person.id, otherId)]);
+  // The one page after a call (plans/153): the line about the money, from the website's own function, over the
+  // call's real charges only; and "Report" and "Block" for every call, with what the website's page asks before a block.
+  const money = moneyLine({
+    role,
+    payments: results.receipts
+      .filter((receipt) => receipt.ordinary)
+      .map((receipt) => ({ payment: receipt.payment, hostShareCents: role === "host" ? currentSplit(receipt.payment).hostShareCents : 0, monthFrozen: receipt.monthFrozen, toCard: receipt.toCard.length > 0 })),
+  });
+  const other = role === "host" ? "customer" : "host";
+  // A block that stands can be made again: that tries once more to cancel the calls still to come, and is safe.
+  const blockedByMe = gone ? false : await hasBlocked(person.id, otherId);
 
   return {
     id: call.id,
@@ -159,6 +171,26 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
         { title: RESULTS_WORDS.periodsCustomer, stretches: result.customerIntervals.map(RESULTS_WORDS.period) },
         { title: RESULTS_WORDS.periodsTogether, stretches: result.togetherIntervals.map(RESULTS_WORDS.period) },
       ],
+    },
+    summary: {
+      when: { at: call.startsAt.toISOString(), minutes: Math.max(1 / 60, (call.endsAt.getTime() - call.startsAt.getTime()) / 60_000) },
+      money: money?.words ?? null,
+      details: RESULTS_WORDS.details,
+      open: Boolean(money?.open),
+      more: RESULTS_WORDS.more,
+      actions: gone
+        ? null
+        : {
+            // As on the website: in front after a booked call that one of the two ended with "End call now".
+            front: call.billing === "host" && call.endedNowBy !== null,
+            report: REPORT_WORDS.reportPerson(otherName),
+            block: {
+              label: blockedByMe ? END_WORDS.blockAgain(otherName) : BLOCK_WORDS.label(otherName),
+              sure: blockedByMe ? END_WORDS.blockAgainWhat(otherName, other) : END_WORDS.blockWhat(otherName, { memberships: switches.memberships !== "off" }, other),
+              yes: BLOCK_WORDS.yes,
+              no: BLOCK_WORDS.no,
+            },
+          },
     },
   };
 }

@@ -187,12 +187,59 @@ Two points; one taken.
   page's reads all go to the same database as the call itself; when it cannot be read,
   the earlier page could not be drawn either.
 
+## What Astra found in part 2's code
+
+Eight points; five taken, and a sixth with part 1 (the call's end, above).
+
+- **Taken: her refund form keeps its place while "Details" is closed.** A refund that was
+  sent and has no clear answer yet keeps its number there, so pressing again can only count
+  once. Closing "Details" used to throw the form away with that number.
+- **Taken: one step about a refund at a time**, across the two places the refund box now
+  stands in (the request in front, her own refund under "Details").
+- **Taken: "Report" and "Block" on a bad connection.** When the call's screen is refused
+  (the app is too old, or the terms are to accept again) and it cannot be told whether the
+  fallback screen exists, the fallback screen is opened anyway: it asks again by itself.
+- **Taken: no going round in a circle.** From the fallback screen, "See the call's page"
+  leads on to the update or the terms, not back to the fallback screen.
+- **Taken: a server from before this part** sends no time line; the app then shows the old
+  one.
+- **Not taken: open "Details" again by itself** after the person closed it and a refund
+  request arrives. The request itself stands in front.
+- **Not taken: refuse an answer whose old and new fields disagree.** The server builds both
+  from the same call.
+- **Not taken: hide the stars on the fallback screen.** They were there before this part.
+
+CodeRabbit found two points in part 2; both taken. The ringing box can be put aside by
+someone who has the screen read out (the screen reader's "go back" sign), now that the
+"Later" button is gone. And when the call's screen gets an answer it cannot read, the app
+opens the fallback screen with "Report" and "Block" instead of only saying that something
+went wrong.
+
+Found on the customer's side while trying part 2 by hand, and changed with it (the
+builder's own, by the founder's "too much unnecessary text"): the box "Ask for a refund"
+stood in front with a paragraph on who decides and until when. It is now one line under the
+line about the money, "Ask for a refund", on the website and in the apps; a press opens the
+same box with the same words. A request that was sent, and its answer, stand there in full
+as before.
+
+Two older check scripts had fallen behind plan 143 and were brought up to date
+(`scripts/app-room-check.ts`: the sentence under "Block … again" for a customer;
+`scripts/app-calls-check.ts`: the `move` part of a call's page). One check in
+`scripts/app-calls-check.ts` ("which the home page does not load") still fails; it is
+about the home page's list of calls, which this plan does not touch, and is left.
+
+Not tried by hand in part 2: the fallback screen (it needs a copy of the app that the server
+calls too old), Android, and the customer's side.
+
 ## The parts
 
 1. **The website.** The ringing box without "Not now". `/calls/[id]/ended` leads to
    `/calls/[id]/results`; the call's screen goes there after the red button. The page in its
    new order, "⋯", the money line (`moneyLine` in `src/lib/call-page/results-words.ts`, with
    tests) and "Details".
-2. **The phone apps.** The ringing box without "Later". After a call the app opens the results
-   screen; the screen of three choices leads there too. The same order, "⋯", the money line
-   and "Details", from new fields in the server's answer.
+2. **The phone apps.** The ringing box without "Later" (a touch beside the box and Android's
+   back button still put it aside). After a call the app opens the call's own screen. The same
+   order as the website, with "⋯" beside the title, the money line and "Details", from one new
+   part of the server's answer (`summary`; the old parts are still sent for copies of the app
+   that are not updated). The screen of three choices stays only as the fallback for a copy of
+   the app that the server calls too old, with no sentences and no "Neither".
