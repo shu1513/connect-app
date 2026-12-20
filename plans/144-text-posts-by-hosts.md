@@ -953,6 +953,10 @@ the founder's leave, like every point below, and each can be changed.
    there on a phone. So nothing stands under a post any more. "Available now" is a green dot
    inside "Call now" (read out as "Available now. Call now"), and a name too long for the
    room beside the button is cut with "…": the last two are Claude's choices.
+   **And once more the same day** (the founder: "still I think it can look better", and to
+   ask Astra): the pill is gone too. Astra's first choice, built: small orange words right
+   after her name, "Maya Chen · Book a call", or "Leo Park ● Call now" with a green dot.
+   Her name carries no line under it there, and a long name goes on to a second line whole.
 5. **A sentence the plan did not have:** "See your post".
 6. **Her home page is not drawn again after she posts there.** Nothing on it changes, and a
    row of that page that waits for an answer by itself must not be taken away under it.

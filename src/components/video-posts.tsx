@@ -52,9 +52,10 @@ export type TextPost = {
 type Steps = { setHidden?: (formData: FormData) => Promise<void>; removeText?: (formData: FormData) => Promise<void> };
 /** `handle`: only in the home feed, where her name leads to her page. On her own page the reader is there already. */
 /**
- * `call`: only in the home feed too: the small button to her page, at the right of the top line. "now" while she is
- * available now ("Call now", with a green dot), otherwise "book" ("Book a call"). It stands in the top line, and
- * not on a line of its own under the post (the founder, 19 December 2026).
+ * `call`: only in the home feed too: the quiet way to her page, small orange words right after her name. "now"
+ * while she is available now ("Call now", after a green dot), otherwise "book" ("Book a call", after a "·"). Not a
+ * button, not a price, and not on a line of its own (the founder, 19 December 2026: the eye should go to the post).
+ * With it her name carries no line under it: the orange words are what says "press here".
  */
 type Host = { name: string; photoId: string | null; handle?: string; call?: "now" | "book" };
 
@@ -112,12 +113,23 @@ function Top({ host, iso, network, onlyShe, children }: { host: Host; iso: strin
       </span>
       <div className="min-w-0 flex-1 leading-tight">
         {host.handle ? (
-          // As tall as a finger needs, without pushing the line under it away. On one line: a name too long for the
-          // room beside the button is cut with "…" (her page says it whole).
-          <Link href={`/h/${host.handle}`} className="-my-2.5 inline-flex min-h-11 max-w-full items-center font-semibold">
-            {/* The line under her name is the span's own: a cut-off box does not show its link's line. */}
-            <span className="truncate pb-1 underline decoration-[#c2410c] underline-offset-4">{host.name}</span>
-          </Link>
+          // Her name and, right after it, the quiet way to her page: words in one line, so a long name goes on to a
+          // second line whole and the link follows it. Each is as tall as a finger needs (`py-3` on words in a line
+          // adds to what is pressed without pushing the lines apart). Her page decides afresh what can be done there.
+          <span className="block [overflow-wrap:anywhere]">
+            <Link href={`/h/${host.handle}`} className={`py-3 font-semibold ${host.call ? "" : "underline decoration-[#c2410c] underline-offset-4"}`}>
+              {host.name}
+            </Link>
+            {host.call && (
+              <>
+                {host.call === "now" ? <span aria-hidden className="mx-1.5 inline-block h-2 w-2 rounded-full bg-green-600 align-middle" data-feed-available /> : <span aria-hidden className="mx-1.5 text-stone-400">·</span>}
+                <Link href={`/h/${host.handle}`} className="py-3 text-sm font-medium whitespace-nowrap text-[#c2410c]" data-feed-call={host.call}>
+                  {host.call === "now" && <span className="sr-only">{POST_WORDS.feedAvailable} </span>}
+                  {host.call === "now" ? POST_WORDS.feedCallNow : POST_WORDS.feedBook}
+                </Link>
+              </>
+            )}
+          </span>
         ) : (
           <span className="block font-semibold break-words">{host.name}</span>
         )}
@@ -127,21 +139,6 @@ function Top({ host, iso, network, onlyShe, children }: { host: Host; iso: strin
           {network && <> <span className="whitespace-nowrap">· {network}</span></>}
         </span>
       </div>
-      {host.handle && host.call && (
-        // Her page decides afresh what can be done there; this only leads to it. A small outlined pill, not the site's
-        // filled main button: the eye should go to the post. The link around the pill is as tall as a finger needs.
-        <Link href={`/h/${host.handle}`} className="group -mr-2 inline-flex min-h-11 shrink-0 items-center" data-feed-call={host.call}>
-          <span className="inline-flex items-center rounded-full border border-[#a8a29e] bg-white px-3 py-1.5 text-sm font-semibold whitespace-nowrap text-[#1c1917] group-hover:border-[#c2410c] group-hover:bg-[#fff7ed] group-hover:text-[#9a3412]">
-            {host.call === "now" && (
-              <>
-                <span aria-hidden className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-green-600" data-feed-available />
-                <span className="sr-only">{POST_WORDS.feedAvailable} </span>
-              </>
-            )}
-            {host.call === "now" ? POST_WORDS.feedCallNow : POST_WORDS.feedBook}
-          </span>
-        </Link>
-      )}
       {children}
     </div>
   );
