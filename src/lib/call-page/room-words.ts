@@ -16,6 +16,8 @@ export const ROOM_WORDS = {
    * "Join call" greyed out until it is enabled. Nobody is asked to enable the camera to join: it can stay off.
    */
   microphoneNeeded: "To join the call, you must enable your microphone.",
+  /** On the website, where the browser refuses the camera or the microphone and does not say which (or it was the camera). */
+  devicesRefused: "To be seen and heard, enable your camera and microphone in your browser.",
   joining: "Joining…",
   startsIn: "Starts in",
   timeLeft: "Time left",

@@ -190,6 +190,15 @@ export function Lobby({
     };
   }, [look, changeMay, startedStraight]);
 
+  /** Whether the phone allows the microphone at this very moment. */
+  function hears(): Promise<boolean> {
+    if (Platform.OS === "android") return PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO).catch(() => false);
+    return permissions.request({ name: "microphone" }).then(
+      (granted: unknown) => granted === true,
+      () => false,
+    );
+  }
+
   /** Asks the phone, once, after the person has read why. */
   async function allow() {
     const { CAMERA, RECORD_AUDIO } = PermissionsAndroid.PERMISSIONS;
@@ -214,8 +223,13 @@ export function Lobby({
       // The person left this camera check while the phone was asking: that press no longer joins anything.
       if (!alive.current) return;
     }
-    // (The microphone was taken away while the phone was asking: "Join call" waits for it again.)
-    if (latest.current.may?.microphone !== true) return setPressedJoin(false);
+    // What the phone allows about the microphone is asked at the press itself: a look after coming back from the
+    // phone's settings may still be on its way, and what was true before it must not let anyone in.
+    const heard = await hears();
+    if (!alive.current) return;
+    changeMay((was) => (was ? { ...was, microphone: heard } : was));
+    // (The microphone was taken away: "Join call" waits for it again.)
+    if (!heard) return setPressedJoin(false);
     tell();
     onJoin();
   }

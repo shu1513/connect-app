@@ -292,6 +292,23 @@ Four points; three taken.
   permission changes in that second. The person is then in the call with the microphone off,
   as before this part.
 
+### What CodeRabbit found in part 3
+
+- **Taken: the phone is asked about the microphone at the press on "Join call" itself.**
+  Someone who took the microphone away in the phone's settings and came back could press
+  "Join call" in the moment before the app had looked again.
+- **Taken: one short sentence where the browser refuses and does not say which.** A
+  browser that cannot be asked about the microphone (or one that refused only the camera)
+  showed nothing at all after this part. It now reads "To be seen and heard, enable your
+  camera and microphone in your browser."
+- **Not taken: a message inside a call that was joined with a refused microphone
+  (website).** It was so before this part and is not made worse by it; the sentence above
+  now stands on the check screen first.
+- **Not taken: a way to stop the camera during the 12-second connection check (apps).**
+  The person starts that check with a press, and it ends by itself.
+- **Not taken: asking about the microphone again when the app comes back from the face
+  check.** In the call, the microphone button says what to do when the phone refuses it.
+
 ## The parts
 
 1. **The website.** The ringing box without "Not now". `/calls/[id]/ended` leads to

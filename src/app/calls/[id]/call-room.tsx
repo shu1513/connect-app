@@ -190,10 +190,17 @@ const Lobby = memo(function Lobby(props: { userName: string; joining: boolean; o
   });
   const defaults = useMemo(() => ({ username: props.userName, videoEnabled: true, audioEnabled: true }), [props.userName]);
   const submit = useCallback((values: LocalUserChoices) => handlers.current.onJoin(values), []);
-  // (A browser that refuses the camera or the microphone is not a problem to read about, "Permission denied": the
-  // sentence below says what is needed to join, and the two switches show what is off.)
+  // (A browser that refuses the camera or the microphone is not a problem to read about, "Permission denied". Where
+  // the browser says that it blocks the microphone, the sentence below says what is needed to join. Where it does not
+  // say so (it cannot be asked, or it was the camera): one short sentence for the two.)
   const problem = useCallback((error: Error) => {
-    if (error.name !== "NotAllowedError") handlers.current.onProblem(`Camera or microphone problem: ${error.message}`);
+    if (error.name !== "NotAllowedError") return handlers.current.onProblem(`Camera or microphone problem: ${error.message}`);
+    void (navigator.permissions?.query({ name: "microphone" as PermissionName }) ?? Promise.reject(new Error("cannot be asked")))
+      .then(
+        (found) => found.state === "denied",
+        () => false,
+      )
+      .then((blocked) => (blocked ? undefined : handlers.current.onProblem(ROOM_WORDS.devicesRefused)));
   }, []);
   const microphoneBlocked = useMicrophoneBlocked();
   return (
