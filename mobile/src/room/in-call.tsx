@@ -9,7 +9,7 @@ import { AccessibilityInfo, Animated, AppState, BackHandler, Keyboard, PanRespon
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { AppMoreTime, AppPass, AppRoom } from "../../../src/lib/app-door/types";
 import { chatLines, hasNewChat, isAtFront, whenAppMoves } from "@/lib/during-rules";
-import { nextPictureCorner, PICTURE_SIDE, PICTURE_START, CLOCK_LOOK_SECONDS, CLOCK_WORDS, CONTROLS_SECONDS, LEAVE_WORDS, PICTURE_WORDS, pictureCornerAfterDrag, picturePlace, type PictureCorner } from "@/lib/room-rules";
+import { nextPictureCorner, PICTURE_SIDE, PICTURE_START, CLOCK_LOOK_SECONDS, CLOCK_WORDS, CONTROLS_SECONDS, LEAVE_WORDS, leftEndsLine, PICTURE_WORDS, pictureCornerAfterDrag, picturePlace, type PictureCorner } from "@/lib/room-rules";
 import { hideCallNotice, showCallNotice } from "@/room/call-notice";
 import { ChatPanel } from "@/room/chat";
 import { MoreTime, type MoreTimeChoice } from "@/room/more-time";
@@ -63,6 +63,13 @@ export function InCall(props: {
   onLost: (reason?: DisconnectReason) => void;
   onLeave: () => void;
   onEndNow: () => void;
+  /**
+   * A call now (plans/151, part 4): the red button ends the call for both in one press, and while the other person
+   * is out of it the seconds until it is over run down. The number: how long someone may be out of it.
+   */
+  hangsUp?: number | null;
+  /** The call's own countdown is running: the seconds until its end. */
+  endsIn?: number | null;
   onProblem: (words: string) => void;
   /** The pace of the notes about the connection, and the server's clock for them. */
   quality: AppRoom["quality"];
@@ -118,7 +125,7 @@ export function InCall(props: {
     <LiveKitRoom room={room} serverUrl={props.pass.serverUrl} token={props.pass.token} connect audio={props.choices.microphone} video={video} onError={failed}>
       {PICTURES_ALLOWED ? null : <NoPictures />}
       <QualityNotes callId={props.callId} pace={props.quality} serverNow={props.serverNow} />
-      <Stage words={props.words} other={props.other} wantsCamera={props.choices.camera} wantsMicrophone={props.choices.microphone} clock={props.clock} more={props.more} onLeave={props.onLeave} onEndNow={props.onEndNow} onProblem={props.onProblem} />
+      <Stage words={props.words} other={props.other} wantsCamera={props.choices.camera} wantsMicrophone={props.choices.microphone} clock={props.clock} more={props.more} onLeave={props.onLeave} onEndNow={props.onEndNow} hangsUp={props.hangsUp ?? null} endsIn={props.endsIn ?? null} onProblem={props.onProblem} />
     </LiveKitRoom>
   );
 }
@@ -126,7 +133,7 @@ export function InCall(props: {
 /** More time, as the call's screen hands it in: the server's word, and what is on its way. */
 export type MoreTimeProps = { shown: AppMoreTime | null; added: string | null; notice: string | null; busy: string | null; answering: boolean; onAsk: (choice: MoreTimeChoice) => void; onAnswer: (id: string, accept: boolean) => void };
 
-function Stage({ words, other, wantsCamera, wantsMicrophone, clock, more, onLeave, onEndNow, onProblem }: { words: Words; other: string; wantsCamera: boolean; wantsMicrophone: boolean; clock: { text: string; last: boolean; whyInView?: boolean; /** A call that is paid for afterwards: when it ends and why, under the clock (plans/85-call-now-pay-after.md). */ why?: string | null }; more: MoreTimeProps; onLeave: () => void; onEndNow: () => void; onProblem: (words: string) => void }) {
+function Stage({ words, other, wantsCamera, wantsMicrophone, clock, more, onLeave, onEndNow, hangsUp, endsIn, onProblem }: { words: Words; other: string; hangsUp: number | null; endsIn: number | null; wantsCamera: boolean; wantsMicrophone: boolean; clock: { text: string; last: boolean; whyInView?: boolean; /** A call that is paid for afterwards: when it ends and why, under the clock (plans/85-call-now-pay-after.md). */ why?: string | null }; more: MoreTimeProps; onLeave: () => void; onEndNow: () => void; onProblem: (words: string) => void }) {
   const insets = useSafeAreaInsets();
   const tracks = useTracks([Track.Source.Camera, Track.Source.ScreenShare]);
   const others = useRemoteParticipants();
@@ -294,9 +301,22 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, more, onLeav
   useEffect(() => {
     if (!pictureShown) drag.setValue({ x: 0, y: 0 });
   }, [pictureShown, drag]);
+  // The other person has left a call now: how long ago, by this screen's own count. The server ends the call; this
+  // only says when.
+  const counting = Boolean(hangsUp) && seen && others.length === 0;
+  const [goneFor, setGoneFor] = useState(0);
+  useEffect(() => {
+    if (!counting) return undefined;
+    const from = Date.now();
+    const timer = setInterval(() => setGoneFor(Math.floor((Date.now() - from) / 1000)), 250);
+    return () => {
+      clearInterval(timer);
+      setGoneFor(0);
+    };
+  }, [counting]);
   // A screen the other person shows (from the website) is shown large; the app never shares its own.
   const large = shared ?? theirs;
-  const said = connection === ConnectionState.Reconnecting || connection === ConnectionState.SignalReconnecting ? words.reconnecting : others.length === 0 ? (seen ? words.left : words.notJoined) : shared ? words.sharing : !theirs ? words.otherCameraOff : null;
+  const said = connection === ConnectionState.Reconnecting || connection === ConnectionState.SignalReconnecting ? words.reconnecting : others.length === 0 ? (seen ? (hangsUp ? leftEndsLine(other, hangsUp, goneFor, endsIn) : words.left) : words.notJoined) : shared ? words.sharing : !theirs ? words.otherCameraOff : null;
   // A microphone that is off shows on one's own picture; where there is no such picture, the row stays to show it.
   const barShown = controlsOn || !large || chatNew || reader || leaveOpen || (!isMicrophoneEnabled && !pictureShown);
   // The band also carries what must be seen without a touch: the countdown, a sentence, adding time.
@@ -432,7 +452,8 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, more, onLeav
             headphones when some are connected, and its loudness is set with the phone's own buttons. */}
         {/* Drawn light while the other person has written something that was not looked at yet. */}
         <Round shown={barShown} icon="chatbubble-ellipses" label={words.chat} says={chatNew ? words.chatNew : words.chat} off={chatNew} onPress={() => setChatOpen(true)} />
-        <Round shown={barShown} icon="exit-outline" label={words.leave} leave onPress={() => setLeaveOpen(true)} />
+        {/* A call now is hung up like a phone call: one press, for both. Any other call: the two choices. */}
+        <Round shown={barShown} icon={hangsUp ? "call" : "exit-outline"} label={hangsUp ? LEAVE_WORDS.endCall : words.leave} leave onPress={() => (hangsUp ? onEndNow() : setLeaveOpen(true))} />
       </Animated.View>
 
       {chatOpen ? (

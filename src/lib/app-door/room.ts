@@ -19,6 +19,7 @@ import { CONFIRM_EVERY_MS, NOTES_PER_BATCH, SEND_EVERY_MS } from "@/lib/quality/
 import { mayStillAct } from "@/lib/safety/may-act";
 import { payAfterLineFor } from "./pay-after-line";
 import type { AppRoom } from "./types";
+import { PAY_AFTER } from "@/lib/booking/now-rules";
 
 /** How often the screen asks where the call stands, near its end (the website's call screen asks as often). */
 const ASK_EVERY_SECONDS = 2;
@@ -37,6 +38,7 @@ export async function roomFor(person: { id: string }, callId: string, now: Date)
     page.payAfter && page.pricePer15
       ? {
           askSeconds: PAY_AFTER_ASK_SECONDS,
+          goneSeconds: PAY_AFTER.goneSeconds,
           running: PAY_AFTER_ROOM_WORDS.running,
           first:
             !call.cancelledAt && !call.safetyEndedAt && now < call.endsAt
@@ -86,7 +88,8 @@ export async function roomFor(person: { id: string }, callId: string, now: Date)
       endFailed: ROOM_WORDS.endFailed,
       tryAgain: ROOM_WORDS.tryAgain,
       notJoined: APP_ROOM_WORDS.notJoined(other),
-      left: APP_ROOM_WORDS.left(other),
+      // (In a call now, leaving ends the call 30 seconds later: said also to an app that cannot count them down.)
+      left: payAfter ? APP_ROOM_WORDS.leftEndsSoon(other, PAY_AFTER.goneSeconds) : APP_ROOM_WORDS.left(other),
       otherCameraOff: APP_ROOM_WORDS.otherCameraOff(other),
       sharing: APP_ROOM_WORDS.sharing(other),
       reconnecting: APP_ROOM_WORDS.reconnecting,
@@ -105,7 +108,7 @@ export async function roomFor(person: { id: string }, callId: string, now: Date)
       loudspeaker: APP_ROOM_WORDS.loudspeaker,
       earpiece: APP_ROOM_WORDS.earpiece,
       leave: APP_ROOM_WORDS.leave,
-      youLeft: APP_ROOM_WORDS.left_,
+      youLeft: payAfter ? APP_ROOM_WORDS.youLeftEnds(PAY_AFTER.goneSeconds) : APP_ROOM_WORDS.left_,
       backToCall: APP_ROOM_WORDS.backToCall,
       timeAdded: APP_ROOM_WORDS.timeAdded,
       noticeTitle: APP_ROOM_WORDS.noticeTitle,

@@ -166,10 +166,24 @@ export function receiptOf(data: AppReportSent): NonNullable<AppReportSent["recei
  * or null for every other call, and when what came is not whole (the screen is then the one of a booked call).
  * `first` is not looked at here: `payAfterLine` reads it.
  */
-export function roomPayAfter(room: AppRoom): { askSeconds: number; running: string; first: unknown } | null {
+export function roomPayAfter(room: AppRoom): { askSeconds: number; running: string; first: unknown; goneSeconds: number | null } | null {
   const sent: unknown = (room as { payAfter?: unknown }).payAfter;
   if (!isThing(sent) || !isCount(sent.askSeconds) || !isText(sent.running) || sent.running.trim() === "") return null;
-  return { askSeconds: sent.askSeconds, running: sent.running, first: sent.first ?? null };
+  // `goneSeconds` (plans/151, part 4): the server ends such a call when one of the two has been out of it this long.
+  // Not sent by a server from before that part: the call screen then keeps its two choices.
+  return { askSeconds: sent.askSeconds, running: sent.running, first: sent.first ?? null, goneSeconds: isCount(sent.goneSeconds) ? sent.goneSeconds : null };
+}
+
+/**
+ * In a call now, while the other person is out of it: the seconds until the call is over run down (plans/151,
+ * part 4). The server ends the call; this only says when. The website's twin is `leftEnds` in
+ * src/lib/call-page/room-words.ts.
+ */
+export function leftEndsLine(other: string, goneSeconds: number, goneFor: number, endsIn: number | null = null): string {
+  // (`endsIn`: the call's own countdown is running. The line never names a later moment than the call's end.)
+  const seconds = Math.max(0, Math.min(Math.ceil(goneSeconds - goneFor), Math.floor(endsIn ?? Infinity)));
+  // At zero only that they left: the server ends the call, and the screen never promises what it cannot do itself.
+  return seconds > 0 ? `${other} has left the call. It ends in ${seconds} ${seconds === 1 ? "second" : "seconds"} unless they come back.` : `${other} has left the call.`;
 }
 
 /** A sentence that holds times of day as moments (`{ clock }`), written out; null when it is not whole. `when` writes a moment as a time of day. */
@@ -320,7 +334,13 @@ export const CONTROLS_SECONDS = 5;
  * One red button (plans/116-one-red-button.md): a touch on it brings two choices above it, and a touch anywhere else
  * sends them away. The second one keeps the name the agreements and the booking words use ("End call now").
  */
-export const LEAVE_WORDS = { stepOut: "Step out. You can come back.", endForBoth: "End call now, for both.", stay: "Stay in the call" };
+export const LEAVE_WORDS = {
+  stepOut: "Step out. You can come back.",
+  endForBoth: "End call now, for both.",
+  stay: "Stay in the call",
+  /** A call now is hung up like a phone call (plans/151, part 4): the red button, and the same on the camera check for someone who has not entered. */
+  endCall: "End call",
+};
 
 export const PICTURE_WORDS = {
   choices: "Choices for your picture",

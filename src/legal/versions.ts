@@ -458,6 +458,9 @@ const BLOCK_CANCELS_PAYMENT_TERMS: DocumentVersion = {
  * The same day, before this draft was shown to anyone (the website still showed the draft of 11 December), part 1
  * of that plan changed its section 4a.2: a call now starts the moment the host accepts, so the free cancelling
  * between her yes and the start is gone. The summary says both.
+ *
+ * The day after, still before it was shown to anyone, part 4 added to its section 4a.1 that leaving a call now for
+ * more than 30 seconds ends it for both. The summary says that too.
  */
 const CALL_NOW_CARD_PAYMENT_TERMS: DocumentVersion = {
   version: "2026-12-19",
@@ -465,7 +468,7 @@ const CALL_NOW_CARD_PAYMENT_TERMS: DocumentVersion = {
   addedOn: "2026-12-19",
   draft: true,
   summary:
-    'Section 2.2: a card you type when you ask for a call now is saved in your account for your later calls, like a card typed for a booked call, and you can ask for a call now with a saved card. There is no box to tick: pressing "Call now" is your agreement, and the words are under "Card terms" above the button. Section 4a.2: a call now starts the moment the host accepts, as a phone call does, so it can no longer be cancelled for free after that; you can end it at any time and pay only for the time you were both in it.',
+    'Section 2.2: a card you type when you ask for a call now is saved in your account for your later calls, like a card typed for a booked call, and you can ask for a call now with a saved card. There is no box to tick: pressing "Call now" is your agreement, and the words are under "Card terms" above the button. Section 4a.2: a call now starts the moment the host accepts, as a phone call does, so it can no longer be cancelled for free after that; you can end it at any time and pay only for the time you were both in it. Section 4a.1: leaving a call now, or losing your connection, for more than 30 seconds ends the call for both of you.',
 };
 const SAVED_CARDS_PRIVACY: DocumentVersion = {
   version: "2026-12-14",

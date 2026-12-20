@@ -763,3 +763,81 @@ taken.
 - She accepts before his home screen has read the wait a first time: he stayed on the home
   screen. On the phone he asked on, it leads in now.
 
+## How part 4 was built and checked (20 December 2026)
+
+A call now is hung up like a phone call. "A call now" here is a call that is paid for
+after the call (every call now of a host who charges).
+
+- **The server's rule** (`endLeftCalls` in `src/lib/booking/pay-after.ts`, run by the
+  helper every 5 seconds): a call now that both had come to is over for both when one of
+  them has been out of it for 30 seconds (`PAY_AFTER.goneSeconds`) by the video service's
+  messages, and the video service says that this person is not in the room at that moment
+  (`peopleInRoom` in `src/lib/video/livekit.ts`). So a late or lost message never ends a
+  call that is going on, and a connection that comes back is not a leaving. The old rule
+  (both gone for 2 minutes) is gone: it is this rule with both of them.
+- **The red button**, website (`src/app/calls/[id]/call-stage.tsx`) and apps
+  (`mobile/src/room/in-call.tsx`): one press ends the call for both. No two choices, no
+  "Step out". Its name for a screen reader is "End call".
+- **The one who stays** reads "Sam has left the call. It ends in 25 seconds unless they
+  come back.", the seconds running down, and at zero only "Sam has left the call." The
+  screen only counts; the server ends the call. While the call's own last countdown runs,
+  the line never names a later moment than the call's end.
+- **"End call" on the check screen**, website and apps, for someone who has not entered:
+  since part 1 a call now cannot be cancelled once it is accepted, and the red button is
+  only inside the call (Astra's point on part 1, and CodeRabbit's on #514).
+- **Told beforehand:** "The call goes on until one of you ends it or leaves it, for up to
+  6 hours." ("Full details"). The Payment terms draft of 19 December, section 4a.1, and its
+  summary. `docs/for-the-lawyer.md`, section 97.
+- **Apps that are not updated** keep "Step out. You can come back." The server sends them a
+  true line for the one who stays ("It ends 30 seconds after they left, unless they come
+  back."), without the running seconds. An updated app with a server from before this part
+  keeps the two choices (the server sends `goneSeconds` only from this part on).
+
+**The builder's points (open to the founder):** a call now of a host who does not charge
+has a fixed length and keeps the two choices; "End call" on the check screen ends the call
+in one press, with no question first; someone who comes back within the 30 seconds presses
+"Join call"; nothing changes in what comes after the end (who ended it, "Report", "Block",
+"Neither", the stars).
+
+**Not built, and why.** A call one of them never came to is not ended by the 30 seconds:
+the other may still be on the way. The one who waits ends it with the red button, or it
+runs out with its first 15 minutes, and nothing is charged for time they were not both in.
+
+**Checked.** The type check, the code check and all tests (website 2,624, apps 526).
+`scripts/pay-after-check.ts` on a private copy of the database, with the video service's
+messages written by hand: a connection that comes back within 30 seconds is not a leaving;
+25 seconds after he left the call goes on; while the video service still has him in the
+room it goes on; at 31 seconds it is over for both, both are free 2 minutes later, and the
+money is as for any call. By hand, two hidden browsers on the website and the iPhone
+simulator against the real video service:
+
+- He left the page. She read "Sam Rivera has left the call. It ends in 29 seconds unless
+  they come back.", 4 seconds later "25 seconds" (website); the same line on the phone.
+- He came back to the call's page: the check screen with "Join call" and "End call". He
+  pressed "End call": both were on the page that follows the end.
+- She pressed the red button once, on the website and on the phone: no choices, both on the
+  page that follows the end.
+- On the phone with the microphone not allowed, "Accept and start" led to the check screen;
+  "End call" stood under "Join call", and one press led to "The call has ended".
+
+Not checked by hand: the call ending by itself after 30 seconds (the video service's
+messages cannot reach this computer; the check script covers the rule); an Android phone.
+
+**What Astra found in part 4's code (GPT-6.3 Astra, 20 December 2026).** Six points.
+
+- **Taken:** his connection comes back, the message that he is back is lost, and minutes
+  later he leaves: the call ended at once, counted from his first leaving. Now the 30
+  seconds run from the video service's last word about him.
+- **Taken:** he is back in the room without a message, and then she leaves for good: the
+  call never ended, because one of the two "gone" was in the room. Now each is judged
+  alone.
+- **Taken:** with 10 seconds of the call's own countdown left, the one who stays read both
+  "ends in 10 seconds" and "ends in 30 seconds unless they come back". The line now takes
+  the sooner of the two.
+- **Taken in part:** at zero the line said "It is ending…", which is not true when the
+  server does not end the call (the two points below). It now says only that they left.
+- **Not taken:** a leaving whose message is lost altogether leaves the call running, as it
+  did before this part. The one who stays ends it with the red button.
+- **Not taken:** someone who was in the call for under a second, or whose first connection
+  failed, never "came" for the server, so the 30 seconds do not end that call.
+

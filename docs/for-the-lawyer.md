@@ -5869,3 +5869,36 @@ Questions for the lawyer:
 2. **Does the Privacy Policy need a word on this?** It describes calls as video calls; it
    does not say when the camera goes on.
 
+## 97. In a call now, leaving the call ends it for both (new, plan 151 part 4, 20 December 2026; the founder's "Add to plan 151" of 19 December; built on the website and in the phone apps)
+
+Until now a call now went on when one person left it. Sam closed the page and thought the
+call was over; Leo still counted as in a call, and nobody else could call him, until he
+ended it himself or the paid part ran out (up to an hour).
+
+Now a call now is hung up like a phone call:
+
+- The red button ends the call for both in one press. It no longer offers "Step out. You can
+  come back." A booked call keeps its two choices.
+- If one of the two leaves the call (closes the page or the app, or loses the connection)
+  and is not back in it within 30 seconds, the call is over for both. The one who stays
+  reads: "Sam has left the call. It ends in 25 seconds unless they come back."
+- Someone who has not entered the call can end it too, with "End call" on the check screen
+  (since part 1 a call now cannot be cancelled once it is accepted).
+
+What is paid does not change: only the time both were in the call (Payment terms 4a.4).
+The Payment terms draft of 19 December says the new rule in section 4a.1 ("Leaving the call
+ends it too: if one of you closes the call, or loses the connection, and is not back in it
+within 30 seconds, the call is over for both of you."), and the summary of that version
+says it. Sam reads before he asks, under "Full details": "The call goes on until one of you
+ends it or leaves it, for up to 6 hours."
+
+Questions for the lawyer:
+
+1. **Is it fair to end a paid call for both after 30 seconds of a lost connection**, when
+   only the time both were in it is charged and either can ask for a new call at once? The
+   30 seconds are our choice.
+2. **A hang-up by the customer and a hang-up by the host are treated alike** (nothing is
+   charged beyond the time both were in the call). Is that enough said in 4a.1 and 4a.8,
+   which still names the button "End call now"? In a call now the button's name is "End
+   call".
+

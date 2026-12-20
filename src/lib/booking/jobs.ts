@@ -472,7 +472,7 @@ export async function runBookingJobs(now: Date): Promise<void> {
     ["unanswered requests", () => endUnanswered(now)],
     ["instant requests for hosts who have gone", () => endInstantRequestsOfAbsentHosts(now)],
     ["telling hosts", () => tellHostsAboutNewRequests(now)],
-    ["calls that are paid for afterwards and that both have left", () => endLeftCalls(now)],
+    ["calls that are paid for afterwards and that someone has left", () => endLeftCalls(now)],
     ["proposals to move a call that nobody answered", () => closeUnansweredMoves(now)],
   ];
   if (stripeConfigured()) {

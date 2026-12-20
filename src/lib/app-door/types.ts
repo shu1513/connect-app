@@ -1375,7 +1375,12 @@ export type AppRoom = {
    * ends and why. `askSeconds`: how often the screen asks where the call stands for all of the call. `first`: how
    * the call stood when this was put together.
    */
-  payAfter?: { askSeconds: number; running: string; first: AppPayAfterLine | null };
+  /**
+   * `goneSeconds` (plans/151, part 4): a call now is over for both when one of them has been out of it for this
+   * long. An app that reads it hangs up with one press on the red button, and counts the seconds down for the one
+   * who stays. A server from before part 4 sends none: the app then keeps its two choices.
+   */
+  payAfter?: { askSeconds: number; running: string; first: AppPayAfterLine | null; goneSeconds?: number };
   /**
    * The pace of the notes about connection quality the call's screen sends in the background, as the website's
    * call screen keeps it (plans/45-phone-apps/09b-during-the-call.md, decision 3): how often "still reporting"
