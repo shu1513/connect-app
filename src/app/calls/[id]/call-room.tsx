@@ -6,7 +6,6 @@ import { DisconnectReason } from "livekit-client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { END_WORDS } from "@/lib/call-page/end-words";
 import { PAY_AFTER } from "@/lib/booking/now-rules";
 import { PAY_AFTER_COUNTDOWN_SECONDS, PAY_AFTER_ROOM_WORDS, ROOM_WORDS, type EndsWhy } from "@/lib/call-page/room-words";
 import { CLOSE_LATE_SECONDS } from "@/lib/calls";
@@ -237,15 +236,15 @@ export function CallRoom(props: Props) {
     const ok = await fetch(`/api/calls/${props.callId}/end-now`, { method: "POST" })
       .then((r) => r.ok)
       .catch(() => false);
-    // On to the three choices. That page says who really ended the call, from what the server wrote down.
-    if (ok) router.push(`/calls/${props.callId}/ended`);
+    // On to the call's page: the stars, and "Report" and "Block" (plans/153-after-a-call-less-to-read.md).
+    if (ok) router.push(`/calls/${props.callId}/results`);
     else setEnding("failed");
   }
 
   // --- Near the end: the countdown, and adding time -------------------------------------------
   const [live, setLive] = useState<Live | null>(null);
   // The other person pressed "End call now" while this one was in the call, or had been in it on this page: on to
-  // who ended it and the three choices, as the presser's own screen goes there (plans/51, decision 25). It follows
+  // the call's page, as the presser's own screen goes there (plans/51, decision 25; plans/153). It follows
   // what the server says about the call, however that was learnt (after being put out of the room, or by the
   // screen's own asking near the end), and only while this screen is still open. Once; the link stays as a way on.
   const entered = useRef(false);
@@ -254,7 +253,7 @@ export function CallRoom(props: Props) {
   useEffect(() => {
     if (!endedForBoth || !entered.current || ending !== "no" || sentOn.current) return;
     sentOn.current = true;
-    router.push(`/calls/${props.callId}/ended`);
+    router.push(`/calls/${props.callId}/results`);
   }, [endedForBoth, ending, props.callId, router]);
   /** The end this screen has asked the server about one last time. The call only ends on screen once that is done. */
   const [checkedEnd, setCheckedEnd] = useState<number | null>(null);
@@ -499,7 +498,7 @@ export function CallRoom(props: Props) {
   // A call whose time has run out: on to the call's page by itself, where the stars are (plans/125-stars-at-once.md;
   // the founder, 14 December 2026: "as the call ends ... the rating box thing comes out automatically"). Only for
   // someone who was in the call on this screen, and once; the link stays as a way on. (A call ended with "End call
-  // now" goes to its own screen, above; a call paid for afterwards stays here, where the step to pay it comes.)
+  // now" is sent on above; a call paid for afterwards stays here, where the step to pay it comes.)
   const sentToResults = useRef(false);
   useEffect(() => {
     if (!over || endedForBoth || live?.cancelled || isPayAfter || ending !== "no" || !entered.current || sentToResults.current) return;
@@ -509,11 +508,10 @@ export function CallRoom(props: Props) {
 
   if (now === null) return <p className="mt-10 opacity-70">Loading…</p>;
 
-  // After "End call now" (by either person) the way on is the screen that says who ended it and offers "Report",
-  // "Block" and "Neither"; after a call that simply ran out or was cancelled, its results.
+  // The way on after a call, however it ended: the call's page.
   const resultsLink = (
-    <Link href={endedForBoth ? `/calls/${props.callId}/ended` : `/calls/${props.callId}/results`} className="underline underline-offset-2">
-      {endedForBoth ? END_WORDS.toChoices : ROOM_WORDS.results}
+    <Link href={`/calls/${props.callId}/results`} className="underline underline-offset-2">
+      {ROOM_WORDS.results}
     </Link>
   );
 

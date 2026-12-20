@@ -22636,3 +22636,22 @@ buttons: "Decline and block" is gone from it.
 The Payment terms draft of 19 December says the minute in 4a.1. `docs/for-the-lawyer.md`,
 section 98. Checked with `scripts/pay-after-check.ts`; the plan says what was tried by hand
 and what was not.
+
+## Plan 153, part 1: after a call, one page with less to read, on the website (20 December 2026)
+
+Branch `module/153-after-a-call-less-to-read`. The founder, 20 December: "too much
+unnecessary text". The screen "The call has ended" with "Report", "Block" and "Neither" is
+gone from the website: `/calls/[id]/ended` leads to `/calls/[id]/results`, and the call's
+screen goes there after the red button. That page is headed "Call with Sam Rivera", with the
+call's time under it. Then the stars (only when the call can be rated, with no sentence when
+it cannot), what there is to do, and "Report" and "Block" behind a "⋯" button with nothing
+said under them. After a booked call that one of the two ended with "End call now" the two
+stand in front as buttons. The money is one line (`moneyLine` in
+`src/lib/call-page/results-words.ts`: "You earned $36.00", "You paid $40.00", "Payment
+pending", and the short lines for trouble); the payments, the record and when each of them
+was connected are under "Details", unchanged. The ringing box has no "Not now": the Escape
+key and a press beside the box still put it aside.
+
+Nothing about how a call is charged, rated, reported or blocked changes. Checked with
+`scripts/end-now-check.ts` and `scripts/stand-in-check.ts`, and by hand on the website; the
+plan says what Astra found and what was not taken.

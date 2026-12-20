@@ -1,0 +1,198 @@
+# Plan 153: after a call, less to read
+
+**Status:** asked for by the founder on 20 December 2026 ("use the build flow to build it part
+by part, carefully"). Two parts: the website, then the phone apps.
+
+## What the founder said
+
+Looking at the phone app after a call now, on "The call has ended" and "Call results":
+
+- "I think too much unnecessary text here."
+- The descriptions under "Report Sam Rivera" and "Block Sam Rivera": "people know what block
+  and report mean".
+- The sentences under "The call has ended": "why do users need to read that?!"
+- "especially for online calls, I don't think we should show Report, Block, and Neither
+  (absolutely unnecessary the 'Neither', just like 'Later' when accepting the incoming calls.
+  no need to even have the 'Later' button)."
+- "instead of 'The call has ended', maybe we just have a rating screen. with the normal flow
+  of rating, notes, invite to be a member (if not yet member), etc. and the block and report
+  are hidden in the '...' or 'other actions' ... to give a better impression."
+- "Call results": "maybe better called 'Call summary', and or just 'Call with {the other
+  person's name}' without descriptions."
+- Not needed: "(you are the host)", "A call now", "This call can be rated if two of you
+  were..." ("just show the rating if the call is indeed at least 2 minutes long"), "you ended
+  the call on ... moment is charged".
+- The payment boxes ("Payment for the first 15 minutes", "Not final yet", "When each of you
+  was connected...") "feels too much text, and are they even necessary?"
+
+To two points the builder put to them, the founder answered: "do what you think is the best
+for those."
+
+## What changes
+
+Mia is a host. Sam called her now, and one of them pressed the red button.
+
+**One page after a call.** Today Mia lands on "The call has ended", with three sentences about
+money and three boxes ("Report", "Block", "Neither"), and only "Neither" leads on to "Call
+results". From now on there is one page for every call that is over, and she lands on it
+directly. The screen "The call has ended" is gone, on the website and in the apps. An old link
+to it leads to the one page.
+
+**What the page shows, from the top:**
+
+1. "Call with Sam Rivera", and under it one small line with the time:
+   "Dec 20, 11:27 AM – 11:28 AM PST".
+2. The stars, if the call can be rated. If it cannot (yet), nothing: no sentence about why.
+   After she has rated: "You gave Sam Rivera 5 stars."
+3. For a customer: the tip. For a host: the invitation to her membership, and her notes.
+4. "Write to Sam Rivera", and for a customer "Book another call".
+5. A button "⋯" ("More"). It opens "Report Sam Rivera" and "Block Sam Rivera", with no
+   description. "Block" still asks first, and that box says what a block ends.
+6. One line about the money: "You earned $36.00" for Mia, "You paid $40.00" for Sam,
+   "Payment pending" while the money is not taken yet. Under it a small "Details".
+
+**"Details"** is closed until it is pressed. In it is everything the page shows today below
+the buttons, unchanged: who ended the call and how that is charged, each payment with its
+figures, the host's step to give money back, the record ("Complete", the three times) and
+when each of them was connected.
+
+**Gone from view:** "(you are the host)", "A call now, from ... to ...", "This call can be
+rated if ...", "You can rate this call as soon as it is over.", "The time to rate this call is
+over.", "This call cannot be rated ...", "This was a free call. Nothing is charged.", the two
+sentences after "You gave ... stars", "Neither", and every description under "Report" and
+"Block".
+
+**The ringing box** loses "Not now" (website) and "Later" (apps). It shows who is calling,
+"Accept and start" and "Decline", and goes by itself when the two minutes are over.
+
+## The two points left to the builder
+
+**A booked call ended with "End call now".** That button is the safety button of a booked
+call: something went wrong. For such a call "Report Sam Rivera" and "Block Sam Rivera" stand
+in front, as two buttons right under the title, with no descriptions and no "Neither". For
+every other call they are under "⋯". (A call now is ended with the red button every time, so
+its end says nothing about trouble.)
+
+**The money.** One line, and the rest under "Details", not removed: the times each of them was
+connected are what a charge is worked out from, and what is looked at when someone asks for
+money back or a bank disputes a charge. "Details" opens by itself when a payment carries a
+warning (a bank dispute, a changed record) and in the founder's own view.
+
+The line, by case:
+
+- No payment at all: no line.
+- A payment is still held or waiting: "Payment pending".
+- The customer: "You paid $40.00"; from a membership "Used from your membership: $40.00";
+  both when a call has both. Nothing taken: "Nothing was charged". All given back: "Refunded".
+- The host: "You earned $36.00", her share as it stands now, after fees and after anything
+  given back. A member's call of a month that was one earning: "Part of the member's month".
+  Never "$0.00".
+
+## What stays as it is, and why
+
+- **What a customer who owes money sees** ("Pay what you owe for this call"), the box for
+  asking for money back, the sentence of a cancelled call, and the tip: each is something to
+  do or the one fact of that call, not an explanation.
+- **The customer's follow box**, with its sentence that hosts he follows can see his name and
+  photo. That sentence tells him who sees him; it is in the lawyer file. Not touched.
+- **The sentence that a report does not change the charge** is read on the report form, where
+  it already stands. It no longer stands beside the button.
+- **The stars' own box** ("How was your call with Sam?" and its line) is not changed here:
+  the founder has seen it and did not name it.
+- **"(you are the host)" on the page of a call that is still to come.** Not on the founder's
+  pictures; left for now and told.
+
+## The builder's choices (open to the founder)
+
+- The small line with the call's time stays, in the form the founder chose on 14 December
+  ("Dec 15, 1:55 PM – 2:25 PM PST"): a host has many calls with the same person.
+- The browser tab reads "Call summary".
+- The Escape key (website) and the back button (Android) still put the ringing box aside
+  without answering, and the button in the top bar brings it back. There is no button for it.
+- "Report" and "Block" are in front only after a booked call ended with "End call now"; for
+  both of its people, as the three choices were.
+- "Refunded", "Nothing was charged", "Part of the member's month": the builder's words.
+
+## Not built, and why
+
+- Nothing about how a call is charged, rated, reported or blocked changes. Only what is read
+  where.
+- A phone app that is not updated keeps its screens: the server goes on answering its
+  questions as before. Two of its words are the new, shorter ones: the title "Call summary",
+  and "You gave Sam Rivera 5 stars." with nothing after it.
+- Plan 152 (one payment for a call now) is another session's plan and is not built. The money
+  line adds up whatever payments a call has, so it holds either way.
+
+## What Astra said about the plan, and what was taken
+
+Astra read the plan once, before anything was built. Ten points; the builder decided.
+
+- **Taken: "Payment pending" would hide trouble.** A payment that did not go through reads
+  "You owe $40.00" to the customer and "Not paid yet" to the host. A payment under review
+  reads "Under review". A bank dispute reads "Payment disputed". The last two open "Details".
+- **Taken: one part charged, another still waiting.** "You paid $40.00 · More pending".
+- **Taken: a membership is not a card.** "Used from your membership: $40.00", "No membership
+  time used", "Membership time returned"; time added by card beside it is said with it.
+- **Taken: which calls get the two buttons in front.** A call at the host's price that one of
+  them ended with "End call now". Not a call ended with the earlier button, and not a call
+  that had simply run out when the button was pressed.
+- **Taken: a block that is made again.** On the one page a block that already stands reads
+  "Block Sam Rivera again", with its own sentence in the box, as on the screen that is gone.
+- **Taken: a way out of the ringing box without a button.** A press on the dimmed page beside
+  the box puts it aside, like the Escape key. A phone has no Escape key.
+- **Taken (part 2): the apps' server answers stay as they are.** New fields are added; none
+  is taken away, so an app that is not updated keeps working. The screen of three choices
+  stays reachable in the app when the call's page is refused (new terms to accept, an app
+  that is too old), with "Report" and "Block" only.
+- **Not taken: "It is being closed for both of you."** Astra would keep that sentence until
+  the video service has confirmed the closing, a second or two. The new page no longer says
+  "ended for both of you" at all, so nothing untrue is said, and the sentence changes nothing
+  the reader can do. The report form still says it.
+- **Not taken: "Refund pending".** The line says what was paid in the end; a refund on its
+  way is said under "Details", where it always was.
+- Nothing found: apps that are not updated; anything more than is needed.
+
+## What Astra found in part 1's code
+
+Nine points; seven taken.
+
+- **Taken: time that was asked for and not accepted is not added up.** The line counts the
+  call's own payment and each stretch the host accepted. The others stay under "Details".
+- **Taken: a membership that is over.** Its money goes back to the card, so the line says
+  "Refunded", not "Membership time returned".
+- **Taken: a payment the fee used up.** A host whose share of a very small payment is
+  nothing reads "No earnings after fees", not "Refunded" or "Nothing was charged".
+- **Taken: a changed record beside an unpaid part** still opens "Details".
+- **Taken: a refund request.** Its words point to "the payment below", so "Details" stands
+  open while a request stands.
+- **Taken: a press that begins in the ringing box and ends beside it** does nothing. Only a
+  press begun and ended on the dimmed page puts the box aside.
+- **Taken: the stand-in check** asks for the page itself before it checks what is not on it.
+- **Not taken: keep "Call results" and the long sentence after a rating for apps that are not
+  updated.** They get "Call summary" and "You gave Sam Rivera 5 stars." too. Both are
+  shorter and true, and that is what the founder asked for. Everything else they are sent is
+  unchanged.
+- **Not taken: "Block" without script.** The box that asks first has needed script since it
+  was built (plan 143); not part of this.
+
+## What CodeRabbit found in part 1
+
+Two points; one taken.
+
+- **Taken: the call's end could read a minute late.** The length was rounded to whole
+  minutes, so a call now from 11:27:01 to 11:28:50 read "11:27 – 11:29". The length is no
+  longer rounded, on the website and in the answer to the apps. (Astra said the same of
+  part 2.)
+- **Not taken: draw "Report" and "Block" even if another read of the page fails.** The
+  page's reads all go to the same database as the call itself; when it cannot be read,
+  the earlier page could not be drawn either.
+
+## The parts
+
+1. **The website.** The ringing box without "Not now". `/calls/[id]/ended` leads to
+   `/calls/[id]/results`; the call's screen goes there after the red button. The page in its
+   new order, "⋯", the money line (`moneyLine` in `src/lib/call-page/results-words.ts`, with
+   tests) and "Details".
+2. **The phone apps.** The ringing box without "Later". After a call the app opens the results
+   screen; the screen of three choices leads there too. The same order, "⋯", the money line
+   and "Details", from new fields in the server's answer.
