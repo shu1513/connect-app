@@ -11,6 +11,11 @@ import { APP_NAME } from "@/lib/home/app-name";
 export const ROOM_WORDS = {
   check: "Check your camera and microphone, then join.",
   join: "Join call",
+  /**
+   * In place of a paragraph, where the microphone is refused (the founder, 20 December 2026): one short sentence, and
+   * "Join call" greyed out until it is enabled. Nobody is asked to enable the camera to join: it can stay off.
+   */
+  microphoneNeeded: "To join the call, you must enable your microphone.",
   joining: "Joining…",
   startsIn: "Starts in",
   timeLeft: "Time left",
@@ -158,8 +163,9 @@ export const APP_ROOM_WORDS = {
   // (The phone app's connection check sends the camera's picture too, and only when the person starts one: plans/45-phone-apps/09c-the-connection-check.md.)
   cameraWhy: (other: string) => `${APP_NAME} uses the camera only during the call, so that ${other} can see you, and for a connection check that you start yourself.`,
   microphoneWhy: (other: string) => `${APP_NAME} uses the microphone only during the call, so that ${other} can hear you.`,
-  cameraRefused: `${APP_NAME} is not allowed to use the camera on this phone. To be seen, allow it in the phone's settings. You can also join without it.`,
-  microphoneRefused: `${APP_NAME} is not allowed to use the microphone on this phone. To be heard, allow it in the phone's settings. You can also join without it.`,
+  // (Said during a call when switching one of the two on fails; and before a call by a copy of the app from before plans/153, part 3.)
+  cameraRefused: "To be seen, enable your camera in the phone's settings.",
+  microphoneRefused: "To be heard, enable your microphone in the phone's settings.",
   openSettings: "Open the phone's settings",
   /** Android: the button under the two sentences on why. The phone then asks, once. */
   allow: "Allow the camera and the microphone",

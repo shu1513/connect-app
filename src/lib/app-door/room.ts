@@ -98,6 +98,7 @@ export async function roomFor(person: { id: string }, callId: string, now: Date)
       microphoneWhy: APP_ROOM_WORDS.microphoneWhy(other),
       cameraRefused: APP_ROOM_WORDS.cameraRefused,
       microphoneRefused: APP_ROOM_WORDS.microphoneRefused,
+      microphoneNeeded: ROOM_WORDS.microphoneNeeded,
       openSettings: APP_ROOM_WORDS.openSettings,
       allow: APP_ROOM_WORDS.allow,
       cameraOn: APP_ROOM_WORDS.cameraOn,

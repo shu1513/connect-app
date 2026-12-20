@@ -27,6 +27,10 @@ describe("what the call's screen is sent before anyone enters", () => {
   it("is not taken with a sentence missing, a time that is none, or no name", () => {
     for (const name of ROOM_WORD_NAMES) expect(isRoom({ ...room, words: { ...words, [name]: undefined } })).toBe(false);
     expect(isRoom({ ...room, words: { ...words, join: "" } })).toBe(false);
+    // "To join the call, you must enable your microphone." (plans/153, part 3): a server from before it sends none; one that sends it, sends a sentence.
+    expect(isRoom({ ...room, words: { ...words, microphoneNeeded: "To join the call, you must enable your microphone." } })).toBe(true);
+    expect(isRoom({ ...room, words: { ...words, microphoneNeeded: "" } })).toBe(false);
+    expect(isRoom({ ...room, words: { ...words, microphoneNeeded: 1 } })).toBe(false);
     expect(isRoom({ ...room, endsAt: "soon" })).toBe(false);
     expect(isRoom({ ...room, other: " " })).toBe(false);
     expect(isRoom({ ...room, id: "7" })).toBe(false);

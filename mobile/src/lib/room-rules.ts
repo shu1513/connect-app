@@ -32,6 +32,8 @@ export function isRoom(data: unknown): data is AppRoom {
   if (!isThing(data.quality) || !isCount(data.quality.confirmEverySeconds) || !isCount(data.quality.sendEverySeconds) || !isCount(data.quality.perBatch)) return false;
   if (data.about !== null && !(isThing(data.about) && isText(data.about.title) && isText(data.about.text))) return false;
   const words = data.words;
+  // (`microphoneNeeded`: plans/153, part 3. A server from before it sends none; one that sends it, sends a sentence.)
+  if (isThing(words) && words.microphoneNeeded !== undefined && !(isText(words.microphoneNeeded) && words.microphoneNeeded !== "")) return false;
   return isThing(words) && ROOM_WORD_NAMES.every((name) => isText(words[name]) && words[name] !== "");
 }
 
