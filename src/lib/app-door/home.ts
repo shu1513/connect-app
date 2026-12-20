@@ -47,6 +47,7 @@ export function callFor(call: ListedCall): AppCall {
     startsAt: call.startsAt,
     endsAt: call.endsAt,
     minutes: call.minutes,
+    ...(call.noLength ? { noLength: call.noLength } : {}),
     name: call.name,
     photoId: call.photoId,
     ...(call.accounts ? { accounts: call.accounts } : {}),

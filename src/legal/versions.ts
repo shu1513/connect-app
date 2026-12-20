@@ -585,6 +585,29 @@ const RESERVE_TERMS: DocumentVersion = {
   summary: "Section 4.5: what a social account on a host's page means holds whether or not the words \"account confirmed\" stand beside it. Section 5.5: where a host has to accept, \"Reserve\" opens the page on which you ask; the request is sent once \"Request to book\" is pressed and, for a paid call, the card is saved; nothing is booked until the host accepts.",
 };
 
+/**
+ * A known card is spared the bank's first question near minute 12 of a call now (plans/152-one-payment-for-a-call-now.md,
+ * part 3; the founder, 20 December 2026): its first part is 75 minutes. Named for, and taking effect on, the day
+ * it was added. A draft follows a draft: nothing was in force.
+ */
+const KNOWN_CARD_PAYMENT_TERMS: DocumentVersion = {
+  version: "2026-12-20",
+  effectiveFrom: "2026-12-20",
+  addedOn: "2026-12-20",
+  draft: true,
+  summary:
+    "Sections 2.2 and 4a.5: in a call now, a card that is known has a first part of 75 minutes in place of 15, so your bank is first asked shortly before the first 75 minutes are over, and a shorter call is one payment after the call. A card is known when it has been charged for earlier calls now at least as much as those 75 minutes cost, and nothing of the card or of you was ever owed or disputed, and no earlier call now is still waiting to be charged.",
+};
+/** The same in the Host Agreement: what she can lose in one call is now an hour and a quarter, also with a card that then cannot pay at all. */
+const KNOWN_CARD_HOST_AGREEMENT: DocumentVersion = {
+  version: "2026-12-20",
+  effectiveFrom: "2026-12-20",
+  addedOn: "2026-12-20",
+  draft: true,
+  summary:
+    "Sections 6.2 and 8.7: in a call now, a customer's card that has already paid for calls now at least as much as 75 minutes cost at your price, with nothing ever owed or disputed, is first asked for money shortly before the first 75 minutes are over, not the first 15. A call of up to 75 minutes with such a card is one charge. If that first check fails, the unpaid part is those 75 minutes, so the most one failed check can leave unpaid is an hour and a quarter, where it was an hour.",
+};
+
 export const DOCUMENTS: Record<DocumentName, { title: string; path: string; versions: DocumentVersion[] }> = {
   "terms-of-service": {
     title: "Terms of Service",
@@ -601,9 +624,9 @@ export const DOCUMENTS: Record<DocumentName, { title: string; path: string; vers
       HOSTS_SEE_ACCOUNTS_TERMS,
     ],
   },
-  "payment-terms": { title: "Payment Terms", path: "/payment-terms", versions: [...first(), review(REVIEW["payment-terms"]), PAY_AFTER_PAYMENT_TERMS, TIP_FEE_PAYMENT_TERMS, SAVED_CARDS_PAYMENT_TERMS, BLOCK_CANCELS_PAYMENT_TERMS, CALL_NOW_CARD_PAYMENT_TERMS] },
+  "payment-terms": { title: "Payment Terms", path: "/payment-terms", versions: [...first(), review(REVIEW["payment-terms"]), PAY_AFTER_PAYMENT_TERMS, TIP_FEE_PAYMENT_TERMS, SAVED_CARDS_PAYMENT_TERMS, BLOCK_CANCELS_PAYMENT_TERMS, CALL_NOW_CARD_PAYMENT_TERMS, KNOWN_CARD_PAYMENT_TERMS] },
   "community-rules": { title: "Community Rules", path: "/rules", versions: [...second(`Rule 7: ${ONE_PICTURE}`), review(REVIEW["community-rules"])] },
-  "host-agreement": { title: "Host Agreement", path: "/host-agreement", versions: [...second(`Section 4.8: ${ONE_PICTURE} A customer may send us such a picture of a call with you.`), review(REVIEW["host-agreement"]), SILENT_HOST_AGREEMENT, SILENT_HOST_CHARGE, CLOSED_ACCOUNT_CHARGE, ID_BEFORE_CALL_HOST_AGREEMENT, OWN_COUNTRY_CHANGE, SIX_COUNTRIES_HOST_AGREEMENT, PAY_AFTER_HOST_AGREEMENT, FOLLOWERS_HOST_AGREEMENT, MISSED_CALLS_HOST_AGREEMENT, FOLLOWER_HOST_PAGE_HOST_AGREEMENT, SELF_EMPLOYED_HOST_AGREEMENT, TIP_FEE_HOST_AGREEMENT, HOSTS_SEE_ACCOUNTS_HOST_AGREEMENT] },
+  "host-agreement": { title: "Host Agreement", path: "/host-agreement", versions: [...second(`Section 4.8: ${ONE_PICTURE} A customer may send us such a picture of a call with you.`), review(REVIEW["host-agreement"]), SILENT_HOST_AGREEMENT, SILENT_HOST_CHARGE, CLOSED_ACCOUNT_CHARGE, ID_BEFORE_CALL_HOST_AGREEMENT, OWN_COUNTRY_CHANGE, SIX_COUNTRIES_HOST_AGREEMENT, PAY_AFTER_HOST_AGREEMENT, FOLLOWERS_HOST_AGREEMENT, MISSED_CALLS_HOST_AGREEMENT, FOLLOWER_HOST_PAGE_HOST_AGREEMENT, SELF_EMPLOYED_HOST_AGREEMENT, TIP_FEE_HOST_AGREEMENT, HOSTS_SEE_ACCOUNTS_HOST_AGREEMENT, KNOWN_CARD_HOST_AGREEMENT] },
   "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: [...third("A picture you add to a report: what it is, that only our staff see it, and that it is deleted 30 days after the report is closed. And that our staff may look at a host's ID picture at Stripe when a customer reports that someone else took that host's call.", "Section 4.2 and \"Face data\": a host about whom a report that someone else took a call is open is asked for a face check before each call. Amazon Web Services does it for us, with the host's consent, and nothing of it is kept but one line for each check. Section 4.3 names Amazon Web Services."), VISITS_DRAFT, review(REVIEW["privacy-policy"]), sixMonths("A picture you add to a report is now deleted 6 months after the report is closed. It was 30 days (the short version at the top, and section 7)."), SILENT_HOST_PRIVACY, OPEN_CASE_PRIVACY, ONE_ID_PRIVACY, PAY_AFTER_PRIVACY, FOLLOWERS_PRIVACY, FOLLOWER_HOST_PAGE_PRIVACY, FACEBOOK_SIGN_IN_PRIVACY, EMAIL_THROUGH_AMAZON_PRIVACY, SAVED_CARDS_PRIVACY, CUSTOMERS_CONNECT_PRIVACY, HOSTS_SEE_ACCOUNTS_PRIVACY, TIME_WAITS_PRIVACY] },
   "copyright-policy": { title: "Copyright and Content Complaints Policy", path: "/copyright", versions: [...first(), review(REVIEW["copyright-policy"])] },
   "identity-check-notice": { title: "Identity Check Notice", path: "/identity-notice", versions: [...third("Section 3: our staff may look at a host's ID pictures at Stripe when a customer reports that someone else took a call of that host. Section 6: before the check you tick a box that you are doing it yourself, with your own ID.", "New section 3a: the face check before a call, for a host about whom a report that someone else took a call is open. Amazon Web Services does it for us; nothing of it is kept but one line for each check. Section 5: our rule for destroying face data."), review(REVIEW["identity-check-notice"]), ID_BEFORE_CALL_NOTICE, ONE_ID_NOTICE] },

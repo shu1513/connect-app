@@ -310,7 +310,7 @@ export default async function HomePage(props: PageProps<"/">) {
                 <p className="text-xl font-extrabold">{card.listed.name}</p>
                 <CustomerAccounts accounts={card.listed.accounts} />
                 <p className="text-sm text-[#57534e]">
-                  <LocalTime iso={card.listed.startsAt} /> · {card.listed.minutes} minutes
+                  <LocalTime iso={card.listed.startsAt} /> · {card.listed.noLength ?? `${card.listed.minutes} minutes`}
                 </p>
                 <p className="text-sm text-[#57534e]">
                   {card.listed.payment}

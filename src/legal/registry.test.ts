@@ -62,7 +62,7 @@ describe("the list of legal documents", () => {
   // plans/132, a host sees the accounts a customer or follower connected: sections 12.5, 15.1 and 15.2.)
   it("the newest Host Agreement says that the send after 90 days and the send for a closed account take the collection charge", () => {
     const newest = DOCUMENTS["host-agreement"].versions.at(-1)!;
-    expect(newest.version).toBe("2026-12-17");
+    expect(newest.version).toBe("2026-12-20");
     const text = textOf("host-agreement", newest.version)!.replace(/\s+/g, " ");
     const section = text.slice(text.indexOf("7.7 **"), text.indexOf("## 8."));
     expect(section).toContain("we send what is ready to your payout account ourselves, less the collection charge of 25 cents (section 6.4), and tell you by email what we sent and what was kept. We do this only when more than 25 cents is ready.");
@@ -294,11 +294,13 @@ describe("which version is in effect", () => {
     // (And the Payment Terms have one that day too: plans/143, section 6.1a, what a customer's block costs.)
     expect(generalStamp(at("2026-12-18T23:59:59Z"))).toBe("terms-of-service@2026-12-17|payment-terms@2026-12-17|community-rules@2026-12-03");
     // (And the Payment Terms have one of 19 December 2026: plans/151, part 5, a call now's card is saved and has no tick box.)
-    const latest = generalStamp(at("2026-12-19T00:00:00Z"));
-    expect(latest).toBe("terms-of-service@2026-12-17|payment-terms@2026-12-19|community-rules@2026-12-03");
+    expect(generalStamp(at("2026-12-19T00:00:00Z"))).toBe("terms-of-service@2026-12-17|payment-terms@2026-12-19|community-rules@2026-12-03");
+    // (And one of 20 December 2026: plans/152, part 3, a known card's first part of a call now is 75 minutes.)
+    const latest = generalStamp(at("2026-12-20T00:00:00Z"));
+    expect(latest).toBe("terms-of-service@2026-12-17|payment-terms@2026-12-20|community-rules@2026-12-03");
     withExtra(extra({}), () => {
       expect(generalStamp(at("2027-04-14T12:00:00Z"))).toBe(latest);
-      expect(generalStamp(at("2027-04-15T12:00:00Z"))).toBe("terms-of-service@2027-03-01|payment-terms@2026-12-19|community-rules@2026-12-03");
+      expect(generalStamp(at("2027-04-15T12:00:00Z"))).toBe("terms-of-service@2027-03-01|payment-terms@2026-12-20|community-rules@2026-12-03");
     });
     // A new Host Agreement sends nobody back to the welcome step.
     DOCUMENTS["host-agreement"].versions.push(extra({}));
@@ -392,7 +394,7 @@ describe("which version is in effect", () => {
 
   it("the newest Payment Terms and Host Agreement say that a tip's payment fee comes out of the tip (plans/117)", () => {
     const terms = textOf("payment-terms", DOCUMENTS["payment-terms"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
-    expect(DOCUMENTS["payment-terms"].versions.at(-1)!.version).toBe("2026-12-19");
+    expect(DOCUMENTS["payment-terms"].versions.at(-1)!.version).toBe("2026-12-20");
     expect(terms).toContain("You pay the tip you choose, and nothing is added on top.");
     expect(terms).toContain("at 2.9% plus 30 cents the host receives US $4.55 of a US $5.00 tip");
     const host = textOf("host-agreement", DOCUMENTS["host-agreement"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
@@ -402,6 +404,20 @@ describe("which version is in effect", () => {
     // The drafts before them keep their words: a shown version is never edited.
     expect(textOf("payment-terms", "2026-12-06")).toContain("whole tip");
     expect(textOf("host-agreement", "2026-12-14")).toContain("You keep every tip in full.");
+  });
+
+  it("the newest Payment Terms and Host Agreement say what a known card is, and what it can cost a host (plans/152, part 3)", () => {
+    const terms = textOf("payment-terms", "2026-12-20")!.replace(/\s+/g, " ");
+    expect(terms).toContain("the first 15 minutes (the first 75 minutes with a known card, section 4a.5), then each further hour");
+    expect(terms).toContain("**A known card.** With a known card the first part is 75 minutes in place of 15");
+    expect(terms).toContain("no payment of the card or of you on Connect has ever been disputed with a bank.");
+    const host = textOf("host-agreement", "2026-12-20")!.replace(/\s+/g, " ");
+    expect(host).toContain("**With a known card the first check comes later.**");
+    expect(host).toContain("So the most of a call that one failed check can leave unpaid is an hour and a quarter.");
+    expect(host).toContain("to about an hour and a quarter of talk");
+    // The drafts before them keep their words: a shown version is never edited.
+    expect(textOf("payment-terms", "2026-12-19")).not.toContain("A known card");
+    expect(textOf("host-agreement", "2026-12-17")!.replace(/\s+/g, " ")).toContain("to about an hour of talk");
   });
 
   it("what is asked at sign-up and for hosting, each with the address of exactly that version", () => {

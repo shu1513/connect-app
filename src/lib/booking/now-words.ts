@@ -95,8 +95,8 @@ export const NOW_WORDS = {
    * For a host who charges, while a call now is paid for after the call (plans/85-call-now-pay-after.md, decisions
    * 11 and 18): always on her "Available now" screen, so that she is told before she takes such a call.
    */
-  payAfterHost: `A call now is paid for after the call. The customer's card is checked shortly before the first ${PAY_AFTER.firstMinutes} minutes are over, and then shortly before each further hour is over. If a check fails, the call ends and you are not paid for the part of the call that check was for, unless the customer pays afterwards; until they pay, they cannot ask for or book a new call. So the most you can lose is about an hour.`,
-  payAfterHostFee: `Each of these checks is a payment of its own, and the fixed card fee is taken from your share for every payment, as it is for time added to a booked call. A call of up to ${PAY_AFTER.firstMinutes} minutes is one payment, a call of up to ${PAY_AFTER.firstMinutes + PAY_AFTER.moreMinutes} minutes is two, and each further hour is one more.`,
+  payAfterHost: `A call now is paid for after the call. The customer's card is checked shortly before the first ${PAY_AFTER.firstMinutes} minutes are over, and then shortly before each further hour is over. A card that has already paid for calls now, with nothing owed and nothing disputed, is first checked shortly before the first ${PAY_AFTER.knownFirstMinutes} minutes are over. If a check fails, the call ends and you are not paid for the part of the call that check was for, unless the customer pays afterwards; until they pay, they cannot ask for or book a new call. So the most you can lose is about an hour and a quarter.`,
+  payAfterHostFee: `Each of these checks is a payment of its own, and the fixed card fee is taken from your share for every payment, as it is for time added to a booked call. A call of up to ${PAY_AFTER.firstMinutes} minutes is one payment, a call of up to ${PAY_AFTER.firstMinutes + PAY_AFTER.moreMinutes} minutes is two (one, with a card that is first checked after ${PAY_AFTER.knownFirstMinutes} minutes), and each further hour is one more.`,
   /** The one button under "Available now" on her page, where such a call is offered. */
   callNow: "Call now",
   /** One waiting request for such a call, in the host's list: it has no length and no total. `per15`: "$20.00". */
@@ -179,12 +179,18 @@ export function payAfterPoints(input: { hostName: string; per15: string; perMinu
     [{ bold: "Nothing is charged now," }, ` and nothing when ${hostName} accepts. Your card is saved and checked. A prepaid card cannot be used for a call now.`],
     [`You pay ${input.per15} per 15 minutes (${input.perMinute} a minute) for the time `, { bold: `you and ${hostName} were both in the call` }, ". Time only one of you was in is not charged."],
     [
-      `Your bank is asked during the call: for the first ${PAY_AFTER.firstMinutes} minutes shortly before they are over, and then for each further hour shortly before it is over. Your bank may show a whole part as pending for about a day. What is charged, after the call, is only the minutes you talked.`,
+      `Your bank is asked during the call: for the first ${PAY_AFTER.firstMinutes} minutes shortly before they are over (for the first ${PAY_AFTER.knownFirstMinutes} minutes, with a card that has already paid for calls now), and then for each further hour shortly before it is over. Your bank may show a whole part as pending for about a day. What is charged, after the call, is only the minutes you talked.`,
     ],
     [{ bold: "If your bank says no," }, ` the call ends when the part it is in is over, about 2 minutes later. You then owe for the minutes you talked, and until that is paid you cannot ask for or book a new call.`],
   );
   return points;
 }
+
+/**
+ * The first part of the call, as both card wordings say it since "2026-12-pay-after-d" (plans/152, part 3): 75
+ * minutes for a known card (src/lib/booking/known-card.ts; the Payment Terms, section 4a.5, say which card that is).
+ */
+const FIRST_PART = `the first ${PAY_AFTER.firstMinutes} minutes, or the first ${PAY_AFTER.knownFirstMinutes} minutes with a card that has already paid for calls now as section 4a.5 of the Payment Terms says`;
 
 /**
  * What stands under "Card terms" in the website's box (plans/151-call-now-starts-at-accept.md, part 5): there is
@@ -198,7 +204,7 @@ export function payAfterCardTermsMore(per15: string, perMinute: string, card: "n
     card === "new"
       ? `By pressing "${NOW_WORDS.callNow}" you allow ${APP_NAME} to save this card for your future calls and to charge it ${price}.`
       : `By pressing "${NOW_WORDS.callNow}" you allow ${APP_NAME} to charge your ${card.label} ${price}.`;
-  return `${allow} Nothing is held on it when you ask or when the host accepts. The call has no fixed length. During the call your bank is asked, without asking you again, to hold the price of each part of the call (the first ${PAY_AFTER.firstMinutes} minutes, then each further hour). After the call your card is charged for the time you were both in it, also for a part your bank was not asked about during the call. If a payment does not go through, you owe that amount, and you cannot ask for or book a new call until it is paid. You can remove the card at any time under "Your cards" in your account. Where you have a 14-day right to cancel (United Kingdom and Europe), you ask for this call to take place right away, also within those 14 days, and know that the right ends once the call has taken place.`;
+  return `${allow} Nothing is held on it when you ask or when the host accepts. The call has no fixed length. During the call your bank is asked, without asking you again, to hold the price of each part of the call (${FIRST_PART}, then each further hour). After the call your card is charged for the time you were both in it, also for a part your bank was not asked about during the call. If a payment does not go through, you owe that amount, and you cannot ask for or book a new call until it is paid. You can remove the card at any time under "Your cards" in your account. Where you have a 14-day right to cancel (United Kingdom and Europe), you ask for this call to take place right away, also within those 14 days, and know that the right ends once the call has taken place.`;
 }
 
 /**
@@ -211,7 +217,7 @@ export function payAfterCardTickWords(per15: string, perMinute: string, full = f
   const kept = full
     ? `I agree that ${APP_NAME} keeps my card for this call, and removes it once the call is over and my bank has been asked for all of it (my account already has all the cards it can keep).`
     : `I allow ${APP_NAME} to save this card for my future calls. I can remove it at any time under "Your cards" in my account.`;
-  return `${kept} Nothing is held on it when I ask or when the host accepts. The call has no fixed length and costs ${per15} per 15 minutes (${perMinute} a minute) for the time we were both in it. I allow ${APP_NAME} to ask my bank during the call to hold the price of each part of the call (the first ${PAY_AFTER.firstMinutes} minutes, then each further hour), and to charge my card after the call for the time we were both in it, also for a part my bank was not asked about during the call. If a payment does not go through, I owe that amount, and I cannot ask for or book a new call until it is paid. Where a 14-day right to cancel applies to me (in the United Kingdom and Europe): I ask for this call to take place right away, also within those 14 days, and I understand that the right ends once the call has taken place.`;
+  return `${kept} Nothing is held on it when I ask or when the host accepts. The call has no fixed length and costs ${per15} per 15 minutes (${perMinute} a minute) for the time we were both in it. I allow ${APP_NAME} to ask my bank during the call to hold the price of each part of the call (${FIRST_PART}, then each further hour), and to charge my card after the call for the time we were both in it, also for a part my bank was not asked about during the call. If a payment does not go through, I owe that amount, and I cannot ask for or book a new call until it is paid. Where a 14-day right to cancel applies to me (in the United Kingdom and Europe): I ask for this call to take place right away, also within those 14 days, and I understand that the right ends once the call has taken place.`;
 }
 
 /** How a request that ended at its card is said in the box, from the reason written on it ("a prepaid card cannot…"): a whole sentence. */

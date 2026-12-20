@@ -239,10 +239,10 @@ describe("the receipts of a call now that is paid for afterwards (plans/85-call-
 
   it("each part of the call has a payment of its own, named by its place in the call", () => {
     const own = receiptWords(input({ billing: "together" }, first));
-    expect(own.title).toBe("Payment for the first 15 minutes");
+    expect(own.title).toBe("Payment for the first part of the call");
     expect(own.headline).toBe("Charged $13.33 of the $20.00 held.");
     expect(own.rows.find((row) => row.label === "Why this amount")?.value).toEqual(["The time both people were in the call, during this part of the call"]);
-    expect(receiptWords(input({ billing: "together", addedMinutes: 60 }, { ...first, bookedCents: 8000, chargedCents: 8000 })).title).toBe("Payment for the next 60 minutes");
+    expect(receiptWords(input({ billing: "together", addedMinutes: 60 }, { ...first, bookedCents: 8000, chargedCents: 8000 })).title).toBe("Payment for the next part of the call");
   });
 
   it("a part that waits is not \"waiting for the customer to confirm and pay\"; a part that is owed says so to each of the two", () => {

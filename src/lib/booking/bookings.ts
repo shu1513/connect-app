@@ -27,9 +27,10 @@ import { switches } from "@/lib/safety/switches";
 import { BOOK_WORDS } from "./book-words";
 import { queueBookingEmails } from "./emails";
 import { bookedSoon, cardAllowedForPayAfter, fittingLengths, instantAnswerBy, instantStart, isAvailableNow, latestInstantStart, NOW, PAY_AFTER, payAfterEnd, takenNow } from "./now-rules";
-import { AFTER_CALL_MINUTES, answerDeadline, CARD_CONSENT_VERSION, PAY_AFTER_CARD_VERSIONS, cardStaysInAccount, cardStepOpen, earliestStartFor, isUuid, keptStartBookable, LIMITS, NOT_ANSWERED, PASSED_OVER, payByAtYes, readLengths, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, takenUntil, touches, TIME_TAKEN } from "./rules";
+import { AFTER_CALL_MINUTES, answerDeadline, CARD_CONSENT_VERSION, PAY_AFTER_CARD_VERSIONS, cardStaysInAccount, cardStepOpen, knownCardSaid, earliestStartFor, isUuid, keptStartBookable, LIMITS, NOT_ANSWERED, PASSED_OVER, payByAtYes, readLengths, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, takenUntil, touches, TIME_TAKEN } from "./rules";
 import { ownDaysOf } from "./own-days";
 // (The two files name each other; neither uses the other while it is being loaded.)
+import { cardIsKnown } from "./known-card";
 import { keptForProposal, proposalChosen } from "./proposals";
 import { cardToUse, keepCard, leftACardList } from "./saved-cards";
 import { hasBlockFrom, ownDaysFor, stretchesFor, isOpenStart, openStarts, todayIn, withOwnBreak, type Interval, type OwnDay } from "./slots";
@@ -1435,7 +1436,11 @@ async function acceptInStep(tx: Tx, booking: Booking, at: Date): Promise<{ callI
       // before the next thing either of the two is taken for (decision 13). Looked at again here, at the moment she
       // accepts: something may have been booked since the request was sent, and a call that could not run 5 minutes
       // is not started.
-      const first = payAfterEnd({ startsAt, from: startsAt, minutes: PAY_AFTER.firstMinutes, ...(await nextStartsFor(tx, { hostId: booking.hostId, customerId: booking.customerId, exceptBookingId: booking.id, from: at })) });
+      // A known card is spared the bank's first question near minute 12 (plans/152-one-payment-for-a-call-now.md,
+      // part 3): its first stretch is 75 minutes. Decided here and nowhere else, from the payments as they stand at
+      // this moment, and only for a request whose own card words said so.
+      const known = Boolean(booking.cardFingerprint) && knownCardSaid(booking.cardConsentVersion) && (await cardIsKnown(tx, { customerId: booking.customerId, fingerprint: booking.cardFingerprint!, pricePer15Cents: booking.pricePer15Cents }));
+      const first = payAfterEnd({ startsAt, from: startsAt, minutes: known ? PAY_AFTER.knownFirstMinutes : PAY_AFTER.firstMinutes, ...(await nextStartsFor(tx, { hostId: booking.hostId, customerId: booking.customerId, exceptBookingId: booking.id, from: at })) });
       if (first.endsAt.getTime() - startsAt.getTime() < PAY_AFTER.shortestMinutes * 60_000) throw new BookingError(TOO_NEAR);
       endsAt = first.endsAt;
       // Looked at again too: whether he, or his card on another account, owes for an earlier call (decisions 8 and

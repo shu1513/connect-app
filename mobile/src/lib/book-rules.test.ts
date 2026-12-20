@@ -450,8 +450,8 @@ describe("a call now with no length (plans/85)", () => {
 describe("the box of a call right now, with the card and no box to tick (plans/151, part 5b)", () => {
   const visa = { id: "3f0e2f8e-7d0a-4c53-9e1c-2f0a8c1d9b11", label: "Visa ending 4242", terms: "…charge your Visa ending 4242 $2.67 a minute…" };
   const card = { title: "Your card", publishableKey: "pk_test_abc123", saved: [visa], full: null, change: "Change", useNew: "Use a new card", savedLine: "Your card is saved for your next calls.", termsTitle: "Card terms", termsNew: "…save this card…", notSaved: "Your card could not be saved." };
-  const box = { card, nothing: "Nothing is charged now. Your card is charged after the call.", button: "Call now", version: "2026-12-pay-after-c" };
-  const paid = { ...nowSummary, payAfter: true, cardTerms: "I allow…", cardTermsVersion: "2026-12-pay-after-c" };
+  const box = { card, nothing: "Nothing is charged now. Your card is charged after the call.", button: "Call now", version: "2026-12-pay-after-d" };
+  const paid = { ...nowSummary, payAfter: true, cardTerms: "I allow…", cardTermsVersion: "2026-12-pay-after-d" };
 
   it("is read when it came whole, and the summary is still a summary with it", () => {
     expect(isBookSummary({ ...paid, box })).toBe(true);

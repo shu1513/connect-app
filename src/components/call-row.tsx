@@ -14,6 +14,8 @@ export type ListedCall = {
   startsAt: string;
   endsAt: string;
   minutes: number;
+  /** A call now that is running and paid for afterwards (plans/85, plans/152): the words in place of its minutes, "No fixed length". Its `endsAt` is only where its present part ends. */
+  noLength?: string;
   /** The other person, as this person knows them: a host by the name on their page. */
   name: string;
   /** The other person's photo: a host's, or a customer's when this person hosts the call and is handed one (plans/38). */
@@ -64,7 +66,7 @@ export function CallWords({ call, timeOnly }: { call: ListedCall; timeOnly: bool
       </p>
       <CustomerAccounts accounts={call.accounts} />
       <p className="text-[#57534e]">
-        {call.minutes} minutes · {call.payment}
+        {call.noLength ?? `${call.minutes} minutes`} · {call.payment}
         {call.hosting && (
           <>
             {" "}

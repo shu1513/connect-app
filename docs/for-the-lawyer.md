@@ -5935,7 +5935,7 @@ Questions for the lawyer:
    switch it off. Is that enough, or should her agreement (Host Agreement) say that being
    available continues after each call now until she switches it off?
 
-## 99. One payment for a call now, in place of one for each part (new, plan 152, 20 December 2026; asked for by the founder; a plan only, not built)
+## 99. One payment for a call now, in place of one for each part (new, plan 152, 20 December 2026; asked for by the founder; question 5, the known card, is built; the rest is a plan only)
 
 Today a call now is paid in parts: the first 15 minutes, then each hour. Each part is a
 payment of its own, and the fixed card fee (30 cents in the United States) is taken from the
@@ -5982,3 +5982,23 @@ Questions for the lawyer:
    to switch this off for her own calls? And may the app decide this from a customer's
    payment history without telling him (nothing changes for him but the moment his bank is
    asked)?
+
+   **Built on 20 December 2026.** The drafts of that day say it: Payment Terms 2.2 and 4a.5
+   (the whole rule, under "A known card", and that nobody has a right to the longer first
+   part), Host Agreement 6.2 and 8.7 ("the most of a call that one failed check can leave
+   unpaid is an hour and a quarter", and that the Service decides it by itself, that she is
+   not asked and cannot switch it off). Section 2.2a was not changed. The customer's card
+   words (version "2026-12-pay-after-d") read "the first 15 minutes, or the first 75 minutes
+   with a card that has already paid for calls now as section 4a.5 of the Payment Terms
+   says"; a request sent under the words before keeps the first 15 minutes. Further
+   questions from the build:
+
+   - The rule also looks at the card on **other people's accounts**: a card is known, or not
+     known, by Stripe's mark of the card number, whoever typed it. A mark against one person
+     (a dispute, an amount once owed) so changes when another person's bank is asked, if they
+     share the card. Nothing is shown to either. Is that use of the mark covered by what the
+     Payment Terms (4a.3) and the Privacy Policy say about it?
+   - A card that once owed, or was once disputed, is **never known again**, also after
+     everything is paid and also when the bank decided the dispute for the host. Is a rule
+     with no end acceptable here, given that all it changes is the moment the bank is asked?
+   - A debit card counts like a credit card.

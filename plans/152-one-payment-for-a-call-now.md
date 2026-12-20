@@ -360,6 +360,73 @@ first part cut short by a booked call, a refusal, and no longer being known afte
 
 Part 3 does not need part 1 and can be built first.
 
+### How part 3 was built and checked (20 December 2026)
+
+Built on the founder's "yes, with the build flow, carefully". Branch `module/152-3-known-card`.
+
+**The rule.** `src/lib/booking/known-card-rules.ts` holds the rule itself (`knownFrom`,
+plain logic with its own test), and `src/lib/booking/known-card.ts` reads what it needs
+(`cardIsKnown`): every payment of a call now of this card or of this customer, and whether
+either was ever disputed. Nothing is stored about a card being known; it is read each time.
+The new length is `PAY_AFTER.knownFirstMinutes` (75). It is chosen in one place, in
+`acceptInStep`, and only for a request whose own card words said so (`knownCardSaid`).
+Nothing else in the call's machinery changed.
+
+**The words.** The card words have a new version, "2026-12-pay-after-d" (and "-d-once"): a
+request sent under the version before keeps the first 15 minutes, whatever its card. The
+host's two sentences on her "Available now" screen, the customer's point about his bank, and
+both card wordings name both cases. New drafts of 20 December 2026: Payment Terms (2.2 and
+4a.5, with the whole rule) and Host Agreement (6.2 and 8.7: what one failed check can leave
+unpaid is an hour and a quarter). Section 2.2a needed no change: it is about saved cards.
+
+**The screens.** A call now that is still running reads "No fixed length" in the lists, in
+the calendar's spoken line and in the "next call" box, on the website and in the phone apps
+(`noLength` on a listed call; an app from before it keeps showing minutes). A receipt's
+title is "Payment for the first part of the call" and "… the next part of the call",
+without minutes.
+
+**Checked.** The website's tests (2,633) and the phone apps' (528), types and lint; the
+Android bundle builds. `scripts/pay-after-check.ts` has a new part 13, played against
+Stripe's test mode on a private database: a card that has paid nothing gets 15 minutes; it
+is not known while its first call still waits to be charged; once $100.00 is charged it is
+known, with another host and on another person's account, and not at a higher price; a
+22-minute call is one payment of $29.33, asked for after the call, and the bank is not asked
+near minute 12; an 80-minute call is two payments ($100.00 and $6.67) where it was three; a
+booked call cuts the first part; a request under the older words keeps 15 minutes; a
+dispute, also a won one, ends it; a bank's no near minute 73 leaves the whole 75 minutes
+($100.00) owed; and a card that once owed is not known again after it is paid. All 217
+checks of that script pass.
+
+**Not checked, and why.** Nobody watched a real 75-minute call on a screen: the times in the
+check are made up, and the screens' words are covered by their tests. What the lists say of
+a call once it is over is not played in the check either (the lists read the real clock).
+The agreements are drafts, as all of them are.
+
+**Choices that are Claude's, not the founder's.**
+
+- A debit card counts like a credit card (the founder wrote "credit card"; told, not answered).
+- Marks against are looked at for the card and for the customer, and a bank's "no" during a
+  call counts like an amount owed.
+- A call counts only if nothing of it was refunded, lowered or held back for staff.
+- Only what was charged in US dollars counts (every call is charged in US dollars today).
+- "Still waiting to be charged" means any earlier call now of the card or the customer that
+  is not yet charged or closed. So a second call within a day of the first is tested near
+  minute 12 again.
+- The host is not asked and cannot switch this off (the lawyer's question 5).
+- The receipt's title lost its minutes for every call now, not only for a known card.
+
+**Not built, and why.**
+
+- Nothing on any screen tells a customer that his card is known: the founder wants no
+  explaining text, and nothing changes for him but the moment his bank is asked.
+- The founder sees no list of known cards. It can be read from the payments when wanted.
+- The time kept for a customer while his request waits stays 15 minutes (Astra's point 6):
+  the 75 minutes are fixed when the host accepts, and cut there if something is booked.
+- Other check scripts that use Stripe's ordinary Visa test card could meet a "known" card if
+  a test database ever held $100.00 of clean charges on it with nothing waiting. Their runs
+  remove their own requests, so it has not happened; if one ever reads "75 minutes", this
+  is why.
+
 ## What can go wrong
 
 - **A known customer's card is refused after a call with no check** (part 3). He owes the

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppAbout, AppCall } from "../../../src/lib/app-door/types";
-import { callsBeforeWords, dateOnly, localTime, timeOnly } from "@/lib/home-rules";
+import { callsBeforeWords, dateOnly, lengthOf, localTime, timeOnly } from "@/lib/home-rules";
 import { Accounts } from "@/requests/asker";
 import { Photo } from "@/ui/photo";
 import { type, useColors } from "@/ui/theme";
@@ -53,7 +53,7 @@ export function AboutLines({ name, about, short = false }: { name: string; about
  */
 export function CallRow({ call, withTimeOnly = false, plain = false, alone = false, status = null, onOpen }: { call: AppCall; withTimeOnly?: boolean; plain?: boolean; alone?: boolean; /** The list's own word for how a past call stands ("Finished", "Cancelled"): said in the place of "Finished", so a row has one state word. */ status?: string | null; onOpen?: () => void }) {
   const colors = useColors();
-  const facts = [`${call.minutes} minutes`, call.payment, call.hosting ? "You host this call" : null, call.open && !call.finished ? "Open now" : null, status ?? (call.finished ? "Finished" : null)].filter(Boolean).join(" · ");
+  const facts = [lengthOf(call), call.payment, call.hosting ? "You host this call" : null, call.open && !call.finished ? "Open now" : null, status ?? (call.finished ? "Finished" : null)].filter(Boolean).join(" · ");
   return (
     <View style={[styles.row, { borderTopColor: colors.line }, alone ? styles.alone : null]}>
       <Photo photoId={call.photoId} name={call.name} small />

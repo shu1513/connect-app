@@ -314,8 +314,9 @@ export function receiptWords(input: ReceiptInput): ReceiptWords {
 
   return {
     title: part
-      ? // "the first 15 minutes", then "the next 60 minutes": the parts of the call, in order.
-        `Payment for the ${extra ? "next" : "first"} ${extra ? input.addedMinutes : Math.round((payment.coversUntil.getTime() - payment.coversFrom.getTime()) / 60_000)} minutes`
+      ? // The parts of the call, in order. Without their minutes (plans/152, part 3): a first part is 15 or 75 of them,
+        // and a call that ended inside a part was not that long. What was charged, and for how long, stands below.
+        `Payment for the ${extra ? "next" : "first"} part of the call`
       : extra ? `Payment for ${input.addedMinutes} more minutes${input.memberCall ? (fromMembership ? ", from the membership" : ", by card") : ""}` : fromMembership ? "Paid from the membership" : "Payment",
     headline,
     toBe:
