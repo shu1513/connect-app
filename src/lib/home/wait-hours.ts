@@ -153,10 +153,10 @@ export function weekdaysFrom(weekStart: number): number[] {
 
 /** What the screens say (the founder's rule: no sentence that explains a rule). */
 export const WAIT_WORDS = {
-  link: "Tell me when a time opens",
+  link: "Notify me when a time opens",
   title: "When can you talk?",
-  save: "Tell me",
-  saved: "You'll be told when a time opens.",
+  save: "Notify me",
+  saved: "You'll be notified when a time opens.",
   change: "Change",
   stop: "Stop",
   /** Closes the small week without saving. */

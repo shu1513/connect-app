@@ -519,6 +519,14 @@ without its mark, or an email or notification the older helper does not know. Th
 online today knows nothing of waits at all, and the three parts go online together from one
 state of the code, so no such in-between helper ever runs.
 
+## The words changed: "Notify me" (the founder, 19 December 2026)
+
+The founder found the button "Tell me" confusing. The link now reads "Notify me when a time
+opens", the button "Notify me", and the saved line "You'll be notified when a time opens." The
+founder's own page (the switch) carries the same heading, and the Privacy Policy draft of 19
+December 2026, which names the link and was never shown to anyone, names it by its new words.
+The older sections of this plan keep the first words.
+
 ## What is not built, and why (kept up to date)
 
 - **A time limit.** The founder's decision: it ends when he books.

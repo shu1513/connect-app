@@ -827,7 +827,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
         </button>
       </form>
 
-      <h2 className="mt-10 text-lg font-semibold">Tell me when a time opens</h2>
+      <h2 className="mt-10 text-lg font-semibold">Notify me when a time opens</h2>
       <form action={timeWaitsSwitchAction} className="mt-2 space-y-2 text-sm">
         <label className="flex items-center gap-2">
           <input type="checkbox" name="timeWaits" defaultChecked={!current.timeWaitsOff} /> Customers can ask to be told when a time opens
