@@ -841,3 +841,17 @@ messages cannot reach this computer; the check script covers the rule); an Andro
 - **Not taken:** someone who was in the call for under a second, or whose first connection
   failed, never "came" for the server, so the 30 seconds do not end that call.
 
+**What CodeRabbit found in part 4 (pull request 517, 20 December 2026).** Four points, all
+taken.
+
+- The server looked only at the video service's words up to the moment its look began. A
+  return and a second leaving in the seconds after that could end the call at once. It now
+  reads every word there is.
+- The seconds on the screen were counted by the device's clock, which a phone may set anew
+  in the middle. They are now counted by a clock that only runs forward.
+- The one who was disconnected read "… unless you join again within 30 seconds", also when
+  some of the 30 seconds had passed. Now: "The call ends 30 seconds after that unless you
+  join again."
+- The Payment terms said the rule without its condition. Section 4a.1 and the summary now
+  say "once you have both been in the call".
+

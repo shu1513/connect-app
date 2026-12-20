@@ -307,8 +307,9 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, more, onLeav
   const [goneFor, setGoneFor] = useState(0);
   useEffect(() => {
     if (!counting) return undefined;
-    const from = Date.now();
-    const timer = setInterval(() => setGoneFor(Math.floor((Date.now() - from) / 1000)), 250);
+    // (A clock that only runs forward: a phone or computer setting its time does not move the seconds.)
+    const from = performance.now();
+    const timer = setInterval(() => setGoneFor(Math.floor((performance.now() - from) / 1000)), 250);
     return () => {
       clearInterval(timer);
       setGoneFor(0);

@@ -813,6 +813,25 @@ async function main() {
       check("his being back without a message does not keep her leaving from ending the call", (await callOf(call.id)).endsAt.getTime() === at.getTime());
     }
 
+    {
+      // Ben left long ago by what was known when the look began. While it runs, word arrives that he was back and left again.
+      const anna = await host("anna10e");
+      const ben = await person("ben10e");
+      const { call } = await startCall(anna, ben, nextHour());
+      await bothJoin(call, call.startsAt);
+      const seconds = (from: Date, count: number) => new Date(from.getTime() + count * 1000);
+      const left = plus(call.startsAt, 4);
+      await said(call, ben.id, "participant_left", left);
+      const at = seconds(left, 31);
+      await said(call, ben.id, "participant_joined", seconds(at, 1), "_back");
+      await said(call, ben.id, "participant_left", seconds(at, 2), "_back");
+      await endLeftCalls(at, { onlyCallId: call.id, clock: () => at, inRoom: async () => [anna.id] });
+      check("word of a return and a second leaving that came in during the look: the call goes on", (await callOf(call.id)).endsAt.getTime() === call.endsAt.getTime());
+      const later = seconds(at, 33);
+      await endLeftCalls(later, { onlyCallId: call.id, clock: () => later, inRoom: async () => [anna.id] });
+      check("and 30 seconds after that second leaving it is over", (await callOf(call.id)).endsAt.getTime() === later.getTime());
+    }
+
     // ----------------------------------------------------------------------
     console.log("\n11. \"End call now\" on such a call: both are free at once");
     {

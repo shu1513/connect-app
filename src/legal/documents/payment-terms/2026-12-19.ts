@@ -153,8 +153,9 @@ given back. Your account shows every payment.
 
 4a.1 **What it is.** A host who is "available now" may offer "Call now" without a length to
 choose. Such a call has no booked length. It goes on until one of you ends it, for 6 hours at
-most. **Leaving the call ends it too:** if one of you closes the call, or loses the connection,
-and is not back in it within 30 seconds, the call is over for both of you. It ends by itself,
+most. **Leaving the call ends it too:** once you have both been in the call, if one of you
+closes it, or loses the connection, and is not back in it within 30 seconds, the call is over
+for both of you. It ends by itself,
 earlier, 2 minutes before the next booked call of the host or of you.
 The call screen shows when the call will end and why. A countdown runs for the last 2 minutes,
 and its reason stands beside it. The page where you ask shows you that the call has no fixed

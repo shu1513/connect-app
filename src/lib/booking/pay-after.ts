@@ -347,7 +347,9 @@ export async function endLeftCalls(now: Date, options: { onlyCallId?: string; cl
           await db
             .select({ who: schema.attendanceEvents.participantIdentity, at: sql<Date>`max(${schema.attendanceEvents.providerTime})`.mapWith(schema.attendanceEvents.providerTime) })
             .from(schema.attendanceEvents)
-            .where(and(eq(schema.attendanceEvents.callId, call.id), lte(schema.attendanceEvents.providerTime, now)))
+            // (Every word, also one that arrived after this look began: a return and a second leaving in these
+            // last moments have their own 30 seconds.)
+            .where(eq(schema.attendanceEvents.callId, call.id))
             .groupBy(schema.attendanceEvents.participantIdentity)
         ).map((row) => [row.who, row.at.getTime()] as const),
       );

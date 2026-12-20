@@ -5879,16 +5879,17 @@ Now a call now is hung up like a phone call:
 
 - The red button ends the call for both in one press. It no longer offers "Step out. You can
   come back." A booked call keeps its two choices.
-- If one of the two leaves the call (closes the page or the app, or loses the connection)
-  and is not back in it within 30 seconds, the call is over for both. The one who stays
+- Once both have been in the call: if one of the two leaves it (closes the page or the
+  app, or loses the connection) and is not back in it within 30 seconds, the call is over
+  for both. (Before both have been in it, the one who waits ends it with the button.) The one who stays
   reads: "Sam has left the call. It ends in 25 seconds unless they come back."
 - Someone who has not entered the call can end it too, with "End call" on the check screen
   (since part 1 a call now cannot be cancelled once it is accepted).
 
 What is paid does not change: only the time both were in the call (Payment terms 4a.4).
 The Payment terms draft of 19 December says the new rule in section 4a.1 ("Leaving the call
-ends it too: if one of you closes the call, or loses the connection, and is not back in it
-within 30 seconds, the call is over for both of you."), and the summary of that version
+ends it too: once you have both been in the call, if one of you closes it, or loses the
+connection, and is not back in it within 30 seconds, the call is over for both of you."), and the summary of that version
 says it. Sam reads before he asks, under "Full details": "The call goes on until one of you
 ends it or leaves it, for up to 6 hours."
 
