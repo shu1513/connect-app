@@ -38,7 +38,8 @@ function clockOf(timeZone: string): Intl.DateTimeFormat {
 export function markAt(moment: number | Date, timeZone: string): number | null {
   try {
     const parts = clockOf(timeZone).formatToParts(new Date(moment));
-    const weekday = WEEKDAYS[parts.find((part) => part.type === "weekday")?.value ?? ""];
+    // Found by its name, not by its kind: the phones' own clock hands the weekday over as plain text ("literal").
+    const weekday = parts.map((part) => WEEKDAYS[part.value]).find((day) => typeof day === "number");
     const hour = Number(parts.find((part) => part.type === "hour")?.value);
     if (!weekday || !Number.isInteger(hour)) return null;
     // (Some devices write midnight as 24.)

@@ -8,11 +8,12 @@ import type { AppMessageWay } from "./types";
 /**
  * The messages the phone apps may show, as a pattern on a message's key: only the kinds that are always about a
  * call. A request the host could not make (src/lib/booking/emails.ts), proposed times (proposals.ts, move-call.ts)
- * and a time kept for the person (kept-times.ts). Never a kind about money: such a message can be about a tip or a
+ * and a time kept for the person (kept-times.ts), and a time that opened for someone who asked to be told
+ * (plans/149, part 3; never the one that names a time only a member can book, whose key ends in ":m"). Never a kind about money: such a message can be about a tip or a
  * contribution, which the apps never show. This is the one place that says which kinds; listing, counting and
  * marking as shown all ask it first (src/lib/messages/messages.ts).
  */
-export const APP_MESSAGE_KEYS = "^((declined|ran_out|passed_over):[^:]+:customer$|proposal:|kept-time:)";
+export const APP_MESSAGE_KEYS = "^((declined|ran_out|passed_over):[^:]+:customer$|proposal:|kept-time:|time-wait:[^:]+:[0-9]+$)";
 
 /**
  * The screen the apps have for a message's page, or null: then the message has no button. A host's message that a

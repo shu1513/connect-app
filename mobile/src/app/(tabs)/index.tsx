@@ -154,6 +154,8 @@ export default function HomePlace() {
       {home.hosting?.visits?.length ? <Words soft>{home.hosting.visits.join("\n")}</Words> : null}
       {/* "5 followers": the way to her list (plans/98-your-followers.md, part 2). Nothing while nobody follows her. */}
       {home.hosting?.followers ? <TextLink label={home.hosting.followers} onPress={() => router.push("/hosting/followers")} /> : null}
+      {/* "3 people are waiting for a time": the way to her hours, where the numbers stand (plans/149, part 3). Nothing while nobody waits. */}
+      {home.hosting?.waiting ? <TextLink label={home.hosting.waiting} onPress={() => router.push("/hosting/calendar")} /> : null}
       {card && home.next ? <NextCall call={card} next={home.next} serverNow={home.serverNow} onDue={() => void reload()} /> : null}
       {/* Someone with no call coming and nothing else on the page gets the website's line, unless they are new: the server then sends none. Search is its own place in the bar below. */}
       {home.noCall ? (

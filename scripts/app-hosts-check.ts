@@ -24,7 +24,8 @@ import { blockedBy } from "@/lib/safety/blocks";
 import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
-import type { AppFollowDone, AppHostPage, AppSearch, Refusal } from "../src/lib/app-door/types";
+import type { AppFollowDone, AppFollowing, AppHostPage, AppSearch, Refusal } from "../src/lib/app-door/types";
+import { markOf, WAIT_WORDS } from "../src/lib/home/wait-hours";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -200,7 +201,7 @@ async function main() {
   try {
     // What the apps are shown is the founder's to switch. The checks below start from "everything shown", whatever
     // was saved before (it is put back at the end); the checks of a switch turn it off themselves.
-    await setSwitches({ appAvailableNow: true, appMemberships: "on" });
+    await setSwitches({ appAvailableNow: true, appMemberships: "on", timeWaitsOff: false });
     // ----------------------------------------------------------------------
     console.log("\n1. The search");
     const cust = await newPerson("cust");
@@ -300,7 +301,7 @@ async function main() {
       check(
         // ("intro": her intro video, plans/136-host-intro-video.md. She has set none, so it is empty here; scripts/app-intro-video-check.ts checks one that is set.)
         "it has exactly the parts the app knows, no time kept for anyone (nobody is signed in), and no account id",
-        Object.keys(p ?? {}).sort().join(",") === "about,ask,block,callWords,confirmId,follow,handle,heading,intro,kept,languages,membership,name,now,own,photoId,price,rating,report,seller,shareUrl,socials,tellVisit,verifiedOnly,videos" && p?.kept === null && p.intro === null && !guest.reply.text.includes(maya.id),
+        Object.keys(p ?? {}).sort().join(",") === "about,ask,block,callWords,confirmId,follow,handle,heading,intro,kept,languages,membership,name,now,own,photoId,price,rating,report,seller,shareUrl,socials,tellVisit,verifiedOnly,videos,wait" && p?.kept === null && p.intro === null && !guest.reply.text.includes(maya.id),
         Object.keys(p ?? {}).sort().join(","),
       );
       check("with her confirmed social account as a link, and not the one she only claimed", p?.socials.length === 1 && p.socials[0].label === "Instagram" && p.socials[0].url.startsWith("https://") && !guest.reply.text.includes(`unproven${RUN}`), JSON.stringify(p?.socials));
@@ -332,6 +333,7 @@ async function main() {
       const hostC = await asHost(await newPerson("hostc"), "hostc", `Host C ${RUN}`);
       const own = (await page(hostC.handle, hostC.jar)).body;
       check("her own page says it is hers, and has no Follow button", own?.own === true && own.follow === null);
+      check('nor "Tell me when a time opens" (plans/149, part 3)', own?.wait === null);
       check("anyone signed in can report a page that is not their own; a visitor and the host herself cannot", stranger?.report === "Report this page" && p?.report === null && own?.report === null);
       check("a host with no calendar is 'not taking calls at the moment'", own?.ask.closed === `${hostC.displayName} is not taking calls at the moment.` && own.ask.starts.length === 0 && own.ask.lengths.length === 0 && own.now === null);
       // "Hosts to explore" never shows a person their own page. She goes online, so a visitor has her at the front.
@@ -421,6 +423,39 @@ async function main() {
       check("and carries none of its words", !withProject.reply.text.includes(`Album ${RUN}`) && !withProject.reply.text.includes(`A diary post ${RUN}`) && !/diary|contribut/i.test(withProject.reply.text));
       const inSearch = await search(maya.handle, cust.jar);
       check("nor does the search, which still finds her", inSearch.reply.status === 200 && inSearch.body?.hosts.some((h) => h.handle === maya.handle) === true && !inSearch.reply.text.includes(`Album ${RUN}`) && ![...namesIn(inSearch.body)].some((name) => /project|diary|post|contribut|tip/i.test(name)));
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n5b. Tell me when a time opens (plans/149-tell-me-when-a-time-opens.md, part 3)");
+    {
+      const ZONE = "America/Los_Angeles";
+      const WED_2 = markOf(3, 14);
+      const waitRow = async () => (await db.select().from(schema.timeWaits).where(and(eq(schema.timeWaits.customerId, cust.id), eq(schema.timeWaits.hostId, maya.id))))[0];
+      const message = (reply: Reply) => (reply.json as Refusal | null)?.error?.message;
+      const offered = (await page(maya.handle, cust.jar)).body?.wait;
+      const length = offered?.length;
+      check("her page offers it to someone signed in, with nothing marked yet", typeof length === "number" && offered?.mine === null);
+      check("and to someone only looking", (await page(maya.handle)).body?.wait?.mine === null);
+      check("nobody signed in cannot ask", refusal(await asApp(`/api/app/hosts/${maya.handle}/wait`, { body: { marks: [WED_2], timeZone: ZONE, length } })) === "not_signed_in");
+      const none = await asApp(`/api/app/hosts/${maya.handle}/wait`, { body: { marks: [], timeZone: ZONE, length }, jar: cust.jar });
+      check("no hour marked is refused in the website's words", none.status === 400 && message(none) === WAIT_WORDS.noMarks, `${none.status}`);
+      const saved = await asApp(`/api/app/hosts/${maya.handle}/wait`, { body: { marks: [WED_2], timeZone: ZONE, length }, jar: cust.jar });
+      check("a marked hour is saved", saved.status === 200 && (saved.json as { words?: string } | null)?.words === WAIT_WORDS.nowSaved && (await waitRow())?.hours.join() === String(WED_2), `${saved.status} ${saved.text.slice(0, 120)}`);
+      const mine = (await page(maya.handle, cust.jar)).body?.wait?.mine;
+      check("her page then carries what he marked", mine?.marks.join() === String(WED_2) && mine?.timeZone === ZONE && mine?.id === (await waitRow())?.id);
+      const changed = await asApp(`/api/app/hosts/${maya.handle}/wait`, { body: { marks: [WED_2, WED_2 + 1], timeZone: ZONE, length, waitId: mine?.id }, jar: cust.jar });
+      check("a change changes that very row", changed.status === 200 && (await waitRow())?.id === mine?.id && (await waitRow())?.hours.length === 2, `${changed.status}`);
+      const list = (await asApp("/api/app/following", { jar: cust.jar })).json as AppFollowing | null;
+      check('his Following list has her under "Waiting for a time"', list?.waiting?.title === WAIT_WORDS.listTitle && list.waiting.stop === WAIT_WORDS.stop && list.waiting.hosts.some((host) => host.handle === maya.handle && host.name === maya.displayName));
+      const noHost = await asApp(`/api/app/hosts/nobody${RUN}/wait`, { body: { marks: [WED_2], timeZone: ZONE, length }, jar: cust.jar });
+      const hiddenHost = await asApp(`/api/app/hosts/${hidden.handle}/wait`, { body: { marks: [WED_2], timeZone: ZONE, length }, jar: cust.jar });
+      check("a hidden host is answered exactly like a page that does not exist", noHost.status === 400 && message(noHost) === WAIT_WORDS.notNow && hiddenHost.text === noHost.text, `${noHost.status} ${hiddenHost.status}`);
+      const stopNone = await asApp(`/api/app/hosts/nobody${RUN}/wait/stop`, { body: {}, jar: cust.jar });
+      const stopped = await asApp(`/api/app/hosts/${maya.handle}/wait/stop`, { body: {}, jar: cust.jar });
+      check('"Stop" ends it, and answers the same for a host that does not exist', stopped.status === 200 && (stopped.json as { words?: string } | null)?.words === WAIT_WORDS.nowStopped && stopped.text === stopNone.text && (await waitRow()) === undefined, `${stopped.status}`);
+      const late = await asApp(`/api/app/hosts/${maya.handle}/wait`, { body: { marks: [WED_2], timeZone: ZONE, length, waitId: mine?.id }, jar: cust.jar });
+      check("a change still open on another phone does not bring it back", late.status === 400 && message(late) === WAIT_WORDS.notNow && (await waitRow()) === undefined, `${late.status}`);
+      check("and the list is gone from Following", ((await asApp("/api/app/following", { jar: cust.jar })).json as AppFollowing | null)?.waiting === null);
     }
 
     // ----------------------------------------------------------------------

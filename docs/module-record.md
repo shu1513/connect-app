@@ -22380,3 +22380,42 @@ passed.
 Checked: the type check and the style check; all tests; `scripts/time-waits-check.ts`, now 76
 checks (one came with part 1's review); by hand in a browser at computer and phone width.
 
+CodeRabbit had reached its limit when pull request #501 was opened (next free review 30 minutes
+later). Part 2 only reads and shows numbers, so I read its changes myself instead of waiting:
+nothing to change.
+
+## Tell me when a time opens, part 3: the phone apps (plan 149, 2026-12-19)
+
+The apps now have everything of parts 1 and 2. On a host's screen: the link, the small week,
+and "Change" / "Stop". On the Following screen: "Waiting for a time" with each host and "Stop".
+The message from Creator Blvd shows in the apps and its notification leads to her screen. A
+host's home screen says "2 people are waiting for a time", and her hours show the numbers.
+
+New for the apps: `POST /api/app/hosts/[handle]/wait` and `.../wait/stop`, both in
+`src/lib/app-door/addresses.ts`; the screen piece `mobile/src/hosts/wait-box.tsx`. The host's
+page, the Following list, the home screen and the hours each carry one more field
+(`src/lib/app-door/types.ts`), all optional, so an older app reads the newer server as before.
+No database change.
+
+A message that names a time for members only is not shown in the apps (its key ends in `:m`,
+and the one pattern in `src/lib/app-door/connect-message-rules.ts` leaves it out). Mine.
+
+One real fault was found on the simulator and fixed: hours saved in another time zone showed as
+none in the app, because the phones' own clock names a weekday in another form than a computer
+does (`markAt` in `src/lib/home/wait-hours.ts`; a test now plays the phones' form).
+
+Astra read part 3's code: five points, none high; three taken (the app's save reached a host
+the app does not show; hours stopped elsewhere came back from a small week left open; a time
+only a member can book was not always marked as one), two not, each in the plan.
+
+CodeRabbit read pull request #502 (after a wait for its limit): two points on lines, both
+taken; three about an older helper beside newer code, none taken, each in the plan.
+
+Checked: the website's type check, style check and all tests (2610); the apps' type check,
+style check and tests (518); an Android build of the app's code; on a private check database
+with the site running, `scripts/time-waits-check.ts` (86), `app-hosts-check.ts` (112),
+`app-home-check.ts` (184), `app-people-check.ts` (117), `app-calendar-check.ts` (120), none
+failed, all run again after Astra's points; by hand on the iPhone simulator as a visitor, as a
+customer and as a host. Not tried: an Android phone, a real notification arriving on a phone,
+and a member's hours (so Astra's points 1 and 3 are checked by reading only).
+

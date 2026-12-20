@@ -109,7 +109,9 @@ async function openFor(wait: Pick<TimeWait, "customerId" | "hostId" | "hours" | 
   if (member) {
     for (const time of await memberOpenTimes(member, minutes, now)) {
       const start = time.startsAt.getTime();
-      if (!found.has(start)) found.set(start, { start, membersOnly: time.membersOnly });
+      // A time he reaches only through his membership (her page is hidden, or it is full for everyone else) is a time
+      // for members, whatever her hours call it: the apps show such a message only by their own rule for memberships.
+      if (!found.has(start)) found.set(start, { start, membersOnly: true });
     }
   }
   // Not a time at which he has a call of his own, with the time kept free after it.
@@ -264,7 +266,7 @@ async function lookFor(wait: TimeWait, host: HostLook, now: Date): Promise<boole
     // What the message names, which is what the look before sending asks about: the first three.
     const named = looked.news.slice(0, WAIT.namedTimes);
     const membersOnly = named.some((start) => open.find((time) => time.start === start)?.membersOnly);
-    const key = waitKey(wait.id, now);
+    const key = waitKey(wait.id, now, membersOnly);
     const words = waitMessage(profile.displayName, looked.news, wait.timeZone);
     const stop = stopAddresses(token, profile.handle);
     const address = waitEmailsAddress();

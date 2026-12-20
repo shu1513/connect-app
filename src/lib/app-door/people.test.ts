@@ -6,6 +6,8 @@ vi.mock("@/db", () => ({ db: {}, schema: {} }));
 
 vi.mock("@/lib/follows/follows", () => ({ followedHosts: vi.fn() }));
 vi.mock("@/lib/safety/may-act", () => ({ mayActWith: vi.fn() }));
+// "Waiting for a time" (plans/149, part 3): nobody waits in these tests.
+vi.mock("@/lib/waits/waits", () => ({ waitsOf: vi.fn(async () => []) }));
 // The photos and account names on a person's box are read from the database: not part of what is tried here.
 vi.mock("@/lib/profiles/photo", () => ({ accountsForHost: vi.fn(), openPhotosOf: vi.fn(), photosForHost: vi.fn() }));
 

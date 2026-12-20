@@ -398,7 +398,7 @@ async function main() {
       // "Share your link" (plans/70-open-times-calendar.md, part 3): the site's public address, which need not be the one this script was started with (choice N2).
       // It is read from `.env.local`, as the server reads it: a server started with another PUBLIC_APP_URL fails this line though its answer is right.
       const site = (process.env.PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
-      check("with her page's full address to share, the one the website's \"Share your link\" gives", body?.hosting?.shareUrl === `${site}/h/${hostC.handle}` && Object.keys(body.hosting).sort().join(",") === "callsPause,followers,page,shareUrl,visits", JSON.stringify(body?.hosting));
+      check("with her page's full address to share, the one the website's \"Share your link\" gives", body?.hosting?.shareUrl === `${site}/h/${hostC.handle}` && Object.keys(body.hosting).sort().join(",") === "callsPause,followers,page,shareUrl,visits,waiting", JSON.stringify(body?.hosting));
       // Not taking calls after missed calls (plans/99-host-misses-calls.md, part 2): the website's box, and its button's step.
       check("a host who is taking calls has no box about a pause", body?.hosting?.callsPause === null);
       const pauseOf = async () => (await home(hostC.jar)).body?.hosting?.callsPause;
