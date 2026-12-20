@@ -21,10 +21,11 @@ const AT_A_TIME = 10;
  * them (a block, "Unfollow", her page hidden, the founder's switch) leave the screen.
  *
  * A host's short text posts stand among the videos (plans/144-text-posts-by-hosts.md, part 3), in the same order
- * and looking as they do on her page: her photo, her name, when, her words, and "Report" behind the "…". Right
- * after her name on every post, a video or words, are small teal words that lead to her page, and nowhere a price
- * or a button (the founder, 19 December 2026: a price on a post "feels way too transactional"; a button draws the
- * eye from the post; a button under the post costs a line of its own). Her price is on her page.
+ * and looking as they do on her page: her photo, her name, when, her words, and "Report" behind the "…". Her
+ * name leads to her page, and a green dot stands after it while she is available now. A post carries no price, no
+ * button and no "Call now" or "Book a call" (the founder, 19 December 2026: a price "feels way too transactional",
+ * a button draws the eye from the post, and the words on every post feel too commercial). Her price and the
+ * calendar are on her page.
  */
 export function HomeFeed(props: { first: HomeCard[]; rest: string[]; hosts: string[]; /** Of those, the hosts with a video in the newest answer. */ videoHosts: string[]; suggestedHosts: string[]; availableNow: string[]; more: (ids: string[]) => Promise<HomeCard[]> }) {
   // The order was made when the page opened, and is kept: later answers of the server do not replace it.
@@ -82,13 +83,13 @@ export function HomeFeed(props: { first: HomeCard[]; rest: string[]; hosts: stri
       {shown.some((card) => !("text" in card.post)) && <p className="text-sm text-[#57534e]">{POST_WORDS.feedCookies}</p>}
       <ul className="mt-2" aria-busy={state === "loading"}>
         {shown.map(({ post, host, suggested }) => {
-          const call = available.has(host.id) ? ("now" as const) : ("book" as const);
+          const now = available.has(host.id);
           return (
             <li key={post.id} className="border-t border-[#e7e5e4] py-5 first:border-t-0" data-feed-post={post.id} data-feed-host={host.handle} data-feed-kind={"text" in post ? "text" : "video"} data-feed-suggested={suggested ? "" : undefined}>
               {suggested && <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[#57534e]">{POST_WORDS.suggested}</p>}
               {/* The person looking is signed in and is never the host: "Report" is behind the "…". */}
-              {/* The way to her page stands right after her name (`call`): "Call now" after a green dot while she is available now. */}
-              {"text" in post ? <TextCard post={post} own={false} report host={{ ...host, call }} /> : <VideoCard post={post} own={false} report host={{ ...host, call }} />}
+              {/* Whether she is available now is taken from the newest answer, not from when the card was made: a green dot after her name. */}
+              {"text" in post ? <TextCard post={post} own={false} report host={{ ...host, available: now }} /> : <VideoCard post={post} own={false} report host={{ ...host, available: now }} />}
             </li>
           );
         })}

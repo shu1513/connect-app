@@ -52,13 +52,11 @@ export type TextPost = {
 type Steps = { setHidden?: (formData: FormData) => Promise<void>; removeText?: (formData: FormData) => Promise<void> };
 /** `handle`: only in the home feed, where her name leads to her page. On her own page the reader is there already. */
 /**
- * `call`: only in the home feed too: the quiet way to her page, small teal words right after her name. "now"
- * while she is available now ("Call now", after a green dot), otherwise "book" ("Book a call", after a "·"). Not a
- * button, not a price, and not on a line of its own (the founder, 19 December 2026: the eye should go to the post).
- * Teal is the founder's choice out of six colours shown. With it her name carries no line under it: the teal
- * words are what says "press here".
+ * `available`: only in the home feed too: she is available now, and a green dot stands right after her name. A
+ * post carries no "Call now", no "Book a call" and no price (the founder, 19 December 2026: on every post they
+ * feel too commercial; "if a host is available, I want to see that green dot"). Her name is the way to her page.
  */
-type Host = { name: string; photoId: string | null; handle?: string; call?: "now" | "book" };
+type Host = { name: string; photoId: string | null; handle?: string; available?: boolean };
 
 /** One line of the menu behind the "…". */
 const MENU_ITEM = "flex min-h-11 w-full items-center px-4 text-left hover:bg-stone-100";
@@ -114,22 +112,14 @@ function Top({ host, iso, network, onlyShe, children }: { host: Host; iso: strin
       </span>
       <div className="min-w-0 flex-1 leading-tight">
         {host.handle ? (
-          // Her name and, right after it, the quiet way to her page: words in one line, so a long name goes on to a
-          // second line whole and the link follows it. Each is as tall as a finger needs (`py-3` on words in a line
-          // adds to what is pressed without pushing the lines apart). Her page decides afresh what can be done there.
+          // Her name, the way to her page, and right after it a green dot while she is available now. Words in one
+          // line, so a long name goes on to a second line whole. The name is as tall as a finger needs (`py-3` on
+          // words in a line adds to what is pressed without pushing the lines apart).
           <span className="block [overflow-wrap:anywhere]">
-            <Link href={`/h/${host.handle}`} className={`py-3 font-semibold ${host.call ? "" : "underline decoration-[#c2410c] underline-offset-4"}`}>
+            <Link href={`/h/${host.handle}`} className="py-3 font-semibold underline decoration-[#c2410c] underline-offset-4">
               {host.name}
             </Link>
-            {host.call && (
-              <>
-                {host.call === "now" ? <span aria-hidden className="mx-1.5 inline-block h-2 w-2 rounded-full bg-green-600 align-middle" data-feed-available /> : <span aria-hidden className="mx-1.5 text-stone-400">·</span>}
-                <Link href={`/h/${host.handle}`} className="py-3 text-sm font-medium whitespace-nowrap text-[#0f766e] hover:text-[#115e59]!" data-feed-call={host.call}>
-                  {host.call === "now" && <span className="sr-only">{POST_WORDS.feedAvailable} </span>}
-                  {host.call === "now" ? POST_WORDS.feedCallNow : POST_WORDS.feedBook}
-                </Link>
-              </>
-            )}
+            {host.available && <span role="img" aria-label={POST_WORDS.feedAvailable} title={POST_WORDS.feedAvailable} className="ml-2 inline-block h-2.5 w-2.5 rounded-full bg-green-600 align-middle" data-feed-available />}
           </span>
         ) : (
           <span className="block font-semibold break-words">{host.name}</span>

@@ -960,6 +960,12 @@ the founder's leave, like every point below, and each can be changed.
    The words are teal (#0f766e): the founder's choice out of six colours shown side by side
    (orange, blue, teal, green, pink, dark grey). In the apps' dark look a lighter teal, which
    is Claude's choice.
+   **And the last word of that day:** the founder asked whether "Call now" and "Book a call"
+   on every post feel too commercial, and then: "remove both. but if a host is available, I
+   want to see that green dot". So a post in the feed carries no words to a call at all:
+   only a green dot after her name while she is available now (read out as "Available now").
+   Her name leads to her page, with the orange line under it again (Claude's choice: it is
+   now the only way there). The teal is gone with the words.
 5. **A sentence the plan did not have:** "See your post".
 6. **Her home page is not drawn again after she posts there.** Nothing on it changes, and a
    row of that page that waits for an answer by itself must not be taken away under it.
