@@ -150,6 +150,8 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
    * here (she switched off, or accepted a call), so its ending is not said as something that happened to her.
    */
   const again = useRef(false);
+  /** Counts the calls accepted here: an answer asked for before the newest one does not take its reason to ask away. */
+  const againFor = useRef(0);
   const againBusy = useRef(false);
   /** The reading, and the asking to be available again, as they stand: called from steps written before them. */
   const lookNow = useRef<() => Promise<void>>(async () => {});
@@ -214,16 +216,21 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
     if (!place || !again.current || againBusy.current || acting.current || AppState.currentState !== "active") return;
     againBusy.current = true;
     const before = newest.current;
+    const accepted = againFor.current;
     const heard = await ask<AppNowAgain>("/api/app/now/again", { body: { place } });
     againBusy.current = false;
+    // (She accepted another call meanwhile: that one's reason to ask stays.)
+    const done = () => {
+      if (accepted === againFor.current) again.current = false;
+    };
     if (!heard.ok || !isNowAgain(heard.data)) {
       // Not reached: asked again in a while. Refused (a server from before this step): not asked again.
-      if (!heard.ok && heard.code !== "unreachable") again.current = false;
+      if (!heard.ok && heard.code !== "unreachable") done();
       return;
     }
     // Still running: asked again in a while. Over: this was the one try.
     if (heard.data.wait) return;
-    again.current = false;
+    done();
     const on = heard.data.now.on;
     if (AppState.currentState !== "active") {
       // The app left the front meanwhile: a period this answer started here has nobody to keep it alive.
@@ -305,7 +312,10 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
       if (done.ok && isNowAnswered(done.data)) {
         callId = done.data.callId;
         // When this call is over she is available again (plans/151, part 6).
-        if (callId) again.current = true;
+        if (callId) {
+          again.current = true;
+          againFor.current++;
+        }
         // A block was sent: the list of requests elsewhere in the app is read anew before it shows that person again.
         if (step === "block") blockSent();
         // Accepting ends the period: that is the host's own doing.

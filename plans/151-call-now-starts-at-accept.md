@@ -984,3 +984,22 @@ phone.
 - **Not taken:** he joins in the very moment the minute's look ends the call. The same
   moment exists for every rule that ends a call; seconds they were both in are charged as
   for any call.
+
+**What CodeRabbit found in part 6 (20 December 2026).** Four points, all taken.
+
+- **The minute and a lost message.** He was in the call, the message that he came never
+  arrived, and minutes later his connection dropped: the minute's rule then ended the call
+  at once, without his 30 seconds. "Not come" now means the video service has said nothing
+  of him at all; someone it has only said "left" of was there and has the 30 seconds. (This
+  also covers most of Astra's second point above.)
+- **Her own switch in the same moment.** Taking the call's one try and switching her on
+  were two steps, so a slide of hers between them could be overruled. They are now one step
+  under her calendar's lock (`againFor` on `setAvailableNow`).
+- **The website's asking** could hang for good on an answer that never finished, and no
+  later asking would go out. It is given up after 10 seconds, like the tab's usual look.
+- **The app:** an answer asked for before she accepted a new call could take away that new
+  call's reason to ask. It no longer does.
+
+Checked again after these: all three check scripts (two new checks in
+`scripts/pay-after-check.ts`), all tests, and one more call in the iPhone simulator: she
+was on again after it.

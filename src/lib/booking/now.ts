@@ -85,8 +85,10 @@ async function notTakingCalls(reader: Pick<typeof db, "select">, hostId: string)
  * `closing` is for the place saying "gone" as it closes (the page being left, the app leaving the front): that
  * ends only the period it names, and only if this very place started it. The message may arrive late, after the
  * host has switched on again, here or elsewhere, and must not end that newer period.
+ *
+ * `againFor` is for `availableAgain`: she is switched on only while that call still stands on her calendar.
  */
-export async function setAvailableNow(input: { hostId: string; on: boolean; now: Date; place?: string | null; closing?: { period: string | null } }): Promise<AvailabilityState> {
+export async function setAvailableNow(input: { hostId: string; on: boolean; now: Date; place?: string | null; closing?: { period: string | null }; againFor?: string }): Promise<AvailabilityState> {
   const { hostId, now } = input;
   const place = input.place ?? null;
   /** Her calendar's time zone, for the sentence about a booked call that is near. */
@@ -140,13 +142,17 @@ export async function setAvailableNow(input: { hostId: string; on: boolean; now:
         and(
           eq(schema.hostCalendars.userId, hostId),
           closing ? sql`${schema.hostCalendars.availablePeriod} is not distinct from ${closing.period}::uuid and ${schema.hostCalendars.availablePlace} is not distinct from ${place}::text` : undefined,
+          // Available again after a call: only while that call still stands on her calendar. Her own switch a
+          // moment ago, or another place that asked first, took it off, and then nothing is changed.
+          input.againFor ? eq(schema.hostCalendars.againAfterCall, input.againFor) : undefined,
         ),
       )
       .returning();
     return row;
   });
   if (!calendar) {
-    // A "gone" for a period that is already over, or that another place started: nothing to end. Say how things stand now.
+    // A "gone" for a period that is already over, or that another place started: nothing to end. (Or "available
+    // again" for a call that no longer stands on her calendar.) Say how things stand now.
     const [current] = await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));
     return stateOf(current, now, place);
   }
@@ -202,19 +208,20 @@ export async function availableAgain(input: { hostId: string; now: Date; place: 
   if (!callId) return { wait: false, state: stateOf(calendar, now, place) };
   const over = await overSince(callId, hostId, now);
   if (over === null) return { wait: true, state: stateOf(calendar, now, place) };
-  // This call's one try is taken, by whichever place asks first: a second place does not start a period of its own.
-  const [taken] = await db
-    .update(schema.hostCalendars)
-    .set({ againAfterCall: null })
-    .where(and(eq(schema.hostCalendars.userId, hostId), eq(schema.hostCalendars.againAfterCall, callId)))
-    .returning({ userId: schema.hostCalendars.userId });
+  // This call's one try is used up without a switch: the call is taken off her calendar, if it still stands there.
+  const usedUp = async (): Promise<{ wait: boolean; state: AvailabilityState }> => {
+    await db.update(schema.hostCalendars).set({ againAfterCall: null }).where(and(eq(schema.hostCalendars.userId, hostId), eq(schema.hostCalendars.againAfterCall, callId)));
+    return { wait: false, state: await asItStands() };
+  };
   // Not hers, too long ago, or on already: nothing is changed.
-  if (!taken || over === "gone" || now.getTime() - over.getTime() > NOW.againWithinMinutes * 60_000 || isAvailableNow(calendar, now)) return { wait: false, state: await asItStands() };
+  if (over === "gone" || now.getTime() - over.getTime() > NOW.againWithinMinutes * 60_000 || isAvailableNow(calendar, now)) return usedUp();
   try {
-    return { wait: false, state: await setAvailableNow({ hostId, on: true, now, place }) };
+    // Taking the try and switching her on are one step under her calendar's lock (`againFor`): a switch of her own
+    // that lands in between is the last word, and of two places that ask, one starts the period.
+    return { wait: false, state: await setAvailableNow({ hostId, on: true, now, place, againFor: callId }) };
   } catch (error) {
     if (!(error instanceof BookingError)) throw error;
-    return { wait: false, state: await asItStands() };
+    return usedUp();
   }
 }
 

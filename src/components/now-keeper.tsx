@@ -268,7 +268,13 @@ export function NowKeeper({ children }: { children: ReactNode }) {
     const forWhom = person.current;
     const asked = switches.current;
     try {
-      const response = await fetch("/api/host/now", { method: "POST", headers: { "content-type": "application/json", [FOR]: user }, body: JSON.stringify({ again: true, place }) });
+      // (Given up after 10 seconds, the answer's reading included: an asking that never comes back would hold up every later one.)
+      const response = await fetch("/api/host/now", {
+        method: "POST",
+        headers: { "content-type": "application/json", [FOR]: user },
+        body: JSON.stringify({ again: true, place }),
+        signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(10_000) : undefined,
+      });
       const body = (await response.json()) as Partial<State> & { wait?: boolean };
       if (forWhom !== person.current) return;
       if (response.status === 401) return gone();

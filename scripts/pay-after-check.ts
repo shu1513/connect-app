@@ -844,6 +844,26 @@ async function main() {
       await N.setAvailableNow({ hostId: anna.id, on: false, now: plus(overAt, 4) });
       const afterOff = await N.availableAgain({ hostId: anna.id, now: plus(overAt, 4), place: "web:check-tab" });
       check("after she slid it off herself, nothing switches her on again", !afterOff.wait && !afterOff.state.on);
+      // The same when her own switch lands between the asking's look and its switch: the switch is for that call only.
+      const lateSwitch = await N.setAvailableNow({ hostId: anna.id, on: true, now: plus(overAt, 4), place: "web:check-tab", againFor: call.id });
+      check("(the switch itself is only made while that call still stands on her calendar)", !lateSwitch.on && !(await N.liveForHost(anna.id, plus(overAt, 4), "web:check-tab")).on);
+    }
+    {
+      // Ben was in the call, but the message that he came never arrived. Two minutes in, his connection drops.
+      const anna = await host("anna10g");
+      const ben = await person("ben10g");
+      const { call } = await startCall(anna, ben, nextHour());
+      const seconds = (from: Date, count: number) => new Date(from.getTime() + count * 1000);
+      const look = (at: Date, inRoom: string[]) => endLeftCalls(at, { onlyCallId: call.id, clock: () => at, inRoom: async () => inRoom });
+      const endOf = async () => (await callOf(call.id)).endsAt.getTime();
+      await said(call, anna.id, "participant_joined", call.startsAt);
+      await look(seconds(call.startsAt, 65), [anna.id, ben.id]);
+      const leftAt = seconds(call.startsAt, 120);
+      await said(call, ben.id, "participant_left", leftAt);
+      await look(seconds(leftAt, 5), [anna.id]);
+      check("someone the video service has only said \"left\" of was in the call: he has his 30 seconds, not the minute's ending", (await endOf()) === call.endsAt.getTime());
+      await look(seconds(leftAt, 31), [anna.id]);
+      check("and after them the call is over", (await endOf()) === seconds(leftAt, 31).getTime());
     }
 
     {
