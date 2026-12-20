@@ -119,6 +119,13 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
       const waits = await requestWithKey(me.id, requestKey).catch(() => null);
       if (waits && waits.source === "now" && waits.stage === "card" && waits.stripePaymentMethodId !== null) return notKnown();
     }
+    // A saved card the bank refused outright (`savedCardStepFor`): the request that was begun has ended with that
+    // reason, and nothing went to the host. That is a "no" to read in the box, where the next press is a new try
+    // (plans/151, part 5), and not a request made: the app is not sent to the ended request's screen.
+    if (error instanceof BookingError && savedCardId) {
+      const begun = await requestWithKey(me.id, requestKey).catch(() => null);
+      if (begun && begun.source === "now" && begun.endedAt !== null) return refuse("not_valid", error.message);
+    }
     const made = await settled(error instanceof BookingError);
     if (made) return made;
     if (!(error instanceof BookingError)) return notKnown();

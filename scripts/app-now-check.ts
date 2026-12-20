@@ -544,6 +544,23 @@ async function main() {
         oneStep.text.slice(0, 160),
       );
       if (oneRow) await B.takeBack({ bookingId: oneRow.id, customerId: boxer.id, now: new Date() });
+      // A saved card whose check ends with a "no" (here: the check that waited for the bank is called off at Stripe, which
+      // a script can do; a bank's refusal ends the same way): the "no" is the answer, read in the box, and not an ended
+      // request to open.
+      const toRefuse = await okNow(paid.handle, boxer.jar, null);
+      const begunRow = await row(((await inBox(toRefuse, strict.id)).json as AppBookSent | null)?.id ?? randomUUID());
+      if (begunRow?.stripeSetupIntentId) await stripe().setupIntents.cancel(begunRow.stripeSetupIntentId);
+      const refusedSent = await inBox(toRefuse, strict.id);
+      const refusedRow = await row(begunRow?.id ?? randomUUID());
+      check(
+        "a saved card whose check ends with a \"no\": the answer is the refusal with its sentence, the request that was begun has ended, and nothing went to the host",
+        begunRow?.stage === "card" && refusal(refusedSent) === "not_valid" && refusedSent.text.includes("This card could not be checked. Choose another card.") && refusedRow?.stage === "ran_out" && refusedRow.endedAt !== null,
+        `${refusedSent.status} ${refusedSent.text.slice(0, 160)} ${refusedRow?.stage}`,
+      );
+      const afterRefusal = await inBox(await okNow(paid.handle, boxer.jar, null), visa.id);
+      const afterRow = await row((afterRefusal.json as AppBookSent | null)?.id ?? randomUUID());
+      check("and the next press, with another card, is a new request that is sent", afterRefusal.status === 200 && afterRow?.stage === "waiting", afterRefusal.text.slice(0, 160));
+      if (afterRow) await B.takeBack({ bookingId: afterRow.id, customerId: boxer.id, now: new Date() });
       // The check's two cards leave the account, and Stripe, with it.
       for (const card of [strict, visa]) await S.removeCard(boxer.id, card.id, new Date());
       await S.deleteLeftCards(new Date(Date.now() + 86_400_000), boxer.id);

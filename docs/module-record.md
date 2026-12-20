@@ -22537,7 +22537,8 @@ paragraph; for a host who charges, "Call now" opens the box in place: price, "No
 charged now. Your card is charged after the call.", "Full details" folded, the card (typed
 into Stripe's field, or a saved card with "Change"), one button. No tick box, no second
 screen. A saved card is asked about at Stripe at once; if its bank wants approval, the app
-shows the bank's step and the host is asked only after it.
+shows the bank's step and the host is asked only after it. A saved card the bank refuses is
+read as a "no" in the box (CodeRabbit's point; it had been answered as "request made").
 
 Where: `src/lib/app-door/now.ts` and `types.ts` (`box` in the summary, `approve` in the
 answer), `src/app/api/app/hosts/[handle]/now/route.ts` (`savedCardId`; a repeated sending

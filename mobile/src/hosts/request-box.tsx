@@ -94,7 +94,8 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
         const terms =
           answer.data.kind === "ok"
             ? `${answer.data.seen.price} ${answer.data.seen.freeCancel} ${answer.data.cardTermsVersion} ${answer.data.price} ${answer.data.startsAt} ${answer.data.minutes}`
-            : `now ${answer.data.seen.price} ${nowBox(answer.data)?.version ?? ""} ${answer.data.price}`;
+            : // (With the saved cards: a card added or removed elsewhere since the first press is for a new request too.)
+              `now ${answer.data.seen.price} ${nowBox(answer.data)?.version ?? ""} ${answer.data.price} ${(nowBox(answer.data)?.card.saved ?? []).map((one) => one.id).join(",")}`;
         // Her price or her rule changed since a request was begun here: what the box says now is for a new request.
         if (draft.current && terms !== shownTerms.current) draft.current = null;
         shownTerms.current = terms;

@@ -461,12 +461,25 @@ page for such a request that was left at the bank. It opens the request's screen
 her and leads to her page; the request ends by itself within minutes, and the next "Call now"
 takes its place.
 
+**What CodeRabbit found in 5b (seven points).** Taken: a saved card the bank refuses outright
+was answered to the app as "request made", so the app opened the ended request's screen; it
+is answered as the "no" it is now, and read in the box ("This card could not be checked.
+Choose another card."), where the next press is a new try. Also taken: a saved card added or
+removed elsewhere while the box stands open starts a new request. Not taken: keeping the box
+and its typed card alive when the app comes back after her "Available now" ran out, and
+keeping the same request when the bank's step never opened (in both, the next press makes a
+new request that takes the old one's place, as the server has always done for a call now;
+the cost is one more of the day's ten tries); an approval the bank gave while the app was
+closed before the server heard of it (nothing is charged, nothing reached her; he presses
+"Call now" again); and a server older than the app (not a state the two are ever in).
+
 **Checked:** type checks (website and apps), style checks, the apps' tests (521; new ones for
 `box` and `approve`), the website's tests. `scripts/app-now-check.ts` against Stripe's test
 mode on a private database: all pass, with seven new checks (the box in the summary; a saved
 card in it; a card that is not this person's refused; a saved card in one step; a card whose
 bank wants approval: the answer carries the bank's step, the same sending again finds the same
-one, the host is not asked yet). Its three stale checks from plan 141 were brought up to date
+one, the host is not asked yet; after CodeRabbit, two more: a saved card whose check ends
+with a "no" is answered as that "no", and the next press with another card is sent). Its three stale checks from plan 141 were brought up to date
 (the website's old request page only sends on). By hand on the iPhone simulator, as a customer
 with no card: the closed box; the box in place; a card typed, sent and saved; then "Visa
 ending 4242 · Change" and one press; a saved card whose bank wants approval: a wrong code
@@ -476,5 +489,6 @@ closes "Call now".
 **Not checked:** the Android phone was not walked (the same code; Stripe's kit shows the
 bank's step itself on both). A host who does not charge was not walked on the phone (only her
 paragraph went). Stripe's time-out and "still processing" cannot be made to happen in test
-mode: those two paths are read, not tried.
+mode: those two paths are read, not tried. The refusal of a saved card was checked at the
+server's answer, not walked on the phone.
 
