@@ -1,12 +1,12 @@
 import { router, useFocusEffect } from "expo-router";
 import { type ComponentRef, useCallback, useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppFeed, AppFeedMore } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import type { Answer } from "@/lib/api-rules";
 import { type AnyCard, cardId, cardsNow, isFeedMore, nextIds, withMore } from "@/lib/post-rules";
 import { Button, Card, Heading, usePageView, Words } from "@/ui/pieces";
-import { type, useColors } from "@/ui/theme";
+import { shape, type, useColors } from "@/ui/theme";
 import { PostTop } from "./post-top";
 import { TextCard } from "./text-card";
 import { VideoCard } from "./video-card";
@@ -127,7 +127,15 @@ function OneCard({ card, first, now, playing, onPlay, onOpen, onReport, feed }: 
             </View>
           ) : null}
         </View>
-        <Button label={now ? feed.callNow : feed.book} kind="plain" onPress={onOpen} />
+        {/* A small outlined pill, not the apps' full button (the founder, 19 December 2026: the eye should go to the post, not to the
+            button). What is pressed is as tall as a finger needs. */}
+        <Pressable accessibilityRole="button" accessibilityLabel={now ? feed.callNow : feed.book} onPress={onOpen} style={styles.go}>
+          {({ pressed }) => (
+            <View style={[styles.goPill, { borderColor: colors.edge, backgroundColor: pressed ? colors.notice : colors.surface }]}>
+              <Text style={[styles.small, styles.goWords, { color: colors.text }]}>{now ? feed.callNow : feed.book}</Text>
+            </View>
+          )}
+        </Pressable>
       </View>
     </View>
   );
@@ -163,5 +171,8 @@ const styles = StyleSheet.create({
   bold: { fontWeight: "700" },
   availableLine: { flexDirection: "row", alignItems: "center", gap: 8 },
   dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: "#16a34a" },
+  go: { minHeight: shape.touch, justifyContent: "center" },
+  goPill: { borderWidth: 1, borderRadius: shape.pill, paddingVertical: 6, paddingHorizontal: 14 },
+  goWords: { fontWeight: "600" },
   end: { minHeight: 1 },
 });

@@ -88,16 +88,20 @@ export function HomeFeed(props: { first: HomeCard[]; rest: string[]; hosts: stri
               {suggested && <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[#57534e]">{POST_WORDS.suggested}</p>}
               {/* The person looking is signed in and is never the host: "Report" is behind the "…". */}
               {"text" in post ? <TextCard post={post} own={false} report host={host} /> : <VideoCard post={post} own={false} report host={host} />}
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3">
                 {now && (
                   <p className="text-sm font-semibold text-[#1c1917]" data-feed-available>
                     <span aria-hidden className="mr-2 inline-block h-3 w-3 rounded-full bg-green-600" />
                     Available now
                   </p>
                 )}
-                {/* Her page decides afresh what can be done there; this only leads to it. It stays at the right, with or without "Available now". */}
-                <Link href={`/h/${host.handle}`} className={`${warm.button} ml-auto`} data-feed-call={now ? "now" : "book"}>
-                  {now ? POST_WORDS.feedCallNow : POST_WORDS.feedBook}
+                {/* Her page decides afresh what can be done there; this only leads to it. It stays at the right, with or without "Available now".
+                    A small outlined pill, not the site's filled main button (the founder, 19 December 2026: the eye should go to the post, not
+                    to the button). The link around the pill is as tall as a finger needs. */}
+                <Link href={`/h/${host.handle}`} className="group ml-auto inline-flex min-h-11 items-center" data-feed-call={now ? "now" : "book"}>
+                  <span className="rounded-full border border-[#a8a29e] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#1c1917] group-hover:border-[#c2410c] group-hover:bg-[#fff7ed] group-hover:text-[#9a3412]">
+                    {now ? POST_WORDS.feedCallNow : POST_WORDS.feedBook}
+                  </span>
                 </Link>
               </div>
             </li>
