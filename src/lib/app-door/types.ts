@@ -1432,6 +1432,8 @@ export type AppRoom = {
     microphoneWhy: string;
     cameraRefused: string;
     microphoneRefused: string;
+    /** Before a call, where the microphone is refused: "Join call" waits for it (plans/153, part 3). Not sent by a server from before that part. */
+    microphoneNeeded?: string;
     openSettings: string;
     allow: string;
     cameraOn: string;

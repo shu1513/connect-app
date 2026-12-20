@@ -22676,3 +22676,20 @@ dimmed screen and Android's back button still put it aside.
 Checked with `scripts/app-results-check.ts`, `app-room-check.ts`, `app-now-check.ts` and the
 app's own tests, and by hand as a host on the iPhone simulator. Not tried: the fallback screen,
 Android, the customer's side. The plan says what Astra found and what was not taken.
+
+## Plan 153, part 3: the check screen before a call
+
+`plans/153-after-a-call-less-to-read.md`, "Part 3". The founder: "To join the call, you must
+enable your microphone", "Join call" greyed out until then, and no tick boxes for the camera
+and the microphone.
+
+In the phone apps (`mobile/src/room/lobby.tsx`) the camera and the microphone are on by
+themselves; where the phone refuses the microphone, the one sentence
+(`ROOM_WORDS.microphoneNeeded`, sent to the apps as `words.microphoneNeeded`), "Open the
+phone's settings", and "Join call" greyed out. On the website (`useMicrophoneBlocked` in
+`src/app/calls/[id]/call-room.tsx`) the same sentence and a greyed-out button when the browser
+has blocked the microphone. Only the microphone is needed to join, not the camera: the
+builder's choice.
+
+Checked with `scripts/app-room-check.ts` and the tests, and by hand: the website in a browser
+that blocks the microphone, the iPhone simulator with the microphone allowed and refused.

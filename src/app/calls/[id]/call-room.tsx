@@ -142,6 +142,38 @@ function AddTime(props: { fits: number; pricePer15Cents: number; membershipCover
 
 
 const alwaysValid = () => true;
+const neverValid = () => false;
+
+/**
+ * Whether this browser has blocked the microphone for the site (plans/153-after-a-call-less-to-read.md, part 3; the
+ * founder, 20 December 2026: "To join the call, you must enable your microphone", and "Join call" greyed out until
+ * then). Followed while the page is open: allowing it in the browser's own box lights the button without a reload.
+ * A browser that cannot be asked is taken as not blocked, as before. The camera is never needed to join.
+ */
+function useMicrophoneBlocked(): boolean {
+  const [blocked, setBlocked] = useState(false);
+  useEffect(() => {
+    let over = false;
+    let status: PermissionStatus | null = null;
+    const read = () => {
+      if (!over && status) setBlocked(status.state === "denied");
+    };
+    void navigator.permissions
+      ?.query({ name: "microphone" as PermissionName })
+      .then((found) => {
+        if (over) return;
+        status = found;
+        read();
+        found.addEventListener("change", read);
+      })
+      .catch(() => {});
+    return () => {
+      over = true;
+      status?.removeEventListener("change", read);
+    };
+  }, []);
+  return blocked;
+}
 
 /**
  * The camera and microphone check before joining. Kept apart, and given the
@@ -158,10 +190,28 @@ const Lobby = memo(function Lobby(props: { userName: string; joining: boolean; o
   });
   const defaults = useMemo(() => ({ username: props.userName, videoEnabled: true, audioEnabled: true }), [props.userName]);
   const submit = useCallback((values: LocalUserChoices) => handlers.current.onJoin(values), []);
-  const problem = useCallback((error: Error) => handlers.current.onProblem(`Camera or microphone problem: ${error.message}`), []);
+  // (A browser that refuses the camera or the microphone is not a problem to read about, "Permission denied". Where
+  // the browser says that it blocks the microphone, the sentence below says what is needed to join. Where it does not
+  // say so (it cannot be asked, or it was the camera): one short sentence for the two.)
+  const problem = useCallback((error: Error) => {
+    if (error.name !== "NotAllowedError") return handlers.current.onProblem(`Camera or microphone problem: ${error.message}`);
+    void (navigator.permissions?.query({ name: "microphone" as PermissionName }) ?? Promise.reject(new Error("cannot be asked")))
+      .then(
+        (found) => found.state === "denied",
+        () => false,
+      )
+      .then((blocked) => (blocked ? undefined : handlers.current.onProblem(ROOM_WORDS.devicesRefused)));
+  }, []);
+  const microphoneBlocked = useMicrophoneBlocked();
   return (
     <div className="mt-4 max-w-xl" data-lk-theme="default">
-      <PreJoin defaults={defaults} persistUserChoices={false} onValidate={alwaysValid} onSubmit={submit} onError={problem} joinLabel={props.joining ? ROOM_WORDS.joining : ROOM_WORDS.join} />
+      {microphoneBlocked ? (
+        <p role="alert" className="mb-2 rounded border border-amber-500 px-3 py-2 text-sm" data-microphone-needed>
+          {ROOM_WORDS.microphoneNeeded}
+        </p>
+      ) : null}
+      {/* (The video library greys the button out while what it is given does not hold.) */}
+      <PreJoin defaults={defaults} persistUserChoices={false} onValidate={microphoneBlocked ? neverValid : alwaysValid} onSubmit={submit} onError={problem} joinLabel={props.joining ? ROOM_WORDS.joining : ROOM_WORDS.join} />
     </div>
   );
 });
@@ -453,7 +503,8 @@ export function CallRoom(props: Props) {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
         for (const track of stream.getTracks()) track.stop();
       } catch (error) {
-        setNotice(`Camera or microphone problem: ${error instanceof Error ? error.message : "not available"}`);
+        // (A refusal is not said as a problem, "Permission denied": the check screen says what is needed to join.)
+        if (!(error instanceof Error && error.name === "NotAllowedError")) setNotice(`Camera or microphone problem: ${error instanceof Error ? error.message : "not available"}`);
         setStraightIn(false);
         return;
       }

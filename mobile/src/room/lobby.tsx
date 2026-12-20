@@ -1,13 +1,13 @@
 import { VideoView } from "@livekit/react-native";
 import { permissions } from "@livekit/react-native-webrtc";
-import { createLocalAudioTrack, createLocalVideoTrack, type LocalVideoTrack } from "livekit-client";
+import { createLocalVideoTrack, type LocalVideoTrack } from "livekit-client";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AppState, Linking, PermissionsAndroid, Platform, StyleSheet, View } from "react-native";
 import type { AppRoom } from "../../../src/lib/app-door/types";
 import { asksForNotices } from "@/lib/during-rules";
 import { noteNoticesAsked, noticesAskedBefore } from "@/lib/phone-notices";
 import { ConnectionCheck } from "@/room/connection-check";
-import { Button, Loading, Notice, Tick, Words } from "@/ui/pieces";
+import { Button, Loading, Notice, Words } from "@/ui/pieces";
 import { useColors } from "@/ui/theme";
 
 /** What the phone lets the app use. `asked`: the person has been asked (or never needs to be), so they are not asked again by the app. */
@@ -30,8 +30,10 @@ let askedForNoticesSinceOpened = false;
 
 /**
  * The check before entering a call (plans/45-phone-apps/09-the-call.md, decision 2): the person
- * sees their own camera, chooses camera and microphone on or off (they may enter with both off),
- * and joins with what they chose.
+ * sees their own camera and joins. The camera and the microphone are on by themselves, with nothing to tick
+ * (plans/153-after-a-call-less-to-read.md, part 3; the founder, 20 December 2026): both can be switched off
+ * inside the call. A call needs the microphone: where the phone refuses it, one sentence says so and "Join call"
+ * is greyed out until it is enabled. The camera may stay refused.
  *
  * The camera and the microphone are asked for here and nowhere else, each with one plain sentence
  * on why. On Android the app asks once, when the person presses the button; if they said no it
@@ -78,13 +80,11 @@ export function Lobby({
 }) {
   const colors = useColors();
   const [may, setMay] = useState<May | null>(null);
-  const [camera, setCamera] = useState(true);
-  const [microphone, setMicrophone] = useState(true);
   const [preview, setPreview] = useState<LocalVideoTrack | null>(null);
   // What is chosen and what the phone allows, as they are at this very moment. The screen is told at the press
   // itself (and when the phone's answer about a permission comes), not only after the next redraw: a pass that
   // arrives in between must find the camera off if it was just switched off.
-  const latest = useRef<{ may: May | null; camera: boolean; microphone: boolean }>({ may: null, camera: true, microphone: true });
+  const latest = useRef<{ may: May | null }>({ may: null });
   // Only the camera check that is on the screen has a say. One that was left (the person went to another screen and
   // came back to a new one) may still get a late answer from the phone about a permission: that answer is dropped,
   // so it can never put back "camera on" over what the person sees and chose on the new one.
@@ -101,7 +101,7 @@ export function Lobby({
   const tell = useCallback(() => {
     if (!alive.current) return;
     const now = latest.current;
-    onChoice({ camera: now.may?.camera === true && now.camera, microphone: now.may?.microphone === true && now.microphone });
+    onChoice({ camera: now.may?.camera === true, microphone: now.may?.microphone === true });
   }, [onChoice]);
   const changeMay = useCallback(
     (next: May | ((was: May | null) => May | null)) => {
@@ -113,16 +113,6 @@ export function Lobby({
     },
     [tell],
   );
-  const changeCamera = (value: boolean) => {
-    latest.current.camera = value;
-    setCamera(value);
-    tell();
-  };
-  const changeMicrophone = (value: boolean) => {
-    latest.current.microphone = value;
-    setMicrophone(value);
-    tell();
-  };
   /** Counts the looks at what the phone allows: each one tries the camera's picture afresh (it may have been allowed, or taken away, in the phone's settings meanwhile). */
   const [looked, setLooked] = useState(0);
   /** Android: whether the phone would be asked to allow notices at "Join" (then the sentence on why is shown first). */
@@ -148,19 +138,21 @@ export function Lobby({
     wasJoining.current = joining;
   }, [joining]);
 
+  /** The looks at what the phone allows, counted: only the newest one's answer is taken (an older one may come in after it, with what was true before). */
+  const lookNo = useRef(0);
   /** Looks at what the phone allows, without asking for anything. */
   const look = useCallback(async () => {
+    const mine = ++lookNo.current;
     if (Platform.OS !== "android") {
-      // An iPhone asks by itself, the first time each of the two is used. What it said about the microphone is found
-      // out by using it for a moment; about the camera, by the picture below. Both are looked at afresh each time
+      // An iPhone asks by itself, the first time each of the two is wanted. About the microphone the phone itself is
+      // asked what it allows (not found out by trying to use it: that can fail for other reasons, and "Join call"
+      // waits for this answer); about the camera, it shows by the picture below. Both are looked at afresh each time
       // (after a visit to the phone's settings either may be allowed now).
-      const heard = await createLocalAudioTrack().then(
-        (track) => {
-          track.stop();
-          return true;
-        },
+      const heard = await permissions.request({ name: "microphone" }).then(
+        (granted: unknown) => granted === true,
         () => false,
       );
+      if (mine !== lookNo.current) return;
       changeMay({ camera: true, microphone: heard, asked: true });
       setLooked((count) => count + 1);
       return;
@@ -168,6 +160,7 @@ export function Lobby({
     const [seen, heard, noticed] = await Promise.all([PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.CAMERA), PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO), PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS)]);
     // (The app asks once, wherever it asks: here, or at one of the two moments of lib/phone-notices.ts.)
     const askedBefore = askedForNoticesSinceOpened || (await noticesAskedBefore());
+    if (mine !== lookNo.current) return;
     if (alive.current) setNoticesToAsk(asksForNotices({ platform: Platform.OS, version: Number(Platform.Version), allowed: noticed, askedSinceOpened: askedBefore }));
     changeMay({ camera: seen, microphone: heard, asked: askedSinceOpened || (seen && heard) });
   }, [changeMay]);
@@ -197,6 +190,15 @@ export function Lobby({
     };
   }, [look, changeMay, startedStraight]);
 
+  /** Whether the phone allows the microphone at this very moment. */
+  function hears(): Promise<boolean> {
+    if (Platform.OS === "android") return PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO).catch(() => false);
+    return permissions.request({ name: "microphone" }).then(
+      (granted: unknown) => granted === true,
+      () => false,
+    );
+  }
+
   /** Asks the phone, once, after the person has read why. */
   async function allow() {
     const { CAMERA, RECORD_AUDIO } = PermissionsAndroid.PERMISSIONS;
@@ -204,6 +206,8 @@ export function Lobby({
     // The phone could not be asked at all (it answered nothing): nothing was refused, so "Allow" stays, to try again.
     if (!got) return;
     askedSinceOpened = true;
+    // (The phone's own answer just now counts over a look that was on its way.)
+    lookNo.current++;
     changeMay({ camera: got?.[CAMERA] === PermissionsAndroid.RESULTS.GRANTED, microphone: got?.[RECORD_AUDIO] === PermissionsAndroid.RESULTS.GRANTED, asked: true });
   }
 
@@ -219,12 +223,19 @@ export function Lobby({
       // The person left this camera check while the phone was asking: that press no longer joins anything.
       if (!alive.current) return;
     }
+    // What the phone allows about the microphone is asked at the press itself: a look after coming back from the
+    // phone's settings may still be on its way, and what was true before it must not let anyone in.
+    const heard = await hears();
+    if (!alive.current) return;
+    changeMay((was) => (was ? { ...was, microphone: heard } : was));
+    // (The microphone was taken away: "Join call" waits for it again.)
+    if (!heard) return setPressedJoin(false);
     tell();
     onJoin();
   }
 
-  // The person's own camera, only while it is wanted and allowed. It is let go when this check is left.
-  const showing = may?.asked === true && may.camera && camera;
+  // The person's own camera, only while it is allowed. It is let go when this check is left.
+  const showing = may?.asked === true && may.camera;
   useEffect(() => {
     if (!showing) return undefined;
     let over = false;
@@ -248,9 +259,9 @@ export function Lobby({
     };
   }, [showing, looked, changeMay]);
 
-  // What the person would enter with, as chosen and as the phone allows, said to the screen whenever it changes.
-  const wantsCamera = may?.camera === true && camera;
-  const wantsMicrophone = may?.microphone === true && microphone;
+  // What the person would enter with, as the phone allows, said to the screen whenever it changes.
+  const wantsCamera = may?.camera === true;
+  const wantsMicrophone = may?.microphone === true;
   // (A second line behind the presses above. It says what is true at this moment, never what a drawing of a
   // moment ago held.)
   useEffect(() => {
@@ -304,15 +315,14 @@ export function Lobby({
   }
   return (
     <View style={styles.gap}>
-      <Words soft>{words.check}</Words>
       <View style={[styles.preview, { backgroundColor: colors.surface, borderColor: colors.line }]}>
         {preview && showing ? <VideoView videoTrack={preview} mirror objectFit="cover" style={styles.fill} /> : <Words soft>{showing ? words.oneMoment : words.cameraOff}</Words>}
       </View>
-      {may.camera ? <Tick label={words.cameraOn} checked={camera} onChange={changeCamera} /> : <Notice>{words.cameraRefused}</Notice>}
-      {may.microphone ? <Tick label={words.microphoneOn} checked={microphone} onChange={changeMicrophone} /> : <Notice>{words.microphoneRefused}</Notice>}
+      {/* (A server from before plans/153, part 3 sends no such sentence: then its own about the microphone.) */}
+      {may.microphone ? null : <Notice>{words.microphoneNeeded ?? words.microphoneRefused}</Notice>}
       {!may.camera || !may.microphone ? <Button label={words.openSettings} kind="plain" onPress={() => void Linking.openSettings().catch(() => {})} /> : null}
       {noticesToAsk ? <Words soft>{words.noticeWhy}</Words> : null}
-      <Button label={joining ? words.joining : words.join} busy={joining} onPress={() => void join()} />
+      <Button label={joining ? words.joining : words.join} busy={joining} disabled={!may.microphone} onPress={() => void join()} />
       {/* The connection check sends the one picture this camera check holds: the phone is never asked for the camera twice.
           It only warns. It stands under "Join", so that "Join" does not move under a finger when the box changes height. */}
       <ConnectionCheck key={checkNo} shared={preview && showing ? preview : null} joined={pressedJoin} />

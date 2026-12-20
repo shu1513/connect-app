@@ -231,6 +231,84 @@ about the home page's list of calls, which this plan does not touch, and is left
 Not tried by hand in part 2: the fallback screen (it needs a copy of the app that the server
 calls too old), Android, and the customer's side.
 
+## Part 3: the check screen before a call
+
+The founder, 20 December 2026, with a picture of the phone app's screen before a call:
+"how confusing these text here are. 'Creator Blvd is not allowed to use microphone on this
+phone...' just do something like 'To join the call, you must enable your microphone' grey out
+the 'Join call' until microphone is enabled. also the tick box for camera and microphone. I
+don't know if we should have those tick boxes since we should require them to join the call,
+so maybe just have them automatically on?"
+
+What changes:
+
+- **The phone apps.** No tick boxes: the camera and the microphone are on by themselves, and
+  both can be switched off inside the call as before. Where the phone refuses the microphone,
+  one sentence, "To join the call, you must enable your microphone.", the button "Open the
+  phone's settings", and "Join call" greyed out until it is enabled. The sentence "Check your
+  camera and microphone, then join." is gone from the app: with nothing to tick there is
+  nothing to check.
+- **The website.** The same sentence above the check, and "Join call" greyed out, when the
+  browser has blocked the microphone for the site. Allowing it in the browser lights the
+  button without loading the page again. The red line "Camera or microphone problem:
+  Permission denied" is no longer shown for a refusal.
+- **During a call**, when switching the camera or the microphone on fails, the sentence is
+  shorter: "To be seen, enable your camera in the phone's settings." and "To be heard, enable
+  your microphone in the phone's settings."
+
+The builder's choices, open to the founder:
+
+- **Only the microphone is needed to join, not the camera.** Told to the founder and not
+  answered. A camera that is refused or broken does not stop a person from talking, and the
+  camera can be switched off inside the call anyway. With the camera refused, the picture box
+  says "Camera off" and "Open the phone's settings" stands under it.
+- **The website keeps its two switches** for the microphone and the camera (the video
+  library's own, with the list of devices), and its sentence "Check your camera and
+  microphone, then join.": they belong together there.
+- **A browser that cannot say whether the microphone is blocked** is treated as before: the
+  button is lit, and the browser asks at the press.
+
+Not touched, because the founder did not name them; they are more text on the same screen:
+the two sentences on why, before an Android phone is first asked ("Creator Blvd uses the
+camera only during the call …"); the box of the connection test ("About 12 seconds. The check
+sends your camera's picture to the video service …"); and "No fixed length: the call goes on
+until one of you ends it …" above the picture.
+
+A copy of the app from before this part is sent the shorter sentences and still lets a person
+join without the microphone.
+
+### What Astra found in part 3's code
+
+Four points; three taken.
+
+- **Taken: an iPhone is asked what it allows.** The app used to find out about the
+  microphone by trying to use it, which can fail for other reasons; "Join call" would then
+  have waited for a microphone that is allowed.
+- **Taken: only the newest look at what the phone allows counts.** An older answer could
+  come in after a newer one and grey the button out again.
+- **Taken: "Join call" looks once more** at the microphone before it joins, in case it was
+  taken away while the phone was asking about notices.
+- **Not taken: the website stopping a join that is already on its way** when the browser's
+  permission changes in that second. The person is then in the call with the microphone off,
+  as before this part.
+
+### What CodeRabbit found in part 3
+
+- **Taken: the phone is asked about the microphone at the press on "Join call" itself.**
+  Someone who took the microphone away in the phone's settings and came back could press
+  "Join call" in the moment before the app had looked again.
+- **Taken: one short sentence where the browser refuses and does not say which.** A
+  browser that cannot be asked about the microphone (or one that refused only the camera)
+  showed nothing at all after this part. It now reads "To be seen and heard, enable your
+  camera and microphone in your browser."
+- **Not taken: a message inside a call that was joined with a refused microphone
+  (website).** It was so before this part and is not made worse by it; the sentence above
+  now stands on the check screen first.
+- **Not taken: a way to stop the camera during the 12-second connection check (apps).**
+  The person starts that check with a press, and it ends by itself.
+- **Not taken: asking about the microphone again when the app comes back from the face
+  check.** In the call, the microphone button says what to do when the phone refuses it.
+
 ## The parts
 
 1. **The website.** The ringing box without "Not now". `/calls/[id]/ended` leads to
@@ -243,3 +321,4 @@ calls too old), Android, and the customer's side.
    part of the server's answer (`summary`; the old parts are still sent for copies of the app
    that are not updated). The screen of three choices stays only as the fallback for a copy of
    the app that the server calls too old, with no sentences and no "Neither".
+3. **The check screen before a call**, website and phone apps: see "Part 3" above.
