@@ -5934,3 +5934,37 @@ Questions for the lawyer:
    now" before the call, the device she is using must be open and in view, and she can
    switch it off. Is that enough, or should her agreement (Host Agreement) say that being
    available continues after each call now until she switches it off?
+
+## 99. One payment for a call now, in place of one for each part (new, plan 152, 20 December 2026; asked for by the founder; a plan only, not built)
+
+Today a call now is paid in parts: the first 15 minutes, then each hour. Each part is a
+payment of its own, and the fixed card fee (30 cents in the United States) is taken from the
+host's share for each of them.
+
+The plan (`plans/152-one-payment-for-a-call-now.md`): the bank is still asked during the
+call, at the same moments and for the same amounts. A few minutes after the call the bank is
+asked once more, for the price of the whole call. If it says yes, the earlier holds are let
+go and the call is charged as one payment. If it says no, the call is paid in parts, as
+today.
+
+What the customer may see: for a short time his bank shows the earlier holds and the total
+side by side (for a 2-hour call at US $20 per 15 minutes: $20 and $80 held, and $160 for the
+call). The earlier holds are never charged. How fast they disappear is up to his bank;
+on a debit card the money cannot be spent until then.
+
+Questions for the lawyer:
+
+1. **Do the card words the customer agrees to cover this?** They say that his bank is asked
+   "during the call to hold the price of each part of the call" and that his card is charged
+   "after the call for the time we were both in it". The total is a new question to his bank
+   after the call, for an amount that includes time his bank already agreed to hold.
+2. **Must he be told beforehand that two held amounts can stand side by side for a while?**
+   The founder wants no explaining text on screens; the Payment terms (section 4a.5) could
+   say it.
+3. **Payment terms 4a.5 says "The call is paid for in parts".** It will be rewritten when
+   this is built. Is "your bank is asked in parts during the call, and the call is charged
+   as one payment where your bank agrees, otherwise part by part" enough?
+4. **The Host Agreement (section 4.12)** tells the host that the fixed card fee is taken for
+   every payment. After this it is taken once for most calls, and for every part only when
+   the customer's bank refuses the total. Is "once, or for each part when the customer's
+   bank does not agree to one payment" enough?
