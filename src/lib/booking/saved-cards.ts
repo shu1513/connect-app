@@ -13,6 +13,7 @@ import type { SavedCard } from "@/db/schema";
 import { lockCard } from "@/lib/membership/cards";
 import type { Tx } from "@/lib/payments/operations";
 import { stripe, stripeConfigured } from "@/lib/payments/stripe";
+import { cardAllowedForPayAfter } from "./now-rules";
 import { isUuid } from "./rules";
 import { cardExpired, cardsShown, MAX_SAVED_CARDS, type CardShown } from "./saved-card-rules";
 
@@ -63,12 +64,27 @@ async function renewedOrSame(card: SavedCard): Promise<{ card: SavedCard; asked:
 /** How long one pass over the saved cards may take (`deleteLeftCards`). */
 const SWEEP_MS = 20_000;
 
-/** The person's cards as a page shows them, the one used first on top. */
-export async function savedCardsOf(userId: string, now: Date): Promise<CardShown[]> {
+/** The person's cards, the one used first on top; one that looks expired as Stripe knows it now (a bank renews cards). */
+async function freshCardsOf(userId: string, now: Date): Promise<SavedCard[]> {
   const cards = await db.select().from(schema.savedCards).where(inList(userId)).orderBy(desc(schema.savedCards.usedFirstAt), desc(schema.savedCards.savedAt));
   const fresh: SavedCard[] = [];
   for (const card of cards) fresh.push(cardExpired(card, now) ? (await renewedOrSame(card)).card : card);
-  return cardsShown(fresh, now);
+  return fresh;
+}
+
+/** The person's cards as a page shows them, the one used first on top. */
+export async function savedCardsOf(userId: string, now: Date): Promise<CardShown[]> {
+  return cardsShown(await freshCardsOf(userId, now), now);
+}
+
+/**
+ * The same list for a call now (plans/151-call-now-starts-at-accept.md, part 5), and which of the cards cannot pay
+ * for one: a prepaid card, or one whose kind Stripe did not name (`cardAllowedForPayAfter`). Only so that the box
+ * does not offer them: the card is judged again, from what Stripe says then, when the request is made.
+ */
+export async function savedCardsForNow(userId: string, now: Date): Promise<{ cards: CardShown[]; notForNow: string[] }> {
+  const fresh = await freshCardsOf(userId, now);
+  return { cards: cardsShown(fresh, now), notForNow: fresh.filter((card) => !cardAllowedForPayAfter(card.funding)).map((card) => card.id) };
 }
 
 /**

@@ -15,7 +15,7 @@ import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 
 import { randomUUID } from "node:crypto";
-import { and, eq, inArray, like, or } from "drizzle-orm";
+import { and, eq, inArray, isNull, like, or } from "drizzle-orm";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -38,7 +38,7 @@ async function main() {
   const { BookingError } = B;
   const N = await import("../src/lib/booking/now");
   const { PAY_AFTER } = await import("../src/lib/booking/now-rules");
-  const { PAY_AFTER_CARD_VERSION } = await import("../src/lib/booking/rules");
+  const { PAY_AFTER_CARD_ONCE_VERSION, PAY_AFTER_CARD_VERSION } = await import("../src/lib/booking/rules");
   const { runBookingJobs } = await import("../src/lib/booking/jobs");
   const { paymentBlocksJoin } = await import("../src/lib/payments/rules");
   const { switches } = await import("../src/lib/safety/switches");
@@ -250,8 +250,99 @@ async function main() {
       check("a debit card is taken", debit.stage === "waiting" && debit.cardFunding === "debit", `${debit.stage} ${debit.cardFunding}`);
       const prepaid = await askWithCard(await person("prepaid3"), anna.id, t, "pm_card_mastercard_prepaid");
       check("a prepaid card is refused at the card step, and the request is over", prepaid.stage === "ran_out" && prepaid.cardFunding === "prepaid" && prepaid.endedReason === B.PAY_AFTER_CARD_REFUSED, `${prepaid.stage} ${prepaid.cardFunding} ${prepaid.endedReason ?? ""}`);
-      check("the refused card stays on the row, so that the helper removes it from Stripe", prepaid.stripePaymentMethodId !== null);
+      check("the refused card stays on the row", prepaid.stripePaymentMethodId !== null);
       check("the host never saw that request", !(await N.liveForHost(anna.id, t)).requests.some((r) => r.id === prepaid.id));
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n3b. A call now with a saved card, and no tick box (plans/151, part 5)");
+    {
+      const S = await import("../src/lib/booking/saved-cards");
+      const { stripeCustomerFor } = await import("../src/lib/payments/hold");
+      const anna = await host("anna3b");
+      const bella = await host("bella3b");
+      const t = nextHour();
+      await on(anna.id, t);
+      await on(bella.id, t);
+      const listed = (userId: string) => db.select().from(schema.savedCards).where(and(eq(schema.savedCards.userId, userId), isNull(schema.savedCards.removedAt)));
+      const atStripe = async (card: string) => (await stripe().paymentMethods.retrieve(card)).customer;
+      const withSaved = (customer: { id: string; name: string; email: string }, hostId: string, savedCardId: string, requestKey: string = randomUUID()) =>
+        B.askNow({ customer, hostId, requestKey, agreedToCardTerms: true, seen: { pricePer15Cents: PRICE, cardTermsVersion: PAY_AFTER_CARD_VERSION }, savedCardId, now: t });
+
+      // His first call now: the card he types joins his cards.
+      const ben = await person("ben3b");
+      const first = await askWithCard(ben, anna.id, t);
+      const [card] = await listed(ben.id);
+      check("a card typed for a call now joins his cards, under the words that say so", first.stage === "waiting" && card?.stripePaymentMethodId === first.stripePaymentMethodId && card.consentVersion === PAY_AFTER_CARD_VERSION, `${first.stage} ${card?.consentVersion}`);
+      await B.takeBack({ bookingId: first.id, customerId: ben.id, now: t });
+      await removeSavedCards(t, first.id);
+      check("the request he took back forgets the card; the card stays in his cards and at Stripe", (await reload(first.id)).stripePaymentMethodId === null && (await listed(ben.id)).length === 1 && (await atStripe(card.stripePaymentMethodId)) !== null);
+
+      // His next call now, with that card: one step, nothing typed.
+      const second = await withSaved(ben, bella.id, card.id);
+      check("with the saved card his next call now goes to the host in one step", second.booking.stage === "waiting" && second.clientSecret === null && second.booking.stripePaymentMethodId === card.stripePaymentMethodId, `${second.booking.stage} ${second.booking.endedReason}`);
+      check("the card's kind and Stripe's mark are written on the request, as for a card typed now", second.booking.cardFunding === "credit" && Boolean(second.booking.cardFingerprint));
+      const asked = await stripe().setupIntents.retrieve(second.booking.stripeSetupIntentId!);
+      check("the bank was asked about that card for this request", asked.status === "succeeded" && asked.payment_method === card.stripePaymentMethodId && asked.metadata?.bookingId === second.booking.id, asked.status);
+      check("the host sees the request, and his list still has the one card", (await N.liveForHost(bella.id, t)).requests.some((r) => r.id === second.booking.id) && (await listed(ben.id)).length === 1);
+      check("the press is the agreement: the words' version and the moment are on the request", second.booking.cardConsentVersion === PAY_AFTER_CARD_VERSION && second.booking.cardConsentAt !== null);
+      const cara = await person("cara3b");
+      check("someone else's saved card is refused, and nothing is made", (await refusedWith(withSaved(cara, anna.id, card.id), "no longer in your account")) && (await db.select().from(schema.bookings).where(eq(schema.bookings.customerId, cara.id))).length === 0);
+      await B.takeBack({ bookingId: second.booking.id, customerId: ben.id, now: t });
+
+      // A prepaid card: refused for a call now, and saved all the same.
+      const dan = await person("dan3b");
+      const typedPrepaid = await askWithCard(dan, anna.id, t, "pm_card_mastercard_prepaid");
+      const [dansCard] = await listed(dan.id);
+      check("a prepaid card typed for a call now is refused, and saved all the same, as he was told", typedPrepaid.stage === "ran_out" && dansCard?.funding === "prepaid", `${typedPrepaid.stage} ${dansCard?.funding}`);
+      check("the box does not offer it for a call now", (await S.savedCardsForNow(dan.id, t)).notForNow.includes(dansCard.id) && !(await S.savedCardsForNow(ben.id, t)).notForNow.includes(card.id));
+      const again = await withSaved(dan, anna.id, dansCard.id);
+      check("asked for with it all the same, the request ends at once with the same reason", again.booking.stage === "ran_out" && again.booking.endedReason === B.PAY_AFTER_CARD_REFUSED && again.clientSecret === null, `${again.booking.stage} ${again.booking.endedReason}`);
+      await removeSavedCards(t, again.booking.id);
+      check("and the card stays in his cards and at Stripe", (await listed(dan.id)).length === 1 && (await atStripe(dansCard.stripePaymentMethodId)) !== null);
+
+      // A bank that wants the card approved before it says yes.
+      const eve = await person("eve3b");
+      const strict = await stripe().paymentMethods.attach("pm_card_threeDSecure2Required", { customer: await stripeCustomerFor(eve) });
+      await db.transaction((tx) => S.keepCard(tx, { userId: eve.id, paymentMethodId: strict.id, card: strict.card, version: PAY_AFTER_CARD_VERSION, now: t }));
+      const [evesCard] = await listed(eve.id);
+      const key = randomUUID();
+      const approve = await withSaved(eve, bella.id, evesCard.id, key);
+      check("a bank that wants the card approved: the request waits at its card, with what the bank's window needs", approve.booking.stage === "card" && Boolean(approve.clientSecret) && approve.booking.stripePaymentMethodId === strict.id, `${approve.booking.stage} ${approve.booking.endedReason}`);
+      const pressedAgain = await withSaved(eve, bella.id, evesCard.id, key);
+      check("the same press again finds the same request and the same check", pressedAgain.booking.id === approve.booking.id && pressedAgain.clientSecret === approve.clientSecret);
+      check("the host has not been asked yet", !(await N.liveForHost(bella.id, t)).requests.some((r) => r.id === approve.booking.id));
+      check("its own page offers no second card step, for a card typed now", (await B.cardStepOf({ bookingId: approve.booking.id, customer: eve, now: new Date() })) === null);
+      const removed = await S.removeCard(eve.id, evesCard.id, t);
+      check("removed from his cards meanwhile, the card is not deleted at Stripe while the request names it", removed.removed && removed.stillNeeded && (await S.deleteLeftCards(new Date(), eve.id)) === 0 && (await atStripe(strict.id)) !== null);
+      const unapproved = await B.finishCardStep({ bookingId: approve.booking.id, customerId: eve.id, now: t });
+      check("without the bank's yes nothing is sent", unapproved.stage === "card");
+
+      // A request made before this change keeps what it was told.
+      const fay = await person("fay3b");
+      const { booking: old } = await ask(fay, anna.id, t);
+      await db.update(schema.bookings).set({ cardConsentVersion: "2026-12-pay-after-b" }).where(eq(schema.bookings.id, old.id));
+      await cardFor(old.id, "pm_card_visa");
+      const oldSent = await B.finishCardStep({ bookingId: old.id, customerId: fay.id, now: t });
+      check("a request made under the words before (a ticked box, the card for that call only) saves no card", oldSent.stage === "waiting" && (await listed(fay.id)).length === 0);
+      await B.takeBack({ bookingId: old.id, customerId: fay.id, now: t });
+      await removeSavedCards(t, old.id);
+      check("and its card is deleted at Stripe when the request is over, as it was told", (await reload(old.id)).stripePaymentMethodId === null && (await atStripe(oldSent.stripePaymentMethodId!)) === null);
+
+      // A phone app's tick box with the account's five places taken: "for this call only", a wording of its own.
+      const gil = await person("gil3b");
+      await db.insert(schema.savedCards).values([1, 2, 3, 4, 5].map((n) => ({ userId: gil.id, stripePaymentMethodId: `pm_check_${RUN}_gil${n}`, brand: "visa", last4: `000${n}`, expMonth: 12, expYear: 2099, funding: "credit", fingerprint: `check-${RUN}-gil${n}`, consentVersion: PAY_AFTER_CARD_VERSION, savedAt: t, usedFirstAt: t })));
+      const fullSummary = await nowSummaryFor(gil, anna.handle, null, t);
+      check("with five cards saved, the app's words say the card is for this call only, under their own version", fullSummary?.kind === "now" && fullSummary.cardTermsVersion === PAY_AFTER_CARD_ONCE_VERSION && (fullSummary.cardTerms ?? "").includes("for this call"), JSON.stringify(fullSummary?.kind === "now" ? fullSummary.cardTermsVersion : fullSummary?.kind));
+      // A place becomes free before he sends: the card is still not saved, as he was told.
+      await db.delete(schema.savedCards).where(eq(schema.savedCards.userId, gil.id));
+      const once = await B.askNow({ customer: gil, hostId: anna.id, requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: PRICE, cardTermsVersion: PAY_AFTER_CARD_ONCE_VERSION }, now: t });
+      await cardFor(once.booking.id, "pm_card_visa");
+      const onceSent = await B.finishCardStep({ bookingId: once.booking.id, customerId: gil.id, now: t });
+      check("a request sent under those words saves no card, also when a place has become free meanwhile", onceSent.stage === "waiting" && onceSent.cardConsentVersion === PAY_AFTER_CARD_ONCE_VERSION && (await listed(gil.id)).length === 0);
+      await B.takeBack({ bookingId: once.booking.id, customerId: gil.id, now: t });
+      await removeSavedCards(t, once.booking.id);
+      check("and its card is deleted at Stripe when the request is over", (await atStripe(onceSent.stripePaymentMethodId!)) === null);
     }
 
     // ----------------------------------------------------------------------
@@ -398,7 +489,10 @@ async function main() {
       // 25 of the hour's minutes were used: 1500 seconds at $20.00 per 15 minutes.
       check("after the call the bank is asked for exactly the 25 minutes they talked of that hour, and says yes", exact.status === "held" && exact.bookedCents === Math.round((PRICE * 1500) / 900), `${exact.status} ${exact.bookedCents}`);
       await removeSavedCards(afterCall, bookingId);
-      check("now that every stretch has been asked for, his card is removed", (await reload(bookingId)).stripePaymentMethodId === null);
+      check("now that every stretch has been asked for, the call forgets his card", (await reload(bookingId)).stripePaymentMethodId === null);
+      // (plans/151, part 5: the card he typed for the call is one of his saved cards, and is not deleted with the call.)
+      const [stays] = await db.select().from(schema.savedCards).where(and(eq(schema.savedCards.userId, ben.id), isNull(schema.savedCards.removedAt)));
+      check("the card itself stays in his cards and at Stripe", Boolean(stays) && (await stripe().paymentMethods.retrieve(stays.stripePaymentMethodId)).customer !== null);
       await settleFinishedCalls(plus(call.startsAt, 24 * 60 + 10), call.id);
       const [paidFirst, paidSecond] = await stretchesOf(call.id);
       check("about a day later both are taken: 15 minutes and 25 minutes, no more", paidFirst.status === "charged" && paidFirst.chargedCents === PRICE && paidSecond.status === "charged" && paidSecond.chargedCents === exact.bookedCents, `${paidFirst.status} ${paidFirst.chargedCents} ${paidSecond.status} ${paidSecond.chargedCents}`);

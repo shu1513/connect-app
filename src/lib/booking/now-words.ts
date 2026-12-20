@@ -107,7 +107,14 @@ export const NOW_WORDS = {
   goneBack: "Back to their page",
   callTitle: (hostName: string) => `Call ${hostName} now`,
   pointsTitle: "How a call now works",
+  /** The button of the step with a tick box, in a phone app that still has one. (The website's box has "Call now": `callNow`.) */
   button: (paid: boolean) => (paid ? "Save my card and ask now" : "Ask now"),
+  /**
+   * The website's box under "Available now" (plans/151-call-now-starts-at-accept.md, part 5): the one line in view
+   * under the price, and what stands beside a saved card that cannot pay for a call now (a prepaid card).
+   */
+  nothingNow: "Nothing is charged now. Your card is charged after the call.",
+  notForNow: "cannot be used for a call now",
   /** The wait for the host's answer: the clock stands between the first two. */
   asking: (hostName: string) => `Asking ${hostName}…`,
   theyHaveBefore: "They have ",
@@ -173,11 +180,42 @@ export function payAfterPoints(input: { hostName: string; per15: string; perMinu
 }
 
 /**
- * The words beside the box a customer must tick before a request for such a call is sent. Their version is
- * `PAY_AFTER_CARD_VERSION` (rules.ts): change it when these words change.
+ * What stands under "Card terms" in the website's box (plans/151-call-now-starts-at-accept.md, part 5): there is
+ * no tick box, and pressing "Call now" is the agreement. `card`: one typed now (`"new"`), or a saved card by its
+ * name ("Visa ending 4242"). Part of the wording `PAY_AFTER_CARD_VERSION` names (rules.ts): change that version
+ * when these words change.
  */
-export function payAfterCardTermsWords(per15: string, perMinute: string): string {
-  return `I agree that ${APP_NAME} keeps my card for this call. Nothing is held on it when I ask or when the host accepts. The call has no fixed length and costs ${per15} per 15 minutes (${perMinute} a minute) for the time we were both in it. I allow ${APP_NAME} to ask my bank during the call to hold the price of each part of the call (the first ${PAY_AFTER.firstMinutes} minutes, then each further hour), and to charge my card after the call for the time we were both in it, also for a part my bank was not asked about during the call. If a payment does not go through, I owe that amount, and I cannot ask for or book a new call until it is paid. The card is removed once the call is over and my bank has been asked for all of it. Where a 14-day right to cancel applies to me (in the United Kingdom and Europe): I ask for this call to take place right away, also within those 14 days, and I understand that the right ends once the call has taken place.`;
+export function payAfterCardTermsMore(per15: string, perMinute: string, card: "new" | { label: string }): string {
+  const price = `${perMinute} a minute (${per15} per 15 minutes) for the time you and the host are both in the call`;
+  const allow =
+    card === "new"
+      ? `By pressing "${NOW_WORDS.callNow}" you allow ${APP_NAME} to save this card for your future calls and to charge it ${price}.`
+      : `By pressing "${NOW_WORDS.callNow}" you allow ${APP_NAME} to charge your ${card.label} ${price}.`;
+  return `${allow} Nothing is held on it when you ask or when the host accepts. The call has no fixed length. During the call your bank is asked, without asking you again, to hold the price of each part of the call (the first ${PAY_AFTER.firstMinutes} minutes, then each further hour). After the call your card is charged for the time you were both in it, also for a part your bank was not asked about during the call. If a payment does not go through, you owe that amount, and you cannot ask for or book a new call until it is paid. You can remove the card at any time under "Your cards" in your account. Where you have a 14-day right to cancel (United Kingdom and Europe), you ask for this call to take place right away, also within those 14 days, and know that the right ends once the call has taken place.`;
+}
+
+/**
+ * The same agreement as a phone app with a tick box shows it, until the apps have the box of part 5: the words
+ * beside the box a customer ticks there. What that screen shows must be true, and a card typed there is saved too;
+ * `full`: unless the account already has all the cards it can keep, and the card is then one of this call only.
+ * Part of the wording `PAY_AFTER_CARD_VERSION` names.
+ */
+export function payAfterCardTickWords(per15: string, perMinute: string, full = false): string {
+  const kept = full
+    ? `I agree that ${APP_NAME} keeps my card for this call, and removes it once the call is over and my bank has been asked for all of it (my account already has all the cards it can keep).`
+    : `I allow ${APP_NAME} to save this card for my future calls. I can remove it at any time under "Your cards" in my account.`;
+  return `${kept} Nothing is held on it when I ask or when the host accepts. The call has no fixed length and costs ${per15} per 15 minutes (${perMinute} a minute) for the time we were both in it. I allow ${APP_NAME} to ask my bank during the call to hold the price of each part of the call (the first ${PAY_AFTER.firstMinutes} minutes, then each further hour), and to charge my card after the call for the time we were both in it, also for a part my bank was not asked about during the call. If a payment does not go through, I owe that amount, and I cannot ask for or book a new call until it is paid. Where a 14-day right to cancel applies to me (in the United Kingdom and Europe): I ask for this call to take place right away, also within those 14 days, and I understand that the right ends once the call has taken place.`;
+}
+
+/** How a request that ended at its card is said in the box, from the reason written on it ("a prepaid card cannot…"): a whole sentence. */
+export const PREPAID_IN_BOX = "A prepaid card cannot be used for a call now. Use a credit or debit card.";
+
+export function endedInBox(reason: string | null): string {
+  // The prepaid refusal is a long sentence where it is kept (it is also read in a message); in the box, under the
+  // card that was just typed, the short one is enough.
+  if (reason?.startsWith("a prepaid card cannot be used for a call now")) return PREPAID_IN_BOX;
+  const words = (reason ?? "").trim().replace(/\.$/, "");
+  return words ? `${words[0].toUpperCase()}${words.slice(1)}.` : "Your request could not be sent. Please try again.";
 }
 
 /** A countdown as the pages write it: "1:05". */

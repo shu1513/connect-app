@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { makeRequest, type RequestAsked } from "@/app/h/[handle]/book/actions";
+import { makeNowRequest, type NowAsked } from "@/app/h/[handle]/now/actions";
 import { warm } from "@/components/warm-ui";
 import type { CardShown } from "@/lib/booking/saved-card-rules";
 
@@ -22,8 +23,16 @@ type Words = {
   termsFor: Record<string, string>;
 };
 type Props = {
-  /** The time, and what the box showed of the host's price and rules: sent back with the request. */
-  asked: Omit<RequestAsked, "note" | "requestKey" | "savedCardId">;
+  /** The time, and what the box showed of the host's price and rules: sent back with the request. Null for a call now. */
+  asked: Omit<RequestAsked, "note" | "requestKey" | "savedCardId"> | null;
+  /**
+   * A call now, in place of a time (plans/151-call-now-starts-at-accept.md, part 5): what the box under "Available
+   * now" showed. A refusal that ends the request at its card (a prepaid card, say) is then said here, in the box,
+   * and the person stays where they are.
+   */
+  now?: Omit<NowAsked, "requestKey" | "savedCardId">;
+  /** Saved cards that cannot be chosen here, and the words beside them (a prepaid card cannot pay for a call now). */
+  notHere?: { ids: string[]; words: string };
   paid: boolean;
   cards: CardShown[];
   /** The list is full: no new card is typed. */
@@ -45,8 +54,11 @@ const stripeFor = (key: string) => (stripeOnce ??= loadStripe(key));
  * saved at Stripe in between (the bank may ask the person to approve it), and the server then asks Stripe itself
  * whether it was. Nothing the browser says about a card is trusted.
  */
-export function RequestForm({ asked, paid, cards, full, publishableKey, words }: Props) {
-  const usable = cards.filter((card) => !card.expired);
+export function RequestForm({ asked, now, notHere, paid, cards, full, publishableKey, words }: Props) {
+  const router = useRouter();
+  const usable = cards.filter((card) => !card.expired && !notHere?.ids.includes(card.id));
+  // Every place for a card is taken, and none of the cards can be used here: nothing can be sent until one is removed.
+  const stuck = paid && full && usable.length === 0;
   const [choice, setChoice] = useState<string>(() => (paid ? (usable.find((card) => card.first)?.id ?? usable[0]?.id ?? NEW) : NEW));
   const [listOpen, setListOpen] = useState(false);
   const [note, setNote] = useState("");
@@ -64,17 +76,33 @@ export function RequestForm({ asked, paid, cards, full, publishableKey, words }:
     setNote(next);
     setRequestKey(crypto.randomUUID());
   };
-  const typed = paid && choice === NEW;
+  const typed = paid && choice === NEW && !stuck;
   const chosen = cards.find((card) => card.id === choice) ?? null;
 
-  const send = (savedCardId: string | null) =>
-    makeRequest({ ...asked, note, requestKey, savedCardId }).then(
+  const send = (savedCardId: string | null): Promise<Answer> =>
+    (now ? makeNowRequest({ ...now, requestKey, savedCardId }) : makeRequest({ ...asked!, note, requestKey, savedCardId })).then(
       (answer) => {
         if (!answer.ok && !answer.unsure) setRequestKey(crypto.randomUUID());
         return answer;
       },
       () => ({ ok: false as const, message: UNSURE, unsure: true }),
     );
+  // Asks the server how the request stands once Stripe has the card (the server asks Stripe itself). For a call
+  // now, a request that ended at its card is said in the box, and the next press is a new try.
+  const finish = async (bookingId: string): Promise<{ to: string } | { error: string }> => {
+    const page = `/bookings/${bookingId}`;
+    const response = await fetch(`/api/bookings/${bookingId}/card-saved`, { method: "POST" }).catch(() => null);
+    const body = response ? await response.json().catch(() => ({})) : {};
+    if (response?.ok && body.stage !== "card") {
+      if (!now || typeof body.ended !== "string") return { to: page };
+      setRequestKey(crypto.randomUUID());
+      // The card that was typed may have joined the person's cards all the same (a prepaid card does): the box
+      // reads them again, so the next try shows the list as it now is, and whether a place is still free.
+      router.refresh();
+      return { error: body.ended };
+    }
+    return { error: typeof body.error === "string" ? body.error : "Your card could not be confirmed yet. Please try again in a moment." };
+  };
 
   const fields = (
     <>
@@ -87,7 +115,7 @@ export function RequestForm({ asked, paid, cards, full, publishableKey, words }:
       {paid && (
         <fieldset className="mt-4" data-card>
           <legend className="font-medium">{words.card.title}</legend>
-          {chosen && !listOpen ? (
+          {chosen && !listOpen && !stuck ? (
             // A saved card: one line, nothing to type.
             <p className="flex min-h-11 flex-wrap items-center gap-x-2" data-card-chosen>
               <span>{chosen.label}</span>
@@ -99,15 +127,18 @@ export function RequestForm({ asked, paid, cards, full, publishableKey, words }:
           ) : (
             cards.length > 0 && (
               <div data-card-list>
-                {cards.map((card) => (
-                  <label key={card.id} className={`flex min-h-11 items-center gap-2${card.expired ? " opacity-60" : ""}`}>
-                    <input type="radio" name="card" checked={choice === card.id} disabled={card.expired} onChange={() => choose(card.id)} />
-                    <span>
-                      {card.label}
-                      {card.expired ? ` (${words.card.expired})` : ""}
-                    </span>
-                  </label>
-                ))}
+                {cards.map((card) => {
+                  const off = card.expired || Boolean(notHere?.ids.includes(card.id));
+                  return (
+                    <label key={card.id} className={`flex min-h-11 items-center gap-2${off ? " opacity-60" : ""}`}>
+                      <input type="radio" name="card" checked={choice === card.id} disabled={off} onChange={() => choose(card.id)} />
+                      <span>
+                        {card.label}
+                        {card.expired ? ` (${words.card.expired})` : off ? ` (${notHere!.words})` : ""}
+                      </span>
+                    </label>
+                  );
+                })}
                 {full ? (
                   <p className="text-sm opacity-70">
                     {words.card.full}{" "}
@@ -145,14 +176,16 @@ export function RequestForm({ asked, paid, cards, full, publishableKey, words }:
     return (
       // Cards only, and no request exists yet: Stripe's field is drawn for "a card to be saved", and the request's own card step is made at the press.
       <Elements stripe={stripeFor(publishableKey)} options={{ mode: "setup", currency: "usd", allowedPaymentMethodTypes: ["card"] }}>
-        <WithTypedCard send={send} fields={fields} after={after} button={words.button} savedLine={words.card.savedLine} />
+        <WithTypedCard send={send} finish={finish} fields={fields} after={after} button={words.button} savedLine={words.card.savedLine} />
       </Elements>
     );
   }
-  return <WithNothingTyped send={() => send(paid ? choice : null)} fields={fields} after={after} button={words.button} />;
+  // (Another card is another form: a refusal said about the card before does not stay under the one chosen now.)
+  return <WithNothingTyped key={choice} send={() => send(paid ? choice : null)} finish={finish} again={() => setRequestKey(crypto.randomUUID())} publishableKey={publishableKey} fields={fields} after={after} button={words.button} off={stuck} />;
 }
 
-type Answer = Awaited<ReturnType<typeof makeRequest>>;
+type Answer = Awaited<ReturnType<typeof makeNowRequest>>;
+type Finish = (bookingId: string) => Promise<{ to: string } | { error: string }>;
 
 function Send({ busy, error, button, off }: { busy: boolean; error: string | null; button: string; off?: boolean }) {
   return (
@@ -169,8 +202,11 @@ function Send({ busy, error, button, off }: { busy: boolean; error: string | nul
   );
 }
 
-/** A saved card, or a free call: one step. */
-function WithNothingTyped({ send, fields, after, button }: { send: () => Promise<Answer>; fields: React.ReactNode; after: React.ReactNode; button: string }) {
+/**
+ * A saved card, or a free call: one step. For a call now the bank is asked about the saved card at that press
+ * (plans/151, part 5), and may want the person to approve it: its own window then opens here, by Stripe's script.
+ */
+function WithNothingTyped({ send, finish, again, publishableKey, fields, after, button, off }: { send: () => Promise<Answer>; finish: Finish; again: () => void; publishableKey: string | null; fields: React.ReactNode; after: React.ReactNode; button: string; off: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -179,27 +215,42 @@ function WithNothingTyped({ send, fields, after, button }: { send: () => Promise
     event.preventDefault();
     setBusy(true);
     setError(null);
-    const answer = await send();
-    if (!answer.ok) {
-      setError(answer.message);
+    const stop = (message: string) => {
+      setError(message);
       setBusy(false);
-      return;
+    };
+    try {
+      const answer = await send();
+      if (!answer.ok) return stop(answer.message);
+      // (A request that still waits for a card, which this press did not expect, shows its card field on its own page.)
+      if (!answer.ok || !answer.approve || !answer.clientSecret || !publishableKey) return router.push(`/bookings/${answer.bookingId}`);
+      const stripe = await stripeFor(publishableKey);
+      const approved = await stripe?.handleNextAction({ clientSecret: answer.clientSecret });
+      // Not approved: that check is over at the bank. The next press is a new try (it takes the place of this one),
+      // with this card again or with another.
+      if (!stripe || approved?.error) {
+        again();
+        return stop(approved?.error?.message ?? "Your bank did not confirm this card. Please try again, or choose another card.");
+      }
+      const done = await finish(answer.bookingId);
+      if ("error" in done) return stop(done.error);
+      router.push(done.to);
+    } catch {
+      stop("Something went wrong on the way. Please try again.");
     }
-    // (A request that still waits for a card, which this press did not expect, shows its card field on its own page.)
-    router.push(`/bookings/${answer.bookingId}`);
   }
 
   return (
     <form onSubmit={onSubmit}>
       {fields}
       {after}
-      <Send busy={busy} error={error} button={button} />
+      <Send busy={busy} error={error} button={button} off={off} />
     </form>
   );
 }
 
 /** A card typed now: checked by Stripe's field, then the request is made, then the card is saved for it. */
-function WithTypedCard({ send, fields, after, button, savedLine }: { send: (savedCardId: null) => Promise<Answer>; fields: React.ReactNode; after: React.ReactNode; button: string; savedLine: string }) {
+function WithTypedCard({ send, finish, fields, after, button, savedLine }: { send: (savedCardId: null) => Promise<Answer>; finish: Finish; fields: React.ReactNode; after: React.ReactNode; button: string; savedLine: string }) {
   const stripe = useStripe();
   const elements = useElements();
   const router = useRouter();
@@ -231,10 +282,9 @@ function WithTypedCard({ send, fields, after, button, savedLine }: { send: (save
         if (saved.error) return stop(saved.error.message ?? "Your card could not be saved. Please try another card.");
       }
       // Whatever the browser thinks happened, the server asks Stripe for the truth, and only then sends the request.
-      const response = await fetch(`/api/bookings/${answer.bookingId}/card-saved`, { method: "POST" }).catch(() => null);
-      const body = response ? await response.json().catch(() => ({})) : {};
-      if (response?.ok && body.stage !== "card") return router.push(page);
-      stop(typeof body.error === "string" ? body.error : "Your card could not be confirmed yet. Please try again in a moment.");
+      const done = await finish(answer.bookingId);
+      if ("error" in done) return stop(done.error);
+      router.push(done.to);
     } catch {
       // Stripe could not be reached, say: the button comes back, and a second press finds what the first one made.
       stop("Something went wrong on the way. Please try again.");

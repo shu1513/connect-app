@@ -22507,3 +22507,25 @@ The founder found "When can you talk?" over the small week unclear and proposed 
 available at these times" (my tidying, which the founder agreed to), on the website and in the
 phone apps, from one line (`WAIT_WORDS.title` in `src/lib/home/wait-hours.ts`). A change of
 words only: type check, style check and tests; no Astra, no CodeRabbit.
+
+## "Call now" in the box, with no tick box: the website (plan 151 part 5a, 2026-12-19)
+
+The founder, looking at the page "Call Leo Park now": "Do you see the amount of text we have
+here? it scares people off", and no tick box, "just like Amazon". "Call now" now opens the box
+under "Available now" on her page: the price, "Nothing is charged now. Your card is charged
+after the call.", the card (a saved one by its name, or the card field), and the button.
+"Full details" and "Card terms" are folded. A card typed for a call now is saved like any
+other; with a saved card it is one press, and the bank is asked about the card at that press
+(its own window opens in the box when it wants approval). The page of its own is gone; its
+address leads to the box.
+
+Where: `src/components/now-box.tsx` (new), `src/components/request-form.tsx`,
+`src/app/h/[handle]/page.tsx`, `src/app/h/[handle]/now/` (actions; the page is a way on),
+`src/lib/booking/bookings.ts` (`askNow`, `savedCardStepFor`, `finishCardStep`),
+`src/lib/booking/saved-cards.ts`, `rules.ts` (wording `2026-12-pay-after-c`, and
+`-c-once` for a phone app's "this call only"), `now-words.ts`, `src/lib/app-door/now.ts`, the
+Payment terms draft of 19 December 2026, `docs/for-the-lawyer.md` section 94.
+
+Astra read the plan and then the code: every plan point taken but one, and of seven code
+points four taken and three not (each the same as a booked call since plan 121); all in the
+plan. What was checked, and what was not, is in the plan too. The phone apps follow as 5b.

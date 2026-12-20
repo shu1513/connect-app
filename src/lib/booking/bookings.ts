@@ -12,6 +12,7 @@ import { randomUUID } from "node:crypto";
 import { whyNoNewPayment } from "@/lib/disputes/paying";
 import { CARD_OWES, cardOwes, whyOwes } from "@/lib/payments/owing";
 import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
+import Stripe from "stripe";
 import { db, schema } from "@/db";
 import type { Booking, DayBlock, KeptTime } from "@/db/schema";
 import { bookingCardRemoved, bookingCardSeen } from "@/lib/membership/cards";
@@ -26,7 +27,7 @@ import { switches } from "@/lib/safety/switches";
 import { BOOK_WORDS } from "./book-words";
 import { queueBookingEmails } from "./emails";
 import { bookedSoon, cardAllowedForPayAfter, fittingLengths, instantAnswerBy, instantStart, isAvailableNow, latestInstantStart, NOW, PAY_AFTER, payAfterEnd, takenNow } from "./now-rules";
-import { AFTER_CALL_MINUTES, answerDeadline, CARD_CONSENT_VERSION, PAY_AFTER_CARD_VERSION, cardStaysInAccount, cardStepOpen, earliestStartFor, isUuid, keptStartBookable, LIMITS, NOT_ANSWERED, PASSED_OVER, payByAtYes, readLengths, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, takenUntil, touches, TIME_TAKEN } from "./rules";
+import { AFTER_CALL_MINUTES, answerDeadline, CARD_CONSENT_VERSION, PAY_AFTER_CARD_VERSIONS, cardStaysInAccount, cardStepOpen, earliestStartFor, isUuid, keptStartBookable, LIMITS, NOT_ANSWERED, PASSED_OVER, payByAtYes, readLengths, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, takenUntil, touches, TIME_TAKEN } from "./rules";
 import { ownDaysOf } from "./own-days";
 // (The two files name each other; neither uses the other while it is being loaded.)
 import { keptForProposal, proposalChosen } from "./proposals";
@@ -50,6 +51,12 @@ const TAKEN_NOW = `You already have a request or a call at this time, or within 
 const TAKEN_SOON = `You have a request or a call of your own now or in the next ${PAY_AFTER.offBeforeMinutes} minutes, so you cannot ask for a call now.`;
 /** How a request ends whose card may not pay for a call that is paid for afterwards (plans/85, decision 9). Read after "Your request ended:". */
 export const PAY_AFTER_CARD_REFUSED = "a prepaid card cannot be used for a call now, because a call now is paid for after the call; please ask again with a credit or debit card, or book a call for a set time";
+/**
+ * A call now asked for with a saved card whose bank said no to the check (plans/151, part 5): said in the box, and
+ * how the request that was begun ends. (The second is read after "Your request ended:".)
+ */
+export const CARD_NOT_CHECKED = "This card could not be checked. Choose another card.";
+const CARD_NOT_CHECKED_REASON = "your card could not be checked; please ask again with another card";
 const NOT_ACCEPTED_NOW = "This request can no longer be accepted.";
 const TOO_NEAR = "There is not enough time left for this call before the next booked call, so this request can no longer be accepted.";
 /** Said of a time that cannot be asked for (any more), whatever the reason: gone, never offered, a block, a kept time that is not this person's. */
@@ -864,6 +871,14 @@ export async function askNow(input: {
    */
   seen: { pricePer15Cents: number; cardTermsVersion?: string | null };
   /**
+   * The saved card the box showed as chosen (plans/151, part 5; plans/121, decisions 13 and 14), for a call that
+   * is paid for afterwards; null or left out for a card typed now. The bank is then asked at once whether the
+   * card is good, and the request goes to the host in this same step. With `clientSecret` in the answer the bank
+   * wants the person to approve the card first: the browser shows the bank's window, and the card step is finished
+   * as for a typed card (`finishCardStep`).
+   */
+  savedCardId?: string | null;
+  /**
    * A sending from the phone app, as for a booked request (`askForCall`): the wait for another sending with the
    * same key has a limit, a key that was answered "no request was made" makes nothing, the key must be one the
    * server made for the app not too long ago, and a refusal for a bank dispute is said in the app's words.
@@ -874,6 +889,10 @@ export async function askNow(input: {
   const { customer, now } = input;
   if (!/^[0-9a-f-]{36}$/i.test(input.requestKey)) throw new BookingError("This form is out of date. Please reload the page.");
   if (customer.id === input.hostId) throw new BookingError("You cannot book a call with yourself.");
+  // A request this key has already made is gone on with as it was made, whatever the host does meanwhile: a
+  // sending whose answer got lost finds its request again (and a saved card's check is taken up where it stood).
+  const [made] = await db.select().from(schema.bookings).where(eq(schema.bookings.requestKey, input.requestKey));
+  if (made && made.customerId === customer.id && made.source === "now" && made.stripePaymentMethodId && made.stage === "card") return savedCardStepFor(made, customer, now);
   const open = await instantOffer(input.hostId, now);
   const payAfter = open?.payAfter ?? false;
   if (!open || (!payAfter && (input.lengthMinutes === undefined || !open.lengths.includes(input.lengthMinutes)))) throw new BookingError("This host is not available right now.");
@@ -887,7 +906,8 @@ export async function askNow(input: {
   // A tick given for other words is not one for these (as for a booked request). A call now that costs something
   // is always paid for afterwards, and the sending must say which words it showed: a page that does not show
   // them (and so sends none) cannot have had them agreed to.
-  if (paid && input.seen.cardTermsVersion !== PAY_AFTER_CARD_VERSION) {
+  const cardWords = input.seen.cardTermsVersion;
+  if (paid && (!cardWords || !PAY_AFTER_CARD_VERSIONS.includes(cardWords))) {
     throw new BookingError("The words about your card have changed since you opened this page. Please read them again.");
   }
 
@@ -938,6 +958,12 @@ export async function askNow(input: {
       if (taken) throw new BookingError(TAKEN_NOW);
       // The last thing before a request is made: the app's key must still be alive (see `askForCall`).
       if (input.fromApp && !requestKeyLives(input.requestKey, new Date())) throw new BookingError(KEY_TOO_OLD);
+      // Exactly the saved card the box showed, looked at under the card's lock, as for a booked request. It is
+      // written on the request in this same step, so that removing the card from the account meanwhile does not
+      // delete it at Stripe while the bank is being asked (`removeCard`, `deleteLeftCards`).
+      const withSaved = paid && Boolean(input.savedCardId);
+      const savedCard = withSaved ? await cardToUse(tx, { userId: customer.id, savedCardId: input.savedCardId!, now }) : null;
+      if (withSaved && !savedCard) throw new BookingError(CARD_NOT_IN_ACCOUNT);
       const [draft] = await tx
         .insert(schema.bookings)
         .values({
@@ -960,17 +986,79 @@ export async function askNow(input: {
           // The period it is asked in, read with the host's calendar locked: the request belongs to it from here on.
           nowPeriod: current.availablePeriod,
           requestKey: input.requestKey,
-          cardConsentVersion: paid ? PAY_AFTER_CARD_VERSION : null,
+          // (The words that were shown: a phone app's "this call only" is a wording of its own, and saves no card.)
+          cardConsentVersion: paid ? cardWords : null,
           cardConsentAt: paid ? now : null,
+          stripePaymentMethodId: savedCard,
         })
         .returning();
+      // (Never a membership's or a contribution's card, and never one that is already being deleted.)
+      if (savedCard && (!(await bookingCardSeen(tx, draft.id, savedCard)) || (await bookingCardRemoved(tx, savedCard)))) throw new BookingError(CARD_NOT_IN_ACCOUNT);
       return paid ? draft : sendToHost(tx, draft, now, null);
     });
   } catch (error) {
     if (isOverlap(error)) throw new BookingError(TAKEN_NOW);
     throw error;
   }
-  return cardStepFor(booking, customer);
+  return booking.stage === "card" && booking.stripePaymentMethodId ? savedCardStepFor(booking, customer, now) : cardStepFor(booking, customer);
+}
+
+/**
+ * A call now that was asked for with a saved card (plans/151-call-now-starts-at-accept.md, part 5): the bank is
+ * asked whether the card is still good, with nothing typed (plans/121-saved-cards.md, decision 14), and the
+ * request then goes on exactly as after a card typed now (`finishCardStep`: a prepaid card, a card that still
+ * owes, the host gone meanwhile). Three ways out:
+ *
+ * - the bank says yes: the request is sent, or has ended with its reason, and comes back as it stands;
+ * - the bank wants the person to approve the card: `clientSecret` for the bank's window in the browser. The
+ *   request waits at its card step, and the browser then calls the address a typed card calls;
+ * - the bank says no: the request ends here, and the person is told to choose another card.
+ *
+ * Anything else (Stripe did not answer) is thrown as it is: it cannot be told how the check stands, and the same
+ * key asks the same question again (one check at Stripe however often: its own once-only label).
+ */
+async function savedCardStepFor(found: Booking, customer: Person, now: Date): Promise<{ booking: Booking; clientSecret: string | null }> {
+  let booking = found;
+  if (booking.stage !== "card" || !booking.stripePaymentMethodId) return { booking, clientSecret: null };
+  if (!(await mayStillAct(booking.hostId, booking.customerId))) return { booking, clientSecret: null };
+  const refuse = async (setupId: string | null): Promise<never> => {
+    await db
+      .update(schema.bookings)
+      .set({ stage: "ran_out", endedReason: CARD_NOT_CHECKED_REASON, endedAt: new Date(), ...(setupId ? { stripeSetupIntentId: setupId } : {}) })
+      .where(and(eq(schema.bookings.id, booking.id), eq(schema.bookings.stage, "card")));
+    throw new BookingError(CARD_NOT_CHECKED);
+  };
+  let setup: Stripe.SetupIntent;
+  try {
+    setup = booking.stripeSetupIntentId
+      ? await stripe().setupIntents.retrieve(booking.stripeSetupIntentId)
+      : await stripe().setupIntents.create(
+          {
+            customer: await stripeCustomerFor(customer),
+            payment_method: booking.stripePaymentMethodId,
+            confirm: true,
+            usage: "off_session",
+            allowed_payment_method_types: ["card"],
+            // The bank's own window, if it wants one, is shown by Stripe's script in the box: never another page.
+            use_stripe_sdk: true,
+            metadata: { bookingId: booking.id },
+          },
+          { idempotencyKey: `setup-saved:${booking.id}` },
+        );
+  } catch (error) {
+    // Only the bank's own "no" ends the request. (Stripe hands the check it made back with that refusal.)
+    if (!(error instanceof Stripe.errors.StripeCardError)) throw error;
+    return refuse((error as { setup_intent?: { id?: string } }).setup_intent?.id ?? null);
+  }
+  if (!booking.stripeSetupIntentId) {
+    await db.update(schema.bookings).set({ stripeSetupIntentId: setup.id }).where(eq(schema.bookings.id, booking.id));
+    booking = { ...booking, stripeSetupIntentId: setup.id };
+  }
+  if (setup.status === "succeeded") return { booking: await finishCardStep({ bookingId: booking.id, customerId: customer.id, now, live: true }), clientSecret: null };
+  if (setup.status === "requires_action" && setup.client_secret) return { booking, clientSecret: setup.client_secret };
+  // Still on its way at the bank: not a "no". The same press may be tried again.
+  if (setup.status === "processing") throw new Error(`the check of a saved card for booking ${booking.id} is still processing`);
+  return refuse(null);
 }
 
 /** For a paid request still at the card step: Stripe keeps the card. Nothing is held or charged by this. */
@@ -982,6 +1070,9 @@ async function cardStepFor(found: Booking, customer: Person): Promise<{ booking:
   // before anything is asked of Stripe, so that every way into the card step shares it: the request's own page, and
   // a sending that finds the request already made (plans/45-phone-apps/09a, decision 6).
   if (!(await mayStillAct(booking.hostId, booking.customerId))) return { booking, clientSecret: null };
+  // A call now that was begun with a saved card has its own step (`savedCardStepFor`), and never a second one for
+  // a card typed now: two card steps of one request could each save a card, and only one would be known here.
+  if (booking.stripePaymentMethodId) return { booking, clientSecret: null };
 
   const setup = booking.stripeSetupIntentId
     ? await stripe().setupIntents.retrieve(booking.stripeSetupIntentId)
@@ -1064,6 +1155,9 @@ export async function finishCardStep(input: { bookingId: string; customerId: str
           .returning()
           .then((rows) => rows[0]);
       if (!mine) return end("that card is saved for a membership, so it cannot be used for a booking; please ask again with another card");
+      // A call now begun with a saved card names that card already (`askNow`): the card the bank was asked about
+      // must be that one.
+      if (booking.stripePaymentMethodId && booking.stripePaymentMethodId !== paymentMethodId) return end(CARD_NOT_CHECKED_REASON);
       // A saved card of another of this customer's bookings, which that booking's clean-up removed a moment ago
       // (plans/65-approve-with-the-saved-card.md): it can no longer be held, so the request ends here and is not sent.
       if (await bookingCardRemoved(tx, paymentMethodId)) return end("that card is no longer saved, so it cannot be used for this request; please ask again and enter your card");
@@ -1071,9 +1165,9 @@ export async function finishCardStep(input: { bookingId: string; customerId: str
       // its id is handed to Stripe by hand in place of a card typed now. (It may still be at Stripe for an older request.)
       if (await leftACardList(tx, paymentMethodId)) return end("that card is no longer saved, so it cannot be used for this request; please ask again and enter your card");
       // Under a wording that says so, the card joins the person's cards (plans/121-saved-cards.md), whatever becomes
-      // of this request: they were told it is saved when they pressed the button. Never for a call now, which has a
-      // wording of its own.
-      if (booking.source === "customer" && cardStaysInAccount(booking.cardConsentVersion)) {
+      // of this request: they were told it is saved when they pressed the button. A call now too, since its own
+      // wording says so (plans/151, part 5; a card it was asked for with is in the list already, and stays as it is).
+      if ((booking.source === "customer" || booking.source === "now") && cardStaysInAccount(booking.cardConsentVersion)) {
         await keepCard(tx, { userId: booking.customerId, paymentMethodId, card: savedCard, version: booking.cardConsentVersion!, now: real });
       }
       // The card step lasts as long as the customer was told, and no longer: past it the request ends here, in the
@@ -1123,7 +1217,7 @@ export async function finishCardStep(input: { bookingId: string; customerId: str
       const mine = await bookingCardSeen(tx, before.id, paymentMethodId);
       // The card they typed joins their cards all the same, as they were told when they pressed the button
       // (plans/121-saved-cards.md): the step above, which had written it down, was undone as a whole.
-      if (mine && before.source === "customer" && cardStaysInAccount(before.cardConsentVersion) && !(await bookingCardRemoved(tx, paymentMethodId)) && !(await leftACardList(tx, paymentMethodId))) {
+      if (mine && (before.source === "customer" || before.source === "now") && cardStaysInAccount(before.cardConsentVersion) && !(await bookingCardRemoved(tx, paymentMethodId)) && !(await leftACardList(tx, paymentMethodId))) {
         await keepCard(tx, { userId: before.customerId, paymentMethodId, card: savedCard, version: before.cardConsentVersion!, now: new Date() });
       }
       const [row] = await tx

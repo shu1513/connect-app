@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HOSTING_WORDS } from "@/lib/profiles/hosting-words";
-import { clockOf, NOW_WORDS, nowPoints, payAfterCardTermsWords, payAfterOffer, payAfterPoints, payAfterPrice } from "./now-words";
+import { clockOf, endedInBox, NOW_WORDS, nowPoints, payAfterCardTermsMore, payAfterCardTickWords, payAfterOffer, payAfterPoints, payAfterPrice } from "./now-words";
 import { APP_NAME } from "@/lib/home/app-name";
 
 /** A sentence in parts, written out as plain words. */
@@ -65,13 +65,50 @@ describe("a call now that is paid for after the call (plans/85-call-now-pay-afte
     expect(payAfterPoints({ hostName: "Maya", per15: "$20.00", perMinute: "$1.33", hostToo: false, where: "app" }).map(plain).join(" ")).not.toMatch(/\btab\b/);
   });
 
-  it("the words beside the card box say what the customer agrees to: no hold beforehand, asked in parts, owing after a no", () => {
-    const words = payAfterCardTermsWords("$20.00", "$1.33");
+  it("the words beside a phone app's tick box say what the customer agrees to: the card is saved, no hold beforehand, asked in parts, owing after a no", () => {
+    const words = payAfterCardTickWords("$20.00", "$1.33");
+    expect(words.startsWith("I allow ")).toBe(true);
+    expect(words).toContain("to save this card for my future calls.");
+    expect(words).toContain('I can remove it at any time under "Your cards" in my account.');
     expect(words).toContain("Nothing is held on it when I ask or when the host accepts.");
     expect(words).toContain("$20.00 per 15 minutes ($1.33 a minute) for the time we were both in it");
     expect(words).toContain("the first 15 minutes, then each further hour");
     expect(words).toContain("If a payment does not go through, I owe that amount, and I cannot ask for or book a new call until it is paid.");
     expect(words).toContain("14-day right to cancel");
+    // Nothing of the wording before, under which the card was one of that call only.
+    expect(words).not.toContain("keeps my card for this call");
+    // With every place for a card taken, the card is not saved, and the words do not say that it is.
+    const full = payAfterCardTickWords("$20.00", "$1.33", true);
+    expect(full).toContain("keeps my card for this call, and removes it once the call is over");
+    expect(full).not.toContain("to save this card");
+    expect(full).toContain("If a payment does not go through, I owe that amount");
+  });
+
+  it('with no tick box (plans/151, part 5): "Card terms" names the button, the card and the price by the minute', () => {
+    const typed = payAfterCardTermsMore("$20.00", "$1.33", "new");
+    expect(typed.startsWith('By pressing "Call now" you allow ')).toBe(true);
+    expect(typed).toContain("to save this card for your future calls and to charge it $1.33 a minute ($20.00 per 15 minutes) for the time you and the host are both in the call.");
+    const saved = payAfterCardTermsMore("$20.00", "$1.33", { label: "Visa ending 4242" });
+    expect(saved).toContain("to charge your Visa ending 4242 $1.33 a minute ($20.00 per 15 minutes) for the time you and the host are both in the call.");
+    expect(saved).not.toContain("save this card");
+    for (const words of [typed, saved]) {
+      expect(words).toContain("Nothing is held on it when you ask or when the host accepts.");
+      expect(words).toContain("the first 15 minutes, then each further hour");
+      expect(words).toContain("also for a part your bank was not asked about during the call");
+      expect(words).toContain("If a payment does not go through, you owe that amount, and you cannot ask for or book a new call until it is paid.");
+      expect(words).toContain('You can remove the card at any time under "Your cards" in your account.');
+      expect(words).toContain("14-day right to cancel");
+    }
+    // One short line stays in view, under the price.
+    expect(NOW_WORDS.nothingNow).toBe("Nothing is charged now. Your card is charged after the call.");
+  });
+
+  it("a request that ended at its card is said in the box as a whole sentence", () => {
+    expect(endedInBox("your card could not be checked; please ask again with another card")).toBe("Your card could not be checked; please ask again with another card.");
+    // The prepaid refusal is long where it is kept, and short in the box.
+    expect(endedInBox("a prepaid card cannot be used for a call now, because a call now is paid for after the call; please ask again with a credit or debit card, or book a call for a set time")).toBe("A prepaid card cannot be used for a call now. Use a credit or debit card.");
+    expect(endedInBox("the host can no longer be booked.")).toBe("The host can no longer be booked.");
+    expect(endedInBox(null)).toBe("Your request could not be sent. Please try again.");
   });
 
   it("the host is told beforehand that she carries the loss, and about the fixed fee on every payment (decisions 11 and 18)", () => {

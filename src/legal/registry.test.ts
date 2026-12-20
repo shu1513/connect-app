@@ -292,11 +292,13 @@ describe("which version is in effect", () => {
     // (And the Terms have one of 17 December 2026: plans/132, section 14, a host sees the accounts a customer connected.)
     expect(generalStamp(at("2026-12-16T23:59:59Z"))).toBe("terms-of-service@2026-12-15|payment-terms@2026-12-15|community-rules@2026-12-03");
     // (And the Payment Terms have one that day too: plans/143, section 6.1a, what a customer's block costs.)
-    const latest = generalStamp(at("2026-12-17T00:00:00Z"));
-    expect(latest).toBe("terms-of-service@2026-12-17|payment-terms@2026-12-17|community-rules@2026-12-03");
+    expect(generalStamp(at("2026-12-18T23:59:59Z"))).toBe("terms-of-service@2026-12-17|payment-terms@2026-12-17|community-rules@2026-12-03");
+    // (And the Payment Terms have one of 19 December 2026: plans/151, part 5, a call now's card is saved and has no tick box.)
+    const latest = generalStamp(at("2026-12-19T00:00:00Z"));
+    expect(latest).toBe("terms-of-service@2026-12-17|payment-terms@2026-12-19|community-rules@2026-12-03");
     withExtra(extra({}), () => {
       expect(generalStamp(at("2027-04-14T12:00:00Z"))).toBe(latest);
-      expect(generalStamp(at("2027-04-15T12:00:00Z"))).toBe("terms-of-service@2027-03-01|payment-terms@2026-12-17|community-rules@2026-12-03");
+      expect(generalStamp(at("2027-04-15T12:00:00Z"))).toBe("terms-of-service@2027-03-01|payment-terms@2026-12-19|community-rules@2026-12-03");
     });
     // A new Host Agreement sends nobody back to the welcome step.
     DOCUMENTS["host-agreement"].versions.push(extra({}));
@@ -326,9 +328,14 @@ describe("which version is in effect", () => {
     expect(terms).toContain("pressing the button that sends it is your agreement");
     expect(terms).toContain('2.2a **Your cards.** The page "Your cards" in your account lists the cards saved there');
     expect(terms).toContain("An account keeps up to 5 cards.");
-    // A card for a call now, and one put in after a card failed, is still a card of that one call.
-    expect(terms).toContain("The card you type with a request for one is kept for that call only");
+    // A card put in after a card failed is still a card of that one call. A card typed for a call now is saved
+    // like any other, and there is no box to tick (plans/151, part 5); the draft before keeps its words.
     expect(terms).toContain("that card is kept for that call only");
+    expect(terms).toContain("A card you type with a request for one is saved in your account like any other (section 2.2a), or you ask with a card saved there before.");
+    expect(terms).toContain('The words under "Card terms", right above the button, say this for your own call');
+    expect(terms).not.toContain("The card you type with a request for one is kept for that call only");
+    expect(flat("payment-terms", "2026-12-17")).toContain("The card you type with a request for one is kept for that call only");
+    expect(flat("payment-terms", "2026-12-17")).toContain("The words beside the box you tick say this for your own call");
     expect(terms).not.toContain("The card is removed from Stripe once the call is over and settled. A card saved for a call is not used for anything else.");
     const privacy = flat("privacy-policy", "2026-12-14");
     expect(privacy).toContain("**Cards saved in your account:**");
@@ -385,7 +392,7 @@ describe("which version is in effect", () => {
 
   it("the newest Payment Terms and Host Agreement say that a tip's payment fee comes out of the tip (plans/117)", () => {
     const terms = textOf("payment-terms", DOCUMENTS["payment-terms"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
-    expect(DOCUMENTS["payment-terms"].versions.at(-1)!.version).toBe("2026-12-17");
+    expect(DOCUMENTS["payment-terms"].versions.at(-1)!.version).toBe("2026-12-19");
     expect(terms).toContain("You pay the tip you choose, and nothing is added on top.");
     expect(terms).toContain("at 2.9% plus 30 cents the host receives US $4.55 of a US $5.00 tip");
     const host = textOf("host-agreement", DOCUMENTS["host-agreement"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
