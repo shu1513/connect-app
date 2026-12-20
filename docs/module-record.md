@@ -22588,3 +22588,19 @@ seconds after her press at the latest, he after 5.6. Astra read the code: three 
 taken, two not. What was not checked (other browsers, held-back
 sound) is in the plan. `docs/for-the-lawyer.md`, section 96.
 
+## Plan 151, part 3: straight into a call now, in the phone apps (20 December 2026)
+
+Branch `module/151-3-apps-straight-in`. The same as part 2, in the apps: she presses "Accept
+and start" and is in the call; on the phone he pressed "Call now" on, his wait turns into
+the call. Neither presses "Go to the call" or "Join".
+
+Only from the ring, once: the ringing screen leaves a mark for the call in the app's own
+memory (`mobile/src/lib/straight-in.ts`), the room's screen takes it away, and the camera
+check joins by itself as soon as the phone has given the camera and the microphone
+(`mobile/src/room/lobby.tsx`). Any "no", a phone that was never asked, or any other way to
+the call: the camera check with "Join" as before. The call's screen of a call now says "The
+call has started". The app's pop-up ringing box lost its two paragraphs (missed in #511).
+
+Tried for real on the iPhone simulator, as the host and as the customer, with the website
+as the other person. Not checked: Android. The plan has the rest.
+

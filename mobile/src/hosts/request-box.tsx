@@ -15,6 +15,7 @@ import { askForNotices } from "@/lib/phone-notices";
 import { Button, Field, Heading, KeepsPlace, Notice, Tick, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 import { type, useColors } from "@/ui/theme";
+import { markAskedHere } from "@/lib/straight-in";
 
 type Ok = Extract<AppBookSummary, { kind: "ok" }>;
 /** A request as it went to the server, kept as it was for a sending whose answer did not come. */
@@ -257,6 +258,8 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
     setSaid(null);
     const answer = await ask<AppBookSent>(path, { body: what.body });
     if (answer.ok && isId(answer.data.id)) {
+      // (A call now: this is the phone he asked on, the one whose wait turns into this call. plans/151, part 3.)
+      if (now) markAskedHere(answer.data.id);
       setUnsure(null);
       const bank = what.typed ? null : approveOf(answer.data);
       if (what.typed) await saveCard(answer.data.id, notSaved, still);

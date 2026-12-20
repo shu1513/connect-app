@@ -131,7 +131,7 @@ export function nowPoints(input: { hostName: string; hostToo: boolean; where: Wh
   const { hostName } = input;
   const points: Part[][] = [
     [`${hostName} has `, { bold: `${NOW.answerMinutes} minutes` }, " to accept. If they do not, the request ends by itself and nothing is held or charged."],
-    ["When they accept, the call starts ", { bold: "at once" }, `${cameraOn(input.where)}. Keep ${input.where === "app" ? "the app" : "this tab"} open: it takes you to the call.`],
+    ["When they accept, the call starts ", { bold: "at once" }, `${CAMERA_ON}. Keep ${input.where === "app" ? "the app" : "this tab"} open: it takes you to the call.`],
     ["You can cancel the request for free until it is accepted."],
   ];
   if (input.hostToo) points.push([{ bold: "You are a host too:" }, " while this request waits, and during the call, nobody can book you at this time."]);
@@ -156,17 +156,17 @@ export function payAfterOffer(hostName: string): string {
 }
 
 /**
- * On the website his waiting page turns into the call by itself, camera and microphone on (plans/151, part 2): he is
- * told before he asks. The phone apps still show "Go to the call" until part 3.
+ * His waiting page, or the app's wait, turns into the call by itself, camera and microphone on (plans/151, parts 2
+ * and 3): he is told before he asks.
  */
-const cameraOn = (where: Where) => (where === "app" ? "" : ", with your camera and microphone on");
+const CAMERA_ON = ", with your camera and microphone on";
 
 /** What a customer reads before asking for such a call: how it goes, and everything about the money. */
 export function payAfterPoints(input: { hostName: string; per15: string; perMinute: string; hostToo: boolean; where: Where }): Part[][] {
   const { hostName } = input;
   const points: Part[][] = [
     [`${hostName} has `, { bold: `${NOW.answerMinutes} minutes` }, " to accept. If they do not, the request ends by itself and nothing is charged."],
-    ["When they accept, the call starts ", { bold: "at once" }, `${cameraOn(input.where)}. Keep ${input.where === "app" ? "the app" : "this tab"} open: it takes you to the call.`],
+    ["When they accept, the call starts ", { bold: "at once" }, `${CAMERA_ON}. Keep ${input.where === "app" ? "the app" : "this tab"} open: it takes you to the call.`],
     // (No free minute after her yes any more, plans/151: the call has started then, as on a phone. What he pays for is said below: the time both are in it.)
     ["You can cancel the request for free until it is accepted. After that you can end the call at any time."],
     [

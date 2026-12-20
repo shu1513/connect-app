@@ -246,8 +246,8 @@ box, as today he comes back to the page.
 
 - **The device's own question** ("Allow camera and microphone?") stays. It belongs to the
   browser and the phone and cannot be taken away. It comes once.
-- **The step with the tick** is replaced by part 5. Until part 3, Sam's line about being in
-  the call at once goes under "Full details" there.
+- **The step with the tick** is replaced by part 5. Sam's line about being in the call at
+  once, camera and microphone on, stands under "Full details" there.
 - **A tick box for the United Kingdom and Europe** (part 5). Not built unless the lawyer asks
   for it, as in plan 121.
 - **Choosing a saved card without the confirming press** (part 5). See the builder's points.
@@ -652,4 +652,88 @@ taken. Each was a way for a camera to switch on although the person had turned a
 - **From Astra's read of part 3 (20 December), taken here too:** the note "asked here" was
   one note for the tab, so a request that failed left it behind for the next call, asked
   for anywhere. It now belongs to the one request.
+
+## How part 3 was built and checked (20 December 2026)
+
+The same as part 2, in the phone apps.
+
+- **She presses "Accept and start" in the app and is in the call.** The ringing box and the
+  screen "Asking for a call now" lead into the call's room, not to the call's screen
+  (`mobile/src/requests/now-requests.tsx`).
+- **His wait turns into the call**, on the home screen and on the request's own screen
+  (`mobile/src/home/own-requests.tsx`, `mobile/src/app/bookings/[id].tsx`). Only on the
+  phone he pressed "Call now" on (`mobile/src/hosts/request-box.tsx`, and for a host who
+  does not charge `mobile/src/app/book/[handle].tsx`, leave the note "asked here" for that
+  one request, good for 10 minutes, used once). Another phone of his shows the call's
+  screen with "Go to the call", as before.
+- **Once, and only from the ring.** The ringing screen leaves a mark for the call, the
+  room's screen takes it away (`mobile/src/lib/straight-in.ts`, kept in the app's memory
+  while it runs: an app that was closed meanwhile has none). The mark counts for 20 seconds,
+  and only within 30 seconds of her yes. Opened any other way (the list of calls, a
+  notification, later), the room's screen is the camera check with "Join", as before.
+- **The camera check joins by itself** (`mobile/src/room/lobby.tsx`): as soon as the phone
+  has given the camera and the microphone and the camera has a picture, with both on. Until
+  then the screen shows "Joining…". It is the camera check of before, with its sentences
+  and "Join", whenever that cannot be: the phone was never asked (Android: the two
+  sentences and "Allow" first), one of the two is refused, the camera gives no picture
+  within 8 seconds, or the server says no (its sentence stands above). It joins by itself
+  once: after stepping out of the call, the camera check waits for "Join call".
+- **Sam is told beforehand in the apps too:** "When they accept, the call starts at once,
+  with your camera and microphone on. Keep the app open: it takes you to the call."
+  (`src/lib/booking/now-words.ts`; the server sends it, so installed apps show it too.)
+- **The call's screen of a call now** says "The call has started" over "Go to the call". It
+  said "The room is open. The booked start was just now."; a call now has no booked start.
+- **The app's ringing box lost its two paragraphs** on how a call now is paid
+  (`mobile/src/requests/now-box.tsx`). The founder took them out of the ringing box on 19
+  December ("unnecessary for a host to read in this time crunch"); the app's pop-up box had
+  been missed. She still reads them where she slides "Available now" on.
+- **Apps that are not updated** keep their two presses ("Go to the call", "Join"). Nothing
+  the server sends changed but the one sentence.
+
+**The builder's points (open to the founder):** the 8 seconds the app waits for the phone's
+camera; a phone that gives the microphone but not the camera shows the camera check, it
+does not join with sound only.
+
+**Checked.** The type check, the code check and all tests (website 2,624, apps 526). By
+hand on the iPhone simulator, against a private copy of the database and the real video
+service:
+
+- She (the phone) pressed "Accept and start": in the call's room at once, his picture on
+  her screen a few seconds later. He was in a browser on the website.
+- He (the phone) pressed "Call now"; she accepted: his screen showed "Joining…" and then the
+  call, with no press.
+- The phone had never been asked for the microphone, and he answered "Don't Allow": the
+  camera check with its sentence about the microphone, and "Join". Nothing joined by itself.
+- The two-browser try of part 2 again, after the leftover test calls that slow joining down
+  on this computer were cleared: each saw the other 2.1 seconds after her press. (The 5.6
+  seconds written under part 2 came from those leftovers, not from the code.)
+
+- She stepped out of the call ("Step out. You can come back."): the camera check with
+  "Join call", still there 9 seconds later. Nothing joined by itself.
+
+Not checked: an Android phone (none was connected); his other phone showing "Go to the
+call" (covered by the tests of the note "asked here" only); a host who does not charge; a
+real camera.
+
+**After CodeRabbit's points on part 2 (20 December 2026).** The apps already kept the mark
+and the note in the app's memory only, and read the server only while the app is in front.
+One point applied here too: an app that is put away while the call's screen is getting
+ready no longer joins by itself (`mobile/src/room/lobby.tsx`).
+
+**What Astra found in part 3's code (GPT-6.3 Astra, 20 December 2026).** Six points, all
+taken.
+
+- Stepping out of the call threw the person straight back in, camera and microphone on,
+  also minutes later. Now the camera check joins by itself once.
+- The note "asked here" was one note for the phone. A request that failed left it behind,
+  and the next call, asked for on another phone, would have switched this phone's camera on
+  too. Now the note belongs to the one request (the website's too).
+- With such a leftover note, opening a booked call that was accepted could have joined by
+  itself. Gone with the point above; and a call that has not started yet never counts as
+  just answered.
+- The 8 seconds never ran out: the screen redraws every second and started the wait anew.
+- A customer of a host who does not charge asks on another screen, which left no note: he
+  still had two presses. That screen leaves the note now.
+- She accepts before his home screen has read the wait a first time: he stayed on the home
+  screen. On the phone he asked on, it leads in now.
 

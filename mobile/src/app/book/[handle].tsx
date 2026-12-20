@@ -15,6 +15,7 @@ import { askForNotices } from "@/lib/phone-notices";
 import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, Tick, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 import { type, useColors } from "@/ui/theme";
+import { markAskedHere } from "@/lib/straight-in";
 
 /** A summary that can be sent: for a time ("ok"), or for a call right now ("now"), which has no time and takes no note. */
 type Ready = Extract<AppBookSummary, { kind: "ok" } | { kind: "now" }>;
@@ -171,6 +172,8 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
       // form already sent. If the person has left this screen meanwhile, nothing is moved now; the request is
       // opened when they come back to it, and until then the form is not shown again.
       frozen.current = true;
+      // (A call now: this is the phone he asked on, the one whose wait turns into this call. plans/151, part 3.)
+      if (now) markAskedHere(answer.data.id);
       setUnsure(null);
       setMade(answer.data.id);
       if (still()) {

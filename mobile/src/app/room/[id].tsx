@@ -18,6 +18,7 @@ import { Lobby } from "@/room/lobby";
 import type { MoreTimeChoice } from "@/room/more-time";
 import { BackLink, Button, Card, Loading, Notice, Page, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
+import { justStarted, takeStraightIn } from "@/lib/straight-in";
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
@@ -70,6 +71,14 @@ function OneRoom({ id }: { id: string }) {
     lobbiesLeft.current++;
   }, []);
   const [joining, setJoining] = useState(false);
+  // Straight in from the ring (plans/151, part 3): the screen that was ringing left a mark for this call. Taken
+  // once, when this screen starts; the camera check then joins by itself as soon as the phone gives the camera and
+  // the microphone, and is the check screen of before in every other case.
+  const [fromRing, setFromRing] = useState(false);
+  useEffect(() => {
+    const take = () => setFromRing(takeStraightIn(id));
+    take();
+  }, [id]);
   const [notice, setNotice] = useState<string | null>(null);
   /**
    * The server asks for a face check before this call (plans/62-stand-in-hosts.md, part 4, decision 35): the page
@@ -370,6 +379,9 @@ function OneRoom({ id }: { id: string }) {
   async function join() {
     if (joiningNow.current) return;
     joiningNow.current = true;
+    // Straight in is for the first try only: a camera check that comes after it (the person stepped out, or was
+    // refused) waits for a press on "Join".
+    setFromRing(false);
     const still = watch();
     const pressedOn = lobbiesLeft.current;
     setJoining(true);
@@ -681,7 +693,7 @@ function OneRoom({ id }: { id: string }) {
           <Button label={FACE_CHECK_DONE} kind="plain" disabled={joining} onPress={() => void join()} />
         </>
       ) : (
-        <Lobby words={words} joining={joining} onChoice={noteChoice} onLeft={lobbyLeft} onJoin={() => void join()} />
+        <Lobby words={words} joining={joining} straight={fromRing && justStarted(startsAt, now ?? Date.parse(room.serverNow))} onChoice={noteChoice} onLeft={lobbyLeft} onJoin={() => void join()} />
       )}
       <Button label={words.backToCall} kind="plain" onPress={toCall} />
     </Page>

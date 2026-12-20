@@ -16,6 +16,7 @@ import { blocksSent } from "@/lib/requests-fresh";
 import { BackLink, Button, Card, Heading, KeepsPlace, Loading, Notice, Page, Problem, Words } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
 import { type, useColors } from "@/ui/theme";
+import { markStraightIn, takeAskedHere } from "@/lib/straight-in";
 
 /**
  * The card step of one request, for the customer who made it (plans/45-phone-apps/06-asking-for-a-call.md), and
@@ -109,7 +110,7 @@ function OneRequest({ id, opened }: { id: string; opened: boolean }) {
         const onward = onwardFromRequest(answer.data, opened);
         if (onward.to !== "stay" && inFront.current() && !sentOn.current) {
           sentOn.current = true;
-          sendOn(onward);
+          sendOn(onward, id);
         }
         setProblem(null);
         setGone(false);
@@ -450,8 +451,16 @@ function OneRequest({ id, opened }: { id: string; opened: boolean }) {
 }
 
 /** Takes the person to where they belong. What the home screen is to say goes along as its one sentence. */
-function sendOn(onward: Exclude<Onward, { to: "stay" }>) {
-  if (onward.to === "call") return router.replace({ pathname: "/calls/[id]", params: { id: onward.id } });
+function sendOn(onward: Exclude<Onward, { to: "stay" }>, bookingId?: string) {
+  if (onward.to === "call") {
+    // This very request was a call now he asked for on this phone a moment ago: straight into it (plans/151, part 3). Whether it is such
+    // a call, and still fresh, the room's screen decides: without the mark, or later, it shows "Join".
+    if (bookingId && takeAskedHere(bookingId)) {
+      markStraightIn(onward.id);
+      return router.replace({ pathname: "/room/[id]", params: { id: onward.id } });
+    }
+    return router.replace({ pathname: "/calls/[id]", params: { id: onward.id } });
+  }
   if (onward.to === "proposal") return router.replace({ pathname: "/proposals/[id]", params: { id: onward.id } });
   if (onward.to === "requests") return router.replace("/requests");
   if (onward.say) sayOnHome(onward.say);

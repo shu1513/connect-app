@@ -37,15 +37,26 @@ let askedForNoticesSinceOpened = false;
  * says how to allow it in the phone's settings and does not ask again. On an iPhone the phone
  * itself asks, with the same sentences, the first time the camera is used.
  */
+/** How long a camera check that is to join by itself waits for the phone's camera before it shows itself. */
+const STRAIGHT_IN_WAIT_MS = 8_000;
+
 export function Lobby({
   words,
   joining,
+  straight,
   onChoice,
   onLeft,
   onJoin,
 }: {
   words: AppRoom["words"];
   joining: boolean;
+  /**
+   * Straight in from the ring (plans/151, part 3): this camera check joins by itself, once, as soon as the phone
+   * has given the camera and the microphone, and shows only "Joining…" until then. Whenever that cannot be (the
+   * phone was never asked, one of the two is refused, the camera gives no picture, the server says no), it is the
+   * camera check of before, with its sentences and "Join".
+   */
+  straight?: boolean;
   /** Told what is chosen whenever it changes, also while "Joining…" is shown: the person enters with what is chosen at that moment. */
   onChoice: (wanted: { camera: boolean; microphone: boolean }) => void;
   /** This camera check has left the screen. Said in the very step that takes it away, so nothing of it counts afterwards. */
@@ -110,10 +121,14 @@ export function Lobby({
   // connection check is offered again, as a new box at its start.
   const [checkNo, setCheckNo] = useState(0);
   const wasJoining = useRef(false);
+  /** Going straight in is over: it was done, or it could not be. From then on this is the camera check as it always was. */
+  const [straightOver, setStraightOver] = useState(false);
   useEffect(() => {
     if (wasJoining.current && !joining) {
       setPressedJoin(false);
       setCheckNo((no) => no + 1);
+      // (A try that ended with this camera check still on the screen: the server said no. Its sentence stands above.)
+      setStraightOver(true);
     }
     wasJoining.current = joining;
   }, [joining]);
@@ -146,6 +161,10 @@ export function Lobby({
     const first = setTimeout(() => void look().catch(() => changeMay({ camera: false, microphone: false, asked: false })), 0);
     const listener = AppState.addEventListener("change", (state) => {
       if (state === "active") void look().catch(() => {});
+      // Straight in from the ring (plans/151, part 3) is for the phone in the person's hand: an app put away while
+      // it was getting ready joins nothing by itself. "Join call" waits. (The phone's own questions make the app
+      // "inactive", not "background".)
+      if (state === "background") setStraightOver(true);
     });
     return () => {
       clearTimeout(first);
@@ -213,7 +232,45 @@ export function Lobby({
     tell();
   }, [wantsCamera, wantsMicrophone, tell]);
 
+  // Straight in: the phone has given both, and the camera has a picture. Joined once, with both on.
+  // (Decided when this camera check comes to the screen: the screen takes its word back at the first try, and a
+  // camera check drawn after that one never joins by itself.)
+  const [startedStraight] = useState(straight === true);
+  const goingStraight = startedStraight && !straightOver;
+  // (The screen redraws every second and hands a new `onJoin` each time: the wait below must not start anew with it.)
+  const joinNow = useRef(onJoin);
+  useEffect(() => {
+    joinNow.current = onJoin;
+  });
+  const cannotGoStraight = may !== null && (!may.asked || !may.camera || !may.microphone);
+  const readyToGoStraight = may?.asked === true && may.camera && may.microphone && preview !== null;
+  const wentStraight = useRef(false);
+  useEffect(() => {
+    if (!goingStraight || wentStraight.current) return undefined;
+    if (cannotGoStraight) {
+      const stop = () => setStraightOver(true);
+      stop();
+      return undefined;
+    }
+    if (readyToGoStraight) {
+      wentStraight.current = true;
+      const go = () => setPressedJoin(true);
+      go();
+      tell();
+      joinNow.current();
+      return undefined;
+    }
+    // A phone that answers nothing about its camera: the camera check, after a few seconds.
+    const waited = setTimeout(() => setStraightOver(true), STRAIGHT_IN_WAIT_MS);
+    return () => clearTimeout(waited);
+  }, [goingStraight, cannotGoStraight, readyToGoStraight, tell]);
+
   if (!may) return <Loading />;
+  if (goingStraight && !cannotGoStraight) {
+    return (
+      <Loading words={words.joining} />
+    );
+  }
   if (!may.asked) {
     return (
       <View style={styles.gap}>
