@@ -15,7 +15,7 @@ function secondsLeft(iso: string, now: number): number {
  * The box that pops out when someone asks a host for a call right now (plans/89-available-now-everywhere.md,
  * decisions 9 and 10): in the middle of the screen, over whatever page is in front, with the page behind dimmed.
  * Each person asking is shown as her "Available now" page showed them: photo, name, rating as a customer, "ID
- * confirmed", her own note about them, the countdown, and Accept, Decline, Decline and block. No sentences to read
+ * confirmed", her own note about them, the countdown, and Accept and Decline (no "Decline and block": the founder, 20 December 2026; a person is blocked after a call, or on their page). No sentences to read
  * and no price (it is her own): she has two minutes (the founder, 19 December 2026).
  *
  * It is the browser's own dialog. When it opens, the heading has the keyboard, not a button: a key she was about
@@ -27,9 +27,6 @@ export function NowRequestsBox(props: { open: boolean; requests: NowRequest[]; b
   const { open, requests, busy } = props;
   const box = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  // A request the host has pressed "Decline and block" on, waiting for her yes. It is asked about that request
-  // only: when the request is gone, so is the question.
-  const [confirmBlock, setConfirmBlock] = useState<string | null>(null);
   // The clock for the countdowns: only while the box is open.
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
@@ -118,30 +115,7 @@ export function NowRequestsBox(props: { open: boolean; requests: NowRequest[]; b
                     <button type="button" onClick={() => props.onAnswer(request.id, "decline")} disabled={busy !== null} className="min-h-11 rounded-full border border-neutral-500 px-5 py-2 disabled:opacity-60">
                       {NOW_WORDS.decline}
                     </button>
-                    <button type="button" onClick={() => setConfirmBlock(request.id)} disabled={busy !== null} className="min-h-11 rounded-full border border-red-600 px-5 py-2 text-red-700 disabled:opacity-60">
-                      {NOW_WORDS.declineAndBlock}
-                    </button>
                   </div>
-                  {/* Asked in the box itself: a browser's own "are you sure" box would freeze this page, signs of life included. */}
-                  {confirmBlock === request.id && (
-                    <p className="mt-3 text-sm">
-                      {NOW_WORDS.blockSure(request.customerName, "website")}{" "}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setConfirmBlock(null);
-                          props.onAnswer(request.id, "block");
-                        }}
-                        disabled={busy !== null}
-                        className="ml-2 min-h-11 rounded bg-red-600 px-3 py-1 font-medium text-white"
-                      >
-                        {NOW_WORDS.blockYes}
-                      </button>
-                      <button type="button" onClick={() => setConfirmBlock(null)} className="ml-3 min-h-11 underline underline-offset-2">
-                        {NOW_WORDS.blockNo}
-                      </button>
-                    </p>
-                  )}
                 </li>
               );
             })}

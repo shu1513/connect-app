@@ -16,6 +16,7 @@ import { JOINING_EVENT } from "@/components/connection-test";
 import { formatDuration } from "@/lib/format";
 import { justStarted, stillFromRing, takeStraightIn } from "@/lib/call-page/straight-in";
 import { FACE_WORDS, faceCheckPage } from "@/lib/safety/face-words";
+import { EndCallSure } from "./end-call-sure";
 import { CallStage } from "./call-stage";
 import { QualityNotes } from "./quality-notes";
 
@@ -719,9 +720,7 @@ export function CallRoom(props: Props) {
         <Lobby userName={props.userName} joining={joining} onJoin={join} onProblem={setNotice} />
         {/* A call now cannot be cancelled once it is accepted (plans/151): whoever has not entered it can still end it. */}
         {isPayAfter && now >= startsAt ? (
-          <button type="button" onClick={endNow} disabled={joining} className="mt-4 rounded border border-current px-4 py-2 text-sm font-medium" data-end-call>
-            {ROOM_WORDS.endCall}
-          </button>
+          <EndCallSure disabled={joining} onYes={endNow} />
         ) : null}
       </section>
     );

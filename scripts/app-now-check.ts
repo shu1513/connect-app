@@ -21,7 +21,7 @@ import { and, desc, eq, inArray, isNotNull, like, or, sql } from "drizzle-orm";
 import { HOST_ID_WORDS } from "../src/lib/safety/identity-words";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
-import type { AppBookSent, AppBooking, AppBookSummary, AppHostPage, AppNow, AppNowAnswered, AppRequests, AppStart, Refusal } from "../src/lib/app-door/types";
+import type { AppBookSent, AppBooking, AppBookSummary, AppHostPage, AppNow, AppNowAgain, AppNowAnswered, AppRequests, AppStart, Refusal } from "../src/lib/app-door/types";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 import { refusalWhileDisputed, whileDisputed } from "./stopped-customer";
@@ -610,10 +610,22 @@ async function main() {
       check("accepting ended the period: the screen that comes back is off, and so is the row", accepted.answered?.now.on === null && (await calendarOf(hana.id)).availableUntil === null && (await calendarOf(hana.id)).availablePeriod === null);
       const seen = await requestPage(mine.id, cust.jar);
       check("the customer's screen, which was counting down, now has the call to open", watching.body?.countdown !== null && seen.body?.countdown === null && seen.body?.call?.id === callId && seen.body.stage === "accepted");
+      // When this call is over she is available again, from her phone (plans/151, part 6).
+      const during = await nowStep("again", hana.jar);
+      const duringBody = during.reply.status === 200 ? (during.reply.json as AppNowAgain) : null;
+      check("\"again\" while her call now runs: told to ask later, and nothing is switched", duringBody?.wait === true && duringBody.now.on === null && (await nowOf(hana.jar)).body?.again === undefined, `${during.reply.status} ${JSON.stringify(duringBody).slice(0, 120)}`);
       // The call would take both of them for the next quarter of an hour: their time is given back, so the cases below can go on.
       // (And the call itself is called off: it started at her "Accept" (plans/151), and a host with a call under way cannot switch on.)
       await db.delete(schema.busyEntries).where(eq(schema.busyEntries.bookingId, mine.id));
       await db.update(schema.calls).set({ cancelledAt: new Date() }).where(eq(schema.calls.id, callId));
+      check("once the call is over, her phone's reading says so", (await nowOf(hana.jar)).body?.again === true);
+      const onAgain = await nowStep("again", hana.jar);
+      const onAgainBody = onAgain.reply.status === 200 ? (onAgain.reply.json as AppNowAgain) : null;
+      check("\"again\" once it is over: she is available again, and this phone keeps it", onAgainBody?.wait === false && onAgainBody.now.on?.mine === true && (await calendarOf(hana.id)).availablePlace === `app:${PHONE}` && (await nowOf(hana.jar)).body?.again === undefined, `${onAgain.reply.status} ${JSON.stringify(onAgainBody?.now.on)} ${(await calendarOf(hana.id)).availablePlace}`);
+      const second = await nowStep("again", hana.jar, {}, PHONE2);
+      const secondBody = second.reply.status === 200 ? (second.reply.json as AppNowAgain) : null;
+      check("asked again from another phone, the period that runs stays the first phone's", secondBody?.wait === false && secondBody.now.on?.mine === false && (await calendarOf(hana.id)).availablePlace === `app:${PHONE}`);
+      await offClean(hana.id);
     }
 
     // ----------------------------------------------------------------------

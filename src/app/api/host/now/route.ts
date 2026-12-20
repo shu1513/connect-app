@@ -1,5 +1,5 @@
 import { BookingError } from "@/lib/booking/bookings";
-import { liveForHost, setAvailableNow, stillHere } from "@/lib/booking/now";
+import { availableAgain, liveForHost, setAvailableNow, stillHere } from "@/lib/booking/now";
 import { placeFrom } from "@/lib/booking/now-rules";
 import { isUuid } from "@/lib/booking/rules";
 import { getUser } from "@/lib/session";
@@ -28,7 +28,10 @@ export async function GET(request: Request) {
 
 /**
  * Switching "available now" on (`{ on: true }`) or off (`{ on: false }`),
- * or the page saying it is still open (`{ heartbeat: true }`). A page that is
+ * or the page saying it is still open (`{ heartbeat: true }`), or the page she
+ * is at after a call now she accepted (`{ again: true }`): she is available
+ * again if that call is over, and `wait: true` says it is still running
+ * (plans/151, part 6). A page that is
  * closing says `{ on: false, period }`: off, but only for the period it
  * was showing, and only if this tab started it.
  *
@@ -45,11 +48,16 @@ export async function POST(request: Request) {
   const user = await getUser();
   if (!user || forSomeoneElse(request, user.id)) return Response.json({ error: "Please sign in." }, { status: 401 });
   if (user.paused) return Response.json({ error: "Your account is paused." }, { status: 403 });
-  const body = (await request.json().catch(() => ({}))) as { on?: unknown; minutes?: unknown; heartbeat?: boolean; place?: unknown; period?: unknown; until?: unknown };
+  const body = (await request.json().catch(() => ({}))) as { on?: unknown; minutes?: unknown; heartbeat?: boolean; place?: unknown; period?: unknown; until?: unknown; again?: unknown };
   const now = new Date();
   const place = placeFrom("web", body.place);
   try {
     if (body.heartbeat) return Response.json(await stillHere(user.id, now, place));
+    if (body.again !== undefined) {
+      if (body.again !== true || !place) return Response.json({ error: "This page is out of date. Reload it, then try again." }, { status: 400 });
+      const again = await availableAgain({ hostId: user.id, now, place });
+      return Response.json({ ...again.state, wait: again.wait });
+    }
     const on = typeof body.on === "boolean" ? body.on : body.minutes === null ? false : typeof body.minutes === "number" ? true : null;
     if (on === null) return Response.json({ error: "This page is out of date. Reload it, then try again." }, { status: 400 });
     // A page loaded before periods had names cannot name its tab, and a period it started could not be ended by its

@@ -183,7 +183,7 @@ export function leftEndsLine(other: string, goneSeconds: number, goneFor: number
   // (`endsIn`: the call's own countdown is running. The line never names a later moment than the call's end.)
   const seconds = Math.max(0, Math.min(Math.ceil(goneSeconds - goneFor), Math.floor(endsIn ?? Infinity)));
   // At zero only that they left: the server ends the call, and the screen never promises what it cannot do itself.
-  return seconds > 0 ? `${other} has left the call. It ends in ${seconds} ${seconds === 1 ? "second" : "seconds"} unless they come back.` : `${other} has left the call.`;
+  return seconds > 0 ? `${other} is disconnected from the call. The room ends in ${seconds} ${seconds === 1 ? "second" : "seconds"} unless they come back.` : `${other} is disconnected from the call.`;
 }
 
 /** A sentence that holds times of day as moments (`{ clock }`), written out; null when it is not whole. `when` writes a moment as a time of day. */
@@ -340,6 +340,8 @@ export const LEAVE_WORDS = {
   stay: "Stay in the call",
   /** A call now is hung up like a phone call (plans/151, part 4): the red button, and the same on the camera check for someone who has not entered. */
   endCall: "End call",
+  /** On the camera check it stands beside "Join call": the phone asks first (the founder, 20 December 2026). Inside the call the red button stays one press. */
+  endSure: { title: "End this call for both of you?", yes: "End call", no: "Keep call" },
 };
 
 export const PICTURE_WORDS = {

@@ -7,7 +7,7 @@
  * The app holds no rule about time or money: how long a host has to answer, how often to say
  * "still here", and whether a period still runs are the server's to say, each time.
  */
-import type { AppBooking, AppNow, AppNowAnswered, AppNowRequest } from "../../../src/lib/app-door/types";
+import type { AppBooking, AppNow, AppNowAgain, AppNowAnswered, AppNowRequest } from "../../../src/lib/app-door/types";
 import { isId, isIdNeeded } from "./book-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -38,6 +38,11 @@ export function isNow(data: unknown): data is AppNow {
 /** Whether an answer really is what comes back after accepting, declining or blocking. */
 export function isNowAnswered(data: unknown): data is AppNowAnswered {
   return isThing(data) && (data.callId === null || isId(data.callId)) && isTextOrNull(data.notice) && (data.blockAgain === null || isId(data.blockAgain)) && isNow(data.now);
+}
+
+/** Whether an answer really is what comes back after asking to be available again after a call. */
+export function isNowAgain(data: unknown): data is AppNowAgain {
+  return isThing(data) && typeof data.wait === "boolean" && isNow(data.now);
 }
 
 /**

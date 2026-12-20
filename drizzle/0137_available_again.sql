@@ -1,0 +1,1 @@
+ALTER TABLE "host_calendars" ADD COLUMN "again_after_call" uuid;

@@ -313,8 +313,9 @@ async function giveNextStretch(callId: string, clock: () => Date): Promise<boole
  * Its end is moved to this moment and both are free again, the host after her break. The room is then closed and
  * the money settled like for any call that ran to its end: only the time both were in it is paid for.
  *
- * A call one of them has not come to yet is not ended here: the other may still come, and the one who waits can
- * end it with the button.
+ * A call one of them has not come to is over a minute after its start (`PAY_AFTER.noShowSeconds`; plans/151,
+ * part 6), unless the video service says both are in the room right now (a message that they came may be late,
+ * or lost). Until then the other may still come, and the one who waits can end it with the button.
  *
  * `inRoom`: asked of the video service unless a check script hands in its own answer.
  */
@@ -337,7 +338,15 @@ export async function endLeftCalls(now: Date, options: { onlyCallId?: string; cl
   for (const call of running) {
     try {
       const seen = await inTheCallNow(call, now, db, PAY_AFTER.goneSeconds);
-      if (!seen.hostCame || !seen.customerCame || (seen.host && seen.customer)) continue;
+      if (!seen.hostCame || !seen.customerCame) {
+        // One of them never arrived: the call is over a minute after its start, so that neither stays "in a call".
+        if (now.getTime() - call.startsAt.getTime() < PAY_AFTER.noShowSeconds * 1000) continue;
+        const here = await inRoom(call.roomName);
+        if (here.includes(call.hostId) && here.includes(call.customerId)) continue;
+        if (await endEarly(call.id, options.clock ?? (() => new Date()))) log(`call ${call.id} is over: ${!seen.hostCame && !seen.customerCame ? "neither of them" : "one of them never"} came to it`);
+        continue;
+      }
+      if (seen.host && seen.customer) continue;
       const there = await inRoom(call.roomName);
       // The video service's last word about each of them, of any kind. Someone it spoke of less than 30 seconds
       // ago has not been gone that long: a return whose message was lost, followed by a second leaving, gets its

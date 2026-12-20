@@ -198,10 +198,10 @@ describe("a call now that is paid for after the call (plans/85)", () => {
   it("the room says so, whole or not at all", () => {
     expect(roomPayAfter(room as never)).toBeNull();
     expect(roomPayAfter({ ...room, payAfter: { askSeconds: 15, running: "This call has run for", first: null, goneSeconds: 30 } } as never)?.goneSeconds).toBe(30);
-    expect(leftEndsLine("Sam", 30, 0)).toBe("Sam has left the call. It ends in 30 seconds unless they come back.");
-    expect(leftEndsLine("Sam", 30, 29)).toBe("Sam has left the call. It ends in 1 second unless they come back.");
-    expect(leftEndsLine("Sam", 30, 45)).toBe("Sam has left the call.");
-    expect(leftEndsLine("Sam", 30, 5, 10.7)).toBe("Sam has left the call. It ends in 10 seconds unless they come back.");
+    expect(leftEndsLine("Sam", 30, 0)).toBe("Sam is disconnected from the call. The room ends in 30 seconds unless they come back.");
+    expect(leftEndsLine("Sam", 30, 29)).toBe("Sam is disconnected from the call. The room ends in 1 second unless they come back.");
+    expect(leftEndsLine("Sam", 30, 45)).toBe("Sam is disconnected from the call.");
+    expect(leftEndsLine("Sam", 30, 5, 10.7)).toBe("Sam is disconnected from the call. The room ends in 10 seconds unless they come back.");
     expect(roomPayAfter({ ...room, payAfter: { askSeconds: 15, running: "This call has run for", first: null } } as never)).toEqual({ askSeconds: 15, goneSeconds: null, running: "This call has run for", first: null });
     for (const broken of [{}, { askSeconds: 0, running: "x" }, { askSeconds: 15, running: " " }, "yes", null]) expect(roomPayAfter({ ...room, payAfter: broken } as never)).toBeNull();
   });

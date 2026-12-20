@@ -1476,6 +1476,8 @@ async function acceptInStep(tx: Tx, booking: Booking, at: Date): Promise<{ callI
     })
     .returning();
   if (paid) await createPaymentForCall(tx, call);
+  // Accepting switched her off, above. When this call is over she is available again (plans/151, part 6).
+  if (instant) await tx.update(schema.hostCalendars).set({ againAfterCall: call.id }).where(eq(schema.hostCalendars.userId, booking.hostId));
   // A call that is paid for afterwards has no time to pay by: nothing is held before it (plans/85, decision 4). Its
   // request now carries the first stretch as it was really fixed.
   const firstStretch = booking.payAfter ? { lengthMinutes: Math.floor((endsAt.getTime() - startsAt.getTime()) / 60_000), totalCents: bookedTotalCents(booking.pricePer15Cents, Math.floor((endsAt.getTime() - startsAt.getTime()) / 1000)) } : {};

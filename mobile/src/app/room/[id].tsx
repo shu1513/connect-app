@@ -1,7 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { DisconnectReason } from "livekit-client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, AppState, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppCallLive, AppEnded, AppMoreTimeAnswered, AppMoreTimeAsked, AppPass, AppRoom } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
@@ -707,7 +707,18 @@ function OneRoom({ id }: { id: string }) {
         <Lobby words={words} joining={joining} straight={fromRing && justStarted(startsAt, now ?? Date.parse(room.serverNow))} onChoice={noteChoice} onLeft={lobbyLeft} onJoin={(byItself) => void join(byItself === true)} />
       )}
       {/* A call now cannot be cancelled once it is accepted (plans/151): whoever has not entered it can still end it. */}
-      {payAfter?.goneSeconds && now !== null && now >= startsAt ? <Button label={LEAVE_WORDS.endCall} kind="plain" disabled={joining} onPress={() => void endNow()} /> : null}
+      {payAfter?.goneSeconds && now !== null && now >= startsAt ? <Button
+          label={LEAVE_WORDS.endCall}
+          kind="plain"
+          disabled={joining}
+          onPress={() =>
+            // Beside "Join call", a slip of the finger would end the call for both: the phone asks first.
+            Alert.alert(LEAVE_WORDS.endSure.title, undefined, [
+              { text: LEAVE_WORDS.endSure.no, style: "cancel" },
+              { text: LEAVE_WORDS.endSure.yes, style: "destructive", onPress: () => void endNow() },
+            ])
+          }
+        /> : null}
       <Button label={words.backToCall} kind="plain" onPress={toCall} />
     </Page>
   );

@@ -60,6 +60,9 @@ export const ROOM_WORDS = {
   // A call now is hung up like a phone call (plans/151, part 4): the red button ends it for both in one press, and
   // the same button stands on the check screen for someone who has not entered.
   endCall: "End call",
+  // On the check screen it stands beside "Join call": a box asks first (the founder, 20 December 2026). Inside the
+  // call the red button stays one press.
+  endSure: { title: "End this call for both of you?", yes: "End call", no: "Keep call" },
 } as const;
 
 /** Why a call that is paid for afterwards ends where it ends (`PayAfterWhy` in src/lib/booking/pay-after.ts; written out here because this file has nothing of the server in it). */
@@ -144,9 +147,9 @@ export const APP_ROOM_WORDS = {
    * promises what it cannot do itself.
    */
   leftEnds: (other: string, seconds: number) =>
-    seconds > 0 ? `${other} has left the call. It ends in ${seconds} ${seconds === 1 ? "second" : "seconds"} unless they come back.` : `${other} has left the call.`,
+    seconds > 0 ? `${other} is disconnected from the call. The room ends in ${seconds} ${seconds === 1 ? "second" : "seconds"} unless they come back.` : `${other} is disconnected from the call.`,
   /** For a phone app that cannot count the seconds down (one built before part 4): the same rule, without the clock. */
-  leftEndsSoon: (other: string, seconds: number) => `${other} has left the call. It ends ${seconds} seconds after they left, unless they come back.`,
+  leftEndsSoon: (other: string, seconds: number) => `${other} is disconnected from the call. The room ends ${seconds} seconds after that, unless they come back.`,
   youLeftEnds: (seconds: number) => `You have left the call. It ends ${seconds} seconds after you left unless you join again.`,
   otherCameraOff: (other: string) => `${other} has their camera off.`,
   sharing: (other: string) => `${other} is showing their screen.`,

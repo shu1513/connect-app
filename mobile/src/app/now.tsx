@@ -12,7 +12,7 @@ import { useColors } from "@/ui/theme";
  * "Available now" for a host (plans/45-phone-apps/11-available-now.md, decisions 1, 3 and 6): the
  * slide (one switch, on or off, with no time to choose: plans/84-available-now-slide.md), the line
  * under it that says what keeps it on, and the people asking for a call right now, each with
- * Accept, Decline, and Decline and block (requests/now-requests.tsx: the same piece as in the box that
+ * Accept and Decline (requests/now-requests.tsx: the same piece as in the box that
  * comes up over other screens).
  *
  * Everything on it is the server's: the words, whether it is on, whether this phone started the
