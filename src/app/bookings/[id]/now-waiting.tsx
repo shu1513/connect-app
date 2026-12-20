@@ -49,7 +49,8 @@ export function NowWaiting(props: { bookingId: string; respondBy: string; hostNa
             stopped = true;
             // His waiting page turns into the call: he presses nothing (plans/151, part 2). Only in the tab he asked
             // in, and once: another tab or computer of his, or this page come back to with "Back", shows "Join call".
-            if (takeAskedHere(props.bookingId)) markStraightIn(next.callId);
+            // (A tab that is out of view when her yes arrives is not the phone he is holding: its note is used up, no mark.)
+            if (takeAskedHere(props.bookingId) && document.visibilityState === "visible") markStraightIn(next.callId);
             router.push(`/calls/${next.callId}`);
             return;
           }

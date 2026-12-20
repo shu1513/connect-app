@@ -13,7 +13,7 @@ import { ACCEPT_CLOSES_SECONDS, ASK_CLOSES_SECONDS, ASK_OPENS_SECONDS, choicesTh
 import { canBeAsked, MORE_TIME_WORDS, priceWords, shownFor, type Shown } from "@/lib/extend/words";
 import { JOINING_EVENT } from "@/components/connection-test";
 import { formatDuration } from "@/lib/format";
-import { justStarted, takeStraightIn } from "@/lib/call-page/straight-in";
+import { justStarted, stillFromRing, takeStraightIn } from "@/lib/call-page/straight-in";
 import { FACE_WORDS, faceCheckPage } from "@/lib/safety/face-words";
 import { CallStage } from "./call-stage";
 import { QualityNotes } from "./quality-notes";
@@ -382,7 +382,7 @@ export function CallRoom(props: Props) {
     }
   }
 
-  async function join(values: LocalUserChoices) {
+  async function join(values: LocalUserChoices, stillWanted?: () => boolean) {
     // A connection check that is still running stops at once. Joining does not wait for anything to do with it.
     window.dispatchEvent(new Event(JOINING_EVENT));
     setJoining(true);
@@ -398,6 +398,8 @@ export function CallRoom(props: Props) {
         setFaceCheck(body.why === "face_check");
         return;
       }
+      // (Straight in from the ring only: the person turned away while the server was asked. Nothing is connected.)
+      if (stillWanted && !stillWanted()) return;
       // The server's answer carries its clock, read just before the answer was sent. (Not "halfway through
       // the round trip": the join check can take many seconds, and the clock would then run that much ahead.)
       setClockOffset(Date.parse(body.serverNow) - receivedAt);
@@ -421,10 +423,28 @@ export function CallRoom(props: Props) {
   // browser, from a device or from the server's join check ends on the check screen with its sentence.
   const [straightIn, setStraightIn] = useState(false);
   const straightTried = useRef(false);
+  // Whether this page is still the one on screen, and whether it has been out of view at any moment since it opened.
+  const onPage = useRef(true);
+  const wentAway = useRef(false);
+  useEffect(() => {
+    onPage.current = true;
+    const seen = () => {
+      if (document.visibilityState !== "visible") wentAway.current = true;
+    };
+    seen();
+    document.addEventListener("visibilitychange", seen);
+    return () => {
+      onPage.current = false;
+      document.removeEventListener("visibilitychange", seen);
+    };
+  }, []);
   useEffect(() => {
     if (straightTried.current) return;
     straightTried.current = true;
-    if (!takeStraightIn(props.callId) || document.visibilityState !== "visible" || !justStarted(startsAt, Date.parse(props.serverNow))) return;
+    const markedAt = takeStraightIn(props.callId);
+    if (markedAt === null || wentAway.current || !justStarted(startsAt, Date.parse(props.serverNow))) return;
+    // Asked again after every wait: the page is still open, was in view the whole time, and the call was only just answered.
+    const stillWanted = () => onPage.current && !wentAway.current && stillFromRing(markedAt, Date.now());
     const go = async () => {
       // (Set before the first wait, so it is known by the time the check screen would first be drawn.)
       setStraightIn(true);
@@ -436,9 +456,10 @@ export function CallRoom(props: Props) {
         setStraightIn(false);
         return;
       }
-      // Gone to another tab while the browser was asked: no camera switches on behind his back. The check screen waits.
-      if (document.visibilityState !== "visible") return setStraightIn(false);
-      await join({ username: props.userName, videoEnabled: true, audioEnabled: true, videoDeviceId: "", audioDeviceId: "" });
+      // Gone to another tab or page while the browser was asked, or the question stood too long: no camera
+      // switches on behind his back, and the server is not asked for a way in. The check screen waits.
+      if (!stillWanted()) return setStraightIn(false);
+      await join({ username: props.userName, videoEnabled: true, audioEnabled: true, videoDeviceId: "", audioDeviceId: "" }, stillWanted);
       setStraightIn(false);
     };
     void go();

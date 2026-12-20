@@ -621,6 +621,21 @@ back until a press is most likely there; the call screen's button for it is unch
 face check that is due. Whether the two heard each other (the stand-in microphone is a
 beep; the pictures were looked at, the sound was not).
 
+**What CodeRabbit found in part 2 (pull request 515, 20 December 2026).** Five points, all
+taken. Each was a way for a camera to switch on although the person had turned away.
+
+- The mark and the "asked here" note were kept in the tab's `sessionStorage`, which comes
+  back with a reload and is copied into a duplicated tab. They are now kept only in the
+  memory of the page as it is loaded (`src/lib/call-page/straight-in.ts`).
+- A waiting tab that is out of view when her yes arrives leaves no mark.
+- A tab that was out of view at any moment since the call's page opened does not go
+  straight in, also when the person is back by the time the browser has answered.
+- After the browser's camera question, and again after the server's answer, the page asks
+  whether it is still open, was in view the whole time, and the call is at most 30 seconds
+  old. If not, nothing is connected and the check screen stands.
+- A page that was left while the browser asked no longer asks the server for a way in
+  (which would have taken the person out of another call's room).
+
 **What Astra found in part 2's code (GPT-6.3 Astra, 19 December 2026).** Five points.
 
 - **Taken:** his other computer, with his home page open, would have joined too, switched

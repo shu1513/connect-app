@@ -7,8 +7,10 @@
  * reads it. Whoever opens the call's page any other way (a link, a reload, another tab or device, coming back
  * later) finds no mark and sees "Join call" as before: a camera never switches on because a page was opened.
  *
- * The mark lives in the tab's own short memory (`sessionStorage`): it is not in the address, so it cannot be
- * sent to someone or come back with a reload.
+ * The mark lives in the memory of the page as it is loaded, and nowhere else: it is not in the address, so it
+ * cannot be sent to someone, and a reload or a copy of the tab starts with none (a browser's `sessionStorage`
+ * would come back with a reload, and a duplicated tab would get a copy of it). The way from the ring to the call's
+ * page is a step inside the loaded page, which keeps it.
  *
  * His waiting line stands on every page of his that shows the request: a second tab, another computer. Only the
  * tab he pressed "Call now" in is the phone he is holding, so that press leaves a note of its own ("asked here"),
@@ -27,41 +29,30 @@ export const STRAIGHT_IN_CLOCK_SLACK_SECONDS = 5;
 /** "Asked here" stands this long: typing a card, the bank's own step, and her 2 minutes to answer all fit. */
 export const ASKED_HERE_MINUTES = 10;
 
-const key = (callId: string) => `connect:straight-in:${callId}`;
-const askedKey = (bookingId: string) => `connect:asked-now-here:${bookingId}`;
+/** Both kinds of note, kept only as long as the page stays loaded: the moment each was left. */
+const marks = new Map<string, number>();
+const asked = new Map<string, number>();
 
-/** Whether a note "asked here" (the moment of the press, as it was written down) still stands at `now`. */
-export function askedHereStands(note: string | null, now: number): boolean {
-  if (!note) return false;
-  const at = Number(note);
-  return Number.isFinite(at) && now >= at && now - at <= ASKED_HERE_MINUTES * 60_000;
+/** Whether a note "asked here" (the moment of the press) still stands at `now`. */
+export function askedHereStands(note: number | null | undefined, now: number): boolean {
+  return typeof note === "number" && Number.isFinite(note) && now >= note && now - note <= ASKED_HERE_MINUTES * 60_000;
 }
 
 /** Left for the one request he made by pressing "Call now", in the tab he pressed it in. A later request, made anywhere, is another one. */
 export function markAskedHere(bookingId: string): void {
-  try {
-    window.sessionStorage.setItem(askedKey(bookingId), String(Date.now()));
-  } catch {
-    // Nothing kept: "Join call" is pressed, as before.
-  }
+  asked.set(bookingId, Date.now());
 }
 
 /** Read, and taken away, by that request's waiting line when it learns of her yes. True once at most for each request. */
 export function takeAskedHere(bookingId: string): boolean {
-  try {
-    const note = window.sessionStorage.getItem(askedKey(bookingId));
-    window.sessionStorage.removeItem(askedKey(bookingId));
-    return askedHereStands(note, Date.now());
-  } catch {
-    return false;
-  }
+  const note = asked.get(bookingId);
+  asked.delete(bookingId);
+  return askedHereStands(note, Date.now());
 }
 
-/** Whether a mark (the moment it was left, as it was written down) still stands at `now`. */
-export function markStands(mark: string | null, now: number): boolean {
-  if (!mark) return false;
-  const at = Number(mark);
-  return Number.isFinite(at) && now >= at && now - at <= STRAIGHT_IN_MARK_SECONDS * 1000;
+/** Whether a mark (the moment it was left) still stands at `now`. */
+export function markStands(mark: number | null | undefined, now: number): boolean {
+  return typeof mark === "number" && Number.isFinite(mark) && now >= mark && now - mark <= STRAIGHT_IN_MARK_SECONDS * 1000;
 }
 
 /** Whether the call started so short a while ago that going straight in is still "from the ring". Both moments by the server's clock. */
@@ -71,22 +62,23 @@ export function justStarted(startsAt: number, serverNow: number): boolean {
   return Number.isFinite(since) && since >= -STRAIGHT_IN_CLOCK_SLACK_SECONDS * 1000 && since <= STRAIGHT_IN_AFTER_START_SECONDS * 1000;
 }
 
-/** Left by the ringing page as it sends the person to the call. A browser that keeps nothing: "Join call" is pressed, as before. */
-export function markStraightIn(callId: string): void {
-  try {
-    window.sessionStorage.setItem(key(callId), String(Date.now()));
-  } catch {
-    // Nothing kept: the check screen is shown.
-  }
+/**
+ * The same limit by this page's own clock, for the moments after the page was made: the mark is left the moment
+ * the ring is answered, so its age is the call's age. Asked again after the browser's camera question, which a
+ * person may leave standing for a long while.
+ */
+export function stillFromRing(markedAt: number, now: number): boolean {
+  return now >= markedAt && now - markedAt <= STRAIGHT_IN_AFTER_START_SECONDS * 1000;
 }
 
-/** Read, and taken away, by the call's page. True once at most for each mark. */
-export function takeStraightIn(callId: string): boolean {
-  try {
-    const mark = window.sessionStorage.getItem(key(callId));
-    window.sessionStorage.removeItem(key(callId));
-    return markStands(mark, Date.now());
-  } catch {
-    return false;
-  }
+/** Left by the ringing page as it sends the person to the call. */
+export function markStraightIn(callId: string): void {
+  marks.set(callId, Date.now());
+}
+
+/** Read, and taken away, by the call's page: the moment the mark was left, if one stands. Once at most for each mark. */
+export function takeStraightIn(callId: string): number | null {
+  const mark = marks.get(callId);
+  marks.delete(callId);
+  return mark !== undefined && markStands(mark, Date.now()) ? mark : null;
 }
