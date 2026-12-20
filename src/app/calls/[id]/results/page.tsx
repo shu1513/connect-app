@@ -123,7 +123,8 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
   // "Details" stands open where something is not as usual (a bank dispute, a review, a record that changed after the
   // charge), while a refund request stands (its words point to "the payment below"), and in the founder's own view.
   const detailsOpen = founder || role === "admin" || Boolean(money?.open) || refund.request !== null;
-  const minutes = Math.max(1, Math.round((call.endsAt.getTime() - call.startsAt.getTime()) / 60_000));
+  // (Not rounded: a call now ends at the second it was ended, and a rounded length can put the end a minute late.)
+  const minutes = Math.max(1 / 60, (call.endsAt.getTime() - call.startsAt.getTime()) / 60_000);
 
   return (
     <SitePage className="mx-auto w-full max-w-4xl px-4 py-10">

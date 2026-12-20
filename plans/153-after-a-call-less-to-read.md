@@ -175,6 +175,18 @@ Nine points; seven taken.
 - **Not taken: "Block" without script.** The box that asks first has needed script since it
   was built (plan 143); not part of this.
 
+## What CodeRabbit found in part 1
+
+Two points; one taken.
+
+- **Taken: the call's end could read a minute late.** The length was rounded to whole
+  minutes, so a call now from 11:27:01 to 11:28:50 read "11:27 – 11:29". The length is no
+  longer rounded, on the website and in the answer to the apps. (Astra said the same of
+  part 2.)
+- **Not taken: draw "Report" and "Block" even if another read of the page fails.** The
+  page's reads all go to the same database as the call itself; when it cannot be read,
+  the earlier page could not be drawn either.
+
 ## The parts
 
 1. **The website.** The ringing box without "Not now". `/calls/[id]/ended` leads to
