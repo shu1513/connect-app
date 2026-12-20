@@ -73,7 +73,34 @@ export function cardFold(summary: AppBookSummary | null): { beside: string; titl
  */
 export function bookCard(summary: AppBookSummary | null): AppBookCard | null {
   if (!summary || summary.kind !== "ok" || summary.cardTerms === null) return null;
-  const card: unknown = summary.card;
+  return wholeCard(summary.card);
+}
+/**
+ * The box of a call right now that is paid for afterwards (plans/151-call-now-starts-at-accept.md, part 5b): its
+ * card part, the one line under the price, its button, and the wording a press agrees to. Null when it did not
+ * come whole (a server from before, or an account the box cannot be used for): the screen with the box to tick
+ * then asks for the card.
+ */
+export function nowBox(summary: AppBookSummary | null): { card: AppBookCard; nothing: string; button: string; version: string } | null {
+  if (!summary || summary.kind !== "now" || summary.payAfter !== true || summary.cardTerms === null) return null;
+  const box: unknown = summary.box;
+  if (!isThing(box)) return null;
+  const card = wholeCard(box.card);
+  if (!card || ![box.nothing, box.button, box.version].every((one) => isText(one) && one.trim() !== "")) return null;
+  return { card, nothing: box.nothing as string, button: box.button as string, version: box.version as string };
+}
+/**
+ * What the app needs to show a bank's own step for a saved card, when the answer to a sending carries it: Stripe's
+ * secret of a card set-up (never of a payment: nothing is held by it) and Stripe's public key. Null otherwise.
+ */
+export function approveOf(sent: unknown): { clientSecret: string; publishableKey: string } | null {
+  if (!isThing(sent) || !isThing(sent.approve)) return null;
+  const { clientSecret, publishableKey } = sent.approve;
+  if (!isText(clientSecret) || !/^seti_[A-Za-z0-9]+_secret_[A-Za-z0-9]+$/.test(clientSecret)) return null;
+  if (!isText(publishableKey) || !/^pk_(test|live)_[A-Za-z0-9]+$/.test(publishableKey)) return null;
+  return { clientSecret, publishableKey };
+}
+function wholeCard(card: unknown): AppBookCard | null {
   if (!isThing(card)) return null;
   const words = [card.title, card.change, card.useNew, card.savedLine, card.termsTitle, card.termsNew, card.notSaved];
   if (!words.every((one) => isText(one) && one !== "")) return null;

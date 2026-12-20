@@ -981,6 +981,16 @@ export type AppBookSummary =
       points: AppPart[][];
       cardTerms: string | null;
       cardTermsVersion: string | null;
+      /**
+       * The box on the host's own screen (plans/151-call-now-starts-at-accept.md, part 5b), for a call that is paid
+       * for afterwards: the card right there, with no box to tick and no screen of its own, as for a booked call
+       * (`card` above). `nothing` is the one line under the price; `button` the box's button; `version` the wording
+       * a press in the box agrees to, which goes back as `cardTermsVersion` with `cardTerms: true` (and
+       * `savedCardId` for a saved card). An app that knows the box uses it and shows no tick box. Not sent by a
+       * server from before. Null when the box cannot be used: every place for a card is taken and none of the
+       * person's cards can pay for a call now (the screen with the tick box then takes the card for this call only).
+       */
+      box?: { card: AppBookCard; nothing: string; button: string; version: string } | null;
       idLine: string | null;
       button: string;
       requestKey: string;
@@ -1026,7 +1036,12 @@ export type AppCards = {
 };
 
 /** The answer of POST /api/app/hosts/[handle]/book: the request that was made, to open its screen. */
-export type AppBookSent = { id: string };
+/**
+ * `approve`: only for a call now that was asked for with a saved card whose bank wants its customer to approve it
+ * (plans/151, part 5b). The app shows the bank's own step with Stripe's kit, then asks
+ * `/api/app/bookings/<id>/card-saved`, and the request is sent. Until then the host has not been asked.
+ */
+export type AppBookSent = { id: string; approve?: { clientSecret: string; publishableKey: string } };
 
 /**
  * The answer of GET /api/app/bookings/[id]: one request for a call, for the customer who made it

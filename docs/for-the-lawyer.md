@@ -5718,7 +5718,7 @@ Questions:
    host the numbers. Are those the right grounds? The setting that holds the postal address is
    `TIME_OPENS_EMAILS_ADDRESS`; it is empty, so no such email has been sent.
 
-## 94. A call now with no tick box, and its card is saved (new, plan 151 part 5, 19 December 2026; asked for by the founder; the website is built, the phone apps follow)
+## 94. A call now with no tick box, and its card is saved (new, plan 151 part 5, 19 December 2026; asked for by the founder; the website and the phone apps are built)
 
 Sam sees "Available now" on Leo's page and presses "Call now". Until now he came to a page of
 its own with eight points, ticked a box beside a long paragraph about his card, and typed the
@@ -5793,3 +5793,10 @@ Questions:
 8. **Requests made before this change** carry the version `2026-12-pay-after-b` (a ticked box,
    the card for that call only) and are treated as they were told: the card is deleted after
    the call.
+
+**The phone apps (part 5b, 19 December 2026).** An updated app shows the same box as the
+website: the same line in view, the same words under "Card terms" (wording version
+`2026-12-pay-after-c`), no tick box, and the press of "Call now" recorded as the agreement.
+The questions above are the same for it. One difference: with five saved cards and none that
+can pay for a call now, the app falls back to the older screen with a tick box, where the card
+is for this call only (`2026-12-pay-after-c-once`, question 7).

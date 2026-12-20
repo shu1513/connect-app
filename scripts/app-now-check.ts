@@ -499,6 +499,54 @@ async function main() {
       const paidRow = await row((paidSent.json as AppBookSent | null)?.id ?? randomUUID());
       const paidPage = await requestPage(paidRow?.id ?? randomUUID(), cust.jar);
       check("a paid request for a call now stands at its card step, and already carries its period", paidSent.status === 200 && paidRow?.stage === "card" && paidRow.source === "now" && paidRow.totalCents === 2000 && paidRow.nowPeriod === paidPeriod && isUuid(paidPeriod) && paidPage.body?.card !== null && paidPage.body?.countdown === null, paidSent.text.slice(0, 160));
+
+      // The box on her own screen (plans/151, part 5b): the card right there with no box to tick, and a saved card in one step.
+      const { stripe } = await import("../src/lib/payments/stripe");
+      const { stripeCustomerFor } = await import("../src/lib/payments/hold");
+      const S = await import("../src/lib/booking/saved-cards");
+      const boxer = await newPerson("boxer");
+      const boxerAsPerson = { id: boxer.id, name: boxer.name, email: boxer.email };
+      const saveFor = async (testCard: string) => {
+        const method = await stripe().paymentMethods.attach(testCard, { customer: await stripeCustomerFor(boxerAsPerson) });
+        await db.transaction((tx) => S.keepCard(tx, { userId: boxer.id, paymentMethodId: method.id, card: method.card, version: PAY_AFTER_CARD_VERSION, now: new Date() }));
+        return (await db.select().from(schema.savedCards).where(eq(schema.savedCards.stripePaymentMethodId, method.id)))[0];
+      };
+      const inBox = (s: Now, savedCardId?: string) => sendNow(paid.handle, s, boxer.jar, { cardTerms: true, cardTermsVersion: s.box?.version, ...(savedCardId ? { savedCardId } : {}) });
+      const emptyBox = await okNow(paid.handle, boxer.jar, null);
+      check(
+        "the summary carries the box: its line, its button, the wording a press agrees to, Stripe's public key, and no card yet",
+        emptyBox.box?.version === PAY_AFTER_CARD_VERSION && emptyBox.box.button === NOW_WORDS.callNow && emptyBox.box.nothing === NOW_WORDS.nothingNow && /^pk_test_/.test(emptyBox.box.card.publishableKey) && emptyBox.box.card.saved.length === 0 && emptyBox.box.card.full === null && emptyBox.box.card.termsNew.includes("save this card"),
+        JSON.stringify(emptyBox.box ?? null).slice(0, 160),
+      );
+      const strict = await saveFor("pm_card_authenticationRequired");
+      const strictBox = await okNow(paid.handle, boxer.jar, null);
+      check("a saved card stands in the box under its own words", strictBox.box?.card.saved.length === 1 && strictBox.box.card.saved[0].id === strict.id && strictBox.box.card.saved[0].terms.includes(`ending ${strict.last4}`) && !strictBox.box.card.saved[0].terms.includes("save this card"));
+      await refusedWith("a card that is not in this person's account is refused, and nothing is made", async () => inBox(await okNow(paid.handle, boxer.jar, null), randomUUID()), "no longer in your account");
+      check("and something that is no card's name at all is not looked at", refusal(await inBox(await okNow(paid.handle, boxer.jar, null), "pm_card_visa")) === "not_valid");
+      const toApprove = await inBox(strictBox, strict.id);
+      const approveBody = toApprove.json as AppBookSent | null;
+      const approveRow = await row(approveBody?.id ?? randomUUID());
+      const approveAgain = (await inBox(strictBox, strict.id)).json as AppBookSent | null;
+      const approvePage = await requestPage(approveRow?.id ?? randomUUID(), boxer.jar);
+      check(
+        "a saved card whose bank wants to be asked: the answer carries the bank's step, the same sending again finds the same one, the host is not asked yet, and the request's screen offers no card form",
+        toApprove.status === 200 && /^seti_[A-Za-z0-9]+_secret_[A-Za-z0-9]+$/.test(approveBody?.approve?.clientSecret ?? "") && /^pk_test_/.test(approveBody?.approve?.publishableKey ?? "") && approveAgain?.id === approveBody?.id && approveAgain?.approve?.clientSecret === approveBody?.approve?.clientSecret && approveRow?.stage === "card" && approveRow.stripePaymentMethodId === strict.stripePaymentMethodId && approvePage.body?.card === null && approvePage.body?.stage === "card",
+        toApprove.text.slice(0, 160),
+      );
+      // Another saved card, which needs no approval: asking again takes the place of the one that waits for its bank.
+      const visa = await saveFor("pm_card_visa");
+      const oneStep = await inBox(await okNow(paid.handle, boxer.jar, null), visa.id);
+      const oneBody = oneStep.json as AppBookSent | null;
+      const oneRow = await row(oneBody?.id ?? randomUUID());
+      check(
+        "with a saved card that needs no approval the request is sent in one step: no card step, no bank's step, and the one before is over",
+        oneStep.status === 200 && oneBody?.approve === undefined && oneRow?.stage === "waiting" && oneRow.stripePaymentMethodId === visa.stripePaymentMethodId && oneRow.cardConsentVersion === PAY_AFTER_CARD_VERSION && (await row(approveRow?.id ?? randomUUID()))?.stage === "ran_out",
+        oneStep.text.slice(0, 160),
+      );
+      if (oneRow) await B.takeBack({ bookingId: oneRow.id, customerId: boxer.id, now: new Date() });
+      // The check's two cards leave the account, and Stripe, with it.
+      for (const card of [strict, visa]) await S.removeCard(boxer.id, card.id, new Date());
+      await S.deleteLeftCards(new Date(Date.now() + 86_400_000), boxer.id);
       await stopStaying(paid.id);
       await offClean(paid.id);
     }
@@ -576,7 +624,9 @@ async function main() {
       // The host herself is paused a moment ago.
       const open = (await requestPage(booked.id, hana.jar)).body;
       const web = await asBrowser(`/bookings/${booked.id}`, { jar: hana.jar });
-      check("before the pause, one request's own screen has the customer's ID mark and rating line, in the app and on the website", open?.host?.idConfirmed === true && open.host.ratingWords === "Rating: New" && web.status === 200 && web.text.includes("Their ID") && web.text.includes("Their rating as a customer"));
+      // (The website's own page of a request is only a way on since plans/141, part 2: it shows nothing of the customer itself.)
+      const onward = (reply: Reply) => reply.status >= 300 && reply.status < 400 && !reply.text.includes("Their ID") && !reply.text.includes("Their rating as a customer");
+      check("before the pause, one request's own screen has the customer's ID mark and rating line in the app; the website's old page only sends her on", open?.host?.idConfirmed === true && open.host.ratingWords === "Rating: New" && onward(web), `website ${web.status}`);
       await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, hana.id));
       const hersList = await asApp("/api/app/requests", { jar: hana.jar });
       const hersBooked = (await requestPage(booked.id, hana.jar)).body;
@@ -586,12 +636,12 @@ async function main() {
       check("a paused host's lists are empty", hersList.status === 200 && (hersList.json as AppRequests).groups.length === 0 && !hersList.text.includes(eve.name) && !hersList.text.includes(dee.name));
       const bare = (host: AppBooking["host"] | undefined) => host !== null && host !== undefined && host.rating === null && host.ratingWords === null && host.idConfirmed === false && host.photoId === null;
       check("and one request's own screen sends her no rating, no ID mark and no photo, for a booked request and for an instant one", bare(hersBooked?.host) && bare(hersInstant?.host) && hersBooked?.host?.customerName === eve.name && hersBooked.host.answer?.accept === null && hersInstant?.host?.answer === null, JSON.stringify(hersBooked?.host).slice(0, 200));
-      check("the website's page of the request shows her neither of the two either", hersWeb.status === 200 && !hersWeb.text.includes("Their ID") && !hersWeb.text.includes("Their rating as a customer"));
+      check("the website's old page of the request shows her neither of the two either", onward(hersWeb), `website ${hersWeb.status}`);
       // The same for a customer who is paused: the host's page of his booked request.
       await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, eve.id));
       const custPausedWeb = await asBrowser(`/bookings/${booked.id}`, { jar: hana.jar });
       await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, eve.id));
-      check("nor while its customer is paused", custPausedWeb.status === 200 && !custPausedWeb.text.includes("Their ID") && !custPausedWeb.text.includes("Their rating as a customer"));
+      check("nor while its customer is paused", onward(custPausedWeb), `website ${custPausedWeb.status}`);
       await offClean(hana.id);
     }
 

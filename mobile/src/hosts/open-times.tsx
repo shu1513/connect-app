@@ -62,7 +62,7 @@ const timeName = (iso: string, zone: string, which = false) => new Date(iso).toL
  * With `first`, the calendar opens with that time chosen: the time someone picked before signing up or signing in
  * (plans/147-sign-up-to-book.md).
  */
-export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, goOn, goOnWith, under, first, onZone }: { starts: string[]; zone: string; now: number; marked?: string[]; markedLabel?: string; onChoose?: (iso: string) => void; goOn?: string; goOnWith?: string; under?: (iso: string) => ReactNode; first?: string; /** A host's own page: the line that names the time zone opens the short list, and the screen is told the zone picked from it. */ onZone?: (zone: string) => void }) {
+export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, goOn, goOnWith, under, first, onZone, onPick }: { /** With `under`: told each time a time is pressed, also the one already chosen. */ onPick?: () => void; starts: string[]; zone: string; now: number; marked?: string[]; markedLabel?: string; onChoose?: (iso: string) => void; goOn?: string; goOnWith?: string; under?: (iso: string) => ReactNode; first?: string; /** A host's own page: the line that names the time zone opens the short list, and the screen is told the zone picked from it. */ onZone?: (zone: string) => void }) {
   const colors = useColors();
   // The day the phone's own weeks start on (plans/70-open-times-calendar.md, part 4): asked of the phone itself, and
   // again when its settings change. Sunday when it gives none. Asked here, above the line that draws nothing.
@@ -143,6 +143,7 @@ export function OpenTimes({ starts, zone, now, marked, markedLabel, onChoose, go
   };
   const pick = (iso: string, label: string) => {
     setPicked(iso);
+    onPick?.();
     // The button, or the request box, appears below what was touched: a screen reader says so, since nothing else would.
     AccessibilityInfo.announceForAccessibility(under ? `${label} chosen. The request is under the times.` : `${label} chosen. ${goOn} is under the times.`);
   };

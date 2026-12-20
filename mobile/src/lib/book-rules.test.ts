@@ -1,4 +1,4 @@
-import { bookCard, cardFold, chosenCard, chosenTime, foldedPoints, isBooking, isBookSummary, isCards, isCardStep, isDatedNoteDone, isId, isIdentity, isNoteSaved, isRequests, NEW_CARD, isStripeCheckPage, plainWords, requestGroupsOf, sameId, tickedFor } from "./book-rules";
+import { approveOf, bookCard, cardFold, chosenCard, chosenTime, foldedPoints, isBooking, isBookSummary, isCards, isCardStep, isDatedNoteDone, isId, isIdentity, isNoteSaved, isRequests, NEW_CARD, isStripeCheckPage, nowBox, plainWords, requestGroupsOf, sameId, tickedFor } from "./book-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
@@ -444,5 +444,43 @@ describe("a call now with no length (plans/85)", () => {
     expect(isBookSummary({ ...nowSummary, payAfter: true })).toBe(true);
     expect(isBookSummary({ ...nowSummary, payAfter: false })).toBe(false);
     expect(isBookSummary({ ...nowSummary, payAfter: "yes" })).toBe(false);
+  });
+});
+
+describe("the box of a call right now, with the card and no box to tick (plans/151, part 5b)", () => {
+  const visa = { id: "3f0e2f8e-7d0a-4c53-9e1c-2f0a8c1d9b11", label: "Visa ending 4242", terms: "…charge your Visa ending 4242 $2.67 a minute…" };
+  const card = { title: "Your card", publishableKey: "pk_test_abc123", saved: [visa], full: null, change: "Change", useNew: "Use a new card", savedLine: "Your card is saved for your next calls.", termsTitle: "Card terms", termsNew: "…save this card…", notSaved: "Your card could not be saved." };
+  const box = { card, nothing: "Nothing is charged now. Your card is charged after the call.", button: "Call now", version: "2026-12-pay-after-c" };
+  const paid = { ...nowSummary, payAfter: true, cardTerms: "I allow…", cardTermsVersion: "2026-12-pay-after-c" };
+
+  it("is read when it came whole, and the summary is still a summary with it", () => {
+    expect(isBookSummary({ ...paid, box })).toBe(true);
+    expect(nowBox({ ...paid, box } as never)).toEqual(box);
+    expect(nowBox({ ...paid, box: { ...box, card: { ...card, saved: [] } } } as never)?.card.saved).toEqual([]);
+  });
+
+  it("is not there for a server from before, a free call, a time, or a part that did not come whole", () => {
+    expect(nowBox(null)).toBeNull();
+    expect(nowBox(paid as never)).toBeNull();
+    expect(nowBox({ ...paid, box: null } as never)).toBeNull();
+    expect(nowBox({ ...nowSummary, box } as never)).toBeNull();
+    expect(nowBox({ ...paid, payAfter: undefined, box } as never)).toBeNull();
+    expect(nowBox({ ...summary, cardTerms: "I allow…", cardTermsVersion: "2026-12-h", box } as never)).toBeNull();
+    expect(nowBox({ ...paid, box: { ...box, version: " " } } as never)).toBeNull();
+    expect(nowBox({ ...paid, box: { ...box, button: "" } } as never)).toBeNull();
+    expect(nowBox({ ...paid, box: { ...box, card: { ...card, publishableKey: "sk_test_abc123" } } } as never)).toBeNull();
+    // A full list always has a card to use.
+    expect(nowBox({ ...paid, box: { ...box, card: { ...card, saved: [], full: "You have 5 saved cards." } } } as never)).toBeNull();
+  });
+
+  it("the bank's step comes only with a card set-up's secret and Stripe's public key", () => {
+    const approve = { clientSecret: "seti_1MadeUp_secret_MadeUp456", publishableKey: "pk_test_abc123" };
+    expect(approveOf({ id: ID, approve })).toEqual(approve);
+    expect(approveOf({ id: ID })).toBeNull();
+    expect(approveOf(null)).toBeNull();
+    // Never a payment's secret (nothing is held by this step), and never a secret key.
+    expect(approveOf({ id: ID, approve: { ...approve, clientSecret: "pi_1MadeUp_secret_MadeUp456" } })).toBeNull();
+    expect(approveOf({ id: ID, approve: { ...approve, publishableKey: "sk_test_abc123" } })).toBeNull();
+    expect(approveOf({ id: ID, approve: { clientSecret: 4 } })).toBeNull();
   });
 });

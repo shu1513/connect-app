@@ -418,3 +418,63 @@ moment before the press (the test looked at the membership, not at whose page it
 after a refusal in the box, the cards are read again: a prepaid card that was just saved then
 shows in the list, and the box knows whether a place is still free.
 
+## How part 5b was built and checked (19 December 2026)
+
+The phone apps, and the door they use. One pull request.
+
+On her screen in the app, "Available now" lost its paragraph ("… They answer within 2 minutes
+and the call starts a minute after they accept."): the price and the button, no more. For a
+host who charges, "Call now" opens the same box as the website, in place: the price, "Nothing
+is charged now. Your card is charged after the call.", "Full details" folded, the card (Stripe's
+card field, or the saved card with "Change"), and one button. No box to tick, no second screen.
+A host who does not charge keeps her buttons with the lengths and the screen they lead to.
+
+How it works: the summary of a call now carries a new part, `box` (the card part, the one line,
+the button, and the wording a press agrees to: always `2026-12-pay-after-c`). An app that knows
+it draws the box; an installed app that does not know it goes on with its tick box as before. A
+saved card goes back as `savedCardId`; the server asks Stripe at once. When the bank wants the
+customer to approve, the answer carries `approve` (the secret of that one card check and
+Stripe's public key), the app shows the bank's step with Stripe's kit
+(`handleNextActionForSetup`), asks the server (`/card-saved`), and only then is the host asked.
+With five saved cards and none that can pay for a call now, `box` is null: the app then uses
+the old screen and its tick box, and the card is for this call only (`-c-once`).
+
+**Builder's choices (mine, not the founder's):**
+
+- **One box with a card field at a time.** Stripe's kit on a phone knows one card field. While
+  "Call now" is open, the request box under a chosen time is not drawn; pressing a time closes
+  "Call now".
+- **The price stands inside the open box**, from the very look whose price the button sends
+  (as on the website since Astra's point in 5a).
+- **A bank's "yes" the server cannot see yet is "not known", not "sent".** The box says "Your
+  request may or may not have arrived. Try again to find out: it is never sent twice." and the
+  same sending asks Stripe again.
+- **After a bank's "no":** "Your bank did not confirm this card. Try again, or choose another
+  card." The next press is a new try.
+- The app's request screen offers no card form for a call now begun with a saved card.
+
+**What Astra found in the code of 5b (five points):** taken: the price outside the box could
+be older than the one the button sends; two card fields open at once (a chosen time and "Call
+now"); a bank's approval whose confirmation was lost led to a screen with nothing to do; a
+time-out at Stripe was answered as "request made". Not taken: the "Finish" link on the home
+page for such a request that was left at the bank. It opens the request's screen, which names
+her and leads to her page; the request ends by itself within minutes, and the next "Call now"
+takes its place.
+
+**Checked:** type checks (website and apps), style checks, the apps' tests (521; new ones for
+`box` and `approve`), the website's tests. `scripts/app-now-check.ts` against Stripe's test
+mode on a private database: all pass, with seven new checks (the box in the summary; a saved
+card in it; a card that is not this person's refused; a saved card in one step; a card whose
+bank wants approval: the answer carries the bank's step, the same sending again finds the same
+one, the host is not asked yet). Its three stale checks from plan 141 were brought up to date
+(the website's old request page only sends on). By hand on the iPhone simulator, as a customer
+with no card: the closed box; the box in place; a card typed, sent and saved; then "Visa
+ending 4242 · Change" and one press; a saved card whose bank wants approval: a wrong code
+(the sentence above), a new try, approved, sent; the list under "Change"; choosing a time
+closes "Call now".
+
+**Not checked:** the Android phone was not walked (the same code; Stripe's kit shows the
+bank's step itself on both). A host who does not charge was not walked on the phone (only her
+paragraph went). Stripe's time-out and "still processing" cannot be made to happen in test
+mode: those two paths are read, not tried.
+

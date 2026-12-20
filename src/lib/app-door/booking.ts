@@ -208,7 +208,10 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
   // longer become a call, so no card is asked for (plans/45-phone-apps/15b, decision 4).
   // Nor for a time that has meanwhile become too close to ask for: the reason is said at once (plans/101, rule 9).
   const tooSoon = withheld || tooLate || found.keptOver ? null : (found.cardClock?.tooSoon ?? null);
-  const atCard = !withheld && mine && booking.stage === "card" && !tooLate && !tooSoon && !found.keptOver && mayEnterCard(booking, switches);
+  // Nor for a call now that was begun with a saved card and left while its bank was asked (plans/151, part 5): it
+  // has no card step for a typed card. Asking again from her page takes its place.
+  const withSavedCard = booking.source === "now" && booking.stripePaymentMethodId !== null;
+  const atCard = !withheld && mine && booking.stage === "card" && !tooLate && !tooSoon && !found.keptOver && !withSavedCard && mayEnterCard(booking, switches);
   const otherName = withheld ? "" : (found.otherName ?? "");
   // The button to block the other person is not offered again to someone who has blocked them already.
   const otherId = mine ? booking.hostId : booking.customerId;

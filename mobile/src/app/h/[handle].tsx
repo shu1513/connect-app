@@ -67,6 +67,10 @@ function OneHostPage({ handle, first }: { handle: string; first: { start: string
   // Until when "available now" may be believed: a host is available only while her own screen keeps saying so, and
   // a page read a while ago knows nothing of now. Past this, the words are taken away until the server says so again.
   const [nowUntil, setNowUntil] = useState(0);
+  // "Call now" was pressed: the box with the card and the one button stands open under "Available now" (plans/151, part 5b).
+  // One box with a card field at a time (Stripe's kit knows one field): while this one is open the request for a
+  // chosen time is not drawn, and pressing a time closes this one.
+  const [nowOpen, setNowOpen] = useState(false);
   const [clock, setClock] = useState(() => Date.now());
   // The phone's time zone, looked at again with every reading of the page: the calendar of open times says by it which day a time falls on.
   const [zone, setZone] = useState(phoneZone);
@@ -219,10 +223,12 @@ function OneHostPage({ handle, first }: { handle: string; first: { start: string
 
   /**
    * "Call now" with a length: on to what is read before asking for it (the same screen as for a time). Someone only
-   * looking signs in first. `null`: a call now that has no length (plans/85-call-now-pay-after.md).
+   * looking signs in first. `null`: a call now that has no length (plans/85-call-now-pay-after.md); its box opens
+   * right here, with the card and one button (plans/151-call-now-starts-at-accept.md, part 5b).
    */
   function callNow(minutes: number | null) {
     if (!signedIn) return wayIn("/sign-up", null);
+    if (minutes === null) return setNowOpen(true);
     router.push({ pathname: "/book/[handle]", params: minutes === null ? { handle, now: "1" } : { handle, now: "1", length: String(minutes) } });
   }
 
@@ -414,20 +420,15 @@ function OneHostPage({ handle, first }: { handle: string; first: { start: string
               <View style={styles.dot} />
               <Heading>Available now</Heading>
             </View>
-            {payAfter ? (
-              <>
-                <Words>{payAfter.words}</Words>
-                <Words>
-                  <Text style={styles.bold}>{payAfter.price}</Text>
-                </Words>
-              </>
-            ) : (
+            {/* Nothing to read first (the founder, 19 December 2026): the price, and the button. */}
+            {/* (With the box open the price stands in the box, from the very look whose price the button sends.) */}
+            {payAfter && !(nowOpen && !page.own) ? (
               <Words>
-                {page.name} can take a call right away. They answer within {availableNow.answerMinutes} minutes and the call starts a minute after they accept.
+                <Text style={styles.bold}>{payAfter.price}</Text>
               </Words>
-            )}
+            ) : null}
             {/* One button for each length that fits right now, with its price, as the server wrote it; or the one button of a call with no length. Not on her own page. */}
-            {page.own ? null : payAfter ? <Button label={payAfter.button} onPress={() => callNow(null)} /> : availableNow.lengths.map((one) => <Button key={one.minutes} label={`Call now: ${one.words}`} onPress={() => callNow(one.minutes)} />)}
+            {page.own ? null : payAfter ? nowOpen ? <RequestBox now handle={handle} time={null} kept={null} /> : <Button label={payAfter.button} onPress={() => callNow(null)} /> : availableNow.lengths.map((one) => <Button key={one.minutes} label={`Call now: ${one.words}`} onPress={() => callNow(one.minutes)} />)}
           </View>
         ) : null}
 
@@ -443,7 +444,7 @@ function OneHostPage({ handle, first }: { handle: string; first: { start: string
               {page.ask.words ? <Words>{page.ask.words}</Words> : null}
               <Lengths lengths={page.ask.lengths} chosen={page.ask.chosen} onChoose={setLength} />
               {page.ask.askUntil ? <Words soft>{page.ask.askUntil}</Words> : null}
-              {page.ask.noTimes ? <Words soft>{page.ask.noTimes}</Words> : <OpenTimes starts={page.ask.starts} zone={shownZone} onZone={pickZone} now={clock} first={first && first.minutes === page.ask.chosen ? first.start : undefined} under={page.own ? undefined : (start) => requestBox(start, page.ask.chosen)} />}
+              {page.ask.noTimes ? <Words soft>{page.ask.noTimes}</Words> : <OpenTimes starts={page.ask.starts} zone={shownZone} onZone={pickZone} now={clock} first={first && first.minutes === page.ask.chosen ? first.start : undefined} under={page.own ? undefined : (start) => (nowOpen ? null : requestBox(start, page.ask.chosen))} onPick={() => setNowOpen(false)} />}
               {waitBox("ask")}
             </>
           )}
