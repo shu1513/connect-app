@@ -209,6 +209,12 @@ Eight points; five taken, and a sixth with part 1 (the call's end, above).
   from the same call.
 - **Not taken: hide the stars on the fallback screen.** They were there before this part.
 
+CodeRabbit found two points in part 2; both taken. The ringing box can be put aside by
+someone who has the screen read out (the screen reader's "go back" sign), now that the
+"Later" button is gone. And when the call's screen gets an answer it cannot read, the app
+opens the fallback screen with "Report" and "Block" instead of only saying that something
+went wrong.
+
 Found on the customer's side while trying part 2 by hand, and changed with it (the
 builder's own, by the founder's "too much unnecessary text"): the box "Ask for a refund"
 stood in front with a paragraph on who decides and until when. It is now one line under the

@@ -112,6 +112,14 @@ function Results({ id, plain }: { id: string; plain: boolean }) {
       setProblem(answer.message);
       void askOpening();
     } else {
+      // An answer came and cannot be read (this copy of the app and the server do not agree on it): "Report" and
+      // "Block" must not wait for that to mend. The screen that holds the two is opened in this one's place, where
+      // the server has it for this call. (A server that cannot be reached at all: this screen asks again.)
+      if (!plain && answer.ok) {
+        const ended = await ask<unknown>(`/api/app/calls/${id}/ended`);
+        if (mine !== newest.current) return;
+        if (ended.ok) return router.replace({ pathname: "/ended", params: { call: id, refused: "1" } });
+      }
       setProblem(answer.ok ? UNREACHABLE : answer.message);
     }
   }, [id, plain, askOpening]);

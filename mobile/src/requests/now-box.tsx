@@ -63,7 +63,8 @@ export function NowBox() {
       <View style={styles.dim}>
         {/* The dimmed screen beside the box: a touch on it puts the box aside. (Not read out: it is no button to find.) */}
         <Pressable style={StyleSheet.absoluteFill} onPress={later} accessible={false} importantForAccessibility="no" />
-        <View style={[styles.box, { backgroundColor: colors.page, borderColor: colors.line }]}>
+        {/* (For someone who has the screen read out, the touch beside the box is not there to find: the screen reader's own "go back" sign puts the box aside, as Android's back button does.) */}
+        <View accessibilityViewIsModal onAccessibilityEscape={later} style={[styles.box, { backgroundColor: colors.page, borderColor: colors.line }]}>
           {now ? (
             <ScrollView contentContainerStyle={styles.inside}>
               <Heading>{list.length > 0 ? now.requests.heading : now.title}</Heading>
