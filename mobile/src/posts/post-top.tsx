@@ -6,7 +6,7 @@ import { type, useColors } from "@/ui/theme";
 
 export type PostAction = { label: string; onPress: () => void; /** It cannot be undone. */ danger?: boolean };
 
-/** How far beyond her name, and beyond the teal words after it, a press still counts: together as tall as a finger needs. */
+/** How far beyond her name a press still counts: together as tall as a finger needs. */
 const GO_SLOP = { top: 11, bottom: 11, left: 4, right: 8 } as const;
 
 /**
@@ -15,16 +15,14 @@ const GO_SLOP = { top: 11, bottom: 11, left: 4, right: 8 } as const;
  * day; a video says its network after it). A small "…" at the right opens what can be done with the post.
  *
  * `onOpen`: in the feed her name leads to her page. `soft`: a post only she sees, drawn greyed.
- * `go`: in the feed too, small teal words right after her name that lead to her page as her name does: "Book a
- * call" after a "·", or "Call now" after a green dot while she is available now (`now`). Not a button and not on a
- * line of its own, so that the eye goes to the post (the founder, 19 December 2026). What is pressed reaches a
- * little beyond the words (`GO_SLOP`), to be as tall as a finger needs.
+ * `now`: in the feed too, she is available now: a green dot right after her name. A post carries no "Call now", no
+ * "Book a call" and no price (the founder, 19 December 2026: on every post they feel too commercial; "if a host is
+ * available, I want to see that green dot"). What is pressed reaches a little beyond her name (`GO_SLOP`).
  */
-export function PostTop({ name, photoId, iso, network, onOpen, menu, actions, soft = false, go }: { name: string; photoId: string | null; iso: string; network?: string; onOpen?: () => void; /** What a screen reader says for the "…". */ menu: string; actions: PostAction[]; soft?: boolean; go?: { label: string; now: boolean } }) {
+export function PostTop({ name, photoId, iso, network, onOpen, menu, actions, soft = false, now = false }: { name: string; photoId: string | null; iso: string; network?: string; onOpen?: () => void; /** What a screen reader says for the "…". */ menu: string; actions: PostAction[]; soft?: boolean; now?: boolean }) {
   const colors = useColors();
   const when = friendlyTime(new Date(iso), new Date()) ?? dateOnly(iso);
-  // With the teal words after it her name carries no line under it: those words are what says "press here".
-  const nameWords = <Text style={[styles.name, { color: soft ? colors.soft : colors.text }, onOpen && !go ? { textDecorationLine: "underline", textDecorationColor: colors.accent } : null]}>{name}</Text>;
+  const nameWords = <Text style={[styles.name, { color: soft ? colors.soft : colors.text }, onOpen ? { textDecorationLine: "underline", textDecorationColor: colors.accent } : null]}>{name}</Text>;
   return (
     <View style={styles.row}>
       <Photo photoId={photoId} name={name} small />
@@ -34,14 +32,7 @@ export function PostTop({ name, photoId, iso, network, onOpen, menu, actions, so
             <Pressable accessibilityRole="link" accessibilityLabel={name} onPress={onOpen} hitSlop={GO_SLOP} style={styles.nameLink}>
               {nameWords}
             </Pressable>
-            {go ? (
-              <>
-                {go.now ? <View style={styles.goDot} /> : <Text style={[styles.small, { color: colors.soft }]}>·</Text>}
-                <Pressable accessibilityRole="link" accessibilityLabel={go.now ? `Available now. ${go.label}` : go.label} onPress={onOpen} hitSlop={GO_SLOP}>
-                  <Text style={[styles.goWords, { color: colors.call }]}>{go.label}</Text>
-                </Pressable>
-              </>
-            ) : null}
+            {now ? <View accessible accessibilityRole="image" accessibilityLabel="Available now" style={styles.goDot} /> : null}
           </View>
         ) : (
           nameWords
@@ -74,9 +65,8 @@ const styles = StyleSheet.create({
   nameLink: { alignSelf: "flex-start", flexShrink: 1 },
   name: { fontSize: type.body, fontWeight: "700", lineHeight: 22 },
   small: { fontSize: type.small, lineHeight: 20 },
-  nameRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6 },
-  goDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#16a34a" },
-  goWords: { fontSize: type.small, fontWeight: "500", lineHeight: 22 },
+  nameRow: { flexDirection: "row", alignItems: "center", columnGap: 8 },
+  goDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: "#16a34a" },
   more: { minWidth: 44, minHeight: 44, alignItems: "flex-end", justifyContent: "flex-start" },
   dots: { fontSize: type.small, letterSpacing: 2, lineHeight: 22 },
 });

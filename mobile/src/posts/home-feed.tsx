@@ -99,10 +99,10 @@ export function HomeFeed({ feed, refused }: { feed: AppFeed; refused: (answer: A
 
 /**
  * One card of the feed, a video or a text post alike (plans/144, part 4), as on the website: her photo, her name
- * (it leads to her page) and when; then the video or her words; in the top line a small button to her page ("Call now" with
- * a green dot while she is available now), and nowhere a price (the founder, 19 December 2026). A small "…" opens "Report". `now`: she is available now. `onReport`: none on a kept card, which takes no touch.
+ * (it leads to her page) and when; then the video or her words; after her name a green dot while she is available
+ * now, and nowhere a price, a button, "Call now" or "Book a call" (the founder, 19 December 2026). A small "…" opens "Report". `now`: she is available now. `onReport`: none on a kept card, which takes no touch.
  */
-function OneCard({ card, first, now, playing, onPlay, onOpen, onReport, feed }: { card: AnyCard; first: boolean; now: boolean; playing: boolean; onPlay: () => void; onOpen: () => void; onReport: (() => void) | null; feed: Pick<AppFeed, "report" | "callNow" | "book" | "menu"> }) {
+function OneCard({ card, first, now, playing, onPlay, onOpen, onReport, feed }: { card: AnyCard; first: boolean; now: boolean; playing: boolean; onPlay: () => void; onOpen: () => void; onReport: (() => void) | null; feed: Pick<AppFeed, "report" | "menu"> }) {
   const colors = useColors();
   const isText = "text" in card;
   return (
@@ -116,7 +116,7 @@ function OneCard({ card, first, now, playing, onPlay, onOpen, onReport, feed }: 
         onOpen={onOpen}
         menu={feed.menu ?? "More"}
         actions={onReport ? [{ label: feed.report, onPress: onReport }] : []}
-        go={{ label: now ? feed.callNow : feed.book, now }}
+        now={now}
       />
       {isText ? <TextCard post={card.text} /> : <VideoCard video={card.video} playing={playing} onPlay={onPlay} plain />}
     </View>

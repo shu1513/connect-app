@@ -45,8 +45,8 @@ export const POST_WORDS = {
   /** The mark on the card of a host the person does not follow (C15). Never why she is suggested. */
   suggested: "Suggested",
   feedCookies: "Playing loads the network's own player, which sets its own cookies.",
-  /** Read out before "Call now", where the screen shows a green dot. */
-  feedAvailable: "Available now.",
+  /** What the green dot after a host's name on a post says, read out and under the pointer. */
+  feedAvailable: "Available now",
   feedCallNow: "Call now",
   feedBook: "Book a call",
   feedLoading: "Loading more…",
