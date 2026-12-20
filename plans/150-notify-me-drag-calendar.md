@@ -134,6 +134,44 @@ Each part: build, checks, a try by hand, Astra reads the code, CodeRabbit on the
 - **An edge pulled over a neighbouring block** joins the two (C). Pulling back within the same
   pull parts them again; after letting go they are one block.
 
+## What part 1 built (19 December 2026)
+
+As planned, on the website. The rules are in `src/lib/home/wait-hours.ts` (`WAIT_WEEK`,
+`wholeDayNeeded`, `blocksOf`, `withStretch`, `withoutBlock`, `blockPulled`, `withBlockPulled`,
+`sameMarks`, `blockTimes`), with eight tests. The calendar is its own piece,
+`src/components/wait-week.tsx`; `wait-box.tsx` keeps everything else and hands it the marks.
+
+Two things came out otherwise than first written:
+
+- **The whole day stays open once it is open.** Hours of his that lie early or late open it,
+  and taking such an hour away does not fold the week up again under his pointer; "Show fewer
+  hours" does.
+- **An edge that is pressed and not moved takes its block away when the pointer is let go**,
+  not on the click after it.
+
+## What Astra found in part 1's code (GPT-6.3 Astra, 19 December 2026)
+
+Seven points. Taken:
+
+1. **A very quick pull out and back, or a pull sideways, counted as a press** and took the
+   block away. Whether a pointer ever moved is now kept beside the drag itself, for both
+   directions, and not with what is drawn.
+2. **An edge whose pull was broken off could still take its block away** through the click that
+   followed. The edge has no click of its own any more (see above).
+3. **A second finger while an edge is held** could take away the very block being pulled, and
+   leave the drag stuck. While something is dragged nothing else is pressed.
+5. **Taking away his only early hour folded the week up** and the button a keyboard stood on
+   was gone (see above).
+6. **A block from midnight to midnight** says "12 AM" twice, and its two lines had the same
+   name for the page: named by their place now.
+7. **"10 AM" was cut off at the sides on a phone 360 pixels wide.** The words are a little
+   smaller under 390 pixels.
+
+Not taken:
+
+- 4. **A mouse and a finger at the same moment:** the click the mouse's drag swallows could be
+  the finger's. It takes two pointers at once and costs one tap, which he repeats.
+
 ## What is not built, and why (kept up to date)
 
 - **Painting by dragging a finger.** A finger's drag scrolls the page; the host's calendar

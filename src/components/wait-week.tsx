@@ -9,12 +9,19 @@ const ROW = 32;
 const PRESS = 4;
 
 /** A block as it is drawn: its times one under the other, in the middle of a narrow column. Under a finger the words begin under the upper edge's grip; on the narrowest phones they are smaller, to fit. */
-const BLOCK = "pointer-events-none absolute inset-x-px overflow-hidden rounded-md pt-0.5 text-center text-[11px] font-semibold leading-[13px] tracking-tight whitespace-nowrap max-[359px]:text-[9px] max-[359px]:tracking-tighter [@media(pointer:coarse)]:pt-2";
-const lines = (block: WaitBlock) => blockTimes(block).map((time) => <span key={time} className="block">{time}</span>);
+const BLOCK = "pointer-events-none absolute inset-x-px overflow-hidden rounded-md pt-0.5 text-center text-[11px] font-semibold leading-[13px] tracking-tight whitespace-nowrap max-[389px]:text-[10px] max-[359px]:text-[9px] max-[359px]:tracking-tighter [@media(pointer:coarse)]:pt-2";
+// (Each line by its place, not by its words: a block from midnight to midnight says "12 AM" twice.)
+const lines = (block: WaitBlock) => blockTimes(block).map((time, index) => <span key={index} className="block">{time}</span>);
 
-/** What is being dragged: a new stretch painted on empty time, or one edge of a block. (`pointer`: the mouse or finger that began it. Only it moves and ends it.) */
-type Paint = { kind: "paint"; pointer: number; weekday: number; anchor: number; at: number };
-type Pull = { kind: "start" | "end"; pointer: number; weekday: number; block: WaitBlock; pulled: WaitBlock; fromY: number; moved: boolean };
+/** What is being dragged, as it is drawn: a new stretch painted on empty time, or one edge of a block. */
+type Paint = { kind: "paint"; weekday: number; anchor: number; at: number };
+type Pull = { kind: "start" | "end"; weekday: number; block: WaitBlock; pulled: WaitBlock };
+/**
+ * The drag itself, kept beside what is drawn: the mouse or finger that began it (only it moves and ends it), where
+ * it came down, what it began as, and whether it ever moved. Kept here and not with what is drawn, because a pointer can move out and
+ * back, or be let go, before the page has been drawn again.
+ */
+type Live = { pointer: number; fromX: number; fromY: number; moved: boolean; began: Paint | Pull };
 
 /**
  * The small week of "Notify me when a time opens", as a calendar to drag on (plans/150-notify-me-drag-calendar.md):
@@ -31,9 +38,13 @@ type Pull = { kind: "start" | "end"; pointer: number; weekday: number; block: Wa
  * handed over while a drag is still going on, so a drag that is given up changes nothing.
  */
 export function WaitWeek({ days, marks, onChange }: { days: number[]; marks: Set<number>; onChange: (marks: number[]) => void }) {
-  const [whole, setWhole] = useState(false);
+  // Hours of his that lie early or late open the whole day, and it stays open until he asks for fewer hours: taking
+  // such an hour away must not fold the week up under his pointer, or under the button a keyboard stands on.
+  const [whole, setWhole] = useState(() => wholeDayNeeded(marks));
   const [drag, setDrag] = useState<Paint | Pull | null>(null);
-  // The click that ends a drag belongs to the drag: it must not take away the block that was just painted or pulled.
+  const live = useRef<Live | null>(null);
+  // The click that ends a drag belongs to the drag: it must not take away the block that was just painted or pulled,
+  // nor mark the hour under a block that a press on its edge just took away. The next press begins without it.
   const swallowClick = useRef(false);
 
   // The hours drawn are those of the marks as they stand, not of a drag: the week does not jump under the pointer.
@@ -49,33 +60,49 @@ export function WaitWeek({ days, marks, onChange }: { days: number[]; marks: Set
     return drawn.from + (column ? (event.clientY - column.getBoundingClientRect().top) / ROW : 0);
   };
   const hourAt = (event: { clientY: number; currentTarget: Element }) => Math.min(drawn.to - 1, Math.max(drawn.from, Math.floor(lineAt(event))));
+  const mine = (event: ReactPointerEvent<HTMLElement>) => live.current?.pointer === event.pointerId;
+  const begin = (event: ReactPointerEvent<HTMLElement>, what: Paint | Pull) => {
+    live.current = { pointer: event.pointerId, fromX: event.clientX, fromY: event.clientY, moved: false, began: what };
+    setDrag(what);
+  };
+  const over = () => {
+    live.current = null;
+    setDrag(null);
+  };
+  /** The pointer was taken away (the window lost it, the phone took the touch): nothing changes. */
   const given = (event: ReactPointerEvent<HTMLElement>) => {
-    if (drag?.pointer === event.pointerId) setDrag(null);
+    if (mine(event)) over();
   };
 
   // ---- Painting, with a mouse: the press begins on an empty hour, and the day's column keeps the pointer until it is let go.
   const beginPaint = (weekday: number, hour: number) => (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (live.current) return;
     swallowClick.current = false;
-    if (drag || event.pointerType !== "mouse" || event.button !== 0 || marks.has(markOf(weekday, hour))) return;
+    if (event.pointerType !== "mouse" || event.button !== 0 || marks.has(markOf(weekday, hour))) return;
     event.currentTarget.parentElement?.setPointerCapture(event.pointerId);
-    setDrag({ kind: "paint", pointer: event.pointerId, weekday, anchor: hour, at: hour });
+    begin(event, { kind: "paint", weekday, anchor: hour, at: hour });
   };
-  const paint = {
+  const paint = (weekday: number) => ({
     onPointerMove: (event: ReactPointerEvent<HTMLElement>) => {
-      if (drag?.kind === "paint" && drag.pointer === event.pointerId) setDrag({ ...drag, at: hourAt(event) });
+      if (!mine(event)) return;
+      const at = hourAt(event);
+      setDrag((now) => (now?.kind === "paint" && now.weekday === weekday ? { ...now, at } : now));
     },
     onPointerUp: (event: ReactPointerEvent<HTMLElement>) => {
-      if (drag?.kind !== "paint" || drag.pointer !== event.pointerId) return;
-      setDrag(null);
+      const began = live.current?.began;
+      if (!mine(event) || began?.kind !== "paint" || began.weekday !== weekday) return;
+      over();
       swallowClick.current = true;
-      onChange(withStretch(marks, drag.weekday, drag.anchor, hourAt(event)));
+      onChange(withStretch(marks, weekday, began.anchor, hourAt(event)));
     },
     onPointerCancel: given,
     onLostPointerCapture: given,
-  };
+  });
 
   // ---- A press on an hour. From a keyboard or a screen reader: that one hour. From a mouse or a finger: a marked hour's whole block goes, an empty hour is marked.
   const pressed = (weekday: number, hour: number) => (event: ReactMouseEvent<HTMLElement>) => {
+    // While something is dragged, nothing else is pressed: a second finger must not take away the block whose edge the first one holds.
+    if (live.current) return;
     const mark = markOf(weekday, hour);
     if (event.detail === 0) {
       const after = new Set(marks);
@@ -88,37 +115,40 @@ export function WaitWeek({ days, marks, onChange }: { days: number[]; marks: Set
   };
 
   // ---- Pulling an edge. The block is worked out anew from where the pull began each time the pointer moves, so pulling back undoes it.
-  const pulledTo = (pull: Pull, event: ReactPointerEvent<HTMLElement>): Pull => {
-    const moved = pull.moved || Math.abs(event.clientY - pull.fromY) > PRESS;
-    return { ...pull, moved, pulled: moved ? blockPulled(pull.block, pull.kind, lineAt(event), drawn) : pull.block };
+  const edge = (kind: Pull["kind"], weekday: number, block: WaitBlock) => {
+    /** Whether the pointer has ever left the spot it came down on, in any direction: from then on it is a pull, wherever it ends. */
+    const movedBy = (event: ReactPointerEvent<HTMLElement>) => {
+      const now = live.current;
+      if (now && (Math.abs(event.clientX - now.fromX) > PRESS || Math.abs(event.clientY - now.fromY) > PRESS)) now.moved = true;
+      return now?.moved ?? false;
+    };
+    return {
+      onPointerDown: (event: ReactPointerEvent<HTMLElement>) => {
+        if (live.current) return;
+        swallowClick.current = false;
+        if (event.button !== 0) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        begin(event, { kind, weekday, block, pulled: block });
+      },
+      onPointerMove: (event: ReactPointerEvent<HTMLElement>) => {
+        if (!mine(event) || !movedBy(event)) return;
+        setDrag({ kind, weekday, block, pulled: blockPulled(block, kind, lineAt(event), drawn) });
+      },
+      onPointerUp: (event: ReactPointerEvent<HTMLElement>) => {
+        if (!mine(event)) return;
+        const moved = movedBy(event);
+        over();
+        // Either way the click that follows belongs to this press.
+        swallowClick.current = true;
+        // An edge that never moved is a press on its block, which goes: under a finger a block of one hour is nearly all edge. One that was pulled and put back changes nothing.
+        if (!moved) return onChange(withoutBlock(marks, weekday, block));
+        const pulled = blockPulled(block, kind, lineAt(event), drawn);
+        if (pulled.from !== block.from || pulled.to !== block.to) onChange(withBlockPulled(marks, weekday, block, pulled));
+      },
+      onPointerCancel: given,
+      onLostPointerCapture: given,
+    };
   };
-  const edge = (kind: Pull["kind"], weekday: number, block: WaitBlock) => ({
-    onPointerDown: (event: ReactPointerEvent<HTMLElement>) => {
-      swallowClick.current = false;
-      if (drag || event.button !== 0) return;
-      event.currentTarget.setPointerCapture(event.pointerId);
-      setDrag({ kind, pointer: event.pointerId, weekday, block, pulled: block, fromY: event.clientY, moved: false });
-    },
-    onPointerMove: (event: ReactPointerEvent<HTMLElement>) => {
-      if (drag && drag.kind !== "paint" && drag.pointer === event.pointerId) setDrag(pulledTo(drag, event));
-    },
-    onPointerUp: (event: ReactPointerEvent<HTMLElement>) => {
-      if (!drag || drag.kind === "paint" || drag.pointer !== event.pointerId) return;
-      const end = pulledTo(drag, event);
-      setDrag(null);
-      // An edge that was never moved is a press on its block (the click that follows takes it away). One that was moved and put back changes nothing.
-      if (!end.moved) return;
-      swallowClick.current = true;
-      if (end.pulled.from !== end.block.from || end.pulled.to !== end.block.to) onChange(withBlockPulled(marks, end.weekday, end.block, end.pulled));
-    },
-    onPointerCancel: given,
-    onLostPointerCapture: given,
-    // A press on an edge with no drag: its block goes, as with a press on the block. Under a finger a block of one hour is nearly all edge.
-    onClick: () => {
-      if (swallowClick.current) return void (swallowClick.current = false);
-      onChange(withoutBlock(marks, weekday, block));
-    },
-  });
 
   return (
     <div data-wait-week={`${drawn.from}-${drawn.to}`}>
@@ -140,7 +170,7 @@ export function WaitWeek({ days, marks, onChange }: { days: number[]; marks: Set
           const pull = drag && drag.kind !== "paint" && drag.weekday === weekday ? drag : null;
           const ghost = drag?.kind === "paint" && drag.weekday === weekday ? { from: Math.min(drag.anchor, drag.at), to: Math.max(drag.anchor, drag.at) + 1 } : null;
           return (
-            <div key={weekday} data-wait-column={weekday} className="relative border-b border-l border-stone-300 last:border-r" style={{ height }} {...paint}>
+            <div key={weekday} data-wait-column={weekday} className="relative border-b border-l border-stone-300 last:border-r" style={{ height }} {...paint(weekday)}>
               {/* The blocks, drawn only: the presses go to the hour buttons over them. While an edge is pulled its block is drawn as pulled, and stays the same piece of the page, so the edge keeps the pointer. */}
               {blocksOf(marks, weekday).map((block) => {
                 const at = pull && pull.block.from === block.from ? pull.pulled : block;
@@ -193,7 +223,7 @@ export function WaitWeek({ days, marks, onChange }: { days: number[]; marks: Set
         })}
       </div>
       {needed ? null : (
-        <button type="button" onClick={() => setWhole(!whole)} className="inline-flex min-h-11 cursor-pointer items-center text-sm underline underline-offset-2" data-wait-whole>
+        <button type="button" onClick={() => (live.current ? undefined : setWhole(!whole))} className="inline-flex min-h-11 cursor-pointer items-center text-sm underline underline-offset-2" data-wait-whole>
           {whole ? WAIT_WORDS.fewerHours : WAIT_WORDS.wholeDay}
         </button>
       )}
