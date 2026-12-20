@@ -45,6 +45,18 @@ function isFollow(value: unknown): boolean {
   return value.online === null || (isThing(value.online) && said(value.online.label) && said(value.online.small));
 }
 
+/** The one page after a call (plans/153): whole, or left out by a server from before it. */
+function isSummary(value: unknown): boolean {
+  if (value === undefined) return true;
+  if (!isThing(value) || !isThing(value.when) || !isMoment(value.when.at) || typeof value.when.minutes !== "number" || !(value.when.minutes > 0)) return false;
+  if (!saidOrNull(value.money) || !said(value.details) || typeof value.open !== "boolean" || !said(value.more)) return false;
+  const { actions } = value;
+  if (actions === null) return true;
+  if (!isThing(actions) || typeof actions.front !== "boolean" || !said(actions.report)) return false;
+  const { block } = actions;
+  return isThing(block) && said(block.label) && said(block.sure) && said(block.yes) && said(block.no);
+}
+
 /** Whether an answer really is the results of a call, with every part the screen reads. */
 export function isResults(data: unknown): data is AppResults {
   if (!isThing(data) || !isId(data.id) || !(data.role === "customer" || data.role === "host") || !said(data.title) || !said(data.who) || !said(data.roleWords) || !isSentence(data.booked)) return false;
@@ -72,6 +84,7 @@ export function isResults(data: unknown): data is AppResults {
   if (!isThing(record) || !said(record.label) || !said(record.note) || !saidOrNull(record.byHand) || !said(record.small)) return false;
   if (!Array.isArray(record.totals) || !record.totals.every((total) => isThing(total) && said(total.label) && said(total.value))) return false;
   if (!isThing(periods) || !said(periods.title) || !said(periods.none) || !Array.isArray(periods.groups)) return false;
+  if (!isSummary(data.summary)) return false;
   return periods.groups.every((group) => isThing(group) && said(group.title) && Array.isArray(group.stretches) && group.stretches.every(isSentence));
 }
 

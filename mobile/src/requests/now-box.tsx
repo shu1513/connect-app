@@ -1,9 +1,9 @@
 import { usePathname } from "expo-router";
 import { useCallback, useEffect, useRef } from "react";
-import { AppState, Modal, ScrollView, StyleSheet, View } from "react-native";
+import { AppState, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useNow } from "@/lib/now";
 import { NowRequests } from "@/requests/now-requests";
-import { Button, Heading, Notice } from "@/ui/pieces";
+import { Heading, Notice } from "@/ui/pieces";
 import { useColors } from "@/ui/theme";
 
 /** The screen that shows "available now". On it, the people asking are on the screen itself and need no box. */
@@ -15,8 +15,10 @@ const SCREEN = "/now";
  * Decline, without a press on "Show it" first.
  *
  * It follows the list of people asking as the server last gave it, not the moment one arrived: someone she saw on
- * the "Available now" screen and has not answered is in the box when she moves to another screen. "Later" puts the
- * box aside for the people in it, and so does Android's back button; nothing is answered, their time goes on, and
+ * the "Available now" screen and has not answered is in the box when she moves to another screen. The box has no
+ * button to put it aside (the founder, 20 December 2026: "no need to even have the 'Later' button"): it goes by
+ * itself when the time to answer is over. A touch on the dimmed screen beside it and Android's back button still
+ * put it aside for the people in it, so that nobody is ever held by it: nothing is answered, their time goes on, and
  * the phone stops ringing for them (who is put aside is kept above all screens, lib/now.tsx: the ring goes by it).
  * A new person asking brings it up again. The way back to someone put aside is the card on the home screen.
  *
@@ -59,6 +61,8 @@ export function NowBox() {
   return (
     <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={later}>
       <View style={styles.dim}>
+        {/* The dimmed screen beside the box: a touch on it puts the box aside. (Not read out: it is no button to find.) */}
+        <Pressable style={StyleSheet.absoluteFill} onPress={later} accessible={false} importantForAccessibility="no" />
         <View style={[styles.box, { backgroundColor: colors.page, borderColor: colors.line }]}>
           {now ? (
             <ScrollView contentContainerStyle={styles.inside}>
@@ -68,7 +72,6 @@ export function NowBox() {
                   that is paid for afterwards means for her, she is told where she slides "Available now" on (plans/85,
                   decisions 11 and 18). */}
               <NowRequests watch={watch} />
-              <Button label={now.arrived.later} kind="plain" disabled={working} onPress={later} />
             </ScrollView>
           ) : null}
         </View>

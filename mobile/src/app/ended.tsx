@@ -14,23 +14,22 @@ import { Stars, type OpenStars } from "@/results/stars";
 import { Button, Card, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
 
 /**
- * The screen after "End call now" (plans/51-end-call-now.md, decision 19): who ended the call,
- * what that means for the money, and three choices, each with what it does: "Report" (the
- * report form), "Block" (asked once more, then done) and "Neither". The call is over whatever
- * is chosen here, or if this screen is simply left. Every sentence comes from the server, and
- * so does who "Block" blocks: the app names only the call.
- *
- * "Neither" and the link under the choices lead on to the call's results, where the money is and
- * where the call can be rated (plans/45-phone-apps/10-after-a-call.md, decisions 3a and 8).
+ * "Report" and "Block" after a call that was ended, for the one case in which the call's own screen is refused
+ * (plans/51-end-call-now.md, decision 19): this copy of the app has become too old, or "18 and terms" is to do
+ * again, while the call was on. The server still answers this screen then. Everyone else lands on the call's own
+ * screen after a call, which has the two (plans/153-after-a-call-less-to-read.md; the founder, 20 December 2026:
+ * "people know what block and report mean", and no "Neither"). So nothing is said under the buttons here either:
+ * the stars, "Report" (the report form), "Block" (asked once more, then done) and the way to the call's screen.
+ * Every word comes from the server, and so does who "Block" blocks: the app names only the call.
  */
 export default function EndedScreen() {
-  const { call } = useLocalSearchParams<{ call?: string | string[] }>();
+  const { call, refused } = useLocalSearchParams<{ call?: string | string[]; refused?: string }>();
   const id = isId(call) ? call : null;
   // A screen of its own for each call.
-  return <Ended key={id ?? "nowhere"} id={id} />;
+  return <Ended key={id ?? "nowhere"} id={id} refused={refused === "1"} />;
 }
 
-function Ended({ id }: { id: string | null }) {
+function Ended({ id, refused }: { id: string | null; /** Opened because the call's own screen was refused (see the note above). */ refused: boolean }) {
   const watch = useWatch();
   const [screen, setScreen] = useState<AppEndedScreen | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -71,8 +70,9 @@ function Ended({ id }: { id: string | null }) {
     }, [load]),
   );
 
-  // Back to the results that this screen was opened from, where it was (never a second copy of them over the first).
-  const toResults = () => (id ? router.dismissTo({ pathname: "/results", params: { call: id } }) : router.replace("/"));
+  // On to the call's own screen (never a second copy of it over one that is open). When that screen was refused and
+  // sent the person here, it is told so (`plain`): it then leads on to what is to do, and not back to this screen.
+  const toResults = () => (!id ? router.replace("/") : refused ? router.replace({ pathname: "/results", params: { call: id, plain: "1" } }) : router.dismissTo({ pathname: "/results", params: { call: id } }));
 
   // The stars come by themselves the moment the call is over (plans/125): while they are seconds away, the screen reads itself again.
   useStarsSoon(screen?.stars?.state === "soon", load);
@@ -149,11 +149,8 @@ function Ended({ id }: { id: string | null }) {
 
   return (
     <Page title={screen.title}>
-      {screen.lines.map((line) => (
-        <Words key={line}>{line}</Words>
-      ))}
       {problem ? <Notice>{problem}</Notice> : null}
-      {/* The stars come the moment a call ends (plans/125): here, before the three choices. Nobody has to rate. */}
+      {/* The stars come the moment a call ends (plans/125). Nobody has to rate. */}
       {/* (For the second or two before they are there, "soon": no box and no words. They simply appear.) */}
       {screen.stars?.state === "open" || rateSaid ? (
         <Card>
@@ -163,29 +160,14 @@ function Ended({ id }: { id: string | null }) {
           ) : null}
         </Card>
       ) : null}
-      <Words soft>{screen.what}</Words>
+      {/* (While the stars are being sent, nothing else is started: their answer leads on to the results.) */}
+      <Button label={screen.report.label} kind="plain" disabled={rating} onPress={() => (id ? router.push({ pathname: "/report", params: { call: id } }) : undefined)} />
 
-      <Card>
-        {/* (While the stars are being sent, nothing else is started: their answer leads on to the results.) */}
-        <Button label={screen.report.label} disabled={rating} onPress={() => (id ? router.push({ pathname: "/report", params: { call: id } }) : undefined)} />
-        <Words soft>{screen.report.what}</Words>
-        {screen.report.money ? <Words soft>{screen.report.money}</Words> : null}
-      </Card>
+      {blocked || screen.block.done ? <Notice>{blocked ?? screen.block.doneWords}</Notice> : null}
+      {/* The button stays after a block: blocking again is safe, and tries once more to cancel the calls still to come. */}
+      <Button label={screen.block.label} kind="danger" busy={blocking} disabled={rating} onPress={askBlock} />
+      {said ? <Notice>{said}</Notice> : null}
 
-      <Card>
-        {blocked || screen.block.done ? <Notice>{blocked ?? screen.block.doneWords}</Notice> : null}
-        {/* The button stays after a block: blocking again is safe, and tries once more to cancel the calls still to come. */}
-        <Button label={screen.block.label} kind="danger" busy={blocking} disabled={rating} onPress={askBlock} />
-        {said ? <Notice>{said}</Notice> : null}
-        <Words soft>{screen.block.what}</Words>
-      </Card>
-
-      <Card>
-        <Button label={screen.neither.label} kind="plain" onPress={toResults} />
-        <Words soft>{screen.neither.what}</Words>
-      </Card>
-
-      {screen.rate && !screen.stars ? <Words>{screen.rate}</Words> : null}
       <TextLink label={screen.results} onPress={toResults} />
     </Page>
   );

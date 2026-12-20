@@ -1812,6 +1812,24 @@ export type AppResults = {
   record: { label: string; note: string; byHand: string | null; totals: Array<{ label: string; value: string }>; small: string };
   /** When each was connected, inside the booked time. */
   periods: { title: string; none: string; groups: Array<{ title: string; stretches: AppPart[][] }> };
+  /**
+   * The one page after a call, with less to read (plans/153-after-a-call-less-to-read.md). Left out by a server from
+   * before it: the app then draws "Report" and "Block" from `afterEnd`, `report` and `block`, as it did.
+   * `when`: the call's start and its length in minutes, which the app writes as it writes every call's time.
+   * `money`: the one line about the money; null where there is none. `details`: the link that opens the receipts,
+   * the record and the connection times; `open`: they stand open (a bank dispute, a review, a changed record).
+   * `actions`: "Report" and "Block", with the question to ask before a block; null when the other person's details
+   * have been removed. `front`: the two stand in front as buttons (a booked call that one of them ended with "End
+   * call now"); otherwise behind the button read out as `more`.
+   */
+  summary?: {
+    when: { at: string; minutes: number };
+    money: string | null;
+    details: string;
+    open: boolean;
+    more: string;
+    actions: { front: boolean; report: string; block: { label: string; sure: string; yes: string; no: string } } | null;
+  };
 };
 
 /** The answer of POST /api/app/calls/[id]/rate: the rating was saved. */
