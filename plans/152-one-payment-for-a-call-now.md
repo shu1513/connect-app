@@ -4,6 +4,10 @@
 20 December 2026 and added part 3 (a known customer and card) the same day; the founder has
 not said "build it".
 
+**Claude's recommendation after Astra's two answers (see the end):** build part 3 first; the
+founder asks Stripe to switch on raising one hold; part 1 waits until there are real calls to
+measure.
+
 Asked for by the founder on 20 December 2026, after learning that a call now is paid in parts
 and that each part costs the fixed card fee again: "investigate if we can charge the one total
 at the end this way we skip the 30 cents keep being charged. I am thinking that we can still
@@ -26,7 +30,7 @@ Maya charges $20.00 per 15 minutes. Sam calls her now and they talk for 2 hours.
    another hour.
 4. The call ends at 2 hours. The bank was never asked for the last 45 minutes, so it is asked
    after the call, for $60.00.
-5. About a day later each of the three is charged. Sam's statement shows three lines: $20.00,
+5. About a day after the call began each of the three is charged. Sam's statement shows three lines: $20.00,
    $80.00 and $60.00.
 
 Each of the three is a payment of its own at Stripe, so the fixed card fee (30 cents in the
@@ -48,9 +52,10 @@ Read on 20 December 2026:
 - Stripe's price is "per successful transaction" (stripe.com/pricing). A hold that is let go
   is not one: Stripe's own article says an authorization can be voided with no money moved
   and no fees (stripe.com/resources/more/payment-capture-strategies-timing-risks-and-what-businesses-need-to-know).
-- Stripe has a feature that raises one hold step by step and ends in one line on the
-  customer's statement ("incremental authorization",
-  docs.stripe.com/payments/incremental-authorization). It would fit this exactly. Stripe
+- Stripe has a feature that raises one hold step by step ("incremental authorization",
+  docs.stripe.com/payments/incremental-authorization). Until the charge each raise shows at
+  the customer's bank as a further pending amount ($20, then $80 more), so the same money is
+  never held twice; after the charge there is one line. It would fit this exactly. Stripe
   offers it to accounts on its "IC+" pricing (a price list for larger businesses, where the
   card networks' costs are passed on one by one); an account on the standard price list has
   to ask Stripe's support for it. Some cards do not support it at all.
@@ -73,17 +78,19 @@ amounts, and a "no" ends the call as today. What changes is what happens after t
 Sam and Maya talk for 2 hours, as above. A few minutes after the call, when its record is
 final (the moment the last part is asked for today):
 
-1. The whole call is added up by its record: the time both were in it, by the second, at
-   Maya's price. Here $160.00.
+1. What each part costs by the call's record is added up, by the rules that hold today (the
+   time both were in it, at Maya's price). Here $160.00. So the price of a call never depends
+   on which way it is paid.
 2. Sam's bank is asked once, on the same saved card, to hold $160.00.
 3. **The bank says yes:** the two earlier holds ($20.00 and $80.00) are let go at once. The
-   $160.00 is charged about a day later, as every call is. Sam's statement shows one line.
+   $160.00 is charged a day after the call began, as every call is. Sam's statement shows one line.
    The fixed card fee is taken once.
 4. **The bank says no:** nothing changes for Sam or Maya. The earlier holds are still there
    and the call is paid in parts, exactly as today.
 
 The total is tried once. It is only tried when it can save something: at least two parts of
-the call have money owed on them. A call of 10 minutes is one payment already.
+the call have money owed on them, and the host's country has a fixed card fee at all (Japan
+has none). A call of 10 minutes is one payment already.
 
 ### The order: ask first, let go after
 
@@ -119,14 +126,26 @@ Then the call is paid in parts, as today:
 - Only one part has money owed on it.
 - The bank said no to a part during the call, or Sam owes a part for another reason.
 - A part waits for staff (a report that someone else took the call, plan 62).
-- A request for a refund for this call has already been answered.
+- A refund has been asked for this call, answered or not.
+- Something about one of its payments is still unanswered at Stripe.
 - No saved card is left to ask.
 
 ### One rule above all
 
-Sam is never charged twice for the same minute. The total is charged only after every part
-has been let go, and a part is charged only after the total has been closed. When Stripe's
-answer about the total is not known yet, neither happens until the helper has found out.
+Sam is never charged twice for the same minute. Today's helper guards each payment by
+itself; nothing in it stops two different payments from being charged for the same minutes.
+So part 1 must add that guard, and it is most of the work (Astra's points 1 to 4):
+
+- Which way the call is paid, "one total" or "in parts", is written on the call once, under
+  the call's lock. The step that charges a payment reads it and refuses a payment of the
+  other kind, whoever asks: the helper, a second helper, or the founder's own button.
+- The parts are only charged after the total is known to be cancelled at Stripe. A lost
+  answer is found out on the same total, never by starting a second one.
+- Once a part has been let go for the total, the helper finishes that after a crash; it
+  never turns back.
+- A refused total is never a debt. Sam can only owe a part, as today.
+- From the moment the bank is asked for the total until the parts are let go, no refund
+  answer is taken for the call; after that an answer is about the total.
 
 ## A known customer and card (part 3)
 
@@ -194,32 +213,35 @@ of 5 December 2026 the host carries that loss.
 **The builder's (Claude's), each open to the founder:**
 
 - **Part 3 leaves out only the first check,** not the hourly ones, and the first part is 75
-  minutes.
+  minutes. (Not yet checked by Astra: part 3 was added after its two readings. It is
+  checked before it is built.)
 - **Who is "known":** two earlier calls paid in full with the same card, nothing owed, no
   bank dispute. The number two is a first idea.
 - **Any card a call now accepts counts,** a debit card too. The founder said "credit card";
   Claude read that as "the card", not as "not a debit card". To be confirmed.
 - **The host is not asked** whether she wants this for her calls. Her screen and the Host
   Agreement say what the most she can lose is.
-
 - **The order** (ask for the total first, let the earlier holds go after the yes). It is the
   other way round from the founder's sentence; the reason is above.
 - **When:** a few minutes after the call, when the record is final, so that the earlier holds
   are let go as soon as possible. Not a day later.
 - **One try only.** A "no" for the total is not asked again; the parts stand.
-- **The amount** is the whole call by its record, never more than the parts' prices added
-  up. The 50-cent rule then counts for the whole call, so the last few minutes of a cheap
-  call are no longer free.
+- **The amount** is what the parts cost today, added up (Astra's point 8; Claude first wrote
+  "the whole call by the second", which would have made a cheap call cost a few cents more
+  when the bank says yes). If the record changes after the bank was asked, never more than
+  the total is charged, and less when the record gives less (Astra's point 6).
 - **The saving goes to the host,** because she carries the fixed fee today.
 - **The cases where the total is not tried,** listed above.
-- **Nothing new on any screen.** No sentence tells Sam about the earlier holds
-  (the founder's rule of no explaining text on screens); the card words he has agreed to already say that his
-  bank is asked during the call and that his card is charged after it.
+- **Nothing new on any screen.** No sentence on a page tells Sam about the earlier holds
+  (the founder's rule of no explaining text on screens). The card words he agrees to say
+  that his bank is asked during the call and that his card is charged after it; they do not
+  say that the total is a further hold beside the earlier ones (Astra's point 10), so part 2
+  adds that to the card words and to the Payment terms.
 
 ## What is not built, and why
 
 - **Raising one hold** (Stripe's "incremental authorization"). It is the cleanest way: one
-  hold that grows, one line at Sam's bank, no second "pending" amount. Connect's Stripe
+  hold that grows, and the same money is never held twice. Connect's Stripe
   account is not allowed to use it (tried, see above). It needs Stripe to switch it on: on the
   standard price list by asking Stripe's support, which only the founder can do, and it is
   best asked for the real account once there is one (today's account is for development).
@@ -240,11 +262,20 @@ of 5 December 2026 the host carries that loss.
 afterwards, try the total as described. The total is a payment row of its own for the whole
 call (from the call's start to its end), held with `placeHoldWithSavedCard` and taken by
 `src/lib/payments/take.ts` like any held payment; the parts are closed with `releasePayment`
-and a note. How the row is told apart from the call's own payment (`ownPaymentOf` must keep
-finding the first part) is settled while building: a mark on the payment is the likely way.
-`scripts/pay-after-check.ts` gets the new cases: a yes, a no, an answer that is not known, a
-call with one part, a part that is owed, a refund request answered first. A real try in
-Stripe's test mode shows the fee once.
+and a note. The row carries a mark of its own (Astra's point 5): the database allows one
+payment without an extension per call (`payments_own_call_uq`), so that rule is split in two,
+one for the call's first part and one for the total, and `ownPaymentOf`, `ownPaymentOn` and
+`latestStretch` keep finding only the parts. The total copies the first part's terms: seller
+account, country, currency and every fee (Astra's point 7). Everything that lists or adds up
+a call's payments reads one set, the total or the parts, never both (Astra's point 9:
+`ordinaryPayments`, `commonExpiry`, `home/payment-line.ts`, `home/earned.ts`,
+`call-page/results.ts`, `contributions/tip-rules.ts`, and the phone apps' answers in
+`app-door`). A refund answer, and the automatic refund for a bad connection, are about that
+same set (Astra's point 3: `refunds/requests.ts`, `quality-member/auto-answer.ts`).
+`scripts/pay-after-check.ts` gets the new cases: a yes, a no, an answer that is not known, two
+helpers at once, a helper that stops between the yes and the letting go, a call with one
+part, a part that is owed, a refund asked first. A real try in Stripe's test mode shows the
+fee once.
 
 **Part 2: the words.** The host's sentence about the fixed fee (`payAfterHostFee`), the
 Payment terms (section 4a.5, "The call is paid for in parts") and the Host Agreement (section
@@ -276,8 +307,9 @@ not need part 1 and can be built first.
   it is known. The helper finds out, as it does for every hold.
 - **Sam asks about two "pending" amounts.** They are holds that were let go; his bank drops
   them. Support needs one sentence for this.
-- **A bank dispute.** One payment can be disputed once (one dispute fee), where three
-  payments could be disputed three times. This gets better, not worse.
+- **The record changes after the bank was asked for the total.** Never more than the total
+  is charged, so the host can get a little less than the record's last word; the parts are
+  not opened again for it.
 - **The earlier holds run out before the total is tried.** They last 5 to 7 days and the
   total is tried within minutes, so this cannot happen in practice; if the helper stood still
   that long, today's rules for a hold that ran out apply.
@@ -285,3 +317,65 @@ not need part 1 and can be built first.
 ## For the lawyer
 
 Section 99 of `docs/for-the-lawyer.md`.
+
+## What Astra found in the plan (GPT-6.3 Astra, 20 December 2026)
+
+Astra read parts 1 and 2 (commit `4a5e31d9`, before part 3 was added) against the code. Its
+verdict: "The idea works, but I would change the plan before building it. Asking for the
+total before releasing the earlier holds is the right order." Ten points, all right about the
+code, all taken:
+
+1. Two helpers at once could charge the total and the parts. Taken: the choice is written on
+   the call and the charging step enforces it.
+2. A lost answer from Stripe could become a double charge. Taken: the same total is followed
+   up; the parts only after it is cancelled for certain.
+3. A refund answer could be passed over, or set off both charges. Taken: no total once a
+   refund was asked; answers are about one set of payments.
+4. A refused total could be written down as a debt for the whole call. Taken: a total is
+   never owed.
+5. A second payment without an extension cannot be stored today. Taken: a mark of its own.
+6. The record can change after the total was asked. Taken: the total is the ceiling.
+7. The total must carry the host's own payment terms; no total where the fixed fee is
+   nothing (Japan). Taken.
+8. The 50-cent sentence contradicted the "two parts" rule. Taken: the amount is the parts
+   added up, and that sentence is gone.
+9. Lists could show both sets of payments. Taken.
+10. Three statements were wrong: money is taken a day after the call's START (and 3
+    minutes); the card words do not yet tell of the further hold; one payment can be
+    disputed more than once, and a raised hold shows as several pending amounts. Corrected.
+
+## What Astra thought by itself (GPT-6.3 Astra, 20 December 2026)
+
+Asked by the founder ("also see what astra thinks independently"). Astra was given the
+problem, the founder's words and the Stripe facts, and was told not to read this plan.
+
+- **Its recommendation:** "keep the existing system for now. Ask Stripe for incremental
+  authorization. If they enable it and the tests pass, build that."
+- **Letting the holds go first:** rejected, for the reason in "The order".
+- **Asking for the total first:** "Viable today", but "$260 could be pending for a $160
+  call. I dislike that trade."
+- **Is it worth it:** "Probably not yet." A host in the United States saves 30 cents on a
+  40-minute call, 60 cents on a 2-hour call and at most $1.80 on a 6-hour call. It would
+  measure real call lengths first.
+- **Longer parts for everyone** (2 hours in place of 1): simple, but it doubles what the host
+  can lose. It would keep the hourly check.
+- **Storage:** no extra payment row that every reader must learn to pass over; with a
+  raised hold the call's first payment simply grows.
+- **To try first with a raised hold:** whether Stripe gives it on today's prices, a saved
+  card in Europe, a declined raise, payments in the host's name, and that a raise does not
+  make the first hold last longer.
+
+Astra was not asked about part 3, which the founder added afterwards.
+
+## Claude's recommendation
+
+Astra is right about part 1: the saving is small, it is the host's, and the guard against a
+double charge is real work in the money code. Part 3 gets most of the gain a far cheaper
+way: for a returning customer most calls have no hold and one charge, with a change of one
+number when the host accepts.
+
+1. Build part 3.
+2. The founder asks Stripe's support to switch on raising one hold, best for the real
+   account. If Stripe says yes, that replaces part 1 and gets a plan of its own.
+3. Part 1 stays a plan. It is looked at again when there are real calls to measure, or if
+   Stripe says no.
