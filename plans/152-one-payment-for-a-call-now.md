@@ -187,31 +187,46 @@ both:
 Neither is a promise of the most she can ever lose: a hold is the bank's yes, not money in
 hand.
 
-**Who is "known".** All of these, looked at at the moment the host accepts:
+**Which card is "known".** It is the card that is known, not the customer (the founder,
+20 December 2026: "it should be credit card based rather than customer based"). All of
+these, looked at at the moment the host accepts:
 
-- The same customer with the same card. The app already keeps a mark of the card for every
-  call now (Stripe's fingerprint, `bookings.cardFingerprint`), so nothing new is stored.
-- At least two earlier calls of his were paid with that card, each charged in full: nothing
-  refunded, nothing lowered, nothing paid late by hand, nothing waiting for staff.
-- **What those calls cost him adds up to at least the price of these 75 minutes** (Astra's
-  point 1). Without this, two calls of 50 cents would open a first part of up to $12,500 at
-  the highest price a host can have. With it he is trusted for as much as he has shown he
-  pays. Counted by what was charged (`chargedCents`), not by what was held.
-- He has never owed a payment, also not one he paid afterwards (Astra's point 3: once paid,
-  today's checks no longer see it).
-- No call of his is still waiting to be charged. So a second call on the same day is checked
-  at minute 12½ again, and nobody can line up several unchecked calls.
-- No payment of his was ever disputed at his bank, however the dispute ended.
+- **The card has paid for calls before.** Only calls paid with this very card count; what
+  the same customer paid with another card does not. The app already keeps a mark of the
+  card for every call now (Stripe's fingerprint, `bookings.cardFingerprint`), so nothing
+  new is stored. A call counts when it was charged in full: nothing refunded, nothing
+  lowered, nothing paid late by hand, nothing waiting for staff.
+- **What the card paid adds up to at least the price of these 75 minutes.** One earlier call
+  is enough if it alone comes to that much; several smaller ones are enough if they do
+  together (the founder: "if one call with the credit already meets or exceeds the 75
+  minutes amount, that would make sense to qualify that credit card too"). So there is no
+  least number of calls: the amount is the rule. Without it, two calls of 50 cents would
+  open a first part of up to $12,500 at the highest price a host can have (Astra's point 1).
+  Counted by what was charged (`chargedCents`), not by what was held.
+- **Calls with any host count,** so a card that has paid other hosts is trusted with a new
+  one too (the founder repeated this rule of Claude's when answering, without objection).
+- Neither the card nor the customer has ever owed a payment, also not one that was paid
+  afterwards (Astra's point 3: once paid, today's checks no longer see it).
+- No call of the card or of the customer is still waiting to be charged. So a second call
+  on the same day is checked at minute 12½ again, and nobody can line up several unchecked
+  calls.
+- No payment of the card or of the customer was ever disputed at a bank, however the
+  dispute ended.
 - He agreed to the card words that tell of this (see the parts). A request made under the
   older words keeps the check at minute 12½.
 
 Everyone else gets the check at minute 12½, as today.
 
-**Astra's stricter rule, not taken, open to the founder:** count only earlier calls with this
-same host. It also closes the case of a customer who "pays" a friend who is a host in order
-to look known to others. Claude left it out because it costs him the fees on real money, he
-gains one unpaid call and is then stopped on every account, and it would keep the gain from
-a customer who is new to this host but has paid many others.
+Sam, who always calls for about 20 minutes at $20.00 per 15 minutes ($26.67 a call): after
+four such calls his card has paid $106.68 and is known for a host at that price. Ana, whose
+first call was 2 hours ($160.00): her card is known from her second call on, once the first
+has been charged.
+
+**Astra's stricter rule, not taken:** count only earlier calls with this same host. It also
+closes the case of a customer who "pays" a friend who is a host in order to look known to
+others. Left out because it costs him the fees on real money, he gains one unpaid call and
+is then stopped on every account, and it would keep the gain from a card that is new to
+this host but has paid many others.
 
 **What is not done: leaving out the hourly checks too.** A card that paid last month can be
 refused today (its limit is reached, it was cancelled, a debit account is empty). With no
@@ -237,17 +252,22 @@ of 5 December 2026 the host carries that loss.
 - The guards stay: the same holds during the call.
 - For a known customer and card the bank need not be asked every time (part 3). The rule of
   part 3 was Claude's proposal; the founder said "Add it to plan 152".
+- It is the card that is known, not the customer.
+- One earlier call is enough when it alone comes to the price of the 75 minutes. (Claude had
+  written "at least two calls"; that number is gone.)
+- Calls with any host count (Claude's rule; the founder repeated it without objection).
 
 **The builder's (Claude's), each open to the founder:**
 
 - **Part 3 leaves out only the first check,** not the hourly ones, and the first part is 75
   minutes.
-- **Who is "known":** the list in part 3. The number two is a first idea; the rule that his
-  earlier calls must add up to the price of the 75 minutes is Astra's, taken.
-- **Earlier calls with any host count,** not only with this one (Astra would count this host
-  only; see part 3).
-- **Any card a call now accepts counts,** a debit card too. The founder said "credit card";
-  Claude read that as "the card", not as "not a debit card". To be confirmed.
+- **The marks against** in the list of part 3 (ever owed, still waiting to be charged, ever
+  disputed) are looked at for the card and for the customer both. The founder said "card
+  based"; Claude kept the customer in these three, so that someone who did not pay with one
+  card is not trusted with another.
+- **Any card a call now accepts counts,** a debit card too. The founder wrote "credit card"
+  each time; Claude read that as "the card", not as "not a debit card". Told to the founder,
+  not answered.
 - **The host is not asked** whether she wants this for her calls. Her screen and the Host
   Agreement say what the most she can lose is.
 - **The order** (ask for the total first, let the earlier holds go after the yes). It is the
