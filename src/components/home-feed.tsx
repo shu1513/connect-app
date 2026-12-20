@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { TextCard, VideoCard } from "./video-posts";
 import { warm } from "./warm-ui";
 import { cardsStill } from "@/lib/posts/rules";
@@ -22,9 +21,10 @@ const AT_A_TIME = 10;
  * them (a block, "Unfollow", her page hidden, the founder's switch) leave the screen.
  *
  * A host's short text posts stand among the videos (plans/144-text-posts-by-hosts.md, part 3), in the same order
- * and looking as they do on her page: her photo, her name, when, her words, and "Report" behind the "…". Under
- * every post, a video or words, is the button to her page, and no price (the founder, 19 December 2026: a price
- * on a post "feels way too transactional"). Her price is on her page.
+ * and looking as they do on her page: her photo, her name, when, her words, and "Report" behind the "…". In the
+ * top line of every post, a video or words, is a small button to her page, and nowhere a price (the founder,
+ * 19 December 2026: a price on a post "feels way too transactional"; a big button draws the eye from the post; a
+ * button under the post costs a line of its own). Her price is on her page.
  */
 export function HomeFeed(props: { first: HomeCard[]; rest: string[]; hosts: string[]; /** Of those, the hosts with a video in the newest answer. */ videoHosts: string[]; suggestedHosts: string[]; availableNow: string[]; more: (ids: string[]) => Promise<HomeCard[]> }) {
   // The order was made when the page opened, and is kept: later answers of the server do not replace it.
@@ -82,28 +82,13 @@ export function HomeFeed(props: { first: HomeCard[]; rest: string[]; hosts: stri
       {shown.some((card) => !("text" in card.post)) && <p className="text-sm text-[#57534e]">{POST_WORDS.feedCookies}</p>}
       <ul className="mt-2" aria-busy={state === "loading"}>
         {shown.map(({ post, host, suggested }) => {
-          const now = available.has(host.id);
+          const call = available.has(host.id) ? ("now" as const) : ("book" as const);
           return (
             <li key={post.id} className="border-t border-[#e7e5e4] py-5 first:border-t-0" data-feed-post={post.id} data-feed-host={host.handle} data-feed-kind={"text" in post ? "text" : "video"} data-feed-suggested={suggested ? "" : undefined}>
               {suggested && <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[#57534e]">{POST_WORDS.suggested}</p>}
               {/* The person looking is signed in and is never the host: "Report" is behind the "…". */}
-              {"text" in post ? <TextCard post={post} own={false} report host={host} /> : <VideoCard post={post} own={false} report host={host} />}
-              <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3">
-                {now && (
-                  <p className="text-sm font-semibold text-[#1c1917]" data-feed-available>
-                    <span aria-hidden className="mr-2 inline-block h-3 w-3 rounded-full bg-green-600" />
-                    Available now
-                  </p>
-                )}
-                {/* Her page decides afresh what can be done there; this only leads to it. It stays at the right, with or without "Available now".
-                    A small outlined pill, not the site's filled main button (the founder, 19 December 2026: the eye should go to the post, not
-                    to the button). The link around the pill is as tall as a finger needs. */}
-                <Link href={`/h/${host.handle}`} className="group ml-auto inline-flex min-h-11 items-center" data-feed-call={now ? "now" : "book"}>
-                  <span className="rounded-full border border-[#a8a29e] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#1c1917] group-hover:border-[#c2410c] group-hover:bg-[#fff7ed] group-hover:text-[#9a3412]">
-                    {now ? POST_WORDS.feedCallNow : POST_WORDS.feedBook}
-                  </span>
-                </Link>
-              </div>
+              {/* The button to her page stands in the post's top line (`call`), "Call now" with a green dot while she is available now. */}
+              {"text" in post ? <TextCard post={post} own={false} report host={{ ...host, call }} /> : <VideoCard post={post} own={false} report host={{ ...host, call }} />}
             </li>
           );
         })}

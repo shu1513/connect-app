@@ -1,12 +1,12 @@
 import { router, useFocusEffect } from "expo-router";
 import { type ComponentRef, useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import type { AppFeed, AppFeedMore } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import type { Answer } from "@/lib/api-rules";
 import { type AnyCard, cardId, cardsNow, isFeedMore, nextIds, withMore } from "@/lib/post-rules";
 import { Button, Card, Heading, usePageView, Words } from "@/ui/pieces";
-import { shape, type, useColors } from "@/ui/theme";
+import { type, useColors } from "@/ui/theme";
 import { PostTop } from "./post-top";
 import { TextCard } from "./text-card";
 import { VideoCard } from "./video-card";
@@ -99,8 +99,8 @@ export function HomeFeed({ feed, refused }: { feed: AppFeed; refused: (answer: A
 
 /**
  * One card of the feed, a video or a text post alike (plans/144, part 4), as on the website: her photo, her name
- * (it leads to her page) and when; then the video or her words; under it the way to her page, and no price (the founder,
- * 19 December 2026). A small "…" opens "Report". `now`: she is available now. `onReport`: none on a kept card, which takes no touch.
+ * (it leads to her page) and when; then the video or her words; in the top line a small button to her page ("Call now" with
+ * a green dot while she is available now), and nowhere a price (the founder, 19 December 2026). A small "…" opens "Report". `now`: she is available now. `onReport`: none on a kept card, which takes no touch.
  */
 function OneCard({ card, first, now, playing, onPlay, onOpen, onReport, feed }: { card: AnyCard; first: boolean; now: boolean; playing: boolean; onPlay: () => void; onOpen: () => void; onReport: (() => void) | null; feed: Pick<AppFeed, "report" | "callNow" | "book" | "menu"> }) {
   const colors = useColors();
@@ -116,27 +116,9 @@ function OneCard({ card, first, now, playing, onPlay, onOpen, onReport, feed }: 
         onOpen={onOpen}
         menu={feed.menu ?? "More"}
         actions={onReport ? [{ label: feed.report, onPress: onReport }] : []}
+        go={{ label: now ? feed.callNow : feed.book, now }}
       />
       {isText ? <TextCard post={card.text} /> : <VideoCard video={card.video} playing={playing} onPlay={onPlay} plain />}
-      <View style={styles.under}>
-        <View style={styles.underWords}>
-          {now ? (
-            <View style={styles.availableLine}>
-              <View style={styles.dot} />
-              <Text style={[styles.small, styles.bold, { color: colors.text }]}>Available now</Text>
-            </View>
-          ) : null}
-        </View>
-        {/* A small outlined pill, not the apps' full button (the founder, 19 December 2026: the eye should go to the post, not to the
-            button). What is pressed is as tall as a finger needs. */}
-        <Pressable accessibilityRole="button" accessibilityLabel={now ? feed.callNow : feed.book} onPress={onOpen} style={styles.go}>
-          {({ pressed }) => (
-            <View style={[styles.goPill, { borderColor: colors.edge, backgroundColor: pressed ? colors.notice : colors.surface }]}>
-              <Text style={[styles.small, styles.goWords, { color: colors.text }]}>{now ? feed.callNow : feed.book}</Text>
-            </View>
-          )}
-        </Pressable>
-      </View>
     </View>
   );
 }
@@ -165,14 +147,7 @@ export function KeptFeedCards({ feed }: { feed: AppFeed }) {
 const styles = StyleSheet.create({
   one: { borderTopWidth: 1, paddingTop: 16, gap: 8 },
   first: { borderTopWidth: 0, paddingTop: 0 },
-  under: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  underWords: { gap: 2, flexShrink: 1 },
   small: { fontSize: type.small, lineHeight: 20 },
   bold: { fontWeight: "700" },
-  availableLine: { flexDirection: "row", alignItems: "center", gap: 8 },
-  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: "#16a34a" },
-  go: { minHeight: shape.touch, justifyContent: "center" },
-  goPill: { borderWidth: 1, borderRadius: shape.pill, paddingVertical: 6, paddingHorizontal: 14 },
-  goWords: { fontWeight: "600" },
   end: { minHeight: 1 },
 });

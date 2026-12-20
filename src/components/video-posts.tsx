@@ -51,7 +51,12 @@ export type TextPost = {
  */
 type Steps = { setHidden?: (formData: FormData) => Promise<void>; removeText?: (formData: FormData) => Promise<void> };
 /** `handle`: only in the home feed, where her name leads to her page. On her own page the reader is there already. */
-type Host = { name: string; photoId: string | null; handle?: string };
+/**
+ * `call`: only in the home feed too: the small button to her page, at the right of the top line. "now" while she is
+ * available now ("Call now", with a green dot), otherwise "book" ("Book a call"). It stands in the top line, and
+ * not on a line of its own under the post (the founder, 19 December 2026).
+ */
+type Host = { name: string; photoId: string | null; handle?: string; call?: "now" | "book" };
 
 /** One line of the menu behind the "…". */
 const MENU_ITEM = "flex min-h-11 w-full items-center px-4 text-left hover:bg-stone-100";
@@ -107,9 +112,11 @@ function Top({ host, iso, network, onlyShe, children }: { host: Host; iso: strin
       </span>
       <div className="min-w-0 flex-1 leading-tight">
         {host.handle ? (
-          // As tall as a finger needs, without pushing the line under it away.
-          <Link href={`/h/${host.handle}`} className="-my-2.5 inline-flex min-h-11 items-center font-semibold underline decoration-[#c2410c] underline-offset-4 [overflow-wrap:anywhere]">
-            {host.name}
+          // As tall as a finger needs, without pushing the line under it away. On one line: a name too long for the
+          // room beside the button is cut with "…" (her page says it whole).
+          <Link href={`/h/${host.handle}`} className="-my-2.5 inline-flex min-h-11 max-w-full items-center font-semibold">
+            {/* The line under her name is the span's own: a cut-off box does not show its link's line. */}
+            <span className="truncate pb-1 underline decoration-[#c2410c] underline-offset-4">{host.name}</span>
           </Link>
         ) : (
           <span className="block font-semibold break-words">{host.name}</span>
@@ -120,6 +127,21 @@ function Top({ host, iso, network, onlyShe, children }: { host: Host; iso: strin
           {network && <> <span className="whitespace-nowrap">· {network}</span></>}
         </span>
       </div>
+      {host.handle && host.call && (
+        // Her page decides afresh what can be done there; this only leads to it. A small outlined pill, not the site's
+        // filled main button: the eye should go to the post. The link around the pill is as tall as a finger needs.
+        <Link href={`/h/${host.handle}`} className="group -mr-2 inline-flex min-h-11 shrink-0 items-center" data-feed-call={host.call}>
+          <span className="inline-flex items-center rounded-full border border-[#a8a29e] bg-white px-3 py-1.5 text-sm font-semibold whitespace-nowrap text-[#1c1917] group-hover:border-[#c2410c] group-hover:bg-[#fff7ed] group-hover:text-[#9a3412]">
+            {host.call === "now" && (
+              <>
+                <span aria-hidden className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-green-600" data-feed-available />
+                <span className="sr-only">{POST_WORDS.feedAvailable} </span>
+              </>
+            )}
+            {host.call === "now" ? POST_WORDS.feedCallNow : POST_WORDS.feedBook}
+          </span>
+        </Link>
+      )}
       {children}
     </div>
   );
