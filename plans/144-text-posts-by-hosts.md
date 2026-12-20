@@ -944,6 +944,9 @@ the founder's leave, like every point below, and each can be changed.
 4. **In the feed, her price and the button stand under the post**, not beside her name, for
    both kinds: the top line is now the same as on her page, and on a phone there is no room
    for a button beside name, time and "…". Plan 103's own sketch had the button there.
+   **Changed on 19 December 2026 (the founder):** the price is gone from the feed, for both
+   kinds, on the website and in the phone apps: a price on a post "feels way too
+   transactional". Only "Available now" and the button stand under a post.
 5. **A sentence the plan did not have:** "See your post".
 6. **Her home page is not drawn again after she posts there.** Nothing on it changes, and a
    row of that page that waits for an answer by itself must not be taken away under it.

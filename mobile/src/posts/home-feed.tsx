@@ -99,8 +99,8 @@ export function HomeFeed({ feed, refused }: { feed: AppFeed; refused: (answer: A
 
 /**
  * One card of the feed, a video or a text post alike (plans/144, part 4), as on the website: her photo, her name
- * (it leads to her page) and when; then the video or her words; under it her price and the way to her page. A small
- * "…" opens "Report". `now`: she is available now. `onReport`: none on a kept card, which takes no touch.
+ * (it leads to her page) and when; then the video or her words; under it the way to her page, and no price (the founder,
+ * 19 December 2026). A small "…" opens "Report". `now`: she is available now. `onReport`: none on a kept card, which takes no touch.
  */
 function OneCard({ card, first, now, playing, onPlay, onOpen, onReport, feed }: { card: AnyCard; first: boolean; now: boolean; playing: boolean; onPlay: () => void; onOpen: () => void; onReport: (() => void) | null; feed: Pick<AppFeed, "report" | "callNow" | "book" | "menu"> }) {
   const colors = useColors();
@@ -126,7 +126,6 @@ function OneCard({ card, first, now, playing, onPlay, onOpen, onReport, feed }: 
               <Text style={[styles.small, styles.bold, { color: colors.text }]}>Available now</Text>
             </View>
           ) : null}
-          <Text style={[styles.small, { color: colors.soft }]}>{card.host.price}</Text>
         </View>
         <Button label={now ? feed.callNow : feed.book} kind="plain" onPress={onOpen} />
       </View>

@@ -23,7 +23,8 @@ const AT_A_TIME = 10;
  *
  * A host's short text posts stand among the videos (plans/144-text-posts-by-hosts.md, part 3), in the same order
  * and looking as they do on her page: her photo, her name, when, her words, and "Report" behind the "…". Under
- * every post, a video or words, is her price and the button to her page.
+ * every post, a video or words, is the button to her page, and no price (the founder, 19 December 2026: a price
+ * on a post "feels way too transactional"). Her price is on her page.
  */
 export function HomeFeed(props: { first: HomeCard[]; rest: string[]; hosts: string[]; /** Of those, the hosts with a video in the newest answer. */ videoHosts: string[]; suggestedHosts: string[]; availableNow: string[]; more: (ids: string[]) => Promise<HomeCard[]> }) {
   // The order was made when the page opened, and is kept: later answers of the server do not replace it.
@@ -88,17 +89,14 @@ export function HomeFeed(props: { first: HomeCard[]; rest: string[]; hosts: stri
               {/* The person looking is signed in and is never the host: "Report" is behind the "…". */}
               {"text" in post ? <TextCard post={post} own={false} report host={host} /> : <VideoCard post={post} own={false} report host={host} />}
               <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                <p className="text-sm text-[#57534e]">
-                  {now && (
-                    <span className="mr-3 font-semibold text-[#1c1917]" data-feed-available>
-                      <span aria-hidden className="mr-2 inline-block h-3 w-3 rounded-full bg-green-600" />
-                      Available now
-                    </span>
-                  )}
-                  {host.price}
-                </p>
-                {/* Her page decides afresh what can be done there; this only leads to it. */}
-                <Link href={`/h/${host.handle}`} className={warm.button} data-feed-call={now ? "now" : "book"}>
+                {now && (
+                  <p className="text-sm font-semibold text-[#1c1917]" data-feed-available>
+                    <span aria-hidden className="mr-2 inline-block h-3 w-3 rounded-full bg-green-600" />
+                    Available now
+                  </p>
+                )}
+                {/* Her page decides afresh what can be done there; this only leads to it. It stays at the right, with or without "Available now". */}
+                <Link href={`/h/${host.handle}`} className={`${warm.button} ml-auto`} data-feed-call={now ? "now" : "book"}>
                   {now ? POST_WORDS.feedCallNow : POST_WORDS.feedBook}
                 </Link>
               </div>
