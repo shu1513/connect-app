@@ -173,15 +173,16 @@ box, as today he comes back to the page.
 - Someone with no saved card types his card before he can call, in a simple way. The box of
   part 5 was Claude's proposal; the founder said "Add and build it".
 
-**Waiting for the founder's answer:**
-
-- **The free cancel after she accepts ends.** Today Sam has the minute between "Accept" and
-  the start to cancel for free. With no minute the call has started when she accepts, as on a
-  phone. He can still end the call at once with "End call now" and pays only for the seconds
-  both were in it. The Payment terms say today "cancel for free until the call starts"
-  (section 4a.2), so they get a new version.
-
 **The builder's (Claude's), each open to the founder:**
+
+- **The free cancel after she accepts ends** (built in part 1). Until part 1 Sam had the
+  minute between "Accept" and the start to cancel for free. With no minute the call has
+  started when she accepts, as on a phone. He can still end the call at once and pays only
+  for the seconds both were in it. This follows from the founder's rule (a call now works
+  like a phone call) and was told to the founder on 19 December 2026 before the go-ahead to
+  build parts 1 to 4; the founder did not answer the point itself, so it stays open to them.
+  The Payment terms said "cancel for free until the call starts" (section 4a.2); the draft
+  of 19 December 2026, which nobody had been shown yet, now says it as built.
 
 - **Every call now loses the minute**, also the older kind with a chosen length (hosts with no
   price). One rule, not two.
@@ -291,6 +292,9 @@ before the next.
    of it for 30 seconds and is not in the room at that moment. The line the other person
    reads meanwhile (`src/lib/call-page/room-words.ts`). The Payment terms and the lawyer file
    if their words on how such a call ends need it. Its check script (`scripts/pay-after-check.ts`).
+   Also (from Astra's read of part 1): a way to end a call now from the check screen, for
+   someone who has not entered it. Since part 1 nobody can cancel after her yes, and the
+   button that ends a call is only inside the call.
 
 5. **"Call now" in the box, with no tick box. Built first.** Two pull requests.
    **5a, the server and the website:** `askNow` takes a saved card and asks the bank
@@ -491,4 +495,70 @@ bank's step itself on both). A host who does not charge was not walked on the ph
 paragraph went). Stripe's time-out and "still processing" cannot be made to happen in test
 mode: those two paths are read, not tried. The refusal of a saved card was checked at the
 server's answer, not walked on the phone.
+
+## How part 1 was built and checked (19 December 2026)
+
+The minute goes. One pull request. After it a call now starts the moment she accepts; "Join
+call" is still pressed (parts 2 and 3 take that away).
+
+- **The rule.** `NOW.startAfterSeconds` is 0 (`src/lib/booking/now-rules.ts`), for every call
+  now, also the kind with a chosen length (a host with no price). Everything that counted
+  with the number follows by itself: how long the two are kept free while a request waits
+  (2 minutes to answer, the call, the 2 minutes after: one minute shorter), and when the bank
+  is asked during the call.
+- **The alert on his phone.** The alert about her yes was good "until the call starts", which
+  would now be no time at all. For a call now it is good for 2 minutes
+  (`NOW.acceptedNoticeMinutes`, `src/lib/booking/emails.ts`). A booked call keeps "until the
+  call starts".
+- **The sentences.** "the call starts a minute later" is gone everywhere: her "Available now"
+  screen ("a call that starts the moment you accept", "Accepting starts the call and takes
+  you to it."), his waiting line ("when they accept, the call starts and it takes you
+  there"), "Full details" ("When they accept, the call starts at once." and "You can cancel
+  the request for free until it is accepted. After that you can end the call at any time."),
+  and the one email about her yes ("… accepted. Your call has started.").
+- **Cancelling.** Nothing was written for it: a call that has started cannot be cancelled, by
+  the rule every call has (`src/lib/payments/cancel.ts`). The check scripts now prove it for
+  a call now, a second after her yes.
+- **The Payment terms.** Section 4a.2 of the draft of 19 December 2026 was changed in place:
+  the website still showed the draft of 11 December, so nobody had seen the newer one. Its
+  summary on the page of changes says the new point too. `docs/for-the-lawyer.md`, section 95.
+
+**Not changed, on purpose.** "The booked start was just now." under "The room is open" (the
+phone app's call screen and the box on Home) reads oddly for a call nobody booked. It read
+the same before, a minute later; parts 2 and 3 replace those screens for a call now.
+
+**Checked (private database, Stripe in test mode):**
+
+- `npx vitest run`, `mobile` `npx jest`, both type checks, eslint.
+- `scripts/pay-after-check.ts`: all pass, with three new checks (a second after her yes the
+  call "has started, so it can no longer be cancelled"; nothing came of that try; his alert is
+  good for 2 minutes). `scripts/now-check.ts`, `scripts/app-now-check.ts`,
+  `scripts/extend-check.ts`, `scripts/app-notices-check.ts`, `scripts/missed-calls-check.ts`:
+  all pass.
+- By hand on the website (phone width) and in the iPhone simulator, as Sam with a saved card:
+  the new sentences under "Full details"; "Call now"; the waiting line; "Accept" as Leo; his
+  page went to the call by itself within seconds and read "This call has run for 0:05", with
+  no "Starts in"; the app went to the call's screen with "The room is open".
+
+**Not checked:** the Android phone. A real second person pressing "Accept" in a browser (her
+press was made through the same function, from a script). Two older check scripts fail on
+points that have nothing to do with a call now and failed before this part
+(`scripts/app-requests-check.ts`: one check that expects a page that has since become a way
+on; `scripts/app-calls-check.ts`: four checks about the calendar buttons and the parts of the
+call's answer); they were left as they are.
+
+**What Astra found in part 1's code (GPT-6.3 Astra, 19 December 2026).** Three points; no
+defect in charging, her earnings, the bank's holds or the timing of alerts.
+
+- **Not taken in this part, moved to part 4:** "After that you can end the call at any time"
+  is true only inside the call. Sam, who changes his mind five seconds after her yes while he
+  is still on the check screen, has no button: he can enter and end it, or stay out. He pays
+  nothing either way (only time both are in the call is paid), and Leo can end it from
+  inside. The button on the check screen is written into part 4 above.
+- **Taken:** a check in `scripts/now-check.ts` passed for the wrong reason. The request "for
+  after the real call" sat at minute 34, exactly where the time kept while waiting now ends.
+  It sits at minute 33 now: inside the time kept while waiting, outside the real call's.
+- **Taken:** the check that a call now has no "Add to calendar" file asked at the moment of
+  her yes, when no started call has one. It asks as of a second earlier now, so that it is
+  the kind of call that says no.
 

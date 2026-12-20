@@ -112,7 +112,7 @@ async function main() {
   /** A free 15-minute call made the way the admin test page makes one (the host's break is 1 minute). */
   const freeCall = async (host: Person, customer: Person, startsAt: Date, minutes = 15) =>
     (await B.createTestCall({ hostId: host.id, customerId: customer.id, startsAt, endsAt: new Date(startsAt.getTime() + minutes * MINUTE), pricePer15Cents: 0, freeCancelMinutes: 0 })).callId;
-  /** An instant call asked for at this moment and accepted 20 seconds later: it starts a minute after that and lasts 15 minutes. */
+  /** An instant call asked for at this moment and accepted 20 seconds later: it starts at that moment (plans/151) and lasts 15 minutes. */
   /**
    * `swapTo`: the booking's saved card is replaced by this one before its hold is tried. For a card that Stripe will
    * not save without the bank's own step (which a script cannot click), and which the bank wants approved again

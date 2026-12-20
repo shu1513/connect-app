@@ -22551,3 +22551,22 @@ Installed apps keep their tick box: they do not know `box`. Astra read the code:
 taken, one not; all in the plan, with what was checked (the iPhone simulator) and what was not
 (the Android phone).
 
+## A call now starts the moment she accepts (plan 151 part 1, 2026-12-19)
+
+The minute between "Accept" and the start is gone (`NOW.startAfterSeconds` is 0), for every
+call now. A call now is like a phone call (the founder): it rings, she accepts, it has
+started. "Join call" is still pressed; parts 2 and 3 take that away.
+
+With the minute went the free cancelling between her yes and the start: a call that has
+started cannot be cancelled, by the rule every call has. He can end it at any time and pays
+for the time both were in it. The alert on his phone about her yes is good for 2 minutes
+(it was good "until the call starts"). The sentences say "the call starts at once" and "You
+can cancel the request for free until it is accepted."
+
+Section 4a.2 of the Payment terms draft of 19 December 2026 says it as built; that draft had
+not been shown to anyone, so it was changed in place. `docs/for-the-lawyer.md`, section 95.
+
+Code: `src/lib/booking/now-rules.ts`, `now-words.ts`, `emails.ts`; the check scripts
+`now-check.ts`, `pay-after-check.ts`, `app-now-check.ts`, `extend-check.ts`. What was checked
+and what was not is in the plan.
+

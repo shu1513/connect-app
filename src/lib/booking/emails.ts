@@ -11,6 +11,7 @@ import { anyCalendarOpenFor } from "@/lib/calendar/services";
 import { calendarFileFor } from "@/lib/calendar/way";
 import { queueEmail } from "@/lib/email";
 import { SUPPORT_EMAIL } from "@/lib/terms";
+import { NOW } from "./now-rules";
 import { HOLD_NOT_CHARGE } from "./request-words";
 import { cardStaysInAccount, movedKeyPart, TIME_TAKEN } from "./rules";
 import { moneyText } from "@/lib/format";
@@ -172,8 +173,9 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
     if (!customerTold) return;
     const answered = event === "accepted" || event === "declined" || event === "passed_over" || event === "ran_out";
     if (answered && !(event === "accepted" && booking.keptTimeId !== null)) {
-      // A yes is news until the call starts; a no for a day.
-      await queueNotice(tx, { to: customer.id, kind: "request_answered", key: `${event}:${booking.id}:customer${again}`, aboutId: booking.id, variant: event, expiresAt: event === "accepted" ? booking.startsAt : new Date(Date.now() + 24 * 60 * 60_000) });
+      // A yes is news until the call starts; a no for a day. A call now starts at the yes itself (plans/151): its yes is news for 2 minutes.
+      const yesUntil = booking.source === "now" ? new Date(Date.now() + NOW.acceptedNoticeMinutes * 60_000) : booking.startsAt;
+      await queueNotice(tx, { to: customer.id, kind: "request_answered", key: `${event}:${booking.id}:customer${again}`, aboutId: booking.id, variant: event, expiresAt: event === "accepted" ? yesUntil : new Date(Date.now() + 24 * 60 * 60_000) });
     }
     if ((event === "card_problem" || event === "card_reminder") && booking.source === "customer") {
       await queueNotice(tx, { to: customer.id, kind: "card_failed", key: `${event}:${booking.id}:customer${again}`, aboutId: booking.id, expiresAt: booking.payBy });
@@ -271,7 +273,7 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
           `${hostShown} is ready for your call now`,
           [
             // (A call that is paid for afterwards, plans/85: its length and total only stand for its first part, and nothing is held when she accepts.)
-            `${hostShown} accepted. Your ${booking.payAfter ? "" : `${length} `}call starts at ${whenC}, in about a minute.`,
+            `${hostShown} accepted. Your ${booking.payAfter ? "" : `${length} `}call has started.`,
             booking.payAfter
               ? "Nothing is held on your card now. You are charged after the call, for the time you were both in it."
               : "This call is free.",

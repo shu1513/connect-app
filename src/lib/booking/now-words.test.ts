@@ -8,7 +8,7 @@ const plain = (parts: ReturnType<typeof nowPoints>[number]) => parts.map((part) 
 
 describe("the website's own sentences about \"available now\"", () => {
   it("are the ones its pages had before they were moved here", () => {
-    expect(NOW_WORDS.intro).toBe('For calls right away, outside your calendar. People on your page see "Available now" and can ask for a call that starts a minute after you accept. You have 2 minutes to answer each request. You are charged nothing; the customer pays for the time you are both in the call.');
+    expect(NOW_WORDS.intro).toBe('For calls right away, outside your calendar. People on your page see "Available now" and can ask for a call that starts the moment you accept. You have 2 minutes to answer each request. You are charged nothing; the customer pays for the time you are both in the call.');
     expect(NOW_WORDS.noPayout("website")).toBe("Finish your payout setup on the Hosting page first.");
     expect(NOW_WORDS.keepOpen("website")).toBe(`You stay available as you move around ${APP_NAME} in this tab. Closing the tab switches it off, and so does leaving it hidden behind other tabs for a few minutes.`);
     // One slide, with no time to choose (plans/84-available-now-slide.md).
@@ -22,17 +22,17 @@ describe("the website's own sentences about \"available now\"", () => {
     expect(NOW_WORDS.lapsed("website")).toBe("Available now has switched off. That happens when a request is not answered in time, when a call of yours starts, when the connection drops, when this tab stays hidden for a few minutes, and when you switch it off somewhere else. You can slide it on again.");
     expect(NOW_WORDS.lapsed("app")).toBe("Available now has switched off. That happens when a request is not answered in time, when a call of yours starts, when you leave the app, when the connection drops, and when you switch it off somewhere else. You can slide it on again.");
     expect(NOW_WORDS.requestsHeading(2)).toBe("Asking for a call now (2)");
-    expect(`${NOW_WORDS.answerWithinBefore}${clockOf(65)}${NOW_WORDS.answerWithinAfter}${NOW_WORDS.acceptHint}`).toBe("Answer within 1:05. Accepting starts the call in about a minute and takes you to it.");
+    expect(`${NOW_WORDS.answerWithinBefore}${clockOf(65)}${NOW_WORDS.answerWithinAfter}${NOW_WORDS.acceptHint}`).toBe("Answer within 1:05. Accepting starts the call and takes you to it.");
     expect(NOW_WORDS.blockSure("Sam", "website")).toBe("Decline this call and block Sam? They will not be able to ask you for a call again. You can undo a block on your account page.");
-    expect(`${NOW_WORDS.theyHaveBefore}${clockOf(119)}${NOW_WORDS.theyHaveAfter}${NOW_WORDS.whileWaiting("website")}`).toBe("They have 1:59 to answer. Keep this page open: when they accept, it takes you to the call, which starts about a minute later.");
+    expect(`${NOW_WORDS.theyHaveBefore}${clockOf(119)}${NOW_WORDS.theyHaveAfter}${NOW_WORDS.whileWaiting("website")}`).toBe("They have 1:59 to answer. Keep this page open: when they accept, the call starts and it takes you there.");
     expect(NOW_WORDS.asking("Maya")).toBe("Asking Maya…");
   });
 
   it("the points before asking for a free call (a call that costs something has points of its own, below)", () => {
     expect(nowPoints({ hostName: "Maya", hostToo: true, where: "website" }).map(plain)).toEqual([
       "Maya has 2 minutes to accept. If they do not, the request ends by itself and nothing is held or charged.",
-      "When they accept, the call starts about a minute later. Keep this tab open: it takes you to the call.",
-      "You can cancel the request for free until it is accepted, and the call for free until it starts.",
+      "When they accept, the call starts at once. Keep this tab open: it takes you to the call.",
+      "You can cancel the request for free until it is accepted.",
       "You are a host too: while this request waits, and during the call, nobody can book you at this time.",
     ]);
     expect(nowPoints({ hostName: "Maya", hostToo: false, where: "website" })).toHaveLength(3);
@@ -44,7 +44,7 @@ describe("a call now that is paid for after the call (plans/85-call-now-pay-afte
     expect(payAfterPrice("$20.00", "$1.33")).toBe("$20.00 per 15 minutes ($1.33 a minute). You pay for the minutes you talk.");
     // On the host's side of a request, the sentence is about the customer.
     expect(payAfterPrice("$20.00", "$1.33", "host")).toBe("$20.00 per 15 minutes ($1.33 a minute). The customer pays for the minutes you talk.");
-    expect(payAfterOffer("Maya")).toBe("Maya can take a call right away. They answer within 2 minutes and the call starts a minute after they accept. There is no length to choose: the call goes on until one of you ends it.");
+    expect(payAfterOffer("Maya")).toBe("Maya can take a call right away. They answer within 2 minutes and the call starts when they accept. There is no length to choose: the call goes on until one of you ends it.");
     expect(NOW_WORDS.payAfterRequest("$20.00")).toBe("no fixed length, $20.00 per 15 minutes");
   });
 
@@ -52,8 +52,8 @@ describe("a call now that is paid for after the call (plans/85-call-now-pay-afte
     const points = payAfterPoints({ hostName: "Maya", per15: "$20.00", perMinute: "$1.33", hostToo: true, where: "website" }).map(plain);
     expect(points).toEqual([
       "Maya has 2 minutes to accept. If they do not, the request ends by itself and nothing is charged.",
-      "When they accept, the call starts about a minute later. Keep this tab open: it takes you to the call.",
-      "You can cancel the request for free until it is accepted, and the call for free until it starts.",
+      "When they accept, the call starts at once. Keep this tab open: it takes you to the call.",
+      "You can cancel the request for free until it is accepted. After that you can end the call at any time.",
       "There is no length to choose. The call goes on until one of you ends it, for up to 6 hours. If Maya or you have a booked call coming up, this call ends 2 minutes before it, and the call screen says so from the start.",
       "You are a host too: while this request waits, and during the call, nobody can book you at this time.",
       "Nothing is charged now, and nothing when Maya accepts. Your card is saved and checked. A prepaid card cannot be used for a call now.",

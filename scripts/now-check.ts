@@ -188,7 +188,7 @@ async function main() {
       check("a free instant request goes straight to the host", booking.stage === "waiting" && booking.source === "now" && clientSecret === null);
       check("the host has 2 minutes to answer; no payment deadline yet", booking.respondBy?.getTime() === now.getTime() + 2 * MINUTE && booking.payBy === null);
       const annBusy = await busyOf(ann.id);
-      check("the customer is taken from now until the call could be over, and the 2 minutes after it", annBusy.length === 1 && annBusy[0].startsAt.getTime() === now.getTime() && annBusy[0].endsAt.getTime() === now.getTime() + 35 * MINUTE);
+      check("the customer is taken from now until the call could be over, and the 2 minutes after it", annBusy.length === 1 && annBusy[0].startsAt.getTime() === now.getTime() && annBusy[0].endsAt.getTime() === now.getTime() + 34 * MINUTE);
       check("the host's live page shows it", (await N.liveForHost(host.id, now)).requests.some((r) => r.id === booking.id && r.customerName === ann.name));
       check("the customer's waiting page sees it waiting", (await N.liveForCustomer(booking.id, ann.id))?.stage === "waiting");
       check("someone else cannot read it", (await N.liveForCustomer(booking.id, host.id)) === null);
@@ -204,12 +204,13 @@ async function main() {
         .values({ hostId: ann.id, customerId: asker.id, startsAt: new Date(now.getTime() + 10 * MINUTE), endsAt: new Date(now.getTime() + 25 * MINUTE), lengthMinutes: 15, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "waiting", requestKey: randomUUID(), requestedAt: now, respondBy: new Date(now.getTime() + 5 * MINUTE) })
         .returning();
       await db.insert(schema.busyEntries).values({ bookingId: toTheCustomer.id, userId: asker.id, startsAt: toTheCustomer.startsAt, endsAt: toTheCustomer.endsAt });
-      // And one for 34 minutes from now. While her request waits she is taken until minute 35 (the latest the call could end, and
-      // 2 minutes). Accepted after 40 seconds, the real call ends at 31:40 and she is taken until 33:40: this request must stay.
+      // And one for 33 minutes from now. While her request waits she is taken until minute 34 (the latest the call could end, and
+      // 2 minutes). Accepted after 40 seconds, the real call ends at 30:40 and she is taken until 32:40: this request must stay.
+      // (At minute 33 it lies inside the time kept while waiting and outside the real call's: it stays only if the real times count.)
       const laterAsker = await person("asker3");
       const [later] = await db
         .insert(schema.bookings)
-        .values({ hostId: ann.id, customerId: laterAsker.id, startsAt: new Date(now.getTime() + 34 * MINUTE), endsAt: new Date(now.getTime() + 49 * MINUTE), lengthMinutes: 15, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "waiting", requestKey: randomUUID(), requestedAt: now, respondBy: new Date(now.getTime() + 5 * MINUTE) })
+        .values({ hostId: ann.id, customerId: laterAsker.id, startsAt: new Date(now.getTime() + 33 * MINUTE), endsAt: new Date(now.getTime() + 48 * MINUTE), lengthMinutes: 15, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "waiting", requestKey: randomUUID(), requestedAt: now, respondBy: new Date(now.getTime() + 5 * MINUTE) })
         .returning();
       await db.insert(schema.busyEntries).values({ bookingId: later.id, userId: laterAsker.id, startsAt: later.startsAt, endsAt: later.endsAt });
 
@@ -221,8 +222,8 @@ async function main() {
       // A booked request no longer ends by itself (plans/135-a-clashing-request-stays.md): it stays, without Accept.
       check("a request to the customer herself, as a host, for those minutes stays when her call now is accepted, without Accept", ownEnded.stage === "waiting" && (await B.requestsWithTimeTaken([toTheCustomer.id, later.id])).has(toTheCustomer.id) && !(await B.requestsWithTimeTaken([later.id])).has(later.id), `${ownEnded.stage} ${ownEnded.endedReason}`);
       check("a request to her for after the real call and its 2 minutes stays: the times of the accepted call count, not the ones kept while it waited", (await reload(later.id)).stage === "waiting", (await reload(later.id)).stage);
-      check("accepting times the call 60 seconds from that moment", call.startsAt.getTime() === acceptedAt.getTime() + 60 * 1000 && call.endsAt.getTime() === call.startsAt.getTime() + 30 * MINUTE);
-      check("an instant call charges the time together, and can be cancelled free until it starts", call.billing === "together" && call.freeCancelMinutes === 0);
+      check("accepting starts the call at that very moment (plans/151)", call.startsAt.getTime() === acceptedAt.getTime() && call.endsAt.getTime() === call.startsAt.getTime() + 30 * MINUTE);
+      check("an instant call charges the time together, and has no cancelling charge", call.billing === "together" && call.freeCancelMinutes === 0);
       const after = await reload(booking.id);
       check("the booking carries the real time", after.stage === "accepted" && after.startsAt.getTime() === call.startsAt.getTime() && after.callId === callId);
       const hostBusy = await busyOf(host.id);
@@ -234,15 +235,21 @@ async function main() {
       check("the host is not emailed about accepting (they are on the page)", (await emailsTo(host.email, "You accepted")).length === 0);
       // A call now never goes into a calendar (plans/145, rule 2 of the overview): no file on its emails, and no short email for the host.
       check("a call now carries no calendar file, and the host gets no short email that would carry one", (await db.select().from(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `%:${booking.id}:%`))).every((row) => row.calendarFile === null) && (await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, `accepted:${booking.id}:host`))).length === 0);
-      // Nor does it have the "Add to calendar" button (plans/145, part 2a, rule 1): its file's address answers nobody, also before the call starts.
+      // Nor does it have the "Add to calendar" button (plans/145, part 2a, rule 1): its file's address answers nobody. Asked as of a
+      // second before her yes: a call that has started has no file whatever its kind, and here it must be the kind that says no.
       const { calendarFileOf } = await import("../src/lib/call-page/calendar-file");
-      check("a call now has no \"Add to calendar\" file, for either of its two people", (await calendarFileOf(callId, ann.id, acceptedAt)) === null && (await calendarFileOf(callId, host.id, acceptedAt)) === null && acceptedAt < call.startsAt);
+      check("a call now has no \"Add to calendar\" file, for either of its two people", (await calendarFileOf(callId, ann.id, new Date(acceptedAt.getTime() - 1000))) === null && (await calendarFileOf(callId, host.id, new Date(acceptedAt.getTime() - 1000))) === null);
       const spare = await person("spare2");
       await makeHost(spare, 0);
       await N.setAvailableNow({ hostId: spare.id, on: true, now: acceptedAt });
       check("a second instant request for the customer, with another available host, is refused while the call is coming", await refusedWith(askNow(ann, spare.id, 15, acceptedAt), "already have a request or a call"));
-      await cancelCall({ call, payment: null, by: "customer", now: new Date(call.startsAt.getTime() - 10 * 1000) });
-      check("cancelling 10 seconds before the start is free", (await callOf(callId)).cancelledLate === false && (await reload(booking.id)).stage === "cancelled" && (await busyOf(host.id)).length === 0);
+      // The call started at her yes, as a phone call does (plans/151): there is no minute left in which it could be cancelled.
+      const cancelTry = await cancelCall({ call, payment: null, by: "customer", now: new Date(acceptedAt.getTime() + 10 * 1000) }).then(() => "cancelled", (error) => (error instanceof Error ? error.message : String(error)));
+      check("once she has accepted, the call has started and can no longer be cancelled", cancelTry.includes("has started"), cancelTry);
+      // Called off by hand, so that the cases below can go on.
+      await db.update(schema.calls).set({ cancelledAt: new Date() }).where(eq(schema.calls.id, callId));
+      await db.update(schema.bookings).set({ stage: "cancelled" }).where(eq(schema.bookings.id, booking.id));
+      await db.delete(schema.busyEntries).where(eq(schema.busyEntries.bookingId, booking.id));
     }
 
     // ----------------------------------------------------------------------
