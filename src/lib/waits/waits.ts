@@ -109,7 +109,9 @@ async function openFor(wait: Pick<TimeWait, "customerId" | "hostId" | "hours" | 
   if (member) {
     for (const time of await memberOpenTimes(member, minutes, now)) {
       const start = time.startsAt.getTime();
-      if (!found.has(start)) found.set(start, { start, membersOnly: time.membersOnly });
+      // A time he reaches only through his membership (her page is hidden, or it is full for everyone else) is a time
+      // for members, whatever her hours call it: the apps show such a message only by their own rule for memberships.
+      if (!found.has(start)) found.set(start, { start, membersOnly: true });
     }
   }
   // Not a time at which he has a call of his own, with the time kept free after it.

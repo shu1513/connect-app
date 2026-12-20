@@ -27,7 +27,7 @@ export function WaitBox({ handle, wait, zone, phoneZone, onSignUp, onDone }: { h
   const colors = useColors();
   const firstWeekday = weekStartOf(useCalendars()[0]?.firstWeekday);
   // The marks with the clock they were made on, and whether he has touched them since the small week opened.
-  const [edit, setEdit] = useState<{ marks: number[]; zone: string; at: number; touched: boolean } | null>(null);
+  const [edit, setEdit] = useState<{ id: string | null; marks: number[]; zone: string; at: number; touched: boolean } | null>(null);
   const [busy, setBusy] = useState<"save" | "stop" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -35,14 +35,16 @@ export function WaitBox({ handle, wait, zone, phoneZone, onSignUp, onDone }: { h
 
   const marks = new Set(edit ? marksInZone(edit.marks, edit.zone, zone, edit.at) : []);
   function begin() {
-    setEdit({ marks: wait.mine?.marks ?? [], zone: wait.mine?.timeZone ?? zone, at: Date.now(), touched: false });
+    // With the hours it was opened for: the screen reads her page again by itself, and hours he stopped elsewhere in
+    // the meantime must not come back with this save.
+    setEdit({ id: wait.mine?.id ?? null, marks: wait.mine?.marks ?? [], zone: wait.mine?.timeZone ?? zone, at: Date.now(), touched: false });
     setProblem(null);
   }
   function toggle(mark: number) {
     if (!edit) return;
     const after = new Set(marks);
     if (!after.delete(mark)) after.add(mark);
-    setEdit({ marks: [...after], zone, at: edit.at, touched: true });
+    setEdit({ ...edit, marks: [...after], zone, touched: true });
   }
   async function send(what: "save" | "stop") {
     if (busy) return;
@@ -50,7 +52,7 @@ export function WaitBox({ handle, wait, zone, phoneZone, onSignUp, onDone }: { h
     setProblem(null);
     const answer =
       what === "save"
-        ? await ask<{ words?: unknown }>(`/api/app/hosts/${handle}/wait`, { body: { ...(edit?.touched ? { marks: [...marks].sort((a, b) => a - b), timeZone: zone } : { marks: edit?.marks ?? [], timeZone: edit?.zone ?? zone }), length: wait.length, ...(wait.mine ? { waitId: wait.mine.id } : {}) } })
+        ? await ask<{ words?: unknown }>(`/api/app/hosts/${handle}/wait`, { body: { ...(edit?.touched ? { marks: [...marks].sort((a, b) => a - b), timeZone: zone } : { marks: edit?.marks ?? [], timeZone: edit?.zone ?? zone }), length: wait.length, ...(edit?.id ? { waitId: edit.id } : {}) } })
         : await ask<{ words?: unknown }>(`/api/app/hosts/${handle}/wait/stop`, { body: {} });
     setBusy(null);
     if (answer.ok) {

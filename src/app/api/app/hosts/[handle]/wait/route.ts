@@ -1,5 +1,7 @@
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
+import { switchesForApps } from "@/lib/app-door/start";
 import { readMarks, WAIT_WORDS } from "@/lib/home/wait-hours";
+import { hostProfileFor } from "@/lib/profiles/host-page";
 import { saveWait, WaitError } from "@/lib/waits/waits";
 
 /**
@@ -20,6 +22,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
   const sent = (await request.json().catch(() => null)) as { marks?: unknown; timeZone?: unknown; length?: unknown; waitId?: unknown } | null;
   const marks = readMarks(sent?.marks);
   if (!marks) return refuse("not_valid", WAIT_WORDS.noMarks);
+  // Only for a host whose screen the app opens for him: with memberships switched off for the apps nobody is a member
+  // here (host-page.ts), and a page that only a member may open takes no hours from an app either.
+  if (!(await hostProfileFor(switchesForApps(asked.switches).memberships === "off" ? null : asked.person!, handle))) return refuse("not_valid", WAIT_WORDS.notNow);
   try {
     const saved = await saveWait({
       customerId: asked.person!.id,

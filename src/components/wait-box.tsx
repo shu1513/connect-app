@@ -26,7 +26,7 @@ const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
  */
 export function WaitBox({ handle, hostId, length, saved, back, signIn }: { handle: string; hostId: string; length: number; saved: { id: string; marks: number[]; timeZone: string } | null; back: string; signIn: string | null }) {
   const zone = useViewZone(true);
-  const [edit, setEdit] = useState<{ marks: number[]; zone: string; at: number; touched: boolean } | null>(null);
+  const [edit, setEdit] = useState<{ id: string | null; marks: number[]; zone: string; at: number; touched: boolean } | null>(null);
 
   if (signIn) {
     return (
@@ -43,13 +43,14 @@ export function WaitBox({ handle, hostId, length, saved, back, signIn }: { handl
   const here = zone;
   const marks = new Set(edit ? marksInZone(edit.marks, edit.zone, here, edit.at) : []);
   function begin() {
-    setEdit({ marks: saved?.marks ?? [], zone: saved?.timeZone ?? here, at: Date.now(), touched: false });
+    // With the hours it was opened for: hours he stopped in another tab in the meantime must not come back with this save.
+    setEdit({ id: saved?.id ?? null, marks: saved?.marks ?? [], zone: saved?.timeZone ?? here, at: Date.now(), touched: false });
   }
   function toggle(mark: number) {
     if (!edit) return;
     const after = new Set(marks);
     if (!after.delete(mark)) after.add(mark);
-    setEdit({ marks: [...after], zone: here, at: edit.at, touched: true });
+    setEdit({ ...edit, marks: [...after], zone: here, touched: true });
   }
 
   if (!edit) {
@@ -83,7 +84,7 @@ export function WaitBox({ handle, hostId, length, saved, back, signIn }: { handl
       <input type="hidden" name="length" value={length} />
       <input type="hidden" name="timeZone" value={edit.touched ? here : edit.zone} />
       <input type="hidden" name="back" value={back} />
-      {saved && <input type="hidden" name="waitId" value={saved.id} />}
+      {edit.id && <input type="hidden" name="waitId" value={edit.id} />}
       <input type="hidden" name="marks" value={JSON.stringify(edit.touched ? [...marks].sort((a, b) => a - b) : edit.marks)} />
       <h3 className="font-semibold">{WAIT_WORDS.title}</h3>
       <p className="text-xs opacity-70" data-wait-zone>

@@ -482,6 +482,31 @@ Checked by ten more checks in `scripts/time-waits-check.ts` (86 now), a new part
 iPhone simulator as a visitor, as Bob and as Maya. Not walked on an Android phone: the Android
 build was made, and the screens are the same code.
 
+## What Astra found in part 3's code (GPT-6.3 Astra, 19 December 2026)
+
+Five points, none high. Taken:
+
+1. **Saving from an app reached a host the app does not show.** With memberships switched off
+   for the apps, a member cannot open the hidden page of his host there, but the app's "save"
+   still took his hours for her. It now asks first whether the app opens her screen for him.
+2. **Hours stopped elsewhere came back.** Bob opens "Change" on his phone, stops on his
+   computer, and the phone reads her page again by itself: pressing "Tell me" then started the
+   asking anew. The small week now saves only the hours it was opened for, on the phone and on
+   the website.
+3. **A time only a member can book was not always marked as one.** Maya hides her page and
+   keeps her members: a time from her ordinary hours is then for members only, but the message
+   about it was treated as an ordinary one, and shown in the apps whatever their rule for
+   memberships. A time he reaches only through his membership now counts as a members' time.
+
+Not taken:
+
+- **Messages written between part 1 and part 3 going online** carry no mark, also one about a
+  members' time, and would show in the apps. The three parts go online together, so no such
+  message exists.
+- **Maya hides her page after Bob asked:** his list "Waiting for a time" still names her, and
+  the link to her page says it is not there. He had her page open when he asked, so nothing
+  new is told; "Stop" works.
+
 ## What is not built, and why (kept up to date)
 
 - **A time limit.** The founder's decision: it ends when he books.

@@ -22404,10 +22404,15 @@ One real fault was found on the simulator and fixed: hours saved in another time
 none in the app, because the phones' own clock names a weekday in another form than a computer
 does (`markAt` in `src/lib/home/wait-hours.ts`; a test now plays the phones' form).
 
+Astra read part 3's code: five points, none high; three taken (the app's save reached a host
+the app does not show; hours stopped elsewhere came back from a small week left open; a time
+only a member can book was not always marked as one), two not, each in the plan.
+
 Checked: the website's type check, style check and all tests (2610); the apps' type check,
 style check and tests (518); an Android build of the app's code; on a private check database
 with the site running, `scripts/time-waits-check.ts` (86), `app-hosts-check.ts` (112),
 `app-home-check.ts` (184), `app-people-check.ts` (117), `app-calendar-check.ts` (120), none
-failed; by hand on the iPhone simulator as a visitor, as a customer and as a host. Not tried:
-an Android phone, a real notification arriving on a phone, and a member's hours.
+failed, all run again after Astra's points; by hand on the iPhone simulator as a visitor, as a
+customer and as a host. Not tried: an Android phone, a real notification arriving on a phone,
+and a member's hours (so Astra's points 1 and 3 are checked by reading only).
 
