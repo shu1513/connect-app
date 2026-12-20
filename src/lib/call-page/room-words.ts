@@ -19,6 +19,8 @@ export const ROOM_WORDS = {
   results: "See the results",
   oneMoment: "One moment…",
   disconnected: "You were disconnected. You can join again while the room is open.",
+  /** The same, in a call now: being out of it for 30 seconds ends it (plans/151, part 4). */
+  disconnectedHangsUp: (seconds: number) => `You were disconnected. The call ends ${seconds} seconds after that unless you join again.`,
   notReached: "Could not reach the server. Check your internet connection and try again.",
   couldNotJoin: "Could not join the call.",
   takenOver: "This call is now open in another tab or device.",
@@ -55,6 +57,9 @@ export const ROOM_WORDS = {
   // the booking words use ("End call now").
   stepOut: "Step out. You can come back.",
   endForBoth: "End call now, for both.",
+  // A call now is hung up like a phone call (plans/151, part 4): the red button ends it for both in one press, and
+  // the same button stands on the check screen for someone who has not entered.
+  endCall: "End call",
 } as const;
 
 /** Why a call that is paid for afterwards ends where it ends (`PayAfterWhy` in src/lib/booking/pay-after.ts; written out here because this file has nothing of the server in it). */
@@ -133,6 +138,16 @@ export const APP_ROOM_WORDS = {
   useThisPhone: "Use this phone instead",
   notJoined: (other: string) => `${other} has not joined yet.`,
   left: (other: string) => `${other} has left the call. They can come back until the call ends.`,
+  /**
+   * The same, in a call now, with the seconds running down: the other person being out of it for 30 seconds ends
+   * the call (plans/151, part 4). At zero only that they left: the server ends the call, and the screen never
+   * promises what it cannot do itself.
+   */
+  leftEnds: (other: string, seconds: number) =>
+    seconds > 0 ? `${other} has left the call. It ends in ${seconds} ${seconds === 1 ? "second" : "seconds"} unless they come back.` : `${other} has left the call.`,
+  /** For a phone app that cannot count the seconds down (one built before part 4): the same rule, without the clock. */
+  leftEndsSoon: (other: string, seconds: number) => `${other} has left the call. It ends ${seconds} seconds after they left, unless they come back.`,
+  youLeftEnds: (seconds: number) => `You have left the call. It ends ${seconds} seconds after you left unless you join again.`,
   otherCameraOff: (other: string) => `${other} has their camera off.`,
   sharing: (other: string) => `${other} is showing their screen.`,
   reconnecting: "The connection was lost. Trying to connect again…",

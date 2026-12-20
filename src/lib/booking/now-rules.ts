@@ -119,6 +119,11 @@ export const PAY_AFTER = {
    * within 2 and ended 2 minutes before, a call has 6 minutes.)
    */
   shortestMinutes: 5,
+  /**
+   * A call now that both had come to is over for both when one of them has been out of it for this long (plans/151,
+   * part 4): closing the page is hanging up. A connection that comes back by itself within it is not a leaving.
+   */
+  goneSeconds: 30,
 } as const;
 
 /** The start of the soonest thing in this list that has not begun and begins within `offBeforeMinutes`, or null. */

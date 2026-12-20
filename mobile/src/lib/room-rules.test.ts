@@ -1,4 +1,4 @@
-import { nextPictureCorner, PICTURE_WORDS, pictureCornerAfterDrag, picturePlace, clockLine, isBlocked, isCheckPass, isEnded, isEndedScreen, isLive, isMoreTime, isMoreTimeAnswered, isMoreTimeAsked, isPass, isReportForm, isReportSent, isRoom, pictureOf, receiptOf, laterEnd, notTheMoment, clockSentence, payAfterLine, roomPayAfter, saidEnd, readRoomAgainAfterLoss, readRoomAgainAfterRefusal, reportPlace, ROOM_WORD_NAMES } from "./room-rules";
+import { leftEndsLine, nextPictureCorner, PICTURE_WORDS, pictureCornerAfterDrag, picturePlace, clockLine, isBlocked, isCheckPass, isEnded, isEndedScreen, isLive, isMoreTime, isMoreTimeAnswered, isMoreTimeAsked, isPass, isReportForm, isReportSent, isRoom, pictureOf, receiptOf, laterEnd, notTheMoment, clockSentence, payAfterLine, roomPayAfter, saidEnd, readRoomAgainAfterLoss, readRoomAgainAfterRefusal, reportPlace, ROOM_WORD_NAMES } from "./room-rules";
 
 const ID = "3f2c1b7a-9d4e-4f6a-8b1c-2d3e4f5a6b7c";
 const words = Object.fromEntries(ROOM_WORD_NAMES.map((name) => [name, `${name} words`]));
@@ -197,7 +197,12 @@ describe("a call now that is paid for after the call (plans/85)", () => {
   const when = (iso: string) => `<${iso.slice(11, 16)}>`;
   it("the room says so, whole or not at all", () => {
     expect(roomPayAfter(room as never)).toBeNull();
-    expect(roomPayAfter({ ...room, payAfter: { askSeconds: 15, running: "This call has run for", first: null } } as never)).toEqual({ askSeconds: 15, running: "This call has run for", first: null });
+    expect(roomPayAfter({ ...room, payAfter: { askSeconds: 15, running: "This call has run for", first: null, goneSeconds: 30 } } as never)?.goneSeconds).toBe(30);
+    expect(leftEndsLine("Sam", 30, 0)).toBe("Sam has left the call. It ends in 30 seconds unless they come back.");
+    expect(leftEndsLine("Sam", 30, 29)).toBe("Sam has left the call. It ends in 1 second unless they come back.");
+    expect(leftEndsLine("Sam", 30, 45)).toBe("Sam has left the call.");
+    expect(leftEndsLine("Sam", 30, 5, 10.7)).toBe("Sam has left the call. It ends in 10 seconds unless they come back.");
+    expect(roomPayAfter({ ...room, payAfter: { askSeconds: 15, running: "This call has run for", first: null } } as never)).toEqual({ askSeconds: 15, goneSeconds: null, running: "This call has run for", first: null });
     for (const broken of [{}, { askSeconds: 0, running: "x" }, { askSeconds: 15, running: " " }, "yes", null]) expect(roomPayAfter({ ...room, payAfter: broken } as never)).toBeNull();
   });
   it("a sentence with times of day is written out, and refused when it is not whole", () => {

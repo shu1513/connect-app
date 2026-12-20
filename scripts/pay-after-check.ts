@@ -142,8 +142,8 @@ async function main() {
     return { bookingId: sent.id, call: await callOf(callId) };
   };
   /** The video service's messages, written by hand (they do not reach this computer): one connection of each person. */
-  const said = (call: Call, who: string, type: "participant_joined" | "participant_left", at: Date) =>
-    db.insert(schema.attendanceEvents).values({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId: call.id, type, roomSessionId: "RM_payafter", participantIdentity: who, participantSessionId: `PA_${who.slice(-8)}_${call.id.slice(0, 6)}`, providerTime: at, payload: "{}" });
+  const said = (call: Call, who: string, type: "participant_joined" | "participant_left", at: Date, connection = "") =>
+    db.insert(schema.attendanceEvents).values({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId: call.id, type, roomSessionId: "RM_payafter", participantIdentity: who, participantSessionId: `PA_${who.slice(-8)}_${call.id.slice(0, 6)}${connection}`, providerTime: at, payload: "{}" });
   const bothJoin = async (call: Call, at: Date) => {
     for (const who of [call.hostId, call.customerId]) await said(call, who, "participant_joined", at);
   };
@@ -717,7 +717,7 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n10. Both leave without the call's button: the call is over, and both are free again");
+    console.log("\n10. One of them leaves without the call's button: 30 seconds later the call is over, and both are free again");
     {
       const anna = await host("anna10");
       const ben = await person("ben10");
@@ -727,25 +727,31 @@ async function main() {
       await bothJoin(call, call.startsAt);
       await lookAt(call, askMoment(call.endsAt));
       const longer = await callOf(call.id);
-      const look = (at: Date, roomEmpty = async () => true) => endLeftCalls(at, { onlyCallId: call.id, clock: () => at, roomEmpty });
+      const seconds = (from: Date, count: number) => new Date(from.getTime() + count * 1000);
+      // (`inRoom`: who the video service says is connected at that moment.)
+      const look = (at: Date, inRoom: string[]) => endLeftCalls(at, { onlyCallId: call.id, clock: () => at, inRoom: async () => inRoom });
       const endOf = async () => (await callOf(call.id)).endsAt.getTime();
       check("(the call was given its hour: it would run until minute 75)", longer.endsAt.getTime() === call.startsAt.getTime() + 75 * MINUTE);
-      // Ben closes the page 20 minutes in. Anna waits.
-      await said(call, ben.id, "participant_left", plus(call.startsAt, 20));
-      await look(plus(call.startsAt, 25));
-      check("while one of them is still in the call, it goes on", (await endOf()) === longer.endsAt.getTime());
-      await said(call, anna.id, "participant_left", plus(call.startsAt, 26));
-      await look(plus(call.startsAt, 27));
-      check("one minute after the second of them left, it still goes on", (await endOf()) === longer.endsAt.getTime());
-      const overAt = plus(call.startsAt, 29);
-      await look(overAt, async () => false);
-      check("as long as the video service still has someone in the room, it goes on", (await endOf()) === longer.endsAt.getTime());
-      await look(overAt);
+      // Ben's connection drops 8 minutes in and comes back by itself 10 seconds later.
+      const dropped = plus(call.startsAt, 8);
+      await said(call, ben.id, "participant_left", dropped);
+      await said(call, ben.id, "participant_joined", seconds(dropped, 10), "_again");
+      await look(seconds(dropped, 40), [anna.id, ben.id]);
+      check("a connection that comes back by itself within 30 seconds is not a leaving", (await endOf()) === longer.endsAt.getTime());
+      // Ben closes the page 20 minutes in. Anna is still in the call.
+      const left = plus(call.startsAt, 20);
+      await said(call, ben.id, "participant_left", left, "_again");
+      await look(seconds(left, 25), [anna.id]);
+      check("for 30 seconds the call goes on: he may come back", (await endOf()) === longer.endsAt.getTime());
+      const overAt = seconds(left, 31);
+      await look(overAt, [anna.id, ben.id]);
+      check("as long as the video service still has him in the room, it goes on", (await endOf()) === longer.endsAt.getTime());
+      await look(overAt, [anna.id]);
       const over = await callOf(call.id);
-      check("with neither of them in it for 2 minutes, the call is over at that moment", over.endsAt.getTime() === overAt.getTime() && (await reload(bookingId)).endsAt.getTime() === overAt.getTime() && over.safetyEndedAt === null);
+      check("with one of them out of it for 30 seconds, the call is over at that moment, for both", over.endsAt.getTime() === overAt.getTime() && (await reload(bookingId)).endsAt.getTime() === overAt.getTime() && over.safetyEndedAt === null);
       const taken = async (userId: string) => (await busyOf(userId)).find((entry) => entry.bookingId === bookingId)?.endsAt.getTime();
       check("both are free again 2 minutes later, and not only at the end of the hour", (await taken(anna.id)) === overAt.getTime() + 2 * MINUTE && (await taken(ben.id)) === overAt.getTime() + 2 * MINUTE);
-      await look(plus(overAt, 1));
+      await look(plus(overAt, 1), []);
       check("a second look changes nothing", (await endOf()) === overAt.getTime());
       const later = plus(overAt, 3);
       await on(anna.id, later);
@@ -753,6 +759,8 @@ async function main() {
       check("she can slide \"Available now\" on again, and the next caller reaches her", next.stage === "waiting", `${next.stage} ${next.endedReason ?? ""}`);
       await lookAt(over, askMoment(longer.endsAt));
       check("the bank is not asked during a call that is over", (await stretchesOf(call.id))[1].stripePaymentIntentId === null);
+      // (Closing the room puts Anna out: the video service says so.)
+      await said(call, anna.id, "participant_left", seconds(overAt, 1));
       await close(over, new Date(overAt.getTime() + 1000));
       await settleFinishedCalls(plus(overAt, 5), call.id);
       const [first, second] = await stretchesOf(call.id);
@@ -767,8 +775,61 @@ async function main() {
       // Anna came, waited 4 minutes and left. Ben has not come yet: he may still.
       await said(call, anna.id, "participant_joined", call.startsAt);
       await said(call, anna.id, "participant_left", plus(call.startsAt, 4));
-      await endLeftCalls(plus(call.startsAt, 8), { onlyCallId: call.id, clock: () => plus(call.startsAt, 8), roomEmpty: async () => true });
+      await endLeftCalls(plus(call.startsAt, 8), { onlyCallId: call.id, clock: () => plus(call.startsAt, 8), inRoom: async () => [] });
       check("a call one of them has not come to yet is not ended early", (await callOf(call.id)).endsAt.getTime() === call.endsAt.getTime());
+    }
+
+    {
+      // Ben's connection drops and comes back, but the message that he is back never arrives. Minutes later he leaves.
+      const anna = await host("anna10c");
+      const ben = await person("ben10c");
+      const { call } = await startCall(anna, ben, nextHour());
+      await bothJoin(call, call.startsAt);
+      const seconds = (from: Date, count: number) => new Date(from.getTime() + count * 1000);
+      const look = (at: Date, inRoom: string[]) => endLeftCalls(at, { onlyCallId: call.id, clock: () => at, inRoom: async () => inRoom });
+      const endOf = async () => (await callOf(call.id)).endsAt.getTime();
+      await said(call, ben.id, "participant_left", plus(call.startsAt, 4));
+      await look(plus(call.startsAt, 6), [anna.id, ben.id]);
+      check("he is back in the room though no message said so: the call goes on", (await endOf()) === call.endsAt.getTime());
+      const leftAgain = plus(call.startsAt, 9);
+      await said(call, ben.id, "participant_left", leftAgain, "_again");
+      await look(seconds(leftAgain, 5), [anna.id]);
+      check("when he then leaves, he has his 30 seconds like anyone", (await endOf()) === call.endsAt.getTime());
+      await look(seconds(leftAgain, 31), [anna.id]);
+      check("and after them the call is over", (await endOf()) === seconds(leftAgain, 31).getTime());
+    }
+    {
+      // Ben is back in the room without a message. Then Anna leaves for good.
+      const anna = await host("anna10d");
+      const ben = await person("ben10d");
+      const { call } = await startCall(anna, ben, nextHour());
+      await bothJoin(call, call.startsAt);
+      const seconds = (from: Date, count: number) => new Date(from.getTime() + count * 1000);
+      await said(call, ben.id, "participant_left", plus(call.startsAt, 4));
+      const annaLeft = plus(call.startsAt, 7);
+      await said(call, anna.id, "participant_left", annaLeft);
+      const at = seconds(annaLeft, 31);
+      await endLeftCalls(at, { onlyCallId: call.id, clock: () => at, inRoom: async () => [ben.id] });
+      check("his being back without a message does not keep her leaving from ending the call", (await callOf(call.id)).endsAt.getTime() === at.getTime());
+    }
+
+    {
+      // Ben left long ago by what was known when the look began. While it runs, word arrives that he was back and left again.
+      const anna = await host("anna10e");
+      const ben = await person("ben10e");
+      const { call } = await startCall(anna, ben, nextHour());
+      await bothJoin(call, call.startsAt);
+      const seconds = (from: Date, count: number) => new Date(from.getTime() + count * 1000);
+      const left = plus(call.startsAt, 4);
+      await said(call, ben.id, "participant_left", left);
+      const at = seconds(left, 31);
+      await said(call, ben.id, "participant_joined", seconds(at, 1), "_back");
+      await said(call, ben.id, "participant_left", seconds(at, 2), "_back");
+      await endLeftCalls(at, { onlyCallId: call.id, clock: () => at, inRoom: async () => [anna.id] });
+      check("word of a return and a second leaving that came in during the look: the call goes on", (await callOf(call.id)).endsAt.getTime() === call.endsAt.getTime());
+      const later = seconds(at, 33);
+      await endLeftCalls(later, { onlyCallId: call.id, clock: () => later, inRoom: async () => [anna.id] });
+      check("and 30 seconds after that second leaving it is over", (await callOf(call.id)).endsAt.getTime() === later.getTime());
     }
 
     // ----------------------------------------------------------------------

@@ -14,9 +14,9 @@
  * asked about, is in src/lib/payments/pay-after.ts.
  *
  * Such a call goes on "until one of them hangs up" (decision 5). Hanging up with the call's button ends it at once
- * (src/lib/safety/calls.ts). When both simply close the page or the app, the helper takes the call as over once
- * neither has been in it for two minutes (`endLeftCalls`, below), so that neither stays taken for the rest of the
- * hour.
+ * (src/lib/safety/calls.ts). Closing the page or the app is hanging up too (plans/151, part 4): the helper takes
+ * the call as over once one of them has been out of it for 30 seconds (`endLeftCalls`, below), so that the other
+ * is not left taken, and uncallable, for the rest of the hour.
  */
 import { and, desc, eq, gt, inArray, isNull, lte, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -28,7 +28,7 @@ import { ownPaymentOf } from "@/lib/payments/own";
 import { bookedTotalCents } from "@/lib/payments/pricing";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { switches } from "@/lib/safety/switches";
-import { roomExists } from "@/lib/video/livekit";
+import { peopleInRoom } from "@/lib/video/livekit";
 import { endRequestsInTheWay, isOverlap, lockCalendars, nextStartsFor } from "./bookings";
 import { PAY_AFTER, payAfterEnd, type StoppedBy } from "./now-rules";
 import { endPayAfterAt } from "./release";
@@ -305,20 +305,20 @@ async function giveNextStretch(callId: string, clock: () => Date): Promise<boole
   }
 }
 
-/** A call both had come to is taken as over when neither of them has been in it for this long. */
-export const BOTH_GONE_SECONDS = 120;
-
 /**
- * The helper's pass for calls both people have left without the call's button. A running "paid for afterwards"
- * call that both had come to, with neither of them in it for two minutes by the video service's messages, and
- * whose room the video service says is empty right now (so a late message never ends a call that is going on),
- * is over: its end is moved to this moment and both are free again, the host after her break. The room is then
- * closed and the money settled like for any call that ran to its end. A call only one of them has left goes on:
- * the other may be waiting, and can end it with the button.
+ * The helper's pass for calls someone has left without the call's button (plans/151, part 4). A running "paid for
+ * afterwards" call that both had come to is over when one of them has been out of it for 30 seconds by the video
+ * service's messages (`PAY_AFTER.goneSeconds`), and the video service says that this person is not in the room
+ * right now (so a late or lost message never ends a call that is going on, and someone who came back is back).
+ * Its end is moved to this moment and both are free again, the host after her break. The room is then closed and
+ * the money settled like for any call that ran to its end: only the time both were in it is paid for.
  *
- * `roomEmpty`: asked of the video service unless a check script hands in its own answer.
+ * A call one of them has not come to yet is not ended here: the other may still come, and the one who waits can
+ * end it with the button.
+ *
+ * `inRoom`: asked of the video service unless a check script hands in its own answer.
  */
-export async function endLeftCalls(now: Date, options: { onlyCallId?: string; clock?: () => Date; roomEmpty?: (roomName: string) => Promise<boolean> } = {}): Promise<void> {
+export async function endLeftCalls(now: Date, options: { onlyCallId?: string; clock?: () => Date; inRoom?: (roomName: string) => Promise<string[]> } = {}): Promise<void> {
   const running = await db
     .select()
     .from(schema.calls)
@@ -333,13 +333,34 @@ export async function endLeftCalls(now: Date, options: { onlyCallId?: string; cl
         options.onlyCallId ? eq(schema.calls.id, options.onlyCallId) : undefined,
       ),
     );
-  const roomEmpty = options.roomEmpty ?? (async (roomName: string) => !(await roomExists(roomName)));
+  const inRoom = options.inRoom ?? peopleInRoom;
   for (const call of running) {
     try {
-      const seen = await inTheCallNow(call, now, db, BOTH_GONE_SECONDS);
-      if (!seen.hostCame || !seen.customerCame || seen.host || seen.customer) continue;
-      if (!(await roomEmpty(call.roomName))) continue;
-      if (await endEarly(call.id, options.clock ?? (() => new Date()))) log(`call ${call.id} is over: both have left it`);
+      const seen = await inTheCallNow(call, now, db, PAY_AFTER.goneSeconds);
+      if (!seen.hostCame || !seen.customerCame || (seen.host && seen.customer)) continue;
+      const there = await inRoom(call.roomName);
+      // The video service's last word about each of them, of any kind. Someone it spoke of less than 30 seconds
+      // ago has not been gone that long: a return whose message was lost, followed by a second leaving, gets its
+      // 30 seconds like any other.
+      const lastWord = new Map(
+        (
+          await db
+            .select({ who: schema.attendanceEvents.participantIdentity, at: sql<Date>`max(${schema.attendanceEvents.providerTime})`.mapWith(schema.attendanceEvents.providerTime) })
+            .from(schema.attendanceEvents)
+            // (Every word, also one that arrived after this look began: a return and a second leaving in these
+            // last moments have their own 30 seconds.)
+            .where(eq(schema.attendanceEvents.callId, call.id))
+            .groupBy(schema.attendanceEvents.participantIdentity)
+        ).map((row) => [row.who, row.at.getTime()] as const),
+      );
+      // Each of them by themselves: out of it by the messages, not in the room right now, and nothing heard of
+      // them for 30 seconds. (One who is back in the room without a message does not keep the other's leaving
+      // from ending the call.)
+      const gone = [...(seen.host ? [] : [call.hostId]), ...(seen.customer ? [] : [call.customerId])].filter(
+        (id) => !there.includes(id) && (lastWord.get(id) ?? 0) <= now.getTime() - PAY_AFTER.goneSeconds * 1000,
+      );
+      if (gone.length === 0) continue;
+      if (await endEarly(call.id, options.clock ?? (() => new Date()))) log(`call ${call.id} is over: ${gone.length === 2 ? "both have" : "one of them has"} left it`);
     } catch (error) {
       log(`could not look at whether call ${call.id} was left; will retry`, error);
     }

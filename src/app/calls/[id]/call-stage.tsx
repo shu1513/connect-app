@@ -63,7 +63,23 @@ function isTall(picture: TrackReferenceOrPlaceholder | undefined): boolean {
  * "the rest": the hidden member that measures the connection (plans/77-bad-connection-refund.md) is not
  * told to a browser at all, and nothing here could draw it.
  */
-export function CallStage({ otherName, onEndNow }: { otherName: string; /** "End call now, for both": the call's page does it. */ onEndNow: () => void }) {
+export function CallStage({
+  otherName,
+  onEndNow,
+  hangsUp,
+  endsIn,
+}: {
+  otherName: string;
+  /** "End call now, for both": the call's page does it. */
+  onEndNow: () => void;
+  /**
+   * A call now (plans/151, part 4): the red button ends the call for both in one press, and when the other person
+   * has left, the seconds until the call is over run down. The number: how long someone may be out of it.
+   */
+  hangsUp?: number | null;
+  /** The call's own countdown is running: the seconds until its end. The line about someone who left never names a later moment. */
+  endsIn?: number | null;
+}) {
   // "Chat open or closed" lives where the kit's own chat button looks for it.
   const layout = useCreateLayoutContext();
   const [chatOpen, setChatOpen] = useState(false);
@@ -97,6 +113,21 @@ export function CallStage({ otherName, onEndNow }: { otherName: string; /** "End
   // And with a mouse: they are there while the mouse is over the picture. (Told by the mouse itself, not asked of the
   // style sheet: a laptop with a touch screen, or a phone with a mouse, answers that question wrongly.)
   const [mouseOver, setMouseOver] = useState(false);
+
+  // The other person has left a call now: how long ago, by this screen's own count. The server ends the call; this
+  // only says when.
+  const counting = Boolean(hangsUp) && seen && !other;
+  const [goneFor, setGoneFor] = useState(0);
+  useEffect(() => {
+    if (!counting) return;
+    // (A clock that only runs forward: a phone or computer setting its time does not move the seconds.)
+    const from = performance.now();
+    const timer = setInterval(() => setGoneFor(Math.floor((performance.now() - from) / 1000)), 250);
+    return () => {
+      clearInterval(timer);
+      setGoneFor(0);
+    };
+  }, [counting]);
 
   const facts = { otherHere: Boolean(other), otherShares: Boolean(theirScreen), hidden };
   const large = largeSpace({ ...facts, reconnecting: connection === ConnectionState.Reconnecting || connection === ConnectionState.SignalReconnecting, otherSeen: seen });
@@ -212,7 +243,9 @@ export function CallStage({ otherName, onEndNow }: { otherName: string; /** "End
   const { canPlayAudio } = useAudioPlayback();
   // The names of the row's buttons, which carry pictures only. (The kit draws them; it takes no names for them.)
   useEffect(() => {
-    for (const [which, name] of BAR_NAMES) {
+    for (const [which, said] of BAR_NAMES) {
+      // (In a call now the red button hangs up, and says so.)
+      const name = hangsUp && which === ".lk-disconnect-button" ? ROOM_WORDS.endCall : said;
       for (const button of inner.current?.querySelectorAll(`.lk-control-bar ${which}`) ?? []) {
         if (button.getAttribute("aria-label") !== name) button.setAttribute("aria-label", name);
         if (button.getAttribute("title") !== name) button.setAttribute("title", name);
@@ -258,6 +291,8 @@ export function CallStage({ otherName, onEndNow }: { otherName: string; /** "End
     if (!button) return;
     event.preventDefault();
     event.stopPropagation();
+    // A call now is hung up like a phone call: one press, for both.
+    if (hangsUp) return onEndNow();
     if (leaveAt) return setLeaveAt(null);
     const box = event.currentTarget.getBoundingClientRect();
     const at = button.getBoundingClientRect();
@@ -299,7 +334,7 @@ export function CallStage({ otherName, onEndNow }: { otherName: string; /** "End
               <ParticipantTile trackRef={theirs} className="call-stage-large" />
             ) : (
               <p className="call-stage-says" role="status">
-                {large === "reconnecting" ? APP_ROOM_WORDS.reconnecting : large === "left" ? APP_ROOM_WORDS.left(otherName) : APP_ROOM_WORDS.notJoined(otherName)}
+                {large === "reconnecting" ? APP_ROOM_WORDS.reconnecting : large === "left" ? (hangsUp ? APP_ROOM_WORDS.leftEnds(otherName, Math.max(0, Math.min(hangsUp - goneFor, Math.floor(endsIn ?? Infinity)))) : APP_ROOM_WORDS.left(otherName)) : APP_ROOM_WORDS.notJoined(otherName)}
               </p>
             )}
 

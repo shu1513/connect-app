@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { END_WORDS } from "@/lib/call-page/end-words";
+import { PAY_AFTER } from "@/lib/booking/now-rules";
 import { PAY_AFTER_COUNTDOWN_SECONDS, PAY_AFTER_ROOM_WORDS, ROOM_WORDS, type EndsWhy } from "@/lib/call-page/room-words";
 import { CLOSE_LATE_SECONDS } from "@/lib/calls";
 import { ACCEPT_CLOSES_SECONDS, ASK_CLOSES_SECONDS, ASK_OPENS_SECONDS, choicesThatFit, COUNTDOWN_SECONDS, MIN_EXTENSION_MINUTES, WATCH_SECONDS } from "@/lib/extend/rules";
@@ -472,7 +473,7 @@ export function CallRoom(props: Props) {
     if (reason === DisconnectReason.DUPLICATE_IDENTITY) {
       setTakenOver(true);
     } else if (reason !== DisconnectReason.CLIENT_INITIATED) {
-      setNotice(ROOM_WORDS.disconnected);
+      setNotice(isPayAfter ? ROOM_WORDS.disconnectedHangsUp(PAY_AFTER.goneSeconds) : ROOM_WORDS.disconnected);
       // The other person may have ended the call for both ("End call now"), or it may have been cancelled: the
       // server is asked at once, and until it has answered nothing is offered (not "join again"). If it says the
       // call has ended, this screen says so; if it cannot be reached for half a minute, the camera check comes back.
@@ -716,6 +717,12 @@ export function CallRoom(props: Props) {
         {props.whileWaiting}
         <p className="mt-2 text-sm opacity-70">{ROOM_WORDS.check}</p>
         <Lobby userName={props.userName} joining={joining} onJoin={join} onProblem={setNotice} />
+        {/* A call now cannot be cancelled once it is accepted (plans/151): whoever has not entered it can still end it. */}
+        {isPayAfter && now >= startsAt ? (
+          <button type="button" onClick={endNow} disabled={joining} className="mt-4 rounded border border-current px-4 py-2 text-sm font-medium" data-end-call>
+            {ROOM_WORDS.endCall}
+          </button>
+        ) : null}
       </section>
     );
   }
@@ -777,7 +784,7 @@ export function CallRoom(props: Props) {
           onError={(error) => setNotice(error.message)}
           style={{ height: "100%" }}
         >
-          <CallStage otherName={props.otherName} onEndNow={endNow} />
+          <CallStage otherName={props.otherName} onEndNow={endNow} hangsUp={isPayAfter ? PAY_AFTER.goneSeconds : null} endsIn={lastMinute ? secondsLeft : null} />
           <QualityNotes callId={props.callId} serverNow={serverNow} />
         </LiveKitRoom>
       </div>

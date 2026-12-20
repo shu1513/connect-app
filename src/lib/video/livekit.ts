@@ -131,6 +131,16 @@ export async function roomExists(roomName: string): Promise<boolean> {
   return rooms.length > 0;
 }
 
+/** Who is connected to the room at LiveKit right now, by the names they entered under (their user ids). Nobody, if there is no such room. */
+export async function peopleInRoom(roomName: string): Promise<string[]> {
+  try {
+    return (await roomService().listParticipants(roomName)).map((one) => one.identity);
+  } catch (error) {
+    if (isNotFound(error)) return [];
+    throw error;
+  }
+}
+
 /**
  * Closes a room: removes both people and cancels their entry passes (this works
  * even for someone who is not connected right now), deletes the room, then

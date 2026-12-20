@@ -9,7 +9,7 @@ import { sameId } from "@/lib/book-rules";
 import { PLAIN_HTTP_ALLOWED } from "@/lib/config";
 import { useWatch } from "@/lib/here";
 import { useOpening } from "@/lib/opening";
-import { clockLine, isEnded, isLive, isMoreTimeAnswered, isMoreTimeAsked, isPass, isRoom, laterEnd, notTheMoment, payAfterLine, readRoomAgainAfterLoss, readRoomAgainAfterRefusal, roomPayAfter, saidEnd, timeOfDay } from "@/lib/room-rules";
+import { LEAVE_WORDS, clockLine, isEnded, isLive, isMoreTimeAnswered, isMoreTimeAsked, isPass, isRoom, laterEnd, notTheMoment, payAfterLine, readRoomAgainAfterLoss, readRoomAgainAfterRefusal, roomPayAfter, saidEnd, timeOfDay } from "@/lib/room-rules";
 import { isFaceCheckPage, openWebsite } from "@/lib/website";
 import { InCall } from "@/room/in-call";
 // The video kit's parts must be in place before anything of it is used.
@@ -649,6 +649,8 @@ function OneRoom({ id }: { id: string }) {
           onLost={lost}
           onLeave={leave}
           onEndNow={() => void endNow()}
+          hangsUp={payAfter?.goneSeconds ?? null}
+          endsIn={shownClock.last && endsAt !== null && now !== null ? (endsAt - now) / 1000 : null}
           onProblem={setNotice}
           quality={room.quality}
           serverNow={serverNow}
@@ -704,6 +706,8 @@ function OneRoom({ id }: { id: string }) {
       ) : (
         <Lobby words={words} joining={joining} straight={fromRing && justStarted(startsAt, now ?? Date.parse(room.serverNow))} onChoice={noteChoice} onLeft={lobbyLeft} onJoin={(byItself) => void join(byItself === true)} />
       )}
+      {/* A call now cannot be cancelled once it is accepted (plans/151): whoever has not entered it can still end it. */}
+      {payAfter?.goneSeconds && now !== null && now >= startsAt ? <Button label={LEAVE_WORDS.endCall} kind="plain" disabled={joining} onPress={() => void endNow()} /> : null}
       <Button label={words.backToCall} kind="plain" onPress={toCall} />
     </Page>
   );

@@ -22604,3 +22604,17 @@ call has started". The app's pop-up ringing box lost its two paragraphs (missed 
 Tried for real on the iPhone simulator, as the host and as the customer, with the website
 as the other person. Not checked: Android. The plan has the rest.
 
+## Plan 151, part 4: hanging up a call now (20 December 2026)
+
+Branch `module/151-4-hanging-up`. A call now (paid for after the call) is hung up like a
+phone call. The red button ends it for both in one press, on the website and in the apps.
+When one of the two has been out of the call for 30 seconds, and the video service says
+they are not in the room, the helper ends the call for both (`endLeftCalls`,
+`PAY_AFTER.goneSeconds`); the one who stays reads the seconds running down. "End call"
+stands on the check screen for someone who has not entered. The old rule (both gone for 2
+minutes) is replaced.
+
+The Payment terms draft of 19 December says it in 4a.1. `docs/for-the-lawyer.md`, section
+97. Checked with `scripts/pay-after-check.ts` and by hand on the website and the iPhone
+simulator; the plan says what was not checked.
+
