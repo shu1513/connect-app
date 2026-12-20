@@ -19,8 +19,11 @@ const MARKED = "#2563eb";
  * and nothing changes).
  */
 function Edge({ top, onHold, onMove, onDone }: { top: number; onHold: (held: boolean) => void; onMove: (points: number) => void; onDone: (points: number | null, moved: boolean) => void }) {
-  /** Where on the screen the finger came down, and whether it has left that spot since, in any direction. */
+  /** Where on the screen the finger came down, where it is now, and whether it has left that spot since, in any direction. */
   const from = useRef({ x: 0, y: 0 });
+  const at = useRef({ x: 0, y: 0 });
+  /** The finger that took the edge. Another finger on the glass meanwhile pulls nothing. */
+  const finger = useRef<string | number | null>(null);
   const moved = useRef(false);
   const holding = useRef(false);
   // An edge taken off the screen while it is held lets the page scroll again. Only the one that is held: another block's edge going away changes nothing.
@@ -30,31 +33,37 @@ function Edge({ top, onHold, onMove, onDone }: { top: number; onHold: (held: boo
     },
     [onHold],
   );
-  const far = (event: GestureResponderEvent) => {
-    const { pageX, pageY } = event.nativeEvent;
+  /** Takes in where the edge's own finger is now; says whether this was that finger. */
+  const seen = (event: GestureResponderEvent) => {
+    const { identifier, pageX, pageY } = event.nativeEvent;
+    if (identifier !== finger.current) return false;
+    at.current = { x: pageX, y: pageY };
     if (Math.abs(pageX - from.current.x) > TAP || Math.abs(pageY - from.current.y) > TAP) moved.current = true;
-    return moved.current;
+    return true;
   };
   return (
     <View
       onStartShouldSetResponder={() => true}
       onMoveShouldSetResponder={() => true}
       onResponderTerminationRequest={() => false}
-      // The page is told to stand still while the edge is held: on an iPhone the page's own scrolling would otherwise take the pull away.
+      // The page is told to stand still while the edge is held: on an iPhone the page's own scrolling would otherwise take the pull away. `true` keeps an Android phone's own scrolling from taking it before that.
       onResponderGrant={(event) => {
-        from.current = { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY };
+        from.current = at.current = { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY };
+        finger.current = event.nativeEvent.identifier;
         moved.current = false;
         holding.current = true;
         onHold(true);
+        return true;
       }}
       onResponderMove={(event) => {
-        if (far(event)) onMove(event.nativeEvent.pageY - from.current.y);
+        if (seen(event) && moved.current) onMove(at.current.y - from.current.y);
       }}
+      // The phone says "let go" when the last finger lifts, which may be another one: the pull ends where the edge's own finger last was.
       onResponderRelease={(event) => {
-        const was = far(event);
+        seen(event);
         holding.current = false;
         onHold(false);
-        onDone(event.nativeEvent.pageY - from.current.y, was);
+        onDone(at.current.y - from.current.y, moved.current);
       }}
       onResponderTerminate={() => {
         holding.current = false;
@@ -95,6 +104,8 @@ export function WaitWeek({ days, marks, onChange, onHold }: { days: number[]; ma
   const hold = useCallback(
     (now: boolean) => {
       held.current = now;
+      // Let go, or its edge taken off the screen while held (a screen reader switched on): nothing stays drawn as pulled.
+      if (!now) setPull(null);
       onHold(now);
     },
     [onHold],
@@ -172,7 +183,7 @@ export function WaitWeek({ days, marks, onChange, onHold }: { days: number[]; ma
               {blocks.map((block) => (
                 <View key={block.from} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.block, { top: place(shown(block)).top + 1, height: place(shown(block)).height - 1 }]}>
                   {blockTimes(shown(block)).map((time, index) => (
-                    <Text key={index} allowFontScaling={false} numberOfLines={1} style={styles.blockWords}>
+                    <Text key={index} allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.blockWords}>
                       {time}
                     </Text>
                   ))}

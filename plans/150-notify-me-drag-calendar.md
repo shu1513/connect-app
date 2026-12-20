@@ -172,6 +172,41 @@ Not taken:
 - 4. **A mouse and a finger at the same moment:** the click the mouse's drag swallows could be
   the finger's. It takes two pointers at once and costs one tap, which he repeats.
 
+## What CodeRabbit found in part 1's code (19 December 2026)
+
+One point, not taken: **a pull out and back that the browser hands over as a single movement**
+(both within one picture on the screen, about a sixtieth of a second) still counts as a press
+and takes the block away. A finger or mouse that goes out and comes back that fast has not
+pulled anything; the block comes back with one press.
+
+## What part 2 built (19 December 2026)
+
+As planned, in the phone apps: `mobile/src/hosts/wait-week.tsx` is the calendar, by the same
+rules as the website's (`src/lib/home/wait-hours.ts`); `mobile/src/hosts/wait-box.tsx` keeps
+everything else and hands it the marks; the host screen (`mobile/src/app/h/[handle].tsx`)
+stands still while an edge is held. A tap marks an hour, a tap on a block takes it away, an
+edge is pulled by whole hours. There is no painting by a finger's drag (see below). With a
+screen reader on, a press marks or unmarks one hour and the edges are not there.
+
+## What Astra found in part 2's code (GPT-6.3 Astra, 19 December 2026)
+
+Five points. Taken:
+
+1. **A second finger on the glass could move the edge** the first finger held, and the pull
+   ended where the last finger lifted. An edge now follows only the finger that took it.
+2. **On an Android phone the page's own scrolling, or its pull-to-refresh, could take a pull
+   away.** The edge says so when it is taken (as the host's calendar does), and a page that
+   stands still does not refresh.
+4. **"10 AM" was cut off in a block on a phone 360 points wide.** The words shrink to fit.
+5. **A screen reader switched on in the middle of a pull** left the block drawn as pulled,
+   though nothing was marked. Letting go, in any way, clears what was drawn.
+
+Not taken:
+
+- 3. **A pull let go and another hour tapped before the screen was drawn once in between:** the
+  tap would put the pulled block back as it was. A finger cannot lift, move and tap again that
+  fast; the website's box works the same way.
+
 ## What is not built, and why (kept up to date)
 
 - **Painting by dragging a finger.** A finger's drag scrolls the page; the host's calendar
@@ -179,5 +214,8 @@ Not taken:
 - **Dragging a whole block to another time or day.** Taking it away and marking anew is two
   presses, and nothing is saved in between.
 - **Half hours and quarter hours.** See A.
-- **A look on an Android phone.** The Android code is built; the box is tried on the iPhone
-  simulator.
+- **A look on an Android phone.** The Android code is built (the export passes); the box is
+  tried on the iPhone simulator. Astra's second point above is for Android and was not seen on
+  a phone.
+- **Two fingers at once, tried by hand.** The simulator's second finger starts together with
+  the first, so that fix is checked by reading only.

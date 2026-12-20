@@ -22463,3 +22463,36 @@ a click, pulling both edges, a pull put back, a press on a block, a press beside
 keyboard presses, a finger's tap (played, not a real finger), "Show the whole day", saving,
 "Change", hours left untouched, another time zone (New York, Tokyo, London across midnight), and
 the look at 375 and 320 pixels. Not tried: a real finger on a real phone's browser.
+
+CodeRabbit read part 1: one small point, not taken (a pull out and back within one picture on
+the screen counts as a press), in the plan. Merged as #504.
+
+## Notify me on a calendar to drag on, part 2: the phone apps (plan 150, 2026-12-19)
+
+The same calendar in the apps, on a host's screen: seven day columns with the hours down, a run
+of marked hours as one blue block with its two times. A tap on empty time marks that hour, a tap
+on a block takes it away, and a block's upper and lower edge is pulled by whole hours while the
+screen stands still. A finger's drag anywhere else scrolls. 7 AM to 10 PM, with "Show the whole
+day". With a screen reader on, every hour is a checkbox that marks or unmarks that one hour.
+
+What did not change: what is saved, the server, the words. No database change, nothing new for
+the lawyer.
+
+Where: `mobile/src/hosts/wait-week.tsx` (new), `mobile/src/hosts/wait-box.tsx`, the host screen
+`mobile/src/app/h/[handle].tsx`, and one line in `mobile/src/ui/pieces.tsx` (a page that stands
+still does not pull-to-refresh, which also holds for the host's own calendar).
+
+Astra read the code: five points, four taken (a second finger moving the edge; Android's
+scrolling or refresh taking a pull away; words cut off on a narrow phone; a pull left drawn when
+a screen reader is switched on), one not (a tap in the same instant as a pull's end), each in
+the plan.
+
+Checked: the apps' type check, style check and tests (518), the website's type check, style
+check and tests, the Android export. By hand on the iPhone simulator against a private
+database: the box opens with the saved hours as blocks, a tap marks an hour, a tap on a block
+and on a one-hour block's edge takes it away, the lower edge pulled down and up by hours, the
+upper edge pulled out and put back (nothing changes), a tap just under a block lengthens it,
+"Show the whole day", a drag beside the columns scrolls, "Notify me" saves exactly the hours
+shown (read back from the database). Again after Astra's points: opening, a tap, both pulls, the
+edge tap, saving. Not tried: an Android phone, a real finger, two fingers at once, a screen
+reader switched on.
