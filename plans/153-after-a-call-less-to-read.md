@@ -209,6 +209,13 @@ Eight points; five taken, and a sixth with part 1 (the call's end, above).
   from the same call.
 - **Not taken: hide the stars on the fallback screen.** They were there before this part.
 
+Found on the customer's side while trying part 2 by hand, and changed with it (the
+builder's own, by the founder's "too much unnecessary text"): the box "Ask for a refund"
+stood in front with a paragraph on who decides and until when. It is now one line under the
+line about the money, "Ask for a refund", on the website and in the apps; a press opens the
+same box with the same words. A request that was sent, and its answer, stand there in full
+as before.
+
 Two older check scripts had fallen behind plan 143 and were brought up to date
 (`scripts/app-room-check.ts`: the sentence under "Block … again" for a customer;
 `scripts/app-calls-check.ts`: the `move` part of a call's page). One check in

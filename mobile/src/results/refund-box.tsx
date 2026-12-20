@@ -38,7 +38,9 @@ export function RefundBox({ id, refund, onSettled, show = "all", guard }: { id: 
   const [busy, setBusy] = useState<string | null>(null);
   const [said, setSaid] = useState<Said | null>(null);
   const acting = useRef(false);
-  // Asking: the reason chosen, the connection record that was shown for it, and the sentence typed.
+  // Asking: closed to one line, "Ask for a refund", until it is pressed (plans/153: nothing to read that was not asked for).
+  const [askOpen, setAskOpen] = useState(false);
+  // The reason chosen, the connection record that was shown for it, and the sentence typed.
   const [reason, setReason] = useState<Reason | null>(null);
   const [look, setLook] = useState<AppRefundLook | null>(null);
   const [note, setNote] = useState("");
@@ -225,7 +227,9 @@ export function RefundBox({ id, refund, onSettled, show = "all", guard }: { id: 
 
   return (
     <>
-      {show === "payments" || show === "none" ? null : refund.ask ? (
+      {show === "payments" || show === "none" ? null : refund.ask && !askOpen && reason === null && !said ? (
+        <TextLink label={refund.ask.title} onPress={() => setAskOpen(true)} />
+      ) : refund.ask ? (
         <Card>
           <Heading>{refund.ask.title}</Heading>
           <Sentence parts={refund.ask.intro} soft />

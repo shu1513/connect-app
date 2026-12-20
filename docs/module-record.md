@@ -22664,7 +22664,8 @@ After a call, however it ended, the app opens the call's own screen (`mobile/src
 behind "⋯" beside the title (in front as two buttons after a booked call ended with "End call
 now"), one line about the money, and "Details", closed, with the receipts, the record, the
 connection times and the host's own refund form. A refund request and its answer stay in
-front. The server sends one new optional part, `summary` (`src/lib/app-door/results.ts`); every
+front; for a customer who has not asked, "Ask for a refund" is one line under the money line
+that opens its box at a press (website too: `refund-request.tsx`). The server sends one new optional part, `summary` (`src/lib/app-door/results.ts`); every
 old part is still sent, so a copy of the app that is not updated works as before.
 
 The screen of three choices (`mobile/src/app/ended.tsx`) is opened only when the call's screen

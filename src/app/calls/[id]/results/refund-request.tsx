@@ -101,29 +101,40 @@ export function RefundRequest(props: {
   if (refund.ask) {
     const { words, record } = refund.ask;
     const chosen = words.reasons.find((one) => one.reason === props.asking);
+    // Until a reason is chosen: one line, "Ask for a refund", and under it, closed until it is pressed, who decides,
+    // until when, and the two reasons (plans/153-after-a-call-less-to-read.md: nothing to read that was not asked for).
+    if (!chosen) {
+      return (
+        <details id="refund" className="mt-2 scroll-mt-4 text-sm" data-refund-ask>
+          <summary className="inline-flex min-h-11 cursor-pointer items-center underline underline-offset-2">{words.title}</summary>
+          <div className="mt-1 rounded border border-neutral-400 p-4">
+            <p className="opacity-80">
+              <Parts parts={words.intro} />
+            </p>
+            <p className="mt-3 flex flex-wrap gap-4">
+              {words.reasons.map((one) => (
+                <Link key={one.reason} href={`${page}?ask=${one.reason}#refund`} className="underline underline-offset-2">
+                  {one.label}
+                </Link>
+              ))}
+            </p>
+          </div>
+        </details>
+      );
+    }
     return (
       <section id="refund" className="mt-6 scroll-mt-4 rounded border border-neutral-400 p-4 text-sm">
         <h2 className="text-lg font-semibold">{words.title}</h2>
         <p className="mt-1 opacity-80">
           <Parts parts={words.intro} />
         </p>
-        {!chosen && (
-          <p className="mt-3 flex flex-wrap gap-4">
-            {words.reasons.map((one) => (
-              <Link key={one.reason} href={`${page}?ask=${one.reason}#refund`} className="underline underline-offset-2">
-                {one.label}
-              </Link>
-            ))}
-          </p>
-        )}
         {record && (
           <>
             <p className="mt-3">{words.recordIntro}</p>
             <QualityRecord record={record.words} />
           </>
         )}
-        {chosen && (
-          <form action={askRefundAction} className="mt-3 max-w-xl">
+        <form action={askRefundAction} className="mt-3 max-w-xl">
             <input type="hidden" name="callId" value={call.id} />
             <input type="hidden" name="reason" value={chosen.reason} />
             {record && <input type="hidden" name="seen" value={record.seen} />}
@@ -139,8 +150,7 @@ export function RefundRequest(props: {
                 {words.no}
               </Link>
             </div>
-          </form>
-        )}
+        </form>
       </section>
     );
   }
