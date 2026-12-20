@@ -411,3 +411,10 @@ seeded accounts). `scripts/app-now-check.ts` has three checks that expect words 
 page lost in plan 141; they fail with and without this change. `scripts/journey-check.ts` was
 run as a copy against the private test server: its page walks pass; one check about the
 public address expects another host name. The phone apps are part 5b.
+
+**CodeRabbit read the pull request (shu1513/connect-app#512): two small points, both taken.**
+"Is not available right now" was held back from a member of hers when she had switched off a
+moment before the press (the test looked at the membership, not at whose page it is). And
+after a refusal in the box, the cards are read again: a prepaid card that was just saved then
+shows in the list, and the box knows whether a place is still free.
+

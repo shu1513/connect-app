@@ -442,7 +442,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
         </section>
       )}
       {/* She switched "Available now" off (or took the call of someone else) a moment before the press. */}
-      {!now && callOpen && !own && (
+      {!now && callOpen && viewer?.id !== profile.userId && (
         <section id="call-now" className={`${warm.card} mt-6 scroll-mt-4`} role="status" data-now-box="gone">
           <p>{NOW_WORDS.goneTitle(profile.displayName)}</p>
         </section>

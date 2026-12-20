@@ -55,6 +55,7 @@ const stripeFor = (key: string) => (stripeOnce ??= loadStripe(key));
  * whether it was. Nothing the browser says about a card is trusted.
  */
 export function RequestForm({ asked, now, notHere, paid, cards, full, publishableKey, words }: Props) {
+  const router = useRouter();
   const usable = cards.filter((card) => !card.expired && !notHere?.ids.includes(card.id));
   // Every place for a card is taken, and none of the cards can be used here: nothing can be sent until one is removed.
   const stuck = paid && full && usable.length === 0;
@@ -95,6 +96,9 @@ export function RequestForm({ asked, now, notHere, paid, cards, full, publishabl
     if (response?.ok && body.stage !== "card") {
       if (!now || typeof body.ended !== "string") return { to: page };
       setRequestKey(crypto.randomUUID());
+      // The card that was typed may have joined the person's cards all the same (a prepaid card does): the box
+      // reads them again, so the next try shows the list as it now is, and whether a place is still free.
+      router.refresh();
       return { error: body.ended };
     }
     return { error: typeof body.error === "string" ? body.error : "Your card could not be confirmed yet. Please try again in a moment." };
