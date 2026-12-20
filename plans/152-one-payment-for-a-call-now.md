@@ -165,25 +165,53 @@ price of those 75 minutes. After that every hour, as today.
 
 Sam has called twice before and paid with the same card. He calls Maya now:
 
-- **They talk 40 minutes.** His bank is not asked during the call. After the call his card is
-  charged once, for 40 minutes. No hold, nothing "pending", one fixed fee.
+- **They talk 40 minutes.** His bank is not asked during the call. After the call it is asked
+  once, for the 40 minutes ($53.33), and that is charged a day after the call began; until
+  then his bank may show it as pending. One payment, one fixed fee.
 - **They talk 2 hours.** His bank is asked at about minute 72½ to hold $100.00 (75 minutes).
   The last 45 minutes are asked for after the call. The total of part 1 then makes one
   payment of it.
 
-Most calls are shorter than 72 minutes, so for a known customer most calls have no hold at
-all. This is the cleanest outcome there is, and it needs nothing from Stripe.
+Most calls are shorter than 72 minutes, so for a known customer most calls have no hold
+during the call and are one payment. It needs nothing from Stripe.
 
-**What it costs Maya.** The most she can lose grows from 60 minutes of her price to 75.
+**What it costs Maya** (Astra's point 2). Two numbers, and her screen must be true about
+both:
 
-**Who is "known".** All of these, looked at when the host accepts:
+- A card that cannot pay at all. Today the first check finds it out near minute 12 and she
+  loses at most 15 minutes. For a known customer she can lose 75. This is the real price of
+  part 3, and it is why "known" has to mean something.
+- A card that fails at a later check. Today at most 60 minutes, with part 3 at most 75 for
+  the first check and 60 after it.
+
+Neither is a promise of the most she can ever lose: a hold is the bank's yes, not money in
+hand.
+
+**Who is "known".** All of these, looked at at the moment the host accepts:
 
 - The same customer with the same card. The app already keeps a mark of the card for every
   call now (Stripe's fingerprint, `bookings.cardFingerprint`), so nothing new is stored.
-- At least two earlier calls of his were paid in full with that card.
-- He owes nothing, and no payment of his was ever disputed at his bank.
+- At least two earlier calls of his were paid with that card, each charged in full: nothing
+  refunded, nothing lowered, nothing paid late by hand, nothing waiting for staff.
+- **What those calls cost him adds up to at least the price of these 75 minutes** (Astra's
+  point 1). Without this, two calls of 50 cents would open a first part of up to $12,500 at
+  the highest price a host can have. With it he is trusted for as much as he has shown he
+  pays. Counted by what was charged (`chargedCents`), not by what was held.
+- He has never owed a payment, also not one he paid afterwards (Astra's point 3: once paid,
+  today's checks no longer see it).
+- No call of his is still waiting to be charged. So a second call on the same day is checked
+  at minute 12½ again, and nobody can line up several unchecked calls.
+- No payment of his was ever disputed at his bank, however the dispute ended.
+- He agreed to the card words that tell of this (see the parts). A request made under the
+  older words keeps the check at minute 12½.
 
 Everyone else gets the check at minute 12½, as today.
+
+**Astra's stricter rule, not taken, open to the founder:** count only earlier calls with this
+same host. It also closes the case of a customer who "pays" a friend who is a host in order
+to look known to others. Claude left it out because it costs him the fees on real money, he
+gains one unpaid call and is then stopped on every account, and it would keep the gain from
+a customer who is new to this host but has paid many others.
 
 **What is not done: leaving out the hourly checks too.** A card that paid last month can be
 refused today (its limit is reached, it was cancelled, a debit account is empty). With no
@@ -213,10 +241,11 @@ of 5 December 2026 the host carries that loss.
 **The builder's (Claude's), each open to the founder:**
 
 - **Part 3 leaves out only the first check,** not the hourly ones, and the first part is 75
-  minutes. (Not yet checked by Astra: part 3 was added after its two readings. It is
-  checked before it is built.)
-- **Who is "known":** two earlier calls paid in full with the same card, nothing owed, no
-  bank dispute. The number two is a first idea.
+  minutes.
+- **Who is "known":** the list in part 3. The number two is a first idea; the rule that his
+  earlier calls must add up to the price of the 75 minutes is Astra's, taken.
+- **Earlier calls with any host count,** not only with this one (Astra would count this host
+  only; see part 3).
 - **Any card a call now accepts counts,** a debit card too. The founder said "credit card";
   Claude read that as "the card", not as "not a debit card". To be confirmed.
 - **The host is not asked** whether she wants this for her calls. Her screen and the Host
@@ -284,23 +313,39 @@ the home page, what she earned, a refund request, the papers for a bank dispute)
 through with a call paid in one total, on the website and in the phone apps, and changed only
 where they read wrongly.
 
-**Part 3: a known customer and card.** When the host accepts (`src/lib/booking/bookings.ts`,
-the two places that use `PAY_AFTER.firstMinutes`), the first part is 75 minutes for a known
-customer and card and 15 for everyone else; the rest of the call's machinery works on parts of
-any length and does not change. "Known" is one question to the database, asked in that same
-step. The words that name "the first 15 minutes" (the host's `payAfterHost` and
-`payAfterHostFee`, the customer's card words, Payment terms 4a.5, Host Agreement 4.12) are
-changed so that they are true for both kinds of customer; the host's "about an hour" becomes
-an hour and a quarter. `scripts/pay-after-check.ts` gets a known customer's call. Part 3 does
-not need part 1 and can be built first.
+**Part 3: a known customer and card.** 15 or 75 minutes is chosen in one place: where the
+host accepts (`src/lib/booking/bookings.ts`, near line 1438), with the card's mark checked and
+both calendars locked; the call's length, its price and both people's taken time are worked
+out there already. The request itself and the customer's time kept while he waits (lines 901
+and 636) stay at 15 (Astra's point 6). The rest of the call's machinery works on parts of any
+length and does not change: Astra found nothing to change in `checkOne`, `giveNextStretch`,
+`payAfterLive`, `settleUnheldPayAfter`, `take.ts` or `owed.ts`, nor in the rules about a next
+booked call. "Known" is one question to the database, asked in that same step.
+
+Words (Astra's point 5), each true for both kinds of customer afterwards: the host's
+`payAfterHost` and `payAfterHostFee`; the customer's `payAfterPoints`,
+`payAfterCardTermsMore` and `payAfterCardTickWords`, with both versions of the card words in
+`src/lib/booking/rules.ts` (also the "this call only" one); Payment terms 2.2, 2.2a and 4a.5;
+Host Agreement 6.2 and 8.7 (4.12 only points to 8.7).
+
+Screens (Astra's point 7): a running call would read "75 minutes" in the lists and calendars
+on the website and in the apps (`src/lib/home/list-calls.ts`), and a 40-minute call's receipt
+"Payment for the first 75 minutes" (`src/lib/call-page/results-words.ts`). A running call now
+reads "No fixed length" and the receipt "First part". This also settles the open point of
+plan 85 that such a call reads "15 minutes" in the lists today.
+
+Checks: `scripts/pay-after-check.ts`, `now-rules.test.ts`, `now-words.test.ts`,
+`results-words.test.ts` and the app checks get both kinds of customer: hanging up early, a
+first part cut short by a booked call, a refusal, and no longer being known after it.
+
+Part 3 does not need part 1 and can be built first.
 
 ## What can go wrong
 
 - **A known customer's card is refused after a call with no check** (part 3). He owes the
   whole call, up to 75 minutes, and cannot ask for a new call until it is paid; the host
-  waits for her money, as she does today for a part the bank refused. From then on he is no
-  longer "known".
-
+  waits for her money, as she does today for a part the bank refused. He is never "known"
+  again, also after he has paid.
 - **The total is refused only because the earlier holds take up the room on the card.** Then
   the call is paid in parts, as today. Nothing is lost but the saving.
 - **Stripe's answer about the total is late.** Nothing is let go and nothing is taken until
@@ -344,6 +389,25 @@ code, all taken:
     minutes); the card words do not yet tell of the further hold; one payment can be
     disputed more than once, and a raised hold shows as several pending amounts. Corrected.
 
+## What Astra found in part 3 (GPT-6.3 Astra, 20 December 2026)
+
+Astra read part 3 (commit `542b4c37`) against the code. Its verdict: "Part 3 is feasible with
+the existing database and payment machinery. The 75-minute stretch works. The eligibility rule
+and the description of the financial risk need tightening before building it." And: "Build
+part 3 first". Seven points, all right about the code:
+
+1. Two cheap calls would buy an expensive first part. Taken as the amount rule. Its "same
+   host only" is not taken and stands in part 3 as open to the founder.
+2. "From 60 to 75 minutes" hid the larger change: a card that cannot pay at all costs her 75
+   minutes in place of 15. Taken: both numbers are said.
+3. A customer who failed and then paid would be "known" again. Taken: never again.
+4. "Nothing pending" after a 40-minute call was wrong: the one payment may show as pending
+   for a day. Corrected.
+5. The card words and the agreement sections were not all named. Taken: the full list, and
+   a request under the older words keeps minute 12½.
+6. Only one of the three places in `bookings.ts` is the acceptance. Taken.
+7. Lists and receipts would read "75 minutes". Taken: "No fixed length" and "First part".
+
 ## What Astra thought by itself (GPT-6.3 Astra, 20 December 2026)
 
 Asked by the founder ("also see what astra thinks independently"). Astra was given the
@@ -371,8 +435,9 @@ Astra was not asked about part 3, which the founder added afterwards.
 
 Astra is right about part 1: the saving is small, it is the host's, and the guard against a
 double charge is real work in the money code. Part 3 gets most of the gain a far cheaper
-way: for a returning customer most calls have no hold and one charge, with a change of one
-number when the host accepts.
+way: for a returning customer most calls have no hold during the call and are one payment,
+with a change of one number when the host accepts. Astra, having read part 3: "Build part 3
+first".
 
 1. Build part 3.
 2. The founder asks Stripe's support to switch on raising one hold, best for the real
