@@ -22,10 +22,10 @@ const link = "inline-flex min-h-11 cursor-pointer items-center underline underli
  * The marks are kept with the clock they were made on. Another zone picked from the calendar while the small week
  * is open moves them to that clock; hours he did not touch are sent back exactly as they were saved.
  *
- * `saved`: what he asked for before, with the clock it was marked on. `signIn`: where someone who is not signed in
+ * `name`: the host's name, for the heading over the small week. `saved`: what he asked for before, with the clock it was marked on. `signIn`: where someone who is not signed in
  * is sent in place of the box; his marks are not carried through sign-up.
  */
-export function WaitBox({ handle, hostId, length, saved, back, signIn }: { handle: string; hostId: string; length: number; saved: { id: string; marks: number[]; timeZone: string } | null; back: string; signIn: string | null }) {
+export function WaitBox({ handle, hostId, name, length, saved, back, signIn }: { handle: string; hostId: string; name: string; length: number; saved: { id: string; marks: number[]; timeZone: string } | null; back: string; signIn: string | null }) {
   const zone = useViewZone(true);
   const [edit, setEdit] = useState<{ id: string | null; marks: number[]; zone: string; at: number; touched: boolean } | null>(null);
 
@@ -86,12 +86,12 @@ export function WaitBox({ handle, hostId, length, saved, back, signIn }: { handl
       <input type="hidden" name="back" value={back} />
       {edit.id && <input type="hidden" name="waitId" value={edit.id} />}
       <input type="hidden" name="marks" value={JSON.stringify(edit.touched ? [...marks].sort((a, b) => a - b) : edit.marks)} />
-      <h3 className="font-semibold">{WAIT_WORDS.title}</h3>
+      <h3 className="font-semibold">{WAIT_WORDS.title(name)}</h3>
       <p className="text-xs opacity-70" data-wait-zone>
         Time zone: {zoneName(here, browserZone())}
       </p>
       {/* Drawn anew for another time zone: a drag that was going on is over, and the marks stand where that clock puts them. */}
-      <WaitWeek key={here} days={days} marks={marks} onChange={change} />
+      <WaitWeek key={here} label={WAIT_WORDS.title(name)} days={days} marks={marks} onChange={change} />
       <div className="mt-1 flex flex-wrap items-center gap-x-4">
         <button type="submit" disabled={marks.size === 0} className={`${warm.button} disabled:opacity-50`}>
           {WAIT_WORDS.save}

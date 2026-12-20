@@ -182,6 +182,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
       <WaitBox
         handle={profile.handle}
         hostId={profile.userId}
+        name={profile.displayName}
         length={waitLength}
         saved={waitSaved ? { id: waitSaved.id, marks: waitSaved.hours, timeZone: waitSaved.timeZone } : null}
         back={`/h/${profile.handle}${typeof query.length === "string" && chosen ? `?length=${chosen}` : ""}`}
