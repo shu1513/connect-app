@@ -52,10 +52,11 @@ export type TextPost = {
 type Steps = { setHidden?: (formData: FormData) => Promise<void>; removeText?: (formData: FormData) => Promise<void> };
 /** `handle`: only in the home feed, where her name leads to her page. On her own page the reader is there already. */
 /**
- * `call`: only in the home feed too: the quiet way to her page, small orange words right after her name. "now"
+ * `call`: only in the home feed too: the quiet way to her page, small teal words right after her name. "now"
  * while she is available now ("Call now", after a green dot), otherwise "book" ("Book a call", after a "·"). Not a
  * button, not a price, and not on a line of its own (the founder, 19 December 2026: the eye should go to the post).
- * With it her name carries no line under it: the orange words are what says "press here".
+ * Teal is the founder's choice out of six colours shown. With it her name carries no line under it: the teal
+ * words are what says "press here".
  */
 type Host = { name: string; photoId: string | null; handle?: string; call?: "now" | "book" };
 
@@ -123,7 +124,7 @@ function Top({ host, iso, network, onlyShe, children }: { host: Host; iso: strin
             {host.call && (
               <>
                 {host.call === "now" ? <span aria-hidden className="mx-1.5 inline-block h-2 w-2 rounded-full bg-green-600 align-middle" data-feed-available /> : <span aria-hidden className="mx-1.5 text-stone-400">·</span>}
-                <Link href={`/h/${host.handle}`} className="py-3 text-sm font-medium whitespace-nowrap text-[#c2410c]" data-feed-call={host.call}>
+                <Link href={`/h/${host.handle}`} className="py-3 text-sm font-medium whitespace-nowrap text-[#0f766e] hover:text-[#115e59]!" data-feed-call={host.call}>
                   {host.call === "now" && <span className="sr-only">{POST_WORDS.feedAvailable} </span>}
                   {host.call === "now" ? POST_WORDS.feedCallNow : POST_WORDS.feedBook}
                 </Link>

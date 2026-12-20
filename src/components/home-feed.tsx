@@ -22,7 +22,7 @@ const AT_A_TIME = 10;
  *
  * A host's short text posts stand among the videos (plans/144-text-posts-by-hosts.md, part 3), in the same order
  * and looking as they do on her page: her photo, her name, when, her words, and "Report" behind the "…". Right
- * after her name on every post, a video or words, are small orange words that lead to her page, and nowhere a price
+ * after her name on every post, a video or words, are small teal words that lead to her page, and nowhere a price
  * or a button (the founder, 19 December 2026: a price on a post "feels way too transactional"; a button draws the
  * eye from the post; a button under the post costs a line of its own). Her price is on her page.
  */

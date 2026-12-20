@@ -6,7 +6,7 @@ import { type, useColors } from "@/ui/theme";
 
 export type PostAction = { label: string; onPress: () => void; /** It cannot be undone. */ danger?: boolean };
 
-/** How far beyond her name, and beyond the orange words after it, a press still counts: together as tall as a finger needs. */
+/** How far beyond her name, and beyond the teal words after it, a press still counts: together as tall as a finger needs. */
 const GO_SLOP = { top: 11, bottom: 11, left: 4, right: 8 } as const;
 
 /**
@@ -15,7 +15,7 @@ const GO_SLOP = { top: 11, bottom: 11, left: 4, right: 8 } as const;
  * day; a video says its network after it). A small "…" at the right opens what can be done with the post.
  *
  * `onOpen`: in the feed her name leads to her page. `soft`: a post only she sees, drawn greyed.
- * `go`: in the feed too, small orange words right after her name that lead to her page as her name does: "Book a
+ * `go`: in the feed too, small teal words right after her name that lead to her page as her name does: "Book a
  * call" after a "·", or "Call now" after a green dot while she is available now (`now`). Not a button and not on a
  * line of its own, so that the eye goes to the post (the founder, 19 December 2026). What is pressed reaches a
  * little beyond the words (`GO_SLOP`), to be as tall as a finger needs.
@@ -23,7 +23,7 @@ const GO_SLOP = { top: 11, bottom: 11, left: 4, right: 8 } as const;
 export function PostTop({ name, photoId, iso, network, onOpen, menu, actions, soft = false, go }: { name: string; photoId: string | null; iso: string; network?: string; onOpen?: () => void; /** What a screen reader says for the "…". */ menu: string; actions: PostAction[]; soft?: boolean; go?: { label: string; now: boolean } }) {
   const colors = useColors();
   const when = friendlyTime(new Date(iso), new Date()) ?? dateOnly(iso);
-  // With the orange words after it her name carries no line under it: those words are what says "press here".
+  // With the teal words after it her name carries no line under it: those words are what says "press here".
   const nameWords = <Text style={[styles.name, { color: soft ? colors.soft : colors.text }, onOpen && !go ? { textDecorationLine: "underline", textDecorationColor: colors.accent } : null]}>{name}</Text>;
   return (
     <View style={styles.row}>
@@ -38,7 +38,7 @@ export function PostTop({ name, photoId, iso, network, onOpen, menu, actions, so
               <>
                 {go.now ? <View style={styles.goDot} /> : <Text style={[styles.small, { color: colors.soft }]}>·</Text>}
                 <Pressable accessibilityRole="link" accessibilityLabel={go.now ? `Available now. ${go.label}` : go.label} onPress={onOpen} hitSlop={GO_SLOP}>
-                  <Text style={[styles.goWords, { color: colors.accent }]}>{go.label}</Text>
+                  <Text style={[styles.goWords, { color: colors.call }]}>{go.label}</Text>
                 </Pressable>
               </>
             ) : null}
