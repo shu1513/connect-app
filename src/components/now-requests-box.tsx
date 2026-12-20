@@ -19,13 +19,23 @@ function secondsLeft(iso: string, now: number): number {
  * and no price (it is her own): she has two minutes (the founder, 19 December 2026).
  *
  * It is the browser's own dialog. When it opens, the heading has the keyboard, not a button: a key she was about
- * to press on the page behind cannot answer a call. "Not now" and the Escape key put the box aside: nothing is
+ * to press on the page behind cannot answer a call. The box has no button to put it aside (the founder, 20 December
+ * 2026: "no need to even have the 'Later' button"): it goes by itself when the time to answer is over. The Escape
+ * key and a press on the dimmed page beside it still put it aside, so that nobody is ever held by it: nothing is
  * answered, the time to answer goes on, and a button in the top bar brings the box back. What she had typed on the
  * page behind is still there.
  */
+/** Whether a point is on the dimmed page beside the box, not in it. */
+function beside(box: HTMLElement, x: number, y: number): boolean {
+  const at = box.getBoundingClientRect();
+  return x < at.left || x > at.right || y < at.top || y > at.bottom;
+}
+
 export function NowRequestsBox(props: { open: boolean; requests: NowRequest[]; busy: string | null; problem: string | null; retryBlock: string | null; onAnswer: (id: string, what: "accept" | "decline" | "block") => void; onAside: () => void }) {
   const { open, requests, busy } = props;
   const box = useRef<HTMLDialogElement>(null);
+  /** The press now under way began on the dimmed page beside the box. */
+  const downBeside = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   // The clock for the countdowns: only while the box is open.
   const [now, setNow] = useState<number | null>(null);
@@ -60,6 +70,16 @@ export function NowRequestsBox(props: { open: boolean; requests: NowRequest[]; b
       onCancel={(event) => {
         event.preventDefault();
         props.onAside();
+      }}
+      // A press on the dimmed page beside the box, begun and ended there, not one inside it: the same. (A press that
+      // begins in the box and is let go beside it, as when text is marked, does nothing.)
+      onPointerDown={(event) => {
+        downBeside.current = event.target === event.currentTarget && beside(event.currentTarget, event.clientX, event.clientY);
+      }}
+      onClick={(event) => {
+        const began = downBeside.current;
+        downBeside.current = false;
+        if (began && event.target === event.currentTarget && beside(event.currentTarget, event.clientX, event.clientY)) props.onAside();
       }}
       className="m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100vw-2rem))] overflow-y-auto rounded-3xl border border-stone-300 bg-white p-5 text-stone-900 shadow-2xl backdrop:bg-black/50"
     >
@@ -120,11 +140,6 @@ export function NowRequestsBox(props: { open: boolean; requests: NowRequest[]; b
               );
             })}
           </ul>
-          <p className="mt-4 flex justify-end text-sm">
-            <button type="button" onClick={props.onAside} className="min-h-11 rounded-full border border-neutral-400 px-5 py-2">
-              {NOW_WORDS.aside}
-            </button>
-          </p>
         </>
       )}
     </dialog>

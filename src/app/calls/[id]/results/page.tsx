@@ -6,7 +6,8 @@ import { LocalTime } from "@/components/local-time";
 import type { Interval } from "@/lib/attendance/calc";
 import type { Part } from "@/lib/booking/book-words";
 import { currentSplit } from "@/lib/payments/actions";
-import { BlockButton } from "@/components/block-button";
+import { blockAction } from "@/app/report/actions";
+import { BlockSure } from "@/components/block-sure";
 import { NotePage } from "@/components/note-page";
 import { FollowButton } from "@/components/follow-button";
 import { askOnlineAction, unfollowAction } from "@/app/following/actions";
@@ -26,7 +27,12 @@ import { gatherRefund } from "@/lib/call-page/refund";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { refundLineWords, type GiveBackWords } from "@/lib/call-page/refund-words";
 import { gatherResults, type ResultsReceipt } from "@/lib/call-page/results";
-import { receiptWords, RESULTS_WORDS } from "@/lib/call-page/results-words";
+import { END_WORDS } from "@/lib/call-page/end-words";
+import { moneyLine, receiptWords, RESULTS_WORDS } from "@/lib/call-page/results-words";
+import { CALL_WORDS } from "@/lib/call-page/words";
+import { hasBlocked } from "@/lib/follows/follows";
+import { BLOCK_WORDS } from "@/lib/safety/block-words";
+import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
 import { RateBox } from "@/components/rate-box";
 import { inviteAfterCallAction, refundAction } from "../actions";
@@ -34,7 +40,7 @@ import { SitePage } from "@/components/site-page";
 import { RefundRequest } from "./refund-request";
 import { TipAsk, TipLine } from "./tip";
 
-export const metadata: Metadata = { title: "Call results" };
+export const metadata: Metadata = { title: RESULTS_WORDS.title };
 
 const EVENT_LABEL: Record<string, string> = {
   participant_joined: "Connected",
@@ -85,6 +91,40 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
 
   const status = { ...RESULTS_WORDS.record(result), tone: { complete: "text-green-700", in_progress: "text-amber-700", needs_review: "text-red-700" }[result.status] };
 
+  // The one page after a call (plans/153-after-a-call-less-to-read.md; the founder, 20 December 2026: "too much
+  // unnecessary text"). From the top: who the call was with and when, the stars, what there is to do, "Report" and
+  // "Block" behind "More", one line about the money. Everything else is under "Details", unchanged.
+  const otherId = role === "host" ? call.customerId : call.hostId;
+  const back = `/calls/${call.id}/results`;
+  // A booked call that one of them ended with "End call now", its safety button: "Report" and "Block" stand in
+  // front, for both. After every other call they are behind "More" (a call now is ended with the red button every time).
+  const inFront = role !== "admin" && call.billing === "host" && call.endedNowBy !== null;
+  // A block that stands can be made again: that tries once more to cancel the calls still to come, and is safe.
+  const blockedByMe = role !== "admin" && (await hasBlocked(user.id, otherId));
+  const blockLabel = blockedByMe ? END_WORDS.blockAgain(otherName) : BLOCK_WORDS.label(otherName);
+  const blockSure = {
+    title: blockedByMe ? `${blockLabel}?` : BLOCK_WORDS.title(otherName),
+    words: blockedByMe ? END_WORDS.blockAgainWhat(otherName, role === "host" ? "customer" : "host") : END_WORDS.blockWhat(otherName, undefined, role === "host" ? "customer" : "host"),
+    yes: BLOCK_WORDS.yes,
+    no: BLOCK_WORDS.no,
+  };
+  // Not across a block, whoever made it (a report blocks too): nobody writes across one (plans/61-walk-findings.md).
+  const canWrite = role !== "admin" && !oldStop && !call.cancelledAt && (await conversationsOn()) && !(await isBlockedEitherWay(call.hostId, call.customerId));
+  // (Only the call's real charges are added up: a request for more time that was not accepted is under "Details".)
+  const money =
+    role === "admin"
+      ? null
+      : moneyLine({
+          role,
+          payments: receipts
+            .filter((receipt) => receipt.ordinary)
+            .map((receipt) => ({ payment: receipt.payment, hostShareCents: role === "host" ? currentSplit(receipt.payment).hostShareCents : 0, monthFrozen: receipt.monthFrozen, toCard: receipt.toCard.length > 0 })),
+        });
+  // "Details" stands open where something is not as usual (a bank dispute, a review, a record that changed after the
+  // charge), while a refund request stands (its words point to "the payment below"), and in the founder's own view.
+  const detailsOpen = founder || role === "admin" || Boolean(money?.open) || refund.request !== null;
+  const minutes = Math.max(1, Math.round((call.endsAt.getTime() - call.startsAt.getTime()) / 60_000));
+
   return (
     <SitePage className="mx-auto w-full max-w-4xl px-4 py-10">
       <p className="text-sm">
@@ -92,9 +132,15 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
           ← Your calls
         </Link>
       </p>
-      <h1 className="mt-4 text-2xl font-semibold">{RESULTS_WORDS.title}</h1>
-      <p className="mt-1 text-sm opacity-70">
-        {who(call.hostId)} and {who(call.customerId)}. <Parts parts={RESULTS_WORDS.booked(call, addedMinutes)} />
+      <h1 className="mt-4 text-2xl font-semibold">{role === "admin" ? RESULTS_WORDS.title : CALL_WORDS.title(otherName)}</h1>
+      <p className="mt-1 text-sm opacity-70" data-call-when>
+        {role === "admin" ? (
+          <>
+            {who(call.hostId)} and {who(call.customerId)}. <Parts parts={RESULTS_WORDS.booked(call, addedMinutes)} />
+          </>
+        ) : (
+          <LocalTime iso={call.startsAt.toISOString()} minutes={minutes} />
+        )}
       </p>
 
       {notice && (
@@ -111,17 +157,25 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         </p>
       )}
 
+      {inFront && (
+        <div className="mt-4 flex flex-wrap gap-3 text-sm" data-report-block="front">
+          <Link href={`/report?call=${call.id}`} className="inline-flex min-h-11 items-center rounded border border-neutral-500 px-4 py-2 font-medium">
+            {REPORT_WORDS.reportPerson(otherName)}
+          </Link>
+          <form action={blockAction}>
+            <input type="hidden" name="userId" value={otherId} />
+            <input type="hidden" name="back" value={back} />
+            <BlockSure label={blockLabel} className="inline-flex min-h-11 items-center rounded border border-red-600 px-4 py-2 font-medium text-red-600" sure={blockSure} />
+          </form>
+        </div>
+      )}
+
+      {/* The stars, when the call can be rated: nothing is said while it cannot (the founder, 20 December 2026). */}
       {/* (The second or two in which the stars only wait for both to have left: no box and no words, they simply appear.) */}
       {rating && rating.mine === null && rating.state === "not_yet" && rating.soon && <RateBox callId={call.id} otherName={otherName} soon />}
-      {rating && (rating.mine !== null || rating.state === "open" || (rating.state === "not_yet" && !rating.soon)) && (
-        <section className="mt-4 rounded border border-blue-600 p-4 text-sm">
-          {rating.mine !== null ? (
-            <p>{RESULTS_WORDS.rated(otherName, rating.mine)}</p>
-          ) : rating.state === "open" ? (
-            <RateBox callId={call.id} otherName={otherName} />
-          ) : (
-            <p className="opacity-80">{RESULTS_WORDS.rateNotYet(rating.why === "running" ? "running" : "record")}</p>
-          )}
+      {rating && (rating.mine !== null || rating.state === "open") && (
+        <section className="mt-4 rounded border border-blue-600 p-4 text-sm" data-stars={rating.mine !== null ? "given" : "open"}>
+          {rating.mine !== null ? <p>{RESULTS_WORDS.rated(otherName, rating.mine)}</p> : <RateBox callId={call.id} otherName={otherName} />}
         </section>
       )}
 
@@ -206,17 +260,6 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
 
       {tips.tip && <TipLine view={tips.tip} role={role} otherName={otherName} />}
 
-      {call.safetyEndedAt && endedBy && (
-        <p className="mt-4 rounded border border-red-600 p-3 text-sm" data-ended-now={call.endedNowBy === "host" ? "host" : "customer"}>
-          <Parts parts={RESULTS_WORDS.endedNow(endedBy, call.safetyEndedAt, endMoney)} />
-        </p>
-      )}
-      {oldStop && call.safetyEndedAt && (
-        <p className="mt-4 rounded border border-red-600 p-3 text-sm">
-          <Parts parts={RESULTS_WORDS.endedOld(call.safetyEndedAt)} />
-        </p>
-      )}
-
       {bookAgain && hostProfile && (
         <p className="mt-4 text-sm">
           <Link href={`/h/${bookAgain}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
@@ -225,22 +268,34 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         </p>
       )}
 
-      {/* Not across a block, whoever made it (a report blocks too): nobody writes across one (plans/61-walk-findings.md). */}
-      {role !== "admin" && !oldStop && !call.cancelledAt && (await conversationsOn()) && !(await isBlockedEitherWay(call.hostId, call.customerId)) && (
-        <div className="mt-4">
-          <WriteTo callId={call.id} name={otherName} back={`/calls/${call.id}/results`} />
-        </div>
-      )}
+      {/* "Write to", and beside it the three dots: one row. */}
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+      {canWrite && <WriteTo callId={call.id} name={otherName} back={`/calls/${call.id}/results`} />}
 
-      {role !== "admin" && (
-        <div className="mt-3 text-sm opacity-70">
-          <Link href={`/report?call=${call.id}`} className="underline underline-offset-2">
-            Report {nameOf.get(role === "host" ? call.customerId : call.hostId) ?? "the other person"}
-          </Link>
-          <span className="mx-2">·</span>
-          <BlockButton userId={role === "host" ? call.customerId : call.hostId} name={nameOf.get(role === "host" ? call.customerId : call.hostId) ?? "this person"} back={`/calls/${call.id}/results`} other={role === "host" ? "customer" : "host"} />
-        </div>
+      {role !== "admin" && !inFront && (
+        // "Report" and "Block", behind three dots (the founder: "hidden in the '...'"). No description: the block's
+        // own box says what a block ends before anything is ended, and the report form says what a report does.
+        <details className="relative text-sm" data-report-block="more">
+          <summary
+            aria-label={RESULTS_WORDS.more}
+            title={RESULTS_WORDS.more}
+            className="inline-flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center rounded-full border border-neutral-400 text-xl leading-none [&::-webkit-details-marker]:hidden"
+          >
+            <span aria-hidden>⋯</span>
+          </summary>
+          <div className="absolute left-0 z-10 mt-1 flex w-max max-w-[calc(100vw-2rem)] flex-col rounded border border-neutral-400 bg-white p-2 text-stone-900 shadow-lg">
+            <Link href={`/report?call=${call.id}`} className="inline-flex min-h-11 items-center px-3">
+              {REPORT_WORDS.reportPerson(otherName)}
+            </Link>
+            <form action={blockAction}>
+              <input type="hidden" name="userId" value={otherId} />
+              <input type="hidden" name="back" value={back} />
+              <BlockSure label={blockLabel} className="inline-flex min-h-11 items-center px-3 text-red-600" sure={blockSure} />
+            </form>
+          </div>
+        </details>
       )}
+      </div>
 
       {call.cancelledAt && (
         <p className="mt-4 rounded border border-neutral-400 p-3 text-sm">
@@ -250,11 +305,28 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
 
       <RefundRequest call={call} role={role} founder={founder} refund={refund} view={request} asking={typeof query.ask === "string" ? query.ask : null} kept={founder && request ? await keptFor("request", request.request.id) : null} />
 
-      {receipts.length > 0 ? (
-        receipts.map((receipt) => <Receipt key={receipt.payment.id} {...receipt} role={role} callId={call.id} billing={call.billing} memberCall={payment?.kind === "member_call"} giveBack={refund.giveBack.get(receipt.payment.id)?.form ?? null} />)
-      ) : (
-        <p className="mt-4 text-sm opacity-70">{RESULTS_WORDS.free}</p>
+      {money && (
+        <p className="mt-6 font-medium" data-money-line>
+          {money.words}
+        </p>
       )}
+      {/* Everything the line is worked out from, closed until it is asked for (`detailsOpen`). */}
+      <details className="mt-2" open={detailsOpen} data-call-details>
+        <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm underline underline-offset-2">{RESULTS_WORDS.details}</summary>
+        {call.safetyEndedAt && endedBy && (
+          <p className="mt-4 rounded border border-red-600 p-3 text-sm" data-ended-now={call.endedNowBy === "host" ? "host" : "customer"}>
+            <Parts parts={RESULTS_WORDS.endedNow(endedBy, call.safetyEndedAt, endMoney)} />
+          </p>
+        )}
+        {oldStop && call.safetyEndedAt && (
+          <p className="mt-4 rounded border border-red-600 p-3 text-sm">
+            <Parts parts={RESULTS_WORDS.endedOld(call.safetyEndedAt)} />
+          </p>
+        )}
+
+        {receipts.map((receipt) => (
+          <Receipt key={receipt.payment.id} {...receipt} role={role} callId={call.id} billing={call.billing} memberCall={payment?.kind === "member_call"} giveBack={refund.giveBack.get(receipt.payment.id)?.form ?? null} />
+        ))}
 
       <section className="mt-6 rounded border border-neutral-400 p-4">
         <p className={`text-lg font-semibold ${status.tone}`}>{status.label}</p>
@@ -284,6 +356,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         <Periods title={RESULTS_WORDS.periodsCustomer} intervals={result.customerIntervals} />
         <Periods title={RESULTS_WORDS.periodsTogether} intervals={result.togetherIntervals} />
       </div>
+      </details>
 
       {/* The raw record, with connection codes: for the founder only. The two people see the totals and the periods above. */}
       {founder && <h2 className="mt-8 text-lg font-semibold">Messages received from the video service</h2>}

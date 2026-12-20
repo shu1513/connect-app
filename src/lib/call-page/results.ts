@@ -47,6 +47,8 @@ export type ResultsReceipt = {
   monthCollected: boolean;
   /** Null for the call's own payment. Otherwise the minutes this payment was asked for. */
   addedMinutes: number | null;
+  /** A real charge of the call: its own payment, or one for more time that the host accepted (as `ordinaryPayments` reads them). A request that was not accepted only ever lets its hold go. */
+  ordinary: boolean;
   /** For a charge still on hold: what the record gives now (null until it is final), when the money is taken, and whether a refund request was made and decided. */
   waiting: { cents: number | null; takeAt: Date | null; decided: boolean; askedFor: boolean } | null;
   /**
@@ -134,6 +136,7 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
     monthFrozen: Boolean(p.monthId && frozenMonths.has(p.monthId)),
     monthCollected: Boolean(p.monthId && collectedMonths.has(p.monthId)),
     addedMinutes: p.extensionId ? (extensionOf.get(p.extensionId)?.minutes ?? 0) : null,
+    ordinary: !p.extensionId || extensionOf.get(p.extensionId)?.status === "accepted",
     waiting: toBeCharged.has(p.id) ? { cents: toBeCharged.get(p.id) ?? null, takeAt: takeAtOf(p), decided: isDecided(plan?.request), askedFor: Boolean(plan?.request) } : null,
     likelyCents: likely.get(p.id) ?? null,
   }));

@@ -317,7 +317,7 @@ async function main() {
 
       await happenedAlready(callId, booking.id, 15);
       const results = await page(`/calls/${callId}/results`, customer.jar);
-      check("after the call, the customer's results page offers to rate it", results.status === 200 && results.words.includes(`How was your call with Jo Journey ${RUN}?`) && results.words.includes("This was a free call."), String(results.status));
+      check("after the call, the customer's page is headed with who the call was with and offers to rate it; a call with no payment has no line about money (plans/153)", results.status === 200 && results.text.includes(`>Call with Jo Journey ${RUN}</h1>`) && results.words.includes(`How was your call with Jo Journey ${RUN}?`) && !results.words.includes("This was a free call.") && !results.text.includes("data-money-line"), String(results.status));
       check("and to book the same host again", linksOf(results.text).includes(`/h/${handle}`) && results.words.includes(`Book another call with Jo Journey ${RUN}`));
       check("the raw record from the video service is not shown to the two people", !results.words.includes("Messages received from the video service") && !results.words.includes("Room confirmed closed") && !results.text.includes("PA_"));
       const hostResults = await page(`/calls/${callId}/results`, host.jar);
