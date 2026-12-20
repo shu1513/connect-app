@@ -1,4 +1,5 @@
-import { isRated, isResults } from "./results-rules";
+import { localSpan, localTime } from "./home-rules";
+import { isRated, isResults, whenWords } from "./results-rules";
 
 const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
 const receipt = {
@@ -57,6 +58,36 @@ const follow = { handle: "maya", box: "following", words: "You follow Maya.", st
 const note = { title: "About Cory", hint: "Your private notes. Only you can see them.", text: null, max: 4000, save: "Save", notSaved: "Nothing was saved." };
 const datedNotes = { title: "Notes with a date", hint: "A note shows on your calendar on its day. Only you can see it.", day: "Day", text: "Note about Cory for that day", add: "Add note", remove: "Remove", list: [] };
 const cancelled = { ...results, afterEnd: null, report: { label: "Report Maya" }, block: { label: "Block Maya", sure: "Maya can no longer ask you for calls.", yes: "Block", no: "Not now" }, cancelled: ["This call was cancelled by the host on ", { time: "2026-11-20T16:00:00.000Z" }, "."] };
+
+describe("the one page after a call (plans/153)", () => {
+  const summary = {
+    when: { at: "2026-11-20T17:00:00.000Z", minutes: 30 },
+    money: "You paid $13.33",
+    details: "Details",
+    open: false,
+    more: "More",
+    actions: { front: false, report: "Report Maya", block: { label: "Block Maya", sure: "Maya can no longer ask you for calls.", yes: "Block", no: "Not now" } },
+  };
+  it("is taken when whole, and may be left out by a server from before it", () => {
+    expect(isResults(results)).toBe(true);
+    expect(isResults({ ...results, summary })).toBe(true);
+    // No line about the money (a call with no payment), and nobody to report (their details have been removed).
+    expect(isResults({ ...results, afterEnd: null, summary: { ...summary, money: null, actions: null } })).toBe(true);
+    expect(isResults({ ...results, summary: { ...summary, open: true, actions: { ...summary.actions, front: true } } })).toBe(true);
+  });
+  it("is not read when a part of it is missing or wrong", () => {
+    expect(isResults({ ...results, summary: null })).toBe(false);
+    expect(isResults({ ...results, summary: { ...summary, when: { at: "soon", minutes: 30 } } })).toBe(false);
+    expect(isResults({ ...results, summary: { ...summary, when: { at: summary.when.at, minutes: 0 } } })).toBe(false);
+    expect(isResults({ ...results, summary: { ...summary, money: "" } })).toBe(false);
+    expect(isResults({ ...results, summary: { ...summary, details: "" } })).toBe(false);
+    expect(isResults({ ...results, summary: { ...summary, open: "yes" } })).toBe(false);
+    expect(isResults({ ...results, summary: { ...summary, more: undefined } })).toBe(false);
+    expect(isResults({ ...results, summary: { ...summary, actions: { ...summary.actions, report: "" } } })).toBe(false);
+    expect(isResults({ ...results, summary: { ...summary, actions: { ...summary.actions, front: 1 } } })).toBe(false);
+    expect(isResults({ ...results, summary: { ...summary, actions: { ...summary.actions, block: { ...summary.actions.block, sure: "" } } } })).toBe(false);
+  });
+});
 
 describe("the results of a call", () => {
   it("are taken when whole, for each of the two people", () => {
@@ -139,5 +170,15 @@ describe("the results of a call", () => {
     expect(isRated({ notice: "Thank you. Your rating was saved." })).toBe(true);
     expect(isRated({ notice: "" })).toBe(false);
     expect(isRated({})).toBe(false);
+  });
+});
+
+describe("when the call was (plans/152, part 3)", () => {
+  it("is its start and end, or its start and the server's words while a call now still runs", () => {
+    const at = "2026-12-20T18:00:00.000Z";
+    expect(whenWords({ at, minutes: 30 })).toBe(localSpan(at, 30));
+    expect(whenWords({ at, minutes: 75, noLength: "No fixed length" })).toBe(`${localTime(at)} · No fixed length`);
+    // Anything that is not words is not shown.
+    expect(whenWords({ at, minutes: 75, noLength: "" })).toBe(localSpan(at, 75));
   });
 });

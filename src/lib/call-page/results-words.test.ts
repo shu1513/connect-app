@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/db", () => ({ db: {}, schema: {} }));
 
 import type { Payment } from "@/db/schema";
-import { paidCents, receiptWords, RESULTS_WORDS, type ReceiptInput } from "./results-words";
+import { moneyLine, paidCents, receiptWords, RESULTS_WORDS, type ReceiptInput } from "./results-words";
 import { APP_NAME } from "@/lib/home/app-name";
 
 const charged = {
@@ -282,5 +282,90 @@ describe("membership money that came back from a call and could not go to the ca
     expect(notUsed(back("paid"))).toBe("$10.00: it was paid back to you another way, because it could not go to your card");
     expect(notUsed(back("paid", "host"))).toBe("$10.00: it was paid back to the member another way, because it could not go to the member's card");
     expect(notUsed(back("not_owed"))).toBe("$10.00: it was closed with nothing paid, because it is not owed any more");
+  });
+});
+
+describe("the one line about a call's money (plans/153)", () => {
+  const one = (payment: Partial<Payment> = {}, hostShareCents = 3804, monthFrozen = false) => ({ payment: { ...charged, unpaidAt: null, originalFeeCents: 196, originalHostShareCents: 3804, ...payment } as Payment, hostShareCents, monthFrozen });
+  const line = (role: "host" | "customer", ...payments: ReturnType<typeof one>[]) => moneyLine({ role, payments });
+
+  it("a call with no payment has no line", () => {
+    expect(line("host")).toBeNull();
+    expect(line("customer")).toBeNull();
+  });
+
+  it("the host reads her share, the customer what he paid", () => {
+    expect(line("host", one())).toEqual({ words: "You earned $38.04", open: false });
+    expect(line("customer", one())).toEqual({ words: "You paid $40.00", open: false });
+  });
+
+  it("every payment of the call is added up: its own, and each stretch of time added", () => {
+    expect(line("host", one(), one({ bookedCents: 8000, chargedCents: 8000 }, 7608))?.words).toBe("You earned $114.12");
+    expect(line("customer", one(), one({ bookedCents: 8000, chargedCents: 8000 }, 7608))?.words).toBe("You paid $120.00");
+  });
+
+  it("while the money is not taken yet: pending, and with a part already charged, that part", () => {
+    expect(line("host", one({ status: "held", chargedCents: null }, 0))?.words).toBe("Payment pending");
+    expect(line("customer", one({ status: "awaiting_payment", chargedCents: null }, 0))?.words).toBe("Payment pending");
+    expect(line("customer", one(), one({ status: "held", chargedCents: null }, 0))?.words).toBe("You paid $40.00 · More pending");
+    expect(line("host", one(), one({ status: "held", chargedCents: null }, 0))?.words).toBe("You earned $38.04 · More pending");
+  });
+
+  it("a payment that did not go through is said as what it is, never as pending", () => {
+    const unpaid = one({ status: "awaiting_payment", chargedCents: null, unpaidAt: new Date("2026-12-20T12:00:00Z") }, 0);
+    expect(line("customer", unpaid)).toEqual({ words: "You owe $40.00", open: false });
+    expect(line("host", unpaid)).toEqual({ words: "Not paid yet", open: false });
+    // Also beside a part that was charged.
+    expect(line("customer", one(), unpaid)?.words).toBe("You owe $40.00");
+  });
+
+  it("a dispute or a review is said before any figure, and opens the details", () => {
+    expect(line("host", one({ disputeOpen: true }))).toEqual({ words: "Payment disputed", open: true });
+    expect(line("customer", one({}, 3804, true))).toEqual({ words: "Payment disputed", open: true });
+    expect(line("host", one({ status: "held", chargedCents: null, needsReview: true }, 0))).toEqual({ words: "Under review", open: true });
+    // A record that changed after the charge: the figure stands, and the details are open.
+    expect(line("host", one({ flaggedAfterCharge: true }))).toEqual({ words: "You earned $38.04", open: true });
+  });
+
+  it("nothing taken, and everything given back", () => {
+    expect(line("customer", one({ status: "closed_uncharged", chargedCents: null }, 0))?.words).toBe("Nothing was charged");
+    expect(line("host", one({ status: "closed_uncharged", chargedCents: null }, 0))?.words).toBe("Nothing was charged");
+    expect(line("customer", one({ refundedCents: 4000 }, 0))?.words).toBe("Refunded");
+    expect(line("host", one({ refundedCents: 4000 }, 0))?.words).toBe("Refunded");
+    // A part given back: what is left.
+    expect(line("customer", one({ refundedCents: 1000 }, 2853))?.words).toBe("You paid $30.00");
+    expect(line("host", one({ refundedCents: 1000 }, 2853))?.words).toBe("You earned $28.53");
+  });
+
+  it("a call from a membership", () => {
+    const member = (over: Partial<Payment> = {}, share = 3804) => one({ kind: "member_call", ...over }, share);
+    expect(line("customer", member())?.words).toBe("Used from your membership: $40.00");
+    expect(line("customer", member({ status: "closed_uncharged", chargedCents: null }, 0))?.words).toBe("No membership time used");
+    expect(line("customer", member({ refundedCents: 4000 }, 0))?.words).toBe("Membership time returned");
+    // With time added by card.
+    expect(line("customer", member(), one({ bookedCents: 2000, chargedCents: 2000 }, 1902))?.words).toBe("You paid $20.00 · $40.00 from your membership");
+    // Her share of a member's call, where the call has one.
+    expect(line("host", member())?.words).toBe("You earned $38.04");
+    // A month that was one earning: the call has no share of its own.
+    const ownMonth = member({ originalFeeCents: 0, originalHostShareCents: 0 }, 0);
+    expect(line("host", ownMonth)?.words).toBe("Part of the member's month");
+    expect(line("host", ownMonth, one({ bookedCents: 2000, chargedCents: 2000 }, 1902))?.words).toBe("You earned $19.02 · Part of the member's month");
+  });
+
+  it("what Astra found in the code: edges of the line", () => {
+    // A part given back so far that her rounded share is nothing, while the customer still paid a cent: not "Refunded".
+    expect(line("host", one({ bookedCents: 50, chargedCents: 50, refundedCents: 49 }, 0))?.words).toBe("No earnings after fees");
+    expect(line("customer", one({ bookedCents: 50, chargedCents: 50, refundedCents: 49 }, 0))?.words).toBe("You paid $0.01");
+    // A charged part whose record changed, beside a part that did not go through: the details still open.
+    const unpaid = one({ status: "awaiting_payment", chargedCents: null, unpaidAt: new Date("2026-12-20T12:00:00Z") }, 0);
+    expect(line("host", one({ flaggedAfterCharge: true }), unpaid)).toEqual({ words: "Not paid yet", open: true });
+    // Money of a membership that is over goes back to the card.
+    const back = { ...one({ kind: "member_call", refundedCents: 4000 }, 0), toCard: true };
+    expect(line("customer", back)?.words).toBe("Refunded");
+  });
+
+  it("never says $0.00", () => {
+    const cases = [one({ refundedCents: 4000 }, 0), one({ status: "closed_uncharged", chargedCents: null }, 0), one({ status: "held", chargedCents: null }, 0), one({ kind: "member_call", originalFeeCents: 0, originalHostShareCents: 0 }, 0)];
+    for (const role of ["host", "customer"] as const) for (const payment of cases) expect(line(role, payment)?.words).not.toContain("$0.00");
   });
 });

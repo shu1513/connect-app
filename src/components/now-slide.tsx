@@ -54,7 +54,7 @@ export function NowSlide(props: { userId: string; greeting: string; payAfter: bo
               i
             </span>
           </button>
-          {/* She has put the box aside with "Not now": the way back to it. */}
+          {/* She has put the box aside: the way back to it. */}
           {keeper.aside > 0 && (
             <button type="button" onClick={keeper.reopen} className="min-h-11 rounded-full bg-green-700 px-4 text-sm font-semibold text-white" data-now-reopen>
               {NOW_WORDS.reopen(keeper.aside)}

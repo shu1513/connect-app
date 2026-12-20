@@ -31,18 +31,33 @@ const fromSeconds = (seconds: number) => new Date(seconds * 1000).toISOString();
  */
 const lengthWords = (seconds: number) => (seconds % 60 === 0 ? `${seconds / 60} ${seconds === 60 ? "minute" : "minutes"}` : formatDuration(seconds));
 
+/** In place of the end and the length of a call now that is still running. */
+const NO_LENGTH = "No fixed length";
+
+/**
+ * A call now that is paid for afterwards and still runs: its end is only where its present part ends (15 or 75
+ * minutes in, then hour by hour: plans/152, part 3), so no end and no length is said of it yet.
+ */
+export function callNowRuns(call: { endsAt: Date; payAfter?: boolean; cancelledAt?: Date | null; safetyEndedAt?: Date | null }, now: Date): boolean {
+  return Boolean(call.payAfter) && !call.cancelledAt && !call.safetyEndedAt && call.endsAt.getTime() > now.getTime();
+}
+
 export const RESULTS_WORDS = {
-  title: "Call results",
+  noLength: NO_LENGTH,
+  /** The browser tab, and the title an app from before plans/153 shows. The page's own heading is "Call with Sam Rivera". */
+  title: "Call summary",
+  /** The button that holds "Report" and "Block" (plans/153-after-a-call-less-to-read.md): three dots, read out as this. */
+  more: "More",
+  /** Under the one line about the money: opens the payments, the record and when each of them was connected. */
+  details: "Details",
   /** For the customer of a call that was paid for afterwards, while a part of it is owed: the way to the call's page, where it is paid (plans/85, decision 8). */
   payOwed: "Pay what you owe for this call",
   /** For the host, on a member call of a month that was charged in the host's own name (plans/78, part 5). */
   partOfOwnMonth: "Part of the member's month. That month is one earning, with one fee: see \"A member's month\" under \"Your earnings\".",
   /** After the two names: the booked times and the booked length, and what of it was added during the call. */
   booked: (call: { startsAt: Date; endsAt: Date; payAfter?: boolean; cancelledAt?: Date | null; safetyEndedAt?: Date | null }, addedMinutes: number, now?: Date): Part[] =>
-    // While a call now is still running, its end is only where its present part ends (15 or 75 minutes in, then
-    // hour by hour: plans/152, part 3): no end and no length is said of it yet.
-    call.payAfter && now && !call.cancelledAt && !call.safetyEndedAt && call.endsAt.getTime() > now.getTime()
-      ? ["A call now, started ", { time: call.startsAt.toISOString() }, ". No fixed length."]
+    now && callNowRuns(call, now)
+      ? ["A call now, started ", { time: call.startsAt.toISOString() }, `. ${NO_LENGTH}.`]
       : RESULTS_WORDS.bookedOver(call, addedMinutes),
   bookedOver: (call: { startsAt: Date; endsAt: Date; payAfter?: boolean }, addedMinutes: number): Part[] => [
     // A call now that is paid for afterwards was never booked for a length: its time grew by itself (plans/85).
@@ -55,7 +70,7 @@ export const RESULTS_WORDS = {
   ],
 
   /** The rating. */
-  rated: (name: string, stars: number) => `You gave ${name} ${stars} ${stars === 1 ? "star" : "stars"}. They never see what you gave. Ratings start to count a week after the call, and each person counts once in an average.`,
+  rated: (name: string, stars: number) => `You gave ${name} ${stars} ${stars === 1 ? "star" : "stars"}.`,
   rateTitle: (name: string) => `How was your call with ${name}?`,
   rateHint: (name: string) => `${name} never sees what you gave, and you never see what they gave. A rating cannot be changed afterwards. You have ${RATING.windowDays} days from the call.`,
   stars: (stars: number) => `${stars} ${stars === 1 ? "star" : "stars"}`,
@@ -132,6 +147,71 @@ export const RESULTS_WORDS = {
 
 /** What was paid in the end for one payment: what was charged, less what was given back. */
 export const paidCents = (payment: Pick<Payment, "chargedCents" | "refundedCents">) => (payment.chargedCents ?? 0) - payment.refundedCents;
+
+/** A member call of a month that was charged in the host's name (plans/78, part 5): it has no fee and no share of its own. */
+const isPartOfOwnMonth = (payment: Pick<Payment, "kind" | "chargedCents" | "originalFeeCents" | "originalHostShareCents">) =>
+  payment.kind === "member_call" && (payment.chargedCents ?? 0) > 0 && payment.originalFeeCents === 0 && payment.originalHostShareCents === 0;
+
+type MoneyPayment = Pick<
+  Payment,
+  "kind" | "status" | "needsReview" | "disputeOpen" | "flaggedAfterCharge" | "unpaidAt" | "bookedCents" | "chargedCents" | "refundedCents" | "originalFeeCents" | "originalHostShareCents"
+>;
+
+/**
+ * The one line about a call's money, for one of its two people (plans/153-after-a-call-less-to-read.md; the
+ * founder, 20 December 2026: the payment boxes are "too much text"). Everything else about the money is under
+ * "Details", unchanged. It adds up every payment of the call (its own, and each stretch of time added), so it
+ * holds however many payments a call has.
+ *
+ * Trouble is said before any figure: a bank dispute, a review, a payment that did not go through. `open`: then,
+ * and when a record changed after the charge, "Details" stands open.
+ *
+ * `payments`: the call's real charges only (its own payment, and each stretch of time the host accepted), never a
+ * request for more time that was not accepted. `toCard`: money of a membership payment that goes back to the
+ * member's card, because the membership is over.
+ *
+ * Null for a call with no payment at all. Never "$0.00".
+ */
+export function moneyLine(input: {
+  role: "host" | "customer";
+  payments: Array<{ payment: MoneyPayment; /** Her share as it stands now (`currentSplit`). Only read for the host. */ hostShareCents: number; monthFrozen: boolean; toCard?: boolean }>;
+}): { words: string; open: boolean } | null {
+  const { role } = input;
+  const all = input.payments.map((one) => one.payment);
+  if (all.length === 0) return null;
+  const waiting = (payment: MoneyPayment) => payment.status === "held" || payment.status === "awaiting_payment";
+  if (all.some((payment) => payment.disputeOpen) || input.payments.some((one) => one.monthFrozen)) return { words: "Payment disputed", open: true };
+  if (all.some((payment) => payment.needsReview && waiting(payment))) return { words: "Under review", open: true };
+  const open = all.some((payment) => payment.flaggedAfterCharge);
+  const unpaid = all.filter((payment) => payment.status === "awaiting_payment" && payment.unpaidAt !== null);
+  if (unpaid.length > 0) {
+    return { words: role === "customer" ? `You owe ${formatMoney(unpaid.reduce((sum, payment) => sum + payment.bookedCents, 0))}` : "Not paid yet", open };
+  }
+  const pending = all.some(waiting);
+  const charged = all.filter((payment) => payment.status === "charged");
+  const more = pending ? " · More pending" : "";
+  const givenBack = charged.some((payment) => payment.refundedCents > 0);
+
+  if (role === "customer") {
+    const card = charged.filter((payment) => payment.kind !== "member_call").reduce((sum, payment) => sum + paidCents(payment), 0);
+    const membership = charged.filter((payment) => payment.kind === "member_call").reduce((sum, payment) => sum + paidCents(payment), 0);
+    if (card > 0) return { words: `You paid ${formatMoney(card)}${membership > 0 ? ` · ${formatMoney(membership)} from your membership` : ""}${more}`, open };
+    if (membership > 0) return { words: `Used from your membership: ${formatMoney(membership)}${more}`, open };
+    if (pending) return { words: "Payment pending", open };
+    // (Money of a membership that is over goes back to the card: that is a refund, not time returned.)
+    if (all.every((payment) => payment.kind === "member_call") && !input.payments.some((one) => one.toCard)) return { words: givenBack ? "Membership time returned" : "No membership time used", open };
+    return { words: givenBack ? "Refunded" : "Nothing was charged", open };
+  }
+
+  const ownMonth = charged.some(isPartOfOwnMonth);
+  const share = input.payments.filter((one) => one.payment.status === "charged" && !isPartOfOwnMonth(one.payment)).reduce((sum, one) => sum + one.hostShareCents, 0);
+  if (share > 0) return { words: `You earned ${formatMoney(share)}${ownMonth ? " · Part of the member's month" : ""}${more}`, open };
+  if (ownMonth) return { words: `Part of the member's month${more}`, open };
+  if (pending) return { words: "Payment pending", open };
+  // Something was paid and is still paid, and none of it is hers: the fee was as much as the payment.
+  if (charged.some((payment) => paidCents(payment) > 0)) return { words: "No earnings after fees", open };
+  return { words: givenBack ? "Refunded" : "Nothing was charged", open };
+}
 
 /** Where time given back after a member's call went: into the membership again, or (as money) to the member's card. */
 function givenBackWhere(toCard: ToCard[], refundId: string, whose: string): string {
@@ -286,7 +366,7 @@ export function receiptWords(input: ReceiptInput): ReceiptWords {
     // A member call of a month that was charged in the host's name (plans/78, part 5): the month is ONE earning, and
     // its fee was taken once, on the month. This call has no fee, no share and no payout of its own, so none is shown.
     // (Asked of what was used, not of what is left of it: a call whose time was all given back afterwards still says so.)
-    const partOfOwnMonth = fromMembership && (payment.chargedCents ?? 0) > 0 && payment.originalFeeCents === 0 && payment.originalHostShareCents === 0;
+    const partOfOwnMonth = isPartOfOwnMonth(payment);
     if (role !== "customer" && partOfOwnMonth) {
       row(role === "host" ? "Your share" : "Host's share", RESULTS_WORDS.partOfOwnMonth);
     } else if (role !== "customer") {

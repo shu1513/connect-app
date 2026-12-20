@@ -69,7 +69,7 @@ function cameStraightBack(userId: string): boolean {
 
 /** The ring for someone asking for a call now (plans/90-call-request-ring.md): the chime, then quiet, this often. */
 const RING_MS = 3_000;
-/** How the tabs of one browser tell each other whom she has put aside with "Not now". */
+/** How the tabs of one browser tell each other whom she has put aside. */
 const ASIDE_CHANNEL = "connect.now-aside";
 
 /**
@@ -110,7 +110,7 @@ type Keeper = {
   /** The lines behind the "i" are unfolded. */
   about: boolean;
   setAbout: (open: boolean) => void;
-  /** How many people are asking whose box she has put aside with "Not now". */
+  /** How many people are asking whose box she has put aside. */
   aside: number;
   /** Brings the box back. */
   reopen: () => void;
@@ -161,7 +161,7 @@ export function NowKeeper({ children }: { children: ReactNode }) {
   const [lapsed, setLapsed] = useState(false);
   const [stale, setStale] = useState(false);
   const [about, setAbout] = useState(false);
-  // The people asking whose box she has put aside ("Not now"): the box stays closed for them.
+  // The people asking whose box she has put aside (the Escape key, or a press beside the box): the box stays closed for them.
   const [asideIds, setAsideIds] = useState<string[]>([]);
   // Counts the people this keeper has been for. An answer to a question asked for the one before is dropped.
   const person = useRef(0);
@@ -182,7 +182,7 @@ export function NowKeeper({ children }: { children: ReactNode }) {
   // What makes the ring. A browser only lets a page make sound once she has pressed something on it, so it is made
   // ready at her press on the slide (and at any press while this tab keeps her on), not when someone asks.
   const audio = useRef<AudioContext | null>(null);
-  // The other tabs of this browser, for "Not now".
+  // The other tabs of this browser, for a box put aside.
   const tabs = useRef<BroadcastChannel | null>(null);
   // When the server last said who is asking. The ring only goes by a list that is fresh.
   const listedAt = useRef(0);
@@ -229,7 +229,7 @@ export function NowKeeper({ children }: { children: ReactNode }) {
   }, []);
 
   /**
-   * Whom she has put aside with "Not now" (nobody: the box is back), here and in her other tabs of this browser.
+   * Whom she has put aside (nobody: the box is back), here and in her other tabs of this browser.
    * The other tabs are told what she did, not this tab's whole list: a tab whose list is a moment old must not bring
    * back the ring for someone she put aside in another.
    */
@@ -546,7 +546,7 @@ export function NowKeeper({ children }: { children: ReactNode }) {
   const asideNow = waiting.filter((request) => asideIds.includes(request.id)).length;
   const boxOpen = waiting.length > 0 && asideNow < waiting.length;
 
-  // "Not now" in one tab counts in her other tabs of this browser too (plans/90-call-request-ring.md, decision 4):
+  // A box put aside in one tab counts in her other tabs of this browser too (plans/90-call-request-ring.md, decision 4):
   // the tab that rings may not be the one she is looking at.
   useEffect(() => {
     if (typeof BroadcastChannel === "undefined") return;

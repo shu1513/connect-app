@@ -79,11 +79,10 @@ export const NOW_WORDS = {
   declined: "Declined. The customer has been told.",
   declinedAndBlocked: "Declined and blocked. They cannot ask you for a call again.",
   /**
-   * The website's box of people asking (plans/89-available-now-everywhere.md, decision 10): the button that puts it
-   * aside without answering, the line beside it, the button in the top bar that brings it back, and what the tab's
-   * title starts with while someone is asking.
+   * The website's box of people asking (plans/89-available-now-everywhere.md, decision 10): the button in the top
+   * bar that brings it back after it was put aside, and what the tab's title starts with while someone is asking.
+   * (The box's own "Not now" button went on 20 December 2026: plans/153-after-a-call-less-to-read.md.)
    */
-  aside: "Not now",
   reopen: (count: number) => `Call request (${count})`,
   titleNote: "Call request",
   /** For the phone app, when a request arrives while another screen is in front. It names nobody. */

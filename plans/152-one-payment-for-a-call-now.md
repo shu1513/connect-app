@@ -385,7 +385,7 @@ the calendar's spoken line and in the "next call" box, on the website and in the
 title is "Payment for the first part of the call" and "… the next part of the call",
 without minutes.
 
-**Checked.** The website's tests (2,634) and the phone apps' (528), types and lint; the
+**Checked.** The website's tests (2,644, with main of that evening) and the phone apps' (531), types and lint; the
 Android bundle builds. `scripts/pay-after-check.ts` has a new part 13, played against
 Stripe's test mode on a private database: a card that has paid nothing gets 15 minutes; it
 is not known while its first call still waits to be charged; once $100.00 is charged it is
@@ -442,7 +442,9 @@ words' versions. Ten points:
    known card", with the amount for the host and section 4a.5 for the customer.
 8. The Host Agreement said the unpaid part "is those 75 minutes". Taken: "up to".
 9. The results page of a running call read "75 minutes". Taken: "A call now, started … No
-   fixed length."
+   fixed length." Plan 153 gave that page a new top line the same day (the call's time with
+   its end), on the website and in the apps: for a call now that still runs it is the start
+   and "No fixed length" too (`callNowRuns`, `whenWords`).
 10. Three checks in part 13 could not fail. Taken: all three were made real.
 
 **Not built, and why.**

@@ -384,7 +384,7 @@ async function main() {
           check("the question the app asks before blocking is that same sentence", [on, useOnly, off].every((block) => block !== undefined && block.sure === block.what));
           check("with memberships on for the apps (also when nothing is bought in the app) it names a membership", on?.what === END_WORDS.blockWhat(hostName, { memberships: true }, "host") && useOnly?.what === on?.what && /Any membership between you ends\./.test(on?.what ?? ""), `${on?.what}`);
           check("with memberships off for the apps it names calls and nothing else", off?.what === END_WORDS.blockWhat(hostName, { memberships: false }, "host") && !/membership/i.test(`${off?.what} ${off?.sure}`), `${off?.what}`);
-          const webEnded = await asBrowser(`/calls/${id}/ended`, { jar: cust.jar });
+          const webEnded = await asBrowser(`/calls/${id}/results`, { jar: cust.jar });
           check("the website's own page keeps its sentence, with the membership and the monthly contribution", webEnded.status === 200 && webEnded.text.includes("Any membership or monthly contribution between you ends."), `${webEnded.status}`);
         } finally {
           // The rows go whatever becomes of putting the switches back.
@@ -415,7 +415,7 @@ async function main() {
       const [blockRow] = await db.select().from(schema.blocks).where(and(eq(schema.blocks.blockerId, cust.id), eq(schema.blocks.blockedId, host.id)));
       check('"Block" blocks the other person of that call, cancels their call that is still to come, and says so', blocked.status === 200 && keys(blocked.json) === "notice" && (blocked.json as { notice?: string }).notice === BLOCK_WORDS.done && Boolean(blockRow) && (await callRow(ahead.call.id)).cancelledAt !== null, `${blocked.status} ${blocked.text.slice(0, 120)}`);
       const afterBlock = ((await asApp(`/api/app/calls/${id}/ended`, { jar: cust.jar })).json as AppEndedScreen).block;
-      check("the screen then says only that the block stands, and keeps a button to block again", afterBlock.done === true && afterBlock.doneWords === END_WORDS.blocked(hostName) && afterBlock.label === END_WORDS.blockAgain(hostName) && afterBlock.what === END_WORDS.blockAgainWhat(hostName) && !/are cancelled|have ended/.test(`${afterBlock.doneWords} ${afterBlock.what} ${afterBlock.sure}`));
+      check("the screen then says only that the block stands, and keeps a button to block again", afterBlock.done === true && afterBlock.doneWords === END_WORDS.blocked(hostName) && afterBlock.label === END_WORDS.blockAgain(hostName) && afterBlock.what === END_WORDS.blockAgainWhat(hostName, "host") && !/are cancelled|have ended/.test(`${afterBlock.doneWords} ${afterBlock.what} ${afterBlock.sure}`));
       // Taken away again: the rest of this script needs the two unblocked. (The calls the block cancelled stay cancelled.)
       await db.delete(schema.blocks).where(and(eq(schema.blocks.blockerId, cust.id), eq(schema.blocks.blockedId, host.id)));
     }

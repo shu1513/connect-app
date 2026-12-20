@@ -494,39 +494,42 @@ async function main() {
         const paid = await direct(PRICE, -2);
         const callPage = words((await send(`/calls/${paid.id}`, { jar: coryJar })).text);
         check('the call\'s page no longer says "End call and report" anywhere', !callPage.includes("End call and report"));
-        const notYet = await send(`/calls/${paid.id}/ended`, { jar: coryJar });
-        check("the screen after the press is not there for a call that is still going on", notYet.status === 307 && (notYet.location ?? "").endsWith(`/calls/${paid.id}`), `${notYet.status} ${notYet.location}`);
+        // (plans/153-after-a-call-less-to-read.md.) The screen that stood after the press, "The call has ended" with its
+        // three choices, is gone: there is one page after a call, and the earlier address leads to it.
+        const earlier = await send(`/calls/${paid.id}/ended`, { jar: coryJar });
+        check("the address of the earlier screen after the press leads to the call's own page", earlier.status === 307 && (earlier.location ?? "").endsWith(`/calls/${paid.id}/results`), `${earlier.status} ${earlier.location}`);
         const stop = await send(`/api/calls/${paid.id}/end-now`, { method: "POST", jar: coryJar });
         check("the customer presses the button on the website: ended, by him", stop.status === 200 && stop.json?.ended === "you" && (await callOf(paid.id)).endedNowBy === "customer", `${stop.status} ${JSON.stringify(stop.json)}`);
         const repeat = await send(`/api/calls/${paid.id}/end-now`, { method: "POST", jar: hanaJar });
         check("the other person pressing afterwards is told who ended it, and nothing is rewritten", repeat.status === 200 && repeat.json?.ended === "other" && (await callOf(paid.id)).safetyEndedBy === cory.id, JSON.stringify(repeat.json));
         check("the press says whether the room is confirmed closed", typeof stop.json?.closed === "boolean");
         check("nobody gets back in", (await send(`/api/calls/${paid.id}/token`, { method: "POST", jar: coryJar })).status === 409);
-        check("a stranger to the call cannot end it or see its screen", (await send(`/api/calls/${paid.id}/end-now`, { method: "POST" })).status === 401 && (await send(`/calls/${randomUUID()}/ended`, { jar: coryJar })).status === 404);
+        check("a stranger to the call cannot end it or see its screen", (await send(`/api/calls/${paid.id}/end-now`, { method: "POST" })).status === 401 && (await send(`/calls/${randomUUID()}/results`, { jar: coryJar })).status === 404);
 
-        const screen = words((await send(`/calls/${paid.id}/ended`, { jar: coryJar })).text);
-        check("his screen says he ended it, and what that means for the money, without promising what is not known yet", screen.includes("You ended this call") && screen.includes("your whole booked time is charged") && screen.includes(`if ${hanaPage.displayName} was not in the call when you ended it, neither is the rest`) && screen.includes(END_WORDS.moneyWhen), screen.slice(0, 300));
-        check('"ended for both of you" is said as done only once the room is written down as closed; until then "It is being closed"', screen.includes("It is being closed for both of you") === ((await callOf(paid.id)).closedAt === null));
-        check('it has the three choices: "Report", "Block" and "Neither", each with what it does', screen.includes(REPORT_WORDS.reportPerson(hanaPage.displayName)) && screen.includes(END_WORDS.reportWhat(hanaPage.displayName)) && screen.includes(BLOCK_WORDS.label(hanaPage.displayName)) && screen.includes(END_WORDS.blockWhat(hanaPage.displayName, undefined, "host")) && screen.includes(END_WORDS.neither) && screen.includes(END_WORDS.neitherWhat(hanaPage.displayName)));
+        const screenHtml = (await send(`/calls/${paid.id}/results`, { jar: coryJar })).text;
+        const screen = words(screenHtml);
+        check("the call's page says he ended it, and what that means for the money, under \"Details\"", /<details[^>]*data-call-details[^]*?data-ended-now="customer"[^]*?<\/details>/.test(screenHtml) && screen.includes("You ended this call on") && screen.includes("your whole booked time is charged"), screen.slice(0, 300));
+        check('a booked call that was ended with "End call now": "Report" and "Block" stand in front, with no "Neither" and nothing said under them', /data-report-block="front"/.test(screenHtml) && !/data-report-block="more"/.test(screenHtml) && screen.includes(REPORT_WORDS.reportPerson(hanaPage.displayName)) && screen.includes(BLOCK_WORDS.label(hanaPage.displayName)) && !screen.includes(END_WORDS.reportWhat(hanaPage.displayName)) && !screen.includes(END_WORDS.neitherWhat(hanaPage.displayName)) && !screen.includes(END_WORDS.title) && !screen.includes(END_WORDS.what));
+        check("what a block ends is said in the box that asks first", screen.includes(END_WORDS.blockWhat(hanaPage.displayName, undefined, "host")));
         check("the block's sentence says what it ends before it is pressed: other calls, a membership, a monthly contribution", /still to come are cancelled at no charge/.test(END_WORDS.blockWhat("X")) && /membership or monthly contribution between you ends/.test(END_WORDS.blockWhat("X")));
         // (plans/45-phone-apps/09a-what-is-built-put-right.md, decision 2.) The same function gives the phone app its own
         // sentence: the calls as on the website, never a contribution, and a membership only while memberships are on for the apps.
         const [appOn, appOff] = [END_WORDS.blockWhat("X", { memberships: true }), END_WORDS.blockWhat("X", { memberships: false })];
         check("the website's page shows the website's sentence, not the phone app's", !screen.includes(END_WORDS.blockWhat(hanaPage.displayName, { memberships: true }, "host")) && !screen.includes(END_WORDS.blockWhat(hanaPage.displayName, { memberships: false }, "host")));
         check("the phone app's sentence, from the same function, names no contribution; a membership only while those are on for the apps", [appOn, appOff].every((said) => /still to come are cancelled at no charge/.test(said) && !/contribution/i.test(said)) && /any membership between you ends/.test(appOn) && !/membership/i.test(appOff), `${appOn} | ${appOff}`);
-        check("it promises no lower charge for a report: under \"Report\" it says that a report does not change what the call is charged", screen.includes(END_WORDS.reportNoMoney) && !/If you report|only for the time it lasted/.test(screen));
+        check("it promises no lower charge for a report; that a report does not change the charge is said on the report form, not beside the button", !screen.includes(END_WORDS.reportNoMoney) && !/If you report|only for the time it lasted/.test(screen));
         check("he knows the host by the name on her page, never by her account name", hanaPage.displayName === hana.name || !screen.includes(hana.name));
         const form = words((await send(`/report?call=${paid.id}`, { jar: coryJar })).text);
         check("the report form says the call was ended, and that a report does not change its charge", (form.includes(REPORT_WORDS.stopped) || form.includes(REPORT_WORDS.stopping)) && form.includes(END_WORDS.reportNoMoney) && !/If you report|only for the time it lasted/.test(form) && !form.includes("looked at by a person"));
-        const hostScreen = words((await send(`/calls/${paid.id}/ended`, { jar: hanaJar })).text);
-        check("the host's screen says the customer ended it, and has the same three choices by his name", hostScreen.includes(`${cory.name} ended this call`) && hostScreen.includes("the whole booked time is charged") && hostScreen.includes(BLOCK_WORDS.label(cory.name)) && hostScreen.includes(END_WORDS.neither) && !hostScreen.includes("If you report") && !hostScreen.includes(END_WORDS.reportNoMoney));
+        const hostHtml = (await send(`/calls/${paid.id}/results`, { jar: hanaJar })).text;
+        const hostScreen = words(hostHtml);
+        check("the host's page says the customer ended it, and has the same two buttons in front by his name", hostScreen.includes(`${cory.name} ended this call on`) && hostScreen.includes("the whole booked time is charged") && /data-report-block="front"/.test(hostHtml) && hostScreen.includes(REPORT_WORDS.reportPerson(cory.name)) && hostScreen.includes(BLOCK_WORDS.label(cory.name)) && !hostScreen.includes("If you report") && !hostScreen.includes(END_WORDS.reportNoMoney), hostScreen.slice(0, 300));
+        check("the page's heading is who the call was with, and nothing says which of the two the reader is", screenHtml.includes(`>Call with ${hanaPage.displayName}</h1>`) && hostHtml.includes(`>Call with ${cory.name}</h1>`) && !screen.includes("(you are the") && !hostScreen.includes("(you are the"));
         const results = words((await send(`/calls/${paid.id}/results`, { jar: coryJar })).text);
         check('the call\'s page says who ended it, with "End call now", and keeps "Report" and "Block"', results.includes("You ended this call on") && results.includes('with "End call now"') && results.includes("your whole booked time is charged") && results.includes(`Report ${hanaPage.displayName}`) && results.includes(`Block ${hanaPage.displayName}`) && !results.includes("End call and report") && !results.includes("decided by a person"));
 
-        // "Neither" leads to the call's own page, and nothing else happens.
-        const screenHtml = (await send(`/calls/${paid.id}/ended`, { jar: coryJar })).text;
-        check('"Neither" is a plain link to the call\'s page, and "Report" a link to the form for this call', new RegExp(`data-choice="neither"[^]*?href="/calls/${paid.id}/results"[^]*?</section>`).test(screenHtml) && new RegExp(`data-choice="report"[^]*?href="/report\\?call=${paid.id}"[^]*?</section>`).test(screenHtml));
-        check('"Neither" changes nothing: no report, and the charge as it was', (await callOf(paid.id)).endReportEffect === null && (await db.select().from(schema.reports).where(and(eq(schema.reports.context, "call"), eq(schema.reports.contextId, paid.id)))).length === 0);
+        check('"Report" is a link to the form for this call', new RegExp(`data-report-block="front"[^]*?href="/report\\?call=${paid.id}"`).test(screenHtml));
+        check("reading the page changes nothing: no report, and the charge as it was", (await callOf(paid.id)).endReportEffect === null && (await db.select().from(schema.reports).where(and(eq(schema.reports.context, "call"), eq(schema.reports.contextId, paid.id)))).length === 0);
         // A call that an earlier report did lower (plans/57, decision 4): its pages still say why. (The mark is written
         // straight onto the call here: nothing writes it any more.)
         await db.update(schema.calls).set({ endReportAt: new Date(), endReportEffect: "minutes" }).where(eq(schema.calls.id, paid.id));
@@ -534,35 +537,35 @@ async function main() {
         const custAfter = words((await send(`/calls/${paid.id}/results`, { jar: coryJar })).text);
         check("on a call that carries the mark of an earlier report, his page still says the charge is by the time the call lasted", custAfter.includes("is charged only for the time the call lasted"));
         check("the host's page says only which rule the charge follows, never that she was reported", !/reported (the host|you|her|him)|You reported/i.test(hostAfter) && hostAfter.includes("It is charged for your time in the call up to that moment."), hostAfter.slice(0, 200));
-        check("nor does her screen after the call", !/reported (the host|you|her|him)|You reported|If you report|A report does not change/i.test(words((await send(`/calls/${paid.id}/ended`, { jar: hanaJar })).text)));
+        check("nor anything about what a report does", !/If you report|A report does not change/i.test(hostAfter));
 
         // The host presses on another call: her screen, and the customer's.
         const second = await direct(PRICE, -2);
         const byHost = await send(`/api/calls/${second.id}/end-now`, { method: "POST", jar: hanaJar });
-        const hers = words((await send(`/calls/${second.id}/ended`, { jar: hanaJar })).text);
-        const his = words((await send(`/calls/${second.id}/ended`, { jar: coryJar })).text);
+        const hers = words((await send(`/calls/${second.id}/results`, { jar: hanaJar })).text);
+        const his = words((await send(`/calls/${second.id}/results`, { jar: coryJar })).text);
         check("the host presses: her screen says she ended it and is paid for her time up to then", byHost.json?.ended === "you" && hers.includes("You ended this call") && hers.includes("Only your time in the call up to that moment is charged"), hers.slice(0, 200));
-        check("the customer's says the host ended it and he pays only for her time, and that a report does not change the charge", his.includes(`${hanaPage.displayName} ended this call`) && his.includes(`You pay only for the time ${hanaPage.displayName} was in the call`) && his.includes(END_WORDS.reportNoMoney) && !his.includes("If you report") && !hers.includes(END_WORDS.reportNoMoney));
+        check("the customer's says the host ended it and he pays only for her time", his.includes(`${hanaPage.displayName} ended this call`) && his.includes(`You pay only for the time ${hanaPage.displayName} was in the call`) && !his.includes(END_WORDS.reportNoMoney) && !his.includes("If you report") && !hers.includes(END_WORDS.reportNoMoney));
 
         // The address the button had before still ends the call (a page that was open when the app was updated). It is
         // no way to choose a cheaper rule: which rule holds comes from the booking's own words, never from the address.
         const third = await direct(PRICE, -2);
         const oldAddress = await send(`/api/calls/${third.id}/end-for-safety`, { method: "POST", jar: coryJar });
-        const viaOld = words((await send(`/calls/${third.id}/ended`, { jar: coryJar })).text);
+        const viaOld = words((await send(`/calls/${third.id}/results`, { jar: coryJar })).text);
         check("the address the button had before still ends the call, and cannot be used to pay less: the booking's words decide", oldAddress.status === 200 && oldAddress.json?.ended === "you" && (await callOf(third.id)).endedNowBy === "customer" && viaOld.includes("your whole booked time is charged"), `${oldAddress.status} ${(await callOf(third.id)).endedNowBy}`);
         // A booking made under the earlier words: the question says what he was told, and so does the screen after it.
         const fourth = await direct(PRICE, -2);
         await db.update(schema.bookings).set({ cardConsentVersion: "2026-11-c" }).where(eq(schema.bookings.callId, fourth.id));
         const askedPage = (await send(`/calls/${fourth.id}`, { jar: coryJar })).text;
         const pressedOld = await send(`/api/calls/${fourth.id}/end-now`, { method: "POST", jar: coryJar });
-        const told = words((await send(`/calls/${fourth.id}/ended`, { jar: coryJar })).text);
+        const told = words((await send(`/calls/${fourth.id}/results`, { jar: coryJar })).text);
         check("a booking made under the earlier words: he is not charged the whole booking he was never told about, and no screen says so", pressedOld.status === 200 && (await callOf(fourth.id)).endedNowBy === "customer_untold" && told.includes(`You pay only for the time ${hanaPage.displayName} was in the call`) && !told.includes("whole booked time") && !told.includes("If you report") && askedPage.includes("wholeBookingSaid") && /wholeBookingSaid\\?":false/.test(askedPage), `${pressedOld.status} ${(await callOf(fourth.id)).endedNowBy}`);
 
         // A call that had simply run out when the button was pressed.
         const over = await direct(0, -90);
         const pressedLate = await send(`/api/calls/${over.id}/end-now`, { method: "POST", jar: coryJar });
-        const overScreen = words((await send(`/calls/${over.id}/ended`, { jar: coryJar })).text);
-        check("pressed just after the room closed: nothing is written, and the three choices are still there", pressedLate.status === 200 && pressedLate.json?.ended === "over" && (await callOf(over.id)).safetyEndedAt === null && overScreen.includes(END_WORDS.alreadyOver) && overScreen.includes(END_WORDS.neither));
+        const overHtml = (await send(`/calls/${over.id}/results`, { jar: coryJar })).text;
+        check('pressed just after the room closed: nothing is written, and "Report" and "Block" are behind "More", as after any call that simply ran out', pressedLate.status === 200 && pressedLate.json?.ended === "over" && (await callOf(over.id)).safetyEndedAt === null && /data-report-block="more"/.test(overHtml) && !/data-report-block="front"/.test(overHtml) && words(overHtml).includes(BLOCK_WORDS.label(hanaPage.displayName)));
         const ahead = await direct(0, 3 * 60);
         check("a call that has not opened cannot be ended this way", (await send(`/api/calls/${ahead.id}/end-now`, { method: "POST", jar: coryJar })).status === 409 && (await callOf(ahead.id)).safetyEndedAt === null);
       } finally {

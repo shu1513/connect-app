@@ -641,17 +641,20 @@ async function main() {
         // (The page of the host of part 1: the test host need not have one.)
         const fromPage = (await send(`/report?profile=si${RUN}h1`, { jar: coryJar })).text;
         check("nor does the form opened from a host's page", fromPage.includes('value="impersonation"') && !fromPage.includes(`value="${STAND_IN}"`));
-        const screen = words((await send(`/calls/${row.id}/ended`, { jar: coryJar })).text);
-        check('the screen with "Report", "Block" and "Neither" says the same exception under "Report"', screen.includes(END_WORDS.reportNoMoneyBut));
+        // (plans/153-after-a-call-less-to-read.md.) The call's page has "Report" with nothing said under it: the form says it.
+        const ownPage = await send(`/calls/${row.id}/results`, { jar: coryJar });
+        const screen = words(ownPage.text);
+        check("the call's own page has \"Report\" as a link to the form and says nothing about what a report does: the form does", ownPage.status === 200 && ownPage.text.includes(`href="/report?call=${row.id}"`) && !screen.includes(END_WORDS.reportNoMoneyBut) && !screen.includes("A report does not change"), `${ownPage.status}`);
         // Once the call's money is taken, "you are not charged while Connect looks into it" would not be true any more:
         // the sentence goes, and the reason stays. (The charge is written into our own record for a moment, and put back.)
         const itsPayment = await pay(row.id);
         await db.update(schema.payments).set({ status: "charged", chargedCents: 4000, chargedAt: new Date(), chargeReason: "attendance", originalHostShareCents: 3800 }).where(eq(schema.payments.id, itsPayment.id));
         const takenForm = (await send(`/report?call=${row.id}`, { jar: coryJar })).text;
-        const takenScreen = words((await send(`/calls/${row.id}/ended`, { jar: coryJar })).text);
+        const takenScreen = words((await send(`/calls/${row.id}/results`, { jar: coryJar })).text);
         await db.update(schema.payments).set({ status: "held", chargedCents: null, chargedAt: null, chargeReason: null, originalHostShareCents: null }).where(eq(schema.payments.id, itsPayment.id));
         check("for a call that was already charged the reason is still offered, and nothing says that he is not charged meanwhile", takenForm.includes(`value="${STAND_IN}"`) && !words(takenForm).includes(END_WORDS.reportNoMoneyBut) && !takenScreen.includes(END_WORDS.reportNoMoneyBut));
-        check("the host's screen does not", !words((await send(`/calls/${row.id}/ended`, { jar: hanaJar })).text).includes("A report does not change"));
+        const hostPage = await send(`/calls/${row.id}/results`, { jar: hanaJar });
+        check("the host's page does not either", hostPage.status === 200 && hostPage.text.includes(`href="/report?call=${row.id}"`) && !words(hostPage.text).includes("A report does not change"), `${hostPage.status}`);
 
         // The report is written straight into the database, with its mark on the money, and WITHOUT the block that
         // follows a real report: the two test accounts are shared, and a block would cancel every call still to come

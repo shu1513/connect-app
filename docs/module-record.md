@@ -22637,6 +22637,46 @@ The Payment terms draft of 19 December says the minute in 4a.1. `docs/for-the-la
 section 98. Checked with `scripts/pay-after-check.ts`; the plan says what was tried by hand
 and what was not.
 
+## Plan 153, part 1: after a call, one page with less to read, on the website (20 December 2026)
+
+Branch `module/153-after-a-call-less-to-read`. The founder, 20 December: "too much
+unnecessary text". The screen "The call has ended" with "Report", "Block" and "Neither" is
+gone from the website: `/calls/[id]/ended` leads to `/calls/[id]/results`, and the call's
+screen goes there after the red button. That page is headed "Call with Sam Rivera", with the
+call's time under it. Then the stars (only when the call can be rated, with no sentence when
+it cannot), what there is to do, and "Report" and "Block" behind a "⋯" button with nothing
+said under them. After a booked call that one of the two ended with "End call now" the two
+stand in front as buttons. The money is one line (`moneyLine` in
+`src/lib/call-page/results-words.ts`: "You earned $36.00", "You paid $40.00", "Payment
+pending", and the short lines for trouble); the payments, the record and when each of them
+was connected are under "Details", unchanged. The ringing box has no "Not now": the Escape
+key and a press beside the box still put it aside.
+
+Nothing about how a call is charged, rated, reported or blocked changes. Checked with
+`scripts/end-now-check.ts` and `scripts/stand-in-check.ts`, and by hand on the website; the
+plan says what Astra found and what was not taken.
+
+## Plan 153, part 2: after a call, one screen with less to read (phone apps)
+
+`plans/153-after-a-call-less-to-read.md`. The phone apps get what part 1 gave the website.
+After a call, however it ended, the app opens the call's own screen (`mobile/src/app/results.tsx`):
+"Call with …", when it was, the stars only when the call can be rated, "Report" and "Block"
+behind "⋯" beside the title (in front as two buttons after a booked call ended with "End call
+now"), one line about the money, and "Details", closed, with the receipts, the record, the
+connection times and the host's own refund form. A refund request and its answer stay in
+front; for a customer who has not asked, "Ask for a refund" is one line under the money line
+that opens its box at a press (website too: `refund-request.tsx`). The server sends one new optional part, `summary` (`src/lib/app-door/results.ts`); every
+old part is still sent, so a copy of the app that is not updated works as before.
+
+The screen of three choices (`mobile/src/app/ended.tsx`) is opened only when the call's screen
+is refused because the app is too old or the terms are to accept again; it has no sentences and
+no "Neither". The ringing box (`mobile/src/requests/now-box.tsx`) has no "Later": a touch on the
+dimmed screen and Android's back button still put it aside.
+
+Checked with `scripts/app-results-check.ts`, `app-room-check.ts`, `app-now-check.ts` and the
+app's own tests, and by hand as a host on the iPhone simulator. Not tried: the fallback screen,
+Android, the customer's side. The plan says what Astra found and what was not taken.
+
 ## Plan 152, part 3: a known card skips the bank's first question in a call now (20 December 2026)
 
 Branch `module/152-3-known-card`. The founder's idea of 20 December: a card that has already

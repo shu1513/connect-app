@@ -438,7 +438,7 @@ function OneCall({ id }: { id: string }) {
 
       {/* A call that is over, or was cancelled: on to its results (the times, the receipts, the rating). */}
       {page.details ? <TextLink label={page.details.label} onPress={() => router.push({ pathname: "/results", params: { call: page.id } })} /> : null}
-      {page.afterEnd ? <TextLink label={page.afterEnd.label} onPress={() => router.push({ pathname: "/ended", params: { call: page.id } })} /> : null}
+      {/* ("Report" and "Block" are on that screen, behind its three dots: plans/153-after-a-call-less-to-read.md.) */}
 
       {/* "Propose another time" for this call (plans/131, part 3): what the other person proposed, what this one proposed, and the way to the form. */}
       {move?.theirs ? (

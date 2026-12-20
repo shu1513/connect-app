@@ -121,10 +121,10 @@ function OneRoom({ id }: { id: string }) {
     setChecking(value);
   }, []);
   const whereItStands = useRef<() => Promise<void>>(async () => {});
-  /** "End call now" went through: the screen with the three choices (report, block, neither) is opened, now or when the person is back on this screen. */
+  /** "End call now" went through: the call's own screen (the stars, "Report" and "Block": plans/153) is opened, now or when the person is back on this screen. */
   const [toEnded, setToEnded] = useState(false);
   // The same when the OTHER person pressed it while this one was in the call, or had been in it on this screen
-  // (plans/51, decision 25): once the server says the call was ended for both, on to the three choices.
+  // (plans/51, decision 25): once the server says the call was ended for both, on to the call's own screen.
   const entered = useRef(false);
   const endedForBoth = Boolean(live?.safetyEnded && !live.cancelled);
   useEffect(() => {
@@ -536,7 +536,7 @@ function OneRoom({ id }: { id: string }) {
   // there is no entry pass, the server's newest "not ready" wins, also for someone who was here before and comes back.
   const notNow = room !== null && now !== null && notTheMoment({ ready: room.ready, opensAt, now, endsAt, inCall: pass !== null, live });
   useEffect(() => {
-    if (toEnded && inFront) router.replace({ pathname: "/ended", params: { call: id } });
+    if (toEnded && inFront) router.replace({ pathname: "/results", params: { call: id } });
     else if (notNow && inFront && ending === "no") toCall();
   }, [toEnded, notNow, inFront, ending, toCall, id]);
   // A call whose time has run out: on to its results by itself, where the stars are (plans/125-stars-at-once.md;
@@ -597,8 +597,8 @@ function OneRoom({ id }: { id: string }) {
     return (
       <Page>
         <Words>{words.ended}</Words>
-        {/* Ended by one of the two with "End call now": on to who ended it and "Report", "Block", "Neither". Otherwise the call's results, as on the website. */}
-        <Button label={words.results} onPress={() => (live?.safetyEnded && !live.cancelled ? router.replace({ pathname: "/ended", params: { call: id } }) : router.replace({ pathname: "/results", params: { call: id } }))} />
+        {/* The way on after a call, however it ended: the call's own screen, as on the website (plans/153). */}
+        <Button label={words.results} onPress={() => router.replace({ pathname: "/results", params: { call: id } })} />
       </Page>
     );
   }

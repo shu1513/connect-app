@@ -31,14 +31,16 @@ type Said = { about: string; words: string; again: boolean };
  * again. It never says "refunded" by itself, and a second try of giving back goes out with the
  * same request number as the first, so that it can only count once.
  */
-export function RefundBox({ id, refund, onSettled }: { id: string; refund: AppRefund; onSettled: () => Promise<void> }) {
+export function RefundBox({ id, refund, onSettled, show = "all", guard }: { id: string; refund: AppRefund; onSettled: () => Promise<void>; /** Which part is drawn (plans/153): the request and its answer stand on the screen; the host's own refund of a payment is under "Details", as on the website. */ show?: "all" | "request" | "payments" | "none"; /** Where the box is drawn in two places: one guard for both, so that one step at a time holds across them. `take` says whether the step may start. */ guard?: { take: () => boolean; free: () => void } }) {
   const colors = useColors();
   const watch = useWatch();
   const path = `/api/app/calls/${id}/refund`;
   const [busy, setBusy] = useState<string | null>(null);
   const [said, setSaid] = useState<Said | null>(null);
   const acting = useRef(false);
-  // Asking: the reason chosen, the connection record that was shown for it, and the sentence typed.
+  // Asking: closed to one line, "Ask for a refund", until it is pressed (plans/153: nothing to read that was not asked for).
+  const [askOpen, setAskOpen] = useState(false);
+  // The reason chosen, the connection record that was shown for it, and the sentence typed.
   const [reason, setReason] = useState<Reason | null>(null);
   const [look, setLook] = useState<AppRefundLook | null>(null);
   const [note, setNote] = useState("");
@@ -65,12 +67,14 @@ export function RefundBox({ id, refund, onSettled }: { id: string; refund: AppRe
   /** One thing at a time: a second press while something is on its way does nothing. */
   async function alone(about: string, work: () => Promise<void>) {
     if (acting.current) return;
+    if (guard && !guard.take()) return;
     acting.current = true;
     setBusy(about);
     try {
       await work();
     } finally {
       acting.current = false;
+      guard?.free();
       setBusy(null);
     }
   }
@@ -223,7 +227,9 @@ export function RefundBox({ id, refund, onSettled }: { id: string; refund: AppRe
 
   return (
     <>
-      {refund.ask ? (
+      {show === "payments" || show === "none" ? null : refund.ask && !askOpen && reason === null && !said ? (
+        <TextLink label={refund.ask.title} onPress={() => setAskOpen(true)} />
+      ) : refund.ask ? (
         <Card>
           <Heading>{refund.ask.title}</Heading>
           <Sentence parts={refund.ask.intro} soft />
@@ -317,13 +323,13 @@ export function RefundBox({ id, refund, onSettled }: { id: string; refund: AppRe
       )}
 
       {/* What was said about a payment that has no card below any more (all of it was just given back): said here, so that it is not lost. */}
-      {orphan && said ? (
+      {show !== "request" && show !== "none" && orphan && said ? (
         <>
           <Notice>{said.words}</Notice>
           {said.again ? <Button label={refund.lookAgain} kind="plain" disabled={off} onPress={() => void alone("again", onSettled)} /> : null}
         </>
       ) : null}
-      {toGiveBack.map((payment) => (
+      {(show === "request" || show === "none" ? [] : toGiveBack).map((payment) => (
         <Card key={payment.paymentId}>
           <Heading>{payment.title}</Heading>
           {saying(payment.paymentId)}
@@ -340,7 +346,7 @@ export function RefundBox({ id, refund, onSettled }: { id: string; refund: AppRe
         </Card>
       ))}
 
-      {refund.givenBack.length > 0 ? (
+      {show !== "request" && show !== "none" && refund.givenBack.length > 0 ? (
         <Card>
           {refund.givenBack.map((line, index) => (
             <Words key={index}>{line}</Words>
