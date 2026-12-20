@@ -1,7 +1,9 @@
 # Plan 151: a call now starts the moment she accepts
 
-**Status:** a plan only. Nothing is built. The founder has not yet said "build it", and one
-point below still waits for the founder's answer (see "Whose decision each point is").
+**Status:** part 5 ("Call now" in the box, with no tick box) is being built first: the
+founder said "Add and build it" on 19 December 2026. Parts 1 to 4 are a plan only: the founder
+has not yet said "build it" for them, and one point below still waits for the founder's answer
+(see "Whose decision each point is").
 
 Asked for by the founder on 19 December 2026, looking at the paragraph in the "Available now"
 box on a host's page: "this text is unnecessary and I do not understand 'the call starts a
@@ -72,6 +74,79 @@ an hour later). The app ends a call now by itself only when both have been gone 
 A booked call keeps its two choices and its fixed end: there the time was booked, and stepping
 out and coming back is what people expect.
 
+## "Call now" in the box, with no tick box (part 5)
+
+**Asked for by the founder on 19 December 2026**, looking at the step "Call Leo Park now": "Do
+you see the amount of text we have here? it scares people off. also, I thought that we decided
+at some point that we don't use the tick box for the agreeing to keep credit card thing
+anymore, just like Amazon." And then: "for someone who doesn't have a card saved on file, he
+needs to enter his card before he can call the online host now in a user friendly, intuitive
+way yes?" Claude described the box below; the founder: "Add and build it". **Built first**,
+before parts 1 to 4, because part 1 changes the same sentences.
+
+**Today.** Sam presses "Call now" on Leo's page and comes to a page of its own: the price, a
+list of eight points, a tick box with a long paragraph, and "Save my card and ask now". Then a
+second page where he types his card. The card is kept for that one call and deleted after it.
+The saved cards of plan 121 are not used. Plan 121 said "A call now has no tick box either"
+(its decisions 13 and 14) and left it for a later round. This is that round.
+
+**How it will be.** Sam presses "Call now" in the "Available now" box on Leo's page. The box
+opens in place, as the box under a chosen time does (plan 122). It shows:
+
+- the price, as the box shows it today, and "Nothing is charged now. Your card is charged
+  after the call."
+- "Full details", closed: the points of today's list.
+- his card: "Visa ending 4242 · Change" if he has a saved card; otherwise the card field
+  (number, expiry date, security code, postal code) and "Your card is saved for your next
+  calls."
+- "Card terms", closed: what pressing the button allows.
+- the green button "Call now".
+
+One press sends the request and takes him to the waiting screen of today ("Asking Leo…").
+There is no page of its own, no tick box and no list to read. The paragraph under "Available
+now" on her page goes too (what it says is under "Full details").
+
+**The card.**
+
+- **A card typed here joins his saved cards**, like a card typed for a booked call. Until now
+  it was a card of that one call. So a call now gets a new wording version
+  (`PAY_AFTER_CARD_VERSION`), and only a request made under it saves the card.
+- **A saved card is still checked with the bank when he asks** (plan 85, decision 3; plan 121,
+  decision 14). He types nothing. If the bank wants him to approve it (common in the United
+  Kingdom and Europe), the bank's own window opens right there. If the bank says no, he reads
+  "This card could not be checked. Choose another card." under the card, in the box.
+- **A prepaid card cannot pay for a call now** (plan 85, decision 9). A saved prepaid card is
+  shown and cannot be chosen. A prepaid card typed now is refused with the sentence of today,
+  in the box, and he can type another. It is saved all the same: he was told so when he
+  pressed, and it can pay for a booked call.
+- **A card that still owes for a call now** is refused as today (plan 85, decision 10).
+- All four things the card step does for a call now stay (plan 121, "A call now"): the card's
+  kind and Stripe's mark are written on the request, from what Stripe says at that moment.
+
+**The agreement.** Pressing "Call now" is the agreement, as pressing "Request to book" is for
+a booked call. The version of the words and the moment are recorded with the request, as the
+tick was. Under "Card terms", for a card typed now:
+
+> By pressing "Call now" you allow Creator Blvd to save this card for your future calls and to
+> charge it $2.67 a minute ($40.00 per 15 minutes) for the time you and the host are both in
+> the call. Nothing is held on it when you ask or when the host accepts. The call has no fixed
+> length. During the call your bank is asked, without asking you again, to hold the price of
+> each part of the call (the first 15 minutes, then each further hour). After the call your
+> card is charged for the time you were both in it, also for a part your bank was not asked
+> about during the call. If a payment does not go through, you owe that amount, and you cannot
+> ask for or book a new call until it is paid. You can remove the card at any time under "Your
+> cards" in your account. Where you have a 14-day right to cancel (United Kingdom and Europe),
+> you ask for this call to take place right away, also within those 14 days, and know that the
+> right ends once the call has taken place.
+
+For a saved card it begins: 'By pressing "Call now" you allow Creator Blvd to charge your Visa
+ending 4242 $2.67 a minute…'.
+
+**Someone not signed in** who presses "Call now" signs up first and comes back to the open
+box, as today he comes back to the page.
+
+**A host who charges nothing** (a call now with a chosen length): the same box with no card.
+
 ## What stays exactly as it is
 
 - Leo has 2 minutes to answer. No answer: the request ends and nothing is charged.
@@ -93,6 +168,10 @@ out and coming back is what people expect.
 - The paragraph in the "Available now" box is unnecessary.
 - Someone who thinks that leaving is the same as ending must not leave a call running. The
   two points of part 4 were Claude's proposal; the founder said "Add to plan 151".
+- The step before a call now has too much text, and "it scares people off". No tick box, as
+  at Amazon (decided for booked calls on 14 December 2026, plan 121).
+- Someone with no saved card types his card before he can call, in a simple way. The box of
+  part 5 was Claude's proposal; the founder said "Add and build it".
 
 **Waiting for the founder's answer:**
 
@@ -131,11 +210,48 @@ out and coming back is what people expect.
 - **Who comes back within the 30 seconds presses "Join call"** (straight in only from the
   ring).
 
+**The builder's (Claude's) in part 5, each open to the founder:**
+
+- **The box opens in place**, on her page, and not on a page of its own. One page less, and it
+  is how booking a time works.
+- **One confirming press, also with a saved card.** "Call now" opens the box, "Call now" in
+  the box sends. A slip of the finger on her page does not start a paid call.
+- **In view are only the price and "Nothing is charged now. Your card is charged after the
+  call."** The sentence about what the press allows is under "Card terms", as for a booked
+  call (the founder asked for that there on 14 December 2026). In the first proposal it stood
+  above the button. The second short sentence came from Astra's read of the plan: when the
+  card is charged should be in view, because no total can be.
+- **A card typed for a call now is saved** like any other, also a prepaid one that is refused
+  for the call now itself.
+- **The bank's own window opens in the box** when a bank wants a saved card approved. Plan 121
+  said he reads "This card could not be checked" then. Without the window, most people in the
+  United Kingdom and Europe would type their card again for every call now.
+- **A refusal is read in the box**, and the request that was begun ends in the background. He
+  is not taken to the ended request's page.
+- **The old address** (`/h/<handle>/now`) leads to her page with the box open.
+- **A prepaid card's refusal is short in the box:** "A prepaid card cannot be used for a call
+  now. Use a credit or debit card." The long sentence stays where it is kept and in messages.
+- **After a bank approval that failed, the next press is a new try** (a new check at the bank,
+  with the same card or another), and not a second "no" from the check that failed.
+- **A call now left while the bank was asked** has no card page of its own: its address leads
+  back to her page with the box open, where asking again takes its place.
+- **A phone app whose owner already has five cards** is told the card is kept "for this call
+  only", under a wording of its own (`PAY_AFTER_CARD_ONCE_VERSION`), and the card is then
+  deleted after the call whatever has happened to his cards meanwhile.
+- **A host who does not charge keeps two presses:** the length, then the box with its one
+  button (and the ID check before a first free call, as today).
+
 ## What is not built, and why
 
 - **The device's own question** ("Allow camera and microphone?") stays. It belongs to the
   browser and the phone and cannot be taken away. It comes once.
-- **The step with the tick stays.** It is where Sam agrees about his card.
+- **The step with the tick** is replaced by part 5. Until part 3, Sam's line about being in
+  the call at once goes under "Full details" there.
+- **A tick box for the United Kingdom and Europe** (part 5). Not built unless the lawyer asks
+  for it, as in plan 121.
+- **Choosing a saved card without the confirming press** (part 5). See the builder's points.
+- **An app that is not updated** (part 5) keeps its step and its tick box. The server sends
+  it new words for that box, so that what it shows is true: the card is saved.
 - **Nothing new for a customer who has walked away.** If Sam closed his page while it rang
   and Leo accepts, Leo is alone in the call, sees that Sam has not joined, and ends it; nothing
   is charged. Today the same happens a minute later. With part 4 it is one press on the red
@@ -176,6 +292,19 @@ before the next.
    reads meanwhile (`src/lib/call-page/room-words.ts`). The Payment terms and the lawyer file
    if their words on how such a call ends need it. Its check script (`scripts/pay-after-check.ts`).
 
+5. **"Call now" in the box, with no tick box. Built first.** Two pull requests.
+   **5a, the server and the website:** `askNow` takes a saved card and asks the bank
+   (`src/lib/booking/bookings.ts`); a new `PAY_AFTER_CARD_VERSION` that saves the card
+   (`src/lib/booking/rules.ts`, `finishCardStep`); the words (`src/lib/booking/now-words.ts`);
+   the box (`src/components/now-box.tsx`, with the form of the request box,
+   `src/components/request-form.tsx`) in the "Available now" section of
+   `src/app/h/[handle]/page.tsx`; the old page becomes a way to it; new tick words for apps
+   that are installed (`src/lib/app-door/now.ts`); a new draft of the Payment terms (section
+   2.2: a call now's card is saved too) and the point in `docs/for-the-lawyer.md`; the check
+   scripts that expect the card to be deleted after a call now. **5b, the phone apps:** the
+   same box on her screen (`mobile/src/app/h/[handle].tsx`), with the card parts of the
+   booking box.
+
 ## What can go wrong
 
 - **A camera on by surprise.** Kept away by "straight in only from the ring" and by the line
@@ -190,6 +319,13 @@ before the next.
   twice. As on a phone. Sam can call again if Leo switches "Available now" on again.
 - **A weak connection** (part 4) that is gone for more than 30 seconds ends the call. Both
   see that the call is over, and pay for the time they talked.
+- **A card charged for an open amount with no tick** (part 5). The words are one press away
+  and their version is recorded, as for a booked call. A bank dispute is answered with that
+  record. The lawyer is asked (`docs/for-the-lawyer.md`).
+- **A saved card that died** (part 5) is caught by the bank check at the moment of asking, not
+  in the call.
+- **A request that ends at the card** (part 5: prepaid, the bank says no) counts as one of the
+  10 tries a day, as today.
 - **A late message from the video service** (part 4) must never end a call that is going on:
   as today, the helper also asks the video service whether that person is in the room right now.
 
@@ -215,3 +351,63 @@ real browser and on a real phone. Both belong to the parts that touch them.
 
 Part 4 was added after Astra's read. Astra has not seen it; it reads part 4 with that part's
 code.
+
+## What Astra found in part 5 (GPT-6.3 Astra, 19 December 2026)
+
+Astra read part 5 of this plan before the code was written, and the code after it. It changed
+nothing.
+
+**In the plan, all taken:** the chosen card is written on the request in the same step that
+makes it, so removing it from the account meanwhile does not delete it at Stripe; a request
+begun with a saved card never gets a second card step for a typed one; a bank that says no is
+an ended request, a bank that could not be reached is "not known yet" and the same press asks
+again; a card typed for a call now joins the cards at both places where a card step can
+finish; installed phone apps get tick words that say what really happens with five cards; a
+refusal is read in the box and the next press uses a new key; a saved prepaid card cannot be
+chosen; the chosen length survives the way through sign-up; when the card is charged is in
+view. *Not taken:* how a card that Stripe says is in an unexpected state is treated when it is
+deleted. That is older code and not part of this change.
+
+**In the code, seven points. Four taken:**
+
+- The price in the open box could differ from the price the button agrees to, if she changed
+  it in the instant between two looks at her offer. The open box now draws its own price from
+  the one look its button sends.
+- A phone app with five cards said "this call only" under the wording that saves a card. It
+  now has a wording of its own that saves none.
+- After a bank approval that failed, the next press met the same dead check. It is now a new
+  try.
+- A call now left while the bank was asked opened, from the home page, a card form that could
+  only end it. Its address now leads back to the box.
+
+**Three not taken, each the same as a booked call since plan 121:**
+
+- Sam types a card, signs in as someone else in another tab, and presses: the card is saved to
+  the account that is signed in. One person at one browser, with his own card.
+- A typed card is saved at Stripe, the answer is lost on the way, he types another card on the
+  same form: the request goes out with the first. It is his card, and he agreed to it.
+- A typed card is saved at Stripe, the browser never says so, and the request runs out: the
+  card is deleted and not kept, though he read "saved". Less is kept than said, not more.
+
+## How part 5a was built and checked (19 December 2026)
+
+Server and website, one pull request. Stripe refuses a saved card's check that names both
+"cards only" and "automatic payment methods"; the check names cards only
+(`allowed_payment_method_types: ["card"]`, with `use_stripe_sdk` so the bank's window can open
+in the browser).
+
+Checked: type check, style check, all tests (2,620). Against Stripe's test mode on a private
+database: `scripts/pay-after-check.ts` (section 3b is new: 23 checks, all pass) and
+`scripts/saved-cards-check.ts`. By hand in the browser pane at phone width, signed in as a
+customer with no card: the closed box (price and "Call now" only); the box opened in place; a
+card typed, sent, and saved; the next time "Visa ending 4242 · Change" and one press; a card
+whose bank wants approval, typed and then saved (Stripe's test window, approved and refused,
+and a new try after the refusal); a prepaid card refused in the box and then shown as not
+usable; the two fold-outs; a host who does not charge; the old address; a visitor sent to
+sign up with the way back.
+
+Not checked, or failing for other reasons: `scripts/now-check.ts` was not run (it needs the
+seeded accounts). `scripts/app-now-check.ts` has three checks that expect words the request
+page lost in plan 141; they fail with and without this change. `scripts/journey-check.ts` was
+run as a copy against the private test server: its page walks pass; one check about the
+public address expects another host name. The phone apps are part 5b.

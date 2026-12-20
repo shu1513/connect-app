@@ -56,6 +56,11 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
     const onward = onwardFrom({ ...booking, keptOver }, role, notice);
     redirect(onward.notice ? withNotice(onward.path, onward.notice) : onward.path);
   }
+  // A call now that was begun with a saved card and left while the bank was asked (plans/151, part 5): it has no
+  // card form of its own. The box on her page is where it is asked again, and asking again replaces this one.
+  if (role === "customer" && booking.stage === "card" && booking.source === "now" && booking.stripePaymentMethodId && hostHandle) {
+    redirect(`/h/${hostHandle}?call=now#call-now`);
+  }
   const price = requestPrice(booking, role);
 
   // The card form, for a paid request that has not been sent yet.

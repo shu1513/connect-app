@@ -4,14 +4,15 @@ import { cache } from "react";
 import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
 import { RequestBox } from "@/components/request-box";
+import { NowBox } from "@/components/now-box";
 import { SlotPicker } from "@/components/slot-picker";
 import { FollowButton } from "@/components/follow-button";
 import { WaitBox } from "@/components/wait-box";
 import { waitOf } from "@/lib/waits/waits";
 import { readNotice } from "@/lib/notice";
 import { timeWords } from "@/lib/membership/rules";
-import { NOW, perMinuteCents } from "@/lib/booking/now-rules";
-import { payAfterOffer, payAfterPrice } from "@/lib/booking/now-words";
+import { perMinuteCents } from "@/lib/booking/now-rules";
+import { NOW_WORDS, payAfterPrice } from "@/lib/booking/now-words";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { BlockButton } from "@/components/block-button";
 import { hasBlocked } from "@/lib/follows/follows";
@@ -135,6 +136,17 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   const viewer = await getUser();
   const query = await props.searchParams;
   const notice = readNotice(`/h/${profile.handle}`, query);
+  // "Call now" was pressed: the box under "Available now" stands open (plans/151-call-now-starts-at-accept.md,
+  // part 5). Looking needs no account; asking does, so someone new signs up first and comes back to the open box,
+  // with the length they chose (a host who does not charge).
+  const callLength = typeof query.length === "string" && /^\d{1,3}$/.test(query.length) ? query.length : null;
+  const callHere = `/h/${profile.handle}?call=now${callLength ? `&length=${callLength}` : ""}`;
+  const callOpen = query.call === "now";
+  if (callOpen) {
+    const person = await getSignedIn();
+    if (!person || person.closed || !person.emailVerified) redirect(`/signup?next=${encodeURIComponent(`${callHere}#call-now`)}`);
+    if (!person.welcomed) redirect(`/welcome?next=${encodeURIComponent(`${callHere}#call-now`)}`);
+  }
   // The time the person chose on her calendar stands in the address, as an exact moment; anything else there is no time at all.
   const startDate = typeof query.start === "string" ? new Date(query.start) : null;
   const askedStart = startDate && !Number.isNaN(startDate.getTime()) ? startDate.toISOString() : null;
@@ -379,47 +391,60 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
         </section>
       )}
 
+      {/* "Call now" opens the box in place: the card and the one button, with no page of its own and nothing to read
+          first (plans/151-call-now-starts-at-accept.md, part 5; the founder, 19 December 2026). */}
       {now && (
-        <section className={`${warm.available} mt-6`}>
+        <section id="call-now" className={`${warm.available} mt-6 scroll-mt-4`}>
           <h2 className="text-lg font-semibold">
             <span aria-hidden className="mr-2 inline-block h-3 w-3 rounded-full bg-green-600" />
             Available now
           </h2>
           {now.payAfter ? (
             // A call now that is paid for after the call (plans/85-call-now-pay-after.md, decisions 1 and 2): no length, the price by the minute, one button.
-            <>
-              <p className="mt-1">{payAfterOffer(profile.displayName)}</p>
-              <p className="mt-2 font-medium" data-now-price="by-the-minute">
-                {payAfterPrice(formatMoney(now.offer.pricePer15Cents), formatMoney(perMinuteCents(now.offer.pricePer15Cents)))}
-              </p>
-              <form method="get" action={`/h/${profile.handle}/now`} className="mt-5 text-sm">
-                <button type="submit" className={warm.button}>
-                  Call now
-                </button>
-              </form>
-            </>
+            callOpen ? (
+              // (The open box draws the price itself, from the same look at her offer that its button sends: the
+              // price read and the price agreed to are then one, also when she changes it at that very moment.)
+              <NowBox profile={profile} length={undefined} here={callHere} now={new Date()} />
+            ) : (
+              <>
+                <p className="mt-2 font-medium" data-now-price="by-the-minute">
+                  {payAfterPrice(formatMoney(now.offer.pricePer15Cents), formatMoney(perMinuteCents(now.offer.pricePer15Cents)))}
+                </p>
+                {/* A plain link, so the page is loaded again and the browser brings the open box on screen. */}
+                <p className="mt-4 text-sm">
+                  <a href={`${callHere}#call-now`} className={warm.button} data-call-now>
+                    {NOW_WORDS.callNow}
+                  </a>
+                </p>
+              </>
+            )
+          ) : callOpen && callLength && now.lengths.includes(Number(callLength)) ? (
+            // A host who does not charge: the length that was chosen, and the same box with no card.
+            <NowBox profile={profile} length={callLength} here={callHere} now={new Date()} />
           ) : (
-            <>
-              <p className="mt-1">
-                {profile.displayName} can take a call right away. Choose a length; they answer within {NOW.answerMinutes} minutes and the call starts a minute after they accept.
-              </p>
-              <form method="get" action={`/h/${profile.handle}/now`} className="mt-5 flex flex-wrap items-end gap-3 text-sm">
-                <label className="block min-w-0 max-w-full">
-                  Length
-                  <select name="length" defaultValue={firstLength(now.lengths) ?? undefined} className={lengthList}>
-                    {now.lengths.map((minutes) => (
-                      <option key={minutes} value={minutes}>
-                        {lengthChoice(minutes, now.offer.pricePer15Cents)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button type="submit" className={warm.button}>
-                  Call now
-                </button>
-              </form>
-            </>
+            <form method="get" action={`/h/${profile.handle}#call-now`} className="mt-4 flex flex-wrap items-end gap-3 text-sm">
+              <input type="hidden" name="call" value="now" />
+              <label className="block min-w-0 max-w-full">
+                Length
+                <select name="length" defaultValue={firstLength(now.lengths) ?? undefined} className={lengthList}>
+                  {now.lengths.map((minutes) => (
+                    <option key={minutes} value={minutes}>
+                      {lengthChoice(minutes, now.offer.pricePer15Cents)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button type="submit" className={warm.button}>
+                {NOW_WORDS.callNow}
+              </button>
+            </form>
           )}
+        </section>
+      )}
+      {/* She switched "Available now" off (or took the call of someone else) a moment before the press. */}
+      {!now && callOpen && !own && (
+        <section id="call-now" className={`${warm.card} mt-6 scroll-mt-4`} role="status" data-now-box="gone">
+          <p>{NOW_WORDS.goneTitle(profile.displayName)}</p>
         </section>
       )}
 

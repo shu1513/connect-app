@@ -458,7 +458,8 @@ async function main() {
     await walk("a visitor", undefined, [
       ["/", 200], ["/search", 200], [`/search?q=Jo+Journey+${RUN}`, 200], [`/h/${handle}`, 200], ["/login", 200], ["/signup", 200], ["/forgot-password", 200], ["/check-email", 200],
       ["/rules", 200], ["/terms", 200], ["/privacy", 200], ["/unsubscribe", 200], ["/reset-password", 200], ["/h/nobody_here_at_all", 404],
-      [`/h/${handle}/now?length=15`, `/signup?next=${encodeURIComponent(`/h/${handle}/now?length=15`)}`], ["/admin/secure", "/login"],
+      // "Call now" opens in the box on her page (plans/151, part 5): the old address forwards there, and a visitor signs up first.
+      [`/h/${handle}/now?length=15`, `/h/${handle}?call=now&length=15#call-now`], [`/h/${handle}?call=now&length=15`, `/signup?next=${encodeURIComponent(`/h/${handle}?call=now&length=15#call-now`)}`], ["/admin/secure", "/login"],
       ["/account", "/login?next=%2Faccount"], ["/contacts", "/login?next=%2Fcontacts"], ["/host", "/login?next=%2Fhost"], ["/host/requests", "/login?next=%2Fhost%2Frequests"],
       // Messages, and a conversation (plans/49): the login first, then back to where they were.
       ["/messages", "/login?next=%2Fmessages"], [`/conversations/${noContribution}`, `/login?next=${encodeURIComponent(`/conversations/${noContribution}`)}`],
@@ -474,7 +475,7 @@ async function main() {
         ["/", 200], ["/account", 200], ["/contacts", 200], ["/search", 200], ["/host", 200], ["/host/calendar", 200], ["/host/requests", 200], ["/host/now", "/"], ["/identity", 200],
         [`/bookings/${freeBookingId}`, `/calls/${freeCallId}`], [`/calls/${freeCallId}`, 200], [`/calls/${freeCallId}/results`, 200], [`/report?call=${freeCallId}`, 200], [`/h/${handle}`, 200],
         ["/rules", 200], ["/terms", 200], ["/privacy", 200], ["/unsubscribe", 200], ["/paused", "/"], ["/login", "/"], ["/signup", "/"], ["/welcome", "/"],
-        [`/h/${handle}/now?length=15`, 200], ["/admin", 404], ["/admin/people", 404], ["/admin/reports", 404], ["/admin/outbox", 404], ["/admin/secure", 404], ["/calls/new", 404], [`/bookings/${randomUUID()}`, 404],
+        [`/h/${handle}/now?length=15`, `/h/${handle}?call=now&length=15#call-now`], [`/h/${handle}?call=now&length=15`, 200], ["/admin", 404], ["/admin/people", 404], ["/admin/reports", 404], ["/admin/outbox", 404], ["/admin/secure", 404], ["/calls/new", 404], [`/bookings/${randomUUID()}`, 404],
         // A contribution that is not this person's, or does not exist, and a summary page for no project: not found.
         [`/contributions/${noContribution}`, 404], ["/contributions/new", 404], ["/admin/projects", 404],
         // Their messages; and a conversation that is not theirs, or does not exist: not found (plans/49).

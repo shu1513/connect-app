@@ -15,8 +15,10 @@ import { BOOK_WORDS, CONFIRM_ID_FIRST, whatIsAskedFor } from "@/lib/booking/book
 import { liveForHost } from "@/lib/booking/now";
 import { gatherNowPage } from "@/lib/booking/now-page";
 import { NOW, perMinuteCents } from "@/lib/booking/now-rules";
-import { NOW_WORDS, nowPoints, payAfterCardTermsWords, payAfterPoints, payAfterPrice } from "@/lib/booking/now-words";
-import { newRequestKey, PAY_AFTER_CARD_VERSION } from "@/lib/booking/rules";
+import { NOW_WORDS, nowPoints, payAfterCardTickWords, payAfterPoints, payAfterPrice } from "@/lib/booking/now-words";
+import { newRequestKey, PAY_AFTER_CARD_ONCE_VERSION, PAY_AFTER_CARD_VERSION } from "@/lib/booking/rules";
+import { MAX_SAVED_CARDS } from "@/lib/booking/saved-card-rules";
+import { savedCardsOf } from "@/lib/booking/saved-cards";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { formatMoney } from "@/lib/payments/access";
 import { hostHeading } from "@/lib/profiles/host-page-words";
@@ -108,7 +110,10 @@ export async function nowSummaryFor(person: { id: string }, handle: string, leng
   const { offer, paid } = page;
   if (page.payAfter) {
     // A call without a length, paid for after the call (plans/85-call-now-pay-after.md): the price by the minute,
-    // and the sentences and the tick-box words of the website's page for such a call.
+    // its sentences, and the words for the app's tick box. A card typed in the app is saved in the account, as one
+    // typed on the website is (plans/151-call-now-starts-at-accept.md, part 5), unless every place is taken: the
+    // words say which.
+    const full = (await savedCardsOf(person.id, now)).filter((card) => !card.expired).length >= MAX_SAVED_CARDS;
     const per15 = formatMoney(offer.pricePer15Cents);
     const perMinute = formatMoney(perMinuteCents(offer.pricePer15Cents));
     return {
@@ -122,8 +127,8 @@ export async function nowSummaryFor(person: { id: string }, handle: string, leng
       pointsTitle: NOW_WORDS.pointsTitle,
       seller: await sellerLine(profile.userId, name),
       points: payAfterPoints({ hostName: name, per15, perMinute, hostToo: page.hostToo, where: "app" }),
-      cardTerms: payAfterCardTermsWords(per15, perMinute),
-      cardTermsVersion: PAY_AFTER_CARD_VERSION,
+      cardTerms: payAfterCardTickWords(per15, perMinute, full),
+      cardTermsVersion: full ? PAY_AFTER_CARD_ONCE_VERSION : PAY_AFTER_CARD_VERSION,
       idLine: page.idConfirmed ? BOOK_WORDS.idLine(name) : null,
       button: NOW_WORDS.button(paid),
       requestKey: newRequestKey(now),

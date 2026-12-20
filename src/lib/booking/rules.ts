@@ -129,18 +129,32 @@ export const LIMITS = {
  */
 export const CARD_CONSENT_VERSION = "2026-12-h";
 /**
- * The wording versions that say the card is saved in the person's account for their next calls
- * (plans/121-saved-cards.md). Only a card typed under such a wording joins "Your cards". A card typed under an
- * earlier wording, or for a call now (`PAY_AFTER_CARD_VERSION`), is a card of that one call, as its words said.
+ * The wording version for a call now that is paid for after the call (plans/85-call-now-pay-after.md): its words
+ * say that nothing is held beforehand, that the price is by the minute with no length chosen, and when the card
+ * is charged. Change it when those words change.
+ *
+ * Since "2026-12-pay-after-c" (plans/151-call-now-starts-at-accept.md, part 5) there is no tick box on the
+ * website: the words stand under "Card terms" right above the button (`payAfterCardTermsMore` in now-words.ts),
+ * pressing "Call now" is the agreement, and the card joins the person's cards. (A phone app that still has a tick
+ * box is sent `payAfterCardTickWords`.) Under "2026-12-pay-after-b" the card was a card of that one call.
  */
-export const CARD_STAYS_IN_ACCOUNT: readonly string[] = ["2026-12-h"];
-export const cardStaysInAccount = (version: string | null | undefined): boolean => version != null && CARD_STAYS_IN_ACCOUNT.includes(version);
+export const PAY_AFTER_CARD_VERSION = "2026-12-pay-after-c";
 /**
- * The wording version for a call now that is paid for after the call (plans/85-call-now-pay-after.md): the words
- * beside its card box say that nothing is held beforehand, that the price is by the minute with no length chosen,
- * and when the card is charged (`payAfterCardTermsWords` in now-words.ts). Change it when those words change.
+ * The same words, for a card that is NOT saved: a phone app's tick box says "for this call only" when every place
+ * in the person's cards is taken (`payAfterCardTickWords`). A wording of its own, and not one of
+ * `CARD_STAYS_IN_ACCOUNT`, so the card is deleted after the call as those words say, also when a place has
+ * become free meanwhile.
  */
-export const PAY_AFTER_CARD_VERSION = "2026-12-pay-after-b";
+export const PAY_AFTER_CARD_ONCE_VERSION = "2026-12-pay-after-c-once";
+/** The wordings a call now that costs something may be sent under. */
+export const PAY_AFTER_CARD_VERSIONS: readonly string[] = [PAY_AFTER_CARD_VERSION, PAY_AFTER_CARD_ONCE_VERSION];
+/**
+ * The wording versions that say the card is saved in the person's account for their next calls
+ * (plans/121-saved-cards.md; a call now since plans/151, part 5). Only a card typed under such a wording joins
+ * "Your cards". A card typed under an earlier wording is a card of that one call, as its words said.
+ */
+export const CARD_STAYS_IN_ACCOUNT: readonly string[] = ["2026-12-h", PAY_AFTER_CARD_VERSION];
+export const cardStaysInAccount = (version: string | null | undefined): boolean => version != null && CARD_STAYS_IN_ACCOUNT.includes(version);
 /**
  * The wording versions that say the card is kept until the call is over, so it
  * can also pay for more time the customer asks for during the call. A booking

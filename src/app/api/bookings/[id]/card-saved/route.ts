@@ -1,4 +1,5 @@
 import { bookingFor, BookingError, finishCardStep } from "@/lib/booking/bookings";
+import { endedInBox } from "@/lib/booking/now-words";
 import { getUser } from "@/lib/session";
 
 /**
@@ -14,7 +15,9 @@ export async function POST(_request: Request, ctx: RouteContext<"/api/bookings/[
   if (!found || found.role !== "customer") return Response.json({ error: "Request not found." }, { status: 404 });
   try {
     const booking = await finishCardStep({ bookingId: id, customerId: user.id, now: new Date(), live: true });
-    return Response.json({ stage: booking.stage });
+    // `ended`: a request that ended at its card (a prepaid card for a call now, say), as a sentence: the box of a
+    // call now says it in place and stays open (plans/151-call-now-starts-at-accept.md, part 5).
+    return Response.json({ stage: booking.stage, ...(booking.stage === "ran_out" ? { ended: endedInBox(booking.endedReason) } : {}) });
   } catch (error) {
     if (error instanceof BookingError) return Response.json({ error: error.message }, { status: 409 });
     console.error("[bookings] could not finish the card step", error);

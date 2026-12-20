@@ -5717,3 +5717,79 @@ Questions:
    marking the hours" as the ground for telling Bob, and "legitimate interest" for showing the
    host the numbers. Are those the right grounds? The setting that holds the postal address is
    `TIME_OPENS_EMAILS_ADDRESS`; it is empty, so no such email has been sent.
+
+## 94. A call now with no tick box, and its card is saved (new, plan 151 part 5, 19 December 2026; asked for by the founder; the website is built, the phone apps follow)
+
+Sam sees "Available now" on Leo's page and presses "Call now". Until now he came to a page of
+its own with eight points, ticked a box beside a long paragraph about his card, and typed the
+card on a second page. That card was kept for the one call and deleted after it. The founder,
+looking at that page on 19 December 2026: "Do you see the amount of text we have here? it
+scares people off", and: no tick box, "just like Amazon" (decided for booked calls on
+14 December, section 76).
+
+Now the box under "Available now" opens in place. In view are the price ("$40.00 per 15 minutes
+($2.67 a minute). You pay for the minutes you talk."), the line "Nothing is charged now. Your
+card is charged after the call.", his card (a saved card by its name, or the card field with
+"Your card is saved for your next calls."), and the button "Call now". Closed, one press away:
+"Full details" (the eight points) and "Card terms" (the permission, below). There is no tick
+box. Pressing "Call now" is the agreement; the version of the words and the moment are recorded
+with the request, as the tick was. The plan is `plans/151-call-now-starts-at-accept.md`, part 5.
+
+The words under "Card terms", for a card typed now (`payAfterCardTermsMore` in
+`src/lib/booking/now-words.ts`, wording version `2026-12-pay-after-c`):
+
+> By pressing "Call now" you allow Creator Blvd to save this card for your future calls and to
+> charge it $2.67 a minute ($40.00 per 15 minutes) for the time you and the host are both in
+> the call. Nothing is held on it when you ask or when the host accepts. The call has no fixed
+> length. During the call your bank is asked, without asking you again, to hold the price of
+> each part of the call (the first 15 minutes, then each further hour). After the call your
+> card is charged for the time you were both in it, also for a part your bank was not asked
+> about during the call. If a payment does not go through, you owe that amount, and you cannot
+> ask for or book a new call until it is paid. You can remove the card at any time under "Your
+> cards" in your account. Where you have a 14-day right to cancel (United Kingdom and Europe),
+> you ask for this call to take place right away, also within those 14 days, and know that the
+> right ends once the call has taken place.
+
+For a saved card it begins 'By pressing "Call now" you allow Creator Blvd to charge your Visa
+ending 4242 $2.67 a minute…' and does not speak of saving.
+
+Questions:
+
+1. **Is a press on "Call now", with these words one press away and not in view, enough
+   permission to charge a card later for an amount that is not known when he presses?** The
+   call has no length; the price by the minute is in view. This is the question of section 76
+   (questions 8 to 14) for the one case where no total can be named. A booked call's box shows
+   its total; this box cannot.
+2. **Should the sentence that begins 'By pressing "Call now" you allow…' stand in view above
+   the button**, and not under "Card terms"? It was proposed in view first; it went under
+   "Card terms" because the founder asked for that in the booked call's box (14 December 2026)
+   and wants as little text as possible. Astra, the second reader, called the folded sentence
+   "slightly weaker" here than for a booked call, because the amount is open; the line "Your
+   card is charged after the call." was added in view for that reason.
+3. **The 14-day right to cancel (United Kingdom and Europe).** The sentence by which Sam asks
+   for the call to take place at once was part of the tick. It is now under "Card terms". Is
+   that an "express request" in law, or does it need a tick or a line in view for customers in
+   those countries? The app knows a host's country, not a customer's. Not built: a tick box
+   for those countries (as in section 76).
+4. **A card typed for a call now is saved in the account**, where until now it was deleted
+   after the call. Sam reads "Your card is saved for your next calls." under the card field
+   before he presses. The Payment Terms draft of 19 December 2026 (section 2.2) says so. Is
+   one line in view enough for keeping a card, as section 76 asks for a booked call?
+5. **A saved card is checked with the bank each time he asks for a call now**, with nothing
+   typed (a card set-up at Stripe that takes no money). His bank may ask him to approve it in
+   its own window. Does this check need to be named anywhere beyond "your bank is asked
+   whether the card is good" (Payment Terms, 2.2 and 4a.2)?
+6. **A prepaid card that is refused for a call now is saved all the same**, because he was
+   told so when he pressed, and it can pay for a booked call. Is that right, or should a card
+   that is refused not be kept?
+7. **A phone app that is not updated still shows a tick box.** The server sends it new words
+   for that box (`payAfterCardTickWords`): they say the card is saved, or, for an account that
+   already has 5 cards, that it is kept for this call only. The website's words and the
+   "saved" tick words share one wording version (`2026-12-pay-after-c`); the "this call only"
+   words have their own (`2026-12-pay-after-c-once`), and a card typed under them is deleted
+   after the call, also when a place in his cards has become free meanwhile. Is one version
+   for the website's words and the app's tick words a problem for showing later what a person
+   agreed to?
+8. **Requests made before this change** carry the version `2026-12-pay-after-b` (a ticked box,
+   the card for that call only) and are treated as they were told: the card is deleted after
+   the call.
