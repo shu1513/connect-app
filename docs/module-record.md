@@ -22570,3 +22570,21 @@ Code: `src/lib/booking/now-rules.ts`, `now-words.ts`, `emails.ts`; the check scr
 `now-check.ts`, `pay-after-check.ts`, `app-now-check.ts`, `extend-check.ts`. What was checked
 and what was not is in the plan.
 
+## Straight into a call now, on the website (plan 151 part 2, 2026-12-19)
+
+She presses "Accept and start" and is in the call; his waiting line turns into the call.
+Neither sees the check screen or presses "Join call".
+
+Only from the ring, once: the ringing page leaves a mark for the call in the tab's own
+memory (`src/lib/call-page/straight-in.ts`), the call's page takes it away
+(`src/app/calls/[id]/call-room.tsx`). For him only the tab he pressed "Call now" in. No
+mark (a reload, a link, "Back", another tab or computer, a tab out of view, more than 30
+seconds after her yes): "Join call" as before. The camera and the
+microphone are asked for before anything is connected; any "no" ends on the check screen
+with its sentence.
+
+Tried for real with two hidden browsers with a stand-in camera: she was in the call 3.6
+seconds after her press at the latest, he after 5.6. Astra read the code: three points
+taken, two not. What was not checked (other browsers, held-back
+sound) is in the plan. `docs/for-the-lawyer.md`, section 96.
+

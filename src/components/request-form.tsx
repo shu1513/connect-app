@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { makeRequest, type RequestAsked } from "@/app/h/[handle]/book/actions";
 import { makeNowRequest, type NowAsked } from "@/app/h/[handle]/now/actions";
+import { markAskedHere } from "@/lib/call-page/straight-in";
 import { warm } from "@/components/warm-ui";
 import type { CardShown } from "@/lib/booking/saved-card-rules";
 
@@ -79,14 +80,17 @@ export function RequestForm({ asked, now, notHere, paid, cards, full, publishabl
   const typed = paid && choice === NEW && !stuck;
   const chosen = cards.find((card) => card.id === choice) ?? null;
 
-  const send = (savedCardId: string | null): Promise<Answer> =>
-    (now ? makeNowRequest({ ...now, requestKey, savedCardId }) : makeRequest({ ...asked!, note, requestKey, savedCardId })).then(
+  const send = (savedCardId: string | null): Promise<Answer> => {
+    return (now ? makeNowRequest({ ...now, requestKey, savedCardId }) : makeRequest({ ...asked!, note, requestKey, savedCardId })).then(
       (answer) => {
+        // (A call now: this is the tab he asked in, the one that turns into this call when she accepts. plans/151, part 2.)
+        if (now && answer.ok) markAskedHere(answer.bookingId);
         if (!answer.ok && !answer.unsure) setRequestKey(crypto.randomUUID());
         return answer;
       },
       () => ({ ok: false as const, message: UNSURE, unsure: true }),
     );
+  };
   // Asks the server how the request stands once Stripe has the card (the server asks Stripe itself). For a call
   // now, a request that ended at its card is said in the box, and the next press is a new try.
   const finish = async (bookingId: string): Promise<{ to: string } | { error: string }> => {

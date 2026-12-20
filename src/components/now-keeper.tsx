@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { NOW_WORDS } from "@/lib/booking/now-words";
 import { NowRequestsBox } from "./now-requests-box";
 import { APP_NAME } from "@/lib/home/app-name";
+import { markStraightIn } from "@/lib/call-page/straight-in";
 
 /** One person asking for a call right now, as the server hands her to the host's browser. */
 export type NowRequest = { id: string; customerName: string; customerRating: string; idConfirmed: boolean; about: string | null; photoId: string | null; /** Missing in an answer kept from before plans/132. */ accounts?: Array<{ label: string; name: string; url: string }>; lengthMinutes: number; totalCents: number; payAfter: boolean; pricePer15Cents: number; respondBy: string };
@@ -370,6 +371,8 @@ export function NowKeeper({ children }: { children: ReactNode }) {
           switches.current++;
           slidOff.current = "sent";
           setLive((current) => (current ? { ...current, on: false, period: null, mine: false, requests: [] } : current));
+          // Her press on "Accept" is the call being answered: she goes straight into it (plans/151, part 2).
+          markStraightIn(body.callId);
           router.push(`/calls/${body.callId}`);
         } else {
           // Answered: that person leaves the box at once. A look that was already on its way, begun before her

@@ -5839,3 +5839,29 @@ Questions for the lawyer:
 3. **Her yes may come up to 2 minutes after he asked.** He may have put the phone down. He
    pays nothing for time he is not in the call. Is anything more needed?
 
+## 96. In a call now the camera and the microphone switch on without a second press (new, plan 151 parts 2 and 3, 19 December 2026; the founder's rule that a call now works like a phone call; the website is built)
+
+Until now everyone came to a check screen before a call, saw their own picture and pressed
+"Join call". For a call now that is gone, on the founder's word of 19 December 2026 ("as soon
+as the other person accepts, both people would be talking like facetime").
+
+Leo presses "Accept and start" on a ringing request and is in the call, camera and
+microphone on. Sam pressed "Call now" up to 2 minutes earlier; when Leo accepts, Sam's
+waiting page turns into the call, camera and microphone on, and Sam presses nothing.
+
+What limits it: only the page that was ringing or waiting goes straight in, once, within 30
+seconds of Leo's yes, and only while it is in view. The browser's own permission for the
+camera and the microphone is still asked for by the browser as always. Opening the call's
+address any other way shows the check screen as before. Sam is told beforehand, one press
+away under "Full details": "When they accept, the call starts at once, with your camera and
+microphone on. Keep this tab open: it takes you to the call." On his waiting line he reads:
+"Keep this page open: when they accept, the call starts and it takes you there."
+
+Questions for the lawyer:
+
+1. **Is Sam's press on "Call now" enough of a yes to his camera and microphone going on up
+   to 2 minutes later**, with the sentence one press away? Or must "with your camera and
+   microphone on" stand in view, on the waiting line or by the button?
+2. **Does the Privacy Policy need a word on this?** It describes calls as video calls; it
+   does not say when the camera goes on.
+
