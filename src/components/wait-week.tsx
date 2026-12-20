@@ -34,10 +34,10 @@ type Live = { pointer: number; fromX: number; fromY: number; moved: boolean; beg
  * Every hour is also a button, for a keyboard and a screen reader: there a press marks or unmarks that one hour.
  * The blocks are drawn under these buttons and are not read out a second time.
  *
- * `marks`: the marked hours as they are shown. `onChange`: the marks after a press or a finished drag; nothing is
+ * `label`: what the week is called for a screen reader (the heading over it). `marks`: the marked hours as they are shown. `onChange`: the marks after a press or a finished drag; nothing is
  * handed over while a drag is still going on, so a drag that is given up changes nothing.
  */
-export function WaitWeek({ days, marks, onChange }: { days: number[]; marks: Set<number>; onChange: (marks: number[]) => void }) {
+export function WaitWeek({ label, days, marks, onChange }: { label: string; days: number[]; marks: Set<number>; onChange: (marks: number[]) => void }) {
   // Hours of his that lie early or late open the whole day, and it stays open until he asks for fewer hours: taking
   // such an hour away must not fold the week up under his pointer, or under the button a keyboard stands on.
   const [whole, setWhole] = useState(() => wholeDayNeeded(marks));
@@ -152,7 +152,7 @@ export function WaitWeek({ days, marks, onChange }: { days: number[]; marks: Set
 
   return (
     <div data-wait-week={`${drawn.from}-${drawn.to}`}>
-      <div className="mt-2 grid select-none grid-cols-[2.5rem_repeat(7,minmax(0,1fr))]" role="group" aria-label={WAIT_WORDS.title}>
+      <div className="mt-2 grid select-none grid-cols-[2.5rem_repeat(7,minmax(0,1fr))]" role="group" aria-label={label}>
         <span />
         {days.map((weekday) => (
           <span key={weekday} className="pb-1 text-center text-xs font-semibold">

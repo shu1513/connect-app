@@ -18,11 +18,11 @@ import { WaitWeek } from "./wait-week";
  * that clock itself (a host with no open times has no calendar above it), its marks move with a zone picked
  * while it is open, and hours he did not touch are sent back exactly as they were saved.
  *
- * `wait`: what the server sent with her page. `phoneZone`: the phone's own zone, by which a zone is named. `onSignUp`: for someone who is not signed in, the way to sign-up in
+ * `name`: the host's name, for the heading over the small week. `wait`: what the server sent with her page. `phoneZone`: the phone's own zone, by which a zone is named. `onSignUp`: for someone who is not signed in, the way to sign-up in
  * place of the small week. `onDone`: it was saved or stopped; the screen says the words and reads her page again.
  * `onHold`: an edge of a block is held, or let go; the screen stands still meanwhile (the same function every time).
  */
-export function WaitBox({ handle, wait, zone, phoneZone, onSignUp, onDone, onHold }: { handle: string; wait: NonNullable<AppHostPage["wait"]>; zone: string; phoneZone: string; onSignUp: (() => void) | null; onDone: (words: string | null) => void; onHold: (held: boolean) => void }) {
+export function WaitBox({ handle, name, wait, zone, phoneZone, onSignUp, onDone, onHold }: { handle: string; name: string; wait: NonNullable<AppHostPage["wait"]>; zone: string; phoneZone: string; onSignUp: (() => void) | null; onDone: (words: string | null) => void; onHold: (held: boolean) => void }) {
   const colors = useColors();
   const firstWeekday = weekStartOf(useCalendars()[0]?.firstWeekday);
   // The marks with the clock they were made on, and whether he has touched them since the small week opened.
@@ -78,7 +78,7 @@ export function WaitBox({ handle, wait, zone, phoneZone, onSignUp, onDone, onHol
   return (
     <View>
       <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
-        {WAIT_WORDS.title}
+        {WAIT_WORDS.title(name)}
       </Text>
       <Text style={[styles.zone, { color: colors.soft }]}>Time zone: {zoneName(zone, phoneZone)}</Text>
       {/* Drawn anew for another time zone: a pull that was going on is over, and the marks stand where that clock puts them. */}

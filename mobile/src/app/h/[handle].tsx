@@ -260,6 +260,7 @@ function OneHostPage({ handle, first }: { handle: string; first: { start: string
     page?.wait && (under === "ask") === !page.ask.closed ? (
       <WaitBox
         handle={handle}
+        name={page.name}
         wait={page.wait}
         zone={shownZone}
         phoneZone={zone}

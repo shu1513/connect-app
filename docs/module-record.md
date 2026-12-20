@@ -22499,3 +22499,11 @@ reader switched on.
 
 CodeRabbit did not read part 2 (its review limit was reached); I went through the change myself
 after Astra's points and found nothing more. Pull request #505.
+
+## Notify me: the heading over the calendar (2026-12-19)
+
+The founder found "When can you talk?" over the small week unclear and proposed "Notify me when
+{host name} becomes available during this time". It now reads "Notify me when Maya Lopez is
+available at these times" (my tidying, which the founder agreed to), on the website and in the
+phone apps, from one line (`WAIT_WORDS.title` in `src/lib/home/wait-hours.ts`). A change of
+words only: type check, style check and tests; no Astra, no CodeRabbit.
