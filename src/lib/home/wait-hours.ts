@@ -133,6 +133,88 @@ export function countMarks(people: Array<{ marks: number[]; timeZone: string }>,
   return numbers;
 }
 
+/**
+ * The small week as a calendar to drag on (plans/150-notify-me-drag-calendar.md). What is saved stays a list of
+ * marks; a block is only how a run of marked hours of one weekday is drawn, so blocks that touch are one block, and
+ * a block never crosses midnight.
+ */
+
+/** The hours drawn when none of his are earlier or later: 7 in the morning to 10 at night. "Show the whole day" draws all 24. */
+export const WAIT_WEEK = { from: 7, to: 22 } as const;
+
+/** Whether any of these marks lies outside the hours the small week draws at first: then the whole day is drawn, and no marked hour is out of sight. */
+export function wholeDayNeeded(marks: Iterable<number>): boolean {
+  for (const mark of marks) {
+    const hour = mark % 24;
+    if (hour < WAIT_WEEK.from || hour >= WAIT_WEEK.to) return true;
+  }
+  return false;
+}
+
+/** A run of marked hours of one weekday: from the hour it begins with to the hour it ends before (1 to 24). */
+export type WaitBlock = { from: number; to: number };
+
+const inOrder = (marks: Iterable<number>): number[] => [...new Set(marks)].sort((a, b) => a - b);
+const hourOfDay = (hour: number): number => Math.min(23, Math.max(0, Math.floor(hour)));
+
+/** The blocks of one weekday (1 Monday to 7 Sunday), earliest first. */
+export function blocksOf(marks: Iterable<number>, weekday: number): WaitBlock[] {
+  const marked = new Set(marks);
+  const blocks: WaitBlock[] = [];
+  let from: number | null = null;
+  for (let hour = 0; hour <= 24; hour++) {
+    const on = hour < 24 && marked.has(markOf(weekday, hour));
+    if (on && from === null) from = hour;
+    if (!on && from !== null) {
+      blocks.push({ from, to: hour });
+      from = null;
+    }
+  }
+  return blocks;
+}
+
+/** The marks with a stretch of one weekday added: every hour from the one a press began in to the one it ended in, whichever is the later. */
+export function withStretch(marks: Iterable<number>, weekday: number, one: number, other: number): number[] {
+  const after = new Set(marks);
+  for (let hour = hourOfDay(Math.min(one, other)); hour <= hourOfDay(Math.max(one, other)); hour++) after.add(markOf(weekday, hour));
+  return inOrder(after);
+}
+
+/** The marks without the hours of one block. */
+export function withoutBlock(marks: Iterable<number>, weekday: number, block: WaitBlock): number[] {
+  const after = new Set(marks);
+  for (let hour = block.from; hour < block.to; hour++) after.delete(markOf(weekday, hour));
+  return inOrder(after);
+}
+
+/**
+ * A block with one edge pulled to a line between two hours (0 is midnight, 24 the midnight after), kept inside the
+ * hours that are drawn. It never gets shorter than one hour, and the other edge stays where it is.
+ */
+export function blockPulled(block: WaitBlock, edge: "start" | "end", line: number, drawn: { from: number; to: number } = { from: 0, to: 24 }): WaitBlock {
+  const at = Math.min(drawn.to, Math.max(drawn.from, Math.round(line)));
+  return edge === "start" ? { from: Math.min(block.to - 1, at), to: block.to } : { from: block.from, to: Math.max(block.from + 1, at) };
+}
+
+/** The marks with one block put where its edge was pulled to. Worked out from the marks as they stood when the pull began, so pulling back undoes it. */
+export function withBlockPulled(marks: Iterable<number>, weekday: number, block: WaitBlock, pulled: WaitBlock): number[] {
+  return withStretch(withoutBlock(marks, weekday, block), weekday, pulled.from, pulled.to - 1);
+}
+
+/** Whether two lists hold the same marks: a press that changes nothing is not a change. */
+export function sameMarks(one: Iterable<number>, other: Iterable<number>): boolean {
+  const a = inOrder(one);
+  const b = inOrder(other);
+  return a.length === b.length && a.every((mark, index) => mark === b[index]);
+}
+
+/**
+ * What a block says, one line under the other: when it begins and when it ends ("2 PM", "5 PM"). A day's column is
+ * narrow on a phone, so the two never stand on one line; a block of one hour has room for its beginning only, and
+ * the hour it sits in says the rest. (A block that ends at midnight ends at "12 AM".)
+ */
+export const blockTimes = (block: WaitBlock): string[] => (block.to - block.from === 1 ? [hourName(block.from)] : [hourName(block.from), hourName(block.to % 24)]);
+
 /** "12 AM", "1 AM", … "11 PM": an hour of the day as the small week names its rows. */
 export function hourName(hour: number): string {
   const twelve = hour % 12 === 0 ? 12 : hour % 12;
@@ -161,6 +243,9 @@ export const WAIT_WORDS = {
   stop: "Stop",
   /** Closes the small week without saving. */
   cancel: "Cancel",
+  /** Under the small week, which draws 7 AM to 10 PM at first (plans/150). */
+  wholeDay: "Show the whole day",
+  fewerHours: "Show fewer hours",
   /** For the host: on her home page, a link to her hours; and what a number on her hours calendar stands for. */
   waiting: (people: number) => (people === 1 ? "1 person is waiting for a time" : `${people} people are waiting for a time`),
   /** On the person's own Following page. */
