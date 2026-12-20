@@ -17,8 +17,14 @@ export const NOW = {
   presenceSeconds: 15,
   /** The host has this long to answer an instant request. */
   answerMinutes: 2,
-  /** After accepting: the call starts this many seconds later. */
-  startAfterSeconds: 60,
+  /**
+   * After accepting: the call starts this many seconds later. None, since plans/151-call-now-starts-at-accept.md:
+   * a call now starts the moment she accepts, as a phone call does. (It was a minute while money was held at that
+   * moment and the bank needed time to answer, plans/07; nothing is held then since plans/85.)
+   */
+  startAfterSeconds: 0,
+  /** The customer's "accepted" alert is news for this long. (Until the call's start, it would be thrown away unsent: the call starts at "Accept".) */
+  acceptedNoticeMinutes: 2,
   /** After a host declines an instant request, or does not answer it in time, that customer cannot ask them for an instant call for this long. */
   cooldownMinutes: 15,
   /** Instant requests one host can have waiting at a time, and a customer may have outstanding (card step or waiting). */
@@ -110,7 +116,7 @@ export const PAY_AFTER = {
   longestMinutes: 360,
   /**
    * No call now is fixed that could not run this long before the next thing. (Asked 10 minutes before, answered
-   * within 2, started a minute later and ended 2 minutes before, a call has 5 minutes.)
+   * within 2 and ended 2 minutes before, a call has 6 minutes.)
    */
   shortestMinutes: 5,
 } as const;

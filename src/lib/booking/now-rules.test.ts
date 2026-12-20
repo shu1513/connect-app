@@ -43,10 +43,10 @@ describe("fittingLengths", () => {
     expect(fittingLengths({ lengths, breakMinutes: 5, busy: [], now })).toEqual([15, 30, 60]);
   });
   it("drops lengths that would run into something the host is taken for, counting the break and the latest start", () => {
-    // Latest start is now + 3 minutes. A 30-minute call plus a 5-minute break ends at now + 38.
-    const busy = [{ start: at(37), end: at(68) }];
+    // Latest start is now + 2 minutes (her time to answer; the call starts at her yes, plans/151). A 30-minute call plus a 5-minute break ends at now + 37.
+    const busy = [{ start: at(36), end: at(68) }];
     expect(fittingLengths({ lengths, breakMinutes: 5, busy, now })).toEqual([15]);
-    expect(fittingLengths({ lengths, breakMinutes: 5, busy: [{ start: at(38), end: at(68) }], now })).toEqual([15, 30]);
+    expect(fittingLengths({ lengths, breakMinutes: 5, busy: [{ start: at(37), end: at(68) }], now })).toEqual([15, 30]);
   });
   it("offers nothing while the host is in something right now", () => {
     expect(fittingLengths({ lengths, breakMinutes: 5, busy: [{ start: at(-10), end: at(2) }], now })).toEqual([]);
@@ -55,17 +55,20 @@ describe("fittingLengths", () => {
     expect(fittingLengths({ lengths: [5, 360], breakMinutes: 60, busy: [], now })).toEqual([5, 360]);
   });
   it("short calls: with something in 9 minutes, a 5-minute call and its 1-minute break still fit and a 10-minute one does not", () => {
-    // Latest start now + 3: a 5-minute call and its break end at +9, a 10-minute one at +14.
-    expect(fittingLengths({ lengths: [5, 10, 15], breakMinutes: 1, busy: [{ start: at(9), end: at(40) }], now })).toEqual([5]);
-    expect(fittingLengths({ lengths: [5, 10, 15], breakMinutes: 1, busy: [{ start: at(8), end: at(40) }], now })).toEqual([]);
+    // Latest start now + 2: a 5-minute call and its break end at +8, a 10-minute one at +13.
+    expect(fittingLengths({ lengths: [5, 10, 15], breakMinutes: 1, busy: [{ start: at(8), end: at(40) }], now })).toEqual([5]);
+    expect(fittingLengths({ lengths: [5, 10, 15], breakMinutes: 1, busy: [{ start: at(7), end: at(40) }], now })).toEqual([]);
   });
 });
 
 describe("instant deadlines", () => {
   it("are fixed offsets", () => {
-    expect(latestInstantStart(now).getTime()).toBe(at(3).getTime());
+    // A call now starts the moment she accepts, as a phone call does (plans/151): no minute after her yes.
+    expect(latestInstantStart(now).getTime()).toBe(at(2).getTime());
     expect(instantAnswerBy(now).getTime()).toBe(at(2).getTime());
-    expect(instantStart(now).getTime()).toBe(now.getTime() + 60_000);
+    expect(instantStart(now).getTime()).toBe(now.getTime());
+    expect(NOW.startAfterSeconds).toBe(0);
+    expect(NOW.acceptedNoticeMinutes).toBe(2);
   });
 });
 

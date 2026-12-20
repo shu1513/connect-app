@@ -606,12 +606,14 @@ async function main() {
       const callId = accepted.answered?.callId ?? "";
       const after = await row(mine.id);
       const [call] = await db.select().from(schema.calls).where(eq(schema.calls.id, isUuid(callId) ? callId : randomUUID()));
-      check("Accept: the call exists, is charged for the time together, and starts the website's minute later", accepted.reply.status === 200 && isUuid(callId) && accepted.answered?.notice === null && after.stage === "accepted" && after.callId === callId && call?.billing === "together" && Math.abs(call.startsAt.getTime() - (Date.now() + NOW.startAfterSeconds * 1000)) < 15_000, accepted.reply.text.slice(0, 160));
+      check("Accept: the call exists, is charged for the time together, and starts at that moment (plans/151)", accepted.reply.status === 200 && isUuid(callId) && accepted.answered?.notice === null && after.stage === "accepted" && after.callId === callId && call?.billing === "together" && Math.abs(call.startsAt.getTime() - (Date.now() + NOW.startAfterSeconds * 1000)) < 15_000, accepted.reply.text.slice(0, 160));
       check("accepting ended the period: the screen that comes back is off, and so is the row", accepted.answered?.now.on === null && (await calendarOf(hana.id)).availableUntil === null && (await calendarOf(hana.id)).availablePeriod === null);
       const seen = await requestPage(mine.id, cust.jar);
       check("the customer's screen, which was counting down, now has the call to open", watching.body?.countdown !== null && seen.body?.countdown === null && seen.body?.call?.id === callId && seen.body.stage === "accepted");
       // The call would take both of them for the next quarter of an hour: their time is given back, so the cases below can go on.
+      // (And the call itself is called off: it started at her "Accept" (plans/151), and a host with a call under way cannot switch on.)
       await db.delete(schema.busyEntries).where(eq(schema.busyEntries.bookingId, mine.id));
+      await db.update(schema.calls).set({ cancelledAt: new Date() }).where(eq(schema.calls.id, callId));
     }
 
     // ----------------------------------------------------------------------

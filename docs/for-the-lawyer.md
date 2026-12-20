@@ -5800,3 +5800,42 @@ website: the same line in view, the same words under "Card terms" (wording versi
 The questions above are the same for it. One difference: with five saved cards and none that
 can pay for a call now, the app falls back to the older screen with a tick box, where the card
 is for this call only (`2026-12-pay-after-c-once`, question 7).
+
+## 95. A call now starts the moment the host accepts, and cannot be cancelled after that (new, plan 151 part 1, 19 December 2026; follows from the founder's rule that a call now works like a phone call; built)
+
+Sam presses "Call now" on Leo's page. Leo's screen rings. Until now, when Leo pressed
+"Accept", the call was set to start one minute later, and in that minute Sam could still
+cancel for free. The founder on 19 December 2026: a call now must work like a phone call,
+"as soon as the other person accepts, both people would be talking".
+
+Now the call starts at the moment Leo accepts. There is no minute, so there is no time after
+his yes in which Sam can cancel. Sam can take his request back for free for as long as Leo
+has not answered (up to 2 minutes). After Leo's yes Sam can end the call at any time, and he
+pays only for the time he and Leo were both in the call, counted to the second; if he never
+enters it, or ends it before Leo is in it, he pays nothing. (A host who does not charge: the
+same, with nothing to pay.)
+
+What Sam reads before he asks, one press away under "Full details": "When they accept, the
+call starts at once. Keep this tab open: it takes you to the call." and "You can cancel the
+request for free until it is accepted. After that you can end the call at any time."
+
+The Payment terms, section 4a.2 (the draft of 19 December 2026, changed before anyone was
+shown it): "You can take the request back for free until it is accepted. **The call starts
+the moment the host accepts**, as a phone call does when it is answered, so there is no time
+after that in which it can be cancelled. You can end the call at any time, and you pay only
+for the time you and the host were both in it (section 4a.4)."
+
+The founder was told of this point (the free cancelling goes with the minute) before saying
+to build it, and did not speak to it separately.
+
+Questions for the lawyer:
+
+1. **Is it fair, and clear enough, that a call now cannot be cancelled once the host has
+   accepted**, when the customer pays only for time both are in the call and can end it at
+   any moment? Is "one press away" enough for this sentence, or must it stand in view?
+2. **The 14-day right to cancel (United Kingdom and Europe).** The service now begins at the
+   host's yes, not a minute after it. Does that change anything in the answer to section 94,
+   question 3 (asking for the service to begin at once)?
+3. **Her yes may come up to 2 minutes after he asked.** He may have put the phone down. He
+   pays nothing for time he is not in the call. Is anything more needed?
+

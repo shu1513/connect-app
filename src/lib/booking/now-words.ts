@@ -18,7 +18,7 @@ type Where = "website" | "app";
 export const NOW_WORDS = {
   // --- The host's side ---
   title: "Available now",
-  intro: `For calls right away, outside your calendar. People on your page see "Available now" and can ask for a call that starts a minute after you accept. You have ${NOW.answerMinutes} minutes to answer each request. You are charged nothing; the customer pays for the time you are both in the call.`,
+  intro: `For calls right away, outside your calendar. People on your page see "Available now" and can ask for a call that starts the moment you accept. You have ${NOW.answerMinutes} minutes to answer each request. You are charged nothing; the customer pays for the time you are both in the call.`,
   /** In place of the switch, for a host who cannot be booked at all yet, or cannot be paid yet. */
   /** She is paused for missed calls (plans/99-host-misses-calls.md): the box on her home page says why and how to start again. */
   notTakingCalls: "You are not taking calls at the moment, so you cannot be available now.",
@@ -66,7 +66,7 @@ export const NOW_WORDS = {
   answerWithinBefore: "Answer within ",
   answerWithinAfter: ". ",
   timeUp: "Time is up; this request is ending. ",
-  acceptHint: "Accepting starts the call in about a minute and takes you to it.",
+  acceptHint: "Accepting starts the call and takes you to it.",
   accept: "Accept and start",
   decline: "Decline",
   declineAndBlock: "Decline and block",
@@ -120,7 +120,7 @@ export const NOW_WORDS = {
   theyHaveBefore: "They have ",
   theyHaveAfter: " to answer. ",
   theirTimeUp: "Their time to answer is up; this request is ending. ",
-  whileWaiting: (where: Where) => `Keep ${where === "app" ? "the app" : "this page"} open: when they accept, it takes you to the call, which starts about a minute later.`,
+  whileWaiting: (where: Where) => `Keep ${where === "app" ? "the app" : "this page"} open: when they accept, the call starts and it takes you there.`,
 } as const;
 
 /**
@@ -131,8 +131,8 @@ export function nowPoints(input: { hostName: string; hostToo: boolean; where: Wh
   const { hostName } = input;
   const points: Part[][] = [
     [`${hostName} has `, { bold: `${NOW.answerMinutes} minutes` }, " to accept. If they do not, the request ends by itself and nothing is held or charged."],
-    ["When they accept, the call starts ", { bold: "about a minute later" }, `. Keep ${input.where === "app" ? "the app" : "this tab"} open: it takes you to the call.`],
-    ["You can cancel the request for free until it is accepted, and the call for free until it starts."],
+    ["When they accept, the call starts ", { bold: "at once" }, `. Keep ${input.where === "app" ? "the app" : "this tab"} open: it takes you to the call.`],
+    ["You can cancel the request for free until it is accepted."],
   ];
   if (input.hostToo) points.push([{ bold: "You are a host too:" }, " while this request waits, and during the call, nobody can book you at this time."]);
   return points;
@@ -152,7 +152,7 @@ export function payAfterPrice(per15: string, perMinute: string, role: "host" | "
 
 /** On the host's page, under "Available now", in place of the sentence that asks for a length. */
 export function payAfterOffer(hostName: string): string {
-  return `${hostName} can take a call right away. They answer within ${NOW.answerMinutes} minutes and the call starts a minute after they accept. There is no length to choose: the call goes on until one of you ends it.`;
+  return `${hostName} can take a call right away. They answer within ${NOW.answerMinutes} minutes and the call starts when they accept. There is no length to choose: the call goes on until one of you ends it.`;
 }
 
 /** What a customer reads before asking for such a call: how it goes, and everything about the money. */
@@ -160,8 +160,9 @@ export function payAfterPoints(input: { hostName: string; per15: string; perMinu
   const { hostName } = input;
   const points: Part[][] = [
     [`${hostName} has `, { bold: `${NOW.answerMinutes} minutes` }, " to accept. If they do not, the request ends by itself and nothing is charged."],
-    ["When they accept, the call starts ", { bold: "about a minute later" }, `. Keep ${input.where === "app" ? "the app" : "this tab"} open: it takes you to the call.`],
-    ["You can cancel the request for free until it is accepted, and the call for free until it starts."],
+    ["When they accept, the call starts ", { bold: "at once" }, `. Keep ${input.where === "app" ? "the app" : "this tab"} open: it takes you to the call.`],
+    // (No free minute after her yes any more, plans/151: the call has started then, as on a phone. What he pays for is said below: the time both are in it.)
+    ["You can cancel the request for free until it is accepted. After that you can end the call at any time."],
     [
       { bold: "There is no length to choose." },
       ` The call goes on until one of you ends it, for up to ${PAY_AFTER.longestMinutes / 60} hours. If ${hostName} or you have a booked call coming up, this call ends ${PAY_AFTER.gapMinutes} minutes before it, and the call screen says so from the start.`,

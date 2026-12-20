@@ -1,3 +1,4 @@
+// (Changed once on the day it was written, before it was shown to anyone: section 4a.2, plans/151 part 1.)
 // The text of this document as it stood in this version. A version that has been shown to people is never
 // edited: a change is a new file beside this one, named in ../../registry.ts (plans/46-agreements-live.md).
 const text = `# Connect Payment Terms
@@ -159,7 +160,10 @@ length before you ask.
 
 4a.2 **Nothing is held beforehand.** Nothing is held or charged when you ask, and nothing when
 the host accepts. Your card is saved, and your bank is asked whether the card is good. You can
-take the request back for free until it is accepted, and cancel for free until the call starts.
+take the request back for free until it is accepted. **The call starts the moment the host
+accepts**, as a phone call does when it is answered, so there is no time after that in which
+it can be cancelled. You can end the call at any time, and you pay only for the time you and
+the host were both in it (section 4a.4).
 
 4a.3 **Which cards can be used.** A prepaid card cannot be used for such a call, nor a card
 whose kind, or whose mark (see below), Stripe cannot tell us. Any card can be used for a call booked for a later time. A

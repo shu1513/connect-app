@@ -209,21 +209,32 @@ async function main() {
       const appHome = (await homeFor({ ...anna, paused: false }, null, switchesForApps(await switches()))).toAnswer.shown.find((one) => one.id === booking.id);
       check("and on the app's home screen too: not \"15 minutes\" and their price, which are only the call's first part", Boolean(appHome?.line?.startsWith("no fixed length")), JSON.stringify(appHome));
       const benWaiting = await busyOf(ben.id);
-      check("while it waits he is taken for the first 15 minutes at their latest, and the 2 minutes after", benWaiting.length === 1 && benWaiting[0].endsAt.getTime() === t.getTime() + (3 + 15 + 2) * MINUTE);
+      check("while it waits he is taken for the first 15 minutes at their latest, and the 2 minutes after", benWaiting.length === 1 && benWaiting[0].endsAt.getTime() === t.getTime() + (2 + 15 + 2) * MINUTE);
 
       const acceptedAt = new Date();
       await keptOpen(anna.id, acceptedAt);
+      // (He has a phone with notifications allowed: an alert is only written for one.)
+      await db.insert(schema.appPhones).values({ userId: ben.id, sessionId: `check-${RUN}`, address: `ExponentPushToken[check-${RUN}]`, platform: "ios" });
       const answer = await N.answerNow({ hostId: anna.id, bookingId: booking.id, answer: "accept", now: acceptedAt });
       check("she can accept", answer.kind === "accepted");
       const accepted = await reload(booking.id);
       const call = await callOf(accepted.callId!);
       check("the call is marked \"paid for afterwards\" and starts with 15 minutes", call.payAfter && call.billing === "together" && call.endsAt.getTime() - call.startsAt.getTime() === 15 * MINUTE);
       const startsAfter = call.startsAt.getTime() - acceptedAt.getTime();
-      check("it starts a minute after she accepted", startsAfter >= 60_000 && startsAfter < 75_000, `${startsAfter} ms`);
+      check("it starts the moment she accepted, with no minute after (plans/151)", startsAfter >= 0 && startsAfter < 15_000, `${startsAfter} ms`);
       check("there is no time to pay by, and no card was tried when she accepted", accepted.stage === "accepted" && accepted.payBy === null && accepted.holdTriedAt === null);
       const [payment, ...more] = await paymentsOf(call.id);
       check("its payment waits, marked the same, with nothing held", more.length === 0 && payment.payAfter && payment.status === "awaiting_payment" && payment.stripePaymentIntentId === null && payment.bookedCents === PRICE);
       check("the missing hold does not keep anyone out of the call", paymentBlocksJoin({ payment, callEndsAt: call.endsAt, now: call.startsAt }) === null);
+      // No minute between her yes and the start (plans/151, part 1): the call has started, so it cannot be cancelled any more,
+      // and the customer's "accepted" alert, which was good until the start, is good for 2 minutes.
+      const { cancelCall } = await import("../src/lib/payments/cancel");
+      const cancelTry = await cancelCall({ call, payment, by: "customer", now: new Date(call.startsAt.getTime() + 1000) }).then(() => "cancelled", (error) => (error instanceof Error ? error.message : String(error)));
+      check("once she has accepted, the call has started and can no longer be cancelled", cancelTry.includes("has started"), cancelTry);
+      check("and nothing came of that try: the call stands, its payment waits", (await callOf(call.id)).cancelledAt === null && (await paymentsOf(call.id))[0]?.status === "awaiting_payment");
+      const [yes] = await db.select().from(schema.phoneNotices).where(and(eq(schema.phoneNotices.aboutId, booking.id), eq(schema.phoneNotices.kind, "request_answered")));
+      const goodFor = (yes?.expiresAt?.getTime() ?? 0) - acceptedAt.getTime();
+      check("the customer's alert about her yes is good for 2 minutes, not thrown away at the start", yes?.variant === "accepted" && goodFor > 110_000 && goodFor < 135_000, `${goodFor} ms`);
       const annaBusy = await busyOf(anna.id);
       check("she is taken for the call and the 2 minutes after it, not her 10-minute break", annaBusy.length === 1 && annaBusy[0].endsAt.getTime() === call.endsAt.getTime() + 2 * MINUTE);
       await runBookingJobs(new Date(acceptedAt.getTime() + 5 * MINUTE));
@@ -359,12 +370,12 @@ async function main() {
       const sent = await askWithCard(ben, anna.id, t);
       const waiting = await busyOf(ben.id);
       check("while his request waits he is taken only until her booked call starts", sent.stage === "waiting" && waiting[0].endsAt.getTime() === booked.startsAt.getTime());
-      // Accepted 37 seconds in: the call runs 503 seconds, a length whose price differs by a cent between rounding and cutting off.
-      const acceptedAt = new Date(t.getTime() + 37_000);
+      // Accepted 97 seconds in: the call runs 503 seconds, a length whose price differs by a cent between rounding and cutting off.
+      const acceptedAt = new Date(t.getTime() + 97_000);
       await keptOpen(anna.id, acceptedAt);
       const { callId } = await B.accept({ bookingId: sent.id, hostId: anna.id, now: acceptedAt });
       const call = await callOf(callId);
-      check("the call ends 2 minutes before her booked call", call.endsAt.getTime() === booked.startsAt.getTime() - 2 * MINUTE && call.startsAt.getTime() === acceptedAt.getTime() + 60_000);
+      check("the call ends 2 minutes before her booked call", call.endsAt.getTime() === booked.startsAt.getTime() - 2 * MINUTE && call.startsAt.getTime() === acceptedAt.getTime());
       const taken = (await busyOf(anna.id)).find((entry) => entry.bookingId === sent.id);
       check("and she is taken right up to it", taken?.endsAt.getTime() === booked.startsAt.getTime());
       const after = await reload(sent.id);
