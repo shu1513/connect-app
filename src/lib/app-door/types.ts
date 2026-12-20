@@ -1308,6 +1308,11 @@ export type AppNow = {
    * 11 and 18): the sentences that always stand on this screen, so that she is told before she takes such a call.
    */
   payAfter?: string[];
+  /**
+   * A call now she accepted is over, and she is not yet available again (plans/151, part 6): a phone that is in
+   * front asks POST /api/app/now/again. Left out otherwise.
+   */
+  again?: true;
   /** Said when this phone's own period has ended without her switching it off. */
   lapsed: string;
   requests: { heading: string; empty: string; list: AppNowRequest[] };
@@ -1326,6 +1331,12 @@ export type AppNow = {
  * again. `now`: the screen as it stands afterwards.
  */
 export type AppNowAnswered = { callId: string | null; notice: string | null; blockAgain: string | null; now: AppNow };
+
+/**
+ * The answer of POST /api/app/now/again (plans/151, part 6). `wait`: the call is still running, ask again later.
+ * `now`: the screen as it stands afterwards.
+ */
+export type AppNowAgain = { wait: boolean; now: AppNow };
 
 /** The answer of GET /api/app/requests: the requests a host has to answer, grouped by the time asked for, the newest request first (plans/69, choice E). */
 export type AppRequests = {

@@ -256,7 +256,7 @@ box, as today he comes back to the page.
 - **Nothing new for a customer who has walked away.** If Sam closed his page while it rang
   and Leo accepts, Leo is alone in the call, sees that Sam has not joined, and ends it; nothing
   is charged. Today the same happens a minute later. With part 4 it is one press on the red
-  button.
+  button. (Since part 6 the call also ends by itself a minute after its start.)
 - **Both say goodbye and both leave the call open in another tab or app.** Both are still
   connected, so the call goes on and is charged, as a phone call would be that nobody hung up.
   No simple way to tell this from two people who are quiet. Not solved here.
@@ -295,6 +295,14 @@ before the next.
    Also (from Astra's read of part 1): a way to end a call now from the check screen, for
    someone who has not entered it. Since part 1 nobody can cancel after her yes, and the
    button that ends a call is only inside the call.
+
+6. **A minute for a call nobody came to, and available again after the call** (added on 20
+   December 2026, after parts 1 to 5 were merged; the founder asked for both). The helper's
+   pass ends a call now one of them has not come to a minute after its start
+   (`endLeftCalls`, `PAY_AFTER.noShowSeconds`). The tab or phone she accepted on makes her
+   available again when the call is over (`availableAgain` in `src/lib/booking/now.ts`, the
+   website's keeper `src/components/now-keeper.tsx`, the apps' `mobile/src/lib/now.tsx`).
+   The line the one who stays reads gets the founder's words.
 
 5. **"Call now" in the box, with no tick box. Built first.** Two pull requests.
    **5a, the server and the website:** `askNow` takes a saved card and asks the bank
@@ -779,7 +787,9 @@ after the call (every call now of a host who charges).
   (`mobile/src/room/in-call.tsx`): one press ends the call for both. No two choices, no
   "Step out". Its name for a screen reader is "End call".
 - **The one who stays** reads "Sam has left the call. It ends in 25 seconds unless they
-  come back.", the seconds running down, and at zero only "Sam has left the call." The
+  come back.", the seconds running down, and at zero only "Sam has left the call." (Since
+  part 6, the founder's words: "Sam is disconnected from the call. The room ends in 25
+  seconds unless they come back.") The
   screen only counts; the server ends the call. While the call's own last countdown runs,
   the line never names a later moment than the call's end.
 - **"End call" on the check screen**, website and apps, for someone who has not entered:
@@ -802,6 +812,7 @@ in one press, with no question first; someone who comes back within the 30 secon
 **Not built, and why.** A call one of them never came to is not ended by the 30 seconds:
 the other may still be on the way. The one who waits ends it with the red button, or it
 runs out with its first 15 minutes, and nothing is charged for time they were not both in.
+(Built in part 6: such a call ends by itself after a minute.)
 
 **Checked.** The type check, the code check and all tests (website 2,624, apps 526).
 `scripts/pay-after-check.ts` on a private copy of the database, with the video service's
@@ -855,3 +866,140 @@ taken.
 - The Payment terms said the rule without its condition. Section 4a.1 and the summary now
   say "once you have both been in the call".
 
+## How part 6 was built and checked (20 December 2026)
+
+Added after parts 1 to 5 were merged. The founder asked for all three points on 20 December
+2026.
+
+**A call one of them never came to ends after a minute** (the founder: "I think that is a
+good idea", to the builder's offer of "say, 1 minute"). Mia accepts; Sam has walked away.
+The helper's pass (`endLeftCalls`, every 5 seconds) ends the call for both once a minute
+has passed since its start and one of them has never been in it, unless the video service
+says both are in the room at that moment (a message that someone came can be late or lost).
+`PAY_AFTER.noShowSeconds` is 60. Mia is free again 2 minutes later instead of after 15.
+Nothing is charged. Nothing new is read on a screen: the one who waited lands on "The call
+has ended". Payment terms draft of 19 December, section 4a.1, and its summary.
+
+**The host is available again after a call now** (the founder: "after the online now call
+is over, is the host's status automatically switched back to online now? it should").
+Accepting still switches "Available now" off for the time of the call, and writes the call
+on her calendar (`host_calendars.again_after_call`, migration 0137). When that call is over,
+every reading of "Available now" tells her tabs and phones so (`again`), and one that is
+open and in view asks the server to switch her on (`availableAgain`: `POST /api/host/now`
+with `{ again: true }` on the website, `POST /api/app/now/again` in the apps). She is then
+switched on by the rules of any switch-on, and that tab or phone keeps her on, as if she
+had slid it herself. Each call has one try: the first place to ask takes it. Her own hand
+on the slide, on or off, takes the call off her calendar: nothing switches her after that.
+
+The website's tab asks with its usual look (every 15 seconds while she is off and the tab
+is in view, and on every change of page). The app asks when it has accepted a call (on
+every change of screen and every 15 seconds until the server says the call is over),
+whenever a reading says a call is over, and once when the app opens (a call she accepted
+before the app was closed may still be running, and no reading says so while it runs).
+
+**The line the one who stays reads** is now the founder's: "Sam is disconnected from the
+call. The room ends in 25 seconds unless they come back." At zero: "Sam is disconnected
+from the call." Website and apps; an app that is not updated gets the same words without
+the running seconds.
+
+**"End call" before joining asks first** (the founder: "I feel that it should in case
+anyone accidentally pressed it"). On the check screen the button stands beside "Join call".
+A press opens a box, "End this call for both of you?", with "End call" and "Keep call"
+(website: `src/app/calls/[id]/end-call-sure.tsx`; apps: the phone's own question). The red
+button inside the call stays one press.
+
+**The builder's points (open to the founder):**
+
+- She is switched on the moment the call is over, but callers reach her only after her
+  break (2 minutes, or the longer one she set), as after any call. Her slide shows on
+  during the break.
+- Any tab or phone of hers that is open and in view when the call is over switches her
+  back, not only the one she accepted on (so a reload during the call, or a yes given on
+  the Requests page, changes nothing). With none open, she stays off.
+- She stays off when something of hers starts within 10 minutes, when she is paused, when
+  more than 5 minutes have passed since the call's end, or when she touched the slide
+  herself after accepting. She is told nothing then: her slide is simply off.
+- It follows every call now, however it ended: the red button, a leaving, the minute above,
+  the call's own end. Also after a call that ended with "Report" or "Block".
+- The minute is for a call now that is paid for afterwards, like the 30 seconds. A call now
+  with a host who does not charge has a fixed length and keeps its rules; no real host can
+  be without a price today (the lowest price is $1).
+
+**The ringing box has two buttons** (the founder, on a picture of the app's box: "'accept
+and start' and 'decline' are sufficient. no need for 'Decline and block'"). "Decline and
+block" and its confirming question are gone from the box, on the website
+(`src/components/now-requests-box.tsx`) and in the apps
+(`mobile/src/requests/now-requests.tsx`, which is also the list on the "Available now"
+screen). She can still block someone after a call, in a conversation, or on their page.
+The server's step stays for apps that are not updated.
+
+**Not built, and why.**
+
+- No new line on any screen for either rule (the founder: as little text as possible).
+- A booked call does not switch her back on: she was not on when it began (she is switched
+  off 10 minutes before it).
+- An app that is not updated does not switch her back: she slides it on as before.
+- The server does not switch her on by itself: "available now" always belongs to a tab or
+  phone that is open, so that nobody rings a host who is not there.
+
+**Checked.** The type check, the code check and all tests (website 2,626, apps 527).
+`scripts/pay-after-check.ts` on a private copy of the database: a call one of them has not
+come to goes on at 50 seconds and is over at 61, for both, with nothing charged; with both
+in the room by the video service's word it goes on; she is told to wait while the call
+runs, is on again afterwards and kept on by the place that asked; nobody reaches her
+during her 2 minutes, the next caller does after them; one try for each call; not with a
+booked call within 10 minutes, not after 5 minutes, not after her own switch.
+`scripts/app-now-check.ts`: the apps' step. By hand on the website, as Mia, against the
+real video service's room list: Sam never came, the helper's look left the call at 10
+seconds and ended it at 62; her tab, still on the call's page, switched her on again
+within 15 seconds and kept her on; the next call rang there without her touching the
+slide; "End call" on the check screen asked first, "Keep call" kept the call, "End call"
+ended it, and the page after it showed her slide on; the same after a reload during the
+call. By hand in the iPhone simulator, as Mia: the box rang with "Accept and start",
+"Decline" and "Later" only; "Accept and start" took her straight into the call; Sam never
+came, the look ended the call after the minute, and the app, still on the call's screen,
+switched her on again and kept her on; the next call rang over the ended call's screen;
+"End call" on the check screen asked first, "Keep call" kept the call, "End call" ended it.
+The first try found one gap: after the app was restarted during a call she stayed off
+until she was back on her home screen. The app now asks once when it opens; tried again,
+she was on within 20 seconds while still on "The call has ended". Not tried: an Android
+phone.
+
+**What Astra found in part 6's code (GPT-6.3 Astra, 20 December 2026).** Eight points.
+
+- **Taken, by one change:** the tab or phone remembered the call itself. So she stayed off
+  after a yes given on the Requests page (which goes around the keeper), after a reload,
+  and after one failed answer; and a tab that had been hidden could switch her on after she
+  had slid it off on her phone. The call is now written on her calendar by the server, and
+  her own switch takes it off.
+- **Taken:** in the app, the asking held up a press on the slide that came at the same
+  moment. It no longer stands in the way of a press.
+- **Taken:** an app put away while the asking was on its way left her on for up to 15
+  seconds with nobody keeping it. The app now says "off" for that period at once.
+- **Not taken:** a tab that is hidden at the moment the answer comes keeps her on. That is
+  the rule of any period: a hidden tab keeps it for a few minutes.
+- **Not taken:** both were really in the call, the message that he came is late, and he
+  drops out in the first minute: the minute's look then ends the call without his 30
+  seconds. Two rare things at once, and he can ask again at once.
+- **Not taken:** he joins in the very moment the minute's look ends the call. The same
+  moment exists for every rule that ends a call; seconds they were both in are charged as
+  for any call.
+
+**What CodeRabbit found in part 6 (20 December 2026).** Four points, all taken.
+
+- **The minute and a lost message.** He was in the call, the message that he came never
+  arrived, and minutes later his connection dropped: the minute's rule then ended the call
+  at once, without his 30 seconds. "Not come" now means the video service has said nothing
+  of him at all; someone it has only said "left" of was there and has the 30 seconds. (This
+  also covers most of Astra's second point above.)
+- **Her own switch in the same moment.** Taking the call's one try and switching her on
+  were two steps, so a slide of hers between them could be overruled. They are now one step
+  under her calendar's lock (`againFor` on `setAvailableNow`).
+- **The website's asking** could hang for good on an answer that never finished, and no
+  later asking would go out. It is given up after 10 seconds, like the tab's usual look.
+- **The app:** an answer asked for before she accepted a new call could take away that new
+  call's reason to ask. It no longer does.
+
+Checked again after these: all three check scripts (two new checks in
+`scripts/pay-after-check.ts`), all tests, and one more call in the iPhone simulator: she
+was on again after it.

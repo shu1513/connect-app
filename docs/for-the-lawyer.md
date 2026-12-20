@@ -5881,8 +5881,10 @@ Now a call now is hung up like a phone call:
   come back." A booked call keeps its two choices.
 - Once both have been in the call: if one of the two leaves it (closes the page or the
   app, or loses the connection) and is not back in it within 30 seconds, the call is over
-  for both. (Before both have been in it, the one who waits ends it with the button.) The one who stays
-  reads: "Sam has left the call. It ends in 25 seconds unless they come back."
+  for both. (Before both have been in it, the one who waits ends it with the button; since part 6,
+  section 98, such a call also ends by itself after a minute.) The one who stays
+  reads: "Sam is disconnected from the call. The room ends in 25 seconds unless they come back."
+  (the founder's words of 20 December; first "Sam has left the call. It ends in …").
 - Someone who has not entered the call can end it too, with "End call" on the check screen
   (since part 1 a call now cannot be cancelled once it is accepted).
 
@@ -5903,3 +5905,32 @@ Questions for the lawyer:
    which still names the button "End call now"? In a call now the button's name is "End
    call".
 
+## 98. A call now nobody came to ends after a minute, and the host is available again after a call now (new, plan 151 part 6, 20 December 2026; the founder asked for both that day; built on the website and in the phone apps)
+
+Two rules for a call now ("Call now" with a host who is "available now").
+
+**A call one of the two never came to.** Mia presses "Accept", and Sam has walked away from
+his phone. Until now Mia counted as "in a call" until she ended it herself or its first 15
+minutes ran out, and nobody else could call her. Now such a call is over by itself one
+minute after its start, for both. Nothing is charged: only time both were in the call is
+ever charged (Payment terms 4a.4). The Payment terms draft of 19 December says it in 4a.1
+("A call that one of you has not come into a minute after it started is over too, and
+nothing is charged for it."), and the summary of that version says it. Nothing new is read
+on a screen: the one who waited sees "The call has ended".
+
+**Available again after the call.** Accepting a call now switches a host's "Available now"
+off (one call at a time). Until now she had to slide it on again after every call. Now a
+browser tab or phone of hers that is open and in view switches her on again when that call
+is over, within 5 minutes of the call's end. Every rule of sliding it on still
+holds (not with something booked within 10 minutes, not while she is paused), and callers
+reach her only after her break (2 minutes, or the longer one she has set). She can slide it
+off as always. She gave her "available now" herself before the call; this only keeps it.
+
+Questions for the lawyer:
+
+1. **Is one minute fair** before a call that one person never entered ends, when nothing is
+   charged for it and either can ask again at once? The minute is our choice.
+2. **A host is shown as available again without a new press of hers.** She chose "Available
+   now" before the call, the device she is using must be open and in view, and she can
+   switch it off. Is that enough, or should her agreement (Host Agreement) say that being
+   available continues after each call now until she switches it off?

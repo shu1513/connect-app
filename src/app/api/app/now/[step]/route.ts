@@ -1,14 +1,14 @@
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
 import { nowFor } from "@/lib/app-door/now";
 import { switchesForApps } from "@/lib/app-door/start";
-import type { AppNowAnswered } from "@/lib/app-door/types";
+import type { AppNowAgain, AppNowAnswered } from "@/lib/app-door/types";
 import { BookingError } from "@/lib/booking/bookings";
-import { answerNow, setAvailableNow, stillHere } from "@/lib/booking/now";
+import { answerNow, availableAgain, setAvailableNow, stillHere } from "@/lib/booking/now";
 import { placeFrom } from "@/lib/booking/now-rules";
 import { NOW_WORDS } from "@/lib/booking/now-words";
 import { isUuid } from "@/lib/booking/rules";
 
-const SWITCH = ["on", "off", "here"];
+const SWITCH = ["on", "off", "here", "again"];
 const ANSWER = ["accept", "decline", "block"] as const;
 
 /**
@@ -19,6 +19,8 @@ const ANSWER = ["accept", "decline", "block"] as const;
  *   POST /api/app/now/off      { place, period? }   switch off. With `period`: the app leaving the front, which
  *                                                   ends only that period, and only if this phone started it
  *   POST /api/app/now/here     { place }            "still here": counts only from the phone that started the period
+ *   POST /api/app/now/again    { place }            after a call now she accepted: available again if that call is
+ *                                                   over (plans/151, part 6); `wait` says it is still running
  *   POST /api/app/now/accept   { place, id }        accept a request for a call now: the call is booked, the saved
  *                                                   card is tried at once, and the answer names the call
  *   POST /api/app/now/decline  { place, id }        decline it
@@ -72,6 +74,18 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/now/[st
       blockAgain: done.kind === "block_failed" ? given.id : null,
       now: panel,
     };
+    return answer(body);
+  }
+
+  if (step === "again") {
+    let wait: boolean;
+    try {
+      wait = (await availableAgain({ hostId: me.id, now, place })).wait;
+    } catch (error) {
+      console.error(`[now] the step "again" failed for the app`, error);
+      return refuse("not_valid", "Something went wrong. Please try again.");
+    }
+    const body: AppNowAgain = { wait, now: await nowFor(me, place, new Date()) };
     return answer(body);
   }
 

@@ -1,4 +1,4 @@
-// (Changed before it was shown to anyone: section 4a.2 on the day it was written, plans/151 part 1; section 4a.1 the day after, part 4.)
+// (Changed before it was shown to anyone: section 4a.2 on the day it was written, plans/151 part 1; section 4a.1 the day after, parts 4 and 6.)
 // The text of this document as it stood in this version. A version that has been shown to people is never
 // edited: a change is a new file beside this one, named in ../../registry.ts (plans/46-agreements-live.md).
 const text = `# Connect Payment Terms
@@ -155,7 +155,8 @@ given back. Your account shows every payment.
 choose. Such a call has no booked length. It goes on until one of you ends it, for 6 hours at
 most. **Leaving the call ends it too:** once you have both been in the call, if one of you
 closes it, or loses the connection, and is not back in it within 30 seconds, the call is over
-for both of you. It ends by itself,
+for both of you. A call that one of you has not come into a minute after it started is over
+too, and nothing is charged for it. It ends by itself,
 earlier, 2 minutes before the next booked call of the host or of you.
 The call screen shows when the call will end and why. A countdown runs for the last 2 minutes,
 and its reason stands beside it. The page where you ask shows you that the call has no fixed

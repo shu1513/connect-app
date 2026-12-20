@@ -468,7 +468,7 @@ const CALL_NOW_CARD_PAYMENT_TERMS: DocumentVersion = {
   addedOn: "2026-12-19",
   draft: true,
   summary:
-    'Section 2.2: a card you type when you ask for a call now is saved in your account for your later calls, like a card typed for a booked call, and you can ask for a call now with a saved card. There is no box to tick: pressing "Call now" is your agreement, and the words are under "Card terms" above the button. Section 4a.2: a call now starts the moment the host accepts, as a phone call does, so it can no longer be cancelled for free after that; you can end it at any time and pay only for the time you were both in it. Section 4a.1: once you have both been in a call now, leaving it, or losing your connection, for more than 30 seconds ends the call for both of you.',
+    'Section 2.2: a card you type when you ask for a call now is saved in your account for your later calls, like a card typed for a booked call, and you can ask for a call now with a saved card. There is no box to tick: pressing "Call now" is your agreement, and the words are under "Card terms" above the button. Section 4a.2: a call now starts the moment the host accepts, as a phone call does, so it can no longer be cancelled for free after that; you can end it at any time and pay only for the time you were both in it. Section 4a.1: once you have both been in a call now, leaving it, or losing your connection, for more than 30 seconds ends the call for both of you; a call now that one of you has not come into a minute after it started is over too, with nothing charged.',
 };
 const SAVED_CARDS_PRIVACY: DocumentVersion = {
   version: "2026-12-14",

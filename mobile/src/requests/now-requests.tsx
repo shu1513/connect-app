@@ -1,22 +1,22 @@
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text } from "react-native";
 import { clockWords } from "@/lib/home-rules";
 import { useNow } from "@/lib/now";
 import { secondsLeft } from "@/lib/now-rules";
 import { Asker } from "@/requests/asker";
-import { Button, Card, Words } from "@/ui/pieces";
+import { Button, Card } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 import { markStraightIn, stayedHere } from "@/lib/straight-in";
 
 /**
- * The people asking a host for a call right now, each with Accept, Decline, and Decline and block: the same piece
+ * The people asking a host for a call right now, each with Accept and Decline (no "Decline and block" since 20
+ * December 2026, the founder: two buttons are enough while it rings): the same piece
  * on the "Available now" screen and in the box that comes up over any other screen
  * (plans/89-available-now-everywhere.md, decision 15; first plans/45-phone-apps/11-available-now.md).
  *
  * Everything on it is the server's: the people, the words, and every clock (counted down from the server's own
- * "now"). "Decline and block" is asked about once more on the card itself, in the server's words: the question
- * belongs to that request, and goes when the request goes. Accepting leads to the call's page.
+ * "now"). Accepting leads to the call's page.
  *
  * `watch`: says, when the answer to "Accept" is in, whether to go on to the call. For a screen, its own watch
  * (`useWatch`): only while that screen is still the one in front. For the box: as long as the same person is signed
@@ -31,8 +31,6 @@ export function NowRequests({ watch }: { watch: () => () => boolean }) {
   const [busy, setBusy] = useState<string | null>(null);
   /** Whose private note is unfolded: the notes stay folded until asked for, as on the list of requests. */
   const [noteOpen, setNoteOpen] = useState<string | null>(null);
-  /** The request she pressed "Decline and block" on, waiting for her yes. */
-  const [sure, setSure] = useState<string | null>(null);
   // The phone's own count of the seconds gone by: only ever used for "how long since the server answered".
   const [tick, setTick] = useState(() => Date.now());
   useEffect(() => {
@@ -58,7 +56,6 @@ export function NowRequests({ watch }: { watch: () => () => boolean }) {
     const still = watch();
     // (An app put away between her press and the server's answer: the room shows "Join".)
     const here = stayedHere();
-    setSure(null);
     setBusy(`${id} ${step}`);
     const callId = await answer(id, step);
     if (there.current) setBusy(null);
@@ -89,14 +86,6 @@ export function NowRequests({ watch }: { watch: () => () => boolean }) {
             </Text>
             <Button label={now.words.accept} busy={busy === `${request.id} accept`} disabled={waiting} onPress={() => void reply(request.id, "accept")} />
             <Button label={now.words.decline} kind="plain" busy={busy === `${request.id} decline`} disabled={waiting} onPress={() => void reply(request.id, "decline")} />
-            <Button label={now.words.block} kind="danger" busy={busy === `${request.id} block`} disabled={waiting} onPress={() => setSure(request.id)} />
-            {sure === request.id ? (
-              <View style={styles.sure}>
-                <Words>{request.blockSure}</Words>
-                <Button label={now.words.blockYes} kind="danger" disabled={waiting} onPress={() => void reply(request.id, "block")} />
-                <Button label={now.words.blockNo} kind="plain" onPress={() => setSure(null)} />
-              </View>
-            ) : null}
           </Card>
         );
       })}
@@ -107,5 +96,4 @@ export function NowRequests({ watch }: { watch: () => () => boolean }) {
 const styles = StyleSheet.create({
   small: { fontSize: type.small, lineHeight: 20 },
   note: { minHeight: 44, justifyContent: "center", gap: 4 },
-  sure: { gap: 8 },
 });

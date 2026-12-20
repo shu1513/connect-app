@@ -313,8 +313,11 @@ async function giveNextStretch(callId: string, clock: () => Date): Promise<boole
  * Its end is moved to this moment and both are free again, the host after her break. The room is then closed and
  * the money settled like for any call that ran to its end: only the time both were in it is paid for.
  *
- * A call one of them has not come to yet is not ended here: the other may still come, and the one who waits can
- * end it with the button.
+ * A call one of them has not come to is over a minute after its start (`PAY_AFTER.noShowSeconds`; plans/151,
+ * part 6), unless the video service says both are in the room right now (a message that they came may be late,
+ * or lost). Until then the other may still come, and the one who waits can end it with the button. "Not come":
+ * the video service has said nothing of them at all. Someone it has only said "left" of was there, and has the
+ * 30 seconds.
  *
  * `inRoom`: asked of the video service unless a check script hands in its own answer.
  */
@@ -337,8 +340,7 @@ export async function endLeftCalls(now: Date, options: { onlyCallId?: string; cl
   for (const call of running) {
     try {
       const seen = await inTheCallNow(call, now, db, PAY_AFTER.goneSeconds);
-      if (!seen.hostCame || !seen.customerCame || (seen.host && seen.customer)) continue;
-      const there = await inRoom(call.roomName);
+      if (seen.host && seen.customer) continue;
       // The video service's last word about each of them, of any kind. Someone it spoke of less than 30 seconds
       // ago has not been gone that long: a return whose message was lost, followed by a second leaving, gets its
       // 30 seconds like any other.
@@ -353,6 +355,18 @@ export async function endLeftCalls(now: Date, options: { onlyCallId?: string; cl
             .groupBy(schema.attendanceEvents.participantIdentity)
         ).map((row) => [row.who, row.at.getTime()] as const),
       );
+      // One of them never arrived, by the messages and by any other word of the video service (someone it only
+      // said "left" of was there: the message that they came was lost, and they have their 30 seconds below).
+      const never = [...(seen.hostCame ? [] : [call.hostId]), ...(seen.customerCame ? [] : [call.customerId])].filter((id) => !lastWord.has(id));
+      if (never.length > 0) {
+        // The call is over a minute after its start, so that neither stays "in a call".
+        if (now.getTime() - call.startsAt.getTime() < PAY_AFTER.noShowSeconds * 1000) continue;
+        const here = await inRoom(call.roomName);
+        if (here.includes(call.hostId) && here.includes(call.customerId)) continue;
+        if (await endEarly(call.id, options.clock ?? (() => new Date()))) log(`call ${call.id} is over: ${never.length === 2 ? "neither of them" : "one of them never"} came to it`);
+        continue;
+      }
+      const there = await inRoom(call.roomName);
       // Each of them by themselves: out of it by the messages, not in the room right now, and nothing heard of
       // them for 30 seconds. (One who is back in the room without a message does not keep the other's leaving
       // from ending the call.)

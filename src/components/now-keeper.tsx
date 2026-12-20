@@ -11,7 +11,7 @@ import { markStraightIn } from "@/lib/call-page/straight-in";
 export type NowRequest = { id: string; customerName: string; customerRating: string; idConfirmed: boolean; about: string | null; photoId: string | null; /** Missing in an answer kept from before plans/132. */ accounts?: Array<{ label: string; name: string; url: string }>; lengthMinutes: number; totalCents: number; payAfter: boolean; pricePer15Cents: number; respondBy: string };
 /** `period`: the name of the period that runs. `mine`: this tab started it (only then does this tab keep it alive, and end it by closing). */
 type State = { on: boolean; period: string | null; mine: boolean };
-export type NowLive = State & { requests: NowRequest[] };
+export type NowLive = State & { requests: NowRequest[]; /** A call now she accepted is over: this tab asks for her to be available again (plans/151, part 6). */ again?: true };
 
 /** While she is on: a look for people asking this often. While she is off: this often, and only while the tab is in view. */
 const POLL_MS = 3_000;
@@ -168,6 +168,8 @@ export function NowKeeper({ children }: { children: ReactNode }) {
   const inFlight = useRef(false);
   // Counts the host's own switches on and off. An answer to a question asked before the latest one is out of date.
   const switches = useRef(0);
+  // After a call now she accepted (plans/151, part 6): one asking at a time for her to be available again.
+  const againInFlight = useRef(false);
   // When the server last confirmed "still here" (or the switch-on).
   const confirmedAt = useRef(0);
   // The period this tab is keeping alive, as the page last showed it; null: none.
@@ -253,6 +255,44 @@ export function NowKeeper({ children }: { children: ReactNode }) {
     setAbout(true);
   }, []);
 
+  /**
+   * A call now she accepted is over, the server says (plans/151, part 6): this tab asks for her to be available
+   * again, so that she does not have to slide it on after every call. The server keeps the call, not this tab: a
+   * reload during the call, or a yes given on the Requests page, changes nothing.
+   */
+  const backOn = useCallback(async () => {
+    const user = whoRef.current?.hosting ? whoRef.current.userId : null;
+    // Only from a tab she is looking at.
+    if (!user || againInFlight.current || document.visibilityState !== "visible") return;
+    againInFlight.current = true;
+    const forWhom = person.current;
+    const asked = switches.current;
+    try {
+      // (Given up after 10 seconds, the answer's reading included: an asking that never comes back would hold up every later one.)
+      const response = await fetch("/api/host/now", {
+        method: "POST",
+        headers: { "content-type": "application/json", [FOR]: user },
+        body: JSON.stringify({ again: true, place }),
+        signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(10_000) : undefined,
+      });
+      const body = (await response.json()) as Partial<State> & { wait?: boolean };
+      if (forWhom !== person.current) return;
+      if (response.status === 401) return gone();
+      // She has used the slide meanwhile, or accepted another call: this answer is about something that is past.
+      if (asked !== switches.current || !response.ok || !body.on) return;
+      switches.current++;
+      slidOff.current = "no";
+      confirmedAt.current = clock();
+      heardAgain();
+      setLapsed(false);
+      setLive((current) => (current ? { ...current, on: true, period: body.period ?? null, mine: Boolean(body.mine), requests: [], again: undefined } : current));
+    } catch {
+      // The next look tries again.
+    } finally {
+      againInFlight.current = false;
+    }
+  }, [place, gone, heardAgain]);
+
   const refresh = useCallback(async () => {
     const user = whoRef.current?.hosting ? whoRef.current.userId : null;
     if (!user || inFlight.current) return;
@@ -274,12 +314,13 @@ export function NowKeeper({ children }: { children: ReactNode }) {
       if (on.current && !next.on && slidOff.current === "no") lapse();
       listedAt.current = clock();
       setLive(next);
+      if (next.again && !next.on) void backOn();
     } catch {
       // The next look tries again.
     } finally {
       inFlight.current = false;
     }
-  }, [place, gone, lapse]);
+  }, [place, gone, lapse, backOn]);
 
   const setAvailability = useCallback(
     async (to: boolean, bySelf = false) => {

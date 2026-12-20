@@ -56,6 +56,7 @@ export async function nowFor(host: { id: string }, place: string | null, now: Da
     off: { heading: NOW_WORDS.offHeading, words: NOW_WORDS.offWords },
     // Always on this screen for a host whose calls now are paid for afterwards, as on the website's page (plans/85, decisions 11 and 18).
     ...(offer && payAfterFor(offer) ? { payAfter: [NOW_WORDS.payAfterHost, NOW_WORDS.payAfterHostFee] } : {}),
+    ...(live.again ? { again: true as const } : {}),
     lapsed: NOW_WORDS.lapsed("app"),
     requests: {
       heading: NOW_WORDS.requestsHeading(live.requests.length),

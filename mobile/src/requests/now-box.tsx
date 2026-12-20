@@ -11,8 +11,8 @@ const SCREEN = "/now";
 
 /**
  * The box that comes up when someone asks a host for a call right now, over whatever screen is in front
- * (plans/89-available-now-everywhere.md, decision 15): who is asking, the countdown, and Accept, Decline, and
- * Decline and block, without a press on "Show it" first.
+ * (plans/89-available-now-everywhere.md, decision 15): who is asking, the countdown, and Accept and
+ * Decline, without a press on "Show it" first.
  *
  * It follows the list of people asking as the server last gave it, not the moment one arrived: someone she saw on
  * the "Available now" screen and has not answered is in the box when she moves to another screen. "Later" puts the

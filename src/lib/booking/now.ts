@@ -85,8 +85,10 @@ async function notTakingCalls(reader: Pick<typeof db, "select">, hostId: string)
  * `closing` is for the place saying "gone" as it closes (the page being left, the app leaving the front): that
  * ends only the period it names, and only if this very place started it. The message may arrive late, after the
  * host has switched on again, here or elsewhere, and must not end that newer period.
+ *
+ * `againFor` is for `availableAgain`: she is switched on only while that call still stands on her calendar.
  */
-export async function setAvailableNow(input: { hostId: string; on: boolean; now: Date; place?: string | null; closing?: { period: string | null } }): Promise<AvailabilityState> {
+export async function setAvailableNow(input: { hostId: string; on: boolean; now: Date; place?: string | null; closing?: { period: string | null }; againFor?: string }): Promise<AvailabilityState> {
   const { hostId, now } = input;
   const place = input.place ?? null;
   /** Her calendar's time zone, for the sentence about a booked call that is near. */
@@ -134,18 +136,23 @@ export async function setAvailableNow(input: { hostId: string; on: boolean; now:
     }
     const [row] = await tx
       .update(schema.hostCalendars)
-      .set({ availableUntil: until, availableSeenAt: until ? now : null, availablePeriod: period, availablePlace: until ? place : null, announceAt, updatedAt: now })
+      // (`againAfterCall`: her own switch, on or off, is the last word. A call she accepted before it switches nothing.)
+      .set({ availableUntil: until, availableSeenAt: until ? now : null, availablePeriod: period, availablePlace: until ? place : null, announceAt, againAfterCall: null, updatedAt: now })
       .where(
         and(
           eq(schema.hostCalendars.userId, hostId),
           closing ? sql`${schema.hostCalendars.availablePeriod} is not distinct from ${closing.period}::uuid and ${schema.hostCalendars.availablePlace} is not distinct from ${place}::text` : undefined,
+          // Available again after a call: only while that call still stands on her calendar. Her own switch a
+          // moment ago, or another place that asked first, took it off, and then nothing is changed.
+          input.againFor ? eq(schema.hostCalendars.againAfterCall, input.againFor) : undefined,
         ),
       )
       .returning();
     return row;
   });
   if (!calendar) {
-    // A "gone" for a period that is already over, or that another place started: nothing to end. Say how things stand now.
+    // A "gone" for a period that is already over, or that another place started: nothing to end. (Or "available
+    // again" for a call that no longer stands on her calendar.) Say how things stand now.
     const [current] = await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));
     return stateOf(current, now, place);
   }
@@ -155,6 +162,67 @@ export async function setAvailableNow(input: { hostId: string; on: boolean; now:
   // answered as failed.)
   await endInstantRequestsOfAbsentHosts(now, hostId).catch((error) => console.error(`[now] the requests left over for host ${hostId} could not be ended at the switch; the helper will`, error));
   return stateOf(calendar, now, place);
+}
+
+/**
+ * When the call now that is written on her calendar was over: a moment; null while it still runs; "gone" when it
+ * is not a call of hers (any more).
+ */
+async function overSince(callId: string, hostId: string, now: Date): Promise<Date | null | "gone"> {
+  const [call] = await db
+    .select({ endsAt: schema.calls.endsAt, closedAt: schema.calls.closedAt, cancelledAt: schema.calls.cancelledAt, safetyEndedAt: schema.calls.safetyEndedAt })
+    .from(schema.calls)
+    .where(and(eq(schema.calls.id, callId), eq(schema.calls.hostId, hostId)));
+  if (!call) return "gone";
+  // Cancelled, ended with the call's button, run to its end, or its room closed before that.
+  return call.cancelledAt ?? call.safetyEndedAt ?? (call.endsAt <= now ? call.endsAt : call.closedAt);
+}
+
+/** Whether a call now she accepted is over and may still make her available again: what her places are told, so that one of them asks. */
+async function mayBeOnAgain(calendar: (Calendar & { userId: string; againAfterCall: string | null }) | undefined, now: Date): Promise<boolean> {
+  if (!calendar?.againAfterCall || isAvailableNow(calendar, now)) return false;
+  const over = await overSince(calendar.againAfterCall, calendar.userId, now);
+  return over instanceof Date && now.getTime() - over.getTime() <= NOW.againWithinMinutes * 60_000;
+}
+
+/**
+ * After a call now she accepted is over, she is available again without sliding it on (plans/151, part 6; the
+ * founder, 20 December 2026. Before, she stayed off: plans/84, decision 9, which still holds for a booked call).
+ *
+ * Accepting writes the call on her calendar (`againAfterCall`); every switch of her own takes it off again. Asked
+ * by a place of hers that is open and in view (a browser tab or a phone), so being available again is, like every
+ * period, some place's that is there at that moment. It is a switch-on by every rule of one: not while another
+ * call of hers runs, not in the 10 minutes before something she is taken for, not while she is paused. A refusal
+ * is no news to her: she is simply not switched on. One try for each call: the first place to ask takes it.
+ *
+ * `wait`: the call is still running; the place asks again later.
+ */
+export async function availableAgain(input: { hostId: string; now: Date; place: string | null }): Promise<{ wait: boolean; state: AvailabilityState }> {
+  const { hostId, now, place } = input;
+  const asItStands = async (): Promise<AvailabilityState> => {
+    const [calendar] = await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));
+    return stateOf(calendar, now, place);
+  };
+  const [calendar] = await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));
+  const callId = calendar?.againAfterCall;
+  if (!callId) return { wait: false, state: stateOf(calendar, now, place) };
+  const over = await overSince(callId, hostId, now);
+  if (over === null) return { wait: true, state: stateOf(calendar, now, place) };
+  // This call's one try is used up without a switch: the call is taken off her calendar, if it still stands there.
+  const usedUp = async (): Promise<{ wait: boolean; state: AvailabilityState }> => {
+    await db.update(schema.hostCalendars).set({ againAfterCall: null }).where(and(eq(schema.hostCalendars.userId, hostId), eq(schema.hostCalendars.againAfterCall, callId)));
+    return { wait: false, state: await asItStands() };
+  };
+  // Not hers, too long ago, or on already: nothing is changed.
+  if (over === "gone" || now.getTime() - over.getTime() > NOW.againWithinMinutes * 60_000 || isAvailableNow(calendar, now)) return usedUp();
+  try {
+    // Taking the try and switching her on are one step under her calendar's lock (`againFor`): a switch of her own
+    // that lands in between is the last word, and of two places that ask, one starts the period.
+    return { wait: false, state: await setAvailableNow({ hostId, on: true, now, place, againFor: callId }) };
+  } catch (error) {
+    if (!(error instanceof BookingError)) throw error;
+    return usedUp();
+  }
 }
 
 /**
@@ -241,6 +309,8 @@ export async function liveForHost(hostId: string, now: Date, place: string | nul
   const accounts = await accountsForHost(hostId, customers);
   return {
     ...stateOf(calendar, now, place),
+    // A call now she accepted is over (plans/151, part 6): the place that reads this asks for her to be available again.
+    ...((await mayBeOnAgain(calendar, now)) ? { again: true as const } : {}),
     requests: waiting.map(({ booking, customerName }) => ({
       id: booking.id,
       customerName,

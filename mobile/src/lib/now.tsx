@@ -24,10 +24,10 @@ import { usePathname } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { AppState, Vibration } from "react-native";
-import type { AppNow, AppNowAnswered } from "../../../src/lib/app-door/types";
+import type { AppNow, AppNowAgain, AppNowAnswered } from "../../../src/lib/app-door/types";
 import { ask, tell } from "./api";
 import { UNREACHABLE, type Answer } from "./api-rules";
-import { hasLapsed, isNow, isNowAnswered, isPlace, keptAfter, makePlace, newRequests, secondsLeft } from "./now-rules";
+import { hasLapsed, isNow, isNowAgain, isNowAnswered, isPlace, keptAfter, makePlace, newRequests, secondsLeft } from "./now-rules";
 import { useOpening } from "./opening";
 import { askForNotices, clearUrgent, phoneIsAsking, soundOnce } from "./phone-notices";
 import { forgetKeptFeed } from "./kept-feed";
@@ -51,6 +51,8 @@ async function placeOfThisPhone(): Promise<string> {
 
 /** The ring: the vibration and the sound, this often (plans/90-call-request-ring.md, decision 6). */
 const RING_MS = 4_000;
+/** After a call now she accepted: how often the phone asks whether she can be available again, until that call is over. */
+const AGAIN_MS = 15_000;
 
 /** One buzz of the phone for someone asking. A phone that will not vibrate still shows the request. */
 function buzz() {
@@ -147,6 +149,13 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
    * Takes an answer that should be the host's "available now". `byHost`: the host herself just ended the period
    * here (she switched off, or accepted a call), so its ending is not said as something that happened to her.
    */
+  const again = useRef(false);
+  /** Counts the calls accepted here: an answer asked for before the newest one does not take its reason to ask away. */
+  const againFor = useRef(0);
+  const againBusy = useRef(false);
+  /** The reading, and the asking to be available again, as they stand: called from steps written before them. */
+  const lookNow = useRef<() => Promise<void>>(async () => {});
+  const backOnNow = useRef<() => Promise<void>>(async () => {});
   const take = useCallback(
     (answer: Answer<AppNow>, mine: number, byHost = false): boolean => {
       if (mine !== newest.current) return false;
@@ -170,6 +179,11 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
         heardAt.current = Date.now();
         setRead({ now, at: Date.now() });
         setProblem(null);
+        // A call now she accepted is over, and she is not on yet: this phone asks for her to be available again.
+        if (now.again && !now.on) {
+          again.current = true;
+          void backOnNow.current();
+        }
         return true;
       }
       if (!answer.ok && answer.code !== "unreachable" && answer.code !== "not_valid" && answer.code !== "not_found") {
@@ -194,6 +208,43 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
     [askOpening],
   );
 
+  // After a call now she accepted (plans/151, part 6): when it is over, a phone that is in front asks for her to be
+  // available again, so she does not have to slide it on after every call. The server keeps the call. `again`: there
+  // is reason to ask (she accepted here, a reading said so, or the app has just opened), until the server says the call is over.
+  const backOn = useCallback(async () => {
+    // Only with the app in front, and never in the way of a press of hers.
+    if (!place || !again.current || againBusy.current || acting.current || AppState.currentState !== "active") return;
+    againBusy.current = true;
+    const before = newest.current;
+    const accepted = againFor.current;
+    const heard = await ask<AppNowAgain>("/api/app/now/again", { body: { place } });
+    againBusy.current = false;
+    // (She accepted another call meanwhile: that one's reason to ask stays.)
+    const done = () => {
+      if (accepted === againFor.current) again.current = false;
+    };
+    if (!heard.ok || !isNowAgain(heard.data)) {
+      // Not reached: asked again in a while. Refused (a server from before this step): not asked again.
+      if (!heard.ok && heard.code !== "unreachable") done();
+      return;
+    }
+    // Still running: asked again in a while. Over: this was the one try.
+    if (heard.data.wait) return;
+    done();
+    const on = heard.data.now.on;
+    if (AppState.currentState !== "active") {
+      // The app left the front meanwhile: a period this answer started here has nobody to keep it alive.
+      if (on?.mine) void tell("/api/app/now/off", { place, period: on.period });
+      return;
+    }
+    // She pressed something meanwhile, or another reading went out: what stands is read anew, not taken from here.
+    if (before !== newest.current || acting.current) return void lookNow.current();
+    take({ ok: true, data: heard.data.now }, ++newest.current, true);
+  }, [place, take]);
+  useEffect(() => {
+    backOnNow.current = backOn;
+  }, [backOn]);
+
   const look = useCallback(async () => {
     if (!place) return;
     if (acting.current) {
@@ -209,9 +260,23 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
     take(heard, mine);
   }, [place, take]);
 
+  useEffect(() => {
+    lookNow.current = look;
+  }, [look]);
+  // Asked on every change of screen (the screen that follows a call's end is one), and again every little while
+  // until that call is over.
+  useEffect(() => {
+    const ask = () => void backOn();
+    ask();
+    const timer = setInterval(ask, AGAIN_MS);
+    return () => clearInterval(timer);
+  }, [path, backOn]);
+
   const set = useCallback(
     async (on: boolean) => {
       if (!place || acting.current) return;
+      // (Her own hand on the slide is the last word: the server forgets the call with it.)
+      again.current = false;
       acting.current = true;
       setWorking(true);
       const mine = ++newest.current;
@@ -246,6 +311,11 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
       let callId: string | null = null;
       if (done.ok && isNowAnswered(done.data)) {
         callId = done.data.callId;
+        // When this call is over she is available again (plans/151, part 6).
+        if (callId) {
+          again.current = true;
+          againFor.current++;
+        }
         // A block was sent: the list of requests elsewhere in the app is read anew before it shows that person again.
         if (step === "block") blockSent();
         // Accepting ends the period: that is the host's own doing.
@@ -349,8 +419,12 @@ export function NowProvider({ hosting, children }: { hosting: boolean; children:
 
   // When the app opens: a host is asked about once, so a period this phone started a moment ago (the app was
   // closed and opened again within the server's 15 seconds) is kept alive again, and one that lapsed is said.
+  // A call now she accepted before the app was closed may still be running, and no reading says so while it runs:
+  // so the question whether she can be available again is asked once too (the server answers "wait" until then).
   useEffect(() => {
-    if (hosting) void look();
+    if (!hosting) return;
+    again.current = true;
+    void look();
   }, [hosting, look]);
 
   return <NowContext.Provider value={{ read, problem, lapsed, said, blockAgain, working, aside, putAside: setAside, look, set, answer }}>{children}</NowContext.Provider>;

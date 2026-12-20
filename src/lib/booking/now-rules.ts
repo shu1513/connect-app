@@ -27,6 +27,11 @@ export const NOW = {
   acceptedNoticeMinutes: 2,
   /** After a host declines an instant request, or does not answer it in time, that customer cannot ask them for an instant call for this long. */
   cooldownMinutes: 15,
+  /**
+   * After a call now she accepted is over, the place she is at makes her available again by itself (plans/151,
+   * part 6). Only this soon after the call's end: a tab she comes back to an hour later does not switch her on.
+   */
+  againWithinMinutes: 5,
   /** Instant requests one host can have waiting at a time, and a customer may have outstanding (card step or waiting). */
   waitingPerHost: 5,
   outstandingPerCustomer: 1,
@@ -124,6 +129,12 @@ export const PAY_AFTER = {
    * part 4): closing the page is hanging up. A connection that comes back by itself within it is not a leaving.
    */
   goneSeconds: 30,
+  /**
+   * A call now that one of the two has not come to this long after its start is over (plans/151, part 6): a phone
+   * that is answered with nobody on the line does not stay busy. Nothing is charged for it: only the time both
+   * are in a call is.
+   */
+  noShowSeconds: 60,
 } as const;
 
 /** The start of the soonest thing in this list that has not begun and begins within `offBeforeMinutes`, or null. */

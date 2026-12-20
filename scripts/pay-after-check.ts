@@ -770,13 +770,100 @@ async function main() {
     {
       const anna = await host("anna10b");
       const ben = await person("ben10b");
+      const cal = await person("cal10b");
       const t = nextHour();
-      const { call } = await startCall(anna, ben, t);
-      // Anna came, waited 4 minutes and left. Ben has not come yet: he may still.
+      const { bookingId, call } = await startCall(anna, ben, t);
+      const seconds = (from: Date, count: number) => new Date(from.getTime() + count * 1000);
+      const look = (at: Date, inRoom: string[]) => endLeftCalls(at, { onlyCallId: call.id, clock: () => at, inRoom: async () => inRoom });
+      const endOf = async () => (await callOf(call.id)).endsAt.getTime();
+      const tab = "web:check-tab";
+      const written = async (hostId: string) => (await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId)))[0].againAfterCall;
+      check("accepting a call now writes the call on her calendar, wherever she accepted", (await written(anna.id)) === call.id);
+      // Anna accepted and is in the call. Ben never arrives (plans/151, part 6).
       await said(call, anna.id, "participant_joined", call.startsAt);
-      await said(call, anna.id, "participant_left", plus(call.startsAt, 4));
-      await endLeftCalls(plus(call.startsAt, 8), { onlyCallId: call.id, clock: () => plus(call.startsAt, 8), inRoom: async () => [] });
-      check("a call one of them has not come to yet is not ended early", (await callOf(call.id)).endsAt.getTime() === call.endsAt.getTime());
+      await look(seconds(call.startsAt, 50), [anna.id]);
+      check("a call one of them has not come to goes on for its first minute: he may still come", (await endOf()) === call.endsAt.getTime());
+      const early = await N.availableAgain({ hostId: anna.id, now: seconds(call.startsAt, 50), place: tab });
+      check("while her call now runs she is not made available again: the place she is at is told to ask later", early.wait && !early.state.on && (await N.liveForHost(anna.id, seconds(call.startsAt, 50), tab)).again === undefined);
+      const overAt = seconds(call.startsAt, 61);
+      await look(overAt, [anna.id, ben.id]);
+      check("with both in the room by the video service's word, it goes on even without the message that he came", (await endOf()) === call.endsAt.getTime());
+      await look(overAt, [anna.id]);
+      const over = await callOf(call.id);
+      check("a minute after its start, a call one of them never came to is over, for both", over.endsAt.getTime() === overAt.getTime() && (await reload(bookingId)).endsAt.getTime() === overAt.getTime() && over.safetyEndedAt === null);
+      const taken = async (userId: string) => (await busyOf(userId)).find((entry) => entry.bookingId === bookingId)?.endsAt.getTime();
+      check("both are free again 2 minutes later, and not only after the first 15 minutes", (await taken(anna.id)) === overAt.getTime() + 2 * MINUTE && (await taken(ben.id)) === overAt.getTime() + 2 * MINUTE);
+      // Someone else asks for her call's page: nothing of hers is switched.
+      const notHers = await N.availableAgain({ hostId: ben.id, now: seconds(overAt, 2), place: tab });
+      const told = await N.liveForHost(anna.id, seconds(overAt, 2), tab);
+      check("only the host of that call is made available again by it, and her places are told that it is over", !notHers.wait && !notHers.state.on && !told.on && told.again === true);
+      const backAt = seconds(overAt, 3);
+      const back = await N.availableAgain({ hostId: anna.id, now: backAt, place: tab });
+      check("when her call now is over she is available again by itself, kept on by the place that asked", !back.wait && back.state.on && back.state.mine && (await N.liveForHost(anna.id, backAt, tab)).on && (await written(anna.id)) === null);
+      check("during her 2 minutes after the call nobody can call her yet", (await B.instantOffer(anna.id, backAt)) === null);
+      const free = seconds(overAt, 121);
+      await keptOpen(anna.id, free);
+      const next = await askWithCard(cal, anna.id, free);
+      check("after them the next caller reaches her, without her sliding anything", next.stage === "waiting", `${next.stage} ${next.endedReason ?? ""}`);
+      const twice = await N.availableAgain({ hostId: anna.id, now: free, place: "web:another-tab" });
+      check("asked again from another place, the period that runs is left as it is: each call has one try", twice.state.on && !twice.state.mine && (await N.liveForHost(anna.id, free, tab)).mine);
+      await said(call, anna.id, "participant_left", seconds(overAt, 1));
+      await close(over, seconds(overAt, 1));
+      await settleFinishedCalls(plus(overAt, 5), call.id);
+      const [first] = await stretchesOf(call.id);
+      check("nothing is charged for a call one of them never came to", (first.chargedCents ?? 0) === 0, `${first.status} ${first.chargedCents}`);
+    }
+    {
+      // Too late, or with something of hers coming up: she stays off.
+      const anna = await host("anna10f");
+      const ben = await person("ben10f");
+      const dan = await person("dan10f");
+      const { call } = await startCall(anna, ben, nextHour());
+      const seconds = (from: Date, count: number) => new Date(from.getTime() + count * 1000);
+      const overAt = seconds(call.startsAt, 61);
+      await endLeftCalls(overAt, { onlyCallId: call.id, clock: () => overAt, inRoom: async () => [] });
+      check("a call neither of them came to is over after a minute too", (await callOf(call.id)).endsAt.getTime() === overAt.getTime());
+      const booked = await takenFor(anna, dan, plus(overAt, 8));
+      const soon = await N.availableAgain({ hostId: anna.id, now: seconds(overAt, 5), place: "web:check-tab" });
+      check("with a booked call of hers within 10 minutes she is not switched on, and is told nothing", !soon.wait && !soon.state.on);
+      await db.delete(schema.busyEntries).where(eq(schema.busyEntries.bookingId, booked.id));
+      await db.delete(schema.bookings).where(eq(schema.bookings.id, booked.id));
+      const again = await N.availableAgain({ hostId: anna.id, now: seconds(overAt, 10), place: "web:check-tab" });
+      check("that was the call's one try: a later asking switches nothing", !again.wait && !again.state.on);
+      // (For the next cases the call is written back on her calendar by hand.)
+      const writeBack = () => db.update(schema.hostCalendars).set({ againAfterCall: call.id }).where(eq(schema.hostCalendars.userId, anna.id));
+      await writeBack();
+      const late = await N.availableAgain({ hostId: anna.id, now: plus(overAt, 6), place: "web:check-tab" });
+      check("more than 5 minutes after the call's end nothing switches her on any more", !late.wait && !late.state.on);
+      await writeBack();
+      check("(and her places are no longer told to ask)", (await N.liveForHost(anna.id, plus(overAt, 6), "web:check-tab")).again === undefined);
+      const inTime = await N.availableAgain({ hostId: anna.id, now: plus(overAt, 4), place: "web:check-tab" });
+      check("(within the 5 minutes it does)", inTime.state.on);
+      // Her own hand on the slide is the last word.
+      await writeBack();
+      await N.setAvailableNow({ hostId: anna.id, on: false, now: plus(overAt, 4) });
+      const afterOff = await N.availableAgain({ hostId: anna.id, now: plus(overAt, 4), place: "web:check-tab" });
+      check("after she slid it off herself, nothing switches her on again", !afterOff.wait && !afterOff.state.on);
+      // The same when her own switch lands between the asking's look and its switch: the switch is for that call only.
+      const lateSwitch = await N.setAvailableNow({ hostId: anna.id, on: true, now: plus(overAt, 4), place: "web:check-tab", againFor: call.id });
+      check("(the switch itself is only made while that call still stands on her calendar)", !lateSwitch.on && !(await N.liveForHost(anna.id, plus(overAt, 4), "web:check-tab")).on);
+    }
+    {
+      // Ben was in the call, but the message that he came never arrived. Two minutes in, his connection drops.
+      const anna = await host("anna10g");
+      const ben = await person("ben10g");
+      const { call } = await startCall(anna, ben, nextHour());
+      const seconds = (from: Date, count: number) => new Date(from.getTime() + count * 1000);
+      const look = (at: Date, inRoom: string[]) => endLeftCalls(at, { onlyCallId: call.id, clock: () => at, inRoom: async () => inRoom });
+      const endOf = async () => (await callOf(call.id)).endsAt.getTime();
+      await said(call, anna.id, "participant_joined", call.startsAt);
+      await look(seconds(call.startsAt, 65), [anna.id, ben.id]);
+      const leftAt = seconds(call.startsAt, 120);
+      await said(call, ben.id, "participant_left", leftAt);
+      await look(seconds(leftAt, 5), [anna.id]);
+      check("someone the video service has only said \"left\" of was in the call: he has his 30 seconds, not the minute's ending", (await endOf()) === call.endsAt.getTime());
+      await look(seconds(leftAt, 31), [anna.id]);
+      check("and after them the call is over", (await endOf()) === seconds(leftAt, 31).getTime());
     }
 
     {

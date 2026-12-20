@@ -858,6 +858,12 @@ export const hostCalendars = pgTable("host_calendars", {
    * was off switches on. Empty while off, and once it has been told. Its value also names the announcement.
    */
   announceAt: timestamp("announce_at", { withTimezone: true }),
+  /**
+   * The call now she accepted last, while it has not yet made her available again (plans/151, part 6): accepting
+   * switches her off, and when this call is over a place of hers that is open makes her available again. Emptied
+   * by that, and by every switch of her own. (A call's id; no link to its row, which a check script may delete.)
+   */
+  againAfterCall: uuid("again_after_call"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
   // The few calendars with an announcement waiting: what the helper asks for every few seconds.

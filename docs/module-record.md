@@ -22618,3 +22618,21 @@ The Payment terms draft of 19 December says it in 4a.1. `docs/for-the-lawyer.md`
 97. Checked with `scripts/pay-after-check.ts` and by hand on the website and the iPhone
 simulator; the plan says what was not checked.
 
+## Plan 151, part 6: a minute for a call nobody came to, and available again after the call (20 December 2026)
+
+Branch `module/151-6-no-show-and-on-again`. Three things the founder asked for on 20
+December. A call now one of the two has not come to a minute after its start is ended by
+the helper (`endLeftCalls`, `PAY_AFTER.noShowSeconds`), unless the video service has both
+in the room. Accepting a call now writes the call on the host's calendar
+(`host_calendars.again_after_call`, migration 0137); when it is over, a tab or phone of hers
+that is open and in view makes her available again (`availableAgain` in
+`src/lib/booking/now.ts`; the website's `{ again: true }` on `POST /api/host/now`, the
+apps' `POST /api/app/now/again`; asked by `src/components/now-keeper.tsx` and
+`mobile/src/lib/now.tsx`). The line the one who stays reads is now "Sam is disconnected
+from the call. The room ends in 25 seconds unless they come back." "End call" on the check
+screen asks first (`src/app/calls/[id]/end-call-sure.tsx`). The ringing box has two
+buttons: "Decline and block" is gone from it.
+
+The Payment terms draft of 19 December says the minute in 4a.1. `docs/for-the-lawyer.md`,
+section 98. Checked with `scripts/pay-after-check.ts`; the plan says what was tried by hand
+and what was not.
