@@ -22529,3 +22529,25 @@ Payment terms draft of 19 December 2026, `docs/for-the-lawyer.md` section 94.
 Astra read the plan and then the code: every plan point taken but one, and of seven code
 points four taken and three not (each the same as a booked call since plan 121); all in the
 plan. What was checked, and what was not, is in the plan too. The phone apps follow as 5b.
+
+## "Call now" in the box, with no tick box: the phone apps (plan 151 part 5b, 2026-12-19)
+
+The same box as on the website, in the apps. On a host's screen "Available now" lost its
+paragraph; for a host who charges, "Call now" opens the box in place: price, "Nothing is
+charged now. Your card is charged after the call.", "Full details" folded, the card (typed
+into Stripe's field, or a saved card with "Change"), one button. No tick box, no second
+screen. A saved card is asked about at Stripe at once; if its bank wants approval, the app
+shows the bank's step and the host is asked only after it. A saved card the bank refuses is
+read as a "no" in the box (CodeRabbit's point; it had been answered as "request made").
+
+Where: `src/lib/app-door/now.ts` and `types.ts` (`box` in the summary, `approve` in the
+answer), `src/app/api/app/hosts/[handle]/now/route.ts` (`savedCardId`; a repeated sending
+for a card that waits for its bank; "not known" after a time-out), `src/lib/app-door/booking.ts`,
+`mobile/src/hosts/request-box.tsx` (the `now` mode), `mobile/src/app/h/[handle].tsx`,
+`mobile/src/hosts/open-times.tsx` (`onPick`), `mobile/src/lib/book-rules.ts` (`nowBox`,
+`approveOf`), `mobile/src/lib/card.ts` (`approveSavedCard`), `scripts/app-now-check.ts`.
+
+Installed apps keep their tick box: they do not know `box`. Astra read the code: four points
+taken, one not; all in the plan, with what was checked (the iPhone simulator) and what was not
+(the Android phone).
+

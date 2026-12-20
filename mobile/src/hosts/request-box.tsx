@@ -6,8 +6,8 @@ import type { AppBookSent, AppBooking, AppBookSummary, AppCardStep } from "../..
 import { BookingHeading } from "@/hosts/heading";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
-import { bookCard, chosenCard, foldedPoints, isBooking, isBookSummary, isCardStep, isId, NEW_CARD } from "@/lib/book-rules";
-import { isNewestCardField, newCardField, readyForCardField, saveTypedCard } from "@/lib/card";
+import { approveOf, bookCard, chosenCard, foldedPoints, isBooking, isBookSummary, isCardStep, isId, NEW_CARD, nowBox } from "@/lib/book-rules";
+import { approveSavedCard, isNewestCardField, newCardField, readyForCardField, saveTypedCard } from "@/lib/card";
 import { useWatch } from "@/lib/here";
 import { localSpan } from "@/lib/home-rules";
 import { useOpening } from "@/lib/opening";
@@ -19,6 +19,8 @@ import { type, useColors } from "@/ui/theme";
 type Ok = Extract<AppBookSummary, { kind: "ok" }>;
 /** A request as it went to the server, kept as it was for a sending whose answer did not come. */
 type Sent = { body: Record<string, unknown>; typed: boolean };
+/** Said when a bank did not approve a saved card for a call right now. */
+const NOT_APPROVED = "Your bank did not confirm this card. Try again, or choose another card.";
 
 /**
  * The request, right where the time was chosen (plans/122-book-on-the-calendar.md, the founder: "as the customer
@@ -37,7 +39,7 @@ type Sent = { body: Record<string, unknown>; typed: boolean };
  * `whole`: on a screen without the calendar (a time the host keeps for this person), the box also names the
  * host, the time and the price.
  */
-export function RequestBox({ handle, time, kept, proposal = null, whole = false, onBack }: { handle: string; time: { start: string; length: number } | null; kept: string | null; /** A start chosen out of a proposal of other times (plans/131, part 3): the proposal says how long the call is, and the press books it at once. */ proposal?: { id: string; start: string } | null; whole?: boolean; onBack?: () => void }) {
+export function RequestBox({ handle, time, kept, proposal = null, whole = false, now = false, onBack }: { handle: string; /** A call right now that is paid for afterwards (plans/151, part 5b): no time and no note; the box stands under "Available now". */ now?: boolean; time: { start: string; length: number } | null; kept: string | null; /** A start chosen out of a proposal of other times (plans/131, part 3): the proposal says how long the call is, and the press books it at once. */ proposal?: { id: string; start: string } | null; whole?: boolean; onBack?: () => void }) {
   const colors = useColors();
   const { refresh: askOpening, opening } = useOpening();
   const me = opening.kind === "ready" ? (opening.start.me?.id ?? null) : null;
@@ -74,21 +76,26 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
   // Stripe could not be set up for the card field: said, with a way to try again.
   const [fieldFailed, setFieldFailed] = useState(false);
   const [fieldTries, setFieldTries] = useState(0);
-  const path = `/api/app/hosts/${handle}/book`;
+  const path = `/api/app/hosts/${handle}/${now ? "now" : "book"}`;
 
   const load = useCallback(async () => {
     // While a sending is unsettled, or done, the summary is not read again: what was sent stays as it is.
     if (frozen.current) return;
     const mine = ++newest.current;
-    if (!handle || (!time && !kept && !proposal)) {
+    if (!handle || (!now && !time && !kept && !proposal)) {
       setGone(true);
       return;
     }
-    const answer = await ask<AppBookSummary>(kept ? `${path}?kept=${kept}` : proposal ? `${path}?proposal=${proposal.id}&start=${encodeURIComponent(proposal.start)}` : `${path}?length=${time!.length}&start=${encodeURIComponent(time!.start)}`);
+    const answer = await ask<AppBookSummary>(now ? path : kept ? `${path}?kept=${kept}` : proposal ? `${path}?proposal=${proposal.id}&start=${encodeURIComponent(proposal.start)}` : `${path}?length=${time!.length}&start=${encodeURIComponent(time!.start)}`);
     if (mine !== newest.current || frozen.current) return;
-    if (answer.ok && isBookSummary(answer.data) && answer.data.kind !== "now") {
-      if (answer.data.kind === "ok") {
-        const terms = `${answer.data.seen.price} ${answer.data.seen.freeCancel} ${answer.data.cardTermsVersion} ${answer.data.price} ${answer.data.startsAt} ${answer.data.minutes}`;
+    // (Each address answers with its own kinds: a call right now has no time that could be taken, and a time is never "now".)
+    if (answer.ok && isBookSummary(answer.data) && (now ? answer.data.kind !== "ok" && answer.data.kind !== "taken" : answer.data.kind !== "now")) {
+      if (answer.data.kind === "ok" || answer.data.kind === "now") {
+        const terms =
+          answer.data.kind === "ok"
+            ? `${answer.data.seen.price} ${answer.data.seen.freeCancel} ${answer.data.cardTermsVersion} ${answer.data.price} ${answer.data.startsAt} ${answer.data.minutes}`
+            : // (With the saved cards: a card added or removed elsewhere since the first press is for a new request too.)
+              `now ${answer.data.seen.price} ${nowBox(answer.data)?.version ?? ""} ${answer.data.price} ${(nowBox(answer.data)?.card.saved ?? []).map((one) => one.id).join(",")}`;
         // Her price or her rule changed since a request was begun here: what the box says now is for a new request.
         if (draft.current && terms !== shownTerms.current) draft.current = null;
         shownTerms.current = terms;
@@ -110,7 +117,7 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
       setGone(false);
       setProblem(answer.ok ? UNREACHABLE : answer.message);
     }
-  }, [handle, time, kept, proposal, path, askOpening]);
+  }, [handle, time, kept, proposal, now, path, askOpening]);
 
   // Read when the screen comes to the front: also on coming back from the ID check, or from a request's own screen.
   useFocusEffect(
@@ -119,7 +126,9 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
     }, [load]),
   );
 
-  const card = bookCard(summary);
+  // A call right now carries its card part in its box (plans/151, part 5b); a time, in the summary itself.
+  const box = now ? nowBox(summary) : null;
+  const card = now ? (box?.card ?? null) : bookCard(summary);
   const chosen = card ? chosenCard(card, choice) : NEW_CARD;
   const typed = card !== null && chosen === NEW_CARD;
   // The card field, as on a request's own screen (src/app/bookings/[id].tsx says why each step is needed): Stripe
@@ -211,6 +220,32 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
     if (outcome === "failed") setSaid(says ?? notSaved);
   }
 
+  /**
+   * A call now asked for with a saved card whose bank wants its customer to approve it (plans/151, part 5b): the
+   * bank's own step, by Stripe's kit, and then the server is asked, which asks Stripe itself. Not approved: that
+   * check is over at the bank, and the next press is a new try, with this card again or with another.
+   */
+  async function approve(id: string, bank: { clientSecret: string; publishableKey: string }, what: Sent, still: () => boolean) {
+    const outcome = await approveSavedCard(bank, still);
+    const after = await ask<AppBooking>(`/api/app/bookings/${id}/card-saved`, { body: {} });
+    const known = after.ok && isBooking(after.data);
+    // Sent, or ended with its reason: the request's own screen says.
+    if (known && after.data.stage !== "card") return open(id, still);
+    // The bank may have said yes, and the server could not be asked or does not see it yet: not known. The same
+    // sending again asks Stripe again, and never makes a second request. (The request's own screen has no card
+    // to offer for a saved card, so it is not opened.)
+    if (!known || outcome === "finished") {
+      setUnsure(what);
+      setSaid(after.ok ? UNREACHABLE : after.message);
+      return;
+    }
+    frozen.current = false;
+    key.current = null;
+    draft.current = null;
+    if (outcome !== "not_shown") setSaid(NOT_APPROVED);
+    await load();
+  }
+
   /** Sends a request, or (`again`) sends an unsettled one once more exactly as it was. */
   async function send(what: Sent, notSaved: string, again: boolean) {
     if (busy.current) return;
@@ -223,7 +258,9 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
     const answer = await ask<AppBookSent>(path, { body: what.body });
     if (answer.ok && isId(answer.data.id)) {
       setUnsure(null);
+      const bank = what.typed ? null : approveOf(answer.data);
       if (what.typed) await saveCard(answer.data.id, notSaved, still);
+      else if (bank) await approve(answer.data.id, bank, what, still);
       else open(answer.data.id, still);
     } else if (!answer.ok && again && answer.code !== "not_valid" && answer.code !== "not_found") {
       // Turned away at the door before the server looked whether the first sending had arrived: still not known.
@@ -268,6 +305,79 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
     return { body: { start: ok.startsAt, length: ok.minutes, note, requestKey: key.current, ...yes, seen: ok.seen, ...(ok.kept ? { kept: ok.kept } : {}), ...(typeof ok.proposal === "string" ? { proposal: ok.proposal } : {}) }, typed: paid && typed };
   }
 
+  const fixed = sending || unsure !== null;
+  const terms = card ? (typed ? card.termsNew : (card.saved.find((one) => one.id === chosen)?.terms ?? card.termsNew)) : null;
+  const notSaved = card?.notSaved ?? UNREACHABLE;
+  // The card, for a time and for a call right now alike.
+  const cardPart = card ? (
+    <>
+      <Heading>{card.title}</Heading>
+      {card.saved.length > 0 && !listOpen ? (
+        <View style={styles.chosen}>
+          <Words>{card.saved.find((one) => one.id === chosen)?.label ?? card.useNew}</Words>
+          {fixed ? null : (
+            <Pressable accessibilityRole="button" accessibilityLabel={`${card.change}: ${card.title}`} onPress={() => setListOpen(true)} style={styles.fold}>
+              <Text style={[styles.change, { color: colors.text }]}>{card.change}</Text>
+            </Pressable>
+          )}
+        </View>
+      ) : null}
+      {card.saved.length > 0 && listOpen ? (
+        <>
+          {card.saved.map((one) => (
+            <Tick key={one.id} label={one.label} checked={chosen === one.id} onChange={() => (fixed ? undefined : choose(one.id))} />
+          ))}
+          {card.full === null ? <Tick label={card.useNew} checked={typed} onChange={() => (fixed ? undefined : choose(NEW_CARD))} /> : <Words soft>{card.full}</Words>}
+        </>
+      ) : null}
+      {typed ? (
+        <>
+          {/* The field is Stripe's: number, expiry date, security code and postal code in one line. The card goes to Stripe, never to the app. */}
+          {focused && field !== null && !fieldStale ? (
+            <KeepsPlace key={field}>
+              <CardField
+                accessibilityLabel={card.title}
+                disabled={fixed}
+                onCardChange={(now) => setCardWhole(now.complete)}
+                cardStyle={{ backgroundColor: colors.surface, textColor: colors.text, placeholderColor: colors.soft, borderColor: colors.edge, borderWidth: 1, borderRadius: 10, fontSize: 16 }}
+                style={styles.cardField}
+              />
+            </KeepsPlace>
+          ) : null}
+          {fieldFailed ? (
+            <>
+              <Notice>The card field could not be shown.</Notice>
+              <Button label="Try again" kind="plain" onPress={() => setFieldTries((n) => n + 1)} />
+            </>
+          ) : null}
+          <Words soft>{card.savedLine}</Words>
+        </>
+      ) : null}
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: termsOpen }} accessibilityLabel={card.termsTitle} onPress={() => setTermsOpen(!termsOpen)} style={styles.fold}>
+        <Words>
+          {termsOpen ? "▾" : "▸"} <Text style={styles.link}>{card.termsTitle}</Text>
+        </Words>
+      </Pressable>
+      {termsOpen && terms ? <Words soft>{terms}</Words> : null}
+    </>
+  ) : null;
+  // What the last sending came to, when there is something to say.
+  const saidPart = unsure ? (
+    <Notice>
+      {said ?? UNREACHABLE}
+      {"\n\n"}
+      Your request may or may not have arrived. Try again to find out: it is never sent twice.
+    </Notice>
+  ) : said ? (
+    <Notice>{said}</Notice>
+  ) : null;
+
+  /** A call right now, as the box stands: no time, no length and no note. Pressing the button under the card's words is the yes. */
+  function fromNow(shown: Extract<AppBookSummary, { kind: "now" }>, version: string): Sent | null {
+    if (!key.current) return null;
+    return { body: { requestKey: key.current, cardTerms: true, cardTermsVersion: version, ...(typed ? {} : { savedCardId: chosen }), seen: shown.seen }, typed };
+  }
+
   if (made) {
     return (
       <View style={styles.all}>
@@ -285,6 +395,46 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
       </View>
     ) : (
       <Words soft>One moment…</Words>
+    );
+  }
+  if (summary.kind === "now") {
+    // A server from before the box, or an account with no place for a card and none that can pay for a call now:
+    // the screen with the box to tick takes it from here.
+    if (!box) return <Button label={summary.button} onPress={() => router.push({ pathname: "/book/[handle]", params: { handle, now: "1" } })} />;
+    return (
+      <View style={styles.all}>
+        {problem ? <Notice>{problem}</Notice> : null}
+        {/* The price of this very look: the one the button sends back. */}
+        <Words>
+          <Text style={styles.bold}>{summary.price}</Text>
+        </Words>
+        <Words>{box.nothing}</Words>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: detailsOpen }} accessibilityLabel="Full details" onPress={() => setDetailsOpen(!detailsOpen)} style={styles.fold}>
+          <Words>
+            {detailsOpen ? "▾" : "▸"} <Text style={styles.link}>Full details</Text>
+          </Words>
+        </Pressable>
+        {detailsOpen ? summary.points.map((point, index) => <Sentence key={index} parts={point} lead="• " />) : null}
+        {detailsOpen && summary.seller ? <Words soft>{summary.seller}</Words> : null}
+        {cardPart}
+        {summary.idLine ? <Words soft>{summary.idLine}</Words> : null}
+        {saidPart}
+        {unsure ? (
+          <Button label="Try again" busy={sending} onPress={() => void send(unsure, notSaved, true)} />
+        ) : (
+          <Button
+            label={box.button}
+            busy={sending}
+            disabled={typed && (!cardWhole || field === null || fieldStale)}
+            onPress={() => {
+              const what = fromNow(summary, box.version);
+              if (what) void send(what, notSaved, false);
+              // No key at hand (the last one was used up, and the summary could not be read since): read it now.
+              else void load();
+            }}
+          />
+        )}
+      </View>
     );
   }
   if (summary.kind !== "ok") {
@@ -316,9 +466,6 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
   const paid = summary.cardTerms !== null;
   // A paid call whose card part did not come whole (a server from before): the screen with the box to tick still asks for it.
   const older = paid && card === null;
-  const fixed = sending || unsure !== null;
-  const terms = card ? (typed ? card.termsNew : (card.saved.find((one) => one.id === chosen)?.terms ?? card.termsNew)) : null;
-  const notSaved = card?.notSaved ?? UNREACHABLE;
   return (
     <View style={styles.all}>
       {whole ? (
@@ -353,68 +500,9 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
       {/* Not for a time out of a proposal: the first request carried the message (the founder, 15 December 2026). */}
       {typeof summary.proposal === "string" ? null : <Field label={summary.note.label} value={note} onChangeText={write} editable={!fixed} maxLength={summary.note.max} multiline numberOfLines={3} textAlignVertical="top" />}
 
-      {card ? (
-        <>
-          <Heading>{card.title}</Heading>
-          {card.saved.length > 0 && !listOpen ? (
-            <View style={styles.chosen}>
-              <Words>{card.saved.find((one) => one.id === chosen)?.label ?? card.useNew}</Words>
-              {fixed ? null : (
-                <Pressable accessibilityRole="button" accessibilityLabel={`${card.change}: ${card.title}`} onPress={() => setListOpen(true)} style={styles.fold}>
-                  <Text style={[styles.change, { color: colors.text }]}>{card.change}</Text>
-                </Pressable>
-              )}
-            </View>
-          ) : null}
-          {card.saved.length > 0 && listOpen ? (
-            <>
-              {card.saved.map((one) => (
-                <Tick key={one.id} label={one.label} checked={chosen === one.id} onChange={() => (fixed ? undefined : choose(one.id))} />
-              ))}
-              {card.full === null ? <Tick label={card.useNew} checked={typed} onChange={() => (fixed ? undefined : choose(NEW_CARD))} /> : <Words soft>{card.full}</Words>}
-            </>
-          ) : null}
-          {typed ? (
-            <>
-              {/* The field is Stripe's: number, expiry date, security code and postal code in one line. The card goes to Stripe, never to the app. */}
-              {focused && field !== null && !fieldStale ? (
-                <KeepsPlace key={field}>
-                  <CardField
-                    accessibilityLabel={card.title}
-                    disabled={fixed}
-                    onCardChange={(now) => setCardWhole(now.complete)}
-                    cardStyle={{ backgroundColor: colors.surface, textColor: colors.text, placeholderColor: colors.soft, borderColor: colors.edge, borderWidth: 1, borderRadius: 10, fontSize: 16 }}
-                    style={styles.cardField}
-                  />
-                </KeepsPlace>
-              ) : null}
-              {fieldFailed ? (
-                <>
-                  <Notice>The card field could not be shown.</Notice>
-                  <Button label="Try again" kind="plain" onPress={() => setFieldTries((n) => n + 1)} />
-                </>
-              ) : null}
-              <Words soft>{card.savedLine}</Words>
-            </>
-          ) : null}
-          <Pressable accessibilityRole="button" accessibilityState={{ expanded: termsOpen }} accessibilityLabel={card.termsTitle} onPress={() => setTermsOpen(!termsOpen)} style={styles.fold}>
-            <Words>
-              {termsOpen ? "▾" : "▸"} <Text style={styles.link}>{card.termsTitle}</Text>
-            </Words>
-          </Pressable>
-          {termsOpen && terms ? <Words soft>{terms}</Words> : null}
-        </>
-      ) : null}
+      {cardPart}
       {summary.idLine ? <Words soft>{summary.idLine}</Words> : null}
-      {unsure ? (
-        <Notice>
-          {said ?? UNREACHABLE}
-          {"\n\n"}
-          Your request may or may not have arrived. Try again to find out: it is never sent twice.
-        </Notice>
-      ) : said ? (
-        <Notice>{said}</Notice>
-      ) : null}
+      {saidPart}
       {older ? (
         <Button label={summary.button} onPress={() => router.push({ pathname: "/book/[handle]", params: { handle, old: "1", ...(kept ? { kept } : time ? { start: time.start, length: String(time.length) } : {}) } })} />
       ) : unsure ? (

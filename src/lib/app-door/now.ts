@@ -11,16 +11,18 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { offerOf, payAfterFor } from "@/lib/booking/bookings";
-import { BOOK_WORDS, CONFIRM_ID_FIRST, whatIsAskedFor } from "@/lib/booking/book-words";
+import { BOOK_WORDS, CARD_WORDS, CONFIRM_ID_FIRST, whatIsAskedFor } from "@/lib/booking/book-words";
 import { liveForHost } from "@/lib/booking/now";
 import { gatherNowPage } from "@/lib/booking/now-page";
 import { NOW, perMinuteCents } from "@/lib/booking/now-rules";
-import { NOW_WORDS, nowPoints, payAfterCardTickWords, payAfterPoints, payAfterPrice } from "@/lib/booking/now-words";
+import { NOW_WORDS, nowPoints, payAfterCardTermsMore, payAfterCardTickWords, payAfterPoints, payAfterPrice } from "@/lib/booking/now-words";
 import { newRequestKey, PAY_AFTER_CARD_ONCE_VERSION, PAY_AFTER_CARD_VERSION } from "@/lib/booking/rules";
 import { MAX_SAVED_CARDS } from "@/lib/booking/saved-card-rules";
-import { savedCardsOf } from "@/lib/booking/saved-cards";
+import { savedCardsForNow } from "@/lib/booking/saved-cards";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
+import { REQUEST_WORDS } from "@/lib/booking/request-words";
 import { formatMoney } from "@/lib/payments/access";
+import { stripePublishableKey } from "@/lib/payments/stripe";
 import { hostHeading } from "@/lib/profiles/host-page-words";
 import { publicProfile, sellerLine } from "@/lib/profiles/profiles";
 import { hostIdStand, identityState } from "@/lib/safety/identity";
@@ -113,7 +115,11 @@ export async function nowSummaryFor(person: { id: string }, handle: string, leng
     // its sentences, and the words for the app's tick box. A card typed in the app is saved in the account, as one
     // typed on the website is (plans/151-call-now-starts-at-accept.md, part 5), unless every place is taken: the
     // words say which.
-    const full = (await savedCardsOf(person.id, now)).filter((card) => !card.expired).length >= MAX_SAVED_CARDS;
+    const { cards, notForNow } = await savedCardsForNow(person.id, now);
+    const fresh = cards.filter((card) => !card.expired);
+    const full = fresh.length >= MAX_SAVED_CARDS;
+    // The cards the box offers: a prepaid card cannot pay for a call now, and is not in the list.
+    const usable = fresh.filter((card) => !notForNow.includes(card.id));
     const per15 = formatMoney(offer.pricePer15Cents);
     const perMinute = formatMoney(perMinuteCents(offer.pricePer15Cents));
     return {
@@ -129,6 +135,29 @@ export async function nowSummaryFor(person: { id: string }, handle: string, leng
       points: payAfterPoints({ hostName: name, per15, perMinute, hostToo: page.hostToo, where: "app" }),
       cardTerms: payAfterCardTickWords(per15, perMinute, full),
       cardTermsVersion: full ? PAY_AFTER_CARD_ONCE_VERSION : PAY_AFTER_CARD_VERSION,
+      // The box on her screen (plans/151, part 5b): the card right there and one button, as the website's box. With
+      // every place taken and no card that can pay for a call now there is nothing to choose and nothing may be
+      // typed: the app then falls back to the screen with the tick box, and the card is for this call only.
+      box:
+        full && usable.length === 0
+          ? null
+          : {
+              card: {
+                title: CARD_WORDS.title,
+                publishableKey: stripePublishableKey(),
+                saved: usable.map((card) => ({ id: card.id, label: card.label, terms: payAfterCardTermsMore(per15, perMinute, { label: card.label }) })),
+                full: full ? CARD_WORDS.full : null,
+                change: CARD_WORDS.change,
+                useNew: CARD_WORDS.useNew,
+                savedLine: CARD_WORDS.savedLine,
+                termsTitle: BOOK_WORDS.cardTermsTitle,
+                termsNew: payAfterCardTermsMore(per15, perMinute, "new"),
+                notSaved: REQUEST_WORDS.cardNotSaved,
+              },
+              nothing: NOW_WORDS.nothingNow,
+              button: NOW_WORDS.callNow,
+              version: PAY_AFTER_CARD_VERSION,
+            },
       idLine: page.idConfirmed ? BOOK_WORDS.idLine(name) : null,
       button: NOW_WORDS.button(paid),
       requestKey: newRequestKey(now),

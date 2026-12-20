@@ -15,7 +15,7 @@
  * What the sheet reports is only ever a hint for what to say. Whether the card really was saved
  * is asked of the server afterwards, which asks Stripe.
  */
-import { confirmPayment, ConfirmPaymentError, confirmSetupIntent, ConfirmSetupIntentError, handleURLCallback, initPaymentSheet, initStripe, PaymentSheet, PaymentSheetError, presentPaymentSheet } from "@stripe/stripe-react-native";
+import { confirmPayment, ConfirmPaymentError, confirmSetupIntent, ConfirmSetupIntentError, handleNextActionForSetup, handleURLCallback, initPaymentSheet, initStripe, PaymentSheet, PaymentSheetError, presentPaymentSheet } from "@stripe/stripe-react-native";
 import { useEffect } from "react";
 import { AppState, Linking } from "react-native";
 import type { AppCardStep, AppMembershipPay, AppPayStep } from "../../../src/lib/app-door/types";
@@ -82,6 +82,29 @@ export async function saveTypedCard(step: AppCardStep, still: () => boolean): Pr
     return { outcome: "failed", says: done.error.localizedMessage?.trim() || null };
   } catch {
     return { outcome: "failed", says: null };
+  } finally {
+    open = false;
+  }
+}
+
+/**
+ * A saved card that is asked about for a call right now, when its bank wants its customer to approve it
+ * (plans/151-call-now-starts-at-accept.md, part 5b): the bank's own step, shown by Stripe's kit on the card set-up
+ * the server made. Nothing is typed, and nothing is held or charged. As everywhere here, what the kit reports is
+ * only a hint: the server is asked afterwards. The way back from a bank's own app is the one `approveHold` uses.
+ */
+export async function approveSavedCard(step: { clientSecret: string; publishableKey: string }, still: () => boolean): Promise<CardOutcome> {
+  // One of Stripe's steps at a time, whatever was tapped twice.
+  if (open) return "given_up";
+  open = true;
+  try {
+    if (!inFront(still)) return "not_shown";
+    await initStripe({ publishableKey: step.publishableKey, urlScheme: APP_SCHEME });
+    if (!inFront(still)) return "not_shown";
+    const done = await handleNextActionForSetup(step.clientSecret, `${APP_SCHEME}://safepay`);
+    return done.error ? "failed" : "finished";
+  } catch {
+    return "failed";
   } finally {
     open = false;
   }
