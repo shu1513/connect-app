@@ -207,6 +207,11 @@ Not taken:
   tap would put the pulled block back as it was. A finger cannot lift, move and tap again that
   fast; the website's box works the same way.
 
+## CodeRabbit on part 2 (19 December 2026)
+
+CodeRabbit had reached its review limit and did not read part 2. I went through the change
+myself, line by line, after Astra's points: nothing more found.
+
 ## What is not built, and why (kept up to date)
 
 - **Painting by dragging a finger.** A finger's drag scrolls the page; the host's calendar

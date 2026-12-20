@@ -22496,3 +22496,6 @@ upper edge pulled out and put back (nothing changes), a tap just under a block l
 shown (read back from the database). Again after Astra's points: opening, a tap, both pulls, the
 edge tap, saving. Not tried: an Android phone, a real finger, two fingers at once, a screen
 reader switched on.
+
+CodeRabbit did not read part 2 (its review limit was reached); I went through the change myself
+after Astra's points and found nothing more. Pull request #505.
