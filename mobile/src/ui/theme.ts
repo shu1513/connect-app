@@ -34,6 +34,8 @@ export type Colors = {
   danger: string;
   /** A good sign beside a person or a thing ("ID confirmed"). */
   good: string;
+  /** The small words after a host's name on a post, "Book a call" and "Call now": teal (the founder, 19 December 2026). */
+  call: string;
 };
 
 const light: Colors = {
@@ -54,6 +56,7 @@ const light: Colors = {
   goDeep: "#166534",
   danger: "#b91c1c",
   good: "#15803d",
+  call: "#0f766e",
 };
 
 /** The website has no dark look of its own (only the call screen is dark). These keep its warmth and its contrast. */
@@ -74,6 +77,8 @@ const dark: Colors = {
   goDeep: "#86efac",
   danger: "#fca5a5",
   good: "#86efac",
+  // A lighter teal: the website's would be too dark to read on a dark card.
+  call: "#5eead4",
 };
 
 export function useColors(): Colors {

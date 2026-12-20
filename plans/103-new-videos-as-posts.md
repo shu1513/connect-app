@@ -572,6 +572,9 @@ on the right "Hosts you follow", "Suggested hosts" and the links to past calls.
    now, and of which hosts the person may still see posts; the cards of a host who is no longer
    among them leave the screen.
 8. *A card shows her price, not her rating.* A video's card is already tall.
+   **Changed on 19 December 2026 (the founder):** a card shows no price either. A price on a
+   post "feels way too transactional". Under a post stand only "Available now" when she is,
+   and the button. Her price is on her page. Website and phone apps.
 9. *A video in the feed is at most 576 pixels wide*, also on a wide screen.
 10. *The links "Past calls" and "People you have talked to"* stood at the end of the page.
     They moved above the feed (into the right column on a wide screen), because the end of the

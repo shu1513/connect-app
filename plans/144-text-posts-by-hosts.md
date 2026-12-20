@@ -944,6 +944,22 @@ the founder's leave, like every point below, and each can be changed.
 4. **In the feed, her price and the button stand under the post**, not beside her name, for
    both kinds: the top line is now the same as on her page, and on a phone there is no room
    for a button beside name, time and "…". Plan 103's own sketch had the button there.
+   **Changed on 19 December 2026 (the founder):** the price is gone from the feed, for both
+   kinds, on the website and in the phone apps: a price on a post "feels way too
+   transactional". The button is a small outlined pill, not the filled main button (the
+   founder, the same day: "I am focused on the button instead of the post"); what is pressed
+   stays 44 high. And it went back up into the top line, between her name and the "…" (the
+   founder, the same day: under the post it "takes up an entire extra line"); small, it fits
+   there on a phone. So nothing stands under a post any more. "Available now" is a green dot
+   inside "Call now" (read out as "Available now. Call now"), and a name too long for the
+   room beside the button is cut with "…": the last two are Claude's choices.
+   **And once more the same day** (the founder: "still I think it can look better", and to
+   ask Astra): the pill is gone too. Astra's first choice, built: small words right
+   after her name, "Maya Chen · Book a call", or "Leo Park ● Call now" with a green dot.
+   Her name carries no line under it there, and a long name goes on to a second line whole.
+   The words are teal (#0f766e): the founder's choice out of six colours shown side by side
+   (orange, blue, teal, green, pink, dark grey). In the apps' dark look a lighter teal, which
+   is Claude's choice.
 5. **A sentence the plan did not have:** "See your post".
 6. **Her home page is not drawn again after she posts there.** Nothing on it changes, and a
    row of that page that waits for an answer by itself must not be taken away under it.
