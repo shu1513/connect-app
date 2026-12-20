@@ -5968,3 +5968,13 @@ Questions for the lawyer:
    every payment. After this it is taken once for most calls, and for every part only when
    the customer's bank refuses the total. Is "once, or for each part when the customer's
    bank does not agree to one payment" enough?
+5. **A known customer's bank is not asked in the first 75 minutes** (part 3 of the plan,
+   added by the founder on 20 December 2026). "Known" means: the same customer and the same
+   card have paid in full for at least two earlier calls, he owes nothing, and none of his
+   payments was disputed at his bank. For him the check near minute 12 is left out; the
+   first check comes near minute 72, for the first 75 minutes. The host can then lose up to
+   75 minutes of her price in place of 60. The Host Agreement (4.12) and her "Available now"
+   screen will say "an hour and a quarter". Is it enough to tell her so, or must she be able
+   to switch this off for her own calls? And may the app decide this from a customer's
+   payment history without telling him (nothing changes for him but the moment his bank is
+   asked)?

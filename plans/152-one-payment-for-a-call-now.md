@@ -1,7 +1,8 @@
 # Plan 152: one payment for a call now
 
 **Status:** a plan only. Nothing is built. The founder asked for the investigation on
-20 December 2026; the founder has not said "build it".
+20 December 2026 and added part 3 (a known customer and card) the same day; the founder has
+not said "build it".
 
 Asked for by the founder on 20 December 2026, after learning that a call now is paid in parts
 and that each part costs the fixed card fee again: "investigate if we can charge the one total
@@ -127,10 +128,53 @@ Sam is never charged twice for the same minute. The total is charged only after 
 has been let go, and a part is charged only after the total has been closed. When Stripe's
 answer about the total is not known yet, neither happens until the helper has found out.
 
+## A known customer and card (part 3)
+
+Added on 20 December 2026. The founder: "for a known customer and credit card, maybe we don't
+have to do this every single time." Claude proposed the rule below; the founder: "Add it to
+plan 152".
+
+**What the first check is for.** The bank is always asked for the part that is about to end,
+never for the part ahead. So the check at about minute 12½ is a test of whether the card works
+at all. After it a whole hour runs before the bank is asked again. Maya can therefore already
+lose up to one hour of her price today, and her "Available now" screen says so ("the most you
+can lose is about an hour", `payAfterHost` in `src/lib/booking/now-words.ts`).
+
+**The rule.** For a known customer and card the first check is left out. The call's first
+part is 75 minutes in place of 15, so the bank is first asked at about minute 72½, for the
+price of those 75 minutes. After that every hour, as today.
+
+Sam has called twice before and paid with the same card. He calls Maya now:
+
+- **They talk 40 minutes.** His bank is not asked during the call. After the call his card is
+  charged once, for 40 minutes. No hold, nothing "pending", one fixed fee.
+- **They talk 2 hours.** His bank is asked at about minute 72½ to hold $100.00 (75 minutes).
+  The last 45 minutes are asked for after the call. The total of part 1 then makes one
+  payment of it.
+
+Most calls are shorter than 72 minutes, so for a known customer most calls have no hold at
+all. This is the cleanest outcome there is, and it needs nothing from Stripe.
+
+**What it costs Maya.** The most she can lose grows from 60 minutes of her price to 75.
+
+**Who is "known".** All of these, looked at when the host accepts:
+
+- The same customer with the same card. The app already keeps a mark of the card for every
+  call now (Stripe's fingerprint, `bookings.cardFingerprint`), so nothing new is stored.
+- At least two earlier calls of his were paid in full with that card.
+- He owes nothing, and no payment of his was ever disputed at his bank.
+
+Everyone else gets the check at minute 12½, as today.
+
+**What is not done: leaving out the hourly checks too.** A card that paid last month can be
+refused today (its limit is reached, it was cancelled, a debit account is empty). With no
+check at all a 6-hour call would be wholly at the host's risk, and by the founder's decision
+of 5 December 2026 the host carries that loss.
+
 ## What stays exactly as it is
 
-- Everything during the call: when the bank is asked, for how much, the 2-minute countdown
-  after a "no", the longest call.
+- Everything during the call (for a customer who is not known, see part 3): when the bank is
+  asked, for how much, the 2-minute countdown after a "no", the longest call.
 - What is paid: only the time both were in the call.
 - When the money is taken (about a day after the call), the customer's time to ask for a
   refund, and the host's answer.
@@ -144,8 +188,19 @@ answer about the total is not known yet, neither happens until the helper has fo
 
 - One total for a call now, so that the fixed card fee is paid once.
 - The guards stay: the same holds during the call.
+- For a known customer and card the bank need not be asked every time (part 3). The rule of
+  part 3 was Claude's proposal; the founder said "Add it to plan 152".
 
 **The builder's (Claude's), each open to the founder:**
+
+- **Part 3 leaves out only the first check,** not the hourly ones, and the first part is 75
+  minutes.
+- **Who is "known":** two earlier calls paid in full with the same card, nothing owed, no
+  bank dispute. The number two is a first idea.
+- **Any card a call now accepts counts,** a debit card too. The founder said "credit card";
+  Claude read that as "the card", not as "not a debit card". To be confirmed.
+- **The host is not asked** whether she wants this for her calls. Her screen and the Host
+  Agreement say what the most she can lose is.
 
 - **The order** (ask for the total first, let the earlier holds go after the yes). It is the
   other way round from the founder's sentence; the reason is above.
@@ -198,7 +253,22 @@ the home page, what she earned, a refund request, the papers for a bank dispute)
 through with a call paid in one total, on the website and in the phone apps, and changed only
 where they read wrongly.
 
+**Part 3: a known customer and card.** When the host accepts (`src/lib/booking/bookings.ts`,
+the two places that use `PAY_AFTER.firstMinutes`), the first part is 75 minutes for a known
+customer and card and 15 for everyone else; the rest of the call's machinery works on parts of
+any length and does not change. "Known" is one question to the database, asked in that same
+step. The words that name "the first 15 minutes" (the host's `payAfterHost` and
+`payAfterHostFee`, the customer's card words, Payment terms 4a.5, Host Agreement 4.12) are
+changed so that they are true for both kinds of customer; the host's "about an hour" becomes
+an hour and a quarter. `scripts/pay-after-check.ts` gets a known customer's call. Part 3 does
+not need part 1 and can be built first.
+
 ## What can go wrong
+
+- **A known customer's card is refused after a call with no check** (part 3). He owes the
+  whole call, up to 75 minutes, and cannot ask for a new call until it is paid; the host
+  waits for her money, as she does today for a part the bank refused. From then on he is no
+  longer "known".
 
 - **The total is refused only because the earlier holds take up the room on the card.** Then
   the call is paid in parts, as today. Nothing is lost but the saving.
