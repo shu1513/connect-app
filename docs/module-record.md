@@ -22408,6 +22408,9 @@ Astra read part 3's code: five points, none high; three taken (the app's save re
 the app does not show; hours stopped elsewhere came back from a small week left open; a time
 only a member can book was not always marked as one), two not, each in the plan.
 
+CodeRabbit read pull request #502 (after a wait for its limit): two points on lines, both
+taken; three about an older helper beside newer code, none taken, each in the plan.
+
 Checked: the website's type check, style check and all tests (2610); the apps' type check,
 style check and tests (518); an Android build of the app's code; on a private check database
 with the site running, `scripts/time-waits-check.ts` (86), `app-hosts-check.ts` (112),

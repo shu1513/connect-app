@@ -201,7 +201,7 @@ async function main() {
   try {
     // What the apps are shown is the founder's to switch. The checks below start from "everything shown", whatever
     // was saved before (it is put back at the end); the checks of a switch turn it off themselves.
-    await setSwitches({ appAvailableNow: true, appMemberships: "on" });
+    await setSwitches({ appAvailableNow: true, appMemberships: "on", timeWaitsOff: false });
     // ----------------------------------------------------------------------
     console.log("\n1. The search");
     const cust = await newPerson("cust");

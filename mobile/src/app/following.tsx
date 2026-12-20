@@ -155,9 +155,17 @@ export default function FollowingScreen() {
     setSaid(null);
     const answer = await ask<{ words?: unknown }>(`/api/app/hosts/${handle}/wait/stop`, { body: {} });
     newest.current++;
-    if (!answer.ok && whereNext(answer.code) !== "stay") void askOpening();
-    await read();
-    if (still()) setSaid(answer.ok ? (typeof answer.data.words === "string" ? answer.data.words : null) : answer.code === "unreachable" ? NOT_KNOWN : answer.message);
+    if (!answer.ok && whereNext(answer.code) !== "stay") {
+      // The server no longer takes this person for who they were: the list goes off the screen at once, as after any
+      // other press here, whatever becomes of a reading after it.
+      refusals.current++;
+      setPage(null);
+      setProblem(answer.message);
+      void askOpening();
+    } else {
+      await read();
+      if (still()) setSaid(answer.ok ? (typeof answer.data.words === "string" ? answer.data.words : null) : answer.code === "unreachable" ? NOT_KNOWN : answer.message);
+    }
     working.current = false;
     setBusy(null);
   }

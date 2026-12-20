@@ -507,6 +507,18 @@ Not taken:
   the link to her page says it is not there. He had her page open when he asked, so nothing
   new is told; "Stop" works.
 
+## What CodeRabbit found in part 3's code (pull request #502)
+
+Two points on lines, both taken: "Stop" on the Following screen now takes the list off the
+screen at once when the sign-in has run out, as every other press there does; and the app's
+check script now switches the feature on for its run (and puts the switch back).
+
+Three points about the whole, none taken. All three are about an older helper running beside
+the newer website, or a step back to code between two of the parts: a members-only message
+without its mark, or an email or notification the older helper does not know. The helper
+online today knows nothing of waits at all, and the three parts go online together from one
+state of the code, so no such in-between helper ever runs.
+
 ## What is not built, and why (kept up to date)
 
 - **A time limit.** The founder's decision: it ends when he books.
