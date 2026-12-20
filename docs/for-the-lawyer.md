@@ -5969,10 +5969,11 @@ Questions for the lawyer:
    the customer's bank refuses the total. Is "once, or for each part when the customer's
    bank does not agree to one payment" enough?
 5. **A known customer's bank is not asked in the first 75 minutes** (part 3 of the plan,
-   added by the founder on 20 December 2026). "Known" means: the same customer and the same
-   card have paid in full for at least two earlier calls that together cost at least the
-   price of these 75 minutes, he has never owed a payment, no call of his is still waiting
-   to be charged, and none of his payments was ever disputed at his bank. For him the check
+   added by the founder on 20 December 2026). "Known" is said of the card, not of the
+   customer (the founder, 20 December 2026): this card has paid in full for one or more
+   earlier calls, with any host, that together cost at least the price of these 75 minutes;
+   neither the card nor the customer has ever owed a payment; no call of either is still
+   waiting to be charged; and no payment of either was ever disputed at a bank. For him the check
    near minute 12 is left out; the first check comes near minute 72, for the first 75
    minutes. If his card cannot pay at all, the host loses up to 75 minutes of her price
    where today she loses at most 15; if a later check fails, up to 75 in place of 60. The
