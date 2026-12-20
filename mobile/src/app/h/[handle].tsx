@@ -55,6 +55,8 @@ function OneHostPage({ handle, first }: { handle: string; first: { start: string
   // A paused person may look, and is refused when they follow or ask: that is said at the top of the page (plans/61-walk-findings.md).
   const paused = opening.kind === "ready" && opening.start.me?.paused === true;
   const [page, setPage] = useState<AppHostPage | null>(null);
+  // An edge of a block in the small week is held (plans/150): the screen stands still under the finger.
+  const [holding, setHolding] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
   const [length, setLength] = useState<number | null>(first?.minutes ?? null);
@@ -262,6 +264,7 @@ function OneHostPage({ handle, first }: { handle: string; first: { start: string
         zone={shownZone}
         phoneZone={zone}
         onSignUp={signedIn ? null : () => wayIn("/sign-up", null)}
+        onHold={setHolding}
         onDone={(words) => {
           setNotice(words);
           void latestLoad.current();
@@ -289,7 +292,7 @@ function OneHostPage({ handle, first }: { handle: string; first: { start: string
   // The heading over the ordinary way of asking goes with what is shown above it.
   const askHeading = page.now !== null && !availableNow ? page.ask.titleNotNow : page.ask.title;
   return (
-      <Page refreshing={pulling} onRefresh={() => void pull()}>
+      <Page refreshing={pulling} onRefresh={() => void pull()} still={holding}>
         <BackLink onBack={back} />
         <View style={styles.head}>
           <Photo photoId={page.photoId} name={page.name} big />

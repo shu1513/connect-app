@@ -1,29 +1,28 @@
 import { useCalendars } from "expo-localization";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import type { AppHostPage } from "../../../src/lib/app-door/types";
-import { dayShort, dayWhole, hourName, markOf, marksInZone, WAIT_WORDS, weekdaysFrom } from "../../../src/lib/home/wait-hours";
+import { marksInZone, sameMarks, WAIT_WORDS, weekdaysFrom } from "../../../src/lib/home/wait-hours";
 import { zoneName } from "../../../src/lib/home/zone-list";
 import { ask } from "@/lib/api";
 import { weekStartOf } from "@/lib/host-rules";
 import { Button, Notice, QuietLink, TextLink, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
-
-const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
-/** The blue of a marked hour, as on the website's small week. */
-const MARKED = "#2563eb";
+import { WaitWeek } from "./wait-week";
 
 /**
- * "Tell me when a time opens" on a host's screen (plans/149-tell-me-when-a-time-opens.md, part 3): the link, the
- * small week a person marks whole hours on, and what stands in the link's place once he has asked. As on the
+ * "Notify me when a time opens" on a host's screen (plans/149-tell-me-when-a-time-opens.md, part 3): the link, the
+ * small week a person marks whole hours on (a calendar, `WaitWeek`, plans/150), and what stands in the link's place
+ * once he has asked. As on the
  * website: the hours are on the clock the calendar above shows, and hold for every week. The small week names
  * that clock itself (a host with no open times has no calendar above it), its marks move with a zone picked
  * while it is open, and hours he did not touch are sent back exactly as they were saved.
  *
  * `wait`: what the server sent with her page. `phoneZone`: the phone's own zone, by which a zone is named. `onSignUp`: for someone who is not signed in, the way to sign-up in
  * place of the small week. `onDone`: it was saved or stopped; the screen says the words and reads her page again.
+ * `onHold`: an edge of a block is held, or let go; the screen stands still meanwhile (the same function every time).
  */
-export function WaitBox({ handle, wait, zone, phoneZone, onSignUp, onDone }: { handle: string; wait: NonNullable<AppHostPage["wait"]>; zone: string; phoneZone: string; onSignUp: (() => void) | null; onDone: (words: string | null) => void }) {
+export function WaitBox({ handle, wait, zone, phoneZone, onSignUp, onDone, onHold }: { handle: string; wait: NonNullable<AppHostPage["wait"]>; zone: string; phoneZone: string; onSignUp: (() => void) | null; onDone: (words: string | null) => void; onHold: (held: boolean) => void }) {
   const colors = useColors();
   const firstWeekday = weekStartOf(useCalendars()[0]?.firstWeekday);
   // The marks with the clock they were made on, and whether he has touched them since the small week opened.
@@ -40,11 +39,10 @@ export function WaitBox({ handle, wait, zone, phoneZone, onSignUp, onDone }: { h
     setEdit({ id: wait.mine?.id ?? null, marks: wait.mine?.marks ?? [], zone: wait.mine?.timeZone ?? zone, at: Date.now(), touched: false });
     setProblem(null);
   }
-  function toggle(mark: number) {
-    if (!edit) return;
-    const after = new Set(marks);
-    if (!after.delete(mark)) after.add(mark);
-    setEdit({ ...edit, marks: [...after], zone, touched: true });
+  function change(after: number[]) {
+    // A tap or a pull that leaves the hours as they are is not a change: untouched hours go back exactly as they were saved.
+    if (!edit || sameMarks(after, marks)) return;
+    setEdit({ ...edit, marks: after, zone, touched: true });
   }
   async function send(what: "save" | "stop") {
     if (busy) return;
@@ -83,37 +81,8 @@ export function WaitBox({ handle, wait, zone, phoneZone, onSignUp, onDone }: { h
         {WAIT_WORDS.title}
       </Text>
       <Text style={[styles.zone, { color: colors.soft }]}>Time zone: {zoneName(zone, phoneZone)}</Text>
-      <View style={styles.week}>
-        <View style={styles.line}>
-          <View style={styles.hour} />
-          {days.map((weekday) => (
-            <Text key={weekday} allowFontScaling={false} style={[styles.day, { color: colors.text }]}>
-              {dayShort(weekday)}
-            </Text>
-          ))}
-        </View>
-        {HOURS.map((hour) => (
-          <View key={hour} style={styles.line}>
-            <Text allowFontScaling={false} numberOfLines={1} style={[styles.hour, styles.hourWords, { color: colors.soft }]}>
-              {hourName(hour)}
-            </Text>
-            {days.map((weekday) => {
-              const mark = markOf(weekday, hour);
-              const on = marks.has(mark);
-              return (
-                <Pressable
-                  key={mark}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: on }}
-                  accessibilityLabel={`${dayWhole(weekday)} ${hourName(hour)}`}
-                  onPress={() => toggle(mark)}
-                  style={[styles.square, { borderColor: on ? MARKED : colors.soft, backgroundColor: on ? MARKED : "transparent" }]}
-                />
-              );
-            })}
-          </View>
-        ))}
-      </View>
+      {/* Drawn anew for another time zone: a pull that was going on is over, and the marks stand where that clock puts them. */}
+      <WaitWeek key={zone} days={days} marks={marks} onChange={change} onHold={onHold} />
       {problem ? <Notice>{problem}</Notice> : null}
       <Button label={WAIT_WORDS.save} busy={busy === "save"} disabled={marks.size === 0} onPress={() => void send("save")} />
       <QuietLink label={WAIT_WORDS.cancel} disabled={busy !== null} onPress={() => setEdit(null)} />
@@ -125,10 +94,4 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 20 },
   title: { fontSize: type.body, fontWeight: "700" },
   zone: { fontSize: 13, marginBottom: 8 },
-  week: { marginBottom: 12 },
-  line: { flexDirection: "row", alignItems: "center" },
-  hour: { width: 46 },
-  hourWords: { fontSize: 11 },
-  day: { flex: 1, textAlign: "center", fontSize: 12, fontWeight: "700", marginBottom: 4 },
-  square: { flex: 1, height: 32, margin: 2, borderWidth: 1, borderRadius: 6 },
 });
