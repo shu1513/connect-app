@@ -203,7 +203,7 @@ async function main() {
       const sent = await B.finishCardStep({ bookingId: booking.id, customerId: ben.id, now: t });
       check("with a credit card it goes to the host; the card's kind and Stripe's mark of it are written down", sent.stage === "waiting" && sent.cardFunding === "credit" && Boolean(sent.cardFingerprint), `${sent.stage} ${sent.cardFunding} ${sent.endedReason ?? ""}`);
       const appWaiting = (await nowFor(anna, null, t)).requests.list.find((one) => one.id === booking.id);
-      check("in the app her waiting request has no length and no total", Boolean(appWaiting?.line.startsWith("no fixed length")), appWaiting?.line);
+      check("in the app her waiting request has no length and no total: only the caller", appWaiting?.line === "", appWaiting?.line);
       const appListed = (await requestsFor(anna, t)).groups.flatMap((group) => group.requests).find((one) => one.id === booking.id);
       check("and on the app's list of requests it reads the same, with a question to accept that names no length", Boolean(appListed?.line?.startsWith("no fixed length")) && JSON.stringify(appListed?.answer.sure).includes("no fixed length"), JSON.stringify(appListed?.answer.sure));
       const appHome = (await homeFor({ ...anna, paused: false }, null, switchesForApps(await switches()))).toAnswer.shown.find((one) => one.id === booking.id);
