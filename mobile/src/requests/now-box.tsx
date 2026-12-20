@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { AppState, Modal, ScrollView, StyleSheet, View } from "react-native";
 import { useNow } from "@/lib/now";
 import { NowRequests } from "@/requests/now-requests";
-import { Button, Heading, Notice, Words } from "@/ui/pieces";
+import { Button, Heading, Notice } from "@/ui/pieces";
 import { useColors } from "@/ui/theme";
 
 /** The screen that shows "available now". On it, the people asking are on the screen itself and need no box. */
@@ -55,8 +55,6 @@ export function NowBox() {
     const timer = setInterval(() => (AppState.currentState === "active" ? void look() : undefined), askEvery * 1000);
     return () => clearInterval(timer);
   }, [askEvery, look]);
-  // (Came with calls now that are paid for afterwards, plans/85: a server from before it sends none.)
-  const payAfter = Array.isArray(now?.payAfter) ? now.payAfter.filter((words): words is string => typeof words === "string" && words !== "") : [];
 
   return (
     <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={later}>
@@ -66,14 +64,9 @@ export function NowBox() {
             <ScrollView contentContainerStyle={styles.inside}>
               <Heading>{list.length > 0 ? now.requests.heading : now.title}</Heading>
               {said ? <Notice>{said}</Notice> : null}
-              {/* She is told before she takes a call that is paid for afterwards (plans/85, decisions 11 and 18): above "Accept". */}
-              {list.length > 0
-                ? payAfter.map((words, index) => (
-                    <Words key={index} soft>
-                      {words}
-                    </Words>
-                  ))
-                : null}
+              {/* Nothing to read above the people asking: she has two minutes (the founder, 19 December 2026). What a call
+                  that is paid for afterwards means for her, she is told where she slides "Available now" on (plans/85,
+                  decisions 11 and 18). */}
               <NowRequests watch={watch} />
               <Button label={now.arrived.later} kind="plain" disabled={working} onPress={later} />
             </ScrollView>

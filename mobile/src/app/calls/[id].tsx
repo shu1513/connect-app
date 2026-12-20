@@ -519,8 +519,9 @@ function Countdown({ page, room, onDue, onEnter }: { page: AppCallPage; room: No
     <View style={[styles.room, { backgroundColor: room.open ? colors.notice : colors.surface, borderColor: room.open ? colors.noticeLine : colors.line }]}>
       {room.open ? (
         <>
-          <Heading>The room is open</Heading>
-          <Words soft>{startLine(startsAt, drawnAt, now)}</Words>
+          {/* A call now has no booked start: it started when she accepted (plans/151). */}
+          <Heading>{page.noLength ? "The call has started" : "The room is open"}</Heading>
+          {page.noLength ? null : <Words soft>{startLine(startsAt, drawnAt, now)}</Words>}
           {/* On to the call's own screen: the camera check, and then the room. Whether one may enter is the server's word there. */}
           <Button label={room.enter} onPress={onEnter} />
         </>

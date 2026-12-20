@@ -5839,7 +5839,7 @@ Questions for the lawyer:
 3. **Her yes may come up to 2 minutes after he asked.** He may have put the phone down. He
    pays nothing for time he is not in the call. Is anything more needed?
 
-## 96. In a call now the camera and the microphone switch on without a second press (new, plan 151 parts 2 and 3, 19 December 2026; the founder's rule that a call now works like a phone call; the website is built)
+## 96. In a call now the camera and the microphone switch on without a second press (new, plan 151 parts 2 and 3, 19 December 2026; the founder's rule that a call now works like a phone call; built on the website and in the phone apps)
 
 Until now everyone came to a check screen before a call, saw their own picture and pressed
 "Join call". For a call now that is gone, on the founder's word of 19 December 2026 ("as soon
@@ -5856,6 +5856,10 @@ address any other way shows the check screen as before. Sam is told beforehand, 
 away under "Full details": "When they accept, the call starts at once, with your camera and
 microphone on. Keep this tab open: it takes you to the call." On his waiting line he reads:
 "Keep this page open: when they accept, the call starts and it takes you there."
+
+The phone apps do the same (part 3): only the phone that was ringing, or the phone Sam
+pressed "Call now" on, and only if the phone has already been allowed the camera and the
+microphone. A phone that was never asked shows the check screen and its own question first.
 
 Questions for the lawyer:
 

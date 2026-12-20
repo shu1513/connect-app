@@ -18,6 +18,7 @@ import { Lobby } from "@/room/lobby";
 import type { MoreTimeChoice } from "@/room/more-time";
 import { BackLink, Button, Card, Loading, Notice, Page, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
+import { justStarted, stayedHere, takeStraightIn } from "@/lib/straight-in";
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
@@ -70,6 +71,19 @@ function OneRoom({ id }: { id: string }) {
     lobbiesLeft.current++;
   }, []);
   const [joining, setJoining] = useState(false);
+  // Straight in from the ring (plans/151, part 3): the screen that was ringing left a mark for this call. Taken
+  // once, when this screen starts; the camera check then joins by itself as soon as the phone gives the camera and
+  // the microphone, and is the check screen of before in every other case.
+  const [fromRing, setFromRing] = useState(false);
+  useEffect(() => {
+    const take = () => setFromRing(takeStraightIn(id));
+    take();
+    // The app is put away before the camera check has joined: it joins nothing by itself afterwards.
+    const listener = AppState.addEventListener("change", (state) => {
+      if (state === "background") setFromRing(false);
+    });
+    return () => listener.remove();
+  }, [id]);
   const [notice, setNotice] = useState<string | null>(null);
   /**
    * The server asks for a face check before this call (plans/62-stand-in-hosts.md, part 4, decision 35): the page
@@ -230,6 +244,8 @@ function OneRoom({ id }: { id: string }) {
         front.current = false;
         newest.current++;
         setPass(null);
+        // Another screen came in front of this one: straight in was for the first, unbroken visit only.
+        setFromRing(false);
         // The last question about the end is put again when the screen is back in front.
         lastCheck.current = null;
       };
@@ -367,9 +383,14 @@ function OneRoom({ id }: { id: string }) {
   }, [load, markChecking]);
 
   /** Asks for an entry pass, and enters with what was chosen. */
-  async function join() {
+  async function join(byItself = false) {
     if (joiningNow.current) return;
     joiningNow.current = true;
+    // (A try the camera check made by itself, from the ring: it counts only if the app stays open until the answer.)
+    const here = byItself ? stayedHere() : null;
+    // Straight in is for the first try only: a camera check that comes after it (the person stepped out, or was
+    // refused) waits for a press on "Join".
+    setFromRing(false);
     const still = watch();
     const pressedOn = lobbiesLeft.current;
     setJoining(true);
@@ -388,7 +409,7 @@ function OneRoom({ id }: { id: string }) {
     // failure of the old press is not shown on a new camera check). One thing is kept: a later end of the call,
     // if a pass brings one (time was added), so the screen does not take the call for over. Its clock is not
     // taken: it was read before the moment this screen has already reached.
-    if (pressedOn !== lobbiesLeft.current) {
+    if (pressedOn !== lobbiesLeft.current || (here && !here())) {
       if (answer.ok && isPass(answer.data, { plain: PLAIN_HTTP_ALLOWED })) followEnd(answer.data.endsAt, askedAt, anyEnd.current);
       return;
     }
@@ -681,7 +702,7 @@ function OneRoom({ id }: { id: string }) {
           <Button label={FACE_CHECK_DONE} kind="plain" disabled={joining} onPress={() => void join()} />
         </>
       ) : (
-        <Lobby words={words} joining={joining} onChoice={noteChoice} onLeft={lobbyLeft} onJoin={() => void join()} />
+        <Lobby words={words} joining={joining} straight={fromRing && justStarted(startsAt, now ?? Date.parse(room.serverNow))} onChoice={noteChoice} onLeft={lobbyLeft} onJoin={(byItself) => void join(byItself === true)} />
       )}
       <Button label={words.backToCall} kind="plain" onPress={toCall} />
     </Page>

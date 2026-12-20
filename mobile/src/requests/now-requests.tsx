@@ -7,6 +7,7 @@ import { secondsLeft } from "@/lib/now-rules";
 import { Asker } from "@/requests/asker";
 import { Button, Card, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
+import { markStraightIn, stayedHere } from "@/lib/straight-in";
 
 /**
  * The people asking a host for a call right now, each with Accept, Decline, and Decline and block: the same piece
@@ -52,14 +53,20 @@ export function NowRequests({ watch }: { watch: () => () => boolean }) {
   const sinceRead = tick - read.at;
   const waiting = working || busy !== null;
 
-  /** Accept, decline, or decline and block. Accepting leads to the call's page. */
+  /** Accept, decline, or decline and block. Accepting leads into the call. */
   async function reply(id: string, step: "accept" | "decline" | "block") {
     const still = watch();
+    // (An app put away between her press and the server's answer: the room shows "Join".)
+    const here = stayedHere();
     setSure(null);
     setBusy(`${id} ${step}`);
     const callId = await answer(id, step);
     if (there.current) setBusy(null);
-    if (callId && still()) router.push({ pathname: "/calls/[id]", params: { id: callId } });
+    // Her press on "Accept" is the call being answered: straight into its room (plans/151, part 3).
+    if (callId && still()) {
+      if (here()) markStraightIn(callId);
+      router.push({ pathname: "/room/[id]", params: { id: callId } });
+    }
   }
 
   return (

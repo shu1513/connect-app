@@ -12,6 +12,7 @@ import { choicesOf, ownRequestsOf, upcomingOf, waitsGone, waitsOf } from "@/lib/
 import { Card, Heading, Notice } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
 import { type, useColors } from "@/ui/theme";
+import { askedHere, markStraightIn, takeAskedHere } from "@/lib/straight-in";
 
 /**
  * "Upcoming calls" on the home screen (plans/141-requests-on-the-home-page.md, part 3): the next few calls, soonest
@@ -99,10 +100,15 @@ export function YourRequests({ requests, onChanged, refused }: { requests: AppHo
   );
   /** The calls this screen has led into already: each one once, whichever reading saw it first. */
   const led = useRef(new Set<string>());
-  const lead = useCallback((callId: string, front: () => boolean = inFront.current) => {
+  const lead = useCallback((callId: string, bookingId: string, front: () => boolean = inFront.current) => {
     if (led.current.has(callId) || !front()) return;
     led.current.add(callId);
-    router.push({ pathname: "/calls/[id]", params: { id: callId } });
+    // On the phone he asked on, his wait turns into the call (plans/151, part 3). Anywhere else he is signed in:
+    // the call's screen, with "Go to the call", as before.
+    if (takeAskedHere(bookingId)) {
+      markStraightIn(callId);
+      router.push({ pathname: "/room/[id]", params: { id: callId } });
+    } else router.push({ pathname: "/calls/[id]", params: { id: callId } });
   }, []);
 
   // A wait for a call right now that has left the list between two readings of the home screen (the host answered,
@@ -116,7 +122,7 @@ export function YourRequests({ requests, onChanged, refused }: { requests: AppHo
     const front = inFront.current;
     for (const id of gone) {
       void ask<AppBooking>(`/api/app/bookings/${id}`).then((answer) => {
-        if (answer.ok && isBooking(answer.data) && answer.data.id === id && answer.data.role === "customer" && answer.data.call) lead(answer.data.call.id, front);
+        if (answer.ok && isBooking(answer.data) && answer.data.id === id && answer.data.role === "customer" && answer.data.call) lead(answer.data.call.id, id, front);
       });
     }
   }, [waiting, lead]);
@@ -243,7 +249,7 @@ export function ChoiceRows({ choices, line }: { choices: AppWaitingChoice[]; lin
  * (as often as the server says). When the host accepts, the call's page opens by itself; on any other end, the home
  * screen is read again and the row goes.
  */
-function NowWait({ id, lead, onAnswered }: { id: string; lead: (callId: string) => void; onAnswered: () => Promise<unknown> | void }) {
+function NowWait({ id, lead, onAnswered }: { id: string; lead: (callId: string, bookingId: string) => void; onAnswered: () => Promise<unknown> | void }) {
   const colors = useColors();
   const [page, setPage] = useState<AppBooking | null>(null);
   const [readAt, setReadAt] = useState(0);
@@ -267,7 +273,8 @@ function NowWait({ id, lead, onAnswered }: { id: string; lead: (callId: string) 
       }
       over.current = true;
       // (Someone who comes back to the home screen after the answer is not taken anywhere: the call is on the screen, with its way in.)
-      if (watched.current && answer.data.role === "customer" && answer.data.call) lead(answer.data.call.id);
+      // (She may accept before this wait was read a first time: he asked on this phone a moment ago, so it still leads in.)
+      if ((watched.current || askedHere(id)) && answer.data.role === "customer" && answer.data.call) lead(answer.data.call.id, id);
       void onAnswered();
     } else if (!answer.ok && answer.code !== "unreachable") {
       // No such request any more, or the person may not be here: the home screen's own reading says which.
