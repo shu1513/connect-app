@@ -10,6 +10,11 @@ call now, it functions like a phone call, it rings on the other person's end, an
 the other person accepts, both people would be talking like facetime. It should be like that
 if it isn't right now."
 
+**Added the same day, part 4 (hanging up):** the founder asked how a call now ends when someone
+leaves the room, and then: "what if someone thinks that leaving the room is the same as ending
+the call. that is a common easy to think that way and the result would be horrible". Claude
+proposed the two points of "How a call now ends" below; the founder: "Add to plan 151".
+
 ## How it is today
 
 Sam presses "Call now" on Leo's page, ticks the box about his card and sends the request.
@@ -45,6 +50,28 @@ What goes from the screens: the paragraph in the "Available now" box on her page
 and the "Call now" button stay), and every "starts a minute after they accept" and "about a
 minute later", on the website, in the phone apps and in the email.
 
+## How a call now ends (part 4)
+
+**Today.** The red button opens two choices: "Step out. You can come back." and "End call now,
+for both." (plan 116). Sam picks "Step out", or closes the page, and thinks the call is over.
+It is not: Leo reads "Sam has left the call. They can come back until the call ends." Nothing
+is charged for that time, but Leo still counts as in a call and nobody else can call him,
+until he ends it himself or the part the call is in runs out (up to 15 minutes at first, up to
+an hour later). The app ends a call now by itself only when both have been gone for 2 minutes
+(`endLeftCalls` and `BOTH_GONE_SECONDS` in `src/lib/booking/pay-after.ts`).
+
+**How it will be, for a call now:**
+
+- **The red button hangs up.** One press ends the call for both. No choices, no "Step out".
+  What comes after the end (stars, tip, the report question) stays as it is.
+- **One person gone ends the call.** Sam closes the page, or his connection is lost. He has
+  **30 seconds** to come back. After that the call is over for both, and both are free again,
+  Leo after his break. In those 30 seconds Leo reads one short line with the seconds running
+  down. A connection that drops and comes back by itself within that time is not a leaving.
+
+A booked call keeps its two choices and its fixed end: there the time was booked, and stepping
+out and coming back is what people expect.
+
 ## What stays exactly as it is
 
 - Leo has 2 minutes to answer. No answer: the request ends and nothing is charged.
@@ -64,6 +91,8 @@ minute later", on the website, in the phone apps and in the email.
 
 - A call now works like a phone call: it rings, and as soon as she accepts both are talking.
 - The paragraph in the "Available now" box is unnecessary.
+- Someone who thinks that leaving is the same as ending must not leave a call running. The
+  two points of part 4 were Claude's proposal; the founder said "Add to plan 151".
 
 **Waiting for the founder's answer:**
 
@@ -92,6 +121,15 @@ minute later", on the website, in the phone apps and in the email.
   he arrives two or three seconds after Leo.
 - **The "accepted" alert on Sam's phone** is good until the call's start today. With the start
   at "Accept" it would be thrown away unsent. For a call now it gets 2 minutes.
+- **30 seconds** (part 4). Shorter, and one bad moment on a train ends a call. Longer, and Leo
+  waits for nothing. The helper looks every 5 seconds, so it is 30 to 35.
+- **Part 4 is for the call now with no fixed length** (every host with a price). The older
+  kind with a chosen length (hosts with no price) has a fixed end like a booked call and keeps
+  the two choices.
+- **Counted only once both have been in the call**, as today's 2-minute rule is. A customer
+  who never arrives is the case under "What is not built".
+- **Who comes back within the 30 seconds presses "Join call"** (straight in only from the
+  ring).
 
 ## What is not built, and why
 
@@ -100,7 +138,11 @@ minute later", on the website, in the phone apps and in the email.
 - **The step with the tick stays.** It is where Sam agrees about his card.
 - **Nothing new for a customer who has walked away.** If Sam closed his page while it rang
   and Leo accepts, Leo is alone in the call, sees that Sam has not joined, and ends it; nothing
-  is charged. Today the same happens a minute later.
+  is charged. Today the same happens a minute later. With part 4 it is one press on the red
+  button.
+- **Both say goodbye and both leave the call open in another tab or app.** Both are still
+  connected, so the call goes on and is charged, as a phone call would be that nobody hung up.
+  No simple way to tell this from two people who are quiet. Not solved here.
 - **No faster channel than asking every 2 seconds.** Two seconds are short enough.
 - **The first 15 minutes** (the first part the bank is asked about) begin at "Accept", so the
   seconds before Sam arrives are part of them. They are not charged. Not worth a rule.
@@ -126,6 +168,13 @@ before the next.
    box on her page (`mobile/src/app/h/[handle].tsx`). The server keeps sending the box's
    `words` to apps that are already installed: without it their "Call now" button is not drawn
    (`mobile/src/lib/host-rules.ts`, `nowPayAfter`).
+4. **Hanging up.** In a call now the red button ends the call for both in one press, on the
+   website (`src/app/calls/[id]/call-stage.tsx`) and in the phone apps
+   (`mobile/src/room/in-call.tsx`, `mobile/src/lib/room-rules.ts`). The helper's pass
+   (`endLeftCalls`) also ends a call now that both had come to when one of them has been out
+   of it for 30 seconds and is not in the room at that moment. The line the other person
+   reads meanwhile (`src/lib/call-page/room-words.ts`). The Payment terms and the lawyer file
+   if their words on how such a call ends need it. Its check script (`scripts/pay-after-check.ts`).
 
 ## What can go wrong
 
@@ -137,6 +186,12 @@ before the next.
   It works; it is only one press slower.
 - **A call counted from "Accept" with a customer who is slow to arrive.** Only seconds with
   both in the call are charged, and nobody is marked as missing.
+- **A red button pressed by mistake** (part 4) ends a paid call at once, where plan 116 asked
+  twice. As on a phone. Sam can call again if Leo switches "Available now" on again.
+- **A weak connection** (part 4) that is gone for more than 30 seconds ends the call. Both
+  see that the call is over, and pay for the time they talked.
+- **A late message from the video service** (part 4) must never end a call that is going on:
+  as today, the helper also asks the video service whether that person is in the room right now.
 
 ## What Astra found in the plan (GPT-6.3 Astra, 19 December 2026)
 
@@ -157,3 +212,6 @@ Claude read the places Astra named for the alert, the cancelling rule, the Payme
 missed-call rule, the waiting page and the two check screens, and found them as Astra said.
 Not looked at yet: the attendance sums line by line, and whether sound starts by itself in a
 real browser and on a real phone. Both belong to the parts that touch them.
+
+Part 4 was added after Astra's read. Astra has not seen it; it reads part 4 with that part's
+code.
