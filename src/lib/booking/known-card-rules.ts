@@ -18,6 +18,10 @@ export type EarlierPart = {
   needsReview: boolean;
   /** He owes it, or owed it: the mark stays once it is paid. */
   owed: boolean;
+  /** A bank is disputing it at this moment (the payment's own mark, set before the dispute's record is written). */
+  disputed: boolean;
+  /** What was charged was set by a person at Connect, after a review. */
+  byStaff: boolean;
   /** The bank said no during this call. */
   bankSaidNo: boolean;
 };
@@ -32,10 +36,11 @@ export function knownNeedsCents(pricePer15Cents: number): number {
  * card in this money. (Disputes are looked at apart: they also come from payments that are not calls.)
  */
 export function knownFrom(parts: EarlierPart[], input: { currency: string; neededCents: number }): boolean {
-  if (parts.some((part) => part.owed || part.bankSaidNo)) return false;
+  if (parts.some((part) => part.owed || part.bankSaidNo || part.disputed)) return false;
   if (parts.some((part) => part.status === "awaiting_payment" || part.status === "held")) return false;
-  // A call counts by what was charged for it, and only when nothing of it was given back, lowered or held back.
-  const spoiled = new Set(parts.filter((part) => part.refundedCents > 0 || part.lowered || part.needsReview).map((part) => part.callId));
+  // A call counts by what was charged for it, and only when nothing of it was given back, lowered, held back for
+  // staff or charged by staff after a review.
+  const spoiled = new Set(parts.filter((part) => part.refundedCents > 0 || part.lowered || part.needsReview || part.byStaff).map((part) => part.callId));
   const paidCents = parts
     .filter((part) => part.sameCard && part.status === "charged" && part.currency === input.currency && !spoiled.has(part.callId))
     .reduce((sum, part) => sum + (part.chargedCents ?? 0), 0);

@@ -95,8 +95,8 @@ export const NOW_WORDS = {
    * For a host who charges, while a call now is paid for after the call (plans/85-call-now-pay-after.md, decisions
    * 11 and 18): always on her "Available now" screen, so that she is told before she takes such a call.
    */
-  payAfterHost: `A call now is paid for after the call. The customer's card is checked shortly before the first ${PAY_AFTER.firstMinutes} minutes are over, and then shortly before each further hour is over. A card that has already paid for calls now, with nothing owed and nothing disputed, is first checked shortly before the first ${PAY_AFTER.knownFirstMinutes} minutes are over. If a check fails, the call ends and you are not paid for the part of the call that check was for, unless the customer pays afterwards; until they pay, they cannot ask for or book a new call. So the most you can lose is about an hour and a quarter.`,
-  payAfterHostFee: `Each of these checks is a payment of its own, and the fixed card fee is taken from your share for every payment, as it is for time added to a booked call. A call of up to ${PAY_AFTER.firstMinutes} minutes is one payment, a call of up to ${PAY_AFTER.firstMinutes + PAY_AFTER.moreMinutes} minutes is two (one, with a card that is first checked after ${PAY_AFTER.knownFirstMinutes} minutes), and each further hour is one more.`,
+  payAfterHost: `A call now is paid for after the call. The customer's card is checked shortly before the first ${PAY_AFTER.firstMinutes} minutes are over, and then shortly before each further hour is over. A known card (one that has already paid, for calls now, at least what ${PAY_AFTER.knownFirstMinutes} minutes with you cost, with nothing ever owed or disputed) is first checked shortly before the first ${PAY_AFTER.knownFirstMinutes} minutes are over. If a check fails, the call ends and you are not paid for the part of the call that check was for, unless the customer pays afterwards; until they pay, they cannot ask for or book a new call. So the most you can lose is about an hour and a quarter.`,
+  payAfterHostFee: `Each of these checks is a payment of its own, and the fixed card fee is taken from your share for every payment, as it is for time added to a booked call. A call of up to ${PAY_AFTER.firstMinutes} minutes is one payment, a call of up to ${PAY_AFTER.firstMinutes + PAY_AFTER.moreMinutes} minutes is two (one, with a known card), and each further hour is one more.`,
   /** The one button under "Available now" on her page, where such a call is offered. */
   callNow: "Call now",
   /** One waiting request for such a call, in the host's list: it has no length and no total. `per15`: "$20.00". */
@@ -179,7 +179,7 @@ export function payAfterPoints(input: { hostName: string; per15: string; perMinu
     [{ bold: "Nothing is charged now," }, ` and nothing when ${hostName} accepts. Your card is saved and checked. A prepaid card cannot be used for a call now.`],
     [`You pay ${input.per15} per 15 minutes (${input.perMinute} a minute) for the time `, { bold: `you and ${hostName} were both in the call` }, ". Time only one of you was in is not charged."],
     [
-      `Your bank is asked during the call: for the first ${PAY_AFTER.firstMinutes} minutes shortly before they are over (for the first ${PAY_AFTER.knownFirstMinutes} minutes, with a card that has already paid for calls now), and then for each further hour shortly before it is over. Your bank may show a whole part as pending for about a day. What is charged, after the call, is only the minutes you talked.`,
+      `Your bank is asked during the call: for the first ${PAY_AFTER.firstMinutes} minutes shortly before they are over (for the first ${PAY_AFTER.knownFirstMinutes} minutes with a known card: section 4a.5 of the Payment Terms), and then for each further hour shortly before it is over. Your bank may show a whole part as pending for about a day. What is charged, after the call, is only the minutes you talked.`,
     ],
     [{ bold: "If your bank says no," }, ` the call ends when the part it is in is over, about 2 minutes later. You then owe for the minutes you talked, and until that is paid you cannot ask for or book a new call.`],
   );
@@ -190,7 +190,7 @@ export function payAfterPoints(input: { hostName: string; per15: string; perMinu
  * The first part of the call, as both card wordings say it since "2026-12-pay-after-d" (plans/152, part 3): 75
  * minutes for a known card (src/lib/booking/known-card.ts; the Payment Terms, section 4a.5, say which card that is).
  */
-const FIRST_PART = `the first ${PAY_AFTER.firstMinutes} minutes, or the first ${PAY_AFTER.knownFirstMinutes} minutes with a card that has already paid for calls now as section 4a.5 of the Payment Terms says`;
+const FIRST_PART = `the first ${PAY_AFTER.firstMinutes} minutes, or the first ${PAY_AFTER.knownFirstMinutes} minutes with a known card (section 4a.5 of the Payment Terms)`;
 
 /**
  * What stands under "Card terms" in the website's box (plans/151-call-now-starts-at-accept.md, part 5): there is

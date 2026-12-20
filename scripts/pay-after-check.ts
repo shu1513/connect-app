@@ -1021,6 +1021,20 @@ async function main() {
       check("it is the card that is known: on another person's account too", (await known(cal.id)) === true);
       check("and another card of his is not", (await known(ben.id, `fp_check_${RUN}_other`)) === false);
 
+      // --- The same second, on two accounts: of two calls with one card, only one gets the 75 minutes. ---
+      const tBoth = far();
+      await on(zoe.id, tBoth);
+      await on(mia.id, tBoth);
+      const benAsks = await askWithCard(ben, zoe.id, tBoth, CARD);
+      const calAsks = await askWithCard(cal, mia.id, tBoth, CARD);
+      const bothAt = new Date(tBoth.getTime() + 40_000);
+      await keptOpen(zoe.id, bothAt);
+      await keptOpen(mia.id, bothAt);
+      const accepted = await Promise.all([B.accept({ bookingId: benAsks.id, hostId: zoe.id, now: bothAt }), B.accept({ bookingId: calAsks.id, hostId: mia.id, now: bothAt })]);
+      const atOnce = await Promise.all(accepted.map(({ callId }) => callOf(callId)));
+      check("two hosts accept in the same second, on two accounts with this one card: one call gets 75 minutes, the other is tested near minute 12", atOnce.map(minutesOf).sort((a, b) => a - b).join() === "15,75", atOnce.map(minutesOf).join());
+      for (const call of atOnce) await unused(call);
+
       // --- The second call, with a host the card never paid: 75 minutes at once, and a short call is one payment. ---
       const two = await startCall(zoe, ben, far(), CARD);
       const twoRequest = await reload(two.bookingId);
@@ -1047,6 +1061,7 @@ async function main() {
       await settleFinishedCalls(plus(overAt, 5), two.call.id);
       const [twoHeld, ...twoNone] = await stretchesOf(two.call.id);
       check("after the call the bank is asked once, for exactly the 22 minutes: one payment", twoNone.length === 0 && twoHeld.status === "held" && twoHeld.bookedCents === priceOf(22 * 60) && (await holdTries(twoHeld.id)).length === 1, `${twoHeld.status} ${twoHeld.bookedCents}`);
+      check("while this call waits to be charged, the card that was known is not: a next call that day is tested again", (await known(ben.id)) === false && (await known(cal.id)) === false);
       // (His list reads the real clock, and these times are made up, so what it says of the call once it is over is
       // not played here: a call that is over has its real end, checked above, and the list then gives its minutes.)
       await settleFinishedCalls(plus(two.call.startsAt, 24 * 60 + 10), two.call.id);
@@ -1093,7 +1108,7 @@ async function main() {
 
       // --- A dispute at a bank, however it ended, and the card is not known. ---
       const disputeId = `dp_check_${RUN}`;
-      await db.insert(schema.disputes).values({ id: disputeId, paymentId: paidParts[0].id, hostId: anna.id, customerId: ben.id, amountCents: PRICE, reason: "fraudulent", stage: "chargeback", status: "won", openedAt: one.call.startsAt });
+      await db.insert(schema.disputes).values({ id: disputeId, paymentId: paidParts[0].id, hostId: anna.id, customerId: ben.id, amountCents: PRICE, reason: "fraudulent", stage: "chargeback", status: "won", outcome: "won", endedAt: plus(one.call.startsAt, 60), openedAt: one.call.startsAt });
       check("after a dispute at a bank, also one that was won, the card is not known: for him, and on another account", (await known(ben.id)) === false && (await known(cal.id)) === false);
       await db.delete(schema.disputes).where(eq(schema.disputes.id, disputeId));
       check("(without it, it is known again)", (await known(ben.id)) === true);
@@ -1126,6 +1141,9 @@ async function main() {
       await db.update(schema.payments).set({ status: "charged", chargedCents: sixOwed.bookedCents, chargedAt: plus(six.endsAt, 60) }).where(eq(schema.payments.id, sixOwed.id));
       check("once it is paid he owes nothing", (await whyOwes(db, ben.id)) === null);
       check("but a card that once owed stays unknown", (await known(ben.id)) === false && (await known(cal.id)) === false);
+      // (The same with the bank's "no" taken off the call by hand: a refusal that came only after a call leaves the same mark.)
+      await db.update(schema.calls).set({ payAfterStop: null }).where(eq(schema.calls.id, six.id));
+      check("the mark of the debt alone is enough, without a bank's no during the call", (await known(ben.id)) === false && (await known(cal.id)) === false);
       const seven = await startCall(mia, ben, far(), CARD);
       check("so his next call is tested near minute 12 again", minutesOf(seven.call) === 15, `${minutesOf(seven.call)}`);
       await unused(seven.call);

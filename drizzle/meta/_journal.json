@@ -967,6 +967,13 @@
       "when": 1797793675299,
       "tag": "0137_available_again",
       "breakpoints": true
+    },
+    {
+      "idx": 138,
+      "version": "7",
+      "when": 1797800597959,
+      "tag": "0138_bookings_card_fingerprint_idx",
+      "breakpoints": true
     }
   ]
 }

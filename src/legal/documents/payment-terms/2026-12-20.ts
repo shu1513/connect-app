@@ -204,7 +204,8 @@ known when all of this holds at the moment the host accepts:
 - neither the card nor you have ever owed for a call now, also not an amount that was paid
   afterwards, and no bank has said no during one;
 - no earlier call now of the card or of you is still waiting to be charged; and
-- no payment of the card or of you on Connect has ever been disputed with a bank.
+- no payment on Connect of you, or of anyone else who has paid for a call now with the card,
+  has ever been disputed with a bank.
 
 The Service looks at this anew for each call. A card that was known can stop being known, and
 nothing in these terms gives you a right to the longer first part.

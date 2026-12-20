@@ -260,6 +260,16 @@ describe("the receipts of a call now that is paid for afterwards (plans/85-call-
     expect(words[0]).toBe("A call now, from ");
     expect(words.join("")).not.toContain("added during the call");
   });
+
+  it("while a call now still runs, the line gives no end and no length: its end is only where its present part ends (plans/152, part 3)", () => {
+    const call = { startsAt: new Date("2026-12-06T10:00:00.000Z"), endsAt: new Date("2026-12-06T11:15:00.000Z"), payAfter: true };
+    expect(RESULTS_WORDS.booked(call, 0, new Date("2026-12-06T10:05:00.000Z"))).toEqual(["A call now, started ", { time: "2026-12-06T10:00:00.000Z" }, ". No fixed length."]);
+    // Once it is over, or was ended with a report, its real times stand.
+    expect(RESULTS_WORDS.booked(call, 0, new Date("2026-12-06T11:15:00.000Z"))[0]).toBe("A call now, from ");
+    expect(RESULTS_WORDS.booked({ ...call, safetyEndedAt: new Date("2026-12-06T10:04:00.000Z") }, 0, new Date("2026-12-06T10:05:00.000Z"))[0]).toBe("A call now, from ");
+    // A booked call is never without its length.
+    expect(RESULTS_WORDS.booked({ ...call, payAfter: false }, 0, new Date("2026-12-06T10:05:00.000Z"))[0]).toBe("Booked ");
+  });
 });
 
 describe("membership money that came back from a call and could not go to the card (plan 127)", () => {

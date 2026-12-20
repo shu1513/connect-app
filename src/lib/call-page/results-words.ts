@@ -38,7 +38,13 @@ export const RESULTS_WORDS = {
   /** For the host, on a member call of a month that was charged in the host's own name (plans/78, part 5). */
   partOfOwnMonth: "Part of the member's month. That month is one earning, with one fee: see \"A member's month\" under \"Your earnings\".",
   /** After the two names: the booked times and the booked length, and what of it was added during the call. */
-  booked: (call: { startsAt: Date; endsAt: Date; payAfter?: boolean }, addedMinutes: number): Part[] => [
+  booked: (call: { startsAt: Date; endsAt: Date; payAfter?: boolean; cancelledAt?: Date | null; safetyEndedAt?: Date | null }, addedMinutes: number, now?: Date): Part[] =>
+    // While a call now is still running, its end is only where its present part ends (15 or 75 minutes in, then
+    // hour by hour: plans/152, part 3): no end and no length is said of it yet.
+    call.payAfter && now && !call.cancelledAt && !call.safetyEndedAt && call.endsAt.getTime() > now.getTime()
+      ? ["A call now, started ", { time: call.startsAt.toISOString() }, ". No fixed length."]
+      : RESULTS_WORDS.bookedOver(call, addedMinutes),
+  bookedOver: (call: { startsAt: Date; endsAt: Date; payAfter?: boolean }, addedMinutes: number): Part[] => [
     // A call now that is paid for afterwards was never booked for a length: its time grew by itself (plans/85).
     call.payAfter ? "A call now, from " : "Booked ",
     { time: call.startsAt.toISOString() },

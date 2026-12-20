@@ -94,7 +94,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
       </p>
       <h1 className="mt-4 text-2xl font-semibold">{RESULTS_WORDS.title}</h1>
       <p className="mt-1 text-sm opacity-70">
-        {who(call.hostId)} and {who(call.customerId)}. <Parts parts={RESULTS_WORDS.booked(call, addedMinutes)} />
+        {who(call.hostId)} and {who(call.customerId)}. <Parts parts={RESULTS_WORDS.booked(call, addedMinutes, now)} />
       </p>
 
       {notice && (

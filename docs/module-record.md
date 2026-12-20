@@ -22647,7 +22647,9 @@ earlier call now of either still waits to be charged (`src/lib/booking/known-car
 rule itself in `known-card-rules.ts`). For such a card the call's first part is 75 minutes
 (`PAY_AFTER.knownFirstMinutes`), chosen in `acceptInStep` and nowhere else; a call that ends
 before then is one payment, asked for after the call. Nothing is stored about a card being
-known. A request sent under card words from before ("2026-12-pay-after-c") keeps 15 minutes.
+known. A request sent under card words from before ("2026-12-pay-after-c") keeps 15 minutes. Two
+acceptances with one card take turns (a lock on the card's mark in `acceptInStep`), and the
+mark has an index (migration 0138).
 
 A running call now reads "No fixed length" in the lists and calendars (`noLength` on a
 listed call, website and apps), and a receipt's title names "the first part of the call"

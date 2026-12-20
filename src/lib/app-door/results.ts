@@ -71,7 +71,7 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
     title: RESULTS_WORDS.title,
     who: CALL_WORDS.title(otherName),
     roleWords: CALL_WORDS.role(role),
-    booked: RESULTS_WORDS.booked(call, results.addedMinutes),
+    booked: RESULTS_WORDS.booked(call, results.addedMinutes, now),
     // The way to the step that pays what is owed for a call that was paid for afterwards (plans/85, decision 8), as on the website's page.
     ...(role === "customer" && call.payAfter && (await owedPaymentOf(call.id))?.status === "awaiting_payment" ? { payOwed: { label: RESULTS_WORDS.payOwed } } : {}),
     rating:

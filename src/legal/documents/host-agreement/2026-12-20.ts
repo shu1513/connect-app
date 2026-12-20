@@ -427,8 +427,9 @@ on Connect, with any host, at least as much as 75 minutes cost at your price, an
 nothing was ever owed or disputed (Payment Terms, section 4a.5, says exactly when a card is
 known), is first asked for money shortly before the first 75 minutes are over. The Service
 decides this by itself for each call; you are not asked, and you cannot switch it off. If
-that bank then says no, the unpaid part is those 75 minutes. So the most of a call that one
-failed check can leave unpaid is an hour and a quarter.
+that bank then says no, the unpaid part is up to those 75 minutes: the time you and the
+customer were both connected in them. So the most of a call that one failed check can leave
+unpaid is an hour and a quarter.
 
 **You are not paid for the part of a call that the customer's bank did not agree to, unless
 the customer pays it afterwards. We do not pay it in the customer's place, and we owe you

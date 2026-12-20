@@ -5998,6 +5998,9 @@ Questions for the lawyer:
      (a dispute, an amount once owed) so changes when another person's bank is asked, if they
      share the card. Nothing is shown to either. Is that use of the mark covered by what the
      Payment Terms (4a.3) and the Privacy Policy say about it?
+   - For a dispute the rule goes further still: any payment ever disputed by **anyone who
+     paid for a call now with the card** counts against the card, whatever that payment was
+     for. Payment Terms 4a.5 says so.
    - A card that once owed, or was once disputed, is **never known again**, also after
      everything is paid and also when the bank decided the dispute for the host. Is a rule
      with no end acceptable here, given that all it changes is the moment the bank is asked?

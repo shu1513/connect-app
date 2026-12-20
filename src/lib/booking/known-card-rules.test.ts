@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { knownFrom, knownNeedsCents, type EarlierPart } from "./known-card-rules";
 
 /** One charged part of an earlier call now, paid with the card that is asked about. */
-const part = (more: Partial<EarlierPart> = {}): EarlierPart => ({ callId: "a", sameCard: true, currency: "usd", status: "charged", chargedCents: 2000, refundedCents: 0, lowered: false, needsReview: false, owed: false, bankSaidNo: false, ...more });
+const part = (more: Partial<EarlierPart> = {}): EarlierPart => ({ callId: "a", sameCard: true, currency: "usd", status: "charged", chargedCents: 2000, refundedCents: 0, lowered: false, needsReview: false, owed: false, disputed: false, byStaff: false, bankSaidNo: false, ...more });
 /** At $20.00 for 15 minutes, 75 minutes cost $100.00. */
 const needs = { currency: "usd", neededCents: knownNeedsCents(2000) };
 
@@ -35,6 +35,8 @@ describe("a known card (plans/152, part 3)", () => {
     expect(knownFrom([part({ chargedCents: 10000 }), part({ ...second, refundedCents: 1 })], needs)).toBe(false);
     expect(knownFrom([part({ chargedCents: 10000 }), part({ ...second, lowered: true })], needs)).toBe(false);
     expect(knownFrom([part({ chargedCents: 10000 }), part({ ...second, needsReview: true })], needs)).toBe(false);
+    // Nor one whose charge a person at Connect set after a review: the review's mark is gone by then.
+    expect(knownFrom([part({ chargedCents: 10000, byStaff: true })], needs)).toBe(false);
     // Another call of the same card still counts.
     expect(knownFrom([part({ chargedCents: 10000, refundedCents: 500 }), part({ callId: "b", chargedCents: 10000 })], needs)).toBe(true);
     // A part that was closed without a charge takes nothing away.
@@ -46,6 +48,8 @@ describe("a known card (plans/152, part 3)", () => {
     expect(knownFrom([paid, part({ callId: "b", owed: true })], needs)).toBe(false);
     expect(knownFrom([paid, part({ callId: "b", sameCard: false, owed: true })], needs)).toBe(false);
     expect(knownFrom([paid, part({ callId: "b", sameCard: false, bankSaidNo: true })], needs)).toBe(false);
+    // Nor while a bank disputes a payment of either.
+    expect(knownFrom([paid, part({ callId: "b", sameCard: false, disputed: true })], needs)).toBe(false);
   });
 
   it("is not known while a call now of the card or of the customer still waits to be charged", () => {

@@ -385,7 +385,7 @@ the calendar's spoken line and in the "next call" box, on the website and in the
 title is "Payment for the first part of the call" and "… the next part of the call",
 without minutes.
 
-**Checked.** The website's tests (2,633) and the phone apps' (528), types and lint; the
+**Checked.** The website's tests (2,634) and the phone apps' (528), types and lint; the
 Android bundle builds. `scripts/pay-after-check.ts` has a new part 13, played against
 Stripe's test mode on a private database: a card that has paid nothing gets 15 minutes; it
 is not known while its first call still waits to be charged; once $100.00 is charged it is
@@ -394,8 +394,10 @@ known, with another host and on another person's account, and not at a higher pr
 near minute 12; an 80-minute call is two payments ($100.00 and $6.67) where it was three; a
 booked call cuts the first part; a request under the older words keeps 15 minutes; a
 dispute, also a won one, ends it; a bank's no near minute 73 leaves the whole 75 minutes
-($100.00) owed; and a card that once owed is not known again after it is paid. All 217
-checks of that script pass.
+($100.00) owed; and a card that once owed is not known again after it is paid. When two
+hosts accept in the same second, on two accounts with one card, one call gets 75 minutes and
+the other 15 (with the guard taken out for one run, both got 75 and the check failed, as it
+should). All 220 checks of that script pass.
 
 **Not checked, and why.** Nobody watched a real 75-minute call on a screen: the times in the
 check are made up, and the screens' words are covered by their tests. What the lists say of
@@ -406,14 +408,42 @@ The agreements are drafts, as all of them are.
 
 - A debit card counts like a credit card (the founder wrote "credit card"; told, not answered).
 - Marks against are looked at for the card and for the customer, and a bank's "no" during a
-  call counts like an amount owed.
-- A call counts only if nothing of it was refunded, lowered or held back for staff.
+  call counts like an amount owed. A dispute counts for the customer and for everyone else
+  who paid for a call now with the card.
+- A call counts only if nothing of it was refunded, lowered, held back for staff or charged
+  by staff after a review.
 - Only what was charged in US dollars counts (every call is charged in US dollars today).
 - "Still waiting to be charged" means any earlier call now of the card or the customer that
   is not yet charged or closed. So a second call within a day of the first is tested near
   minute 12 again.
 - The host is not asked and cannot switch this off (the lawyer's question 5).
 - The receipt's title lost its minutes for every call now, not only for a known card.
+
+**What Astra found in the code (GPT-6.3 Astra, 20 December 2026), and what was done.** It
+found nothing wrong in the holds, the charging, the longest call, the calendars or the card
+words' versions. Ten points:
+
+1. Two accounts with one card, accepted in the same second, both got 75 minutes (the
+   automatic security review said the same). Taken: an acceptance with a card waits for
+   another acceptance with that card.
+2. A dispute about a booked call, a membership or a contribution that someone else paid
+   with the same card is not seen. Taken as far as the records allow: the rule now looks at
+   every payment of anyone who ever paid for a call now with the card. A person who used the
+   card only for other things is still not seen, because the card's mark is kept for calls
+   now only. Left so, and said in the Payment Terms as it is.
+3. A call whose charge a person at Connect set after a review counted. Taken: it does not.
+4. A dispute whose record was not written yet was missed. Taken: the payment's own mark
+   counts too.
+5. A refund whose answer from Stripe was lost leaves the call counting for a short while.
+   Not taken: the card did pay, and the helper sets the refund right by itself.
+6. The question to the database read too much. Taken: three short questions, and an index
+   on the card's mark (migration 0138).
+7. The words made any earlier payment sound enough. Taken: host and customer now read "a
+   known card", with the amount for the host and section 4a.5 for the customer.
+8. The Host Agreement said the unpaid part "is those 75 minutes". Taken: "up to".
+9. The results page of a running call read "75 minutes". Taken: "A call now, started … No
+   fixed length."
+10. Three checks in part 13 could not fail. Taken: all three were made real.
 
 **Not built, and why.**
 

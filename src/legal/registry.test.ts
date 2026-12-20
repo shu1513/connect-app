@@ -410,10 +410,10 @@ describe("which version is in effect", () => {
     const terms = textOf("payment-terms", "2026-12-20")!.replace(/\s+/g, " ");
     expect(terms).toContain("the first 15 minutes (the first 75 minutes with a known card, section 4a.5), then each further hour");
     expect(terms).toContain("**A known card.** With a known card the first part is 75 minutes in place of 15");
-    expect(terms).toContain("no payment of the card or of you on Connect has ever been disputed with a bank.");
+    expect(terms).toContain("no payment on Connect of you, or of anyone else who has paid for a call now with the card, has ever been disputed with a bank.");
     const host = textOf("host-agreement", "2026-12-20")!.replace(/\s+/g, " ");
     expect(host).toContain("**With a known card the first check comes later.**");
-    expect(host).toContain("So the most of a call that one failed check can leave unpaid is an hour and a quarter.");
+    expect(host).toContain("the unpaid part is up to those 75 minutes: the time you and the customer were both connected in them. So the most of a call that one failed check can leave unpaid is an hour and a quarter.");
     expect(host).toContain("to about an hour and a quarter of talk");
     // The drafts before them keep their words: a shown version is never edited.
     expect(textOf("payment-terms", "2026-12-19")).not.toContain("A known card");
