@@ -22677,6 +22677,36 @@ Checked with `scripts/app-results-check.ts`, `app-room-check.ts`, `app-now-check
 app's own tests, and by hand as a host on the iPhone simulator. Not tried: the fallback screen,
 Android, the customer's side. The plan says what Astra found and what was not taken.
 
+## Plan 153, part 3: the check screen before a call
+
+`plans/153-after-a-call-less-to-read.md`, "Part 3". The founder: "To join the call, you must
+enable your microphone", "Join call" greyed out until then, and no tick boxes for the camera
+and the microphone.
+
+In the phone apps (`mobile/src/room/lobby.tsx`) the camera and the microphone are on by
+themselves; where the phone refuses the microphone, the one sentence
+(`ROOM_WORDS.microphoneNeeded`, sent to the apps as `words.microphoneNeeded`), "Open the
+phone's settings", and "Join call" greyed out. On the website (`useMicrophoneBlocked` in
+`src/app/calls/[id]/call-room.tsx`) the same sentence and a greyed-out button when the browser
+has blocked the microphone. Only the microphone is needed to join, not the camera: the
+builder's choice.
+
+Checked with `scripts/app-room-check.ts` and the tests, and by hand: the website in a browser
+that blocks the microphone, the iPhone simulator with the microphone allowed and refused.
+
+## Plan 153, part 4: the "You are available now" box
+
+`plans/153-after-a-call-less-to-read.md`, "Part 4" (the founder, 20 December 2026: "Shorten
+it"). While "Available now" is on, a host reads the heading and one line
+(`NOW_WORDS.keepOpen`: "Keep the app open: leaving it switches this off." / "Keep this tab
+open: closing it switches this off."). The two paragraphs on how a call now is paid for
+(`payAfterHost`, `payAfterHostFee`) are behind the "i": on the website the keeper knows
+whether the box was opened with the "i" (`aboutAll` in `src/components/now-keeper.tsx`) and
+`now-slide.tsx` draws them only then; in the apps they are in the "i" card of the home row
+(`mobile/src/home/now-row.tsx`) and behind "What is Available now?" on the "Available now"
+screen (`mobile/src/app/now.tsx`). The server still sends `payAfter` to the apps.
+`docs/for-the-lawyer.md` says so in the point "The host carries the loss".
+
 ## Plan 152, part 3: a known card skips the bank's first question in a call now (20 December 2026)
 
 Branch `module/152-3-known-card`. The founder's idea of 20 December: a card that has already

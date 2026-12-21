@@ -49,7 +49,7 @@ export function NowSlide(props: { userId: string; greeting: string; payAfter: bo
           ) : (
             <SlideSwitch on={on} label={NOW_WORDS.slide} busy={keeper.switching} onChange={keeper.setAvailability} />
           )}
-          <button type="button" aria-label={NOW_WORDS.about} aria-expanded={open} aria-controls="about-available-now" onClick={() => keeper.setAbout(!open)} className="inline-flex h-11 w-11 shrink-0 items-center justify-center">
+          <button type="button" aria-label={NOW_WORDS.about} aria-expanded={open && keeper.aboutAll} aria-controls="about-available-now" onClick={() => (open && keeper.aboutAll ? keeper.setAbout(false) : keeper.setAbout(true, true))} className="inline-flex h-11 w-11 shrink-0 items-center justify-center">
             <span aria-hidden className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-current font-serif text-sm font-semibold italic">
               i
             </span>
@@ -100,8 +100,9 @@ export function NowSlide(props: { userId: string; greeting: string; payAfter: bo
           )}
           {/* Why she cannot switch it on yet, and where to go. */}
           {locked && <div className="mt-3">{props.why}</div>}
-          {/* A call now that is paid for afterwards: she is told before anyone can ask (plans/85, decisions 11 and 18). */}
-          {payAfter && (
+          {/* A call now that is paid for afterwards (plans/85, decisions 11 and 18): behind the "i", not in the box that
+              unfolds by itself as she slides it on (the founder, 20 December 2026: "Shorten it"; plans/153, part 4). */}
+          {payAfter && keeper.aboutAll && (
             <div className="mt-3 rounded border border-neutral-400 p-3" data-pay-after-host>
               <p>{NOW_WORDS.payAfterHost}</p>
               <p className="mt-2 opacity-80">{NOW_WORDS.payAfterHostFee}</p>

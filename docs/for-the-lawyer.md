@@ -3103,7 +3103,11 @@ ends after a 2-minute countdown, and Ben owes only the minutes that were talked.
    happens. She also pays the fixed part of the card fee (30 cents in the United States) on
    each payment of a call now, and a call now longer than about 13 minutes has two payments or
    more where a booked call has one (the founder's decision); she is told on the same screen
-   and in the Host Agreement. Is that enough for the term to hold against a host, in the United States and in
+   and in the Host Agreement. (Changed on 20 December 2026, plan 153 part 4, the founder's wish
+   for less to read: on that screen the two paragraphs are no longer in view by themselves when
+   she switches "Available now" on. They stand behind the small "i" beside the switch, one
+   press away, on the website and in the apps. In view is only "Keep the app open: leaving it
+   switches this off." Is a text one press away still "told"?) Is that enough for the term to hold against a host, in the United States and in
    the countries where hosts are consumers or small traders with protection against unfair
    terms? Does it change who the seller is, or Connect's role as the host's agent for
    collecting payment?
