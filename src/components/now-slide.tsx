@@ -90,14 +90,11 @@ export function NowSlide(props: { userId: string; greeting: string; payAfter: bo
               {NOW_WORDS.lapsed("website")}
             </p>
           )}
-          {on && live ? (
-            <>
-              <p className="font-semibold">{NOW_WORDS.onHeading}</p>
-              <p className="mt-1">{live.mine ? NOW_WORDS.keepOpen("website") : NOW_WORDS.elsewhere("website")}</p>
-            </>
-          ) : (
-            <p>{NOW_WORDS.intro}</p>
-          )}
+          {/* What it is. That it is on, the green dot and the slide say: no "You are available now" and no line on what
+              keeps it on (the founder, 20 December 2026: "it is common sense"; plans/153, part 5). */}
+          <p>{NOW_WORDS.intro}</p>
+          {/* Switched on somewhere else: only that place keeps it going. */}
+          {on && live && !live.mine && <p className="mt-2">{NOW_WORDS.elsewhere("website")}</p>}
           {/* Why she cannot switch it on yet, and where to go. */}
           {locked && <div className="mt-3">{props.why}</div>}
           {/* A call now that is paid for afterwards (plans/85, decisions 11 and 18): behind the "i", not in the box that

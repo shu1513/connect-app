@@ -7,10 +7,8 @@ const plain = (parts: ReturnType<typeof nowPoints>[number]) => parts.map((part) 
 
 describe("the website's own sentences about \"available now\"", () => {
   it("are the ones its pages had before they were moved here", () => {
-    expect(NOW_WORDS.intro).toBe('For calls right away, outside your calendar. People on your page see "Available now" and can ask for a call that starts the moment you accept. You have 2 minutes to answer each request. You are charged nothing; the customer pays for the time you are both in the call.');
+    expect(NOW_WORDS.intro).toBe("People on your page can call you right away. You have 2 minutes to answer.");
     expect(NOW_WORDS.noPayout("website")).toBe("Finish your payout setup on the Hosting page first.");
-    // One short line (plans/153, part 4).
-    expect(NOW_WORDS.keepOpen("website")).toBe("Keep this tab open: closing it switches this off.");
     // One slide, with no time to choose (plans/84-available-now-slide.md).
     expect(NOW_WORDS.offWords).toBe('Slide this on when you can take a call right away. Your page then shows "Available now".');
     expect(NOW_WORDS.slide).toBe("Available now");
@@ -112,17 +110,14 @@ describe("a call now that is paid for after the call (plans/85-call-now-pay-afte
   });
 
   it("the host is told beforehand that she carries the loss, and about the fixed fee on every payment (decisions 11 and 18)", () => {
-    expect(NOW_WORDS.payAfterHost).toBe(
-      "A call now is paid for after the call. The customer's card is checked shortly before the first 15 minutes are over, and then shortly before each further hour is over. A known card (one that has already paid, for calls now, at least what 75 minutes with you cost, with nothing ever owed or disputed) is first checked shortly before the first 75 minutes are over. If a check fails, the call ends and you are not paid for the part of the call that check was for, unless the customer pays afterwards; until they pay, they cannot ask for or book a new call. So the most you can lose is about an hour and a quarter.",
-    );
-    expect(NOW_WORDS.payAfterHostFee).toContain("the fixed card fee is taken from your share for every payment");
-    expect(NOW_WORDS.payAfterHostFee).toContain("up to 15 minutes is one payment, a call of up to 75 minutes is two (one, with a known card), and each further hour is one more.");
+    expect(NOW_WORDS.payAfterHost).toBe("The customer pays after the call. If their card fails, the call ends and you are not paid for up to about an hour and a quarter of it.");
+    expect(NOW_WORDS.payAfterHostFee).toBe("The fixed card fee comes out of your share for each payment. A long call can be more than one payment.");
   });
 });
 
 describe("the phone app's words", () => {
   const forApp = [
-    NOW_WORDS.keepOpen("app"),
+    NOW_WORDS.keepOpen,
     NOW_WORDS.elsewhere("app"),
     NOW_WORDS.noPayout("app"),
     NOW_WORDS.blockSure("Sam", "app"),
@@ -134,7 +129,7 @@ describe("the phone app's words", () => {
   ];
 
   it("say in one short line under the switch that it is on only while the app is open", () => {
-    expect(NOW_WORDS.keepOpen("app")).toBe("Keep the app open: leaving it switches this off.");
+    expect(NOW_WORDS.keepOpen).toBe("Keep the app open: leaving it switches this off.");
   });
 
   it("speak of no tab, no page to keep open, and no page the app does not have", () => {

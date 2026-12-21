@@ -91,7 +91,8 @@ export default function AvailableNowScreen() {
           </View>
           {/* This phone's own period has ended without her sliding it off here: said, with the slide to switch on again just above. */}
           {!now.on && lapsed ? <Notice>{now.lapsed}</Notice> : null}
-          {now.on ? <Words>{now.on.line}</Words> : <Words soft>{now.off.words}</Words>}
+          {/* While this phone keeps it on, the heading and the slide say it all (plans/153, part 5). Switched on somewhere else: only that place keeps it going. */}
+          {now.on ? now.on.mine ? null : <Words>{now.on.line}</Words> : <Words soft>{now.off.words}</Words>}
           {!now.on && now.idNeeded ? <IdNeeded needed={now.idNeeded} /> : null}
         </View>
       )}

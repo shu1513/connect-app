@@ -333,7 +333,7 @@ export function NowKeeper({ children }: { children: ReactNode }) {
   }, [place, gone, lapse, backOn]);
 
   const setAvailability = useCallback(
-    async (to: boolean, bySelf = false) => {
+    async (to: boolean) => {
       const user = whoRef.current?.hosting ? whoRef.current.userId : null;
       if (!user) return;
       const forWhom = person.current;
@@ -356,8 +356,7 @@ export function NowKeeper({ children }: { children: ReactNode }) {
           heardAgain();
           setLapsed(false);
           setLive((current) => (current ? { ...current, on: Boolean(body.on), period: body.period ?? null, mine: Boolean(body.mine), requests: body.on ? current.requests : [] } : current));
-          // What keeps it on, and what she must know beforehand, unfold as she slides it on (decision 7).
-          if (to && !bySelf) setAbout(true);
+          // (Nothing unfolds as she slides it on: the slide says that it is on, and the rest is behind the "i". plans/153, part 5.)
         }
       } catch {
         if (forWhom !== person.current) return;
@@ -395,7 +394,7 @@ export function NowKeeper({ children }: { children: ReactNode }) {
       // A page that has only just been loaded has started nothing: whatever runs was switched on somewhere else.
       setLive({ ...slide.initial, mine: false });
       // This tab kept her on and left Connect a moment ago (a reload): on again, by the rules of any switch-on.
-      if (cameStraightBack(userId)) void setAvailability(true, true);
+      if (cameStraightBack(userId)) void setAvailability(true);
     },
     [forget, refresh, setAvailability],
   );
@@ -540,7 +539,7 @@ export function NowKeeper({ children }: { children: ReactNode }) {
     // The browser brought this very page back as it was (the back button): to the server she has been gone since.
     const shownAgain = (event: PageTransitionEvent) => {
       if (!event.persisted || !whoRef.current?.hosting) return;
-      if (cameStraightBack(whoRef.current.userId)) void setAvailability(true, true);
+      if (cameStraightBack(whoRef.current.userId)) void setAvailability(true);
       else void refresh();
     };
     window.addEventListener("pagehide", leaving);

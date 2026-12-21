@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { AppState, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { useNow } from "@/lib/now";
 import { IdNeeded } from "@/requests/id-needed";
-import { Button, Card, Heading, Notice, Title, Words } from "@/ui/pieces";
+import { Button, Card, Notice, TextLink, Title, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 
 /**
@@ -74,6 +74,7 @@ export function GreetingWithNow({ greeting }: { greeting: string }) {
         <Card tight>
           <Words soft>{problem ?? "One moment…"}</Words>
           {problem ? <Button label="Try again" kind="plain" onPress={() => void look()} /> : null}
+          <TextLink label="Close" onPress={() => setOpen(false)} />
         </Card>
       ) : null}
       {open && now ? (
@@ -81,24 +82,22 @@ export function GreetingWithNow({ greeting }: { greeting: string }) {
           <Words>{now.intro}</Words>
           {!on && now.cannot ? <Words>{now.cannot}</Words> : null}
           {!on && now.idNeeded ? <IdNeeded needed={now.idNeeded} /> : null}
+          {/* Switched on somewhere else: only that place keeps it going. */}
+          {on && !on.mine ? <Words>{on.line}</Words> : null}
           {/* How a call now is paid for: here, behind the "i", on or off (plans/153, part 4). */}
           {payAfter.map((words, index) => (
             <Words key={index} soft={index > 0}>
               {words}
             </Words>
           ))}
+          {/* An obvious way to close it, as on the website (the founder, 20 December 2026): not only the "i" again. */}
+          <TextLink label="Close" onPress={() => setOpen(false)} />
         </Card>
       ) : null}
       {pressedHere && said ? <Notice>{said}</Notice> : null}
       {/* This phone's own period has ended without her sliding it off: said, with the slide to switch on again just above. */}
       {now && !on && lapsed ? <Notice>{now.lapsed}</Notice> : null}
-      {on ? (
-        <View style={[styles.on, { backgroundColor: colors.notice, borderColor: colors.noticeLine }]}>
-          <Heading>{on.heading}</Heading>
-          {/* What keeps it on stands on the page while it is on, in one short line. Nothing else: the rest is behind the "i". */}
-          <Words>{on.line}</Words>
-        </View>
-      ) : null}
+      {/* While it is on, nothing stands here: the green slide says it (the founder, 20 December 2026: "it is common sense"; plans/153, part 5). */}
       {/* Someone is asking (she pressed "Later" in the box that said so, or came back to home): the way to the screen where it is answered. */}
       {now && now.requests.list.length > 0 ? (
         <Card tight>
@@ -119,5 +118,4 @@ const styles = StyleSheet.create({
   about: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   circle: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   i: { fontSize: 15, lineHeight: 20, fontWeight: "600", fontStyle: "italic", fontFamily: "serif" },
-  on: { borderWidth: 1, borderRadius: 24, padding: 20, gap: 8 },
 });

@@ -18,7 +18,8 @@ type Where = "website" | "app";
 export const NOW_WORDS = {
   // --- The host's side ---
   title: "Available now",
-  intro: `For calls right away, outside your calendar. People on your page see "Available now" and can ask for a call that starts the moment you accept. You have ${NOW.answerMinutes} minutes to answer each request. You are charged nothing; the customer pays for the time you are both in the call.`,
+  /** What it is, behind the "i": short (the founder, 20 December 2026: "it is still too much text"; plans/153, part 5). */
+  intro: `People on your page can call you right away. You have ${NOW.answerMinutes} minutes to answer.`,
   /** In place of the switch, for a host who cannot be booked at all yet, or cannot be paid yet. */
   /** She is paused for missed calls (plans/99-host-misses-calls.md): the box on her home page says why and how to start again. */
   notTakingCalls: "You are not taking calls at the moment, so you cannot be available now.",
@@ -32,10 +33,11 @@ export const NOW_WORDS = {
   noPayout: (where: Where) => (where === "app" ? "Finish your payout setup before you can be available now." : "Finish your payout setup on the Hosting page first."),
   onHeading: "You are available now",
   /**
-   * The line under the switch while this place's own period runs: what keeps it on. One short line (the founder,
-   * 20 December 2026: "Shorten it"; plans/153-after-a-call-less-to-read.md, part 4).
+   * What keeps it on, while this phone's own period runs. Drawn nowhere any more (the founder, 20 December 2026:
+   * "we can remove the box text ... it is common sense"; plans/153-after-a-call-less-to-read.md, part 5). Still sent
+   * to the apps, for a copy that is not updated: it draws the line and will not take an answer without one.
    */
-  keepOpen: (where: Where) => (where === "app" ? "Keep the app open: leaving it switches this off." : "Keep this tab open: closing it switches this off."),
+  keepOpen: "Keep the app open: leaving it switches this off.",
   /** The same line while the period that runs was started somewhere else (decision 2): this place only shows it. */
   elsewhere: (where: Where) =>
     where === "app"
@@ -94,9 +96,11 @@ export const NOW_WORDS = {
    * For a host who charges, while a call now is paid for after the call (plans/85-call-now-pay-after.md, decisions
    * 11 and 18): on her "Available now" screen, behind the "i" beside the slide (plans/153, part 4: no longer in
    * view by itself), so that she can read it before she takes such a call.
+   * Two short sentences (part 5): that she carries the loss and how much at most, and that the fixed card fee is
+   * hers on each payment. When the bank is asked, and which card counts as known, is not said here any more.
    */
-  payAfterHost: `A call now is paid for after the call. The customer's card is checked shortly before the first ${PAY_AFTER.firstMinutes} minutes are over, and then shortly before each further hour is over. A known card (one that has already paid, for calls now, at least what ${PAY_AFTER.knownFirstMinutes} minutes with you cost, with nothing ever owed or disputed) is first checked shortly before the first ${PAY_AFTER.knownFirstMinutes} minutes are over. If a check fails, the call ends and you are not paid for the part of the call that check was for, unless the customer pays afterwards; until they pay, they cannot ask for or book a new call. So the most you can lose is about an hour and a quarter.`,
-  payAfterHostFee: `Each of these checks is a payment of its own, and the fixed card fee is taken from your share for every payment, as it is for time added to a booked call. A call of up to ${PAY_AFTER.firstMinutes} minutes is one payment, a call of up to ${PAY_AFTER.firstMinutes + PAY_AFTER.moreMinutes} minutes is two (one, with a known card), and each further hour is one more.`,
+  payAfterHost: `The customer pays after the call. If their card fails, the call ends and you are not paid for up to about an hour and a quarter of it.`,
+  payAfterHostFee: `The fixed card fee comes out of your share for each payment. A long call can be more than one payment.`,
   /** The one button under "Available now" on her page, where such a call is offered. */
   callNow: "Call now",
   /** One waiting request for such a call, in the host's list: it has no length and no total. `per15`: "$20.00". */

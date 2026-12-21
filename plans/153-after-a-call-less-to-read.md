@@ -331,6 +331,32 @@ with a picture; the founder, 20 December 2026: "Shorten it".
 - The lawyer file (the point "The host carries the loss") says that the paragraphs are now
   one press away.
 
+## Part 5: no box while it is on, and three short sentences behind the "i"
+
+The founder, 20 December 2026, on the box of part 4: "we can remove the box text 'You are
+available now keep the app open: leaving it switches this off'. it is common sense". And on
+the text behind the "i": "even if this appears if we click the circle with the i, it is
+still too much text".
+
+- While "Available now" is on, nothing stands under the switch, on the website and in the
+  apps. The green switch says it. On the website the box no longer unfolds by itself when
+  she switches it on.
+- Behind the "i", three short sentences in place of three paragraphs (the wording is the
+  builder's): "People on your page can call you right away. You have 2 minutes to answer."
+  "The customer pays after the call. If their card fails, the call ends and you are not
+  paid for up to about an hour and a quarter of it." "The fixed card fee comes out of your
+  share for each payment. A long call can be more than one payment."
+- Left out of the screen by that: when the bank is asked, which card counts as known, how
+  many payments a call of a given length has, that the customer cannot book until he has
+  paid. The lawyer file asks whether the Host Agreement must carry each.
+- Kept (the builder's choice): a period that was switched on somewhere else still has its
+  sentence, behind the "i" on the home page and on the apps' "Available now" screen; that
+  screen keeps "You are available now" as the name of its switch.
+- A copy of the app that is not updated still draws the heading and the line of part 4
+  (the server still sends them: such a copy takes no answer without a line).
+- The apps' "i" box has a "Close" at its foot, as the website's has (the founder: "there
+  should be an obvious closing").
+
 ## The parts
 
 1. **The website.** The ringing box without "Not now". `/calls/[id]/ended` leads to
@@ -345,3 +371,4 @@ with a picture; the founder, 20 December 2026: "Shorten it".
    the app that the server calls too old, with no sentences and no "Neither".
 3. **The check screen before a call**, website and phone apps: see "Part 3" above.
 4. **The "You are available now" box**, website and phone apps: see "Part 4" above.
+5. **No box while it is on, short sentences behind the "i"**: see "Part 5" above.
