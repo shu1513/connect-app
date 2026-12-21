@@ -21,7 +21,7 @@ import { endBookingsOfSuspendedHost } from "@/lib/booking/moderation";
 import { setAvailableNow } from "@/lib/booking/now";
 import { queueEmail } from "@/lib/email";
 import { giveUpInStep, letHoldGo } from "@/lib/membership/charge";
-import { queueHostNotTakingCallsEmail, queueHostTakesCallsAgainEmail } from "@/lib/membership/emails";
+import { queueHostTakesCallsAgainEmail } from "@/lib/membership/emails";
 import { lockCalendar, lockMembership, lockMonth } from "@/lib/membership/locks";
 import { earlierStop, HOST_CALLS_PAUSE } from "@/lib/membership/rules";
 import type { Tx } from "@/lib/payments/operations";
@@ -83,7 +83,10 @@ export async function callsPauseOf(hostId: string): Promise<{ lift: PauseLift; m
  * - a month that is not paid for yet, or only held, is given up, exactly as any month is
  *   (`giveUpInStep`): the membership is paused with the reason "the host is not taking calls at the
  *   moment", and no payment and no booking can start from it any more;
- * - she, her members and (for a pause only an admin lifts) the founder are written to.
+ * - she and (for a pause only an admin lifts) the founder are written to. Her members are not
+ *   (plans/155-away-pause-invitation-and-note.md, rule 6a; the founder, 20 December 2026): she may be back in a
+ *   day. A member reads it on her page and on his membership's page, and a booked call of his that is cancelled
+ *   has its own email.
  *
  * Returns the months that were given up: their holds are let go after the step is saved.
  */
@@ -108,14 +111,15 @@ async function pauseInStep(tx: Tx, profile: HostProfile, lift: PauseLift, trigge
     const [membership] = await tx.select().from(schema.memberships).where(eq(schema.memberships.id, month.membershipId));
     if (month.status === "running") {
       if (!month.endsAt || month.endsAt <= now) continue;
-      // Marked once, at the first pause in the month. The member is told at every pause: after "she takes calls
-      // again", a second pause in the same month would otherwise reach them only as cancelled calls.
+      // Marked once, at the first pause in the month.
       if (!month.hostCallsPausedAt) await tx.update(schema.membershipMonths).set({ hostCallsPausedAt: now, updatedAt: now }).where(eq(schema.membershipMonths.id, month.id));
-      if (membership.status === "active" && membership.currentMonthId === month.id) await queueHostNotTakingCallsEmail(tx, membership, month, now);
     } else if ((month.status === "to_pay" || month.status === "held") && !month.endedHow) {
       // The month is given up because of her pause. The membership's reason is an earlier stop where there is one
       // (a member who had stopped the renewal, say), as at a month's end (`whyNoRenewal`).
-      if (await giveUpInStep(tx, { membership, month }, HOST_CALLS_PAUSE, now, earlierStop(membership) ?? HOST_CALLS_PAUSE)) givenUp.push(month.id);
+      // No email when her pause is the reason (plans/155, rule 6a): "paused, because the host is not taking calls at the
+      // moment" is the very letter the founder took away. His pages say it, and he is written to when she is back.
+      const why = earlierStop(membership) ?? HOST_CALLS_PAUSE;
+      if (await giveUpInStep(tx, { membership, month }, HOST_CALLS_PAUSE, now, why, why === HOST_CALLS_PAUSE)) givenUp.push(month.id);
     }
   }
 
@@ -282,9 +286,10 @@ export async function runMissedCalls(now: Date, only?: { hostIds: string[] }): P
  * Lifts the pause. By the host herself: only a pause she may lift, and from then on her next
  * booked call decides (rules.ts). By an admin: any pause, and it is a fresh start.
  *
- * Her members are written to: one whose paid month is still running can book again, and one whose
- * membership was paused meanwhile can resume, which only they can do. Calls that were cancelled
- * stay cancelled. Pressing twice does nothing the second time.
+ * A member whose membership was paused meanwhile is written to: he can resume, which only he can do.
+ * A member whose paid month is still running is not (plans/155, rule 6a): he was never written to
+ * about the pause, and his pages say he can book again. Calls that were cancelled stay cancelled.
+ * Pressing twice does nothing the second time.
  */
 export async function takeCallsAgain(input: { hostId: string; by: "host" | "admin"; now: Date }): Promise<{ membersTold: number; lifted: boolean }> {
   const { hostId, by, now } = input;
@@ -299,18 +304,12 @@ export async function takeCallsAgain(input: { hostId: string; by: "host" | "admi
     }
     await tx.update(profiles).set({ callsPausedAt: null, callsPauseLift: null, missedInARow: 0, callsOnTrial: by === "host", callsCountFrom: now, updatedAt: now }).where(eq(profiles.userId, hostId));
 
-    const members: { membership: Membership; endsAt: Date | null; monthStatus: string | null; marked: Date | null }[] = await tx
-      .select({ membership: schema.memberships, endsAt: schema.membershipMonths.endsAt, monthStatus: schema.membershipMonths.status, marked: schema.membershipMonths.hostCallsPausedAt })
+    const paused: Membership[] = await tx
+      .select()
       .from(schema.memberships)
-      .leftJoin(schema.membershipMonths, eq(schema.membershipMonths.id, schema.memberships.currentMonthId))
-      .where(and(eq(schema.memberships.hostId, hostId), or(eq(schema.memberships.status, "active"), and(eq(schema.memberships.status, "paused"), eq(schema.memberships.pausedReason, HOST_CALLS_PAUSE)))));
-    let membersTold = 0;
-    for (const { membership, endsAt, monthStatus, marked } of members) {
-      if (membership.status === "paused") await queueHostTakesCallsAgainEmail(tx, membership, null, now);
-      else if (monthStatus === "running" && marked && endsAt && endsAt > now) await queueHostTakesCallsAgainEmail(tx, membership, { endsAt }, now);
-      else continue;
-      membersTold++;
-    }
+      .where(and(eq(schema.memberships.hostId, hostId), eq(schema.memberships.status, "paused"), eq(schema.memberships.pausedReason, HOST_CALLS_PAUSE)));
+    for (const membership of paused) await queueHostTakesCallsAgainEmail(tx, membership, now);
+    const membersTold = paused.length;
     return { membersTold, lifted: true };
   });
 }

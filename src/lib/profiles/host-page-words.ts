@@ -45,6 +45,17 @@ export function askTitle(member: boolean, availableNow: boolean, displayName: st
   return member ? "Or ask the ordinary way, at the regular price" : availableNow ? "Or ask for a call later" : `Book a one-on-one call with ${displayName}`;
 }
 
+/**
+ * Under "is not taking calls at the moment", to a member of hers whose paid month is running
+ * (plans/155-away-pause-invitation-and-note.md, rule 6a; the founder, 20 December 2026: "we should let the member
+ * know that his unused minutes or money would be refunded at the end of the month"). He gets no email about her
+ * pause, so this is where he reads it. The moment is the end of his month, written in the reader's own time. It
+ * stands with the time and not with the card: the money is sent then, and his bank may take a few days.
+ */
+export function memberUnusedBack(endsAt: Date): Array<string | { time: string }> {
+  return ["Membership time you have not used by ", { time: endsAt.toISOString() }, " goes back to your card."];
+}
+
 /** Why nothing can be asked for, when nothing can: the host takes no calls now, or cannot be paid yet. Null when she can be asked. */
 export function notTakingWords(displayName: string, offer: { canTakePaid: boolean } | null, chosen: number | null): string | null {
   if (!offer || !chosen) return `${displayName} is not taking calls at the moment.`;

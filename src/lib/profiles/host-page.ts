@@ -16,7 +16,7 @@ import { instantOffer, offerOf, openTimes } from "@/lib/booking/bookings";
 import { keptTimesFor } from "@/lib/booking/kept-times";
 import { firstLength } from "@/lib/booking/rules";
 import { followingOf, hasBlocked } from "@/lib/follows/follows";
-import { hostForMemberByHandle, membershipsOf } from "@/lib/membership/access";
+import { hostForMemberByHandle, membershipsOf, unusedGoesBackAt } from "@/lib/membership/access";
 import { memberBookingView, memberOpenTimes } from "@/lib/membership/book";
 import { languageNames } from "@/lib/profiles/languages";
 import { photosOf } from "@/lib/profiles/photo";
@@ -103,5 +103,7 @@ export async function gatherHostPage(viewer: { id: string } | null, profile: Hos
   // Her introduction video (plans/136-host-intro-video.md, rule 7): only on a page that is open to everyone, and not with
   // a block either way. A visitor who is not signed in sees it too, unlike her posts.
   const introVideo = profile.openToAll && !blocked ? await introVideoOf(profile.userId) : null;
-  return { keptForViewer, blocked, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, languages, project, latestPost, mine, offerIdCheck, videos, introVideo };
+  // A member of hers while she is not taking calls (plans/155, rule 6a): when what he has not used goes back to his card.
+  const unusedBackAt = withMembership && viewer && viewer.id !== profile.userId && !blocked && !memberView ? await unusedGoesBackAt(viewer.id, profile.userId, new Date()) : null;
+  return { unusedBackAt, keptForViewer, blocked, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, languages, project, latestPost, mine, offerIdCheck, videos, introVideo };
 }

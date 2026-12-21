@@ -75,9 +75,9 @@ describe("the emails (plans/99)", () => {
   });
 
   it("her members are named after a lift only when some were written to", () => {
-    expect(MISSED_CALLS_WORDS.takingAgain(true)).toBe("You are taking calls again. Your members have been told.");
+    expect(MISSED_CALLS_WORDS.takingAgain(true)).toBe("You are taking calls again. Your paused members have been told.");
     expect(MISSED_CALLS_WORDS.takingAgain(false)).toBe("You are taking calls again.");
-    expect(MISSED_CALLS_WORDS.adminLifted(true)).toBe("She can take calls again. Her members have been told. Her count of missed calls starts from zero.");
+    expect(MISSED_CALLS_WORDS.adminLifted(true)).toBe("She can take calls again. Her paused members have been told. Her count of missed calls starts from zero.");
     expect(MISSED_CALLS_WORDS.adminLifted(false)).toBe("She can take calls again. Her count of missed calls starts from zero.");
   });
 

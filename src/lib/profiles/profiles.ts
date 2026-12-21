@@ -390,7 +390,7 @@ export async function approveIfReadyIn(tx: Tx, userId: string): Promise<boolean>
   const [page] = await tx.select({ callsPausedAt: schema.hostProfiles.callsPausedAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId));
   if (!page?.callsPausedAt) {
     const waiting = await tx.select().from(schema.memberships).where(and(eq(schema.memberships.hostId, userId), eq(schema.memberships.status, "paused"), eq(schema.memberships.pausedReason, HOST_CALLS_PAUSE)));
-    for (const membership of waiting) await queueHostTakesCallsAgainEmail(tx, membership, null, at);
+    for (const membership of waiting) await queueHostTakesCallsAgainEmail(tx, membership, at);
   }
   return true;
 }

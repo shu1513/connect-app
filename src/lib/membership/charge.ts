@@ -754,12 +754,13 @@ export async function abandonIfStillToPay(monthId: string, how: string, now: Dat
  * locked): the reason is saved and the membership settled. The caller lets the hold go after its
  * step is saved (letHoldGo); if it does not get that far, the helper does. Returns whether this
  * call is the one that gave it up. `why` is what the member is told when it is not the payment.
+ * `quiet`: the membership is paused without its email (a host's pause, plans/155, rule 6a).
  */
-export async function giveUpInStep(tx: Tx, locked: LockedMonth, how: string, now: Date, why?: string): Promise<boolean> {
+export async function giveUpInStep(tx: Tx, locked: LockedMonth, how: string, now: Date, why?: string, quiet = false): Promise<boolean> {
   const { month } = locked;
   if ((month.status !== "to_pay" && month.status !== "held") || month.endedHow) return false;
   await tx.update(months).set({ endedHow: how, updatedAt: now }).where(eq(months.id, month.id));
-  await settleAfterGivenUp(tx, locked, how, now, why);
+  await settleAfterGivenUp(tx, locked, how, now, why, quiet);
   return true;
 }
 
