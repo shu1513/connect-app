@@ -40,7 +40,7 @@ const NOT_APPROVED = "Your bank did not confirm this card. Try again, or choose 
  * `whole`: on a screen without the calendar (a time the host keeps for this person), the box also names the
  * host, the time and the price.
  */
-export function RequestBox({ handle, time, kept, proposal = null, whole = false, now = false, onBack }: { handle: string; /** A call right now that is paid for afterwards (plans/151, part 5b): no time and no note; the box stands under "Available now". */ now?: boolean; time: { start: string; length: number } | null; kept: string | null; /** A start chosen out of a proposal of other times (plans/131, part 3): the proposal says how long the call is, and the press books it at once. */ proposal?: { id: string; start: string } | null; whole?: boolean; onBack?: () => void }) {
+export function RequestBox({ handle, time, kept, proposal = null, whole = false, now = false, onBack, onSent }: { /** Where to go once the request has reached the host, in place of the request's own screen (plans/157). */ onSent?: () => void; handle: string; /** A call right now that is paid for afterwards (plans/151, part 5b): no time and no note; the box stands under "Available now". */ now?: boolean; time: { start: string; length: number } | null; kept: string | null; /** A start chosen out of a proposal of other times (plans/131, part 3): the proposal says how long the call is, and the press books it at once. */ proposal?: { id: string; start: string } | null; whole?: boolean; onBack?: () => void }) {
   const colors = useColors();
   const { refresh: askOpening, opening } = useOpening();
   const me = opening.kind === "ready" ? (opening.start.me?.id ?? null) : null;
@@ -187,12 +187,25 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
     }
   }
 
-  /** The request's own screen takes over: it says how the request stands, and "back" from it leads here. */
-  function open(id: string, still: () => boolean) {
+  /**
+   * The request's own screen takes over: it says how the request stands, and "back" from it leads here.
+   * With `onSent` ("Next call with …", plans/157): the server is asked how the request stands, and once it has
+   * reached the host the box hands over to `onSent` in place of the request's screen. A request that still waits
+   * for its card or has ended, and one the server could not be asked about, opens its own screen as ever.
+   */
+  async function open(id: string, still: () => boolean) {
     draft.current = null;
     key.current = null;
     setMade(id);
     if (!still()) return;
+    if (onSent) {
+      const stands = await ask<AppBooking>(`/api/app/bookings/${id}`);
+      if (!still()) return;
+      if (stands.ok && isBooking(stands.data) && (stands.data.stage === "waiting" || stands.data.stage === "accepted")) {
+        if (me) void askForNotices("customer", me);
+        return onSent();
+      }
+    }
     router.push(`/bookings/${id}`);
     // A request was sent: one of the two moments the app asks whether it may send notifications (once).
     if (me) void askForNotices("customer", me);
@@ -264,7 +277,7 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
       const bank = what.typed ? null : approveOf(answer.data);
       if (what.typed) await saveCard(answer.data.id, notSaved, still);
       else if (bank) await approve(answer.data.id, bank, what, still);
-      else open(answer.data.id, still);
+      else await open(answer.data.id, still);
     } else if (!answer.ok && again && answer.code !== "not_valid" && answer.code !== "not_found") {
       // Turned away at the door before the server looked whether the first sending had arrived: still not known.
       setSaid(answer.message);

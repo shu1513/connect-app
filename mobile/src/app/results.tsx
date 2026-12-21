@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppBlocked, AppFollowDone, AppInvitedAfterCall, AppRated, AppReceipt, AppRefund, AppResults } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
@@ -9,9 +9,9 @@ import { useWatch } from "@/lib/here";
 import { forgetKeptFeed } from "@/lib/kept-feed";
 import { useOpening } from "@/lib/opening";
 import { isRefund } from "@/lib/refund-rules";
-import { isInvitedAfterCall, isResults, isRated, whenWords } from "@/lib/results-rules";
+import { isInvitedAfterCall, isResults, isRated, nextStep, whenWords } from "@/lib/results-rules";
 import { useStarsSoon } from "@/lib/stars-soon";
-import { Stars, type OpenStars } from "@/results/stars";
+import { Stars } from "@/results/stars";
 import { isBlocked } from "@/lib/room-rules";
 import { WriteTo } from "@/messages/write-to";
 import { NotePage } from "@/requests/note-page";
@@ -20,7 +20,6 @@ import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLi
 import { Sentence } from "@/ui/sentence";
 import { type, useColors } from "@/ui/theme";
 
-type Open = OpenStars;
 
 /**
  * The one screen after a call (plans/45-phone-apps/10-after-a-call.md; plans/153-after-a-call-less-to-read.md, the
@@ -32,18 +31,25 @@ type Open = OpenStars;
  * Which of the call's two people is reading, and everything they are shown, is decided on the server: every
  * sentence, figure and label here is the server's, and the app works nothing out about money or time.
  *
- * A rating cannot be changed, so it is asked once more before it is sent; so is a block. After a booked call that
+ * A press on a star saves the rating (plans/157-next-call-first.md); for a few minutes another star can be pressed.
+ * A block is asked once more before it is sent. Coming from the call screen (`fresh`), a customer whose host can be
+ * booked first sees "Next call with …", her calendar alone, and comes here after it. After a booked call that
  * one of the two ended with "End call now", "Report" and "Block" stand in front as buttons. (A server from before
  * plans/153 sends no `summary`: "Report" and "Block" are then drawn as it offers them, and the details stand open.)
  */
 export default function ResultsScreen() {
-  const { call, plain } = useLocalSearchParams<{ call?: string | string[]; plain?: string }>();
+  const { call, plain, fresh, sent } = useLocalSearchParams<{ call?: string | string[]; plain?: string; fresh?: string; sent?: string }>();
   const id = sameId(call);
   // A screen of its own for each call. (`plain`: opened from the screen that stands in for this one when it is refused; see `load`.)
-  return <Results key={id} id={id} plain={plain === "1"} />;
+  // (`fresh`: opened by the call screen as the call ended. `sent`: the words about a request made on "Next call with …".)
+  return <Results key={id} id={id} plain={plain === "1"} fresh={fresh === "1"} sent={typeof sent === "string" && sent !== "" ? sent : null} />;
 }
 
-function Results({ id, plain }: { id: string; plain: boolean }) {
+/** How often the screen asks again while it is not known yet whether "Next call with …" comes first, and how often at most. */
+const NEXT_EVERY_MS = 1_000;
+const NEXT_TRIES = 15;
+
+function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh: boolean; sent: string | null }) {
   const colors = useColors();
   const { refresh: askOpening } = useOpening();
   const watch = useWatch();
@@ -53,8 +59,14 @@ function Results({ id, plain }: { id: string; plain: boolean }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [gone, setGone] = useState(id === "");
   const [pulling, setPulling] = useState(false);
-  /** The stars chosen and not yet sent. */
+  /** The star just pressed, while it is being saved. */
   const [stars, setStars] = useState<number | null>(null);
+  /** Coming from the call screen: whether "Next call with …" is first is asked until it is known, and never again after. */
+  const nextAsked = useRef(!fresh);
+  const nextTries = useRef(0);
+  const [nextWait, setNextWait] = useState(0);
+  /** The moment of the server's whose stars can no longer be changed has come: they are only drawn from then on. */
+  const [stoodSince, setStoodSince] = useState<number | null>(null);
   const [busy, setBusy] = useState<"rate" | "invite" | "follow" | "online" | "block" | null>(null);
   /** What the server said about the last step, shown beside the part of the screen it belongs to. */
   const [said, setSaid] = useState<{ about: "rate" | "invite" | "follow" | "block"; words: string } | null>(null);
@@ -77,9 +89,19 @@ function Results({ id, plain }: { id: string; plain: boolean }) {
   const load = useCallback(async () => {
     if (!id) return;
     const mine = ++newest.current;
-    const [answer, about] = await Promise.all([ask<AppResults>(`/api/app/calls/${id}/results`), ask<AppRefund>(`/api/app/calls/${id}/refund`)]);
+    const askNext = !nextAsked.current;
+    const [answer, about] = await Promise.all([ask<AppResults>(`/api/app/calls/${id}/results${askNext ? "?next=1" : ""}`), ask<AppRefund>(`/api/app/calls/${id}/refund`)]);
     if (mine !== newest.current) return;
     if (answer.ok && isResults(answer.data) && answer.data.id === id) {
+      // "Next call with …" first (plans/157): her page opens in this screen's place, with her calendar alone; "Skip"
+      // and a request that was sent lead back here. Not known yet: nothing is shown, and it is asked again each
+      // second, for fifteen seconds at most. A server from before it says nothing, and this screen stands.
+      if (askNext) {
+        const next = nextStep(answer.data.next);
+        if (next === "wait" && ++nextTries.current < NEXT_TRIES) return setNextWait((waits) => waits + 1);
+        nextAsked.current = true;
+        if (next !== "wait" && next !== null) return router.replace({ pathname: "/h/[handle]", params: { handle: next.handle, next: id, nextTitle: next.title, nextSkip: next.skip, nextSent: next.sent } });
+      }
       setPage(answer.data);
       setGone(false);
       if (about.ok && isRefund(about.data) && about.data.id === id) {
@@ -122,6 +144,13 @@ function Results({ id, plain }: { id: string; plain: boolean }) {
       setProblem(answer.ok ? UNREACHABLE : answer.message);
     }
   }, [id, plain, askOpening]);
+
+  // Not known yet whether "Next call with …" is first: asked again a second later.
+  useEffect(() => {
+    if (nextWait === 0) return undefined;
+    const timer = setTimeout(() => void load(), NEXT_EVERY_MS);
+    return () => clearTimeout(timer);
+  }, [nextWait, load]);
 
   useFocusEffect(
     useCallback(() => {
@@ -180,21 +209,40 @@ function Results({ id, plain }: { id: string; plain: boolean }) {
     setBusy(null);
   }
 
-  /** A rating is final: the question is asked once more, in the server's words, and a "yes" only counts while this screen is still the one in front. */
-  function askRate(rating: Open) {
-    const choice = rating.choices.find((one) => one.stars === stars);
-    if (!choice) return;
-    const still = watch();
-    Alert.alert(rating.title, choice.sure, [
-      { text: rating.no, style: "cancel" },
-      {
-        text: rating.send,
-        onPress: () => {
-          if (still()) void step<AppRated>("rate", "rate", `${path}/rate`, { stars: choice.stars }, (data) => (isRated(data) ? data.notice : null));
-        },
-      },
-    ]);
+  /**
+   * A press on a star: saved at that press, with no question first (plans/157). Nothing is said about a rating that
+   * was saved: the filled stars say it. A refusal is said beside the stars, and the screen is read again either way.
+   */
+  async function rate(pressed: number) {
+    if (acting.current) return;
+    acting.current = true;
+    setBusy("rate");
+    setSaid(null);
+    setStars(pressed);
+    const answer = await ask<AppRated>(`${path}/rate`, { body: { stars: pressed } });
+    if (!answer.ok || !isRated(answer.data)) setSaid({ about: "rate", words: answer.ok ? UNREACHABLE : answer.message });
+    if (!answer.ok && answer.code !== "not_valid" && answer.code !== "unreachable" && answer.code !== "paused" && answer.code !== "not_found") void askOpening();
+    await load();
+    setStars(null);
+    acting.current = false;
+    setBusy(null);
   }
+
+  // The stars given can be changed until a moment the server names: at that moment the screen reads itself again,
+  // and they are only drawn.
+  const changeUntil = page?.rating?.state === "given" && typeof page.rating.changeUntil === "string" ? Date.parse(page.rating.changeUntil) : null;
+  useEffect(() => {
+    if (changeUntil === null || Number.isNaN(changeUntil)) return undefined;
+    const timer = setTimeout(
+      () => {
+        setStoodSince(changeUntil);
+        void load();
+      },
+      Math.max(changeUntil - Date.now(), 0) + 1_000,
+    );
+    return () => clearTimeout(timer);
+  }, [changeUntil, load]);
+  const canChange = changeUntil !== null && !Number.isNaN(changeUntil) && stoodSince !== changeUntil;
 
   /** Blocking is asked once more, in the server's words. */
   function askBlock(block: NonNullable<AppResults["block"]>) {
@@ -258,6 +306,8 @@ function Results({ id, plain }: { id: string; plain: boolean }) {
         </Card>
       ) : null}
       {problem ? <Notice>{problem}</Notice> : null}
+      {/* A request made on "Next call with …" has reached her (plans/157): said once, in the server's words. */}
+      {sent ? <Notice>{sent}</Notice> : null}
 
       {/* After a booked call that one of the two ended with "End call now": "Report" and "Block" in front, with nothing said under them. */}
       {actions?.front ? (
@@ -274,9 +324,14 @@ function Results({ id, plain }: { id: string; plain: boolean }) {
         <Card>
           {saying("rate")}
           {rating?.state === "open" ? (
-            <Stars rating={rating} chosen={stars} onChoose={setStars} busy={busy === "rate"} disabled={busy !== null} onSend={() => askRate(rating)} />
+            <Stars title={rating.title} labels={rating.choices.map((choice) => choice.label)} given={null} sending={stars} disabled={busy !== null} onPress={(pressed) => void rate(pressed)} />
           ) : rating?.state === "given" ? (
-            <Words>{rating.words}</Words>
+            // The stars given, as shapes; another can be pressed while the server says so. (A server from before plans/157 sends the sentence only.)
+            typeof rating.stars === "number" && typeof rating.title === "string" && Array.isArray(rating.labels) ? (
+              <Stars title={rating.title} labels={rating.labels} given={rating.stars} sending={stars} disabled={busy !== null} onPress={canChange ? (pressed) => void rate(pressed) : null} />
+            ) : (
+              <Words>{rating.words}</Words>
+            )
           ) : null}
         </Card>
       ) : null}

@@ -89,6 +89,19 @@ export function isResults(data: unknown): data is AppResults {
   return periods.groups.every((group) => isThing(group) && said(group.title) && Array.isArray(group.stretches) && group.stretches.every(isSentence));
 }
 
+/**
+ * "Next call with …" (plans/157-next-call-first.md), as the answer after a call says it to an app that comes from
+ * the call screen: her page to open with her calendar alone, with the screen's words; "wait" while it is not known
+ * yet; null for straight to the call's own screen. Anything that cannot be read, and a server from before it, is null:
+ * the call's own screen is always a safe place to be.
+ */
+export function nextStep(value: unknown): { handle: string; title: string; skip: string; sent: string } | "wait" | null {
+  if (!isThing(value)) return null;
+  if (value.wait === true) return "wait";
+  if (!isHandle(value.handle) || !said(value.title) || !said(value.skip) || !said(value.sent)) return null;
+  return { handle: value.handle, title: value.title, skip: value.skip, sent: value.sent };
+}
+
 /** Whether an answer really says that a rating was saved. */
 /** The answer to "invite this customer to your membership": what the server said was done. */
 export function isInvitedAfterCall(data: unknown): data is AppInvitedAfterCall {

@@ -1,42 +1,60 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppResults } from "../../../src/lib/app-door/types";
-import { Button, Heading, Words } from "@/ui/pieces";
-import { type, useColors } from "@/ui/theme";
+import { Heading } from "@/ui/pieces";
+import { useColors } from "@/ui/theme";
 
-/** The stars as the server sends them while they can be given: the question, the five choices and the button's words. */
+/** The stars as the server sends them while none was given: the question and what each star is called. */
 export type OpenStars = Extract<NonNullable<AppResults["rating"]>, { state: "open" }>;
 
+/** The colour of a star that is given: the same amber as on the website. */
+const LIT = "#f59e0b";
+
 /**
- * The stars: "How was your call with Sam?", one of five, and "Send rating". On the screen after a
- * call and on the screen after "End call now" (plans/125-stars-at-once.md): they come the moment a
- * call is over. Nobody has to rate. Every word is the server's; the screen that shows this box asks
- * once more before it sends, because a rating cannot be changed.
+ * The stars: "How was your call with Sam?" and five stars to press. On the screen after a call and on the screen
+ * after "End call now" (plans/125-stars-at-once.md): they come the moment a call is over. Nobody has to rate.
+ *
+ * A press on a star saves the rating at that press: there is no button to send it and no question first (the
+ * founder, 21 December 2026: "actual stars like Uber and no 'save' button"; plans/157-next-call-first.md). For a
+ * few minutes another star can be pressed; after that the stars are only drawn (`onPress` null). While a press is
+ * on its way the stars up to it are filled (`sending`). Every word is the server's.
  */
-export function Stars({ rating, chosen, onChoose, busy, disabled, onSend }: { rating: OpenStars; chosen: number | null; onChoose: (stars: number) => void; busy: boolean; disabled: boolean; onSend: () => void }) {
+export function Stars({ title, labels, given, sending, disabled, onPress }: { title: string; /** What each star is called, for someone who cannot see it: "1 star" … "5 stars". */ labels: string[]; /** The stars this person gave already. */ given: number | null; /** The star just pressed, while it is being saved. */ sending: number | null; disabled: boolean; /** Null: the stars are only drawn. */ onPress: ((stars: number) => void) | null }) {
   const colors = useColors();
+  const lit = sending ?? given ?? 0;
+  const star = (stars: number) => (
+    <Text maxFontSizeMultiplier={1.3} style={[styles.glyph, { color: stars <= lit ? LIT : colors.soft }]}>
+      {stars <= lit ? "★" : "☆"}
+    </Text>
+  );
   return (
     <>
-      <Heading>{rating.title}</Heading>
-      <Words soft>{rating.hint}</Words>
-      <View accessibilityRole="radiogroup" accessibilityLabel={rating.title}>
-        {rating.choices.map((choice) => {
-          const on = chosen === choice.stars;
-          return (
-            <Pressable key={choice.stars} accessibilityRole="radio" accessibilityState={{ selected: on, checked: on }} accessibilityLabel={choice.label} onPress={() => onChoose(choice.stars)} style={styles.row}>
-              <View style={[styles.dot, { borderColor: on ? colors.accent : colors.edge }]}>{on ? <View style={[styles.dotIn, { backgroundColor: colors.accent }]} /> : null}</View>
-              <Text style={[styles.words, { color: colors.text }]}>{choice.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      <Button label={rating.send} busy={busy} disabled={disabled || chosen === null} onPress={onSend} />
+      <Heading>{title}</Heading>
+      {onPress ? (
+        <View accessibilityRole="radiogroup" accessibilityLabel={title} style={styles.row}>
+          {[1, 2, 3, 4, 5].map((stars) => {
+            const on = (sending ?? given) === stars;
+            return (
+              <Pressable key={stars} accessibilityRole="radio" accessibilityState={{ selected: on, checked: on, disabled }} accessibilityLabel={labels[stars - 1] ?? String(stars)} disabled={disabled} onPress={() => onPress(stars)} style={styles.star}>
+                {star(stars)}
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : (
+        <View accessible accessibilityRole="image" accessibilityLabel={given ? (labels[given - 1] ?? String(given)) : title} style={styles.row}>
+          {[1, 2, 3, 4, 5].map((stars) => (
+            <View key={stars} style={styles.star}>
+              {star(stars)}
+            </View>
+          ))}
+        </View>
+      )}
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44 },
-  dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: "center", justifyContent: "center" },
-  dotIn: { width: 10, height: 10, borderRadius: 5 },
-  words: { flex: 1, fontSize: type.body, lineHeight: 22 },
+  row: { flexDirection: "row", alignItems: "center" },
+  star: { minWidth: 48, minHeight: 48, alignItems: "center", justifyContent: "center" },
+  glyph: { fontSize: 36, lineHeight: 44 },
 });

@@ -341,6 +341,14 @@ async function main() {
       check("her answer has the same parts and the one for her notes, and no account id either", keys(hers.body) === HOST_PARTS && !hers.reply.text.includes(host.id) && !hers.reply.text.includes(cust.id) && !hers.reply.text.includes("@example.test"), keys(hers.body));
       check("the record: complete, with the three totals and when each was connected", body?.record.label === "Complete" && body.record.byHand === null && body.record.totals.map((total) => `${total.label} ${total.value}`).join(", ") === "Host time 30:00, Customer time 30:00, Time together 30:00" && body.record.small === RESULTS_WORDS.counted("host") && body.periods.groups.length === 3 && body.periods.groups.every((group) => group.stretches.length === 1) && said(body.periods.groups[0].stretches[0]) === `${fin.startsAt.toISOString()} → ${fin.endsAt.toISOString()} (30:00)`, JSON.stringify(body?.record.totals));
       check("both can rate it: the stars, each with the question to ask before it is sent", [body, hers.body].every((one) => one?.rating?.state === "open" && one.rating.choices.length === 5 && one.rating.send === RESULTS_WORDS.rateSend && one.rating.no === RESULTS_WORDS.rateNo) && body?.rating?.state === "open" && body.rating.title === RESULTS_WORDS.rateTitle(hostName) && body.rating.choices[3].sure === RESULTS_WORDS.rateSure(hostName, 4) && hers.body?.rating?.state === "open" && hers.body.rating.choices[0].sure === RESULTS_WORDS.rateSure(cust.name, 1));
+      // Plans/157: an app that comes from the call screen asks whether "Next call with …" is first (`?next=1`).
+      {
+        const asked = (jar: Jar) => asApp(`/api/app/calls/${fin.id}/results?next=1`, { jar });
+        const his = (await asked(cust.jar)).json as AppResults;
+        const her = (await asked(host.jar)).json as AppResults;
+        check('asked for, the customer is told that "Next call with …" is first: her page, the title, "Skip" and the words for a request that was sent', keys(his) === [...PARTS.split(","), "next"].sort().join(",") && JSON.stringify(his.next) === JSON.stringify({ handle, title: RESULTS_WORDS.nextTitle(hostName), skip: RESULTS_WORDS.nextSkip, sent: RESULTS_WORDS.nextSent(hostName) }), JSON.stringify(his.next));
+        check("the host is told that nothing is first; and an answer that was not asked has no such part", her.next === null && !("next" in (body ?? {})) && !("next" in (hers.body ?? {})), JSON.stringify(her.next));
+      }
       check('it took place, so "Report" and "Block" are the screen of three choices, for both', body?.afterEnd?.label === END_WORDS.reportOrBlock(hostName) && body.report === null && body.block === null && hers.body?.afterEnd?.label === END_WORDS.reportOrBlock(cust.name) && hers.body.report === null && hers.body.block === null && (await asApp(`/api/app/calls/${fin.id}/ended`, { jar: cust.jar })).status === 200);
       // (plans/153-after-a-call-less-to-read.md.) The one page after a call: when it was, one line about the money, and
       // "Report" and "Block" for the app's three dots, with the app's own sentence before a block.
@@ -376,12 +384,24 @@ async function main() {
       const after = await results(fin.id, cust.jar);
       const hers = await results(fin.id, host.jar);
       check("his answer now says what he gave; hers is as it was, and holds nothing of his rating", after.body?.rating?.state === "given" && after.body.rating.words === RESULTS_WORDS.rated(hostName, 4) && hers.body?.rating?.state === "open" && !hers.reply.text.includes("4 stars."));
+      // Plans/157: the stars given travel as a number too, with the question and the stars' names, and until when another can be pressed.
+      {
+        const given = after.body?.rating?.state === "given" ? after.body.rating : null;
+        const until = given?.changeUntil ? new Date(given.changeUntil).getTime() : 0;
+        check("his answer carries the 4 stars to draw, and the moment until which he can press another: five minutes from his press", given?.stars === 4 && given.title === RESULTS_WORDS.rateTitle(hostName) && given.labels?.length === 5 && given.labels[3] === RESULTS_WORDS.stars(4) && Math.abs(until - (mine.createdAt.getTime() + 5 * 60_000)) < 1000, JSON.stringify(given));
+        const next = ((await asApp(`/api/app/calls/${fin.id}/results?next=1`, { jar: cust.jar })).json as AppResults).next;
+        check('once he has rated, "Next call with …" is behind him: nothing is first', next === null, JSON.stringify(next));
+      }
       // Plans/157: for five minutes from the first press another star changes the rating; after them it stands.
       const changed = await rate(fin.id, cust.jar, 1);
       check("another star right away changes the rating: still one row", changed.status === 200 && (await ratingsOf(fin.id)).length === 1 && (await ratingsOf(fin.id))[0].stars === 1);
       check("and back to 4", (await rate(fin.id, cust.jar, 4)).status === 200 && (await ratingsOf(fin.id))[0].stars === 4);
       await db.update(schema.ratings).set({ createdAt: new Date(Date.now() - 6 * 60_000) }).where(eq(schema.ratings.id, mine.id));
       const again = await rate(fin.id, cust.jar, 1);
+      {
+        const late = (await results(fin.id, cust.jar)).body?.rating;
+        check("six minutes after the first press his answer says that the stars stand", late?.state === "given" && late.stars === 4 && late.changeUntil === null, JSON.stringify(late));
+      }
       check("six minutes after the first press a rating is refused, and the one given stands", refusal(again) === "not_valid" && sentence(again) === "You have already rated this call. A rating can no longer be changed." && (await ratingsOf(fin.id)).length === 1 && (await ratingsOf(fin.id))[0].stars === 4);
       check("the host rates too, about the customer", (await rate(fin.id, host.jar, 5)).status === 200 && (await ratingsOf(fin.id)).some((one) => one.raterId === host.id && one.ratedId === cust.id && one.ratedAs === "customer" && one.stars === 5) && (await results(fin.id, host.jar)).body?.rating?.state === "given");
       // (On the website the stars given are drawn, and the sentence is what a screen reader says of them: plans/157.)

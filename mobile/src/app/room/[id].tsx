@@ -534,9 +534,11 @@ function OneRoom({ id }: { id: string }) {
   // Not the moment for this screen (not open yet, unpaid, cancelled, over when it was opened, or the call's two
   // people may no longer act): the call's own page says which, and leads here again when the room is open. Whenever
   // there is no entry pass, the server's newest "not ready" wins, also for someone who was here before and comes back.
+  // (`fresh`: the call's own screen is opened as the call ends. For a customer whose host can be booked it first
+  // shows "Next call with …", her calendar alone: plans/157-next-call-first.md.)
   const notNow = room !== null && now !== null && notTheMoment({ ready: room.ready, opensAt, now, endsAt, inCall: pass !== null, live });
   useEffect(() => {
-    if (toEnded && inFront) router.replace({ pathname: "/results", params: { call: id } });
+    if (toEnded && inFront) router.replace({ pathname: "/results", params: { call: id, fresh: "1" } });
     else if (notNow && inFront && ending === "no") toCall();
   }, [toEnded, notNow, inFront, ending, toCall, id]);
   // A call whose time has run out: on to its results by itself, where the stars are (plans/125-stars-at-once.md;
@@ -552,7 +554,7 @@ function OneRoom({ id }: { id: string }) {
   }, [pass]);
   useEffect(() => {
     // (Never while "End call now" is on its way or has failed: that press has its own screen and its own "Try again".)
-    if (ranOut && inFront && wasIn.current && !toEnded && ending === "no") router.replace({ pathname: "/results", params: { call: id } });
+    if (ranOut && inFront && wasIn.current && !toEnded && ending === "no") router.replace({ pathname: "/results", params: { call: id, fresh: "1" } });
   }, [ranOut, inFront, toEnded, ending, id]);
 
   if (gone) {
@@ -598,7 +600,7 @@ function OneRoom({ id }: { id: string }) {
       <Page>
         <Words>{words.ended}</Words>
         {/* The way on after a call, however it ended: the call's own screen, as on the website (plans/153). */}
-        <Button label={words.results} onPress={() => router.replace({ pathname: "/results", params: { call: id } })} />
+        <Button label={words.results} onPress={() => router.replace({ pathname: "/results", params: { call: id, fresh: "1" } })} />
       </Page>
     );
   }
