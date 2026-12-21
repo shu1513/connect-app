@@ -50,7 +50,7 @@ const open = {
   state: "open",
   title: "How was your call with Maya?",
   hint: "Maya never sees what you gave.",
-  choices: [1, 2, 3, 4, 5].map((stars) => ({ stars, label: `${stars} stars`, sure: `Give Maya ${stars} stars? A rating cannot be changed afterwards.` })),
+  choices: [1, 2, 3, 4, 5].map((stars) => ({ stars, label: `${stars} stars`, sure: `Give Maya ${stars} stars?` })),
   send: "Send rating",
   no: "Not yet",
 };

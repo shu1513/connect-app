@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { averageText, callIsOver, countedUpTo, rateState, ratingDeadline, shownAverage, validStars, type CountedRating } from "./rules";
+import { RATING, averageText, callIsOver, changeDeadline, countedUpTo, rateState, ratingDeadline, shownAverage, validStars, type CountedRating } from "./rules";
 
 const endsAt = new Date("2026-11-10T20:00:00Z");
 const after = (minutes: number) => new Date(endsAt.getTime() + minutes * 60_000);
@@ -114,5 +114,13 @@ describe("stars", () => {
   it("are whole numbers from 1 to 5", () => {
     expect([1, 3, 5].every(validStars)).toBe(true);
     expect([0, 6, 2.5, NaN, "5", null, undefined].some(validStars)).toBe(false);
+  });
+});
+
+describe("changing the stars after the first press (plans/157)", () => {
+  it("can be done for five minutes from the first press, and the minutes are counted from that press", () => {
+    const first = new Date("2026-12-21T20:00:00.000Z");
+    expect(RATING.changeMinutes).toBe(5);
+    expect(changeDeadline(first).toISOString()).toBe("2026-12-21T20:05:00.000Z");
   });
 });

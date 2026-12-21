@@ -29,10 +29,17 @@ export type RequestAsked = {
   savedCardId: string | null;
 };
 export type RequestAnswer =
-  /** The request is made. With `clientSecret` it waits for its card: the box saves the card typed in it. Without, its own page says how it stands. */
-  | { ok: true; bookingId: string; clientSecret: string | null }
+  /**
+   * The request is made. With `clientSecret` it waits for its card: the box saves the card typed in it. Without, its own page says how it stands.
+   * `sent`: it has reached the host (it waits for her answer, or is booked). False for one that still waits for its
+   * card or has ended: a box that leads somewhere else after sending (plans/157-next-call-first.md) only does so then.
+   */
+  | { ok: true; bookingId: string; clientSecret: string | null; sent: boolean }
   /** `unsure`: it could not be told whether a request was made. The same press may then be tried again, and makes nothing twice. */
   | { ok: false; message: string; unsure: boolean };
+
+/** A request that has reached the host: it waits for her answer, or is booked. */
+const reachedHost = (stage: string) => stage === "waiting" || stage === "accepted";
 
 /**
  * A customer asks for a call, from the box under the chosen time (plans/122-book-on-the-calendar.md). It answers
@@ -63,7 +70,7 @@ export async function makeRequest(asked: RequestAsked): Promise<RequestAnswer> {
       savedCardId: typeof asked.savedCardId === "string" ? asked.savedCardId : null,
       now: new Date(),
     });
-    return { ok: true, bookingId: booking.id, clientSecret: booking.stage === "card" ? clientSecret : null };
+    return { ok: true, bookingId: booking.id, clientSecret: booking.stage === "card" ? clientSecret : null, sent: reachedHost(booking.stage) };
   } catch (error) {
     if (!(error instanceof BookingError)) console.error("[bookings] request failed", error);
     // The request may have been written down before the failure (a paid one's card step is made at Stripe after
@@ -72,7 +79,7 @@ export async function makeRequest(asked: RequestAsked): Promise<RequestAnswer> {
       (made) => ({ made }),
       () => "could not look" as const,
     );
-    if (looked !== "could not look" && looked.made) return { ok: true, bookingId: looked.made.id, clientSecret: null };
+    if (looked !== "could not look" && looked.made) return { ok: true, bookingId: looked.made.id, clientSecret: null, sent: reachedHost(looked.made.stage) };
     // One of the booking's own refusals, with no request found, says why nothing was sent. After anything else, and
     // whenever it could not even be looked up, it cannot be told from here whether the request was written down
     // (another sending of this same form may be finishing at this moment), so the box does not say that it was not.

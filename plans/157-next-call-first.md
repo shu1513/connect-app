@@ -29,8 +29,11 @@ prices, the calendar, the times of the chosen day, and, under a time he presses,
 call on her page (the card, the one button). Under it stands a small grey "Skip". Nothing else: no photo, no text
 about her, no posts, no "Notify me", no follow button.
 
-- He books: the request is sent as from her page, and he lands on the call's page, where the stars are.
+- He books: the request is sent as from her page, and he lands on the call's page, where the stars are. One line
+  there says "Your request was sent to Maya Chen."
 - He presses "Skip": the call's page, where the stars are.
+
+If the length that opens first has no time left and another length has, the screen opens on that other length.
 
 **2. When the screen is not shown.** Sam goes straight to the call's page, as today, when any of these holds:
 
@@ -41,7 +44,11 @@ about her, no posts, no "Notify me", no follow button.
 - her page cannot be opened by everyone, she is not taking calls, or one of them has blocked the other (the rule
   the old link "Book another call" has);
 - she has no time he could book;
-- he still owes the payment for this call (a call now whose card failed): that comes first.
+- he still owes for a call (a call now whose card failed; the rule that stops him from booking, `whyOwes`): paying
+  comes first.
+
+For a second or two after a call it is not known yet whether the two were in it together. The screen shows nothing
+for that moment and asks again each second, as the stars do; after fifteen seconds it sends him to the call's page.
 
 The host's own screen after a call does not change in order: stars, invite to her membership, her notes.
 
@@ -51,7 +58,8 @@ minutes after his first press he can press another star, and the rating changes;
 and can no longer be pressed. The grey paragraph under "How was your call with Maya Chen?" goes away.
 
 **4. The tip.** The tip box stands right under the stars, as today, but only once Sam has given 4 or 5 stars. At 3
-stars or fewer no tip is offered. While he has not rated, a small link "Give a tip" stands in the box's place and
+stars or fewer no tip is offered (that was the rule already: `TIP.lowStars`, checked by the server on every step
+of a tip, so nothing in the rule changes; only the screen does). While he has not rated, a small link "Give a tip" stands in the box's place and
 opens the same box, so that somebody who does not want to rate can still thank her. Every other rule of a tip
 (when one can be given, the amounts, the fee) is unchanged.
 
@@ -95,19 +103,29 @@ Part 1, the website:
   answer "show it or not", and her page's data (`gatherHostPage`) for the lengths and the times. The parts it draws
   are the ones her page draws (`SlotPicker`, `RequestBox`, the lengths list, which moves out of her page's file into
   a part of its own so both pages use it). Anything that fails the answer sends him to `/calls/[id]/results`.
-- One rule, `nextCallFor(...)` in `src/lib/call-page/next-call.ts`, gives that answer, for the website and for the
-  apps' address.
+- One rule gives that answer, for the website and for the apps' address: the plain logic is `nextCallStand` in
+  `src/lib/call-page/next-call-rules.ts` (tested), the reading is `gatherNextCall` in
+  `src/lib/call-page/next-call.ts`.
 - `call-room.tsx`: a customer is sent on to `/calls/[id]/next` at the three places that send to the call's page
-  today; a host as before.
-- `RequestBox` / `RequestForm` get an optional `then`: the page to go to once the request is sent. It is written by
-  the server (the call's own page), never read from the address. A request that still needs a card step goes to its
-  own page, as today.
+  today, and the link "See the call's page" on the call screen leads there too (a call paid for afterwards whose
+  time runs out stays on the call screen, with that link); a host as before.
+- `RequestBox` / `RequestForm` get an optional `sentTo`: the page to go to once the request is sent. It is written by
+  the server (the call's own page), never read from the address. The form goes there only when the server has
+  said that the request reached the host (`sent` in the answer of `makeRequest`, and the stage the card step
+  answers with); a request that still waits for its card, or has ended, goes to its own page, as today.
 - `src/components/rate-box.tsx` and a small browser part for the star row; `rateCall` lets the same person change
   their stars within `RATING.changeMinutes` of the first press (the row is updated, its first moment is kept).
 - The call's page: the tip box only at 4 stars or more, or after "Give a tip" (`?tip=1`).
 - Words in `results-words.ts`; `rateHint` and `rateSend` are no longer used on the website.
 - `docs/for-the-lawyer.md`, a new section; `docs/module-record.md`.
-- Check scripts that read these marks (`data-stars`, "Send rating", `rateSure`) are found with `git grep` and run.
+- Check scripts that read these marks or expected a rating to be final are changed and run: `ratings-check`,
+  `app-results-check`, `tip-check`, `projects-hidden-check`.
+
+Astra read this plan before the build (21 December 2026). Taken from its eight points: go on to the stars only
+when the server confirms that the request reached her; look at her other lengths before deciding that she has no
+time; the link on the call screen of a call paid for afterwards; the wider stop for someone who owes; the four
+check scripts. Already so: a rating cannot change once it counts (it can only be changed while the call can still
+be rated, and a rating counts seven days after the call, when rating has closed); the server's tip rule.
 
 Part 2, the phone apps (its own pull request): `next` on `GET /api/app/calls/[id]/results` (her handle, or null);
 the screen `mobile/src/app/next-call.tsx`; the star row in `mobile/src/results/stars.tsx`; the step on from the

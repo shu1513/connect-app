@@ -129,12 +129,20 @@ async function main() {
       const [saved] = await db.select().from(schema.ratings).where(eq(schema.ratings.callId, c.id));
       check("the customer's rating is of the host, as a host: taken from the call, not from the browser", saved.raterId === ann.id && saved.ratedId === hana.id && saved.ratedAs === "host" && saved.stars === 4);
       check("the customer sees their own rating, the host sees none of their own yet", (await R.myRating(c.id, ann.id)) === 4 && (await R.myRating(c.id, hana.id)) === null);
-      check("a second rating of the same call is refused; the first stands", (await refused(R.rateCall({ callId: c.id, raterId: ann.id, stars: 1, now }), "already rated")) && (await R.myRating(c.id, ann.id)) === 4);
+      // Plans/157: a press on a star saves, so for five minutes another star can be pressed. After that the rating stands.
+      const later = (minutes: number) => new Date(now.getTime() + minutes * 60_000);
+      await R.rateCall({ callId: c.id, raterId: ann.id, stars: 1, now: later(1) });
+      check("another star a minute later changes the rating: still one row, now 1 star", (await R.myRating(c.id, ann.id)) === 1 && (await db.select().from(schema.ratings).where(eq(schema.ratings.callId, c.id))).length === 1);
+      await R.rateCall({ callId: c.id, raterId: ann.id, stars: 4, now: later(4) });
+      check("and back again, while the five minutes from the first press run", (await R.myRating(c.id, ann.id)) === 4);
+      check("the five minutes are counted from the first press, not from the last change: after them the rating stands", (await refused(R.rateCall({ callId: c.id, raterId: ann.id, stars: 1, now: later(5) }), "already rated")) && (await refused(R.rateCall({ callId: c.id, raterId: ann.id, stars: 1, now: later(30) }), "can no longer be changed")) && (await R.myRating(c.id, ann.id)) === 4);
+      const view = await R.myRatingGiven(c.id, ann.id);
+      check("the page is told until when it can be changed", view?.stars === 4 && view.changeUntil.getTime() === later(5).getTime());
       await R.rateCall({ callId: c.id, raterId: hana.id, stars: 5, now });
       const mine = await db.select().from(schema.ratings).where(eq(schema.ratings.raterId, hana.id));
       check("the host's rating is of the customer, as a customer", mine.length === 1 && mine[0].ratedId === ann.id && mine[0].ratedAs === "customer");
-      const both = await Promise.allSettled([1, 2, 3].map(() => R.rateCall({ callId: c.id, raterId: hana.id, stars: 3, now })));
-      check("pressing the button again and again changes nothing", both.every((r) => r.status === "rejected") && (await R.myRating(c.id, hana.id)) === 5);
+      const both = await Promise.allSettled([1, 2, 3].map(() => R.rateCall({ callId: c.id, raterId: hana.id, stars: 5, now })));
+      check("pressing a star again and again makes no second rating", both.every((r) => r.status === "fulfilled") && (await R.myRating(c.id, hana.id)) === 5 && (await db.select().from(schema.ratings).where(eq(schema.ratings.raterId, hana.id))).length === 1);
     }
 
     // ----------------------------------------------------------------------

@@ -279,6 +279,10 @@ export function CallRoom(props: Props) {
   // call screen, so that if the call could not be ended for the other person, that is still shown (with
   // a way to try again) after this person is out of the room.
   const router = useRouter();
+  // What comes after a call. A customer first sees her calendar, "Next call with …" (plans/157-next-call-first.md);
+  // that page decides whether it is for this call, and sends him on to the call's page when it is not. A host
+  // goes to the call's page.
+  const after = props.role === "customer" ? `/calls/${props.callId}/next` : `/calls/${props.callId}/results`;
   const [ending, setEnding] = useState<"no" | "busy" | "failed">("no");
   async function endNow() {
     setEnding("busy");
@@ -286,8 +290,8 @@ export function CallRoom(props: Props) {
     const ok = await fetch(`/api/calls/${props.callId}/end-now`, { method: "POST" })
       .then((r) => r.ok)
       .catch(() => false);
-    // On to the call's page: the stars, and "Report" and "Block" (plans/153-after-a-call-less-to-read.md).
-    if (ok) router.push(`/calls/${props.callId}/results`);
+    // On to what comes after a call (`after`): the stars, and "Report" and "Block" (plans/153-after-a-call-less-to-read.md).
+    if (ok) router.push(after);
     else setEnding("failed");
   }
 
@@ -303,8 +307,8 @@ export function CallRoom(props: Props) {
   useEffect(() => {
     if (!endedForBoth || !entered.current || ending !== "no" || sentOn.current) return;
     sentOn.current = true;
-    router.push(`/calls/${props.callId}/results`);
-  }, [endedForBoth, ending, props.callId, router]);
+    router.push(after);
+  }, [endedForBoth, ending, after, router]);
   /** The end this screen has asked the server about one last time. The call only ends on screen once that is done. */
   const [checkedEnd, setCheckedEnd] = useState<number | null>(null);
   const [asking, setAsking] = useState(false);
@@ -554,14 +558,15 @@ export function CallRoom(props: Props) {
   useEffect(() => {
     if (!over || endedForBoth || live?.cancelled || isPayAfter || ending !== "no" || !entered.current || sentToResults.current) return;
     sentToResults.current = true;
-    router.push(`/calls/${props.callId}/results`);
-  }, [over, endedForBoth, live?.cancelled, isPayAfter, ending, props.callId, router]);
+    router.push(after);
+  }, [over, endedForBoth, live?.cancelled, isPayAfter, ending, after, router]);
 
   if (now === null) return <p className="mt-10 opacity-70">Loading…</p>;
 
-  // The way on after a call, however it ended: the call's page.
+  // The way on after a call, however it ended: what comes after it (`after`; for a customer "Next call with …"
+  // first, which sends him on to the call's page whenever it is not for this call, or he still owes for it).
   const resultsLink = (
-    <Link href={`/calls/${props.callId}/results`} className="underline underline-offset-2">
+    <Link href={after} className="underline underline-offset-2">
       {ROOM_WORDS.results}
     </Link>
   );

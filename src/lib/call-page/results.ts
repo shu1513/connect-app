@@ -28,7 +28,7 @@ import { moneyTiming } from "@/lib/payments/rules";
 import { isDecided, moneyPlan } from "@/lib/payments/take";
 import { hostNoteAbout } from "@/lib/people/contacts";
 import { publicProfile } from "@/lib/profiles/profiles";
-import { myRating, ratingViewOf } from "@/lib/ratings/ratings";
+import { myRatingGiven, ratingViewOf } from "@/lib/ratings/ratings";
 import { callIsOver } from "@/lib/ratings/rules";
 import { answeredByItself } from "@/lib/quality-member/words";
 import { requestViewOf } from "@/lib/refunds/requests";
@@ -184,7 +184,11 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
   // (`soon`: the call is over and the stars only wait for both to have disconnected; the page asks again by itself.
   // `why`: what to say while they are not there, plans/125.)
   const ratingView = role === "admin" ? null : await ratingViewOf(call, now);
-  const rating = ratingView ? { ...ratingView, why: ratingView.soon ? ("soon" as const) : callIsOver(call, now) ? ("record" as const) : ("running" as const), mine: await myRating(call.id, userId) } : null;
+  // (`canChange`: for some minutes after the first press on a star, another star can be pressed: plans/157-next-call-first.md.)
+  const given = ratingView ? await myRatingGiven(call.id, userId) : null;
+  const rating = ratingView
+    ? { ...ratingView, why: ratingView.soon ? ("soon" as const) : callIsOver(call, now) ? ("record" as const) : ("running" as const), mine: given?.stars ?? null, canChange: given !== null && ratingView.state === "open" && now < given.changeUntil }
+    : null;
   // The host's private notepad about this customer (plans/32). It has nothing to do with the rating: it is there
   // after a cancelled or missed call too. Fetched only for the host of this call, with the logged-in person as the
   // host, and never loaded for anyone else: a founder looking at someone else's call is "admin" here and gets nothing.

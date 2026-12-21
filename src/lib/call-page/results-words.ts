@@ -72,9 +72,11 @@ export const RESULTS_WORDS = {
   /** The rating. */
   rated: (name: string, stars: number) => `You gave ${name} ${stars} ${stars === 1 ? "star" : "stars"}.`,
   rateTitle: (name: string) => `How was your call with ${name}?`,
-  rateHint: (name: string) => `${name} never sees what you gave, and you never see what they gave. A rating cannot be changed afterwards. You have ${RATING.windowDays} days from the call.`,
+  rateHint: (name: string) => `${name} never sees what you gave, and you never see what they gave. You have ${RATING.windowDays} days from the call.`,
   stars: (stars: number) => `${stars} ${stars === 1 ? "star" : "stars"}`,
   rateSend: "Send rating",
+  /** In the tip box's place, for a customer who has not rated (plans/157-next-call-first.md): it opens the box. */
+  tipLink: "Give a tip",
   /** `inApp`: the phone app has no refresh button, so it names what its screens have: pulling the page down (plans/61-walk-findings.md). */
   /**
    * Why the stars are not there (plans/125-stars-at-once.md). "running": the call is not over. "record": over, and
@@ -87,7 +89,7 @@ export const RESULTS_WORDS = {
       ? "You can rate this call as soon as it is over."
       : "This call can be rated if the two of you were in it together for at least 2 minutes. That is known for certain a few minutes after its booked end.",
   /** The phone app asks once more before it sends a rating, because a rating is final. */
-  rateSure: (name: string, stars: number) => `Give ${name} ${stars} ${stars === 1 ? "star" : "stars"}? A rating cannot be changed afterwards.`,
+  rateSure: (name: string, stars: number) => `Give ${name} ${stars} ${stars === 1 ? "star" : "stars"}?`,
   rateNo: "Not yet",
   /** A call whose time to rate has passed, and one that cannot be rated: said in the app, so that the promise to rate does not just disappear (plans/61-walk-findings.md). */
   rateTooLate: "The time to rate this call is over.",
@@ -111,6 +113,15 @@ export const RESULTS_WORDS = {
   /** A call ended with the earlier button: its charge was the founder's to decide. */
   endedOld: (at: Date): Part[] => ['This call was ended with "End call and report" on ', { time: at.toISOString() }, ". Time after that is not counted, and the charge is decided by a person."],
   bookAgain: (hostName: string) => `Book another call with ${hostName}`,
+  /**
+   * "Next call with Maya Chen" (plans/157-next-call-first.md): the screen a customer sees first after a call, with
+   * her calendar alone. The title is the founder's (21 December 2026), and so is a small grey "Skip".
+   */
+  nextTitle: (hostName: string) => `Next call with ${hostName}`,
+  nextTab: "Next call",
+  nextSkip: "Skip",
+  /** Said on the call's page once a request made on that screen has reached her. */
+  nextSent: (hostName: string) => `Your request was sent to ${hostName}.`,
   cancelled: (call: { cancelledAt: Date; cancelledBy: string | null; cancelledLate: boolean }): Part[] => [
     `This call was cancelled by ${call.cancelledBy === "admin" ? APP_NAME : `the ${call.cancelledBy}`} on `,
     { time: call.cancelledAt.toISOString() },

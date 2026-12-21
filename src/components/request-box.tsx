@@ -21,7 +21,7 @@ import { getSignedIn } from "@/lib/session";
  * `asked`: the time, as the address names it (a start and a length, or the id of a kept time). `here`: this page's
  * address with that time, to come back to after logging in or the identity check.
  */
-export async function RequestBox({ profile, asked, here, now }: { profile: { userId: string; handle: string; displayName: string }; asked: { start?: unknown; length?: unknown; kept?: unknown; /** A proposal of this host's to the person, with `start`: the start they chose out of it (plans/131). */ proposal?: unknown }; here: string; now: Date }) {
+export async function RequestBox({ profile, asked, here, now, sentTo }: { profile: { userId: string; handle: string; displayName: string }; asked: { start?: unknown; length?: unknown; kept?: unknown; /** A proposal of this host's to the person, with `start`: the start they chose out of it (plans/131). */ proposal?: unknown }; here: string; now: Date; /** Where to go once the request has reached the host, in place of the request's own page (request-form.tsx). Written by the page that draws the box, never read from the address. */ sentTo?: string }) {
   const box = `mt-4 rounded-xl border border-neutral-400 p-4`;
   const person = await getSignedIn();
   if (!person || person.closed || !person.emailVerified || !person.welcomed) {
@@ -150,6 +150,7 @@ export async function RequestBox({ profile, asked, here, now }: { profile: { use
         cards={cards}
         full={cards.filter((card) => !card.expired).length >= MAX_SAVED_CARDS}
         publishableKey={paid ? stripePublishableKey() : null}
+        sentTo={sentTo}
         words={{
           note: proposed ? null : BOOK_WORDS.note(profile.displayName),
           noteMax: LIMITS.noteMax,
