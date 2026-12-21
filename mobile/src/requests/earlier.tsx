@@ -24,7 +24,7 @@ export function EarlierRequests({ earlier, requests }: { earlier: NonNullable<Ap
       <Heading>{earlier.title}</Heading>
       {earlier.rows.map((row) => (
         <View key={row.id} style={[styles.one, { borderTopColor: colors.line }]}>
-          <Asker name={row.name} photoId={row.photoId} accounts={row.accounts} rating={row.rating} ratingWords={row.ratingWords} idConfirmed={row.idConfirmed} line={`${row.minutes} minutes`} />
+          <Asker name={row.name} photoId={row.photoId} accounts={row.accounts} rating={row.rating} ratingWords={row.ratingWords} idConfirmed={false} line={`${row.minutes} minutes`} />
           {row.callsBefore > 0 ? (
             <Text style={[styles.small, { color: colors.soft }]}>
               {callsBeforeWords(row.callsBefore)}

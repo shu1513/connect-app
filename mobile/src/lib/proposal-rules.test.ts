@@ -113,7 +113,7 @@ describe("what other screens say about a proposal", () => {
     expect(chooseTimeOf(null)).toBeNull();
   });
   it("'Earlier requests' on a host's list: the whole list or nothing", () => {
-    const one = { id: ID, name: "Sam", minutes: 30, askedWords: "Asked for ", askedFor: "2026-12-17T12:00:00.000Z", known: true, rating: null, ratingWords: "Rating: New", idConfirmed: false, words: "", photoId: null, accounts: [], callsBefore: 0, lastCallAt: null, invite: { label: "Invite", start: "Day and time", zone: "America/New_York", send: "Send to Sam", hint: "They have 24 hours." } };
+    const one = { id: ID, name: "Sam", minutes: 30, askedWords: "Asked for ", askedFor: "2026-12-17T12:00:00.000Z", known: true, rating: null, ratingWords: "Rating: New", words: "", photoId: null, accounts: [], callsBefore: 0, lastCallAt: null, invite: { label: "Invite", start: "Day and time", zone: "America/New_York", send: "Send to Sam", hint: "They have 24 hours." } };
     const earlier = { title: "Earlier requests", rows: [one, { ...one, invite: null, rating: { average: 4.5, count: 3 }, ratingWords: null }] };
     expect(earlierOf(earlier)).toEqual(earlier);
     expect(earlierOf(undefined)).toBeNull();

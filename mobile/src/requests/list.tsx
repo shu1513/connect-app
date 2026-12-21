@@ -37,6 +37,8 @@ export function useRequestList(askOpening: () => unknown, onHome?: { groups: App
   const [said, setSaid] = useState<string | null>(null);
   /** The request whose "Propose another time" the sentence answers. While that request is still on the list (the proposal was refused), it is said beside its form, far down a long list, not at the top. */
   const [saidAt, setSaidAt] = useState<string | null>(null);
+  /** Whether that request was a waiting one ("propose") or one from "Earlier requests" ("invite"): the sentence stands beside the form of its own list only, also when the request has meanwhile moved from the one to the other. */
+  const [saidFor, setSaidFor] = useState<"propose" | "invite">("propose");
   const [answering, setAnswering] = useState<string | null>(null);
   /** Requests answered from here: they offer nothing more, also when the list could not be read again yet. */
   const [answered, setAnswered] = useState<readonly string[]>([]);
@@ -86,6 +88,7 @@ export function useRequestList(askOpening: () => unknown, onHome?: { groups: App
     setAnswering(`${request.id} ${step}`);
     setSaid(null);
     setSaidAt(step === "propose" || step === "invite" ? request.id : null);
+    if (step === "propose" || step === "invite") setSaidFor(step);
     // (The form with every time that works sends its times to a step of its own: plans/131, part 3.)
     const done = await ask<AppBooking>(`/api/app/bookings/${request.id}/${step === "propose" && "stretches" in sent ? "propose-times" : step}`, { body: sent });
     if (done.ok && isBooking(done.data)) {
@@ -110,7 +113,7 @@ export function useRequestList(askOpening: () => unknown, onHome?: { groups: App
     said !== null &&
     saidAt !== null &&
     !answered.includes(saidAt) &&
-    Boolean((onHome ? onHome.groups : list?.groups)?.some((group) => group.requests.some((request) => request.id === saidAt)) || (!onHome && earlierOf(list?.earlier)?.rows.some((row) => row.id === saidAt)));
+    Boolean(saidFor === "invite" ? !onHome && earlierOf(list?.earlier)?.rows.some((row) => row.id === saidAt) : (onHome ? onHome.groups : list?.groups)?.some((group) => group.requests.some((request) => request.id === saidAt)));
   return { list, problem, said, saidAt, atForm, answering, answered, noteOpen, setNoteOpen, load, forget, answer, quiet };
 }
 

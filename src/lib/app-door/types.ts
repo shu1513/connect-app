@@ -1269,7 +1269,6 @@ export type AppEarlierOne = {
   known: boolean;
   rating: { average: number; count: number } | null;
   ratingWords: string | null;
-  idConfirmed: boolean;
   words: string;
   photoId: string | null;
   accounts: AppShownAccount[];

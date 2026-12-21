@@ -75,9 +75,14 @@ export function answerFor(booking: { source: string; lengthMinutes: number; star
 export async function proposeWeekFor(hostId: string, booking: { id: string; customerId: string; stage: string; source: string; startsAt: Date; lengthMinutes: number }, now: Date, customerName = "them"): Promise<AppProposeWeek | null> {
   if (booking.source === "now") return null;
   const invite = booking.stage !== "waiting";
-  if (invite && !(await invitableFor(db, hostId, now, booking.customerId)).some((one) => one.booking.id === booking.id)) return null;
   const zone = await calendarZoneOf(hostId);
   if (!zone) return null;
+  if (invite) {
+    // Only where "Invite" is offered (`earlierFor`): his request is on her list, and the sending would go through.
+    if (!(await invitableFor(db, hostId, now, booking.customerId)).some((one) => one.booking.id === booking.id)) return null;
+    const [offer, idNeeded] = await Promise.all([offerOf(hostId), acceptNeeds(hostId)]);
+    if (!offer || !offer.canTakePaid || idNeeded !== null || !offer.lengths.includes(booking.lengthMinutes)) return null;
+  }
   const [keepWeek, waiting, times] = await Promise.all([keepWeekFor(hostId, now), waitingForHost(hostId), requestTimesFor(hostId, booking, customerName, now, invite)]);
   return {
     // The form with every time that works (plans/131, part 3); the rest is the one-time form's, for an app from before it.
@@ -170,7 +175,7 @@ export async function earlierFor(hostId: string, now: Date): Promise<NonNullable
       known: them.known,
       rating: them.rating ? { average: them.rating.average, count: them.rating.count } : null,
       ratingWords: them.known && !them.rating ? WAITING_WORDS.newCustomer : null,
-      idConfirmed: them.idConfirmed,
+      // (No "ID confirmed": the website's list has no such mark for a request that has ended.)
       words: them.words,
       photoId: them.photoId,
       accounts: them.accounts,

@@ -285,6 +285,19 @@ async function main() {
   const [bobsRow] = bobsCall.body ? await db.select().from(schema.bookings).where(eq(schema.bookings.id, bobsCall.body.id)) : [];
   check("he chooses it and the call is booked at once", bobsRow?.stage === "accepted" && bobsRow.callId !== null && bobsRow.startsAt.toISOString() === at(9, 9), `${bobsCall.reply.status} ${bobsCall.reply.text.slice(0, 200)}`);
 
+  // A host who is not taking calls is sent no calendar for an invitation, as the website opens none.
+  const again = (await get<AppBookSummary>(`/api/app/hosts/${handle}/book?length=30&start=${encodeURIComponent(at(9, 10, 10))}`, eve.jar)).body;
+  if (again?.kind !== "ok") throw new Error(`No summary for Eve's second request: ${JSON.stringify(again)}`);
+  const evesNo = (await send(again, eve.jar)).body;
+  if (!evesNo) throw new Error("Eve's second request was not sent.");
+  await post(`/api/app/bookings/${evesNo.id}/decline`, maya.jar);
+  const earlierRow = (await get<AppRequests>("/api/app/requests", maya.jar)).body?.earlier?.rows.find((one) => one.id === evesNo.id);
+  check("Eve, who then got a 'no', is on the list, with no word about her ID", !!earlierRow?.invite && !("idConfirmed" in (earlierRow as object)));
+  await db.update(schema.hostProfiles).set({ callsPausedAt: now, callsPauseLift: "self" }).where(eq(schema.hostProfiles.userId, maya.id));
+  const paused = (await get<AppRequests>("/api/app/requests", maya.jar)).body?.earlier?.rows.find((one) => one.id === evesNo.id);
+  check("while she is not taking calls: no 'Invite', and no calendar for it either", paused !== undefined && paused.invite === null && (await post(`/api/app/bookings/${evesNo.id}/propose-week`, maya.jar)).reply.status !== 200);
+  await db.update(schema.hostProfiles).set({ callsPausedAt: null, callsPauseLift: null }).where(eq(schema.hostProfiles.userId, maya.id));
+
   console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) FAILED.`);
   process.exit(failures === 0 ? 0 : 1);
 }

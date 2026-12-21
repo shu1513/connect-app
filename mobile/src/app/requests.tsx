@@ -65,7 +65,7 @@ export default function RequestsScreen() {
   // they are on that call, under "Upcoming calls" on the home screen. The title counts only requests.
   if (!list) return problem ? <Problem words={problem} onRetry={() => void load()} onBack={back} /> : <Loading />;
   return (
-    <Page refreshing={pulling} onRefresh={() => void pull()}>
+    <Page refreshing={pulling} onRefresh={() => void pull()} said={atForm ? null : said}>
       <BackLink onBack={back} />
       <Title>{list.title}</Title>
       {problem ? <Notice>{problem}</Notice> : null}

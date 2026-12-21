@@ -89,7 +89,6 @@ export function earlierOf(value: unknown): NonNullable<AppRequests["earlier"]> |
       (one.photoId === null || isText(one.photoId)) &&
       (one.ratingWords === null || isText(one.ratingWords)) &&
       (one.rating === null || (isThing(one.rating) && isNumber(one.rating.average) && isNumber(one.rating.count))) &&
-      typeof one.idConfirmed === "boolean" &&
       (one.invite === null || hasTexts(one.invite, ["label", "start", "zone", "send", "hint"])),
   );
   return whole ? (value as unknown as NonNullable<AppRequests["earlier"]>) : null;

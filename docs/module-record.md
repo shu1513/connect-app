@@ -23009,3 +23009,19 @@ booked at the time he first asked for), and a look on the iPhone simulator as th
 list, "Invite", the calendar, sending, and the button on the Hosting screen. Not looked at on
 the Android test phone. One check of `scripts/app-requests-check.ts` fails on my test server
 only because of its address (a website page asked for a sign-in); the rest of it passes.
+
+**Astra's read of the code (GPT 6.3, 21 December 2026): "not ready", five points, all taken.**
+
+1. The app showed "ID confirmed" for a person on "Earlier requests"; the website's list has no
+   such mark. The apps are no longer sent it.
+2. A host who is not taking calls could still be sent her calendar for an invitation (the
+   sending refused her all the same). The calendar now asks what "Invite" asks.
+3. A refusal's sentence could be lost, or stand beside the wrong button, when a request moved
+   from the waiting ones to "Earlier requests" in that moment. The apps now remember which of
+   the two lists the step came from.
+4. After sending from far down a long list the sentence was at the top, out of sight. The
+   screen now goes to its top for it.
+5. The refusal "There is no time they could choose: you have no open hours ahead, and no added
+   time is long enough" could name a reason that was not the true one (he may be taken at every
+   start). It now says "There is no time they could choose. Add a time and send again.", on the
+   website too.
