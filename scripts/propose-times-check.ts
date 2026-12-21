@@ -523,6 +523,8 @@ async function main() {
     const messagesOf = (who: Person) => db.select().from(schema.messages).where(eq(schema.messages.userId, who.id));
     const outboxOf = (who: Person) => db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.to, who.email));
     const alertsOf = (who: Person) => db.select().from(schema.phoneNotices).where(eq(schema.phoneNotices.userId, who.id));
+    // (A phone alert's words come from a fixed list by kind, `noticeWords`: no text of anyone's can be in one. These
+    // people have no phone, so the alerts part only says that no row carries it.)
     const nowhereElse = async (who: Person) => !JSON.stringify(await messagesOf(who)).includes("spotty") && !JSON.stringify(await outboxOf(who)).includes("spotty") && !JSON.stringify(await alertsOf(who)).includes("spotty");
 
     // A "no" without a note is as it always was.

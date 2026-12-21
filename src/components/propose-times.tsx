@@ -97,6 +97,8 @@ export function ProposeTimes({
   const [noteOpen, setNoteOpen] = useState(false);
   /** The fold itself: "Send" asks it, not the state above, which follows a moment after a press. */
   const noteFold = useRef<HTMLDetailsElement>(null);
+  // She may have opened it before this page came alive: that press was not heard.
+  useEffect(() => setNoteOpen(noteFold.current?.open ?? false), []);
   const [sending, startSend] = useTransition();
   const [shown, setShown] = useState<string | null>(null);
   /** A stretch being dragged out with the mouse: where the press was, and where the pointer is now. */

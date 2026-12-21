@@ -322,14 +322,16 @@ async function main() {
   const faysNo = faysMessages?.list.find((one) => one.note);
   check("his message from Creator Blvd carries her words as hers, with 'Report' for that request; the message's own words do not hold them", faysNo?.note?.words === HOST_NOTE_WORDS.wrote("Maya", NOTE) && faysNo.note.report.booking === faysAsk.id && faysNo.note.report.label === HOST_NOTE_WORDS.report && !faysNo.words.includes("spotty") && !faysNo.subject.includes("spotty"), JSON.stringify(faysNo)?.slice(0, 300));
   check("the report form opens for that request", (await get(`/api/app/report?booking=${faysAsk.id}`, fay.jar)).reply.status === 200);
-  check("nobody else's messages carry it", !(await get<AppConnectMessages>("/api/app/messages", gus.jar)).body?.list.some((one) => one.note));
+  const gusMessages = await get<AppConnectMessages>("/api/app/messages", gus.jar);
+  check("nobody else's messages carry it", gusMessages.reply.status === 200 && gusMessages.body !== null && !gusMessages.body.list.some((one) => one.note), String(gusMessages.reply.status));
 
   const gusAsk = await ask(gus, at(10, 9, 35));
   const withWords = await post<AppBooking>(`/api/app/bookings/${gusAsk.id}/propose-times`, maya.jar, { zone: ZONE, stretches: [], note: NOTE });
   const [gusProposal] = await db.select().from(schema.timeProposals).where(eq(schema.timeProposals.bookingId, gusAsk.id));
   const gusScreen = gusProposal ? (await get<AppProposal>(`/api/app/proposals/${gusProposal.id}`, gus.jar)).body : null;
   check("times she proposes with her own words: his screen of the times shows them as hers", withWords.reply.status === 200 && gusScreen?.note?.words === HOST_NOTE_WORDS.wrote("Maya", NOTE) && gusScreen.note.report.booking === gusAsk.id, `${withWords.reply.status} ${JSON.stringify(gusScreen?.note)}`);
-  check("her own screen of what she sent does not", gusProposal ? !(await get<AppProposal>(`/api/app/proposals/${gusProposal.id}`, maya.jar)).body?.note : false);
+  const hersOfIt = gusProposal ? await get<AppProposal>(`/api/app/proposals/${gusProposal.id}`, maya.jar) : null;
+  check("her own screen of what she sent does not", hersOfIt?.reply.status === 200 && hersOfIt.body !== null && hersOfIt.body.role === "sender" && !hersOfIt.body.note, String(hersOfIt?.reply.status));
 
   console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) FAILED.`);
   process.exit(failures === 0 ? 0 : 1);

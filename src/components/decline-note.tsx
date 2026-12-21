@@ -15,6 +15,8 @@ export function DeclineNote({ formId, foldId, label, max }: { formId: string; fo
     if (!(fold instanceof HTMLDetailsElement)) return;
     const sync = () => setOpen(fold.open);
     fold.addEventListener("toggle", sync);
+    // She may have opened it before this page came alive: that press was not heard.
+    sync();
     return () => fold.removeEventListener("toggle", sync);
   }, [foldId]);
   return <textarea form={formId} name="note" rows={2} maxLength={max} disabled={!open} aria-label={label} className="block w-full max-w-xl rounded border border-neutral-400 p-2" />;

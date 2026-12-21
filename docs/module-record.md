@@ -23092,3 +23092,14 @@ note" under "Decline", a "no" sent with a note. As the test customer: both notes
 messages from Creator Blvd, and "Report" opens the report screen. No Android test phone was
 connected to the Mac during this build, for part 3 or part 4.
 
+**CodeRabbit's read of part 4 (21 December 2026): three points, two taken.**
+
+1. *The apps' script took a failed read for "no note"* (two checks): each now needs the
+   answer itself first. Taken.
+2. *"Add a note" opened before the page came alive stayed switched off* until folded and
+   opened again: both fields now look at the fold once when they start. Taken; tried in the
+   browser (open, fold, open, a "no" with a note).
+3. *The script's "no phone alert carries it" is checked without a phone.* Not taken as asked
+   (a test phone and a stand-in sender): a phone alert's words come from a fixed list by kind
+   (`noticeWords`), so no text of anyone's can be in one. The script now says so.
+
