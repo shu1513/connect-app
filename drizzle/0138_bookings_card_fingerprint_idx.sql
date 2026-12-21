@@ -1,0 +1,1 @@
+CREATE INDEX "bookings_card_fingerprint_idx" ON "bookings" USING btree ("card_fingerprint") WHERE "bookings"."card_fingerprint" is not null;

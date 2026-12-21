@@ -31,7 +31,19 @@ const fromSeconds = (seconds: number) => new Date(seconds * 1000).toISOString();
  */
 const lengthWords = (seconds: number) => (seconds % 60 === 0 ? `${seconds / 60} ${seconds === 60 ? "minute" : "minutes"}` : formatDuration(seconds));
 
+/** In place of the end and the length of a call now that is still running. */
+const NO_LENGTH = "No fixed length";
+
+/**
+ * A call now that is paid for afterwards and still runs: its end is only where its present part ends (15 or 75
+ * minutes in, then hour by hour: plans/152, part 3), so no end and no length is said of it yet.
+ */
+export function callNowRuns(call: { endsAt: Date; payAfter?: boolean; cancelledAt?: Date | null; safetyEndedAt?: Date | null }, now: Date): boolean {
+  return Boolean(call.payAfter) && !call.cancelledAt && !call.safetyEndedAt && call.endsAt.getTime() > now.getTime();
+}
+
 export const RESULTS_WORDS = {
+  noLength: NO_LENGTH,
   /** The browser tab, and the title an app from before plans/153 shows. The page's own heading is "Call with Sam Rivera". */
   title: "Call summary",
   /** The button that holds "Report" and "Block" (plans/153-after-a-call-less-to-read.md): three dots, read out as this. */
@@ -43,7 +55,11 @@ export const RESULTS_WORDS = {
   /** For the host, on a member call of a month that was charged in the host's own name (plans/78, part 5). */
   partOfOwnMonth: "Part of the member's month. That month is one earning, with one fee: see \"A member's month\" under \"Your earnings\".",
   /** After the two names: the booked times and the booked length, and what of it was added during the call. */
-  booked: (call: { startsAt: Date; endsAt: Date; payAfter?: boolean }, addedMinutes: number): Part[] => [
+  booked: (call: { startsAt: Date; endsAt: Date; payAfter?: boolean; cancelledAt?: Date | null; safetyEndedAt?: Date | null }, addedMinutes: number, now?: Date): Part[] =>
+    now && callNowRuns(call, now)
+      ? ["A call now, started ", { time: call.startsAt.toISOString() }, `. ${NO_LENGTH}.`]
+      : RESULTS_WORDS.bookedOver(call, addedMinutes),
+  bookedOver: (call: { startsAt: Date; endsAt: Date; payAfter?: boolean }, addedMinutes: number): Part[] => [
     // A call now that is paid for afterwards was never booked for a length: its time grew by itself (plans/85).
     call.payAfter ? "A call now, from " : "Booked ",
     { time: call.startsAt.toISOString() },
@@ -384,8 +400,9 @@ export function receiptWords(input: ReceiptInput): ReceiptWords {
 
   return {
     title: part
-      ? // "the first 15 minutes", then "the next 60 minutes": the parts of the call, in order.
-        `Payment for the ${extra ? "next" : "first"} ${extra ? input.addedMinutes : Math.round((payment.coversUntil.getTime() - payment.coversFrom.getTime()) / 60_000)} minutes`
+      ? // The parts of the call, in order. Without their minutes (plans/152, part 3): a first part is 15 or 75 of them,
+        // and a call that ended inside a part was not that long. What was charged, and for how long, stands below.
+        `Payment for the ${extra ? "next" : "first"} part of the call`
       : extra ? `Payment for ${input.addedMinutes} more minutes${input.memberCall ? (fromMembership ? ", from the membership" : ", by card") : ""}` : fromMembership ? "Paid from the membership" : "Payment",
     headline,
     toBe:

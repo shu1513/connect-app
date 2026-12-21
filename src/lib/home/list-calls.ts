@@ -21,6 +21,9 @@ import { feeTermsOnCard } from "@/lib/payments/pay-way";
 import { reviewChargeLimitCents, splitCharge } from "@/lib/payments/pricing";
 import { openPhotosOf } from "@/lib/profiles/photo";
 
+/** In place of the minutes of a call now that is still running and has no length. */
+export const NO_LENGTH = "No fixed length";
+
 /** What describing a call needs to know besides the call itself. */
 export type ListingContext = {
   userId: string;
@@ -74,6 +77,9 @@ export function listedCall(call: Call, context: ListingContext): ListedCall {
     startsAt: call.startsAt.toISOString(),
     endsAt: call.endsAt.toISOString(),
     minutes: Math.round((call.endsAt.getTime() - call.startsAt.getTime()) / 60_000),
+    // A call now that is paid for afterwards has no length while it runs: its end is only where its present part
+    // ends, 15 or 75 minutes in, then hour by hour (plans/152, part 3). Once it is over, its end is its real end.
+    ...(call.payAfter && !finished ? { noLength: NO_LENGTH } : {}),
     name: context.otherOf(call),
     // The host's photo for a call this person booked; the customer's for a call they host that is not over, when they are handed one.
     photoId: call.customerId === userId ? (context.photos.get(call.hostId) ?? null) : finished ? null : (aboutOf.get(call.id)?.photoId ?? null),

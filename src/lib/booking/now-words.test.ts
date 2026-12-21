@@ -58,7 +58,7 @@ describe("a call now that is paid for after the call (plans/85-call-now-pay-afte
       "You are a host too: while this request waits, and during the call, nobody can book you at this time.",
       "Nothing is charged now, and nothing when Maya accepts. Your card is saved and checked. A prepaid card cannot be used for a call now.",
       "You pay $20.00 per 15 minutes ($1.33 a minute) for the time you and Maya were both in the call. Time only one of you was in is not charged.",
-      "Your bank is asked during the call: for the first 15 minutes shortly before they are over, and then for each further hour shortly before it is over. Your bank may show a whole part as pending for about a day. What is charged, after the call, is only the minutes you talked.",
+      "Your bank is asked during the call: for the first 15 minutes shortly before they are over (for the first 75 minutes with a known card: section 4a.5 of the Payment Terms), and then for each further hour shortly before it is over. Your bank may show a whole part as pending for about a day. What is charged, after the call, is only the minutes you talked.",
       "If your bank says no, the call ends when the part it is in is over, about 2 minutes later. You then owe for the minutes you talked, and until that is paid you cannot ask for or book a new call.",
     ]);
     // The app has no tab.
@@ -72,7 +72,7 @@ describe("a call now that is paid for after the call (plans/85-call-now-pay-afte
     expect(words).toContain('I can remove it at any time under "Your cards" in my account.');
     expect(words).toContain("Nothing is held on it when I ask or when the host accepts.");
     expect(words).toContain("$20.00 per 15 minutes ($1.33 a minute) for the time we were both in it");
-    expect(words).toContain("the first 15 minutes, then each further hour");
+    expect(words).toContain("the first 15 minutes, or the first 75 minutes with a known card (section 4a.5 of the Payment Terms), then each further hour");
     expect(words).toContain("If a payment does not go through, I owe that amount, and I cannot ask for or book a new call until it is paid.");
     expect(words).toContain("14-day right to cancel");
     // Nothing of the wording before, under which the card was one of that call only.
@@ -93,7 +93,7 @@ describe("a call now that is paid for after the call (plans/85-call-now-pay-afte
     expect(saved).not.toContain("save this card");
     for (const words of [typed, saved]) {
       expect(words).toContain("Nothing is held on it when you ask or when the host accepts.");
-      expect(words).toContain("the first 15 minutes, then each further hour");
+      expect(words).toContain("the first 15 minutes, or the first 75 minutes with a known card (section 4a.5 of the Payment Terms), then each further hour");
       expect(words).toContain("also for a part your bank was not asked about during the call");
       expect(words).toContain("If a payment does not go through, you owe that amount, and you cannot ask for or book a new call until it is paid.");
       expect(words).toContain('You can remove the card at any time under "Your cards" in your account.');
@@ -113,10 +113,10 @@ describe("a call now that is paid for after the call (plans/85-call-now-pay-afte
 
   it("the host is told beforehand that she carries the loss, and about the fixed fee on every payment (decisions 11 and 18)", () => {
     expect(NOW_WORDS.payAfterHost).toBe(
-      "A call now is paid for after the call. The customer's card is checked shortly before the first 15 minutes are over, and then shortly before each further hour is over. If a check fails, the call ends and you are not paid for the part of the call that check was for, unless the customer pays afterwards; until they pay, they cannot ask for or book a new call. So the most you can lose is about an hour.",
+      "A call now is paid for after the call. The customer's card is checked shortly before the first 15 minutes are over, and then shortly before each further hour is over. A known card (one that has already paid, for calls now, at least what 75 minutes with you cost, with nothing ever owed or disputed) is first checked shortly before the first 75 minutes are over. If a check fails, the call ends and you are not paid for the part of the call that check was for, unless the customer pays afterwards; until they pay, they cannot ask for or book a new call. So the most you can lose is about an hour and a quarter.",
     );
     expect(NOW_WORDS.payAfterHostFee).toContain("the fixed card fee is taken from your share for every payment");
-    expect(NOW_WORDS.payAfterHostFee).toContain("up to 15 minutes is one payment, a call of up to 75 minutes is two");
+    expect(NOW_WORDS.payAfterHostFee).toContain("up to 15 minutes is one payment, a call of up to 75 minutes is two (one, with a known card), and each further hour is one more.");
   });
 });
 

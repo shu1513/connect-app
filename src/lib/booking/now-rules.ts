@@ -108,6 +108,12 @@ export function instantStart(acceptedAt: Date): Date {
 export const PAY_AFTER = {
   /** The call's first stretch. Just before it is over the bank is asked for the first time (decision 6). */
   firstMinutes: 15,
+  /**
+   * The first stretch when the card is known (plans/152-one-payment-for-a-call-now.md, part 3): the check near
+   * minute 12 is left out, and the bank is first asked shortly before these minutes are over. A call that ends
+   * before then is one payment, asked for after the call. Which card is known: src/lib/booking/known-card.ts.
+   */
+  knownFirstMinutes: 75,
   /** Every further stretch, given when the bank has said yes. */
   moreMinutes: 60,
   /**

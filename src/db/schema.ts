@@ -1024,6 +1024,8 @@ export const bookings = pgTable(
     index("bookings_host_idx").on(t.hostId, t.stage),
     index("bookings_customer_idx").on(t.customerId, t.stage),
     index("bookings_stage_idx").on(t.stage),
+    // The calls now a card paid for, on any account (src/lib/booking/known-card.ts; `cardOwes` in src/lib/payments/owing.ts).
+    index("bookings_card_fingerprint_idx").on(t.cardFingerprint).where(sql`${t.cardFingerprint} is not null`),
   ],
 );
 

@@ -6,11 +6,10 @@ import { ask } from "@/lib/api";
 import { UNREACHABLE, whereNext, type Answer } from "@/lib/api-rules";
 import { sameId } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
-import { localSpan } from "@/lib/home-rules";
 import { forgetKeptFeed } from "@/lib/kept-feed";
 import { useOpening } from "@/lib/opening";
 import { isRefund } from "@/lib/refund-rules";
-import { isInvitedAfterCall, isResults, isRated } from "@/lib/results-rules";
+import { isInvitedAfterCall, isResults, isRated, whenWords } from "@/lib/results-rules";
 import { useStarsSoon } from "@/lib/stars-soon";
 import { Stars, type OpenStars } from "@/results/stars";
 import { isBlocked } from "@/lib/room-rules";
@@ -243,7 +242,7 @@ function Results({ id, plain }: { id: string; plain: boolean }) {
           <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.text }]}>
             {page.who}
           </Text>
-          {summary ? <Text style={[styles.small, { color: colors.soft }]}>{localSpan(summary.when.at, summary.when.minutes)}</Text> : <Sentence parts={page.booked} soft />}
+          {summary ? <Text style={[styles.small, { color: colors.soft }]}>{whenWords(summary.when)}</Text> : <Sentence parts={page.booked} soft />}
         </View>
         {actions && !actions.front ? (
           <Pressable accessibilityRole="button" accessibilityLabel={summary?.more} accessibilityState={{ expanded: moreOpen }} hitSlop={6} onPress={() => setMoreOpen((open) => !open)} style={[styles.more, { borderColor: colors.line }]}>

@@ -320,7 +320,7 @@ export function CallsCalendar({
   const said = (call: ListedCall) =>
     [
       `${dayName(dayOf(new Date(call.startsAt), zone), true)}, ${new Date(call.startsAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`,
-      `${call.minutes} minutes`,
+      call.noLength ?? `${call.minutes} minutes`,
       call.name,
       call.hosting ? "you host" : "you booked",
       ...(call.finished ? ["finished"] : []),

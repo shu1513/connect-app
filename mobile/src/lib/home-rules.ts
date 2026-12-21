@@ -35,6 +35,14 @@ export function isCallsPauseOrNone(value: unknown): boolean {
 
 const isCents = (value: unknown): boolean => typeof value === "number" && Number.isInteger(value) && value >= 0;
 
+/**
+ * A call's length as a row says it: its minutes, or the server's own words for a call now that is still running
+ * and has no length (plans/152, part 3; a server from before it sends none, and the minutes stand).
+ */
+export function lengthOf(call: Pick<AppCall, "minutes" | "noLength">): string {
+  return typeof call.noLength === "string" && call.noLength !== "" ? call.noLength : `${call.minutes} minutes`;
+}
+
 function isCall(value: unknown): value is AppCall {
   if (!isThing(value) || !isText(value.id) || !isMoment(value.startsAt) || !isMoment(value.endsAt) || typeof value.minutes !== "number" || !isText(value.name)) return false;
   if (!isTextOrNull(value.photoId) || typeof value.hosting !== "boolean" || typeof value.open !== "boolean" || typeof value.finished !== "boolean" || !isText(value.payment)) return false;

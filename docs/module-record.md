@@ -22706,3 +22706,25 @@ whether the box was opened with the "i" (`aboutAll` in `src/components/now-keepe
 (`mobile/src/home/now-row.tsx`) and behind "What is Available now?" on the "Available now"
 screen (`mobile/src/app/now.tsx`). The server still sends `payAfter` to the apps.
 `docs/for-the-lawyer.md` says so in the point "The host carries the loss".
+
+## Plan 152, part 3: a known card skips the bank's first question in a call now (20 December 2026)
+
+Branch `module/152-3-known-card`. The founder's idea of 20 December: a card that has already
+paid need not be tested near minute 12 of every call now. A card is known when it has been
+charged, for earlier calls now with any host, at least the price of 75 minutes at this
+host's price, and nothing of the card or of the customer was ever owed or disputed, and no
+earlier call now of either still waits to be charged (`src/lib/booking/known-card.ts`, the
+rule itself in `known-card-rules.ts`). For such a card the call's first part is 75 minutes
+(`PAY_AFTER.knownFirstMinutes`), chosen in `acceptInStep` and nowhere else; a call that ends
+before then is one payment, asked for after the call. Nothing is stored about a card being
+known. A request sent under card words from before ("2026-12-pay-after-c") keeps 15 minutes. Two
+acceptances with one card take turns (a lock on the card's mark in `acceptInStep`), and the
+mark has an index (migration 0138).
+
+A running call now reads "No fixed length" in the lists and calendars (`noLength` on a
+listed call, website and apps), and a receipt's title names "the first part of the call"
+without minutes. New drafts of 20 December: Payment Terms (2.2, 4a.5) and Host Agreement
+(6.2, 8.7). `docs/for-the-lawyer.md`, section 99, question 5. Checked with part 13 of
+`scripts/pay-after-check.ts` against Stripe's test mode; the plan says what was not checked
+and which choices are Claude's. Parts 1 and 2 of the plan (one total after the call) are
+not built.

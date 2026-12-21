@@ -14,7 +14,7 @@ import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { END_WORDS } from "@/lib/call-page/end-words";
 import { hasEndedScreen } from "@/lib/call-page/ended";
 import { gatherResults } from "@/lib/call-page/results";
-import { moneyLine, receiptWords, RESULTS_WORDS } from "@/lib/call-page/results-words";
+import { callNowRuns, moneyLine, receiptWords, RESULTS_WORDS } from "@/lib/call-page/results-words";
 import { CALL_WORDS } from "@/lib/call-page/words";
 import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { currentSplit } from "@/lib/payments/actions";
@@ -83,7 +83,7 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
     title: RESULTS_WORDS.title,
     who: CALL_WORDS.title(otherName),
     roleWords: CALL_WORDS.role(role),
-    booked: RESULTS_WORDS.booked(call, results.addedMinutes),
+    booked: RESULTS_WORDS.booked(call, results.addedMinutes, now),
     // The way to the step that pays what is owed for a call that was paid for afterwards (plans/85, decision 8), as on the website's page.
     ...(role === "customer" && call.payAfter && (await owedPaymentOf(call.id))?.status === "awaiting_payment" ? { payOwed: { label: RESULTS_WORDS.payOwed } } : {}),
     rating:
@@ -173,7 +173,7 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
       ],
     },
     summary: {
-      when: { at: call.startsAt.toISOString(), minutes: Math.max(1 / 60, (call.endsAt.getTime() - call.startsAt.getTime()) / 60_000) },
+      when: { at: call.startsAt.toISOString(), minutes: Math.max(1 / 60, (call.endsAt.getTime() - call.startsAt.getTime()) / 60_000), ...(callNowRuns(call, now) ? { noLength: RESULTS_WORDS.noLength } : {}) },
       money: money?.words ?? null,
       details: RESULTS_WORDS.details,
       open: Boolean(money?.open),

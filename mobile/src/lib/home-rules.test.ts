@@ -1,5 +1,5 @@
 import type { AppAsk, AppCall, AppDayNote, AppHome, AppKeptBlock, AppOwnAsk } from "../../../src/lib/app-door/types";
-import { calendarView, clockAlone, clockWords, datesOf, isHome, localSpan, localTime, placeOf, ratingWords, rowsInOrder, starsWords, startLine } from "./home-rules";
+import { calendarView, clockAlone, clockWords, datesOf, isHome, lengthOf, localSpan, localTime, placeOf, ratingWords, rowsInOrder, starsWords, startLine } from "./home-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const call = (id: string, startsAt: string, minutes: number, more: Partial<AppCall> = {}): AppCall => ({
@@ -327,5 +327,15 @@ describe("small words", () => {
   it("writes an average as the website does", () => {
     expect(ratingWords({ average: 4.8, count: 21 }, `New on ${APP_NAME}`)).toBe("★ 4.8 from 21 ratings");
     expect(ratingWords(null, `New on ${APP_NAME}`)).toBe(`New on ${APP_NAME}`);
+  });
+});
+
+describe("a call's length in a row (plans/152, part 3)", () => {
+  it("is its minutes, or the server's words for a call now that is still running", () => {
+    expect(lengthOf(call("a", "2026-11-20T18:00:00.000Z", 30))).toBe("30 minutes");
+    expect(lengthOf(call("b", "2026-11-20T18:00:00.000Z", 75, { noLength: "No fixed length" }))).toBe("No fixed length");
+    // Anything that is not words is not shown.
+    expect(lengthOf({ minutes: 75, noLength: "" })).toBe("75 minutes");
+    expect(lengthOf({ minutes: 75, noLength: 5 as unknown as string })).toBe("75 minutes");
   });
 });

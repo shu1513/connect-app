@@ -239,10 +239,10 @@ describe("the receipts of a call now that is paid for afterwards (plans/85-call-
 
   it("each part of the call has a payment of its own, named by its place in the call", () => {
     const own = receiptWords(input({ billing: "together" }, first));
-    expect(own.title).toBe("Payment for the first 15 minutes");
+    expect(own.title).toBe("Payment for the first part of the call");
     expect(own.headline).toBe("Charged $13.33 of the $20.00 held.");
     expect(own.rows.find((row) => row.label === "Why this amount")?.value).toEqual(["The time both people were in the call, during this part of the call"]);
-    expect(receiptWords(input({ billing: "together", addedMinutes: 60 }, { ...first, bookedCents: 8000, chargedCents: 8000 })).title).toBe("Payment for the next 60 minutes");
+    expect(receiptWords(input({ billing: "together", addedMinutes: 60 }, { ...first, bookedCents: 8000, chargedCents: 8000 })).title).toBe("Payment for the next part of the call");
   });
 
   it("a part that waits is not \"waiting for the customer to confirm and pay\"; a part that is owed says so to each of the two", () => {
@@ -259,6 +259,16 @@ describe("the receipts of a call now that is paid for afterwards (plans/85-call-
     const words = RESULTS_WORDS.booked(call, 60);
     expect(words[0]).toBe("A call now, from ");
     expect(words.join("")).not.toContain("added during the call");
+  });
+
+  it("while a call now still runs, the line gives no end and no length: its end is only where its present part ends (plans/152, part 3)", () => {
+    const call = { startsAt: new Date("2026-12-06T10:00:00.000Z"), endsAt: new Date("2026-12-06T11:15:00.000Z"), payAfter: true };
+    expect(RESULTS_WORDS.booked(call, 0, new Date("2026-12-06T10:05:00.000Z"))).toEqual(["A call now, started ", { time: "2026-12-06T10:00:00.000Z" }, ". No fixed length."]);
+    // Once it is over, or was ended with a report, its real times stand.
+    expect(RESULTS_WORDS.booked(call, 0, new Date("2026-12-06T11:15:00.000Z"))[0]).toBe("A call now, from ");
+    expect(RESULTS_WORDS.booked({ ...call, safetyEndedAt: new Date("2026-12-06T10:04:00.000Z") }, 0, new Date("2026-12-06T10:05:00.000Z"))[0]).toBe("A call now, from ");
+    // A booked call is never without its length.
+    expect(RESULTS_WORDS.booked({ ...call, payAfter: false }, 0, new Date("2026-12-06T10:05:00.000Z"))[0]).toBe("Booked ");
   });
 });
 

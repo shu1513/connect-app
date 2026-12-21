@@ -7,6 +7,7 @@
  */
 import type { AppInvitedAfterCall, AppPart, AppRated, AppReceipt, AppResults } from "../../../src/lib/app-door/types";
 import { isDatedNotes, isId } from "./book-rules";
+import { localSpan, localTime } from "./home-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === "string";
@@ -95,4 +96,12 @@ export function isInvitedAfterCall(data: unknown): data is AppInvitedAfterCall {
 }
 export function isRated(data: unknown): data is AppRated {
   return isThing(data) && said(data.notice);
+}
+
+/**
+ * When the call was, on the one page after it: its start and its end. A call now that is still running has no end
+ * yet (plans/152, part 3): its start, and the server's words for that.
+ */
+export function whenWords(when: { at: string; minutes: number; noLength?: string }): string {
+  return typeof when.noLength === "string" && when.noLength !== "" ? `${localTime(when.at)} · ${when.noLength}` : localSpan(when.at, when.minutes);
 }

@@ -28,7 +28,7 @@ import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { refundLineWords, type GiveBackWords } from "@/lib/call-page/refund-words";
 import { gatherResults, type ResultsReceipt } from "@/lib/call-page/results";
 import { END_WORDS } from "@/lib/call-page/end-words";
-import { moneyLine, receiptWords, RESULTS_WORDS } from "@/lib/call-page/results-words";
+import { callNowRuns, moneyLine, receiptWords, RESULTS_WORDS } from "@/lib/call-page/results-words";
 import { CALL_WORDS } from "@/lib/call-page/words";
 import { hasBlocked } from "@/lib/follows/follows";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
@@ -137,10 +137,17 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
       <p className="mt-1 text-sm opacity-70" data-call-when>
         {role === "admin" ? (
           <>
-            {who(call.hostId)} and {who(call.customerId)}. <Parts parts={RESULTS_WORDS.booked(call, addedMinutes)} />
+            {who(call.hostId)} and {who(call.customerId)}. <Parts parts={RESULTS_WORDS.booked(call, addedMinutes, now)} />
           </>
         ) : (
-          <LocalTime iso={call.startsAt.toISOString()} minutes={minutes} />
+          // A call now that is still running has no end to show yet (plans/152, part 3): its start, and that it has no length.
+          callNowRuns(call, now) ? (
+            <>
+              <LocalTime iso={call.startsAt.toISOString()} /> · {RESULTS_WORDS.noLength}
+            </>
+          ) : (
+            <LocalTime iso={call.startsAt.toISOString()} minutes={minutes} />
+          )
         )}
       </p>
 

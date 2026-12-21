@@ -176,6 +176,8 @@ export type AppCall = {
   startsAt: string;
   endsAt: string;
   minutes: number;
+  /** A call now that is running and has no length (plans/152, part 3): the words to show in place of the minutes. Came with that plan: a server from before it sends none. */
+  noLength?: string;
   /** The other person, as this person knows them: a host by the name on their page. */
   name: string;
   /** The other person's photo, when this person is handed one. Asked for by its id (GET /api/app/photos/…). */
@@ -1825,7 +1827,8 @@ export type AppResults = {
    * call now"); otherwise behind the button read out as `more`.
    */
   summary?: {
-    when: { at: string; minutes: number };
+    /** `noLength`: for a call now that is still running (plans/152, part 3), the words to show after the start, in place of the end `minutes` would give. */
+    when: { at: string; minutes: number; noLength?: string };
     money: string | null;
     details: string;
     open: boolean;

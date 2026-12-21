@@ -1,4 +1,5 @@
-import { isRated, isResults } from "./results-rules";
+import { localSpan, localTime } from "./home-rules";
+import { isRated, isResults, whenWords } from "./results-rules";
 
 const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
 const receipt = {
@@ -169,5 +170,15 @@ describe("the results of a call", () => {
     expect(isRated({ notice: "Thank you. Your rating was saved." })).toBe(true);
     expect(isRated({ notice: "" })).toBe(false);
     expect(isRated({})).toBe(false);
+  });
+});
+
+describe("when the call was (plans/152, part 3)", () => {
+  it("is its start and end, or its start and the server's words while a call now still runs", () => {
+    const at = "2026-12-20T18:00:00.000Z";
+    expect(whenWords({ at, minutes: 30 })).toBe(localSpan(at, 30));
+    expect(whenWords({ at, minutes: 75, noLength: "No fixed length" })).toBe(`${localTime(at)} · No fixed length`);
+    // Anything that is not words is not shown.
+    expect(whenWords({ at, minutes: 75, noLength: "" })).toBe(localSpan(at, 75));
   });
 });

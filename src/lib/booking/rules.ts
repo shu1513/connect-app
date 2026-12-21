@@ -137,23 +137,32 @@ export const CARD_CONSENT_VERSION = "2026-12-h";
  * website: the words stand under "Card terms" right above the button (`payAfterCardTermsMore` in now-words.ts),
  * pressing "Call now" is the agreement, and the card joins the person's cards. (A phone app that still has a tick
  * box is sent `payAfterCardTickWords`.) Under "2026-12-pay-after-b" the card was a card of that one call.
+ *
+ * "2026-12-pay-after-d" (plans/152-one-payment-for-a-call-now.md, part 3) adds that the first part of the call is
+ * 75 minutes for a card that has paid for earlier calls now: the bank is then first asked for 75 minutes' price.
  */
-export const PAY_AFTER_CARD_VERSION = "2026-12-pay-after-c";
+export const PAY_AFTER_CARD_VERSION = "2026-12-pay-after-d";
 /**
  * The same words, for a card that is NOT saved: a phone app's tick box says "for this call only" when every place
  * in the person's cards is taken (`payAfterCardTickWords`). A wording of its own, and not one of
  * `CARD_STAYS_IN_ACCOUNT`, so the card is deleted after the call as those words say, also when a place has
  * become free meanwhile.
  */
-export const PAY_AFTER_CARD_ONCE_VERSION = "2026-12-pay-after-c-once";
+export const PAY_AFTER_CARD_ONCE_VERSION = "2026-12-pay-after-d-once";
 /** The wordings a call now that costs something may be sent under. */
 export const PAY_AFTER_CARD_VERSIONS: readonly string[] = [PAY_AFTER_CARD_VERSION, PAY_AFTER_CARD_ONCE_VERSION];
+/**
+ * The wordings that say a known card's first part is 75 minutes (plans/152, part 3). A request sent under an
+ * earlier wording was told "the first 15 minutes", and keeps them, whatever its card.
+ */
+export const KNOWN_CARD_SAID: readonly string[] = ["2026-12-pay-after-d", "2026-12-pay-after-d-once"];
+export const knownCardSaid = (version: string | null | undefined): boolean => version != null && KNOWN_CARD_SAID.includes(version);
 /**
  * The wording versions that say the card is saved in the person's account for their next calls
  * (plans/121-saved-cards.md; a call now since plans/151, part 5). Only a card typed under such a wording joins
  * "Your cards". A card typed under an earlier wording is a card of that one call, as its words said.
  */
-export const CARD_STAYS_IN_ACCOUNT: readonly string[] = ["2026-12-h", PAY_AFTER_CARD_VERSION];
+export const CARD_STAYS_IN_ACCOUNT: readonly string[] = ["2026-12-h", "2026-12-pay-after-c", PAY_AFTER_CARD_VERSION];
 export const cardStaysInAccount = (version: string | null | undefined): boolean => version != null && CARD_STAYS_IN_ACCOUNT.includes(version);
 /**
  * The wording versions that say the card is kept until the call is over, so it
