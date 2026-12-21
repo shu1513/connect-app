@@ -6036,10 +6036,10 @@ The plan is `plans/155-away-pause-invitation-and-note.md`.
    the host, and no new month is charged. Do the words plan 99 added to the Host Agreement
    cover this second reason, or does it need its own? The Payment Terms still say that unused
    time is gone at the month's end.
-3. **The invitation.** A host may send one invitation to a person who asked her for a call in
-   the last 30 days and got no call (she did not answer, or said no). He gets a message on
-   Creator Blvd, an alert on his phone and one short email with a link. He has never had a call
-   with her. Is that email advertising? Does it need a postal address or a way to stop such
+3. **The invitation.** A host may send one invitation to a person whose request for a call
+   ended without a call in the last 30 days (she did not answer, she said no, or her time was
+   taken). He gets a message on Creator Blvd, an alert on his phone and one short email with a
+   link. He may never have had a call with her. Is that email advertising? Does it need a postal address or a way to stop such
    emails? (The founder does not want to ask hosts for an address.)
 4. **A host's own words to a stranger.** With a "no", with times she proposes and with an
    invitation, a host may add up to 300 characters of her own. The person reads them on

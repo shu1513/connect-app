@@ -140,7 +140,9 @@ days of her "no", and invites him.
    it: she presses the button, so she knows what happened.
 8. **Counting starts again. (builder)** Opening Creator Blvd moves her date, and so does the
    press of the button itself, so a new pause needs 14 new days and 3 new people. (The date is
-   exact to about a day: a sign-in that is in use is written down once a day at most.)
+   exact to about a day: it is written down once an hour at most, and for a sign-in that
+   stays in use once a day. So "14 days" can be a day more or an hour less. A second, exact
+   date only for this rule is not kept.)
 9. **Missed calls win. (Astra: "never overrides a stricter pause"; the founder, 20 December:
    "yes being away and missing booked calls are 2 separate things")** Her booked calls are
    judged while she is paused for being away, as always. This pause and its lift leave plan
@@ -221,7 +223,9 @@ Four parts, each with the usual flow (build, Astra, pull request, CodeRabbit).
   one. No other new column: the date exists, and the requests are counted from `bookings`.
 - `src/lib/missed-calls/`: a round for the helper that finds hosts to pause (rules 1 to 4) and
   pauses each under her calendar's lock with the step plan 99 has (`pauseInStep`), which marks
-  and gives up her members' months. For this reason the step leaves her count of missed calls,
+  and gives up her members' months. With the lock held, her date and the three requests are
+  read once more, and she is left alone if either no longer holds: a sign-in writes the date
+  without that lock, and she may have come back between the look and the pause. For this reason the step leaves her count of missed calls,
   "next call decides" and the date counting starts from as they are. What comes after the step
   (`finishPause`) leaves her coming calls alone for this reason: it only switches "Available
   now" off and ends waiting requests. The helper's later tries (`runMissedCalls`, seven days)
@@ -259,7 +263,8 @@ Four parts, each with the usual flow (build, Astra, pull request, CodeRabbit).
 - `src/lib/booking/proposals.ts`: `inviteAfterRequest`, beside `proposeTimes` and sharing its
   checks (her identity check, her offer, blocks, the calendar's time zone, "something must be
   there to choose"). It does not end the request (it has ended) and does not change its
-  history. It checks rules 15, 16 and 20 itself, under the calendar locks `proposeTimes` takes.
+  history. It checks rules 14, 15, 16 and 20 itself, under the calendar locks `proposeTimes`
+  takes: a list opened on day 29 must not send an invitation on day 31.
 - The old time: `oldStartOf` answers "none" for an invitation. That one change lets both
   `proposedStarts` show the time he first asked for and `proposedStartOffered` accept it.
 - A reader for the list (rules 13 to 16), and the part "Earlier requests" on
@@ -358,6 +363,20 @@ set aside and is settled as always); the count from `bookings` (`endedAt` is the
 customer's walk through a proposal that points at an ended request, with the stored time to
 answer and a fresh agreement to the card; and the report form for an ended request.
 
+## What CodeRabbit said about this plan, and what was done with it
+
+CodeRabbit read pull request 529 and named four things. Fable decided.
+
+**Taken:** her date and the three requests are read once more with her calendar locked, before
+the pause is written; the 30 days are checked again in the sending of an invitation; the
+lawyer's question about the invitation now says what the rules say (30 days from the request's
+end, and the person may have had a call with her before).
+
+**Taken in words only:** *keep an exact "last sign-in" for this rule,* because the date the app
+keeps is written down at most once an hour. Rule 8 now says how exact the date is. A day more
+or an hour less changes nothing for a host who has been away for two weeks, so no second date
+is kept.
+
 ## What is not built, and why (kept up to date)
 
 - **Nothing is built yet.** This is the plan.
@@ -378,9 +397,9 @@ answer and a fresh agreement to the card; and the report form for an ended reque
   three people got no answer? Is a new sentence in the Host Agreement enough notice?
 - Her members' unused money of that month goes back to them and not to her. Is that covered by
   what plan 99 added to the Host Agreement, or does this second reason need its own words?
-- A host may send one invitation, with an email, to a person who asked her for a call within
-  the last 30 days and never had one. Is that email advertising, and does it need a postal
-  address or a way to stop it?
+- A host may send one invitation, with an email, to a person whose request for a call ended
+  without a call within the last 30 days. He may never have had a call with her. Is that email
+  advertising, and does it need a postal address or a way to stop it?
 - A host's own words reach a person she has never had a call with, inside a message from
   Creator Blvd. Do the Community Rules and the Terms cover what she writes there, and does
   Creator Blvd have to look at it before it is shown?
