@@ -56,7 +56,8 @@ export async function endedNowOf(call: Call, now: Date, reader: Reader = db): Pr
   if (facts.by !== "customer" || call.billing !== "host") return facts;
   if (facts.beforeStart) {
     // As his cancelling at that moment would have been charged, by the cancelling rule saved on the call (the money was held: this is asked for a payment on hold).
-    facts.lateToCancel = cancellationOutcome({ by: "customer", now: pressedAt, startsAt: call.startsAt, freeCancelMinutes: call.freeCancelMinutes, held: true }) === "late_charge";
+    // (`endedNowFree`: free at the press for a reason the clock does not know, written down with the press.)
+    facts.lateToCancel = !call.endedNowFree && cancellationOutcome({ by: "customer", now: pressedAt, startsAt: call.startsAt, freeCancelMinutes: call.freeCancelMinutes, held: true }) === "late_charge";
     return facts;
   }
   // Nothing more is needed when the rest of the booking cannot be charged anyway.

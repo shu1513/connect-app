@@ -103,7 +103,7 @@ export function awayEmail(input: { name: string; ranOut: number; homeUrl: string
     subject: `You are not taking calls on ${APP_NAME} at the moment`,
     text:
       `Hi ${input.name},\n\nYou have not opened ${APP_NAME} for ${AWAY_DAYS} days, and ${input.ranOut > 1 ? `${input.ranOut} requests for a call` : "a request for a call"} ran out without an answer.\n\n` +
-      `So your hosting is paused: nobody can ask you for a call or book you, and your members cannot use their time. Membership time a member has not used by the end of their month goes back to them. The calls you have booked stay booked, and everything else about your account is as before.\n\n` +
+      `So your hosting is paused: nobody can ask you for a call or book you, and your members cannot book new calls. Membership time a member has not used by the end of their month goes back to them. The calls you have booked stay booked, and everything else about your account is as before.\n\n` +
       `You can start again yourself at any time: sign in and press "${MISSED_CALLS_WORDS.button}" on your home page.\n\n${input.homeUrl}\n`,
   };
 }

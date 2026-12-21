@@ -22846,8 +22846,8 @@ part").
   each is then asked again with her calendar locked, and paused in that step.
 - The pause uses plan 99's columns and its step for her members' months
   (`pauseMembersInStep`), with `host_profiles.calls_pause_reason = "away"` (migration 0139).
-  What differs: her booked calls stay booked (`finishPause` only switches "Available now" off
-  and ends waiting requests, with the ending reason `HOST_AWAY`); she always lifts it herself;
+  What differs: her booked calls stay booked ("Available now" goes off and waiting requests
+  end, with the ending reason `HOST_AWAY`, inside the pause's own step); she always lifts it herself;
   her count of missed calls, "her next call decides" and the date that count starts from stay
   as they are, at the pause and at its lift.
 - Missed calls win (`afterJudgement`): a pause for being away does not stop the counting. When
@@ -22869,3 +22869,43 @@ Checked with the unit tests (the rule, the words, the agreement's text) and thre
 in `scripts/missed-calls-check.ts`, run with the whole script against a private database:
 when she is paused and when not; what the pause does and that she lifts it twice by herself;
 and that missed calls pause her the first way while she is away.
+
+**Astra's read of the code (21 December 2026): "not ready", ten points; eight taken.**
+
+- *"End call now" before the start could still cost the whole booking while she was paused for
+  being away* (the room opens five minutes early; "Cancel" was free, the other button was not).
+  Taken: the press writes down that cancelling was free at that moment for a reason the clock
+  does not know (`calls.ended_now_free`, migration 0140, by the rule "Cancel" uses), and the
+  money and the results page read it. Written with the press because she may take calls again
+  before the money is settled.
+- *Waiting requests ended after the pause's own step, and a late try could switch off
+  "Available now" she had started after lifting the pause.* Taken: both happen inside the
+  pause's step now (`endRequestsOfAwayHostIn`), and nothing is left for a later pass.
+- *Her own row was read without a lock, and the lift locked profile and person in the other
+  order than the rest of the code.* Taken: calendar, then her row, then her profile, in the
+  pause and in the lift.
+- *A host whom nobody can book was still paused* (no hours ahead, or a price without a way to be
+  paid). Taken: the pause asks the one rule booking asks (`offerOf`, as a member sees her).
+- *The hourly look took a lock for every quiet host with one unanswered request.* Taken in part:
+  the first look counts the different customers itself, so a lock is taken only for the few
+  hosts the rule most likely holds for. No new index and no separate round: not needed at this
+  size.
+- *A pause for missed calls lifted before this rule existed had no date to count being away
+  from.* Taken: migration 0140 fills it from the date that lift wrote.
+- *Sentences that promised a member he could book while she is paused.* Taken: the sentence
+  after a cancelled member call no longer says the time "can be booked again"; "Keep my
+  membership" and its sentence are not shown while she is not taking calls (the step behind the
+  button refused then); "Book another call" is not offered with her; her email says members
+  "cannot book new calls". Left: the sentence to a member who stopped his own renewal still
+  says his time "can still be booked", right above the line that she is not taking calls.
+- *The Host Agreement's other sections contradicted 17.2b.* Taken in the draft of 21 December:
+  8.1, 10.4 and 17.3 point to the sections about stopped hosting, and 17.2b says the 14 days
+  and the three customers are counted anew after a lift.
+- Not taken: *a lift in the very minute after a missed-calls pause can leave her coming calls
+  uncancelled* (plan 99's own gap, a window of one helper pass, and not this change's), and
+  *a renewal reminder written in the minute before a pause and dropped at sending is not
+  written again* (the same narrow window; the member is still told on her page).
+
+Checked again after these: all unit tests, and the whole of `scripts/missed-calls-check.ts`
+against a private database, with new checks for the early "End call now" and for a host nobody
+can book.

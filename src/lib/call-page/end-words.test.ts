@@ -55,6 +55,8 @@ describe("how a call ended with the button is charged, from what is written on i
     const early = new Date(start.getTime() - 120_000);
     expect(endMoneyFor(call({ safetyEndedAt: early, freeCancelMinutes: 0 }))).toBe("free_early");
     expect(endMoneyFor(call({ safetyEndedAt: early, freeCancelMinutes: 60 }))).toBe("whole_early");
+    // Free at the press for a reason the clock does not know, written down with the press (plans/155, rule 9a: she was paused for being away).
+    expect(endMoneyFor(call({ safetyEndedAt: early, freeCancelMinutes: 60, endedNowFree: true }))).toBe("free_early");
     // A customer who was never told pays nothing there either; the host's own press is by her minutes, which are none.
     expect(endMoneyFor(call({ safetyEndedAt: early, freeCancelMinutes: 0, endedNowBy: "customer_untold" }))).toBe("free_early");
     expect(endMoneyFor(call({ safetyEndedAt: early, freeCancelMinutes: 60, endedNowBy: "customer_untold" }))).toBe("minutes");

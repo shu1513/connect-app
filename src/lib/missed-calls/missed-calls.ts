@@ -23,10 +23,10 @@ import { db, schema } from "@/db";
 import type { Call, Membership } from "@/db/schema";
 import { loadAttendance } from "@/lib/attendance/load";
 import { whenFor } from "@/lib/booking/emails";
-import { endWaitingRequestsOf } from "@/lib/booking/bookings";
+import { endRequestsOfAwayHostIn, offerOf } from "@/lib/booking/bookings";
 import { endBookingsOfSuspendedHost } from "@/lib/booking/moderation";
 import { setAvailableNow } from "@/lib/booking/now";
-import { HOST_AWAY, NOT_ANSWERED } from "@/lib/booking/rules";
+import { NOT_ANSWERED } from "@/lib/booking/rules";
 import { queueEmail } from "@/lib/email";
 import { giveUpInStep, letHoldGo } from "@/lib/membership/charge";
 import { queueHostTakesCallsAgainEmail } from "@/lib/membership/emails";
@@ -36,7 +36,7 @@ import type { Tx } from "@/lib/payments/operations";
 import { noteHostActive } from "@/lib/profiles/last-active";
 import { tellFounders } from "@/lib/projects/picture-steps";
 import { SUPPORT_EMAIL } from "@/lib/terms";
-import { afterJudgement, AWAY, AWAY_DAYS, awayFrom, BOOKED_SOURCES, isAway, judgeCall, MISSES_TO_PAUSE, type PauseLift } from "./rules";
+import { afterJudgement, AWAY, AWAY_CUSTOMERS, AWAY_DAYS, awayFrom, BOOKED_SOURCES, isAway, judgeCall, MISSES_TO_PAUSE, type PauseLift } from "./rules";
 import { awayEmail, founderEmail, MISSED_CALLS_WORDS, pauseEmail, type MissedCall } from "./words";
 
 /** A press that is refused, in words for the person who pressed. */
@@ -184,13 +184,13 @@ async function pauseForMissedCallsInStep(tx: Tx, profile: HostProfile, lift: Pau
  * no charge. Only what was made before the pause: she can lift it herself, and what is booked
  * after that is hers to keep, also when this runs late.
  *
- * After a pause for being away (`reason`, plans/155, rule 5) **her booked calls stay booked**: she
- * may still mean to come. Only "Available now" goes off and the requests that waited end, with an
- * ending reason of their own, by which she can later invite those people.
+ * A pause for being away (`reason`, plans/155, rule 5) leaves nothing to do here: **her booked
+ * calls stay booked**, and "Available now" and the requests that waited ended inside the pause's
+ * own step (`endRequestsOfAwayHostIn`).
  */
 async function finishPause(hostId: string, pausedAt: Date, now: Date, reason: string | null): Promise<void> {
+  if (reason === AWAY) return;
   await setAvailableNow({ hostId, on: false, now });
-  if (reason === AWAY) return endWaitingRequestsOf(hostId, { asHost: true, asCustomer: false }, now, pausedAt, HOST_AWAY);
   const failed = await endBookingsOfSuspendedHost(hostId, now, pausedAt);
   if (failed > 0) console.error(`[missed calls] ${failed} coming call(s) of paused host ${hostId} could not be cancelled yet; the helper will retry`);
 }
@@ -307,23 +307,31 @@ async function pauseIfAway(hostId: string, now: Date): Promise<boolean> {
   const paused = await db.transaction(async (tx) => {
     await lockCalendar(tx, hostId);
     at = new Date(Math.max(now.getTime(), Date.now()));
+    // Her own row first, then her profile: the order everything else locks the two in (`lockedProfile`). Her row is
+    // locked, not only read, because a sign-in writes her date on it without her calendar's lock: it now waits for
+    // this step, or was written before this read.
+    const [person] = await tx.select({ name: schema.user.name, email: schema.user.email, closedAt: schema.user.closedAt, pausedAt: schema.user.pausedAt, lastActiveAt: schema.user.hostLastActiveAt }).from(schema.user).where(eq(schema.user.id, hostId)).for("no key update");
     const [profile] = await tx.select().from(profiles).where(eq(profiles.userId, hostId)).for("update");
-    const [person] = await tx.select({ name: schema.user.name, email: schema.user.email, closedAt: schema.user.closedAt, pausedAt: schema.user.pausedAt, lastActiveAt: schema.user.hostLastActiveAt }).from(schema.user).where(eq(schema.user.id, hostId));
     // Only a host who can be asked today (rule 3): not one who is paused already, whose account is paused or closed, or whose page is not open.
     if (!profile || !person || profile.status !== "approved" || profile.callsPausedAt || person.closedAt || person.pausedAt) return false;
+    // Nor one whom nobody can book anyway (rule 3), by the one rule booking asks: no hours ahead, no call length, or
+    // a price without a way to be paid. A hidden page still has its members, so it is looked at as a member sees it.
+    const offer = await offerOf(hostId, tx, { forMember: true });
+    if (!offer || !offer.canTakePaid) return false;
     const from = awayFrom({ lastActiveAt: person.lastActiveAt, awayFrom: profile.callsAwayFrom });
     // (The rule is asked with the moment the round began: a check script plays a day that is not today.)
     if (!from || !isAway(from, await customersUnanswered(tx, hostId, from), now)) return false;
     await tx.update(profiles).set({ callsPausedAt: at, callsPauseLift: "host", callsPauseReason: AWAY, callsAwayFrom: from, updatedAt: at }).where(eq(profiles.userId, hostId));
     givenUp = await pauseMembersInStep(tx, hostId, at);
+    // (Counted before the requests that still wait are ended: those end as "declined", and are not what ran out.)
     const ranOut = await tx.$count(schema.bookings, ranOutUnanswered(hostId, from, at));
+    await endRequestsOfAwayHostIn(tx, hostId, at);
     const toHost = awayEmail({ name: person.name, ranOut, homeUrl: `${appUrl()}/` });
     await queueEmail(tx, { to: person.email, subject: toHost.subject, text: toHost.text, key: `calls-paused:${hostId}:${at.getTime()}` });
     return true;
   });
   if (paused) {
     for (const monthId of givenUp) await letHoldGo(monthId, at).catch((error) => console.error(`[away] could not let go of month ${monthId} yet; the helper will retry`, error));
-    await finishPause(hostId, at, at, AWAY).catch((error) => console.error(`[away] could not finish the pause of host ${hostId} yet; the helper will retry`, error));
   }
   return paused;
 }
@@ -337,7 +345,10 @@ async function pauseIfAway(hostId: string, now: Date): Promise<boolean> {
 export async function runAwayPauses(now: Date, only?: { hostIds: string[] }): Promise<number> {
   if (only && only.hostIds.length === 0) return 0;
   const longAgo = new Date(now.getTime() - AWAY_DAYS * DAY_MS);
-  // A first look without any lock: hosts whose two dates are both old enough. The rule itself is asked in `pauseIfAway`.
+  // A first look without any lock: hosts whose two dates are both old enough, with unanswered requests of enough
+  // different customers since the later of the two. So the steps below, each with her calendar's lock, are taken
+  // only for the few hosts the rule most likely holds for. The rule itself is asked again in `pauseIfAway`.
+  const since = sql`greatest(${schema.user.hostLastActiveAt}, coalesce(${profiles.callsAwayFrom}, ${schema.user.hostLastActiveAt}))`;
   const quiet = await db
     .select({ hostId: profiles.userId })
     .from(profiles)
@@ -350,8 +361,7 @@ export async function runAwayPauses(now: Date, only?: { hostIds: string[] }): Pr
         isNull(schema.user.pausedAt),
         lte(schema.user.hostLastActiveAt, longAgo),
         or(isNull(profiles.callsAwayFrom), lte(profiles.callsAwayFrom, longAgo)),
-        // Someone's request ran out unanswered in that time: without one there is nothing to count.
-        sql`exists (select 1 from ${schema.bookings} where ${schema.bookings.hostId} = ${profiles.userId} and ${schema.bookings.stage} = 'ran_out' and ${schema.bookings.endedReason} = ${NOT_ANSWERED} and ${schema.bookings.source} = 'customer' and ${schema.bookings.endedAt} > ${schema.user.hostLastActiveAt})`,
+        sql`(select count(distinct ${schema.bookings.customerId}) from ${schema.bookings} where ${schema.bookings.hostId} = ${profiles.userId} and ${schema.bookings.stage} = 'ran_out' and ${schema.bookings.endedReason} = ${NOT_ANSWERED} and ${schema.bookings.source} = 'customer' and ${schema.bookings.endedAt} > ${since}) >= ${AWAY_CUSTOMERS}`,
         only ? inArray(profiles.userId, only.hostIds) : undefined,
       ),
     );
@@ -425,12 +435,13 @@ export async function takeCallsAgain(input: { hostId: string; by: "host" | "admi
   const { hostId, by, now } = input;
   return db.transaction(async (tx) => {
     await lockCalendar(tx, hostId);
+    // Her own row, then her profile, as everywhere (`lockedProfile`): her press writes her sign of life on her row below.
+    const [person] = await tx.select({ closedAt: schema.user.closedAt, pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, hostId)).for("no key update");
     const [profile] = await tx.select().from(profiles).where(eq(profiles.userId, hostId)).for("update");
     if (!profile?.callsPausedAt) return { membersTold: 0, lifted: false, away: false };
     const away = profile.callsPauseReason === AWAY;
     if (by === "host") {
       if (!away && profile.callsPauseLift !== "host") throw new MissedCallsError(MISSED_CALLS_WORDS.onlyConnect(SUPPORT_EMAIL));
-      const [person] = await tx.select({ closedAt: schema.user.closedAt, pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, hostId));
       if (!person || person.closedAt || person.pausedAt) throw new MissedCallsError(MISSED_CALLS_WORDS.accountPaused);
     }
     const lifted = { callsPausedAt: null, callsPauseLift: null, callsPauseReason: null, callsAwayFrom: now, updatedAt: now };

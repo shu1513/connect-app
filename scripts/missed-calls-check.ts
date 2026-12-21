@@ -30,6 +30,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, inArray, like, or, sql } from "drizzle-orm";
 import { CARD_CONSENT_VERSION, HOST_AWAY, NOT_ANSWERED, TIME_TAKEN } from "../src/lib/booking/rules";
 import { requireLocalDatabase } from "./local-only";
+import { endMoneyFor } from "../src/lib/call-page/end-words";
 import { APP_NAME } from "../src/lib/home/app-name";
 
 let failures = 0;
@@ -58,6 +59,8 @@ async function main() {
   const { runMissedCalls, runAwayPauses, takeCallsAgain, callsPauseOf, MissedCallsError } = await import("../src/lib/missed-calls/missed-calls");
   const { MISSED_CALLS_WORDS, pauseBox } = await import("../src/lib/missed-calls/words");
   const { writeMembershipReminders, membershipReminderProblem } = await import("../src/lib/notifications/membership-reminders");
+  const { endCallNow } = await import("../src/lib/safety/calls");
+  const { endedNowOf } = await import("../src/lib/payments/owed");
   type Call = import("../src/db/schema").Call;
 
   const MIN = 60_000;
@@ -626,6 +629,18 @@ async function main() {
     await db.update(schema.hostProfiles).set({ status: "approved", callsPausedAt: now, callsPauseLift: "admin" }).where(eq(schema.hostProfiles.userId, pat.id));
     check("a host who is paused for missed calls stays paused that way", (await awayRound(pat)) === 0 && (await away(pat)) === "paused:missed:admin count:0 trial:false", await away(pat));
 
+    // And a host whom nobody can book anyway (rule 3): no hours, or a price without a way to be paid.
+    const nel = await newHost();
+    await threeUnanswered(nel);
+    await lastSeen(nel, 20);
+    const hours = await db.delete(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, nel.id)).returning();
+    check("a host without hours, whom nobody can book anyway, is left alone", hours.length > 0 && (await awayRound(nel)) === 0 && (await P(nel)).callsPausedAt === null);
+    await db.insert(schema.weeklyHours).values(hours);
+    await db.update(schema.hostSettings).set({ payoutsReady: false }).where(eq(schema.hostSettings.userId, nel.id));
+    check("a host who charges and cannot be paid is left alone too", (await awayRound(nel)) === 0 && (await P(nel)).callsPausedAt === null);
+    await db.update(schema.hostSettings).set({ payoutsReady: true }).where(eq(schema.hostSettings.userId, nel.id));
+    check("and once she can be booked again, she is paused", (await awayRound(nel)) === 1 && (await away(nel)) === "paused:away:host count:0 trial:false", await away(nel));
+
     // An admin's lift moves no sign of life: being away is counted anew from the lift, so the next look does not pause her again.
     const lifted = await takeCallsAgain({ hostId: bea.id, by: "admin", now: new Date(now.getTime() + DAY + 2 * MIN) });
     check("an admin lifts a pause for being away, and it is told as that kind", lifted.lifted && lifted.away && (await P(bea)).callsPauseReason === null);
@@ -669,6 +684,23 @@ async function main() {
     const pause = await callsPauseOf(hana.id);
     const box = pause ? pauseBox({ lift: pause.lift, missed: pause.missed, supportEmail: "help@example.test", away: pause.away }) : null;
     check("her box: one sentence with the three requests, and the button", box?.paragraphs.length === 1 && box.paragraphs[0][0] === "3 requests ran out while you were away." && box.button === MISSED_CALLS_WORDS.button, box);
+
+    // A customer who presses "End call now" before the start pays what cancelling at that moment costs (rule 9a):
+    // nothing while she is paused for being away, though the time in which cancelling is free by the clock has passed.
+    // Written down with the press: she may take calls again before the money is settled.
+    const early = async (host: Person) => {
+      const customer = await person("customer");
+      const startsAt = new Date(Math.floor((Date.now() + 3 * MIN) / 1000) * 1000);
+      const [call] = await db.insert(schema.calls).values({ hostId: host.id, customerId: customer.id, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MIN), roomName: `missedcalls-${randomUUID()}`, pricePer15Cents: 1000, freeCancelMinutes: 1440 }).returning();
+      await db.insert(schema.bookings).values({ ...request(host, customer, startsAt), stage: "accepted", source: "customer", callId: call.id, cardConsentVersion: CARD_CONSENT_VERSION });
+      await endCallNow({ call, by: customer.id, now: new Date() });
+      const after = await callNow(call);
+      return { free: after.endedNowFree, late: (await endedNowOf(after, new Date()))?.lateToCancel, money: endMoneyFor(after) };
+    };
+    const pressedAway = await early(hana);
+    check("\"End call now\" before the start costs the customer nothing while she is paused for being away", pressedAway.free === true && pressedAway.late === false && pressedAway.money === "free_early", pressedAway);
+    const pressedOpen = await early(await newHost());
+    check("and the whole booking, as before, with a host who is taking calls", pressedOpen.free === null && pressedOpen.late === true && pressedOpen.money === "whole_early", pressedOpen);
 
     // The helper's later tries (seven days long) and a second look change nothing: no call is cancelled, no second email.
     await round(hana);

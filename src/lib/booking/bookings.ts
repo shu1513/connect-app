@@ -27,7 +27,7 @@ import { switches } from "@/lib/safety/switches";
 import { BOOK_WORDS } from "./book-words";
 import { queueBookingEmails } from "./emails";
 import { bookedSoon, cardAllowedForPayAfter, fittingLengths, instantAnswerBy, instantStart, isAvailableNow, latestInstantStart, NOW, PAY_AFTER, payAfterEnd, takenNow } from "./now-rules";
-import { AFTER_CALL_MINUTES, answerDeadline, CARD_CONSENT_VERSION, PAY_AFTER_CARD_VERSIONS, cardStaysInAccount, cardStepOpen, knownCardSaid, earliestStartFor, isUuid, keptStartBookable, LIMITS, NOT_ANSWERED, PASSED_OVER, payByAtYes, readLengths, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, takenUntil, touches, TIME_TAKEN } from "./rules";
+import { AFTER_CALL_MINUTES, answerDeadline, CARD_CONSENT_VERSION, PAY_AFTER_CARD_VERSIONS, cardStaysInAccount, cardStepOpen, knownCardSaid, earliestStartFor, isUuid, keptStartBookable, HOST_AWAY, LIMITS, NOT_ANSWERED, PASSED_OVER, payByAtYes, readLengths, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, takenUntil, touches, TIME_TAKEN } from "./rules";
 import { ownDaysOf } from "./own-days";
 // (The two files name each other; neither uses the other while it is being loaded.)
 import { cardIsKnown } from "./known-card";
@@ -1601,14 +1601,25 @@ export async function createTestCall(input: {
  * (their requests as a host) or closes or pauses an account (as host and as customer).
  * Calls that were already accepted are cancelled by the caller.
  */
-export async function endWaitingRequestsOf(userId: string, roles: { asHost: boolean; asCustomer: boolean }, now: Date, madeBy?: Date, /** The ending reason written on her requests, where it is not the usual one (`HOST_AWAY`). */ hostReason = "the host is no longer available"): Promise<void> {
+export async function endWaitingRequestsOf(userId: string, roles: { asHost: boolean; asCustomer: boolean }, now: Date, madeBy?: Date): Promise<void> {
   // `madeBy`: only requests made up to that moment (the moment the account was paused). One made after a pause was
   // lifted is the person's to keep, also when this runs a moment late.
   const old = madeBy ? lte(schema.bookings.requestedAt, madeBy) : undefined;
   await db.transaction(async (tx) => {
-    if (roles.asHost) await endWaiting(tx, and(eq(schema.bookings.hostId, userId), old), "declined", hostReason, now);
+    if (roles.asHost) await endWaiting(tx, and(eq(schema.bookings.hostId, userId), old), "declined", "the host is no longer available", now);
     if (roles.asCustomer) await endWaiting(tx, and(eq(schema.bookings.customerId, userId), old), "taken_back", "the customer's account was closed or paused", now);
   });
+}
+
+/**
+ * The pause for being away, inside its own step and under her calendar's lock (plans/155, rule 5): "Available now"
+ * goes off and every request that waits for her answer ends, with the ending reason she can later invite those
+ * people by. In the one step with the pause, so she can never come back, lift it and accept a request it should
+ * have ended, and nothing is left for a later pass that could switch off what she started after lifting it.
+ */
+export async function endRequestsOfAwayHostIn(tx: Tx, hostId: string, now: Date): Promise<void> {
+  await tx.update(schema.hostCalendars).set({ availableUntil: null, availableSeenAt: null, availablePeriod: null, availablePlace: null, announceAt: null, againAfterCall: null, updatedAt: now }).where(eq(schema.hostCalendars.userId, hostId));
+  await endWaiting(tx, eq(schema.bookings.hostId, hostId), "declined", HOST_AWAY, now);
 }
 
 /**

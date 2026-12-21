@@ -414,6 +414,11 @@ is kept.
 - **Built so far:** rule 6a (20 December 2026: no email to members at a pause, and the line
   on her page) and part 1, the pause for a host who is away (21 December 2026). Parts 2 to 4
   (the invitation, the note) are still a plan.
+- **Two narrow gaps Astra named, left open (21 December 2026).** A host who lifts a
+  missed-calls pause in the very minute it was made, before the helper cancelled her coming
+  calls, keeps them (plan 99's own gap). And a renewal reminder written in the minute before a
+  pause, and dropped at sending because of it, is not written a second time. Both need a
+  window of about a minute; closing them would mean new bookkeeping.
 - **A box that names the people.** Her box says only how many requests ran out. Who they were
   comes with "Earlier requests" in part 2.
 - **A sign of life from a browser tab left open.** A sign-in that is used counts, and a page

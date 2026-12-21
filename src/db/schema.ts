@@ -1220,6 +1220,13 @@ export const calls = pgTable(
      */
     endedNowBy: text("ended_now_by"),
     /**
+     * The customer pressed "End call now" before the booked start at a moment when cancelling was free for a reason
+     * the clock does not know: the host was not taking calls (plans/155, rule 9a), her page was suspended, or the two
+     * could no longer act. Written with the press, by the rule "Cancel" uses (`cancelOutcomeFor`), because the
+     * confirmation promised what cancelling would cost at that moment; she may take calls again before the money is settled.
+     */
+    endedNowFree: boolean("ended_now_free"),
+    /**
      * The mark of a customer's report after his own "End call now", as plan 51 wrote it until 28 November 2026:
      * when it was taken, and what it did to the charge: "minutes" (lowered to the time the call lasted, and
      * counted by the guard of that time), "minutes_uncounted" (lowered, not counted) or "whole" (not lowered).

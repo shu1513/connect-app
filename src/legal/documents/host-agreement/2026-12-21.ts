@@ -365,7 +365,8 @@ waits for you.
 costs them, and how they ask for a refund. You agree to be bound by them. In particular:
 
 - a customer who cancels within your free-cancelling time pays nothing;
-- a customer who cancels later pays the full booked price, and you are paid your share of it;
+- a customer who cancels later pays the full booked price, and you are paid your share of it
+  (not while your hosting is stopped: sections 17.2a and 17.2b);
 - a customer who is late or does not join pays for the time you were there waiting during the
   booked time (for an instant call, only for time you were both there).
 
@@ -496,7 +497,8 @@ If they cannot use it before the month ends, its price is paid back to them, out
 and our fee.
 
 10.4 **Unused time.** Time a member does not use by the end of a month expires. Your share of
-it becomes ready after the month ends.
+it becomes ready after the month ends. Section 10.7a says what happens instead in a month in
+which your hosting was stopped.
 
 10.5 **Changing your offer.** A change applies to new invitations. People who are already
 members keep their time, and their price can only go down, never up. You cannot change a
@@ -726,9 +728,12 @@ expected to be there for them: section 17.2a goes on applying to them, and a cus
 cancels such a call while your hosting is stopped is not charged for cancelling late.
 Everything else about your account, your earnings and monthly contributions to your project
 stays as it is. You are told by email and on your home page, and **you can always start
-again yourself** with the button shown there.
+again yourself** with the button shown there. Once your hosting is started again, by you or
+by us, the 14 days and the three customers are counted anew from that moment.
 
-17.3 **What happens then.** Requests waiting for your answer end. Calls that have not started
+17.3 **What happens when your account or host page is restricted or closed.** Sections 17.2a
+and 17.2b say what happens when only your hosting is stopped. Requests waiting for your answer
+end. Calls that have not started
 are cancelled at no charge to the customers. Your memberships and monthly contributions are
 paused with a paused account and end with a closed account or a suspended host page, and
 unused membership time is paid back. Money that is due to you is paid as section 7 says, after
