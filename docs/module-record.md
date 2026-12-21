@@ -22909,3 +22909,8 @@ and that missed calls pause her the first way while she is away.
 Checked again after these: all unit tests, and the whole of `scripts/missed-calls-check.ts`
 against a private database, with new checks for the early "End call now" and for a host nobody
 can book.
+
+**CodeRabbit (21 December 2026): one point, taken.** A host who hid her page and has no members
+cannot be booked by anyone, and was still paused. The pause now looks at her as a member sees
+her only when she has an active member. Checked again with the whole of
+`scripts/missed-calls-check.ts`, with two new checks (a hidden page without and with a member).

@@ -639,6 +639,16 @@ async function main() {
     await db.update(schema.hostSettings).set({ payoutsReady: false }).where(eq(schema.hostSettings.userId, nel.id));
     check("a host who charges and cannot be paid is left alone too", (await awayRound(nel)) === 0 && (await P(nel)).callsPausedAt === null);
     await db.update(schema.hostSettings).set({ payoutsReady: true }).where(eq(schema.hostSettings.userId, nel.id));
+    // A hidden page: nobody can book her unless she has members, who still can.
+    await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, nel.id));
+    check("a host who hid her page and has no members is left alone", (await awayRound(nel)) === 0 && (await P(nel)).callsPausedAt === null);
+    const ola = await newHost();
+    await member(ola);
+    await threeUnanswered(ola);
+    await lastSeen(ola, 20);
+    await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, ola.id));
+    check("a host who hid her page and has a member is paused: her member can still book her", (await awayRound(ola)) === 1 && (await away(ola)) === "paused:away:host count:0 trial:false", await away(ola));
+    await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, nel.id));
     check("and once she can be booked again, she is paused", (await awayRound(nel)) === 1 && (await away(nel)) === "paused:away:host count:0 trial:false", await away(nel));
 
     // An admin's lift moves no sign of life: being away is counted anew from the lift, so the next look does not pause her again.

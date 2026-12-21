@@ -315,8 +315,9 @@ async function pauseIfAway(hostId: string, now: Date): Promise<boolean> {
     // Only a host who can be asked today (rule 3): not one who is paused already, whose account is paused or closed, or whose page is not open.
     if (!profile || !person || profile.status !== "approved" || profile.callsPausedAt || person.closedAt || person.pausedAt) return false;
     // Nor one whom nobody can book anyway (rule 3), by the one rule booking asks: no hours ahead, no call length, or
-    // a price without a way to be paid. A hidden page still has its members, so it is looked at as a member sees it.
-    const offer = await offerOf(hostId, tx, { forMember: true });
+    // a price without a way to be paid. A hidden page can still be booked by her members, and by nobody when she has none.
+    const members = profile.hidden ? await tx.$count(schema.memberships, and(eq(schema.memberships.hostId, hostId), eq(schema.memberships.status, "active"))) : 0;
+    const offer = await offerOf(hostId, tx, { forMember: members > 0 });
     if (!offer || !offer.canTakePaid) return false;
     const from = awayFrom({ lastActiveAt: person.lastActiveAt, awayFrom: profile.callsAwayFrom });
     // (The rule is asked with the moment the round began: a check script plays a day that is not today.)
