@@ -24,7 +24,7 @@ const span = (one: { start: Date; end: Date }) => ({ startsAt: one.start.toISOSt
  * The form on which a host answers one waiting request with other times: her open hours (green, always part of
  * what she sends) and what she is taken for. Null when she has no calendar that can be booked right now.
  */
-export async function requestTimesFor(hostId: string, booking: { startsAt: Date; lengthMinutes: number }, customerName: string, now: Date): Promise<AppProposeTimes | null> {
+export async function requestTimesFor(hostId: string, booking: { startsAt: Date; lengthMinutes: number }, customerName: string, now: Date, /** For an invitation (plans/155): no request ends with it, and the hint says so. */ invite = false): Promise<AppProposeTimes | null> {
   const offer = await offerOf(hostId);
   if (!offer) return null;
   const [week, hours] = await Promise.all([keepWeekFor(hostId, now, offer), openHoursAhead(hostId, now, offer)]);
@@ -44,7 +44,7 @@ export async function requestTimesFor(hostId: string, booking: { startsAt: Date;
       keyExtra: PROPOSAL_WORDS.keyExtra,
       noExtra: PROPOSAL_WORDS.noExtra,
       remove: PROPOSAL_WORDS.remove,
-      hint: PROPOSAL_WORDS.hint,
+      hint: invite ? INVITE_WORDS.hint : PROPOSAL_WORDS.hint,
       tooShort: PROPOSAL_WORDS.typedWrong(booking.lengthMinutes),
       typed: TYPED,
       send: PROPOSAL_WORDS.send(customerName),

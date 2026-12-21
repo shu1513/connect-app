@@ -20,8 +20,8 @@ import { and, desc, eq, like, sql } from "drizzle-orm";
 import { Temporal } from "@js-temporal/polyfill";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
-import type { AppBooking, AppBookSent, AppBookSummary, AppCallPage, AppMoveForm, AppMoveSent, AppNoticeOpened, AppPhoneRegistered, AppProposal, AppProposeWeek, AppRequests, Refusal } from "../src/lib/app-door/types";
-import { MOVE_WORDS, PROPOSAL_WORDS } from "../src/lib/booking/proposal-words";
+import type { AppBooking, AppBookSent, AppBookSummary, AppCallPage, AppHome, AppMoveForm, AppMoveSent, AppNoticeOpened, AppPhoneRegistered, AppProposal, AppProposeWeek, AppRequests, Refusal } from "../src/lib/app-door/types";
+import { INVITE_WORDS, MOVE_WORDS, PROPOSAL_WORDS } from "../src/lib/booking/proposal-words";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -242,6 +242,61 @@ async function main() {
   check("she takes her next one back: it is over, with nothing left to press", back.body?.state === "taken_back" && back.body.takeBack === null && (await callRow(callId)).startsAt.toISOString() === at(7, 9, 30), `${back.reply.status} ${back.reply.text.slice(0, 200)}`);
   check("and he can no longer choose out of it", (await post(`/api/app/proposals/${third.proposal}/choose`, sam.jar, { start: at(8, 20) })).reply.status !== 200 && (await callRow(callId)).startsAt.toISOString() === at(7, 9, 30));
   check("a step the door does not know is 'not found'", refusal((await post(`/api/app/proposals/${third.proposal}/accept`, sam.jar)).reply) === "not_found");
+
+  // ------------------------------------------------------------------
+  console.log("\n5. She invites someone whose request ended without a call (plans/155, part 3)");
+  const asked = (await get<AppBookSummary>(`/api/app/hosts/${handle}/book?length=30&start=${encodeURIComponent(at(9, 9))}`, bob.jar)).body;
+  if (asked?.kind !== "ok") throw new Error(`No summary for Bob's request: ${JSON.stringify(asked)}`);
+  const missed = (await send(asked, bob.jar)).body;
+  if (!missed) throw new Error("Bob's request was not sent.");
+  await post(`/api/app/bookings/${missed.id}/decline`, maya.jar);
+  // Someone who took his own request back is not on her list.
+  const eve = await newPerson("Eve");
+  const evesAsk = (await get<AppBookSummary>(`/api/app/hosts/${handle}/book?length=30&start=${encodeURIComponent(at(9, 10, 10))}`, eve.jar)).body;
+  if (evesAsk?.kind !== "ok") throw new Error(`No summary for Eve's request: ${JSON.stringify(evesAsk)}`);
+  const withdrawn = (await send(evesAsk, eve.jar)).body;
+  if (!withdrawn) throw new Error("Eve's request was not sent.");
+  await post(`/api/app/bookings/${withdrawn.id}/take-back`, eve.jar);
+
+  const withEarlier = (await get<AppRequests>("/api/app/requests", maya.jar)).body;
+  const row = withEarlier?.earlier?.rows[0];
+  check("her list of requests has 'Earlier requests': Bob, once, with what he asked for and 'Invite'; Eve, who took hers back, is not on it", withEarlier?.earlier?.title === INVITE_WORDS.listTitle && withEarlier.earlier.rows.length === 1 && row?.id === missed.id && row.name === bob.name && row.minutes === 30 && row.askedFor === at(9, 9) && row.invite?.label === INVITE_WORDS.button && row.invite.zone === ZONE, JSON.stringify(withEarlier?.earlier)?.slice(0, 400));
+  const inviteWeek = (await post<AppProposeWeek>(`/api/app/bookings/${missed.id}/propose-week`, maya.jar)).body;
+  check("'Invite' is sent her calendar for the ended request, and its hint does not say a request ends", inviteWeek?.times?.words.hint === INVITE_WORDS.hint && inviteWeek.times.words.send === PROPOSAL_WORDS.send(bob.name) && inviteWeek.times.opensOn === at(9, 9), JSON.stringify(inviteWeek?.times?.words)?.slice(0, 300));
+  check("no calendar for a request whose person cannot be invited, and none for the person himself", (await post(`/api/app/bookings/${withdrawn.id}/propose-week`, maya.jar)).reply.status !== 200 && refusal((await post(`/api/app/bookings/${missed.id}/propose-week`, bob.jar)).reply) === "not_found");
+  const noInvite = await post<AppBooking>(`/api/app/bookings/${withdrawn.id}/invite`, maya.jar, { zone: ZONE, stretches: [] });
+  check("an invitation to someone who is not on the list is refused, in the list's own sentence", noInvite.reply.status !== 200 && sentence(noInvite.reply) === INVITE_WORDS.notInvitable, `${noInvite.reply.status} ${sentence(noInvite.reply)}`);
+  check("the person himself cannot send it", refusal((await post(`/api/app/bookings/${missed.id}/invite`, bob.jar, { zone: ZONE, stretches: [] })).reply) === "not_found");
+  const invited = await post<AppBooking>(`/api/app/bookings/${missed.id}/invite`, maya.jar, { zone: ZONE, stretches: [] });
+  const [invitation] = await db.select().from(schema.timeProposals).where(eq(schema.timeProposals.bookingId, missed.id));
+  check("she sends it: her screen says so, and the old request stays as it ended", invited.body?.notice === INVITE_WORDS.sent && invited.body.stage === "declined" && invitation?.invitation === true, `${invited.reply.status} ${invited.reply.text.slice(0, 200)}`);
+  const afterInvite = (await get<AppRequests>("/api/app/requests", maya.jar)).body;
+  check("Bob has left 'Earlier requests' and is under 'Times you proposed'", !afterInvite?.earlier && afterInvite?.proposed?.rows.some((one) => one.id === invitation.id) === true);
+  check("a second invitation to him is refused", sentence((await post(`/api/app/bookings/${missed.id}/invite`, maya.jar, { zone: ZONE, stretches: [] })).reply) === INVITE_WORDS.notInvitable);
+
+  const bobsHome = (await get<AppHome>("/api/app/home", bob.jar)).body;
+  const homeRow = bobsHome?.ownRequests?.choices?.find((one) => one.id === invitation.id);
+  check("his home screen: 'Invites you to a call.' with 'Choose a time', and no time she 'cannot do'", homeRow?.before === INVITE_WORDS.homeLine && homeRow.at === null && homeRow.button === INVITE_WORDS.homeButton, JSON.stringify(bobsHome?.ownRequests?.choices)?.slice(0, 300));
+  const bobsScreen = (await get<AppProposal>(`/api/app/proposals/${invitation.id}`, bob.jar)).body;
+  check("the invitation's screen is titled as an invitation and offers the time he first asked for", bobsScreen?.title === INVITE_WORDS.chooseTitle("Maya", 30) && bobsScreen.starts.includes(at(9, 9)), `${bobsScreen?.title} ${bobsScreen?.starts.slice(0, 3).join(",")}`);
+  const bobsBox = (await get<AppBookSummary>(`/api/app/hosts/${handle}/book?proposal=${invitation.id}&start=${encodeURIComponent(at(9, 9))}`, bob.jar)).body;
+  if (bobsBox?.kind !== "ok") throw new Error(`No booking box for the invitation: ${JSON.stringify(bobsBox)}`);
+  const bobsCall = await send(bobsBox, bob.jar, { proposal: invitation.id });
+  const [bobsRow] = bobsCall.body ? await db.select().from(schema.bookings).where(eq(schema.bookings.id, bobsCall.body.id)) : [];
+  check("he chooses it and the call is booked at once", bobsRow?.stage === "accepted" && bobsRow.callId !== null && bobsRow.startsAt.toISOString() === at(9, 9), `${bobsCall.reply.status} ${bobsCall.reply.text.slice(0, 200)}`);
+
+  // A host who is not taking calls is sent no calendar for an invitation, as the website opens none.
+  const again = (await get<AppBookSummary>(`/api/app/hosts/${handle}/book?length=30&start=${encodeURIComponent(at(9, 10, 10))}`, eve.jar)).body;
+  if (again?.kind !== "ok") throw new Error(`No summary for Eve's second request: ${JSON.stringify(again)}`);
+  const evesNo = (await send(again, eve.jar)).body;
+  if (!evesNo) throw new Error("Eve's second request was not sent.");
+  await post(`/api/app/bookings/${evesNo.id}/decline`, maya.jar);
+  const earlierRow = (await get<AppRequests>("/api/app/requests", maya.jar)).body?.earlier?.rows.find((one) => one.id === evesNo.id);
+  check("Eve, who then got a 'no', is on the list, with no word about her ID", !!earlierRow?.invite && !("idConfirmed" in (earlierRow as object)));
+  await db.update(schema.hostProfiles).set({ callsPausedAt: now, callsPauseLift: "self" }).where(eq(schema.hostProfiles.userId, maya.id));
+  const paused = (await get<AppRequests>("/api/app/requests", maya.jar)).body?.earlier?.rows.find((one) => one.id === evesNo.id);
+  check("while she is not taking calls: no 'Invite', and no calendar for it either", paused !== undefined && paused.invite === null && (await post(`/api/app/bookings/${evesNo.id}/propose-week`, maya.jar)).reply.status !== 200);
+  await db.update(schema.hostProfiles).set({ callsPausedAt: null, callsPauseLift: null }).where(eq(schema.hostProfiles.userId, maya.id));
 
   console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) FAILED.`);
   process.exit(failures === 0 ? 0 : 1);

@@ -2,9 +2,10 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { AppState, View } from "react-native";
 import { localTime } from "@/lib/home-rules";
-import { proposedOf } from "@/lib/proposal-rules";
+import { earlierOf, proposedOf } from "@/lib/proposal-rules";
 import { useOpening } from "@/lib/opening";
 import { blocksSent } from "@/lib/requests-fresh";
+import { EarlierRequests } from "@/requests/earlier";
 import { RequestGroup, useRequestList } from "@/requests/list";
 import { BackLink, Card, Heading, Loading, Notice, Page, Problem, TextLink, Title, Words } from "@/ui/pieces";
 
@@ -59,11 +60,12 @@ export default function RequestsScreen() {
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
   const proposed = list ? proposedOf(list.proposed) : null;
+  const earlier = list ? earlierOf(list.earlier) : null;
   // Times a customer proposed for a booked call are not on this list (plans/143-home-rows-say-what-they-are.md, rule A):
   // they are on that call, under "Upcoming calls" on the home screen. The title counts only requests.
   if (!list) return problem ? <Problem words={problem} onRetry={() => void load()} onBack={back} /> : <Loading />;
   return (
-    <Page refreshing={pulling} onRefresh={() => void pull()}>
+    <Page refreshing={pulling} onRefresh={() => void pull()} said={atForm ? null : said}>
       <BackLink onBack={back} />
       <Title>{list.title}</Title>
       {problem ? <Notice>{problem}</Notice> : null}
@@ -92,6 +94,8 @@ export default function RequestsScreen() {
           ))}
         </Card>
       ) : null}
+      {/* "Earlier requests" (plans/155, part 3): the people whose request ended without a call, each with "Invite". */}
+      {earlier ? <EarlierRequests earlier={earlier} requests={requests} /> : null}
     </Page>
   );
 }

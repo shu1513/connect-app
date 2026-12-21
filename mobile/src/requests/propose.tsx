@@ -6,7 +6,7 @@ import { MarkTimes, type MarkedSent } from "@/hosting/mark-times";
 import { ask } from "@/lib/api";
 import { proposeWeekOf } from "@/lib/calendar-rules";
 import { timesOf } from "@/lib/proposal-rules";
-import { Button, Words } from "@/ui/pieces";
+import { Button, Notice, Words } from "@/ui/pieces";
 import { WhenField } from "@/ui/when";
 
 /**
@@ -42,6 +42,8 @@ export function Propose({
   propose,
   busy,
   disabled,
+  timesOnly = false,
+  refused = null,
   onSend,
 }: {
   /** The request the time is proposed for: its calendar is asked for by this. */
@@ -49,6 +51,10 @@ export function Propose({
   propose: NonNullable<AppAnswer["propose"]>;
   busy: boolean;
   disabled: boolean;
+  /** For an invitation (plans/155, part 3), which is only ever sent as every time that works: without that calendar there is no form, and one sentence says so. */
+  timesOnly?: boolean;
+  /** The server's sentence when it refused what this form sent: drawn right above the send button she pressed, so it is in sight (below the button it could lie under the screen's edge). */
+  refused?: string | null;
   /** The day and time she chose ("2026-12-05T17:00"; empty when none was chosen), and the time zone the form named. Or, from the form with every time that works: the times she marked. */
   onSend: (sent: { start: string; zone: string } | MarkedSent) => void;
 }) {
@@ -80,21 +86,27 @@ export function Propose({
 
   // The form with every time that works, when the server sent its calendar for this form's own time zone.
   const times = picker ? timesOf(picker.times, propose.zone) : null;
+  /** A form with a send button is drawn: the refusal stands in it, above that button. Otherwise under the button that opens the form. */
+  const inForm = open && !asking && (times !== null || !timesOnly);
   return (
     <View style={{ gap: 8 }}>
       <Button label={open ? `Close (${propose.label.toLowerCase()})` : propose.label} kind="plain" disabled={disabled} onPress={toggle} />
       {open && asking ? (
         <Words soft>One moment…</Words>
       ) : open && times ? (
-        <MarkTimes times={times} busy={busy} disabled={disabled} onSend={onSend} />
+        <MarkTimes times={times} busy={busy} disabled={disabled} refused={refused} onSend={onSend} />
+      ) : open && timesOnly ? (
+        <Words soft>Your calendar could not be loaded. Please try again.</Words>
       ) : open ? (
         <>
           {picker ? <KeepWeek week={picker.week} start={start} minutes={picker.minutes} lengthWords={picker.lengthWords} disabled={disabled} onStart={setStart} asked={picker.asked} askedKey={picker.askedKey} opensOn={picker.askedFor} /> : null}
           <WhenField label={propose.start} kind="moment" value={start} onChange={setStart} disabled={disabled} />
           <Words soft>{propose.hint}</Words>
+          {refused ? <Notice>{refused}</Notice> : null}
           <Button label={propose.send} kind="plain" busy={busy} disabled={disabled} onPress={() => onSend({ start, zone: propose.zone })} />
         </>
       ) : null}
+      {refused && !inForm ? <Notice>{refused}</Notice> : null}
     </View>
   );
 }

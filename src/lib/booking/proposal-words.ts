@@ -55,7 +55,7 @@ export const PROPOSAL_WORDS = {
   hint: `Their request for this time ends at once. They have ${PROPOSAL.answerHours} hours to choose a time, and the call is then booked without another step from you.`,
   sent: "Sent. Their request for the old time has ended, and they were told which times they can choose from.",
   tooManyStretches: `A proposal can hold up to ${PROPOSAL.stretchesAtMost} added times. Remove some and send again.`,
-  nothingToChoose: "There is no time they could choose: you have no open hours ahead, and no added time is long enough for the call. Add a time and send again.",
+  nothingToChoose: "There is no time they could choose. Add a time and send again.",
 
   // --- The message to the person: one line and the day to choose by (the founder, 15 December 2026: "this text … is way
   // too long. Instead, maybe just 'Maya proposes another time for your 30 minutes call:' then the calendar"). The

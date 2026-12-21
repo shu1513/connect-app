@@ -71,6 +71,29 @@ export function proposedOf(value: unknown): NonNullable<AppRequests["proposed"]>
   return value.rows.every((one) => hasTexts(one, ["words", "open"]) && isId(one.id) && isMoment(one.until)) ? (value as unknown as NonNullable<AppRequests["proposed"]>) : null;
 }
 
+/**
+ * "Earlier requests" on a host's list of requests (plans/155, part 3), or null: absent from an older server, and
+ * anything that is not the whole list is not drawn. Each person with his request's id, his name, what he asked
+ * for, and either the words of "Invite" or none.
+ */
+export function earlierOf(value: unknown): NonNullable<AppRequests["earlier"]> | null {
+  if (!isThing(value) || !isText(value.title) || !Array.isArray(value.rows) || value.rows.length === 0) return null;
+  const whole = value.rows.every(
+    (one) =>
+      hasTexts(one, ["name", "askedWords", "words"]) &&
+      isId(one.id) &&
+      isMoment(one.askedFor) &&
+      isNumber(one.minutes) &&
+      isNumber(one.callsBefore) &&
+      (one.lastCallAt === null || isMoment(one.lastCallAt)) &&
+      (one.photoId === null || isText(one.photoId)) &&
+      (one.ratingWords === null || isText(one.ratingWords)) &&
+      (one.rating === null || (isThing(one.rating) && isNumber(one.rating.average) && isNumber(one.rating.count))) &&
+      (one.invite === null || hasTexts(one.invite, ["label", "start", "zone", "send", "hint"])),
+  );
+  return whole ? (value as unknown as NonNullable<AppRequests["earlier"]>) : null;
+}
+
 /** For a customer's request that was answered with other times: the way to choose one, or null. */
 export function chooseTimeOf(value: unknown): { proposal: string; words: string; label: string } | null {
   return hasTexts(value, ["words", "label"]) && isId(value.proposal) ? { proposal: value.proposal, words: value.words as string, label: value.label as string } : null;

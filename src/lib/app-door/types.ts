@@ -1255,6 +1255,30 @@ export type AppWaitingOne = {
 };
 
 /**
+ * One person on "Earlier requests" (plans/155-away-pause-invitation-and-note.md, part 3): someone whose request to
+ * this host ended without a call, as the website's list shows him. `id` is that request's: the calendar is asked for
+ * with it (POST /api/app/bookings/[id]/propose-week) and the invitation is sent with it (.../invite).
+ */
+export type AppEarlierOne = {
+  id: string;
+  name: string;
+  minutes: number;
+  /** "Asked for ", and the moment he asked for. */
+  askedWords: string;
+  askedFor: string;
+  known: boolean;
+  rating: { average: number; count: number } | null;
+  ratingWords: string | null;
+  words: string;
+  photoId: string | null;
+  accounts: AppShownAccount[];
+  callsBefore: number;
+  lastCallAt: string | null;
+  /** The button "Invite" and its form's words; null where the sending would refuse her (she cannot be booked today, has not passed the identity check, no longer offers that length). */
+  invite: NonNullable<AppAnswer["propose"]> | null;
+};
+
+/**
  * A connected account of a customer or follower, as a host is shown it (plans/132-hosts-see-a-customers-accounts.md):
  * the network's name, the account's name, and the link to the account. `url` is null where the app is to say the
  * words without a link: in a request to call right now, wherever it is listed. Leaving the app for the account's
@@ -1356,6 +1380,8 @@ export type AppRequests = {
   refreshSeconds: number;
   /** "Times you proposed" (plans/131): the proposals she sent that still wait for the person's choice. Each opens its own screen. Absent from a server before it. */
   proposed?: { title: string; rows: Array<{ id: string; words: string; until: string; open: string }> };
+  /** "Earlier requests" (plans/155, part 3): the people whose request to her ended without a call, each with "Invite". Absent when there is nobody, and from a server before it. */
+  earlier?: { title: string; rows: AppEarlierOne[] };
   // (`withChoices`, the times a customer proposed for a booked call as rows on top with a title that counted them
   // (plans/142), is no longer sent: such a time is on its call, under "Upcoming calls" on the home screen (plans/143, rule A).)
 };

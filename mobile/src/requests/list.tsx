@@ -7,6 +7,7 @@ import { UNREACHABLE } from "@/lib/api-rules";
 import { isBooking, isRequests } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { callsBeforeWords, dateOnly, localTime } from "@/lib/home-rules";
+import { earlierOf } from "@/lib/proposal-rules";
 import { Asker, askBeforeAccepting } from "@/requests/asker";
 import { IdNeeded } from "@/requests/id-needed";
 import { Propose } from "@/requests/propose";
@@ -36,6 +37,8 @@ export function useRequestList(askOpening: () => unknown, onHome?: { groups: App
   const [said, setSaid] = useState<string | null>(null);
   /** The request whose "Propose another time" the sentence answers. While that request is still on the list (the proposal was refused), it is said beside its form, far down a long list, not at the top. */
   const [saidAt, setSaidAt] = useState<string | null>(null);
+  /** Whether that request was a waiting one ("propose") or one from "Earlier requests" ("invite"): the sentence stands beside the form of its own list only, also when the request has meanwhile moved from the one to the other. */
+  const [saidFor, setSaidFor] = useState<"propose" | "invite">("propose");
   const [answering, setAnswering] = useState<string | null>(null);
   /** Requests answered from here: they offer nothing more, also when the list could not be read again yet. */
   const [answered, setAnswered] = useState<readonly string[]>([]);
@@ -72,15 +75,20 @@ export function useRequestList(askOpening: () => unknown, onHome?: { groups: App
     setProblem(null);
   }, []);
 
-  /** Accept or decline one request, or propose another time for it (`sent`: the day and time, and the time zone the form named). Whatever the answer, the list is then read again. */
-  async function answer(request: AppWaitingOne, step: "accept" | "decline" | "propose", sent: Record<string, unknown> = {}) {
+  /**
+   * Accept or decline one request, or propose another time for it (`sent`: the day and time, and the time zone the form named).
+   * Or, for a request that has ended (plans/155, part 3): invite its person, with the times she marked. Whatever the
+   * answer, the list is then read again.
+   */
+  async function answer(request: { id: string }, step: "accept" | "decline" | "propose" | "invite", sent: Record<string, unknown> = {}) {
     if (acting.current) return;
     acting.current = true;
     // A reading that was still on its way no longer counts.
     newest.current++;
     setAnswering(`${request.id} ${step}`);
     setSaid(null);
-    setSaidAt(step === "propose" ? request.id : null);
+    setSaidAt(step === "propose" || step === "invite" ? request.id : null);
+    if (step === "propose" || step === "invite") setSaidFor(step);
     // (The form with every time that works sends its times to a step of its own: plans/131, part 3.)
     const done = await ask<AppBooking>(`/api/app/bookings/${request.id}/${step === "propose" && "stretches" in sent ? "propose-times" : step}`, { body: sent });
     if (done.ok && isBooking(done.data)) {
@@ -101,7 +109,11 @@ export function useRequestList(askOpening: () => unknown, onHome?: { groups: App
   const quiet = useCallback(() => setSaid(null), []);
 
   /** The sentence belongs beside the form of a request that is still on the list, not at the top. */
-  const atForm = said !== null && saidAt !== null && !answered.includes(saidAt) && Boolean((onHome ? onHome.groups : list?.groups)?.some((group) => group.requests.some((request) => request.id === saidAt)));
+  const atForm =
+    said !== null &&
+    saidAt !== null &&
+    !answered.includes(saidAt) &&
+    Boolean(saidFor === "invite" ? !onHome && earlierOf(list?.earlier)?.rows.some((row) => row.id === saidAt) : (onHome ? onHome.groups : list?.groups)?.some((group) => group.requests.some((request) => request.id === saidAt)));
   return { list, problem, said, saidAt, atForm, answering, answered, noteOpen, setNoteOpen, load, forget, answer, quiet };
 }
 
@@ -171,8 +183,7 @@ export function RequestGroup({ group, requests, availableNowOn, frame = true, on
                 </View>
               </View>
               {/* (A form whose time zone has changed since she chose a time starts again, empty and folded: `key`.) */}
-              {request.answer.propose ? <Propose key={request.answer.propose.zone} bookingId={request.id} propose={request.answer.propose} busy={answering === `${request.id} propose`} disabled={answering !== null} onSend={(sent) => void answer(request, "propose", sent)} /> : null}
-              {atForm && saidAt === request.id ? <Notice>{said}</Notice> : null}
+              {request.answer.propose ? <Propose key={request.answer.propose.zone} bookingId={request.id} propose={request.answer.propose} refused={atForm && saidAt === request.id ? said : null} busy={answering === `${request.id} propose`} disabled={answering !== null} onSend={(sent) => void answer(request, "propose", sent)} /> : atForm && saidAt === request.id ? <Notice>{said}</Notice> : null}
             </>
           ) : request.answer.elsewhere ? (
             <>

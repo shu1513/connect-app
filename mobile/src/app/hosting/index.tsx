@@ -199,6 +199,8 @@ export default function HostingScreen() {
       ) : null}
 
       {/* The payout account, for every host: also when every step is done (to change the bank details at Stripe). */}
+      {/* Her requests, always: the home screen shows the way only while one waits, and "Earlier requests" with "Invite" are there too (plans/155, part 3). */}
+      {profile ? <Button label="Requests for calls" kind="plain" onPress={() => router.push("/requests")} /> : null}
       {profile ? <Button label="Available hours" kind="plain" onPress={() => router.push("/hosting/calendar")} /> : null}
       {profile ? <Button label="Getting paid: your payout account" kind="plain" onPress={() => router.push("/hosting/payouts")} /> : null}
       {/* Her earnings, for everyone with a host profile: what is ready, what is not yet, and "Collect earnings". */}
