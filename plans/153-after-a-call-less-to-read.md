@@ -354,6 +354,8 @@ still too much text".
   screen keeps "You are available now" as the name of its switch.
 - A copy of the app that is not updated still draws the heading and the line of part 4
   (the server still sends them: such a copy takes no answer without a line).
+- The apps' "i" box has a "Close" at its foot, as the website's has (the founder: "there
+  should be an obvious closing").
 
 ## The parts
 

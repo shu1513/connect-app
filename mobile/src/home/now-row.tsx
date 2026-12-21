@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { AppState, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { useNow } from "@/lib/now";
 import { IdNeeded } from "@/requests/id-needed";
-import { Button, Card, Notice, Title, Words } from "@/ui/pieces";
+import { Button, Card, Notice, TextLink, Title, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 
 /**
@@ -74,6 +74,7 @@ export function GreetingWithNow({ greeting }: { greeting: string }) {
         <Card tight>
           <Words soft>{problem ?? "One moment…"}</Words>
           {problem ? <Button label="Try again" kind="plain" onPress={() => void look()} /> : null}
+          <TextLink label="Close" onPress={() => setOpen(false)} />
         </Card>
       ) : null}
       {open && now ? (
@@ -89,6 +90,8 @@ export function GreetingWithNow({ greeting }: { greeting: string }) {
               {words}
             </Words>
           ))}
+          {/* An obvious way to close it, as on the website (the founder, 20 December 2026): not only the "i" again. */}
+          <TextLink label="Close" onPress={() => setOpen(false)} />
         </Card>
       ) : null}
       {pressedHere && said ? <Notice>{said}</Notice> : null}
