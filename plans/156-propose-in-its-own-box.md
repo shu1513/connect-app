@@ -62,4 +62,7 @@ Mine (the founder may overrule each):
   server still sends them their words. They show the key's new words under the calendar.
 - **An app newer than its server** (for the minutes of a release): "Propose another time" then says the calendar
   could not be loaded, because the screen's words come from the server. The server goes first, as always.
+- **The app does not check that a time zone's name is a real one** before drawing the calendar (Astra's read, point
+  4). The name comes from Connect's own server, which only ever stores real ones; no other screen of the app checks
+  it either.
 - **Android was not looked at**: no Android phone was connected. The screen uses only parts the other screens use.

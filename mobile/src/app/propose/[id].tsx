@@ -53,6 +53,8 @@ export default function ProposeScreen() {
   const [marked, setMarked] = useState(false);
   const [sent, setSent] = useState(false);
   const newest = useRef(0);
+  /** The clock of the calendar the screen last showed. */
+  const zone = useRef<string | null>(null);
 
   const read = useCallback(async () => {
     if (!id) return;
@@ -61,6 +63,9 @@ export default function ProposeScreen() {
     if (mine !== newest.current) return;
     const got = answer.ok ? proposeScreenOf(answer.data) : null;
     if (got) {
+      // A time chosen on the one-time form belongs to the clock it was chosen on: on another clock it would be another hour.
+      if (zone.current !== null && zone.current !== got.week.timeZone) setStart("");
+      zone.current = got.week.timeZone;
       setForm(got);
       setProblem(null);
     } else if (!answer.ok && answer.code !== "unreachable") {
@@ -83,8 +88,10 @@ export default function ProposeScreen() {
 
   const back = useCallback(() => (router.canGoBack() ? router.back() : router.replace("/")), []);
   // Leaving with something that was not sent asks first: the link back, the phone's own way back, and a swipe.
+  // While it is being sent the screen stays: the answer ("Sent. …") belongs to the screen she then goes back to.
   const unsent = !sent && (marked || start !== "");
-  usePreventRemove(unsent, ({ repeat }) =>
+  usePreventRemove(unsent || busy, ({ repeat }) => {
+    if (busy) return;
     Alert.alert(UNSENT_WORDS.title, UNSENT_WORDS.words, [
       { text: UNSENT_WORDS.stay, style: "cancel" },
       {
@@ -96,8 +103,8 @@ export default function ProposeScreen() {
           repeat();
         },
       },
-    ]),
-  );
+    ]);
+  });
   // Sent: back to where she came from, once nothing holds the screen back any more.
   useEffect(() => {
     if (sent) back();
@@ -111,7 +118,7 @@ export default function ProposeScreen() {
     const done = await ask<AppBooking>(`/api/app/bookings/${id}/${step}`, { body });
     setBusy(false);
     if (done.ok && isBooking(done.data)) {
-      if (done.data.notice) keepSaid(REQUESTS_SAID, done.data.notice);
+      keepSaid(REQUESTS_SAID, done.data.notice ?? "", Date.now(), id);
       setSent(true);
       return;
     }

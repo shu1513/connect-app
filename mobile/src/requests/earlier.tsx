@@ -1,4 +1,3 @@
-import { router } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 import type { AppRequests } from "../../../src/lib/app-door/types";
 import { callsBeforeWords, dateOnly, localTime } from "@/lib/home-rules";
@@ -36,7 +35,7 @@ export function EarlierRequests({ earlier, requests }: { earlier: NonNullable<Ap
             {row.askedWords}
             {localTime(row.askedFor)}
           </Text>
-          {row.invite && !answered.includes(row.id) ? <Button label={row.invite.label} kind="plain" disabled={answering !== null} onPress={() => router.push({ pathname: "/propose/[id]", params: { id: row.id } })} /> : null}
+          {row.invite && !answered.includes(row.id) ? <Button label={row.invite.label} kind="plain" disabled={answering !== null} onPress={() => requests.propose(row.id)} /> : null}
         </View>
       ))}
     </Card>

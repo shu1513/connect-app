@@ -11,9 +11,9 @@ describe("the sentence handed from a form to the screen after it", () => {
   });
 
   it("is said once by the list a form on its own screen leads back to", () => {
-    keepSaid(REQUESTS_SAID, "Sent.", 1_000);
+    keepSaid(REQUESTS_SAID, "Sent.", 1_000, "request-1");
     expect(takeSaid("a", 1_500)).toBeNull();
-    expect(takeSaid(REQUESTS_SAID, 1_500)).toBe("Sent.");
+    expect(takeSaid(REQUESTS_SAID, 1_500)).toEqual({ words: "Sent.", about: "request-1" });
     expect(takeSaid(REQUESTS_SAID, 1_600)).toBeNull();
     keepSaid(REQUESTS_SAID, "Sent.", 1_000);
     expect(takeSaid(REQUESTS_SAID, 20_000)).toBeNull();

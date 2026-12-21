@@ -23199,6 +23199,16 @@ could not be loaded.
 of the new screen. The field and the send button are now kept above the keyboard
 (`useKeepInSight` in `mobile/src/hosting/mark-times.tsx`).
 
+**Astra's read: five points, four taken**, all in the apps. (1) While a send is on its way
+the screen cannot be left, so "Sent. …" is never said on a list she did not send from. (2) A
+time chosen on the one-time form is dropped when the calendar comes back on another clock. (3)
+The request she sent times for offers nothing more on the list, also when the list cannot be
+read again just then: the sentence now travels with the request's id (`just-said.ts`). (5) A
+second "Sent. …" with the same words is shown from the top again: opening the form forgets the
+sentence before it. Not taken: (4) checking that a time zone's name is a real one; it comes
+from our own server (see the plan). Tried again on the iPhone after these: sent to Eve from the
+home page, "Sent. …" on top, her request gone from the list.
+
 **Older checks that had fallen behind.** `scripts/home-check.ts` counted three "Decline"
 buttons for three requests; since plan 155, part 5 there are two a request (the button, and the
 one in the box that asks first). Brought up to date here. `scripts/move-call-check.ts` has two

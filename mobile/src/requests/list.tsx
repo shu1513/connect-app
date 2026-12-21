@@ -100,16 +100,34 @@ export function useRequestList(askOpening: () => unknown, onHome?: { groups: App
   }
 
   /** The sentence about the last answer has been said: the home screen forgets it when it is left. */
-  const quiet = useCallback(() => setSaid(null), []);
-
-  /** What the screen of "Propose another time" was answered with a moment ago ("Sent. …"): said here once, by the list that comes to the front first. */
-  const hear = useCallback(() => {
-    const words = takeSaid(REQUESTS_SAID);
-    if (words === null) return;
-    setSaid(words);
-    setSaidSent(true);
+  const quiet = useCallback(() => {
+    setSaid(null);
+    setSaidSent(false);
   }, []);
-  return { list, problem, said, saidSent, answering, answered, noteOpen, setNoteOpen, load, forget, answer, quiet, hear };
+
+  /**
+   * What the screen of "Propose another time" was answered with a moment ago ("Sent. …"): said here once, by the
+   * list that comes to the front first. The request it was about offers nothing more, also when the list cannot be
+   * read again just now.
+   */
+  const hear = useCallback(() => {
+    const taken = takeSaid(REQUESTS_SAID);
+    if (taken === null) return;
+    setSaid(taken.words || null);
+    setSaidSent(true);
+    const about = taken.about;
+    if (about !== null) setAnswered((before) => [...before, about]);
+  }, []);
+
+  /** Opens that screen for one request. The sentence about the answer before it goes: the next "Sent. …" is then new, and the list shows it from the top again. */
+  const propose = useCallback(
+    (id: string) => {
+      quiet();
+      router.push({ pathname: "/propose/[id]", params: { id } });
+    },
+    [quiet],
+  );
+  return { list, problem, said, saidSent, answering, answered, noteOpen, setNoteOpen, load, forget, answer, quiet, hear, propose };
 }
 
 export type RequestList = ReturnType<typeof useRequestList>;
@@ -195,7 +213,7 @@ export function RequestGroup({ group, requests, availableNowOn, frame = true, on
                 />
               ) : null}
               {/* On a screen of its own (plans/156): the list stays as it is, and a box that lies over the screen puts itself away first. */}
-              {request.answer.propose ? <Button label={request.answer.propose.label} kind="plain" disabled={answering !== null} onPress={leave(() => router.push({ pathname: "/propose/[id]", params: { id: request.id } }))} /> : null}
+              {request.answer.propose ? <Button label={request.answer.propose.label} kind="plain" disabled={answering !== null} onPress={leave(() => requests.propose(request.id))} /> : null}
             </>
           ) : request.answer.elsewhere ? (
             <>
