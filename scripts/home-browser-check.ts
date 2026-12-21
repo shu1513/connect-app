@@ -356,7 +356,8 @@ async function main() {
           fold: document.querySelector('[data-propose-fold="${bookingId}"]')?.open ?? false,
           zoneName: root.querySelector("[data-mark-zone-name]")?.textContent ?? "",
           sentenceShown: !(root.querySelector("[data-mark-zone]")?.classList.contains("sr-only") ?? false),
-          noteField: root.querySelector("textarea[data-propose-note]")?.getAttribute("placeholder") ?? "",
+          // The field itself, not one folded away behind something to press.
+          noteField: (root.querySelector("textarea[data-propose-note]")?.closest("details") ? null : root.querySelector("textarea[data-propose-note]")?.getAttribute("placeholder")) ?? "",
         };
       })())`).then((text) => JSON.parse(text) as FormLooks);
     /** A press of the mouse on the calendar of one request's form, on a day and at an hour of it (16.5 is half past 4 PM). The arrow is pressed until that day is in view. */
@@ -494,7 +495,7 @@ async function main() {
       return from <= slotMinute && to > slotMinute;
     });
     check('"Propose another time" opens a week of her calendar that holds the day asked for, with the hour asked for in sight and her open hours on it; the key names what she adds, nothing is added yet, and the button says who it is sent to', drawn && atFirst.columns === "7" && atFirst.days.includes(slotDay) && !atFirst.days.includes(day) && openAtSlot && atFirst.askedInSight && atFirst.key && atFirst.lines.length === 0 && atFirst.extra.length === 0 && atFirst.listWords === "No other times added." && atFirst.send === "Send to Bob Person" && atFirst.refused === "", `${slotMinute} ${JSON.stringify(atFirst)}`);
-    check('over the calendar: the time zone by its plain name beside the month, and no sentence; the note is a field that is simply there, with no "Add a note" to press first', atFirst.zoneName === "Eastern Time (New York, Toronto)" && !atFirst.sentenceShown && atFirst.noteField === "Add a note (optional)" && !plain(await htmlOf(box(bob.id))).includes(">Add a note<"), JSON.stringify(atFirst));
+    check('over the calendar: the time zone by its plain name beside the month, and no sentence; the note is a field that is simply there, with no "Add a note" to press first', atFirst.zoneName === "Eastern Time (New York, Toronto)" && !atFirst.sentenceShown && atFirst.noteField === "Add a note (optional)" && !(await htmlOf(box(bob.id))).includes(">Add a note<"), JSON.stringify(atFirst));
     await pressAt(bob.id, day, 16 + 5 / 60);
     await until(async () => (await bobLooks()).lines.length === 1);
     const pressed = await bobLooks();

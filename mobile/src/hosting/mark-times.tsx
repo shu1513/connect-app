@@ -66,6 +66,8 @@ export function MarkTimes({ times, busy, disabled, refused = null, note, onSend,
   useKeepInSight(sendPart, typing, noteText);
   const dirty = marked.length > 0 || noteText.trim() !== "";
   useEffect(() => onDirty?.(dirty), [dirty, onDirty]);
+  // Gone from the screen (the calendar could not be shown any more): nothing of it is left to lose.
+  useEffect(() => () => onDirty?.(false), [onDirty]);
 
   // The days first shown begin with the earliest start, or with the day the calendar is asked to open on if that is later.
   const soonest = limits.earliest.day > today ? limits.earliest.day : today;

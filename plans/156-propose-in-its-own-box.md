@@ -65,4 +65,7 @@ Mine (the founder may overrule each):
 - **The app does not check that a time zone's name is a real one** before drawing the calendar (Astra's read, point
   4). The name comes from Connect's own server, which only ever stores real ones; no other screen of the app checks
   it either.
+- **Marked times are not thrown away when a waiting request turns into one she can only invite** while the app's
+  screen is open (CodeRabbit's read). The title then changes to "Invite Maya Check", and "Send to Maya Check" sends
+  her times as an invitation. That is what she would do next anyway; emptying the form would cost her the marks.
 - **Android was not looked at**: no Android phone was connected. The screen uses only parts the other screens use.

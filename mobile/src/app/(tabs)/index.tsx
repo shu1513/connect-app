@@ -63,6 +63,8 @@ export default function HomePlace() {
   // starts it afresh: once the pulled answer is in, the list gets a new key (plans/103-new-videos-as-posts.md, part 3).
   // A pull that brought no new answer (no connection) changes nothing: the cards already loaded stay.
   const [feedRound, setFeedRound] = useState(0);
+  /** "Sent. …", back from the screen of "Propose another time": it is said at the top, so the page goes there. */
+  const [sentWords, setSentWords] = useState<string | null>(null);
   const wasPulling = useRef(false);
   const pulledFrom = useRef(home);
   useEffect(() => {
@@ -128,7 +130,7 @@ export default function HomePlace() {
   // Nor to a host who is not taking calls after missed calls: her box stands in its place, as on the website (plans/99).
   const slide = Boolean(start?.switches.availableNow && me?.host?.status === "approved" && !me.paused && !home.hosting?.callsPause);
   return (
-    <Page title={slide ? undefined : greeting} refreshing={pulling} onRefresh={() => (void askOpening(), void pull(), slide ? void lookNow() : undefined)}>
+    <Page title={slide ? undefined : greeting} said={sentWords} refreshing={pulling} onRefresh={() => (void askOpening(), void pull(), slide ? void lookNow() : undefined)}>
       {slide ? <GreetingWithNow greeting={greeting} /> : null}
       {/* What is on the screen is the last answer that came. If a newer one did not come, that is said. */}
       {problem ? <Notice>{problem}</Notice> : null}
@@ -165,7 +167,7 @@ export default function HomePlace() {
       ) : null}
 
       {/* Each request with Accept, Decline and "Propose another time"; after an answer the page is read again (plans/143, rule B). */}
-      <RequestsForYou toAnswer={home.toAnswer} onChanged={reload} />
+      <RequestsForYou toAnswer={home.toAnswer} onChanged={reload} onSent={setSentWords} />
       {/* The calls that are coming, and the requests this person sent, each with what can be done with it (plans/141, part 3). */}
       <UpcomingCalls upcoming={home.upcoming} />
       <YourRequests requests={home.ownRequests} onChanged={reload} refused={refused} />

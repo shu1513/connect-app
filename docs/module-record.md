@@ -23209,6 +23209,20 @@ sentence before it. Not taken: (4) checking that a time zone's name is a real on
 from our own server (see the plan). Tried again on the iPhone after these: sent to Eve from the
 home page, "Sent. …" on top, her request gone from the list.
 
+**CodeRabbit's read: seven points, six taken.** (1, its serious one) After a send the app's
+screen goes back only while it is the one in front: had she accepted a call now while the send
+was on its way, "back" would have closed that call's room. (2, 3) A form that is gone from the
+screen (the request ran out, the call was cancelled) leaves nothing "marked", so leaving asks
+nothing. (4) On the app's home screen "Sent. …" is said at the top, so the page goes there, also
+when the form was opened from the calendar far below. (5) The website's box closes on a press
+beside it only when the press began there: a drag that marks a time and ends beside the box no
+longer closes it. (6) The browser check for "no 'Add a note' to press" looked at the page with
+its tags taken out and could never fail; it reads the page as written now. Not taken: emptying
+the form when a waiting request turns into an invitation (see the plan). Checked again after
+these: the tests, `home-browser-check` (all passed on the second run; on the first, one check
+of the calendar's box timed out while the Mac was busy), and on the iPhone a send from the
+calendar's box on the home screen: back at the top with "Sent. …".
+
 **Older checks that had fallen behind.** `scripts/home-check.ts` counted three "Decline"
 buttons for three requests; since plan 155, part 5 there are two a request (the button, and the
 one in the box that asks first). Brought up to date here. `scripts/move-call-check.ts` has two

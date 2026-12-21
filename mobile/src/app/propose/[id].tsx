@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams, usePreventRemove } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Alert } from "react-native";
 import type { AppBooking, AppProposeWeek } from "../../../../src/lib/app-door/types";
 import { UNSENT_WORDS } from "../../../../src/lib/home/propose-draft";
@@ -70,6 +70,8 @@ export default function ProposeScreen() {
       setProblem(null);
     } else if (!answer.ok && answer.code !== "unreachable") {
       // No longer to be answered this way (someone was faster, or it ran out): the server's sentence, and the way back.
+      // What she had chosen went with the form, so leaving asks nothing.
+      setStart("");
       setForm(null);
       setProblem(answer.message);
       if (!ABOUT_THIS.includes(answer.code)) void askOpening();
@@ -105,10 +107,13 @@ export default function ProposeScreen() {
       },
     ]);
   });
-  // Sent: back to where she came from, once nothing holds the screen back any more.
-  useEffect(() => {
-    if (sent) back();
-  }, [sent, back]);
+  // Sent: back to where she came from, once nothing holds the screen back any more. Only while this screen is the one
+  // in front: had she accepted a call now in the meantime, "back" would close that call's room. It then waits for her.
+  useFocusEffect(
+    useCallback(() => {
+      if (sent) back();
+    }, [sent, back]),
+  );
 
   async function send(body: { start: string; zone: string } | MarkedSent) {
     if (!id || !form || busy || sent) return;

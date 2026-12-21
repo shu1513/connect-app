@@ -20,6 +20,8 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 export function ProposeBox({ id, invite = false, label, className, title, detail, close, openAtStart = false, children }: { id: string; invite?: boolean; label: string; className: string; title: string; detail?: ReactNode; close: string; openAtStart?: boolean; children: ReactNode }) {
   const name = useId();
   const box = useRef<HTMLDialogElement>(null);
+  /** The press now under way began on the dimmed page beside the box. */
+  const pressedBeside = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const open = () => {
     if (!box.current) return;
@@ -43,8 +45,12 @@ export function ProposeBox({ id, invite = false, label, className, title, detail
         onClose={(event) => event.stopPropagation()}
         onCancel={(event) => event.stopPropagation()}
         // A press beside the box: on the dimmed page, which is the dialog's own backdrop. (The box's inside fills the dialog.)
+        // Only a press that began there: a time is marked by dragging, and a drag that ends beside the box is not a "close".
+        onPointerDown={(event) => {
+          pressedBeside.current = event.target === event.currentTarget;
+        }}
         onClick={(event) => {
-          if (event.target === event.currentTarget) event.currentTarget.close();
+          if (event.target === event.currentTarget && pressedBeside.current) event.currentTarget.close();
         }}
         className="m-auto max-h-[calc(100dvh-2rem)] w-[min(60rem,calc(100vw-2rem))] max-w-none overflow-y-auto rounded-3xl border border-stone-300 bg-white p-0 text-left text-base text-stone-900 shadow-2xl backdrop:bg-black/50 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:rounded-none max-sm:border-0"
         data-propose-fold={id}

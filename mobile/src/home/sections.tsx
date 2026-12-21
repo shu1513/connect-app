@@ -29,7 +29,7 @@ import { AvailableNow, WeekBars } from "@/ui/week-bars";
  * server's small link ("See all 8 requests") opens the whole list. The link is also there right after she proposed
  * other times for her last request, under the sentence that says so: the box itself is gone by then.
  */
-export function RequestsForYou({ toAnswer, onChanged }: { toAnswer: AppHome["toAnswer"]; onChanged: () => Promise<unknown> | void }) {
+export function RequestsForYou({ toAnswer, onChanged, onSent }: { toAnswer: AppHome["toAnswer"]; onChanged: () => Promise<unknown> | void; /** Told the sentence that came back from the screen of "Propose another time" (null once it is gone): it stands at the top, and that screen may have been opened from the calendar far below. */ onSent?: (words: string | null) => void }) {
   const colors = useColors();
   const { opening, refresh: askOpening } = useOpening();
   const availableNowOn = opening.kind === "ready" && opening.start.switches.availableNow;
@@ -45,6 +45,8 @@ export function RequestsForYou({ toAnswer, onChanged }: { toAnswer: AppHome["toA
       return quiet;
     }, [hear, quiet]),
   );
+  const sentWords = requests.saidSent ? said : null;
+  useEffect(() => onSent?.(sentWords), [sentWords, onSent]);
   // Said over the box, and also when the box is gone with the last request.
   const words = said;
   const all = typeof toAnswer.all === "string" && toAnswer.all !== "" ? <TextLink label={toAnswer.all} onPress={() => router.push("/requests")} /> : null;
