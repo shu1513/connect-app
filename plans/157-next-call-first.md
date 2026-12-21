@@ -196,6 +196,11 @@ what the server sends the apps:
   "Your next call with Maya Chen is on Dec 23, 3:21 PM PST", and the time is a link to that
   call. Rule: `nextCallStand({ booked })`, read once in `gatherResults` (`nextBooked`).
 
+- **One fold in the request box.** "Card terms" is inside "Full details", and "Full details"
+  stands right above the button, where "Card terms" stood (the founder, 21 December 2026).
+  The form draws the fold (`details` of `RequestForm`); the box for a call now has no "Full
+  details" and keeps "Card terms" as its own fold.
+
 Astra read part 3 (five points). Taken: "Message" never depends on whether she has blocked
 him (only his own block takes it away), nor on a conversation she opened without writing; the
 refund entry is a plain link, so the menu is closed over the box it opens; a call that is
@@ -235,6 +240,7 @@ For the lawyer: section 102.
   otherwise.
 - **A request that is still waiting for her answer does not count as a booked call.** Her
   calendar is still shown first then. Asked of the founder.
+- **The one fold in the phone apps' request box** comes with part 2 as well (the same file).
 - **No "seen it once" mark for the money paragraph.** Whether someone has asked before is
   read from his requests; nothing is stored about what he has read. Someone who opened the
   box once and never sent a request sees the paragraph again.

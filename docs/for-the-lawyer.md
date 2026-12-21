@@ -6147,6 +6147,15 @@ change of what a person is shown, not of any rule.
    after a call still has "Write to Sam". Nothing to decide, unless a button that opens a
    conversation he cannot write in is a problem.
 
+6. **"Card terms" is inside "Full details", right above the button.** The request box had two
+   folds: "Full details" under the title, and "Card terms" above the button. It now has one,
+   "Full details", right above the button "Request to book". Inside it the points come first,
+   then the seller line, then the words of the card terms under the small title "Card terms",
+   word for word as before. Pressing the button is still what agrees to them, and they are
+   still one press away, but under a fold whose name no longer says "card". The box for a call
+   now keeps its own "Card terms" fold. **Question:** must the fold that holds the words a
+   person agrees to by pressing the button be named after them ("Card terms"), or stand open?
+
 "Book another call with …" was also taken off this page: her calendar is shown before it
 ("Next call with …", section 101).
 

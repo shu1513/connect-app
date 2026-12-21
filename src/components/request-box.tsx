@@ -123,27 +123,32 @@ export async function RequestBox({ profile, asked, here, now, sentTo }: { profil
             ))}
         </div>
       )}
-      {/* The browser's own fold: it opens without scripts, and nobody has to open it before pressing the button. */}
-      {(folded.length > 0 || seller) && (
-        <details data-full-details>
-          <summary className="cursor-pointer py-3 underline underline-offset-2">{BOOK_WORDS.fullDetails}</summary>
-          {folded.length > 0 && (
-            <ul className="list-disc space-y-1 pl-5" data-points="folded">
-              {folded.map((point, index) => (
-                <li key={index}>
-                  <Sentence parts={point} />
-                </li>
-              ))}
-            </ul>
-          )}
-          {seller && (
-            <p className="mt-2 text-sm opacity-70" data-seller-kind>
-              {seller}
-            </p>
-          )}
-        </details>
-      )}
+      {/* "Full details" is one fold, right above the button, with the card terms inside it (the founder, 21 December
+          2026: "Card terms should be in Full detail and Full detail is right above the Request to book button"). The
+          form draws it; these are the points and the seller line that stand in it. */}
       <RequestForm
+        details={{
+          title: BOOK_WORDS.fullDetails,
+          points:
+            folded.length > 0 || seller ? (
+              <>
+                {folded.length > 0 && (
+                  <ul className="list-disc space-y-1 pl-5" data-points="folded">
+                    {folded.map((point, index) => (
+                      <li key={index}>
+                        <Sentence parts={point} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {seller && (
+                  <p className="mt-2 text-sm opacity-70" data-seller-kind>
+                    {seller}
+                  </p>
+                )}
+              </>
+            ) : null,
+        }}
         // Another time is another form: nothing typed for one time is sent for the next. So are other terms (her
         // price or her cancelling rule changed while the box stood open): a request that was begun on the old ones,
         // and whose card the bank refused, is not gone on with under words that now say something else.

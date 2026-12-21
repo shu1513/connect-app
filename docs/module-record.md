@@ -23308,6 +23308,9 @@ changes nothing about who may write.
 When he already has a call booked with her, her calendar is not shown first; the stars' page
 says "Your next call with … is on …" with a link to that call.
 
+The request box has one fold now: "Full details" right above the button, with the card terms
+inside it.
+
 No rule about money, refunds, following or messages changed. For the lawyer: section 102.
 
 Checked: type checks, style checks, all tests; a real try in a hidden browser at a phone's
