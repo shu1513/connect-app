@@ -2,6 +2,8 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { Alert, AppState, Linking, Pressable, Share, StyleSheet, Text, View } from "react-native";
 import type { AppFollowDone, AppHostPage } from "../../../../src/lib/app-door/types";
+import { nextCallWords } from "@/lib/next-call-words";
+import { WriteTo } from "@/messages/write-to";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { WAY_WORDS, chosenWhole } from "../../../../src/lib/home/on-the-way";
@@ -35,11 +37,16 @@ import { shape, type, useColors } from "@/ui/theme";
  * its times to its screens (part 13), "report" to its own.
  */
 export default function HostPage() {
-  const { handle: given, start, length, next: nextCall, nextTitle, nextSkip, nextSent } = useLocalSearchParams<{ handle?: string | string[]; start?: string | string[]; length?: string | string[]; next?: string; nextTitle?: string; nextSkip?: string; nextSent?: string }>();
+  const { handle: given, start, length, next: nextCall } = useLocalSearchParams<{ handle?: string | string[]; start?: string | string[]; length?: string | string[]; next?: string }>();
   const handle = typeof given === "string" ? given : "";
   // "Next call with …" (plans/157-next-call-first.md): opened by the screen after a call, in its place. Her calendar
   // alone, under the server's title, with "Skip"; both ways on lead to that call's own screen, where the stars are.
-  const [next] = useState<NextCall | null>(() => (isText(nextCall) && isText(nextTitle) && isText(nextSkip) && isText(nextSent) ? { call: nextCall, title: nextTitle, skip: nextSkip, sent: nextSent } : null));
+  // (The address names only the call. The words come from what the app itself kept of the server's answer: a link
+  // from outside can put none on this screen.)
+  const [next] = useState<NextCall | null>(() => {
+    const words = nextCallWords(nextCall);
+    return typeof nextCall === "string" && words !== null && words.handle === handle ? { call: nextCall, title: words.title, skip: words.skip } : null;
+  });
   // The time someone chose here before signing up or signing in: the page opens with it chosen again
   // (plans/147-sign-up-to-book.md). Only a whole time counts; her calendar says whether it is still open.
   const [first] = useState(() => chosenWhole(start, length, new Date()));
@@ -49,8 +56,7 @@ export default function HostPage() {
 }
 
 /** "Next call with …": the call it comes after, and the screen's words, all the server's (through the screen after a call). */
-type NextCall = { call: string; title: string; skip: string; sent: string };
-const isText = (value: unknown): value is string => typeof value === "string" && value !== "";
+type NextCall = { call: string; title: string; skip: string };
 
 /** Said at the top of a host's page to a paused person, who may look but not follow or ask. */
 const PAUSED_HERE = "Your account is paused. You can look at this page, but you cannot follow a host or ask for a call.";
@@ -240,7 +246,7 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
   }
 
   /** On from "Next call with …" to the call's own screen, where the stars are: in this screen's place, so "back" never leads here again. */
-  const toStars = (after: NextCall, sent?: string) => router.replace({ pathname: "/results", params: sent ? { call: after.call, sent } : { call: after.call } });
+  const toStars = (after: NextCall, sent = false) => router.replace({ pathname: "/results", params: sent ? { call: after.call, sent: "1" } : { call: after.call } });
 
   /**
    * A time was chosen on her calendar: the request stands right there, under the times, with no other screen
@@ -262,7 +268,7 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
     return (
       <IntoSight key={`${start} ${minutes}`} on={first?.start === start}>
         <ShownZone.Provider value={pickedZone}>
-          <RequestBox handle={handle} time={{ start, length: minutes }} kept={null} onSent={next ? () => toStars(next, next.sent) : undefined} />
+          <RequestBox handle={handle} time={{ start, length: minutes }} kept={null} onSent={next ? () => toStars(next, true) : undefined} />
         </ShownZone.Provider>
       </IntoSight>
     );
@@ -406,6 +412,8 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
           // Nothing for someone who is not signed in (the founder, 18 December 2026); a server from before that day still says "visitor" for them.
           <QuietButton label="Follow" busy={following} onPress={() => void setFollow("follow")} />
         ) : null}
+        {/* "Message", for someone who has had a call with her (the founder, 21 December 2026: "just like facebook"). */}
+        {typeof page.message === "string" && page.message !== "" ? <WriteTo label={page.message} says={`${page.message} ${page.name}`} host={handle} /> : null}
 
         {page.shareUrl ? <TextLink label="Share this page" onPress={() => void Share.share({ message: page.shareUrl! }).catch(() => {})} /> : null}
 

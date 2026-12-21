@@ -25,7 +25,8 @@ import { db, schema } from "@/db";
 import { END_WORDS } from "@/lib/call-page/end-words";
 import { conversationFor, conversationsOf, type ConversationView, markShownUpTo, mayMarkShown, newConversationCount, refusedWords, setMuted, unshownLiesBefore, viewFor } from "@/lib/conversations/read";
 import { CONVERSATION } from "@/lib/conversations/rules";
-import { openConversation, sendMessage } from "@/lib/conversations/send";
+import { mayMessageHost, openConversation, sendMessage } from "@/lib/conversations/send";
+import { publicProfile } from "@/lib/profiles/profiles";
 import { APP_CONVERSATION_WORDS, appRefusalWords, CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { memberBookingView } from "@/lib/membership/book";
 import { callStillToCome } from "@/lib/safety/block-check";
@@ -161,6 +162,17 @@ export async function conversationPageFor(person: { id: string }, id: string, sw
  */
 export async function openFromCall(person: { id: string }, callId: string): Promise<AppConversationOpened | null> {
   const id = await openConversation({ userId: person.id, callId });
+  return id ? { id } : null;
+}
+
+/**
+ * "Message" on a host's page (plans/157, part 3): the host is named by her handle, the person asking is her
+ * customer. Offered only where `mayMessageHost` says so; the website's `openConversation` decides again.
+ */
+export async function openFromHostPage(person: { id: string }, handle: string): Promise<AppConversationOpened | null> {
+  const profile = await publicProfile(handle);
+  if (!profile || !(await mayMessageHost(person.id, profile.userId))) return null;
+  const id = await openConversation({ userId: person.id, hostId: profile.userId });
   return id ? { id } : null;
 }
 

@@ -1,5 +1,5 @@
 import { localSpan, localTime } from "./home-rules";
-import { isRated, isRating, isResults, nextStep, whenWords } from "./results-rules";
+import { isRated, isRating, isResults, nextStep, whenWords, comingCall } from "./results-rules";
 
 const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
 const receipt = {
@@ -205,5 +205,17 @@ describe('"Next call with …" and the stars as shapes (plans/157)', () => {
   it("a rating that was given may carry its stars, and still reads without them", () => {
     expect(isRating({ state: "given", words: "You gave Maya 4 stars." })).toBe(true);
     expect(isRating({ state: "given", words: "You gave Maya 4 stars.", stars: 4, title: "How was your call with Maya?", labels: ["1 star", "2 stars", "3 stars", "4 stars", "5 stars"], changeUntil: "2026-12-21T20:05:00.000Z" })).toBe(true);
+  });
+});
+
+describe("the call already booked with her (plans/157, part 3)", () => {
+  const coming = { words: "Your next call with Maya Chen is on", at: "2026-12-23T23:21:00.000Z", call: "41ad01c4-38a5-45b9-af81-ddcf0f84accb" };
+  it("is read whole, or not at all", () => {
+    expect(comingCall(coming)).toEqual(coming);
+    expect(comingCall(null)).toBeNull();
+    expect(comingCall(undefined)).toBeNull();
+    expect(comingCall({ ...coming, at: "soon" })).toBeNull();
+    expect(comingCall({ ...coming, call: "../x" })).toBeNull();
+    expect(comingCall({ ...coming, words: "" })).toBeNull();
   });
 });

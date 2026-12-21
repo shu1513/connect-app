@@ -9,7 +9,9 @@ import { useWatch } from "@/lib/here";
 import { forgetKeptFeed } from "@/lib/kept-feed";
 import { useOpening } from "@/lib/opening";
 import { isRefund } from "@/lib/refund-rules";
-import { isInvitedAfterCall, isResults, isRated, nextStep, whenWords } from "@/lib/results-rules";
+import { holdNextCall, nextCallWords } from "@/lib/next-call-words";
+import { localTime } from "@/lib/home-rules";
+import { comingCall, isInvitedAfterCall, isResults, isRated, nextStep, whenWords } from "@/lib/results-rules";
 import { useStarsSoon } from "@/lib/stars-soon";
 import { Stars } from "@/results/stars";
 import { isBlocked } from "@/lib/room-rules";
@@ -42,7 +44,8 @@ export default function ResultsScreen() {
   const id = sameId(call);
   // A screen of its own for each call. (`plain`: opened from the screen that stands in for this one when it is refused; see `load`.)
   // (`fresh`: opened by the call screen as the call ended. `sent`: the words about a request made on "Next call with …".)
-  return <Results key={id} id={id} plain={plain === "1"} fresh={fresh === "1"} sent={typeof sent === "string" && sent !== "" ? sent : null} />;
+  // (The words themselves are the server's, kept by the app: the address only says that it happened.)
+  return <Results key={id} id={id} plain={plain === "1"} fresh={fresh === "1"} sent={sent === "1" ? (nextCallWords(id)?.sent ?? null) : null} />;
 }
 
 /** How often the screen asks again while it is not known yet whether "Next call with …" comes first, and how often at most. */
@@ -77,6 +80,8 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
   const newest = useRef(0);
   const acting = useRef(false);
   /** One step about a refund at a time, across the two places its box is drawn in. */
+  /** "Ask for a refund" was pressed behind the three dots: its box opens (counted, so every press opens it). */
+  const [refundAsked, setRefundAsked] = useState(0);
   const refundActing = useRef(false);
   const [refundGuard] = useState(() => ({
     take: () => (refundActing.current ? false : (refundActing.current = true)),
@@ -100,7 +105,10 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
         const next = nextStep(answer.data.next);
         if (next === "wait" && ++nextTries.current < NEXT_TRIES) return setNextWait((waits) => waits + 1);
         nextAsked.current = true;
-        if (next !== "wait" && next !== null) return router.replace({ pathname: "/h/[handle]", params: { handle: next.handle, next: id, nextTitle: next.title, nextSkip: next.skip, nextSent: next.sent } });
+        if (next !== "wait" && next !== null) {
+          holdNextCall(id, next);
+          return router.replace({ pathname: "/h/[handle]", params: { handle: next.handle, next: id } });
+        }
       }
       setPage(answer.data);
       setGone(false);
@@ -260,6 +268,7 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
   }
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/calls"));
+  const coming = comingCall(page?.coming);
   if (gone) {
     return (
       <Page title="Not found">
@@ -301,6 +310,16 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
       {actions && !actions.front ? saying("block") : null}
       {actions && !actions.front && moreOpen ? (
         <Card tight>
+          {/* "Ask for a refund" is here (the founder, 21 December 2026: "should be tucked away somewhere"): a press opens its box below. */}
+          {refund?.ask ? (
+            <TextLink
+              label={refund.ask.title}
+              onPress={() => {
+                setRefundAsked((times) => times + 1);
+                setMoreOpen(false);
+              }}
+            />
+          ) : null}
           <TextLink label={actions.report} onPress={toReport} />
           <Button label={actions.block.label} kind="danger" busy={busy === "block"} disabled={busy !== null} onPress={() => askBlock(actions.block)} />
         </Card>
@@ -316,6 +335,16 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
           {saying("block")}
           <Button label={actions.block.label} kind="danger" busy={busy === "block"} disabled={busy !== null} onPress={() => askBlock(actions.block)} />
         </>
+      ) : null}
+
+      {/* The call he already has with her: said over the stars, in place of her calendar before them (plans/157, part 3). */}
+      {coming ? (
+        <Words>
+          <Text style={styles.bold}>{coming.words}</Text>{" "}
+          <Text accessibilityRole="link" style={styles.underlined} onPress={() => router.push({ pathname: "/calls/[id]", params: { id: coming.call } })}>
+            {localTime(coming.at)}
+          </Text>
+        </Words>
       ) : null}
 
       {/* The stars, when the call can be rated; what was given, once it is. Nothing is said while it cannot be rated. */}
@@ -398,7 +427,7 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
       {/* One line about the money, and under it everything the line is worked out from, closed until it is pressed. */}
       {summary?.money ? <Text style={[styles.money, { color: colors.text }]}>{summary.money}</Text> : null}
       {/* Asking for a refund (one line, closed until pressed), and a request with its answer: under the line about the money. A host's own refund of a payment is under "Details". */}
-      {refund ? <RefundBox id={page.id} refund={refund} onSettled={load} show="request" guard={refundGuard} /> : null}
+      {refund ? <RefundBox id={page.id} refund={refund} onSettled={load} show="request" guard={refundGuard} tucked={Boolean(actions && !actions.front)} asked={refundAsked} /> : null}
       {summary ? <TextLink label={`${showDetails ? "▾" : "▸"} ${summary.details}`} name={summary.details} onPress={() => setDetailsOpen(!showDetails)} /> : null}
       {/* (Her refund form stays where it is while "Details" is closed, drawing nothing: a refund sent with no clear answer yet keeps its number, so that pressing again can only count once.) */}
       <Details page={page} open={showDetails}>
@@ -512,6 +541,7 @@ const styles = StyleSheet.create({
   title: { fontSize: type.title, fontWeight: "700", lineHeight: 32, letterSpacing: -0.3 },
   small: { fontSize: type.small, lineHeight: 20 },
   bold: { fontWeight: "700" },
+  underlined: { textDecorationLine: "underline" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44 },
   dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: "center", justifyContent: "center" },
   dotIn: { width: 10, height: 10, borderRadius: 5 },

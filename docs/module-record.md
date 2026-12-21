@@ -23315,3 +23315,19 @@ No rule about money, refunds, following or messages changed. For the lawyer: sec
 
 Checked: type checks, style checks, all tests; a real try in a hidden browser at a phone's
 width on a private database; the check scripts named in the pull request.
+
+## Plan 157, part 2: "Next call" first and stars to tap, in the phone apps (21 December 2026)
+
+The apps do what the website does after a call: her calendar first for a customer who can
+book her ("Next call with …", "Skip"), then five stars that save at a press. The cuts of part
+3 are in the apps too: "Ask for a refund" behind the three dots, "Message" under "Follow" on
+her page, one fold in the request box, and "Your next call with … is on …" over the stars.
+The apps still show nothing about tips.
+
+The words of "Next call with …" are kept in the app's memory and never in a screen's address
+(the automatic security read of the first commit).
+
+Checked: type checks, style checks, all tests of the website and the apps; the server checks
+`app-results-check`, `app-conversations-check` and `app-hosts-check` on a private database
+(one check in `app-hosts-check`, about the web address of a shared page, fails on a test
+address and is not from this change).

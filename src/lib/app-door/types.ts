@@ -679,6 +679,8 @@ export type AppHostPage = {
   tellVisit: boolean;
   /** The viewer's own following, or null when no Follow button is shown: on her own page, and for someone not signed in (who was sent "visitor" until 18 December 2026). */
   follow: "following" | "ended" | "none" | null;
+  /** "Message", beside "Follow": for someone who has talked with her as her customer, while the apps have messages (plans/157, part 3). */
+  message?: string | null;
   price: string;
   /** Always null since 13 December 2026: her page no longer says whether she is a business or a private person (the booking summary does, under "Full details"). Kept because an app built before reads the page only when this part is there. */
   seller: string | null;
@@ -1883,6 +1885,11 @@ export type AppResults = {
    * `wait`: not known yet (the call's record is a second or two away): ask again. Null: straight to this screen.
    */
   next?: { handle: string; title: string; skip: string; sent: string } | { wait: true } | null;
+  /**
+   * The call this customer already has with the host, still to come (plans/157, part 3): "Your next call with
+   * Maya Chen is on", the call's start for the app to write in the phone's own time, and the call to open.
+   */
+  coming?: { words: string; at: string; call: string } | null;
   /** "Write to Maya", on the website's condition and while messages are on for the apps: the app names this call to POST /api/app/conversations. Null otherwise. */
   write: string | null;
   /** For a call that took place or was ended: the way to the screen with "Report", "Block" and "Neither". Null also when the other person's details have been removed. */

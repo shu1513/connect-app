@@ -130,7 +130,7 @@ const nothingForbidden = (text: string) => !/\btips?\b|tipped|project|contribut|
 // ("write": "Write to …", added with messages in the apps: plans/45-phone-apps/17b-messages-between-two-people.md.)
 // (`invite`: inviting the customer to a membership right after the call, plans/124; null in a customer's answer.)
 // (`summary`: the one page after a call, plans/153-after-a-call-less-to-read.md.)
-const PARTS = "afterEnd,block,bookAgain,booked,cancelled,datedNotes,ended,follow,free,id,invite,note,periods,rating,receipts,record,report,role,roleWords,summary,title,who,write";
+const PARTS = "afterEnd,block,bookAgain,booked,cancelled,coming,datedNotes,ended,follow,free,id,invite,note,periods,rating,receipts,record,report,role,roleWords,summary,title,who,write";
 /** A host's answer has one part more wherever she may keep notes about the customer: `callAt`, the call's start, the day a touch on her notes writes (plans/139, rule 7). Never in a customer's answer. */
 const HOST_PARTS = [...PARTS.split(","), "callAt"].sort().join(",");
 
@@ -348,6 +348,15 @@ async function main() {
         const her = (await asked(host.jar)).json as AppResults;
         check('asked for, the customer is told that "Next call with …" is first: her page, the title, "Skip" and the words for a request that was sent', keys(his) === [...PARTS.split(","), "next"].sort().join(",") && JSON.stringify(his.next) === JSON.stringify({ handle, title: RESULTS_WORDS.nextTitle(hostName), skip: RESULTS_WORDS.nextSkip, sent: RESULTS_WORDS.nextSent(hostName) }), JSON.stringify(his.next));
         check("the host is told that nothing is first; and an answer that was not asked has no such part", her.next === null && !("next" in (body ?? {})) && !("next" in (hers.body ?? {})), JSON.stringify(her.next));
+        // A call he already has with her, still to come (plans/157, part 3): nothing is first, and the answer says when it is.
+        check("with no call booked with her, nothing is said about one", his.coming === null && her.coming === null);
+        const later = new Date(Date.now() + 2 * DAY);
+        const [booked] = await db.insert(schema.calls).values({ hostId: host.id, customerId: cust.id, startsAt: later, endsAt: new Date(later.getTime() + 30 * MINUTE), roomName: `appresults-${randomUUID()}`, pricePer15Cents: 0, freeCancelMinutes: 0 }).returning();
+        const withOne = (await asked(cust.jar)).json as AppResults;
+        const herWithOne = (await asked(host.jar)).json as AppResults;
+        await db.delete(schema.calls).where(eq(schema.calls.id, booked.id));
+        check('with a call booked with her, "Next call with …" is not first, and the answer says when that call is; the host is told nothing of it', withOne.next === null && JSON.stringify(withOne.coming) === JSON.stringify({ words: RESULTS_WORDS.nextBooked(hostName), at: later.toISOString(), call: booked.id }) && herWithOne.coming === null, JSON.stringify(withOne.coming));
+        check("once it is gone, her calendar is first again", JSON.stringify(((await asked(cust.jar)).json as AppResults).next) === JSON.stringify(his.next));
       }
       check('it took place, so "Report" and "Block" are the screen of three choices, for both', body?.afterEnd?.label === END_WORDS.reportOrBlock(hostName) && body.report === null && body.block === null && hers.body?.afterEnd?.label === END_WORDS.reportOrBlock(cust.name) && hers.body.report === null && hers.body.block === null && (await asApp(`/api/app/calls/${fin.id}/ended`, { jar: cust.jar })).status === 200);
       // (plans/153-after-a-call-less-to-read.md.) The one page after a call: when it was, one line about the money, and

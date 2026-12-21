@@ -1,4 +1,4 @@
-import { conversationsFor, messagesRequest, openFromCall, openFromContact } from "@/lib/app-door/conversations";
+import { conversationsFor, messagesRequest, openFromCall, openFromHostPage, openFromContact } from "@/lib/app-door/conversations";
 import { answer, refuse } from "@/lib/app-door/gate";
 import { isUuid } from "@/lib/booking/rules";
 import { CONVERSATION_WORDS } from "@/lib/conversations/words";
@@ -27,10 +27,13 @@ export async function POST(request: Request) {
   // A call is named, or a contact by the mark the asker's own list sent; never a person. Who the two people are,
   // and whether they may write at all, is worked out on the server. A refusal makes nothing and says the website's
   // sentence, whatever the reason was.
-  const { call, contact } = sent;
+  const { call, contact, host } = sent;
   const opened =
     typeof call === "string" && contact === undefined && isUuid(call)
       ? await openFromCall(asked.person!, call)
+      : // "Message" on a host's page (plans/157, part 3): the host is named by her handle, and the asker is her customer.
+        typeof host === "string" && call === undefined && contact === undefined
+        ? await openFromHostPage(asked.person!, host)
       : typeof contact === "string" && call === undefined && /^[A-Za-z0-9_-]{20,64}$/.test(contact)
         ? await openFromContact(asked.person!, contact, new Date())
         : null;

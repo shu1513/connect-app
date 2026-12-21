@@ -90,6 +90,16 @@ export function isResults(data: unknown): data is AppResults {
 }
 
 /**
+ * The call a customer already has with the host, still to come (plans/157, part 3): the server's words, the start
+ * for the phone to write in its own time, and the call to open. Anything else, and nothing is shown.
+ */
+export function comingCall(value: unknown): { words: string; at: string; call: string } | null {
+  if (!isThing(value)) return null;
+  if (!said(value.words) || typeof value.at !== "string" || Number.isNaN(Date.parse(value.at)) || typeof value.call !== "string" || !/^[0-9a-f-]{36}$/i.test(value.call)) return null;
+  return { words: value.words, at: value.at, call: value.call };
+}
+
+/**
  * "Next call with …" (plans/157-next-call-first.md), as the answer after a call says it to an app that comes from
  * the call screen: her page to open with her calendar alone, with the screen's words; "wait" while it is not known
  * yet; null for straight to the call's own screen. Anything that cannot be read, and a server from before it, is null:

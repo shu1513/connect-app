@@ -16,7 +16,7 @@ import { Button, Notice } from "@/ui/pieces";
  * A refusal makes nothing and is said in the server's sentence. A screen shows this only where
  * the server offered it.
  */
-export function WriteTo({ label, says, ...from }: { label: string; /** What a screen reader hears in place of a short label: "Message Sam Carter" for "Message". */ says?: string } & ({ callId: string } | { contact: string })) {
+export function WriteTo({ label, says, ...from }: { label: string; /** What a screen reader hears in place of a short label: "Message Sam Carter" for "Message". */ says?: string } & ({ callId: string } | { contact: string } | { /** "Message" on a host's page: her handle. */ host: string })) {
   const { refresh: askOpening } = useOpening();
   const watch = useWatch();
   const [busy, setBusy] = useState(false);
@@ -30,7 +30,7 @@ export function WriteTo({ label, says, ...from }: { label: string; /** What a sc
     const still = watch();
     setBusy(true);
     setSaid(null);
-    const answer = await ask<AppConversationOpened>("/api/app/conversations", { body: "callId" in from ? { call: from.callId } : { contact: from.contact } });
+    const answer = await ask<AppConversationOpened>("/api/app/conversations", { body: "callId" in from ? { call: from.callId } : "contact" in from ? { contact: from.contact } : { host: from.host } });
     acting.current = false;
     setBusy(false);
     if (!still()) return;

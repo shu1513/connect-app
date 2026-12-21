@@ -209,6 +209,29 @@ at the call's booked end, a few minutes later (the conversation's own rule count
 
 For the lawyer: section 102.
 
+## Part 2: the phone apps (as built)
+
+The apps show nothing of their own: every word is the server's.
+
+- **"Next call with …" first.** The call screen opens the stars' screen with `fresh`; that
+  screen asks the server once (`?next=1`) whether her calendar is first. If so, her page opens
+  in its place showing only the title, the lengths, the times and "Skip". "Skip", the back
+  button and a request that reached her all lead to the stars. While the call's record is a
+  second or two away the app asks again each second, fifteen times at most.
+- **Stars to tap.** Five star shapes; a press saves, with no question and no "saved" words.
+  Another star can be pressed until the server's `changeUntil`.
+- **Nothing about tips**: the apps show none (the App Store rule), as before.
+- **The same cuts as part 3**: no "Book another call", no line about what he paid, no
+  paragraph about following, no "Write to" for a customer (the server sends none); "Ask for a
+  refund" is the first entry behind the three dots; "Message" stands under "Follow" on her
+  page (`message` in her page's answer, opened by her handle); the request box has one fold,
+  "Full details", above the button with the card terms inside; "Your next call with … is on
+  …" stands over the stars (`coming`).
+- **The security read of the first commit** found that the title, "Skip" and the "request
+  was sent" words travelled in the screen's address, where a link from outside the app could
+  set them. They are kept in memory now (`mobile/src/lib/next-call-words.ts`); the address
+  names only the call.
+
 ## What is not built, and why (kept up to date)
 
 - **A member who books from "Next call" with his membership does not land on the stars.** That booking is made on
@@ -228,19 +251,12 @@ For the lawyer: section 102.
   only he could, and only to himself.
 - **"Notify me when a time opens" on the new screen.** The founder asked for the calendar alone. With no open times
   the screen does not come at all.
-- **"Ask for a refund" behind the three dots in the phone apps** is not in part 3: the apps'
-  screen after a call is changed in part 2, and the two would be changed in the same file.
-  It goes into part 2.
-- **"Message" on her page in the phone apps**, and "Write to" off the customer's screen after
-  a call there, are not in part 3 either, for the same reason (the same two screens as part
-  2). They go into part 2.
 - **No small picture of the day on a calendar** beside "Your next call with … is on …". The
   founder asked what I think: the line already says the day and the time, and a picture of
   one day adds something to look at and nothing to know. Left out until the founder says
   otherwise.
 - **A request that is still waiting for her answer does not count as a booked call.** Her
   calendar is still shown first then. Asked of the founder.
-- **The one fold in the phone apps' request box** comes with part 2 as well (the same file).
 - **No "seen it once" mark for the money paragraph.** Whether someone has asked before is
   read from his requests; nothing is stored about what he has read. Someone who opened the
   box once and never sent a request sees the paragraph again.

@@ -31,7 +31,7 @@ type Said = { about: string; words: string; again: boolean };
  * again. It never says "refunded" by itself, and a second try of giving back goes out with the
  * same request number as the first, so that it can only count once.
  */
-export function RefundBox({ id, refund, onSettled, show = "all", guard }: { id: string; refund: AppRefund; onSettled: () => Promise<void>; /** Which part is drawn (plans/153): the request and its answer stand on the screen; the host's own refund of a payment is under "Details", as on the website. */ show?: "all" | "request" | "payments" | "none"; /** Where the box is drawn in two places: one guard for both, so that one step at a time holds across them. `take` says whether the step may start. */ guard?: { take: () => boolean; free: () => void } }) {
+export function RefundBox({ id, refund, onSettled, show = "all", guard, tucked = false, asked = 0 }: { /** The way to ask is behind the screen's three dots: the closed line is not drawn here, and the box opens when `asked` counts up (plans/157, part 3). */ tucked?: boolean; asked?: number; id: string; refund: AppRefund; onSettled: () => Promise<void>; /** Which part is drawn (plans/153): the request and its answer stand on the screen; the host's own refund of a payment is under "Details", as on the website. */ show?: "all" | "request" | "payments" | "none"; /** Where the box is drawn in two places: one guard for both, so that one step at a time holds across them. `take` says whether the step may start. */ guard?: { take: () => boolean; free: () => void } }) {
   const colors = useColors();
   const watch = useWatch();
   const path = `/api/app/calls/${id}/refund`;
@@ -40,6 +40,11 @@ export function RefundBox({ id, refund, onSettled, show = "all", guard }: { id: 
   const acting = useRef(false);
   // Asking: closed to one line, "Ask for a refund", until it is pressed (plans/153: nothing to read that was not asked for).
   const [askOpen, setAskOpen] = useState(false);
+  const [askedSeen, setAskedSeen] = useState(asked);
+  if (asked !== askedSeen) {
+    setAskedSeen(asked);
+    setAskOpen(true);
+  }
   // The reason chosen, the connection record that was shown for it, and the sentence typed.
   const [reason, setReason] = useState<Reason | null>(null);
   const [look, setLook] = useState<AppRefundLook | null>(null);
@@ -228,7 +233,9 @@ export function RefundBox({ id, refund, onSettled, show = "all", guard }: { id: 
   return (
     <>
       {show === "payments" || show === "none" ? null : refund.ask && !askOpen && reason === null && !said ? (
-        <TextLink label={refund.ask.title} onPress={() => setAskOpen(true)} />
+        tucked ? null : (
+          <TextLink label={refund.ask.title} onPress={() => setAskOpen(true)} />
+        )
       ) : refund.ask ? (
         <Card>
           <Heading>{refund.ask.title}</Heading>

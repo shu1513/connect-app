@@ -369,12 +369,17 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
           <Words soft>{card.savedLine}</Words>
         </>
       ) : null}
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: termsOpen }} accessibilityLabel={card.termsTitle} onPress={() => setTermsOpen(!termsOpen)} style={styles.fold}>
-        <Words>
-          {termsOpen ? "▾" : "▸"} <Text style={styles.link}>{card.termsTitle}</Text>
-        </Words>
-      </Pressable>
-      {termsOpen && terms ? <Words soft>{terms}</Words> : null}
+      {/* (For a booked call the card terms stand inside "Full details", right above the button: plans/157, part 3.) */}
+      {now ? (
+        <>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: termsOpen }} accessibilityLabel={card.termsTitle} onPress={() => setTermsOpen(!termsOpen)} style={styles.fold}>
+            <Words>
+              {termsOpen ? "▾" : "▸"} <Text style={styles.link}>{card.termsTitle}</Text>
+            </Words>
+          </Pressable>
+          {termsOpen && terms ? <Words soft>{terms}</Words> : null}
+        </>
+      ) : null}
     </>
   ) : null;
   // What the last sending came to, when there is something to say.
@@ -503,7 +508,14 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
       {points.view.map((point, index) => (
         <Sentence key={index} parts={point} lead={lead} />
       ))}
-      {points.folded.length > 0 || summary.seller ? (
+
+      {/* Not for a time out of a proposal: the first request carried the message (the founder, 15 December 2026). */}
+      {typeof summary.proposal === "string" ? null : <Field label={summary.note.label} value={note} onChangeText={write} editable={!fixed} maxLength={summary.note.max} multiline numberOfLines={3} textAlignVertical="top" />}
+
+      {cardPart}
+      {/* One fold, right above the button: the points that are not in view, the seller line, and the card terms
+          (the founder, 21 December 2026: "Card terms should be in Full detail"). */}
+      {points.folded.length > 0 || summary.seller || (card && terms) ? (
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: detailsOpen }} accessibilityLabel="Full details" onPress={() => setDetailsOpen(!detailsOpen)} style={styles.fold}>
           <Words>
             {detailsOpen ? "▾" : "▸"} <Text style={styles.link}>Full details</Text>
@@ -512,11 +524,14 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
       ) : null}
       {detailsOpen ? points.folded.map((point, index) => <Sentence key={index} parts={point} lead="• " />) : null}
       {detailsOpen && summary.seller ? <Words soft>{summary.seller}</Words> : null}
-
-      {/* Not for a time out of a proposal: the first request carried the message (the founder, 15 December 2026). */}
-      {typeof summary.proposal === "string" ? null : <Field label={summary.note.label} value={note} onChangeText={write} editable={!fixed} maxLength={summary.note.max} multiline numberOfLines={3} textAlignVertical="top" />}
-
-      {cardPart}
+      {detailsOpen && card && terms ? (
+        <>
+          <Words>
+            <Text style={styles.bold}>{card.termsTitle}</Text>
+          </Words>
+          <Words soft>{terms}</Words>
+        </>
+      ) : null}
       {summary.idLine ? <Words soft>{summary.idLine}</Words> : null}
       {saidPart}
       {older ? (

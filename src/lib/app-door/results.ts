@@ -164,10 +164,12 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
     // Never offered any more: "Next call with …" comes before this screen (the founder, 21 December 2026). The part stays, for apps from before it.
     bookAgain: null,
     ...(next === undefined ? {} : { next }),
+    coming: results.nextBooked ? { words: RESULTS_WORDS.nextBooked(otherName), at: results.nextBooked.startsAt.toISOString(), call: results.nextBooked.id } : null,
     // "Write to …", on the website's own condition (not after an old "End call and report", not for a cancelled
     // call, and only while messages are on), and only while messages are on for the apps
     // (plans/45-phone-apps/17b-messages-between-two-people.md, decision 10).
-    write: !gone && !blocked && !results.oldStop && !call.cancelledAt && switches.messages && (await conversationsOn()) ? CONVERSATION_WORDS.write(named(otherName, role === "host" ? "customer" : "host").inWords) : null,
+    // (Only for the host since plans/157, part 3: a customer has "Message" on her page.)
+    write: role === "host" && !gone && !blocked && !results.oldStop && !call.cancelledAt && switches.messages && (await conversationsOn()) ? CONVERSATION_WORDS.write(named(otherName, role === "host" ? "customer" : "host").inWords) : null,
     afterEnd: choices && !gone ? { label: END_WORDS.reportOrBlock(otherName) } : null,
     report: choices || gone ? null : { label: REPORT_WORDS.reportPerson(otherName) },
     // The question before blocking is the app's own sentence about what blocking ends (plans/45-phone-apps/09a, decision 2).
