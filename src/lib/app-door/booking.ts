@@ -179,7 +179,7 @@ async function hostPart(found: RequestPage, paused: boolean): Promise<NonNullabl
     // request is not refused (it only tidies up), so she is still offered that. For a call asked for "now" she is
     // offered nothing: it is answered on "Available now", which a paused account cannot use, and whose list no
     // longer has the request. Proposing another time is refused to a paused host too, so it is not offered either.
-    answer: booking.stage !== "waiting" || (paused && booking.source === "now") ? null : { ...answerFor(booking, await calendarZoneOf(booking.hostId), paused ? null : await acceptNeeds(booking.hostId), booking.source !== "now" && (await requestsWithTimeTaken([booking.id])).has(booking.id)), ...(paused ? { accept: null, propose: null, taken: null } : {}) },
+    answer: booking.stage !== "waiting" || (paused && booking.source === "now") ? null : { ...answerFor(booking, name, await calendarZoneOf(booking.hostId), paused ? null : await acceptNeeds(booking.hostId), booking.source !== "now" && (await requestsWithTimeTaken([booking.id])).has(booking.id)), ...(paused ? { accept: null, propose: null, taken: null } : {}) },
   };
 }
 

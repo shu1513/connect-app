@@ -45,7 +45,7 @@ export async function calendarZoneOf(hostId: string): Promise<string | null> {
  * one for a call right now, as on the website. `idNeeded`: for a host who has not passed the identity check
  * (`acceptNeeds`), who is offered neither Accept nor another time, as on the website (plans/82, part 2).
  */
-export function answerFor(booking: { source: string; lengthMinutes: number; startsAt: Date; totalCents: number; payAfter?: boolean; pricePer15Cents?: number }, zone: string | null, idNeeded: AppIdNeeded | null, /** A call of hers has taken this request's time (`requestsWithTimeTaken`, plans/135): no Accept, and a line that says so. */ taken = false): AppAnswer {
+export function answerFor(booking: { source: string; lengthMinutes: number; startsAt: Date; totalCents: number; payAfter?: boolean; pricePer15Cents?: number }, /** Who asked: the box "Decline" opens names them. */ name: string, zone: string | null, idNeeded: AppIdNeeded | null, /** A call of hers has taken this request's time (`requestsWithTimeTaken`, plans/135): no Accept, and a line that says so. */ taken = false): AppAnswer {
   const instant = booking.source === "now";
   const price = booking.totalCents > 0 ? formatMoney(booking.totalCents) : "free";
   // A call now that has no length and is paid for after the call (plans/85): the question names no length and no total.
@@ -64,6 +64,8 @@ export function answerFor(booking: { source: string; lengthMinutes: number; star
     propose: !instant && zone && !idNeeded ? { label: WAITING_WORDS.propose, start: KEPT_WORDS.start(zone), zone, send: WAITING_WORDS.proposeSend, hint: KEPT_WORDS.proposeHint } : null,
     // Her own words with a "no" or with times she proposes (plans/155, rules 23 and 29): not for a call asked for right now.
     note: instant ? null : NOTE_FIELD,
+    // "Decline" asks first, in a box that holds the field for her own words (the founder, 21 December 2026).
+    declineSure: { title: WAITING_WORDS.declineSure(name), yes: WAITING_WORDS.declineYes, no: WAITING_WORDS.declineNo, note: instant ? null : { label: HOST_NOTE_WORDS.box, max: LIMITS.noteMax } },
     idNeeded,
   };
 }
@@ -130,7 +132,7 @@ export function waitingOne(row: Waiting[number], about: WaitingAbout, zone: stri
     accounts: booking.source === "now" ? about.accounts.map((one) => ({ ...one, url: null })) : about.accounts,
     callsBefore: about.callsBefore,
     lastCallAt: about.lastCallAt ? about.lastCallAt.toISOString() : null,
-    answer: answerFor(booking, zone, idNeeded, taken),
+    answer: answerFor(booking, row.customerName, zone, idNeeded, taken),
   };
 }
 

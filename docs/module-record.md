@@ -23103,3 +23103,70 @@ connected to the Mac during this build, for part 3 or part 4.
    (a test phone and a stand-in sender): a phone alert's words come from a fixed list by kind
    (`noticeWords`), so no text of anyone's can be in one. The script now says so.
 
+## Plan 155, part 5: "Decline" asks first, and the note is typed in that box (21 December 2026)
+
+Asked for by the founder after seeing part 4 on the page: "instead of having 'Add a note' here
+next to decline. maybe when the host clicks decline, then there is a confirmation pop up, that
+is where the host can optionally write the note? for reason that if someone clicked on decline
+by accident", and then: "there shouldn't be a link 'add a note' there, how about directly a
+box there where the host can add a note".
+
+**What changed.** On a waiting request, "Decline" no longer declines on the press. It opens a
+small box: "Decline Maya Check's request?", the request's day and time (website), an empty
+field "Add a note (optional)", and the buttons "Decline" and "Cancel". Only the box's own
+"Decline" says no. The small "Add a note" beside the button is gone, on the website and in
+the apps. "Propose another time" is unchanged: its form opens under the request, and "Add a
+note" was already inside it.
+
+- Website: `src/components/decline-sure.tsx` (new; the browser's own dialog, as `BlockSure`
+  is) in the row of `src/app/host/requests/request-list.tsx`; `src/components/decline-note.tsx`
+  is removed. The words are `WAITING_WORDS.declineSure`, `declineYes`, `declineNo` and
+  `HOST_NOTE_WORDS.box`.
+- Apps: the server hands the box's words with each answer (`AppAnswer.declineSure`, built in
+  `answerFor`, which now takes the person's name); `mobile/src/requests/decline-box.tsx` (new)
+  is opened by `RequestGroup` in `mobile/src/requests/list.tsx`. An answer without
+  `declineSure` (an older server) is declined on the press, as before.
+- The box's "Decline" does nothing for the first half second, so the second press of a double
+  click is not a "yes" (as in `BlockSure`).
+- A call asked for right now keeps its one press and has no note (rule 29).
+
+**Found while trying it.** A row can stand inside the box over the home page's calendar, which
+is a dialog too. React hands a dialog's "close" up to the dialogs around it, so "Cancel" in
+the new box also closed the calendar's box. The new box now stops its own "close" and
+"cancel" there. Tried again: "Cancel" and Escape leave the calendar's box open.
+
+**Checked.** Types and style rules clean on the website and in the apps; 2,668 website tests
+and 533 app tests pass (the apps' rule test now knows the box's words). `app-proposals-check`
+(new checks: the box's words for the apps, and the website's row has the box with the field
+in it and no "Add a note" beside the button) and `propose-times-check`: all passed, on a
+private database. By hand as a test host, in the browser at computer and phone width: the box
+opens, "Cancel" and Escape decline nobody, a press in the first half second does nothing, a
+"no" with a two-line note is kept as one line, a "no" without a note keeps none, and the same
+from the calendar's box. On the iPhone simulator: the box opens from the home screen and from
+the calendar's box, the keyboard comes up under it, "Cancel" closes it, a "no" with a note
+and one without are saved. Not looked at on the Android test phone (none connected).
+
+**Astra's read of part 5 (21 December 2026): three points, two taken.**
+
+1. *An app that talks to an older server (no `declineSure`) still declines on one press.* Not
+   taken: the website and the apps come from one code and the server goes first, so the case
+   is an app newer than its server for a moment. The words of the box come from the server,
+   as all words in the apps do.
+2. *If the list were read again while the box is open and no longer offered the note field,
+   words she can no longer see would still be sent.* Taken, in one line: the apps' box sends
+   what she typed only while the field is offered.
+3. *On a small phone with large letters and a long name the box's buttons could end behind
+   the keyboard.* Taken: the box ends above the keyboard and what is in it scrolls. Looked at
+   again on the iPhone simulator: a "no" with a note from the corrected box is saved.
+
+**An older check had to learn the box.** `scripts/home-browser-check.ts` pressed "Decline" in
+the calendar's box and expected the "no" at once. It now presses through the new box, and has
+two checks of its own: a press in the box's first half second declines nobody, and "Cancel"
+closes only that box. Run on a private database: all passed.
+
+**CodeRabbit's read of part 5 (21 December 2026): one point, taken.** *In the apps, a "no"
+that could not be sent (no connection) lost the note she had typed*, because the box forgot
+its words when it closed. The words now live with the list, by request: they are still in the
+box at the next try, and after "Cancel", as on the website. Looked at on the iPhone
+simulator: words typed, "Cancel", the box opened again with the words in it, and the "no"
+sent with them.

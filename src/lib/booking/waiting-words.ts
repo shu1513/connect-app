@@ -33,6 +33,14 @@ export const WAITING_WORDS = {
   acceptSurePayAfterAfter: (per15: string) => `, at ${per15} per 15 minutes?`,
   acceptYes: "Accept",
   acceptNo: "Not now",
+  /**
+   * The box "Decline" opens before anything is declined, on the website and in the apps (the founder, 21 December
+   * 2026: "in case someone clicked on decline by accident"). Her own words with the "no" are typed in that box
+   * (`HOST_NOTE_WORDS.box`). Not for a call asked for right now, which is answered where such calls arrive.
+   */
+  declineSure: (name: string) => `Decline ${name}'s request?`,
+  declineYes: "Decline",
+  declineNo: "Cancel",
   /** A call asked for right away is answered where such calls arrive. */
   nowElsewhere: 'A request for a call right now is answered in the box that pops up while "Available now" is on.',
   theirNote: "Their note",

@@ -300,6 +300,16 @@ describe("a request's page for its host, and her list", () => {
     expect(isBooking({ ...forHost, host: { ...host, answer: { ...host.answer, accept: null } } })).toBe(true);
     expect(isBooking({ ...forHost, host: { ...host, answer: { ...host.answer, accept: undefined } } })).toBe(false);
     expect(isBooking({ ...forHost, host: { ...host, answer: { ...host.answer, decline: null } } })).toBe(false);
+    // The box "Decline" opens (the founder, 21 December 2026): its question, its two buttons, and the field for her
+    // own words or none. An answer without it (an older server) is still an answer; a half one is not.
+    const declineSure = { title: "Decline Ann's request?", yes: "Decline", no: "Cancel", note: { label: "Add a note (optional)", max: 300 } };
+    expect(isBooking({ ...forHost, host: { ...host, answer: { ...host.answer, declineSure } } })).toBe(true);
+    expect(isBooking({ ...forHost, host: { ...host, answer: { ...host.answer, declineSure: { ...declineSure, note: null } } } })).toBe(true);
+    expect(isBooking({ ...forHost, host: { ...host, answer: { ...host.answer, declineSure: null } } })).toBe(false);
+    expect(isBooking({ ...forHost, host: { ...host, answer: { ...host.answer, declineSure: { ...declineSure, title: "" } } } })).toBe(false);
+    expect(isBooking({ ...forHost, host: { ...host, answer: { ...host.answer, declineSure: { ...declineSure, no: undefined } } } })).toBe(false);
+    expect(isBooking({ ...forHost, host: { ...host, answer: { ...host.answer, declineSure: { ...declineSure, note: undefined } } } })).toBe(false);
+    expect(isBooking({ ...forHost, host: { ...host, answer: { ...host.answer, declineSure: { ...declineSure, note: { label: "Add a note (optional)", max: 0 } } } } })).toBe(false);
     // "Propose another time" (plans/69, decision 4) is not offered to a paused host, nor for a call right now: an answer
     // without it is still an answer. With it, every word of the form is there, and the time zone that goes back with it.
     expect(isBooking({ ...forHost, host: { ...host, answer: { ...host.answer, propose: null } } })).toBe(true);

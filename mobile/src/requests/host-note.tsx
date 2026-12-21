@@ -19,9 +19,9 @@ export function HostNoteLine({ note }: { note: AppHostNote }) {
 }
 
 /**
- * The field in which a host adds her own words to a "no", to times she proposes, or to an invitation (rules 23 and
- * 30): folded until she asks for it, so that "Decline" stays one press. The words live with the screen that sends
- * them (`text`, `onText`); a field folded shut again sends nothing (`noteToSend`).
+ * The field in which a host adds her own words to times she proposes or to an invitation (rule 23): folded until
+ * she asks for it. The words live with the form that sends them (`text`, `onText`); a field folded shut again sends
+ * nothing (`noteToSend`). Her words with a "no" are typed in the box "Decline" opens (requests/decline-box.tsx).
  */
 export function NoteField({ field, text, onText, disabled }: { field: AppNoteField; text: string; onText: (text: string | null) => void; disabled: boolean }) {
   const [open, setOpen] = useState(false);

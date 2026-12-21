@@ -22,6 +22,7 @@ import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
 import type { AppBooking, AppBookSent, AppBookSummary, AppCallPage, AppConnectMessages, AppHome, AppMoveForm, AppMoveSent, AppNoticeOpened, AppPhoneRegistered, AppProposal, AppProposeWeek, AppRequests, Refusal } from "../src/lib/app-door/types";
 import { HOST_NOTE_WORDS } from "../src/lib/booking/host-note";
+import { WAITING_WORDS } from "../src/lib/booking/waiting-words";
 import { INVITE_WORDS, MOVE_WORDS, PROPOSAL_WORDS } from "../src/lib/booking/proposal-words";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
@@ -314,6 +315,12 @@ async function main() {
   const faysAsk = await ask(fay, at(10, 9));
   const waitingRow = (await get<AppRequests>("/api/app/requests", maya.jar)).body?.groups.flatMap((group) => group.requests).find((one) => one.id === faysAsk.id);
   check("her list hands the app the field for a note: its button, its name, 300 characters", waitingRow?.answer.note?.add === HOST_NOTE_WORDS.add && waitingRow.answer.note.max === 300, JSON.stringify(waitingRow?.answer.note));
+  // "Decline" asks first, in a box that holds the field for her own words (the founder, 21 December 2026).
+  const sure = waitingRow?.answer.declineSure;
+  check("and the box 'Decline' opens: the question with his name, 'Decline' and 'Cancel', and the field for a note with nothing to unfold", sure?.title === WAITING_WORDS.declineSure(waitingRow?.name ?? "") && /^Decline .+'s request\?$/.test(sure.title) && sure.yes === "Decline" && sure.no === "Cancel" && sure.note?.label === HOST_NOTE_WORDS.box && sure.note.max === 300, JSON.stringify(sure));
+  const hostSite = await plain("/host/requests", { headers: { cookie: asCookie(maya.jar) } });
+  const hostRow = hostSite.text.slice(hostSite.text.indexOf(`data-request="${faysAsk.id}"`)).split("data-request=")[1] ?? "";
+  check("the website's row: 'Decline' opens the same box with the field in it, and no 'Add a note' stands beside the button", hostSite.status === 200 && hostRow.includes("data-decline-sure") && hostRow.includes(`placeholder="${HOST_NOTE_WORDS.box}"`) && hostRow.includes('name="note"') && !hostRow.includes("data-note-fold") && !hostRow.split("data-propose-fold")[0].includes(`>${HOST_NOTE_WORDS.add}<`), JSON.stringify({ status: hostSite.status, box: hostRow.includes("data-decline-sure"), field: hostRow.includes(`placeholder="${HOST_NOTE_WORDS.box}"`), named: hostRow.includes('name="note"'), fold: hostRow.includes("data-note-fold"), link: hostRow.split("data-propose-fold")[0].includes(`>${HOST_NOTE_WORDS.add}<`) }));
   const tooLong = await post<AppBooking>(`/api/app/bookings/${faysAsk.id}/decline`, maya.jar, { note: "a".repeat(301) });
   check("a 'no' with 301 characters is refused in a sentence, and the request still waits", tooLong.reply.status !== 200 && sentence(tooLong.reply) === HOST_NOTE_WORDS.tooLong && (await db.select().from(schema.bookings).where(eq(schema.bookings.id, faysAsk.id)))[0].stage === "waiting", `${tooLong.reply.status} ${sentence(tooLong.reply)}`);
   const said = await post<AppBooking>(`/api/app/bookings/${faysAsk.id}/decline`, maya.jar, { note: NOTE });

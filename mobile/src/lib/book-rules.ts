@@ -180,9 +180,15 @@ export function isIdNeeded(value: unknown): boolean {
   return value === null || (isThing(value) && isText(value.line) && value.line !== "" && isTextOrNull(value.button));
 }
 
+/** The box "Decline" opens: its question, its two buttons, and the field for her own words or none. */
+function isDeclineSure(value: unknown): boolean {
+  if (!isThing(value) || ![value.title, value.yes, value.no].every((words) => isText(words) && words !== "")) return false;
+  return value.note === null || (isThing(value.note) && isText(value.note.label) && value.note.label !== "" && isWhole(value.note.max) && value.note.max > 0);
+}
+
 /** How a host answers a waiting request: the buttons, the question to ask before accepting, and where a call asked for "now" is answered. Without `accept`, only declining is offered. */
 function isAnswer(answer: unknown): boolean {
-  if (!isThing(answer) || !(answer.kind === "booked" || answer.kind === "now") || !isTextOrNull(answer.accept) || !isText(answer.decline) || !isSentence(answer.sure) || !isText(answer.yes) || !isText(answer.no) || !isTextOrNull(answer.elsewhere) || !isIdNeeded(answer.idNeeded) || !(answer.taken === undefined || isTextOrNull(answer.taken))) return false;
+  if (!isThing(answer) || !(answer.kind === "booked" || answer.kind === "now") || !isTextOrNull(answer.accept) || !isText(answer.decline) || !isSentence(answer.sure) || !isText(answer.yes) || !isText(answer.no) || !isTextOrNull(answer.elsewhere) || !isIdNeeded(answer.idNeeded) || !(answer.taken === undefined || isTextOrNull(answer.taken)) || !(answer.declineSure === undefined || isDeclineSure(answer.declineSure))) return false;
   // "Propose another time": the form is only drawn with all of its words, and with the time zone that goes back with it.
   const propose = answer.propose;
   return propose === null || (isThing(propose) && [propose.label, propose.start, propose.zone, propose.send, propose.hint].every((words) => isText(words) && words !== ""));

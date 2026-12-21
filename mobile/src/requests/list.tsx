@@ -9,7 +9,7 @@ import { useWatch } from "@/lib/here";
 import { callsBeforeWords, dateOnly, localTime } from "@/lib/home-rules";
 import { earlierOf, noteFieldOf, noteToSend } from "@/lib/proposal-rules";
 import { Asker, askBeforeAccepting } from "@/requests/asker";
-import { NoteField } from "@/requests/host-note";
+import { DeclineBox } from "@/requests/decline-box";
 import { IdNeeded } from "@/requests/id-needed";
 import { Propose } from "@/requests/propose";
 import { Button, Card, Heading, Notice, Words } from "@/ui/pieces";
@@ -137,8 +137,10 @@ export function RequestGroup({ group, requests, availableNowOn, frame = true, on
   const colors = useColors();
   const watch = useWatch();
   const { said, saidAt, atForm, answering, answered, noteOpen, setNoteOpen, answer } = requests;
-  /** What she typed as her own words with a "no", by request (plans/155, part 4). */
-  const [declineNotes, setDeclineNotes] = useState<Record<string, string | null>>({});
+  /** The request whose "Decline" was pressed: the box that asks first is open for it (the founder, 21 December 2026). */
+  const [declining, setDeclining] = useState<string | null>(null);
+  /** What she has typed in that box, by request: kept when the box closes, so a "no" that could not be sent does not cost her the words. A request that is answered leaves the list, and its words with it. */
+  const [declineNotes, setDeclineNotes] = useState<Record<string, string>>({});
   const leave = (go: () => void) => () => {
     onLeave?.();
     go();
@@ -182,12 +184,21 @@ export function RequestGroup({ group, requests, availableNowOn, frame = true, on
                   </View>
                 ) : null}
                 <View style={styles.button}>
-                  <Button label={request.answer.decline} kind="plain" busy={answering === `${request.id} decline`} disabled={answering !== null} onPress={() => void answer(request, "decline", noteToSend(declineNotes[request.id] ?? null))} />
+                  {/* "Decline" asks first, in a box with the field for her own words (plans/155, rule 30). A server without the box: declined on the press. */}
+                  <Button label={request.answer.decline} kind="plain" busy={answering === `${request.id} decline`} disabled={answering !== null} onPress={() => (request.answer.declineSure ? setDeclining(request.id) : void answer(request, "decline"))} />
                 </View>
               </View>
-              {/* Her own words with a "no" (plans/155, rule 30): "Decline" stays one press; this only unfolds the field. */}
-              {noteFieldOf(request.answer.note) ? (
-                <NoteField field={noteFieldOf(request.answer.note)!} text={declineNotes[request.id] ?? ""} onText={(text) => setDeclineNotes((all) => ({ ...all, [request.id]: text }))} disabled={answering !== null} />
+              {declining === request.id && request.answer.declineSure ? (
+                <DeclineBox
+                  sure={request.answer.declineSure}
+                  text={declineNotes[request.id] ?? ""}
+                  onText={(text) => setDeclineNotes((all) => ({ ...all, [request.id]: text }))}
+                  onClose={() => setDeclining(null)}
+                  onYes={(text) => {
+                    setDeclining(null);
+                    void answer(request, "decline", noteToSend(text));
+                  }}
+                />
               ) : null}
               {/* (A form whose time zone has changed since she chose a time starts again, empty and folded: `key`.) */}
               {request.answer.propose ? <Propose key={request.answer.propose.zone} bookingId={request.id} propose={request.answer.propose} note={noteFieldOf(request.answer.note)} refused={atForm && saidAt === request.id ? said : null} busy={answering === `${request.id} propose`} disabled={answering !== null} onSend={(sent) => void answer(request, "propose", sent)} /> : atForm && saidAt === request.id ? <Notice>{said}</Notice> : null}
