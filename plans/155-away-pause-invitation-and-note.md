@@ -141,7 +141,8 @@ days of her "no", and invites him.
 8. **Counting starts again. (builder)** Opening Creator Blvd moves her date, and so does the
    press of the button itself, so a new pause needs 14 new days and 3 new people. (The date is
    exact to about a day: a sign-in that is in use is written down once a day at most.)
-9. **Missed calls win. (Astra: "never overrides a stricter pause")** Her booked calls are
+9. **Missed calls win. (Astra: "never overrides a stricter pause"; the founder, 20 December:
+   "yes being away and missing booked calls are 2 separate things")** Her booked calls are
    judged while she is paused for being away, as always. This pause and its lift leave plan
    99's count alone: a call she missed before going away still counts, and "her next call
    decides" stays as it was. If the count says so (two missed in a row, or one while her next
