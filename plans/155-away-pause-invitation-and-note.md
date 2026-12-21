@@ -421,6 +421,11 @@ is kept.
 - **A note with a "no" to a call asked for right now.** The ringing box has two buttons and no
   sentences (the founder's rule for that box). The note is for requests for a later time.
 - **Changing or taking back a note.** It is sent with the answer, like the answer.
+- **The note field in a browser with JavaScript switched off** (Astra's point). The field is
+  switched off while "Add a note" is folded, so that words folded away are not sent; without
+  JavaScript it stays off. She can still say no, propose times and invite.
+- **A look on the Android test phone** for parts 3 and 4. No test phone was connected during
+  the build; the apps were looked at on the iPhone simulator, and both share one code.
 - **More than the newest 50 people on "Earlier requests".** A host who leaves more than 50
   people without a call in 30 days sees the newest 50. Each one she invites makes room for the
   next. A page with "Show more" can come when a host needs it.

@@ -23082,3 +23082,13 @@ It is optional: "Decline" and "Send" work as before without it.
    breaks one space before it counts: the note is one quoted line anyway. Tried in the
    browser: a note of two lines is kept as one line.
 
+**Astra's second read of part 4: one point, not taken.** In a browser with JavaScript switched
+off, "Add a note" opens but its field stays switched off, so a host there can say no, propose
+times and invite, but cannot add the note. Left: the note is optional, everything else works,
+and the switch is what keeps a folded-away note from being sent.
+
+**Looked at on the iPhone simulator, not on the Android test phone.** As the test host: "Add a
+note" under "Decline", a "no" sent with a note. As the test customer: both notes under the
+messages from Creator Blvd, and "Report" opens the report screen. No Android test phone was
+connected to the Mac during this build, for part 3 or part 4.
+
