@@ -970,6 +970,12 @@ export const bookings = pgTable(
     freeCancelMinutes: integer("free_cancel_minutes").notNull(),
     /** What the customer wants to talk about. The host sees it; the founder only in a report one of the two made about the other (it is copied there). */
     note: text("note").notNull().default(""),
+    /**
+     * The host's own words with her "no" to this request (plans/155-away-pause-invitation-and-note.md, rule 23):
+     * optional, up to 300 characters. Kept apart from Creator Blvd's message and drawn under it as hers; never in an
+     * email or a phone's alert. Null when she wrote none.
+     */
+    hostNote: text("host_note"),
     stage: text("stage").notNull(),
     /** "customer" for a booked request; "now" for an instant call while the host is available; "admin" for a call made by a check script (once also by a test page, now removed). */
     source: text("source").notNull().default("customer"),
@@ -1126,6 +1132,12 @@ export const timeProposals = pgTable(
      * proposal did not end and does not change. One per person and request (rule 15).
      */
     invitation: boolean("invitation").notNull().default(false),
+    /**
+     * The host's own words with the times she proposes for a request, or with an invitation (plans/155, rule 23):
+     * optional, up to 300 characters. Kept apart from Creator Blvd's message and drawn under it as hers; never in an
+     * email or a phone's alert. Null when she wrote none, and always for a proposal about a booked call.
+     */
+    note: text("note"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("time_proposals_host_idx").on(t.hostId), index("time_proposals_customer_idx").on(t.customerId), index("time_proposals_call_idx").on(t.callId)],

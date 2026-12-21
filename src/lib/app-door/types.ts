@@ -779,6 +779,8 @@ export type AppAnswer = {
    * requests sends it to her as it sends Accept, and as the website's list does: a press is refused in the server's sentence.)
    */
   propose: { label: string; start: string; zone: string; send: string; hint: string } | null;
+  /** The field for her own words with a "no" or with times she proposes (plans/155, part 4): sent as `note` with "decline" and "propose-times". Null for a call asked for right now; absent from a server before it. */
+  note?: AppNoteField | null;
   /** In the place of Accept, for a host who has not passed the identity check; null otherwise. */
   idNeeded: AppIdNeeded | null;
   /**
@@ -898,6 +900,8 @@ export type AppProposal = {
   move: { line: string; same: string; button: string } | null;
   /** A request: the host whose booking box takes the chosen time. */
   book: { handle: string } | null;
+  /** Her own words with these times, for the person who chooses (plans/155, part 4). Absent when she wrote none, and from a server before it. */
+  note?: AppHostNote;
   none: { button: string } | null;
   takeBack: { button: string } | null;
   /** Where it leads from here: the call, the request that became a call, or the host's page. */
@@ -1255,6 +1259,16 @@ export type AppWaitingOne = {
 };
 
 /**
+ * A host's own words with a "no", with times she proposes, or with an invitation, as the person they were written
+ * to is shown them (plans/155-away-pause-invitation-and-note.md, rules 26 and 28): one line, `Hanna wrote: "…"`,
+ * and a small "Report" that opens the report form of the request (`booking`) the note belongs to.
+ */
+export type AppHostNote = { words: string; report: { label: string; booking: string } };
+
+/** The field in which a host adds such a note: the button that unfolds it, the field's name, and how long the note may be. */
+export type AppNoteField = { add: string; field: string; max: number };
+
+/**
  * One person on "Earlier requests" (plans/155-away-pause-invitation-and-note.md, part 3): someone whose request to
  * this host ended without a call, as the website's list shows him. `id` is that request's: the calendar is asked for
  * with it (POST /api/app/bookings/[id]/propose-week) and the invitation is sent with it (.../invite).
@@ -1274,6 +1288,8 @@ export type AppEarlierOne = {
   accounts: AppShownAccount[];
   callsBefore: number;
   lastCallAt: string | null;
+  /** The field for her own words with the invitation (part 4). Absent from a server before it. */
+  note?: AppNoteField;
   /** The button "Invite" and its form's words; null where the sending would refuse her (she cannot be booked today, has not passed the identity check, no longer offers that length). */
   invite: NonNullable<AppAnswer["propose"]> | null;
 };
@@ -3166,7 +3182,7 @@ export type AppMessageWay = { kind: "proposal"; id: string } | { kind: "call"; i
 export type AppConnectMessages = {
   title: string;
   none: string | null;
-  list: Array<{ id: string; subject: string; words: string; at: string; new: string | null; open: { label: string; to: AppMessageWay } | null }>;
+  list: Array<{ id: string; subject: string; words: string; at: string; new: string | null; open: { label: string; to: AppMessageWay } | null; /** A host's own words under this message (plans/155, part 4). Absent when she wrote none, and from a server before it. */ note?: AppHostNote }>;
   latest: string | null;
 };
 

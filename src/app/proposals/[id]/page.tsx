@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LocalTime } from "@/components/local-time";
+import { HostNote } from "@/components/host-note";
 import { ProposalChoice } from "@/components/proposal-choice";
+import { hostNoteOfProposal } from "@/lib/booking/host-notes";
 import { SitePage } from "@/components/site-page";
 import { proposalPage, proposalPath } from "@/lib/booking/proposals";
 import { INVITE_WORDS, MOVE_WORDS, PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
@@ -33,6 +35,8 @@ export default async function ProposalPage(props: PageProps<"/proposals/[id]">) 
   const startDate = typeof query.start === "string" ? new Date(query.start) : null;
   const askedStart = startDate && !Number.isNaN(startDate.getTime()) ? startDate.toISOString() : null;
   const here = proposalPath(proposal.id);
+  // Her own words with these times (plans/155), for the person who chooses.
+  const hostNote = role === "chooser" && page.about === "request" ? hostNoteOfProposal(proposal, host.displayName) : null;
   // A proposal for a booked call (part 2): the call stays as it is unless a time is chosen, and the sentences say so.
   const sentOver = page.about === "call" ? MOVE_WORDS.sentOver : PROPOSAL_WORDS.sentOver;
 
@@ -47,6 +51,7 @@ export default async function ProposalPage(props: PageProps<"/proposals/[id]">) 
 
       {role === "chooser" ? (
         <div className="mt-2">
+          {hostNote && <HostNote note={hostNote} />}
           <ProposalChoice page={page} base={`${here}?choose=1`} start={askedStart} on="page" now={now} />
         </div>
       ) : state !== "open" ? (

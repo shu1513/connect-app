@@ -24,6 +24,7 @@ import { whenFor } from "./emails";
 import { KEPT_WORDS } from "./kept-words";
 import { earliestProposedStart, insideStretches, INVITE, PROPOSAL, proposalAnswerBy, startsInside, type Stretch, tidyStretches } from "./proposal-rules";
 import { moveStarts } from "./move-call";
+import { HOST_NOTE_WORDS, hostNoteOf } from "./host-note";
 import { INVITE_WORDS, MOVE_WORDS, PROPOSAL_WORDS } from "./proposal-words";
 import { HOST_AWAY, isUuid, keptBookableUntil, LIMITS, NOT_ANSWERED, PASSED_OVER, takenUntil, TIME_TAKEN, touches } from "./rules";
 import { fitsHours, hoursAsStretches, isOpenStart, openStarts } from "./slots";
@@ -53,7 +54,7 @@ const latestFor = (offer: Pick<Offer, "horizonWeeks">, now: Date) => new Date(no
  * not passed the identity check, the two may no longer act with each other, she no longer offers that length, or
  * there is nothing at all the person could choose (no open hours ahead and no extra time long enough).
  */
-export async function proposeTimes(input: { hostId: string; bookingId: string; stretches: Array<{ start: string; end: string }>; zone: string; now: Date }): Promise<TimeProposal> {
+export async function proposeTimes(input: { hostId: string; bookingId: string; stretches: Array<{ start: string; end: string }>; zone: string; now: Date; note?: string | null }): Promise<TimeProposal> {
   return sendTimes(input, false);
 }
 
@@ -64,11 +65,11 @@ export async function proposeTimes(input: { hostId: string; bookingId: string; s
  * invited (rules 13 to 16) and whether she has room for one more (rule 20) are asked with both calendars locked: a
  * list she opened on day 29 sends nothing on day 31.
  */
-export async function inviteAfterRequest(input: { hostId: string; bookingId: string; stretches: Array<{ start: string; end: string }>; zone: string; now: Date }): Promise<TimeProposal> {
+export async function inviteAfterRequest(input: { hostId: string; bookingId: string; stretches: Array<{ start: string; end: string }>; zone: string; now: Date; note?: string | null }): Promise<TimeProposal> {
   return sendTimes(input, true);
 }
 
-async function sendTimes(input: { hostId: string; bookingId: string; stretches: Array<{ start: string; end: string }>; zone: string; now: Date }, invite: boolean): Promise<TimeProposal> {
+async function sendTimes(input: { hostId: string; bookingId: string; stretches: Array<{ start: string; end: string }>; zone: string; now: Date; note?: string | null }, invite: boolean): Promise<TimeProposal> {
   const { hostId, now } = input;
   const [seen] = isUuid(input.bookingId)
     ? await db
@@ -81,6 +82,9 @@ async function sendTimes(input: { hostId: string; bookingId: string; stretches: 
   if (!calendar) throw new CalendarError(KEPT_WORDS.cannotBeBooked);
   if (calendar.timeZone !== input.zone) throw new CalendarError(WAITING_WORDS.proposeZoneChanged);
   if (!Array.isArray(input.stretches) || input.stretches.length > PROPOSAL.stretchesAtMost) throw new CalendarError(PROPOSAL_WORDS.tooManyStretches);
+  // Her own words with the times (plans/155, rule 23): kept on the proposal, apart from the message, which stays as it is.
+  const note = hostNoteOf(input.note);
+  if (note === undefined) throw new CalendarError(HOST_NOTE_WORDS.tooLong);
   const marked: Stretch[] = input.stretches.map((one) => ({ startsAt: momentIn(calendar.timeZone, String(one?.start ?? "")) ?? new Date(NaN), endsAt: momentIn(calendar.timeZone, String(one?.end ?? "")) ?? new Date(NaN) }));
 
   return db.transaction(async (tx) => {
@@ -114,7 +118,7 @@ async function sendTimes(input: { hostId: string; bookingId: string; stretches: 
     // (An invitation ends nothing: its request has ended, and stays as it is.)
     if (!invite && !(await endForProposal(tx, { bookingId: request.id, hostId, now }))) throw new CalendarError(KEPT_WORDS.proposeNotWaiting);
     const expiresAt = proposalAnswerBy({ now });
-    const [proposal] = await tx.insert(schema.timeProposals).values({ hostId, customerId: request.customerId, proposedBy: "host", bookingId: request.id, lengthMinutes: request.lengthMinutes, expiresAt, invitation: invite, createdAt: now }).returning();
+    const [proposal] = await tx.insert(schema.timeProposals).values({ hostId, customerId: request.customerId, proposedBy: "host", bookingId: request.id, lengthMinutes: request.lengthMinutes, expiresAt, invitation: invite, note, createdAt: now }).returning();
     if (extra.length > 0) await tx.insert(schema.timeProposalStretches).values(extra.map((one) => ({ proposalId: proposal.id, startsAt: one.startsAt, endsAt: one.endsAt })));
     // Something must be there for the person to choose, by the one rule their page uses: an open time of hers other
     // than the one they asked for, or a start inside an extra time at which neither of the two is taken. With

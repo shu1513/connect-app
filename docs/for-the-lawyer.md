@@ -6022,7 +6022,7 @@ Questions for the lawyer:
      with no end acceptable here, given that all it changes is the moment the bank is asked?
    - A debit card counts like a credit card.
 
-## 100. A host who is away is paused, may invite the people she missed, and may add a note (new, plan 155, 20 December 2026; asked for by the founder; points 1 to 3 are built, 4 is a plan)
+## 100. A host who is away is paused, may invite the people she missed, and may add a note (new, plan 155, 20 December 2026; asked for by the founder; all four points are built)
 
 The plan is `plans/155-away-pause-invitation-and-note.md`.
 
@@ -6054,9 +6054,12 @@ The plan is `plans/155-away-pause-invitation-and-note.md`.
    once. He gets a message on Creator Blvd, an alert on his phone and one short email with a
    link. He may never have had a call with her. Is that email advertising? Does it need a postal address or a way to stop such
    emails? (The founder does not want to ask hosts for an address.)
-4. **A host's own words to a stranger.** With a "no", with times she proposes and with an
+4. **A host's own words to a stranger (built 21 December 2026).** With a "no", with times she proposes and with an
    invitation, a host may add up to 300 characters of her own. The person reads them on
    Creator Blvd under "Hanna wrote:", cannot answer, and can report them. They are not in any
    email. Until now a host could write only to someone she had had a call with. Do the
    Community Rules and the Terms cover what she writes there? Must Creator Blvd read such a
    note before it is shown, or is the report enough? How long may the note be kept?
+   As built: nobody at Creator Blvd reads a note unless the person reports it; a report copies
+   the note for our team. The note is kept with the request it belongs to, for as long as that
+   request is kept, and is deleted with it when either account is deleted.

@@ -84,10 +84,12 @@ async function reportedPersonFor(reporterId: string, context: string, contextId:
     const [booking] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, contextId));
     if (!booking || (booking.hostId !== reporterId && booking.customerId !== reporterId)) throw new ReportError(REQUEST_NOT_FOUND);
     const reportedId = booking.hostId === reporterId ? booking.customerId : booking.hostId;
+    // Her own words about this request (plans/155, rule 28): with a "no", and with times she proposed or an invitation.
+    const proposed = await db.select({ note: schema.timeProposals.note, invitation: schema.timeProposals.invitation }).from(schema.timeProposals).where(and(eq(schema.timeProposals.bookingId, booking.id), isNotNull(schema.timeProposals.note)));
     return {
       reportedId,
       snapshot: {
-        booking: { id: booking.id, startsAt: booking.startsAt, lengthMinutes: booking.lengthMinutes, note: booking.note, stage: booking.stage },
+        booking: { id: booking.id, startsAt: booking.startsAt, lengthMinutes: booking.lengthMinutes, note: booking.note, stage: booking.stage, hostNote: booking.hostNote, proposalNotes: proposed.map((one) => ({ note: one.note, invitation: one.invitation })) },
         // As for a call: the id of the photo the reported person had.
         photoId: (await photosOf([reportedId])).get(reportedId) ?? null,
       },

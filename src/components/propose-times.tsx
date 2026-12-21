@@ -5,7 +5,9 @@ import { unstable_rethrow } from "next/navigation";
 import { proposeTimesAction, proposeTimesNow } from "@/app/bookings/[id]/actions";
 import { proposeForCallAction, proposeForCallNow } from "@/app/calls/[id]/move/actions";
 import type { KeepWeek } from "@/lib/booking/kept-times";
+import { HOST_NOTE_WORDS } from "@/lib/booking/host-note";
 import { PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
+import { LIMITS } from "@/lib/booking/rules";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { addDays, CALENDAR, daysInView, dayToMoveTo, minuteOfDay, segmentsOf } from "@/lib/home/calendar";
 import { clockWords, dayLong, HOURS_GRID, snapped } from "@/lib/home/hours-draft";
@@ -89,6 +91,8 @@ export function ProposeTimes({
 }) {
   const [marked, setMarked] = useState<Marked[]>([]);
   const [answer, setAnswer] = useState<string | null>(null);
+  /** Her own words with the times (plans/155, rule 23): optional, and not for a booked call that would move. */
+  const [note, setNote] = useState("");
   const [sending, startSend] = useTransition();
   const [shown, setShown] = useState<string | null>(null);
   /** A stretch being dragged out with the mouse: where the press was, and where the pointer is now. */
@@ -190,7 +194,7 @@ export function ProposeTimes({
       try {
         // Sent: the server sends the browser to the page with the sentence, and nothing comes back here.
         const stretches = marked.map(fieldsOf);
-        setAnswer((callId ? await proposeForCallNow({ id: callId, zone: timeZone, otherName: personName, stretches }) : await proposeTimesNow({ id: bookingId, from, zone: timeZone, stretches, invite })).refused);
+        setAnswer((callId ? await proposeForCallNow({ id: callId, zone: timeZone, otherName: personName, stretches }) : await proposeTimesNow({ id: bookingId, from, zone: timeZone, stretches, invite, note })).refused);
       } catch (error) {
         unstable_rethrow(error);
         setAnswer(WAITING_WORDS.proposeNotSent);
@@ -313,6 +317,12 @@ export function ProposeTimes({
           ))
         )}
       </ul>
+      {!callId && (
+        <details className="mt-3" data-propose-note>
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center underline underline-offset-2 opacity-80 [&::-webkit-details-marker]:hidden">{HOST_NOTE_WORDS.add}</summary>
+          <textarea name="note" rows={2} maxLength={LIMITS.noteMax} value={note} onChange={(event) => setNote(event.target.value)} aria-label={HOST_NOTE_WORDS.field} className="mt-1 block w-full max-w-xl rounded border border-neutral-400 p-2" />
+        </details>
+      )}
       <div className="mt-3">
         <button type="submit" disabled={sending} className="min-h-11 rounded border border-neutral-500 px-4 py-1.5" data-propose-send>
           {PROPOSAL_WORDS.send(personName)}

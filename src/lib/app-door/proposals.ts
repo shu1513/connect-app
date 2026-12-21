@@ -1,6 +1,7 @@
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { offerOf, takenAsHost } from "@/lib/booking/bookings";
+import { hostNoteOfProposal } from "@/lib/booking/host-notes";
 import { keepWeekFor } from "@/lib/booking/kept-times";
 import { moveFactsOf, moveFormFor } from "@/lib/booking/move-call";
 import { earliestProposedStart } from "@/lib/booking/proposal-rules";
@@ -8,6 +9,7 @@ import { INVITE_WORDS, MOVE_WORDS, PROPOSAL_WORDS } from "@/lib/booking/proposal
 import { openHoursAhead, openProposalsOfHost, proposalPage } from "@/lib/booking/proposals";
 import { dayOf } from "@/lib/home/rules";
 import type { Call, Payment } from "@/db/schema";
+import { appHostNote } from "./connect-messages";
 import type { AppCallPage, AppMoveForm, AppProposal, AppProposeTimes, AppRequests, AppTimedLine } from "./types";
 
 /**
@@ -146,6 +148,8 @@ export async function proposalForApp(personId: string, proposalId: string, now: 
   else lines.push({ words: PROPOSAL_WORDS.sentOpen(otherName), at: proposal.expiresAt.toISOString(), after: "." });
 
   const choosing = role === "chooser" && state === "open";
+  // Her own words with these times (plans/155), for the person who chooses.
+  const hostNote = role === "chooser" && !forCall ? hostNoteOfProposal(proposal, host.displayName) : null;
   // Where it leads: the call (a booked call's proposal always; a request's once a time was booked), else the host's page for the one who chooses.
   const bookedId = !forCall && page.chosen ? page.chosen.href.split("/").pop()! : null;
   const link = proposal.callId
@@ -167,6 +171,7 @@ export async function proposalForApp(personId: string, proposalId: string, now: 
     noStarts,
     move: choosing && forCall && page.canChoose ? { line: MOVE_WORDS.boxLine, same: MOVE_WORDS.boxSame, button: PROPOSAL_WORDS.chooseSend } : null,
     book: choosing && !forCall && page.canChoose ? { handle: host.handle } : null,
+    ...(hostNote ? { note: appHostNote(hostNote) } : {}),
     none: choosing ? { button: PROPOSAL_WORDS.none } : null,
     takeBack: role === "sender" && state === "open" ? { button: PROPOSAL_WORDS.takeBack } : null,
     link,

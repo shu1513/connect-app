@@ -27,6 +27,7 @@ import { switches } from "@/lib/safety/switches";
 import { BOOK_WORDS } from "./book-words";
 import { queueBookingEmails } from "./emails";
 import { bookedSoon, cardAllowedForPayAfter, fittingLengths, instantAnswerBy, instantStart, isAvailableNow, latestInstantStart, NOW, PAY_AFTER, payAfterEnd, takenNow } from "./now-rules";
+import { HOST_NOTE_WORDS, hostNoteOf } from "./host-note";
 import { AFTER_CALL_MINUTES, answerDeadline, CARD_CONSENT_VERSION, PAY_AFTER_CARD_VERSIONS, cardStaysInAccount, cardStepOpen, knownCardSaid, earliestStartFor, isUuid, keptStartBookable, HOST_AWAY, LIMITS, NOT_ANSWERED, PASSED_OVER, payByAtYes, readLengths, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, takenUntil, touches, TIME_TAKEN } from "./rules";
 import { ownDaysOf } from "./own-days";
 // (The two files name each other; neither uses the other while it is being loaded.)
@@ -1357,14 +1358,19 @@ export async function takeBack(input: { bookingId: string; customerId: string; n
  * Once the time to answer has passed she can no longer decline either (rule 2): the request ends as "not answered"
  * at the helper's next pass. (A request for a call now keeps its own rules: declining it is offered with a block.)
  */
-export async function decline(input: { bookingId: string; hostId: string; now: Date }): Promise<void> {
+export async function decline(input: { bookingId: string; hostId: string; now: Date; /** Her own words with the "no" (plans/155, rule 23): optional. Not for a call asked for right now (rule 29). */ note?: string | null }): Promise<void> {
+  const note = hostNoteOf(input.note);
+  if (note === undefined) throw new BookingError(HOST_NOTE_WORDS.tooLong);
   const ended = await db.transaction(async (tx) => {
     const mine = and(eq(schema.bookings.id, input.bookingId), eq(schema.bookings.hostId, input.hostId));
     const [asked] = await tx.select({ stage: schema.bookings.stage, source: schema.bookings.source, respondBy: schema.bookings.respondBy }).from(schema.bookings).where(mine).for("update");
     if (asked?.stage === "waiting" && asked.source !== "now" && asked.respondBy && asked.respondBy <= input.now) throw new BookingError(ANSWER_TIME_PASSED);
     // Declined while a call of hers has its time (plans/135): the customer reads that she is no longer available, not a "no".
     const taken = asked?.stage === "waiting" && asked.source !== "now" && (await requestsWithTimeTaken([input.bookingId], tx)).size > 0;
-    return endWaiting(tx, mine, "declined", taken ? TIME_TAKEN : DECLINED_BY_HOST, input.now);
+    const done = await endWaiting(tx, mine, "declined", taken ? TIME_TAKEN : DECLINED_BY_HOST, input.now);
+    // Her words are kept on the request, apart from the message about the "no", which stays as it is.
+    if (note !== null && done.length > 0 && asked?.source !== "now") await tx.update(schema.bookings).set({ hostNote: note }).where(mine);
+    return done;
   });
   if (ended.length === 0) throw new BookingError("This request is no longer waiting for an answer.");
 }

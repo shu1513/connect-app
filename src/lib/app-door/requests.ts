@@ -14,7 +14,8 @@ import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { INVITE } from "@/lib/booking/proposal-rules";
 import { INVITE_WORDS, PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
 import { invitableFor } from "@/lib/booking/proposals";
-import { lengthWords } from "@/lib/booking/rules";
+import { HOST_NOTE_WORDS } from "@/lib/booking/host-note";
+import { LIMITS, lengthWords } from "@/lib/booking/rules";
 import { aboutWaiting, byTime, regularsFirst, type Waiting, type WaitingAbout } from "@/lib/booking/waiting-list";
 import { NOW_WORDS } from "@/lib/booking/now-words";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
@@ -25,6 +26,9 @@ import { HOST_ID_WORDS, hostIdNeededWords } from "@/lib/safety/identity-words";
 import { keepWeekForApp } from "./calendar";
 import { proposedByHost, requestTimesFor } from "./proposals";
 import type { AppAnswer, AppEarlierOne, AppIdNeeded, AppProposeWeek, AppRequests, AppWaitingOne } from "./types";
+
+/** The field for a host's own words (plans/155, part 4), as the apps are handed it. */
+const NOTE_FIELD = { add: HOST_NOTE_WORDS.add, field: HOST_NOTE_WORDS.field, max: LIMITS.noteMax } as const;
 
 /** How often the app asks again while the list is in front: a request for a call right now needs its answer within minutes. */
 const LIST_REFRESH_SECONDS = 15;
@@ -58,6 +62,8 @@ export function answerFor(booking: { source: string; lengthMinutes: number; star
     no: WAITING_WORDS.acceptNo,
     elsewhere: instant ? WAITING_WORDS.nowElsewhere : null,
     propose: !instant && zone && !idNeeded ? { label: WAITING_WORDS.propose, start: KEPT_WORDS.start(zone), zone, send: WAITING_WORDS.proposeSend, hint: KEPT_WORDS.proposeHint } : null,
+    // Her own words with a "no" or with times she proposes (plans/155, rules 23 and 29): not for a call asked for right now.
+    note: instant ? null : NOTE_FIELD,
     idNeeded,
   };
 }
@@ -181,6 +187,7 @@ export async function earlierFor(hostId: string, now: Date): Promise<NonNullable
       accounts: them.accounts,
       callsBefore: them.callsBefore,
       lastCallAt: them.lastCallAt ? them.lastCallAt.toISOString() : null,
+      note: NOTE_FIELD,
       // The form is the one of "Propose another time", with every time that works: the app draws the calendar it is sent for this request.
       invite: hostCan && offer.lengths.includes(booking.lengthMinutes) ? { label: INVITE_WORDS.button, start: KEPT_WORDS.start(zone), zone, send: PROPOSAL_WORDS.send(customerName), hint: INVITE_WORDS.hint } : null,
     };

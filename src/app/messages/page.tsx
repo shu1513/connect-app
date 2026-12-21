@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
+import { HostNote } from "@/components/host-note";
 import { ProposalChoice } from "@/components/proposal-choice";
+import { hostNotesFor } from "@/lib/booking/host-notes";
 import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 import { conversationsOf } from "@/lib/conversations/read";
@@ -54,6 +56,8 @@ export default async function MessagesPage(props: PageProps<"/messages">) {
     }),
   );
   const proposals = new Map(found.filter((one) => one !== null));
+  // A host's own words with a "no", with proposed times or with an invitation (plans/155): under the message, as hers.
+  const hostNotes = await hostNotesFor(user.id, messages);
   const notice = asked ? readNotice(`/messages#proposal-${asked}`, query) : null;
   // Nothing is written while the page is drawn. The messages count as read once the person's own browser says it has
   // shown them (shown.tsx); until their next page, the top bar and the "New" marks still show what was new on this visit.
@@ -106,6 +110,12 @@ export default async function MessagesPage(props: PageProps<"/messages">) {
                 </p>
                 {proposal ? (
                   <div className="mt-3" data-message-proposal={proposal.state}>
+                    {/* Her own words come before the calendar, right under Creator Blvd's sentence. */}
+                    {hostNotes.has(message.id) && (
+                      <div className="mb-3">
+                        <HostNote note={hostNotes.get(message.id)!} />
+                      </div>
+                    )}
                     {mine && notice && (
                       <p role="status" className="mb-3 rounded border border-neutral-400 p-3">
                         {notice}
@@ -116,6 +126,7 @@ export default async function MessagesPage(props: PageProps<"/messages">) {
                 ) : (
                   <p className="mt-3 whitespace-pre-line">{message.body}</p>
                 )}
+                {!proposal && hostNotes.has(message.id) && <HostNote note={hostNotes.get(message.id)!} />}
                 {!proposal && message.path && (
                   <p className="mt-3">
                     <Link href={message.path} className="inline-flex min-h-11 items-center underline underline-offset-2">

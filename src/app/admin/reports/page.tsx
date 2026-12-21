@@ -287,7 +287,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
         <ul className="mt-3 space-y-6">
           {reports.map(({ report, reporterName, reported, profile, earlierReports, callsTogether, reportedBack, actions, kept }) => {
             const snapshot = JSON.parse(report.snapshot) as {
-              booking?: { id?: string; note?: string } | null;
+              booking?: { id?: string; note?: string; hostNote?: string | null; proposalNotes?: Array<{ note: string; invitation: boolean }> } | null;
               call?: { id?: string; safetyEndedAt?: string | null; endedNowBy?: string | null } | null;
               profile?: { displayName: string; handle: string; about: string } | null;
               post?: { id: string; projectName: string; text: string; links: string[]; pictures?: string[] } | null;
@@ -337,6 +337,12 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                 {/* Only THAT messages are kept, and how many. Their words come through the button, whose press is written down first. */}
                 {kept && <KeptMessages reportId={report.id} keptCount={kept.keptCount} olderLeftOut={kept.olderLeftOut} reporterName={reporterName} reportedName={reported?.name ?? "the person reported"} />}
                 {snapshot.booking?.note && <p className="mt-1 opacity-70">The request&apos;s note said: &ldquo;{snapshot.booking.note}&rdquo;</p>}
+                {snapshot.booking?.hostNote && <p className="mt-1 opacity-70">The host&apos;s note with her &ldquo;no&rdquo; said: &ldquo;{snapshot.booking.hostNote}&rdquo;</p>}
+                {snapshot.booking?.proposalNotes?.map((one, index) => (
+                  <p key={index} className="mt-1 opacity-70">
+                    The host&apos;s note with {one.invitation ? "her invitation" : "the times she proposed"} said: &ldquo;{one.note}&rdquo;
+                  </p>
+                ))}
                 {snapshot.video && (
                   <p className="mt-1 opacity-70" data-report-video>
                     The video: &ldquo;{snapshot.video.title}&rdquo;

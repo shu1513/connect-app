@@ -3,7 +3,7 @@
  * plain logic of its screens, kept apart from them so that it can be tested on its own. The app decides nothing
  * here; it only makes sure an answer of the server's is whole before a screen is drawn from it.
  */
-import type { AppCallPage, AppMoveForm, AppMoveSent, AppProposal, AppProposeTimes, AppRequests } from "../../../src/lib/app-door/types";
+import type { AppCallPage, AppHostNote, AppMoveForm, AppMoveSent, AppNoteField, AppProposal, AppProposeTimes, AppRequests } from "../../../src/lib/app-door/types";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === "string";
@@ -92,6 +92,23 @@ export function earlierOf(value: unknown): NonNullable<AppRequests["earlier"]> |
       (one.invite === null || hasTexts(one.invite, ["label", "start", "zone", "send", "hint"])),
   );
   return whole ? (value as unknown as NonNullable<AppRequests["earlier"]>) : null;
+}
+
+/** A host's own words under a message or above proposed times (plans/155, part 4), or null: the line, and "Report" with the request it opens the report form of. */
+export function hostNoteOf(value: unknown): AppHostNote | null {
+  if (!isThing(value) || !isText(value.words) || value.words === "" || !isThing(value.report) || !isText(value.report.label) || !isId(value.report.booking)) return null;
+  return { words: value.words, report: { label: value.report.label, booking: value.report.booking } };
+}
+
+/** The field in which a host adds such a note, or null: absent from an older server, and null for a call asked for right now. */
+export function noteFieldOf(value: unknown): AppNoteField | null {
+  return hasTexts(value, ["add", "field"]) && isNumber(value.max) && value.max > 0 ? { add: value.add as string, field: value.field as string, max: value.max } : null;
+}
+
+/** What goes with a step as her note: the words she typed, when there are any. */
+export function noteToSend(text: string | null): { note?: string } {
+  const typed = (text ?? "").trim();
+  return typed === "" ? {} : { note: typed };
 }
 
 /** For a customer's request that was answered with other times: the way to choose one, or null. */

@@ -7,6 +7,8 @@ import { UNREACHABLE } from "@/lib/api-rules";
 import { isConnectMessages, isConversationCount, messagesTotal, newToReport, wayOf } from "@/lib/conversation-rules";
 import { localTime } from "@/lib/home-rules";
 import { takeMessagesCount } from "@/lib/messages-count";
+import { hostNoteOf } from "@/lib/proposal-rules";
+import { HostNoteLine } from "@/requests/host-note";
 import { BackLink, Card, Loading, Notice, Page, Problem, TextLink, Title, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 
@@ -111,6 +113,8 @@ export default function ConnectMessages() {
             </View>
             <Text style={[styles.small, { color: colors.soft }]}>{localTime(message.at)}</Text>
             <Words>{message.words}</Words>
+            {/* Her own words with a "no", with proposed times or with an invitation (plans/155, part 4): under Creator Blvd's sentence, as hers. */}
+            {hostNoteOf(message.note) ? <HostNoteLine note={hostNoteOf(message.note)!} /> : null}
             {to && message.open ? <TextLink label={message.open.label} onPress={() => open(to)} /> : null}
           </Card>
         );

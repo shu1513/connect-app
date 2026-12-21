@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import type { AppProposeTimes } from "../../../src/lib/app-door/types";
+import type { AppNoteField, AppProposeTimes } from "../../../src/lib/app-door/types";
 import { addDays, CALENDAR, daysInView, dayToMoveTo, segmentsOf } from "../../../src/lib/home/calendar";
 import { clockWords, dayLong, GRID_WORDS } from "../../../src/lib/home/hours-draft";
 import { canMarkDay, cutToLimits, fieldsOf, type Marked, markLimits, tappedMark, withMarked } from "../../../src/lib/home/propose-draft";
 import { dayOf } from "../../../src/lib/home/rules";
+import { noteToSend } from "@/lib/proposal-rules";
+import { NoteField } from "@/requests/host-note";
 import { Button, Notice, TextLink, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 
@@ -26,7 +28,7 @@ const monthsOf = (days: string[]) => [...new Set([days[0], days[days.length - 1]
 const spans = (all: AppProposeTimes["open"]) => all.map((one) => ({ startsAt: new Date(one.startsAt), endsAt: new Date(one.endsAt) }));
 
 /** What goes to the server: the clock the times were marked on, and each time as it would be typed. */
-export type MarkedSent = { zone: string; stretches: { start: string; end: string }[] };
+export type MarkedSent = { zone: string; stretches: { start: string; end: string }[]; note?: string };
 
 /**
  * The form of "Propose another time" in the app (plans/131-propose-all-free-times.md, part 3), for a waiting request
@@ -42,7 +44,8 @@ export type MarkedSent = { zone: string; stretches: { start: string; end: string
  * the screen was sent. Each screen draws this with the calendar's clock as its `key`, so a time marked under one
  * time zone is never sent under another.
  */
-export function MarkTimes({ times, busy, disabled, refused = null, onSend }: { times: AppProposeTimes; busy: boolean; disabled: boolean; /** The server's sentence when it refused what was sent: right above the send button. */ refused?: string | null; onSend: (sent: MarkedSent) => void }) {
+export function MarkTimes({ times, busy, disabled, refused = null, note, onSend }: { times: AppProposeTimes; busy: boolean; disabled: boolean; /** The server's sentence when it refused what was sent: right above the send button. */ refused?: string | null; /** The field for her own words with the times (plans/155, part 4): for a request and an invitation, not for a booked call that would move. */ note?: AppNoteField | null; onSend: (sent: MarkedSent) => void }) {
+  const [noteText, setNoteText] = useState<string | null>(null);
   const colors = useColors();
   const { timeZone, today, minutes, words } = times;
   const limits = useMemo(() => markLimits(times.earliest, times.latest, timeZone, minutes), [times.earliest, times.latest, timeZone, minutes]);
@@ -202,9 +205,10 @@ export function MarkTimes({ times, busy, disabled, refused = null, onSend }: { t
         </Text>
       ) : null}
 
+      {note ? <NoteField field={note} text={noteText ?? ""} onText={setNoteText} disabled={disabled} /> : null}
       <Words soft>{words.hint}</Words>
       {refused ? <Notice>{refused}</Notice> : null}
-      <Button label={words.send} busy={busy} disabled={disabled} onPress={() => onSend({ zone: timeZone, stretches: marked.map(fieldsOf) })} />
+      <Button label={words.send} busy={busy} disabled={disabled} onPress={() => onSend({ zone: timeZone, stretches: marked.map(fieldsOf), ...noteToSend(note ? noteText : null) })} />
     </View>
   );
 }

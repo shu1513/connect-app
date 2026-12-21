@@ -10,7 +10,9 @@ import { Rating } from "@/components/rating";
 import { SlotStrip } from "@/components/slot-strip";
 import { db, schema } from "@/db";
 import { openKeptTimesOf, requestsWithTimeTaken } from "@/lib/booking/bookings";
+import { HOST_NOTE_WORDS } from "@/lib/booking/host-note";
 import { keepWeekFor } from "@/lib/booking/kept-times";
+import { LIMITS } from "@/lib/booking/rules";
 import { openHoursAhead } from "@/lib/booking/proposals";
 import { SLOT_STRIP } from "@/lib/booking/slot-strip";
 import { NOW_WORDS } from "@/lib/booking/now-words";
@@ -222,13 +224,19 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
                       </button>
                     </form>
                   )}
-                  <form action={declineAction}>
+                  <form action={declineAction} id={`decline-${from}-${booking.id}`}>
                     <input type="hidden" name="id" value={booking.id} />
                     <input type="hidden" name="from" value={from} />
                     <button type="submit" className="min-h-11 rounded border border-neutral-500 px-4 py-1.5">
                       {WAITING_WORDS.decline}
                     </button>
                   </form>
+                  {/* Her own words with a "no" (plans/155, rule 30): "Decline" stays one press; this only unfolds the field, which stands under the row. Not for a call asked for right now. */}
+                  {booking.source !== "now" && (
+                    <details data-note-fold={booking.id}>
+                      <summary className="flex min-h-11 cursor-pointer list-none items-center underline underline-offset-2 opacity-80 [&::-webkit-details-marker]:hidden">{HOST_NOTE_WORDS.add}</summary>
+                    </details>
+                  )}
                   {calendar && booking.source !== "now" && idStand !== "passed" && (
                     <p className={`${answerButton} opacity-40`} aria-disabled="true" data-propose-locked={booking.id}>
                       {WAITING_WORDS.propose}
@@ -241,6 +249,11 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
                     </details>
                   )}
                 </div>
+                {booking.source !== "now" && (
+                  <div className="hidden basis-full group-has-[[data-note-fold][open]]:block" data-decline-note={booking.id}>
+                    <textarea form={`decline-${from}-${booking.id}`} name="note" rows={2} maxLength={LIMITS.noteMax} aria-label={HOST_NOTE_WORDS.field} className="block w-full max-w-xl rounded border border-neutral-400 p-2" />
+                  </div>
+                )}
                 {/* Not any open fold in the row: her note about the person is a fold too. */}
                 {calendar && pickWeek && booking.source !== "now" && (
                   <div className="hidden basis-full group-has-[[data-propose-fold][open]]:block" data-propose={booking.id}>
