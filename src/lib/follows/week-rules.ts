@@ -1,7 +1,7 @@
 /**
  * The week bars beside a followed host who is not available now (plans/154-week-bars-for-followed-hosts.md; the
  * founder's idea, 20 December 2026): seven small bars, one for each of the next seven days from today, filled on a
- * day with a time that can really be booked, as her own page would offer it to anyone for her shortest call. The
+ * day with a time that can really be booked, as her own page offers it for the call length it opens with. The
  * days are the days of the viewer's saved time zone. A host with no such time in the seven days has no bars at all.
  *
  * The plain rules: no database. Asking for the hosts' open times is in week.ts.

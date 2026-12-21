@@ -82,7 +82,7 @@ async function memberTimeOf(userId: string, now: Date) {
   return lines.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export async function gatherHome(user: { id: string; name: string; paused: boolean; timeZone?: string | null }, dayAsked: unknown, options: { diary: boolean }) {
+export async function gatherHome(user: { id: string; name: string; paused: boolean; timeZone?: string | null }, dayAsked: unknown, options: { diary: boolean; /** The week bars also for a host who is available now: for the phone apps while their "Available now" is switched off. */ weeksForAvailable?: boolean }) {
   const now = new Date();
   // The day the calendar is asked to show (plans/43); anything that is not a real day is read as today.
   const day = parseDay(dayAsked);
@@ -201,8 +201,8 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     picturesOf(news.map((post) => post.postId)),
     // "Suggested hosts" (plans/37): only read here. A paused person gets none; and nobody does while they are switched off.
     user.paused || !SUGGESTIONS_ON ? null : todaysSuggestions(user.id, now),
-    // The week bars (plans/154): only for the shown hosts who are not available now and whose page is open. The days are the days of the person's saved time zone.
-    weeksOf(shownHosts.filter((host) => host.handle && !host.available).map((host) => host.hostId), user.timeZone || "UTC", now),
+    // The week bars (plans/154): only for the shown hosts whose page is open and who are not shown as available now. The days are the days of the person's saved time zone.
+    weeksOf(user.id, shownHosts.filter((host) => host.handle && (options.weeksForAvailable || !host.available)).map((host) => host.hostId), user.timeZone || "UTC", now),
   ]);
 
   // The time the countdown counts from, and by which a room counts as open: taken here, after everything was read,

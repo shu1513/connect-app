@@ -29,11 +29,15 @@ other four show a photo and a name, and nothing says whether they have any time 
 
 ## What counts as "a time to book"
 
-Exactly what her own page would offer anyone for her shortest call (`openTimes` in
+Exactly what her own page offers him when he opens it: the times of the call length her page
+opens with (the one nearest 30 minutes, `firstLength`), from `openTimes` in
 `src/lib/booking/bookings.ts`): her open hours, less what is taken, less her notice, within how
 far ahead she takes bookings, and nothing while she cannot be paid or has too many requests
 waiting. So a teal bar never promises a day her page then refuses. Noah, who wants 24 hours'
 notice, shows tomorrow grey once tomorrow's hours are less than 24 hours away.
+
+A host who has blocked him, or whom he has blocked, has no bars: her page offers him no times
+either.
 
 The days are the days of the viewer's saved time zone (UTC for someone who has none).
 
@@ -61,7 +65,9 @@ where she is booked.
 
 **Mine, not told:**
 
-- A. **Her shortest call decides.** A day counts when her shortest length fits somewhere on it.
+- A. **The call length her page opens with decides** (the one nearest 30 minutes). So the day he
+  presses is a day the calendar he lands on shows open. (First built with her shortest call;
+  Astra showed that a day with room for 15 minutes only then opened a calendar with nothing on it.)
 - B. **Hours for members only do not count**, also for a viewer who is her member: the bars are
   what anyone could book. His member time has its own box on the home page.
 - C. **The viewer's saved time zone**, not the device's at that moment. It is the zone his other
@@ -70,9 +76,20 @@ where she is booked.
   "Call now" button; the founder spoke of the home page.
 - E. **No bars for an available host.** "Call now" is the stronger offer and stands in that place.
 
+## What Astra's check of the code changed (20 December 2026)
+
+Four points, all taken: no bars between a host and a viewer of whom one blocked the other (her
+page shows him no times); the call length her page opens with, not her shortest; only two weeks
+of her hours are read for the bars, however far ahead she takes bookings (the page is read every
+minute); and in the phone apps, while their "Available now" is switched off, a host who is
+available now shows her bars instead of nothing.
+
 ## What is not built, and why (kept up to date)
 
 - **The bars on the Following page, on a host's card in search, and for suggested hosts.** Not
   asked for. `weeksOf` would serve them as it is.
+- **Keeping the bars between two reads of the home page.** They are worked out afresh each
+  minute, for at most eight hosts, as the suggested hosts' open times are. Not kept, so a time
+  that was just taken is never shown as open. To look at again if the home page becomes slow.
 - **Hours inside a day.** At this size they cannot be read, and the founder asked for a hint, not
   a calendar.

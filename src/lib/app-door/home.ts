@@ -71,7 +71,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
   // The line a host writes a post in: only for someone who may post right now, as on the website's home page.
   const writeLine = texts ? await writeLineOnHome(person.id) : null;
   // Never the diary: projects are not in the apps, and nothing of one is read for them.
-  const home = await gatherHome(person, dayAsked, { diary: false });
+  const home = await gatherHome(person, dayAsked, { diary: false, weeksForAvailable: !switches.availableNow });
   // The times asked for, newest first, each with the people who asked for it; the first few times are listed. The
   // order is the website's own, from the one function that groups them (plans/69, choice E).
   const times = byTime(home.toAnswer);
@@ -238,14 +238,17 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
     followed: {
       total: home.followed.length,
       // Name, page, "available now" and photo, and nothing else of the line: the host's account id, the diary choice and the email hours stay on the server.
-      hosts: home.shownHosts.map((host) => ({
-        name: host.name,
-        handle: host.handle,
-        available: switches.availableNow && host.available && Boolean(host.handle),
-        photoId: host.handle ? (home.photos.get(host.hostId) ?? null) : null,
-        // Her week bars (plans/154): the next seven days from today, each with a time to book or not. Null for a host who is available now or has no such time.
-        week: weekFor(home.weeks.get(host.hostId)),
-      })),
+      hosts: home.shownHosts.map((host) => {
+        const available = switches.availableNow && host.available && Boolean(host.handle);
+        return {
+          name: host.name,
+          handle: host.handle,
+          available,
+          photoId: host.handle ? (home.photos.get(host.hostId) ?? null) : null,
+          // Her week bars (plans/154): the next seven days from today, each with a time to book or not. Null for a host who is shown as available now or has no such time.
+          week: available ? null : weekFor(home.weeks.get(host.hostId)),
+        };
+      }),
     },
     // "New from your hosts" (plans/103, part 3). "Available now" follows the apps' own switch here too.
     // Asked for a person who follows nobody too: the posts of the day's suggested hosts are in it (part 7).

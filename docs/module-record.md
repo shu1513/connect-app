@@ -22746,13 +22746,16 @@ not built.
 Branch `module/154-week-bars-for-followed-hosts`. The founder, on a picture of "Hosts you
 follow": "Call now" there as small teal words in place of the large orange button (website; the
 apps never had one), and for a followed host who is not available now a very small picture of
-her week. Built: seven bars, today first, teal on a day with a time anyone could book for her
-shortest call (`openTimes`), pale grey otherwise, the day letters under them; none for a host
+her week. Built: seven bars, today first, teal on a day with a time her page offers for the call
+length it opens with (`openTimes`), pale grey otherwise, the day letters under them; none for a host
 with nothing to book in the seven days; pressing them opens where she is booked.
 `src/lib/follows/week.ts` works the days out, `gatherHome` asks once for the website and the
 apps, and the apps are sent `week` on a followed host. No database change. The look (letters
 under the bars, wider bars) was chosen by the founder from real pictures; Astra, asked by the
-founder, chose the same. The plan says which points are Claude's (her shortest call decides,
+founder, chose the same. Astra read the code once: four points, all taken (no bars where one of the
+two blocked the other, the call length her page opens with, two weeks of hours read at most,
+bars in the apps for an available host while their "Available now" is off). The plan says which
+points are Claude's (the call length her page opens with decides,
 members-only hours do not count, the viewer's saved time zone, only the home page) and what
 is not built. Checked with `src/lib/follows/week-rules.test.ts`, part 5 of `scripts/home-check.ts`,
 part 2 of `scripts/app-home-check.ts`, and by eye on the website and in the phone app.
