@@ -1,5 +1,5 @@
 import type { AppMoveForm, AppProposal, AppProposeTimes } from "../../../src/lib/app-door/types";
-import { chooseTimeOf, isMoveForm, isMoveSent, isProposal, moveOf, proposalIdOf, proposedOf, timesOf } from "./proposal-rules";
+import { chooseTimeOf, earlierOf, isMoveForm, isMoveSent, isProposal, moveOf, proposalIdOf, proposedOf, timesOf } from "./proposal-rules";
 
 const ID = "0b6f7f0e-5c0a-4d6e-9a53-0d6d2f1f3a11";
 const times: AppProposeTimes = {
@@ -111,6 +111,16 @@ describe("what other screens say about a proposal", () => {
     expect(proposedOf({ ...proposed, rows: [{ ...proposed.rows[0], id: "x" }] })).toBeNull();
     expect(chooseTimeOf({ proposal: ID, words: "Maya proposes another time.", label: "Choose a time" })).toEqual({ proposal: ID, words: "Maya proposes another time.", label: "Choose a time" });
     expect(chooseTimeOf(null)).toBeNull();
+  });
+  it("'Earlier requests' on a host's list: the whole list or nothing", () => {
+    const one = { id: ID, name: "Sam", minutes: 30, askedWords: "Asked for ", askedFor: "2026-12-17T12:00:00.000Z", known: true, rating: null, ratingWords: "Rating: New", idConfirmed: false, words: "", photoId: null, accounts: [], callsBefore: 0, lastCallAt: null, invite: { label: "Invite", start: "Day and time", zone: "America/New_York", send: "Send to Sam", hint: "They have 24 hours." } };
+    const earlier = { title: "Earlier requests", rows: [one, { ...one, invite: null, rating: { average: 4.5, count: 3 }, ratingWords: null }] };
+    expect(earlierOf(earlier)).toEqual(earlier);
+    expect(earlierOf(undefined)).toBeNull();
+    expect(earlierOf({ ...earlier, rows: [] })).toBeNull();
+    expect(earlierOf({ ...earlier, rows: [{ ...one, id: "x" }] })).toBeNull();
+    expect(earlierOf({ ...earlier, rows: [{ ...one, askedFor: "not a time" }] })).toBeNull();
+    expect(earlierOf({ ...earlier, rows: [{ ...one, invite: { label: "Invite" } }] })).toBeNull();
   });
   it("an address names a proposal by its id only", () => {
     expect(proposalIdOf(ID.toUpperCase())).toBe(ID);

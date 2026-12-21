@@ -412,9 +412,9 @@ is kept.
 ## What is not built, and why (kept up to date)
 
 - **Built so far:** rule 6a (20 December 2026: no email to members at a pause, and the line
-  on her page), part 1, the pause for a host who is away, and part 2, the invitation on the
-  website (both 21 December 2026). Parts 3 and 4 (the invitation in the phone apps, the note)
-  are still a plan.
+  on her page), part 1, the pause for a host who is away, part 2, the invitation on the
+  website, and part 3, the invitation in the phone apps (all 21 December 2026). Part 4 (the
+  note) is still a plan.
 - **More than the newest 50 people on "Earlier requests".** A host who leaves more than 50
   people without a call in 30 days sees the newest 50. Each one she invites makes room for the
   next. A page with "Show more" can come when a host needs it.

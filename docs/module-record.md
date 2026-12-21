@@ -22982,3 +22982,30 @@ gone after a day.
 Checks added for points 1, 2, 3 and 6 (`scripts/propose-times-check.ts`, `slots.test.ts`).
 One check of `scripts/kept-time-check.ts` had fallen behind plan 142 (a "no" is a message)
 and is put right. `scripts/booking-check.ts` was not run: it needs seeded accounts.
+
+## Plan 155, part 3: the invitation in the phone apps (21 December 2026)
+
+The apps get what the website got in part 2, from the same functions.
+
+- The server's answer for her list of requests (`requestsFor`, `src/lib/app-door/requests.ts`)
+  carries "Earlier requests" (`earlierFor`): the website's list, from `invitableFor`, with the
+  same lines about each person and "Invite" only where the sending would go through.
+- The calendar for "Invite" is the one of "Propose another time": `proposeWeekFor` now also
+  takes a request that has ended, if its person can be invited, and the form's hint is the
+  invitation's. A new step sends it: `POST /api/app/bookings/[id]/invite`, on
+  `inviteAfterRequest`.
+- In the apps: the card "Earlier requests" under her requests (`mobile/src/requests/earlier.tsx`),
+  with the form of "Propose another time" under the person she presses. An invitation is only
+  sent as every time that works; without that calendar there is no form.
+- The Hosting screen has a lasting button "Requests for calls": the home screen shows the way
+  there only while a request waits.
+- The customer's side needed nothing new in the apps: the row on his home screen and the
+  invitation's screen take their words from the server (part 2).
+
+Checked with unit tests (the apps' reader of the list), a fifth journey in
+`scripts/app-proposals-check.ts` against the app on a private database (the list, the calendar,
+who cannot be invited, sending, a second invitation refused, his home row and screen, the call
+booked at the time he first asked for), and a look on the iPhone simulator as the host: the
+list, "Invite", the calendar, sending, and the button on the Hosting screen. Not looked at on
+the Android test phone. One check of `scripts/app-requests-check.ts` fails on my test server
+only because of its address (a website page asked for a sign-in); the rest of it passes.

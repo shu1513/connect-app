@@ -42,6 +42,7 @@ export function Propose({
   propose,
   busy,
   disabled,
+  timesOnly = false,
   onSend,
 }: {
   /** The request the time is proposed for: its calendar is asked for by this. */
@@ -49,6 +50,8 @@ export function Propose({
   propose: NonNullable<AppAnswer["propose"]>;
   busy: boolean;
   disabled: boolean;
+  /** For an invitation (plans/155, part 3), which is only ever sent as every time that works: without that calendar there is no form, and one sentence says so. */
+  timesOnly?: boolean;
   /** The day and time she chose ("2026-12-05T17:00"; empty when none was chosen), and the time zone the form named. Or, from the form with every time that works: the times she marked. */
   onSend: (sent: { start: string; zone: string } | MarkedSent) => void;
 }) {
@@ -87,6 +90,8 @@ export function Propose({
         <Words soft>One moment…</Words>
       ) : open && times ? (
         <MarkTimes times={times} busy={busy} disabled={disabled} onSend={onSend} />
+      ) : open && timesOnly ? (
+        <Words soft>Your calendar could not be loaded. Please try again.</Words>
       ) : open ? (
         <>
           {picker ? <KeepWeek week={picker.week} start={start} minutes={picker.minutes} lengthWords={picker.lengthWords} disabled={disabled} onStart={setStart} asked={picker.asked} askedKey={picker.askedKey} opensOn={picker.askedFor} /> : null}

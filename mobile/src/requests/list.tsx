@@ -7,6 +7,7 @@ import { UNREACHABLE } from "@/lib/api-rules";
 import { isBooking, isRequests } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { callsBeforeWords, dateOnly, localTime } from "@/lib/home-rules";
+import { earlierOf } from "@/lib/proposal-rules";
 import { Asker, askBeforeAccepting } from "@/requests/asker";
 import { IdNeeded } from "@/requests/id-needed";
 import { Propose } from "@/requests/propose";
@@ -72,15 +73,19 @@ export function useRequestList(askOpening: () => unknown, onHome?: { groups: App
     setProblem(null);
   }, []);
 
-  /** Accept or decline one request, or propose another time for it (`sent`: the day and time, and the time zone the form named). Whatever the answer, the list is then read again. */
-  async function answer(request: AppWaitingOne, step: "accept" | "decline" | "propose", sent: Record<string, unknown> = {}) {
+  /**
+   * Accept or decline one request, or propose another time for it (`sent`: the day and time, and the time zone the form named).
+   * Or, for a request that has ended (plans/155, part 3): invite its person, with the times she marked. Whatever the
+   * answer, the list is then read again.
+   */
+  async function answer(request: { id: string }, step: "accept" | "decline" | "propose" | "invite", sent: Record<string, unknown> = {}) {
     if (acting.current) return;
     acting.current = true;
     // A reading that was still on its way no longer counts.
     newest.current++;
     setAnswering(`${request.id} ${step}`);
     setSaid(null);
-    setSaidAt(step === "propose" ? request.id : null);
+    setSaidAt(step === "propose" || step === "invite" ? request.id : null);
     // (The form with every time that works sends its times to a step of its own: plans/131, part 3.)
     const done = await ask<AppBooking>(`/api/app/bookings/${request.id}/${step === "propose" && "stretches" in sent ? "propose-times" : step}`, { body: sent });
     if (done.ok && isBooking(done.data)) {
@@ -101,7 +106,11 @@ export function useRequestList(askOpening: () => unknown, onHome?: { groups: App
   const quiet = useCallback(() => setSaid(null), []);
 
   /** The sentence belongs beside the form of a request that is still on the list, not at the top. */
-  const atForm = said !== null && saidAt !== null && !answered.includes(saidAt) && Boolean((onHome ? onHome.groups : list?.groups)?.some((group) => group.requests.some((request) => request.id === saidAt)));
+  const atForm =
+    said !== null &&
+    saidAt !== null &&
+    !answered.includes(saidAt) &&
+    Boolean((onHome ? onHome.groups : list?.groups)?.some((group) => group.requests.some((request) => request.id === saidAt)) || (!onHome && earlierOf(list?.earlier)?.rows.some((row) => row.id === saidAt)));
   return { list, problem, said, saidAt, atForm, answering, answered, noteOpen, setNoteOpen, load, forget, answer, quiet };
 }
 

@@ -8,9 +8,12 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { waitingForHost, requestsWithTimeTaken } from "@/lib/booking/bookings";
+import { offerOf, waitingForHost, requestsWithTimeTaken } from "@/lib/booking/bookings";
 import { keepWeekFor } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
+import { INVITE } from "@/lib/booking/proposal-rules";
+import { INVITE_WORDS, PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
+import { invitableFor } from "@/lib/booking/proposals";
 import { lengthWords } from "@/lib/booking/rules";
 import { aboutWaiting, byTime, regularsFirst, type Waiting, type WaitingAbout } from "@/lib/booking/waiting-list";
 import { NOW_WORDS } from "@/lib/booking/now-words";
@@ -21,7 +24,7 @@ import { hostIdStand, identityState } from "@/lib/safety/identity";
 import { HOST_ID_WORDS, hostIdNeededWords } from "@/lib/safety/identity-words";
 import { keepWeekForApp } from "./calendar";
 import { proposedByHost, requestTimesFor } from "./proposals";
-import type { AppAnswer, AppIdNeeded, AppProposeWeek, AppRequests, AppWaitingOne } from "./types";
+import type { AppAnswer, AppEarlierOne, AppIdNeeded, AppProposeWeek, AppRequests, AppWaitingOne } from "./types";
 
 /** How often the app asks again while the list is in front: a request for a call right now needs its answer within minutes. */
 const LIST_REFRESH_SECONDS = 15;
@@ -65,12 +68,17 @@ export function answerFor(booking: { source: string; lengthMinutes: number; star
  * times of every request that still waits for her. For the host of the request only: the caller has made sure of that.
  * Null where no time can be proposed: the request no longer waits, is for a call right now, or she has no calendar.
  * A hint for her eye: `proposeAsTyped` decides when she sends the time.
+ *
+ * Also for a request that has ended and whose person she can invite (plans/155, part 3; `invitableFor`, which the
+ * sending asks again): the same calendar, for the times of an invitation.
  */
-export async function proposeWeekFor(hostId: string, booking: { stage: string; source: string; startsAt: Date; lengthMinutes: number }, now: Date, customerName = "them"): Promise<AppProposeWeek | null> {
-  if (booking.stage !== "waiting" || booking.source === "now") return null;
+export async function proposeWeekFor(hostId: string, booking: { id: string; customerId: string; stage: string; source: string; startsAt: Date; lengthMinutes: number }, now: Date, customerName = "them"): Promise<AppProposeWeek | null> {
+  if (booking.source === "now") return null;
+  const invite = booking.stage !== "waiting";
+  if (invite && !(await invitableFor(db, hostId, now, booking.customerId)).some((one) => one.booking.id === booking.id)) return null;
   const zone = await calendarZoneOf(hostId);
   if (!zone) return null;
-  const [keepWeek, waiting, times] = await Promise.all([keepWeekFor(hostId, now), waitingForHost(hostId), requestTimesFor(hostId, booking, customerName, now)]);
+  const [keepWeek, waiting, times] = await Promise.all([keepWeekFor(hostId, now), waitingForHost(hostId), requestTimesFor(hostId, booking, customerName, now, invite)]);
   return {
     // The form with every time that works (plans/131, part 3); the rest is the one-time form's, for an app from before it.
     ...(times ? { times } : {}),
@@ -141,11 +149,45 @@ export async function requestGroups(hostId: string, times: Array<[string, Waitin
   }));
 }
 
+/**
+ * "Earlier requests" (plans/155-away-pause-invitation-and-note.md, part 3): the website's list
+ * (src/app/host/requests/earlier-requests.tsx), from the same reader (`invitableFor`) and with the same lines about
+ * each person (`aboutWaiting`). "Invite" only where the sending would go through, as there. Null when there is nobody.
+ */
+export async function earlierFor(hostId: string, now: Date): Promise<NonNullable<AppRequests["earlier"]> | null> {
+  const people = (await invitableFor(db, hostId, now)).slice(0, INVITE.listed);
+  if (people.length === 0) return null;
+  const [about, zone, offer, idNeeded] = await Promise.all([aboutWaiting(hostId, people, now), calendarZoneOf(hostId), offerOf(hostId), acceptNeeds(hostId)]);
+  const hostCan = zone !== null && offer !== null && offer.canTakePaid && idNeeded === null;
+  const rows: AppEarlierOne[] = people.map(({ booking, customerName }) => {
+    const them = about.get(booking.id)!;
+    return {
+      id: booking.id,
+      name: customerName,
+      minutes: booking.lengthMinutes,
+      askedWords: INVITE_WORDS.askedFor,
+      askedFor: booking.startsAt.toISOString(),
+      known: them.known,
+      rating: them.rating ? { average: them.rating.average, count: them.rating.count } : null,
+      ratingWords: them.known && !them.rating ? WAITING_WORDS.newCustomer : null,
+      idConfirmed: them.idConfirmed,
+      words: them.words,
+      photoId: them.photoId,
+      accounts: them.accounts,
+      callsBefore: them.callsBefore,
+      lastCallAt: them.lastCallAt ? them.lastCallAt.toISOString() : null,
+      // The form is the one of "Propose another time", with every time that works: the app draws the calendar it is sent for this request.
+      invite: hostCan && offer.lengths.includes(booking.lengthMinutes) ? { label: INVITE_WORDS.button, start: KEPT_WORDS.start(zone), zone, send: PROPOSAL_WORDS.send(customerName), hint: INVITE_WORDS.hint } : null,
+    };
+  });
+  return { title: INVITE_WORDS.listTitle, rows };
+}
+
 /** The list for this host. For someone nobody has asked, it is simply empty. */
 export async function requestsFor(host: { id: string }, now: Date): Promise<AppRequests> {
   const waiting = await waitingForHost(host.id);
   const about = await aboutWaiting(host.id, waiting, now);
-  const proposed = await proposedByHost(host.id, now);
+  const [proposed, earlier] = await Promise.all([proposedByHost(host.id, now), earlierFor(host.id, now)]);
   // Times a customer proposed for a booked call are not here (plans/143, rule A): they are on that call, under
   // "Upcoming calls" on the home screen. The title counts only requests.
   return {
@@ -157,5 +199,6 @@ export async function requestsFor(host: { id: string }, now: Date): Promise<AppR
     groups: await requestGroups(host.id, regularsFirst(byTime(waiting), about), about),
     refreshSeconds: LIST_REFRESH_SECONDS,
     ...(proposed ? { proposed } : {}),
+    ...(earlier ? { earlier } : {}),
   };
 }
