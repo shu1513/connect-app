@@ -105,11 +105,12 @@ export function comingCall(value: unknown): { words: string; at: string; call: s
  * yet; null for straight to the call's own screen. Anything that cannot be read, and a server from before it, is null:
  * the call's own screen is always a safe place to be.
  */
-export function nextStep(value: unknown): { handle: string; title: string; skip: string; sent: string } | "wait" | null {
+export function nextStep(value: unknown): { handle: string; title: string; skip: string; sent: string; length?: number; mlength?: number } | "wait" | null {
   if (!isThing(value)) return null;
   if (value.wait === true) return "wait";
   if (!isHandle(value.handle) || !said(value.title) || !said(value.skip) || !said(value.sent)) return null;
-  return { handle: value.handle, title: value.title, skip: value.skip, sent: value.sent };
+  const minutes = (given: unknown) => (typeof given === "number" && Number.isInteger(given) && given > 0 ? given : undefined);
+  return { handle: value.handle, title: value.title, skip: value.skip, sent: value.sent, length: minutes(value.length), mlength: minutes(value.mlength) };
 }
 
 /** Whether an answer really says that a rating was saved. */

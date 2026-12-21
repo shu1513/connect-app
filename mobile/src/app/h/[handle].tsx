@@ -1,4 +1,4 @@
-import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams, usePreventRemove } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { Alert, AppState, Linking, Pressable, Share, StyleSheet, Text, View } from "react-native";
 import type { AppFollowDone, AppHostPage } from "../../../../src/lib/app-door/types";
@@ -45,7 +45,7 @@ export default function HostPage() {
   // from outside can put none on this screen.)
   const [next] = useState<NextCall | null>(() => {
     const words = nextCallWords(nextCall);
-    return typeof nextCall === "string" && words !== null && words.handle === handle ? { call: nextCall, title: words.title, skip: words.skip } : null;
+    return typeof nextCall === "string" && words !== null && words.handle === handle ? { call: nextCall, title: words.title, skip: words.skip, length: words.length, mlength: words.mlength } : null;
   });
   // The time someone chose here before signing up or signing in: the page opens with it chosen again
   // (plans/147-sign-up-to-book.md). Only a whole time counts; her calendar says whether it is still open.
@@ -56,7 +56,7 @@ export default function HostPage() {
 }
 
 /** "Next call with …": the call it comes after, and the screen's words, all the server's (through the screen after a call). */
-type NextCall = { call: string; title: string; skip: string };
+type NextCall = { call: string; title: string; skip: string; length?: number; mlength?: number };
 
 /** Said at the top of a host's page to a paused person, who may look but not follow or ask. */
 const PAUSED_HERE = "Your account is paused. You can look at this page, but you cannot follow a host or ask for a call.";
@@ -72,8 +72,9 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
   const [holding, setHolding] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
-  const [length, setLength] = useState<number | null>(first?.minutes ?? null);
-  const [memberLength, setMemberLength] = useState<number | null>(null);
+  // (After a call the server names the length that has times, where the first one has none: Astra's read of plans/157.)
+  const [length, setLength] = useState<number | null>(first?.minutes ?? next?.length ?? null);
+  const [memberLength, setMemberLength] = useState<number | null>(next?.mlength ?? null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pulling, setPulling] = useState(false);
   const [following, setFollowing] = useState(false);
@@ -246,7 +247,15 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
   }
 
   /** On from "Next call with …" to the call's own screen, where the stars are: in this screen's place, so "back" never leads here again. */
-  const toStars = (after: NextCall, sent = false) => router.replace({ pathname: "/results", params: sent ? { call: after.call, sent: "1" } : { call: after.call } });
+  // Every way off "Next call with …" leads to the stars: "Skip", a request that reached her, and also the phone's
+  // own back button and the swipe from the edge, which would otherwise pass the stars by (Astra's read). The
+  // screen is held until one of them is taken; then the call's own screen takes its place.
+  const [leaving, setLeaving] = useState<{ sent: boolean } | null>(null);
+  usePreventRemove(next !== null && leaving === null, () => setLeaving({ sent: false }));
+  useEffect(() => {
+    if (next && leaving) router.replace({ pathname: "/results", params: leaving.sent ? { call: next.call, sent: "1" } : { call: next.call } });
+  }, [next, leaving]);
+  const toStars = (_after: NextCall, sent = false) => setLeaving({ sent });
 
   /**
    * A time was chosen on her calendar: the request stands right there, under the times, with no other screen

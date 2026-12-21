@@ -23334,4 +23334,6 @@ address and is not from this change). A real look on the iPhone simulator agains
 database: "Next call with …" with a small grey "Skip", the request box with its one fold, four
 stars saved at a press, "Ask for a refund" behind the three dots and its box, "Message" beside
 "Follow" opening the conversation, and the line about a call already booked. The Android test
-phone was not walked.
+phone was not walked. After the founder's look and Astra's read (four of eight points taken, see
+the plan): the three dots open below the stars, her page opens on the length that has times, and
+the swipe back from "Next call" leads to the stars (tried on the simulator).

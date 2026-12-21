@@ -346,7 +346,11 @@ async function main() {
         const asked = (jar: Jar) => asApp(`/api/app/calls/${fin.id}/results?next=1`, { jar });
         const his = (await asked(cust.jar)).json as AppResults;
         const her = (await asked(host.jar)).json as AppResults;
-        check('asked for, the customer is told that "Next call with …" is first: her page, the title, "Skip" and the words for a request that was sent', keys(his) === [...PARTS.split(","), "next"].sort().join(",") && JSON.stringify(his.next) === JSON.stringify({ handle, title: RESULTS_WORDS.nextTitle(hostName), skip: RESULTS_WORDS.nextSkip, sent: RESULTS_WORDS.nextSent(hostName) }), JSON.stringify(his.next));
+        check('asked for, the customer is told that "Next call with …" is first: her page, the title, "Skip", the words for a request that was sent, and the length that has times', keys(his) === [...PARTS.split(","), "next"].sort().join(",") && (() => {
+          // (With the length that has times, so that her page opens on it: Astra's read of part 2.)
+          const { length, ...words } = (his.next ?? {}) as Record<string, unknown>;
+          return JSON.stringify(words) === JSON.stringify({ handle, title: RESULTS_WORDS.nextTitle(hostName), skip: RESULTS_WORDS.nextSkip, sent: RESULTS_WORDS.nextSent(hostName) }) && typeof length === "number" && length > 0;
+        })(), JSON.stringify(his.next));
         check("the host is told that nothing is first; and an answer that was not asked has no such part", her.next === null && !("next" in (body ?? {})) && !("next" in (hers.body ?? {})), JSON.stringify(her.next));
         // A call he already has with her, still to come (plans/157, part 3): nothing is first, and the answer says when it is.
         check("with no call booked with her, nothing is said about one", his.coming === null && her.coming === null);

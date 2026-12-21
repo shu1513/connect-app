@@ -68,6 +68,7 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
   const nextAsked = useRef(!fresh);
   const nextTries = useRef(0);
   const [nextWait, setNextWait] = useState(0);
+  const inFront = useRef(false);
   /** The moment of the server's whose stars can no longer be changed has come: they are only drawn from then on. */
   const [stoodSince, setStoodSince] = useState<number | null>(null);
   const [busy, setBusy] = useState<"rate" | "invite" | "follow" | "online" | "block" | null>(null);
@@ -156,15 +157,18 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
   // Not known yet whether "Next call with …" is first: asked again a second later.
   useEffect(() => {
     if (nextWait === 0) return undefined;
-    const timer = setTimeout(() => void load(), NEXT_EVERY_MS);
+    // (Only while this screen is in front: someone who opened another screen meanwhile is not led away from it. Astra's read.)
+    const timer = setTimeout(() => (inFront.current ? void load() : undefined), NEXT_EVERY_MS);
     return () => clearTimeout(timer);
   }, [nextWait, load]);
 
   useFocusEffect(
     useCallback(() => {
       // Read again each time the screen is in front: coming back from the three choices or the report form, things may have changed.
+      inFront.current = true;
       void load();
       return () => {
+        inFront.current = false;
         newest.current++;
       };
     }, [load]),
@@ -308,22 +312,6 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
         ) : null}
       </View>
       {actions && !actions.front ? saying("block") : null}
-      {actions && !actions.front && moreOpen ? (
-        <Card tight>
-          {/* "Ask for a refund" is here (the founder, 21 December 2026: "should be tucked away somewhere"): a press opens its box below. */}
-          {refund?.ask ? (
-            <TextLink
-              label={refund.ask.title}
-              onPress={() => {
-                setRefundAsked((times) => times + 1);
-                setMoreOpen(false);
-              }}
-            />
-          ) : null}
-          <TextLink label={actions.report} onPress={toReport} />
-          <Button label={actions.block.label} kind="danger" busy={busy === "block"} disabled={busy !== null} onPress={() => askBlock(actions.block)} />
-        </Card>
-      ) : null}
       {problem ? <Notice>{problem}</Notice> : null}
       {/* A request made on "Next call with …" has reached her (plans/157): said once, in the server's words. */}
       {sent ? <Notice>{sent}</Notice> : null}
@@ -362,6 +350,24 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
               <Words>{rating.words}</Words>
             )
           ) : null}
+        </Card>
+      ) : null}
+
+      {/* What the three dots hold opens under the stars, not over them (the founder, 21 December 2026). */}
+      {actions && !actions.front && moreOpen ? (
+        <Card tight>
+          {/* "Ask for a refund" is here (the founder, 21 December 2026: "should be tucked away somewhere"): a press opens its box below. */}
+          {refund?.ask ? (
+            <TextLink
+              label={refund.ask.title}
+              onPress={() => {
+                setRefundAsked((times) => times + 1);
+                setMoreOpen(false);
+              }}
+            />
+          ) : null}
+          <TextLink label={actions.report} onPress={toReport} />
+          <Button label={actions.block.label} kind="danger" busy={busy === "block"} disabled={busy !== null} onPress={() => askBlock(actions.block)} />
         </Card>
       ) : null}
 

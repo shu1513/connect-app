@@ -26,7 +26,7 @@ import { END_WORDS } from "@/lib/call-page/end-words";
 import { conversationFor, conversationsOf, type ConversationView, markShownUpTo, mayMarkShown, newConversationCount, refusedWords, setMuted, unshownLiesBefore, viewFor } from "@/lib/conversations/read";
 import { CONVERSATION } from "@/lib/conversations/rules";
 import { mayMessageHost, openConversation, sendMessage } from "@/lib/conversations/send";
-import { publicProfile } from "@/lib/profiles/profiles";
+import { hostProfileFor } from "@/lib/profiles/host-page";
 import { APP_CONVERSATION_WORDS, appRefusalWords, CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { memberBookingView } from "@/lib/membership/book";
 import { callStillToCome } from "@/lib/safety/block-check";
@@ -170,7 +170,8 @@ export async function openFromCall(person: { id: string }, callId: string): Prom
  * customer. Offered only where `mayMessageHost` says so; the website's `openConversation` decides again.
  */
 export async function openFromHostPage(person: { id: string }, handle: string): Promise<AppConversationOpened | null> {
-  const profile = await publicProfile(handle);
+  // (Her page as this person may open it: a member also reaches one that is not open to all. Astra's read.)
+  const profile = await hostProfileFor(person, handle);
   if (!profile || !(await mayMessageHost(person.id, profile.userId))) return null;
   const id = await openConversation({ userId: person.id, hostId: profile.userId });
   return id ? { id } : null;

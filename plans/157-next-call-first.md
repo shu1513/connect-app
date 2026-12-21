@@ -231,6 +231,39 @@ The apps show nothing of their own: every word is the server's.
   was sent" words travelled in the screen's address, where a link from outside the app could
   set them. They are kept in memory now (`mobile/src/lib/next-call-words.ts`); the address
   names only the call.
+- **From the look on the iPhone** (21 December 2026): "Skip" and "Don't follow …" are small
+  and grey; "Message" stands beside "Follow". The founder, on the picture of the three dots
+  pressed: what they hold ("Ask for a refund", "Report", "Block") opens **below the stars**,
+  not above them. (On the website the three dots open a small menu that floats over the
+  page and moves nothing.)
+
+### Astra's read of part 2 (eight points)
+
+Taken:
+
+- **The length that has times.** The server looks through her other lengths when the first
+  has no time left, but the app opened her page on the first one and showed no times. The
+  answer now names the length (`length`, and `mlength` for a member), and her page opens on it.
+- **The phone's own back button and the swipe from the edge** passed the stars by. The
+  "Next call" screen now holds them (`usePreventRemove`, as the app's other screens do) and
+  leads to the stars. Tried on the iPhone simulator.
+- **The "asked again a second later" timer** could lead someone away from a screen he had
+  opened meanwhile. It asks only while the screen is in front.
+- **"Message" on a page that is not open to all** (a member's): the door looked only for
+  pages open to all and always refused. It reads her page as this person may open it.
+
+Not taken:
+
+- A customer whom she blocked, with no conversation yet, is refused when he presses
+  "Message", and could guess why. The website answers the same way, the refusal names no
+  reason, and an empty conversation that can never be written in would only move the same
+  refusal one step later.
+- An app from before this change has no "Message" button and gets no "Write to" any more.
+  The apps are not in the stores yet: nobody has such a copy.
+- A link from outside to the same host, opened while "Next call" is showing, leaves that
+  screen as it is until it is left. Rare, and every way off it works.
+- A phone whose clock runs fast stops the stars from being changed a little early. The
+  server decides in any case; opening the screen again shows them as they are.
 
 ## What is not built, and why (kept up to date)
 

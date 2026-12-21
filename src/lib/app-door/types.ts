@@ -1884,7 +1884,7 @@ export type AppResults = {
    * the screen's title, its "Skip", and what is said on this screen once a request made there has reached her.
    * `wait`: not known yet (the call's record is a second or two away): ask again. Null: straight to this screen.
    */
-  next?: { handle: string; title: string; skip: string; sent: string } | { wait: true } | null;
+  next?: { handle: string; title: string; skip: string; sent: string; /** The length that has times, where the one her page opens with has none: the ordinary one, and a member's. */ length?: number; mlength?: number } | { wait: true } | null;
   /**
    * The call this customer already has with the host, still to come (plans/157, part 3): "Your next call with
    * Maya Chen is on", the call's start for the app to write in the phone's own time, and the call to open.

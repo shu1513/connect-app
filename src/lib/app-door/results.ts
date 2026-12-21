@@ -52,7 +52,7 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
     found === null
       ? undefined
       : found.stand === "show"
-        ? { handle: found.profile.handle, title: RESULTS_WORDS.nextTitle(found.profile.displayName), skip: RESULTS_WORDS.nextSkip, sent: RESULTS_WORDS.nextSent(found.profile.displayName) }
+        ? { handle: found.profile.handle, title: RESULTS_WORDS.nextTitle(found.profile.displayName), skip: RESULTS_WORDS.nextSkip, sent: RESULTS_WORDS.nextSent(found.profile.displayName), ...(found.ordinary ? { length: found.ordinary.chosen } : {}), ...(found.member ? { mlength: found.member.chosen } : {}) }
         : found.stand === "wait"
           ? { wait: true }
           : null;

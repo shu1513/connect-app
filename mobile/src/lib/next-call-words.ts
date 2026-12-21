@@ -4,7 +4,7 @@
  * travel in a screen's address: a link from outside the app can name a call and a host, but it can put no words
  * of its own on a screen (the security read of part 2). Only the latest call's words are kept.
  */
-export type NextCallWords = { handle: string; title: string; skip: string; sent: string };
+export type NextCallWords = { handle: string; title: string; skip: string; sent: string; /** The length that has times, as the server found it. */ length?: number; mlength?: number };
 
 let held: { call: string; words: NextCallWords } | null = null;
 
