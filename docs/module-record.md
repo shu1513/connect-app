@@ -23238,3 +23238,16 @@ the invitation's box, the box inside the home page's calendar box. On the iPhone
 new screen, a mark, "Stay", the note above the keyboard, sent with the note, back on the home
 page with "Sent. …", and an invitation sent from "Earlier requests". Not looked at: Android (no
 phone connected).
+
+## Plan 156, afterwards: the key's two labels (21 December 2026)
+
+The founder, on seeing the key ("Your open hours, included", "Drag to add a time for Eve
+Check"): "I wonder if this is the right way of saying it. Maybe just 'My open hours' and 'time
+made just for {customer name}' (I would like a better way to say this)", then "do what you
+think is the best". Now: "Your open hours" and "Extra time for Eve Check". How a time is added
+moved to the line under the calendar, shown while nothing is added: "Drag on the calendar to
+add extra time." (seven days across) or "Tap the calendar to add extra time." (three days, and
+the apps), in the place of "No other times added.". A customer who moves a booked call reads
+"Hanna's open hours" and "When you are free", and under the calendar "… to mark when you are
+free.". Words only (`src/lib/booking/proposal-words.ts`); apps already installed get them from
+the server. Checked: type checks, style checks, tests, and `home-browser-check`.

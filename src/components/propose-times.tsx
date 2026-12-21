@@ -72,7 +72,7 @@ export function ProposeTimes({
   /** `bookingId` is a request that has ended, and its person is invited (plans/155, part 2). */
   invite?: boolean;
   /** Sentences that differ from the host's form on a request. */
-  words?: Partial<{ included: string; keyOpen: string; keyExtra: string; keyExtraTouch: string; noExtra: string; hint: string; typedWrong: string }>;
+  words?: Partial<{ included: string; keyOpen: string; keyExtra: string; noExtra: string; noExtraTouch: string; hint: string; typedWrong: string }>;
   /** The page the form is on, so the answer comes back to it. */
   from: string;
   /** Her calendar's time zone, and today's date in it. */
@@ -257,7 +257,7 @@ export function ProposeTimes({
           {/* The key, over the calendar: its orange line also says how a time is added. */}
           <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-[#57534e]" data-mark-key>
             <Key look="bg-[#bbf7d0]" words={words?.keyOpen ?? PROPOSAL_WORDS.keyOpen} />
-            <Key look="bg-[#c2410c]" words={wide ? (words?.keyExtra ?? PROPOSAL_WORDS.keyExtra(personName)) : (words?.keyExtraTouch ?? PROPOSAL_WORDS.keyExtraTouch(personName))} />
+            <Key look="bg-[#c2410c]" words={words?.keyExtra ?? PROPOSAL_WORDS.keyExtra(personName)} />
             {/* Only what can be acted on is named. Grey (busy) and faint (too soon, too far ahead) need no words (the founder, 15 December 2026). */}
           </p>
           <div className="mt-3 text-xs select-none">
@@ -314,7 +314,8 @@ export function ProposeTimes({
       {/* The added times in words, each with the button that takes it out again. */}
       <ul className="mt-3 space-y-1" role="status" data-mark-list>
         {marked.length === 0 ? (
-          <li className="text-[#57534e]">{words?.noExtra ?? PROPOSAL_WORDS.noExtra}</li>
+          // Nothing added yet: how a time is added, with a mouse (seven days across) and with a finger (three).
+          <li className="text-[#57534e]">{wide ? (words?.noExtra ?? PROPOSAL_WORDS.noExtra) : (words?.noExtraTouch ?? PROPOSAL_WORDS.noExtraTouch)}</li>
         ) : (
           marked.map((one) => (
             <li key={`${one.day}:${one.from}`} className="flex flex-wrap items-center gap-x-3" data-mark-line={`${one.day}:${one.from}-${one.to}`}>

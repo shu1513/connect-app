@@ -44,7 +44,7 @@ export const PROPOSAL_WORDS = {
    * before that day, which show it.
    */
   included: (zone: string) => `Your open hours are already included. Times are in your calendar's time zone, ${zone}.`,
-  /** Only for phone apps installed before 21 December 2026, which show this sentence over the calendar. The key's orange line says it now (`keyExtra`). */
+  /** Only for phone apps installed before 21 December 2026, which show this sentence over the calendar. The line under the calendar says it now (`noExtra`). */
   howTouch: "Tap the calendar to add another hour, for this person only.",
   /** The typed way to add a time was removed on 16 December 2026 (the founder). These words still go to phone apps installed before that, which show it and refuse a page without them. */
   typedLegend: "Or type a time to add:",
@@ -53,14 +53,19 @@ export const PROPOSAL_WORDS = {
   typedTo: "To",
   typedAdd: "Add",
   typedWrong: (minutes: number) => `Choose a day you can still be booked on, and a start and an end at least ${minutes} minutes apart.`,
-  /** The key, over the calendar: green is in what she sends by itself; orange is what she adds, and how (with a mouse, and with a finger). */
-  keyOpen: "Your open hours, included",
-  keyExtra: (name: string) => `Drag to add a time for ${name}`,
-  keyExtraTouch: (name: string) => `Tap to add a time for ${name}`,
+  /**
+   * The key, over the calendar: two short names (the founder, 21 December 2026: "maybe just 'My open hours' and
+   * 'time made just for …'"; the words are mine). "Extra" says both that it comes on top of her open hours and that
+   * it is for this person only. How a time is added is said under the calendar, while none is added (`noExtra`).
+   */
+  keyOpen: "Your open hours",
+  keyExtra: (name: string) => `Extra time for ${name}`,
   /** Under the calendar: one line for each extra time, with a button that takes it out again. */
   extraLine: (day: string, from: string, to: string) => `${day}, ${from} to ${to}`,
   remove: "Remove",
-  noExtra: "No other times added.",
+  /** In the place of the lines, while nothing is added: how a time is added, with a mouse and with a finger. */
+  noExtra: "Drag on the calendar to add extra time.",
+  noExtraTouch: "Tap the calendar to add extra time.",
   send: (name: string) => `Send to ${name}`,
   /** Said to the host before she sends. */
   hint: `Their request for this time ends at once. They have ${PROPOSAL.answerHours} hours to choose a time, and the call is then booked without another step from you.`,
@@ -146,9 +151,9 @@ export const MOVE_WORDS = {
   /** Only for phone apps installed before 21 December 2026. */
   howTouch: "Tap the calendar to mark an hour you are free.",
   keyOpen: (hostName: string) => `${hostName}'s open hours`,
-  keyExtra: "Drag to mark when you are free",
-  keyExtraTouch: "Tap to mark when you are free",
-  noExtra: "No times marked yet.",
+  keyExtra: "When you are free",
+  noExtra: "Drag on the calendar to mark when you are free.",
+  noExtraTouch: "Tap the calendar to mark when you are free.",
   typedWrong: (minutes: number) => `Choose a day the call can still be moved to, and a start and an end at least ${minutes} minutes apart.`,
   hintHost: (name: string) => `The call stays as it is until ${name} chooses a time.`,
   hintCustomer: (hostName: string) => `The call stays as it is until ${hostName} chooses one of your times.`,

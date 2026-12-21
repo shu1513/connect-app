@@ -23,13 +23,18 @@ Hanna has a request from Maya and presses "Propose another time".
   from, and that screen says "Sent. …".
 - **Over the calendar, everywhere.** The two sentences are gone. In their place: the month with the time zone's plain
   name under it ("Pacific Time (Los Angeles)"), and the key, which moved up from under the calendar: green "Your
-  open hours, included", orange "Tap to add a time for Maya Check" ("Drag to …" with a mouse).
+  open hours", orange "Extra time for Maya Check". Under the calendar, while nothing is added, one line says how:
+  "Tap the calendar to add extra time." ("Drag on the calendar …" with a mouse), in the place of "No other times
+  added.". (The key first read "Your open hours, included" and "Tap to add a time for Maya Check"; the founder,
+  the same day: "I wonder if this is the right way of saying it. Maybe just 'My open hours' and 'time made just
+  for {customer name}' (I would like a better way to say this)", and then "do what you think is the best".)
 - **The note.** A field that is simply there ("Add a note (optional)"), with no "Add a note" to press first, as the
   founder chose for "Decline".
 - **An invitation** ("Invite" under "Earlier requests") uses the same form, so it opens the same box and the same
   screen, titled "Invite Maya Check".
 - **Moving a booked call** uses the same calendar, so it lost its two sentences as well, for the host and for the
-  customer (his key: "Hanna's open hours" and "Tap to mark when you are free").
+  customer (his key: "Hanna's open hours" and "When you are free"; under the calendar "Tap the calendar to mark
+  when you are free.").
 - **Leaving with something marked, in the apps.** The app asks first: "Leave without sending? The times you marked
   will be lost." with "Stay" and "Leave". Also on the screen that moves a booked call. (Astra's point: until now the
   marks were lost without a word.)
@@ -40,8 +45,9 @@ The founder's: the first sentence goes; the form is not on the list's own screen
 
 Mine (the founder may overrule each):
 
-- The second sentence ("Tap the calendar to add another hour, for this person only") goes too, and the key's orange
-  line says how a time is added.
+- The second sentence ("Tap the calendar to add another hour, for this person only") goes too. How a time is added
+  is said by the line under the calendar while nothing is added.
+- The key's words: "Your" (not "My": every screen speaks to her as "you") and "Extra time for …".
 - The time zone stays on show, as a short name under the month. A host who travels has to know which clock the
   calendar runs on.
 - The note is a plain field in this form too.
