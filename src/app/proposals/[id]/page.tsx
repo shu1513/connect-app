@@ -5,7 +5,7 @@ import { LocalTime } from "@/components/local-time";
 import { ProposalChoice } from "@/components/proposal-choice";
 import { SitePage } from "@/components/site-page";
 import { proposalPage, proposalPath } from "@/lib/booking/proposals";
-import { MOVE_WORDS, PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
+import { INVITE_WORDS, MOVE_WORDS, PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
 import { readNotice } from "@/lib/notice";
 import { requireUser } from "@/lib/session";
 import { takeBackProposalAction } from "./actions";
@@ -38,7 +38,7 @@ export default async function ProposalPage(props: PageProps<"/proposals/[id]">) 
 
   return (
     <SitePage className="mx-auto w-full max-w-3xl px-4 py-12">
-      <h1 className="text-2xl font-semibold">{role === "chooser" ? PROPOSAL_WORDS.chooseTitle(otherName, proposal.lengthMinutes) : PROPOSAL_WORDS.sentTitle(otherName)}</h1>
+      <h1 className="text-2xl font-semibold">{role === "chooser" ? (proposal.invitation ? INVITE_WORDS : PROPOSAL_WORDS).chooseTitle(otherName, proposal.lengthMinutes) : PROPOSAL_WORDS.sentTitle(otherName)}</h1>
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3">
           {notice}

@@ -4,7 +4,7 @@ import { offerOf, takenAsHost } from "@/lib/booking/bookings";
 import { keepWeekFor } from "@/lib/booking/kept-times";
 import { moveFactsOf, moveFormFor } from "@/lib/booking/move-call";
 import { earliestProposedStart } from "@/lib/booking/proposal-rules";
-import { MOVE_WORDS, PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
+import { INVITE_WORDS, MOVE_WORDS, PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
 import { openHoursAhead, openProposalsOfHost, proposalPage } from "@/lib/booking/proposals";
 import { dayOf } from "@/lib/home/rules";
 import type { Call, Payment } from "@/db/schema";
@@ -62,12 +62,12 @@ export async function proposedByHost(hostId: string, now: Date): Promise<NonNull
 /** For the customer of a request: the proposal its host answered it with, while he can still choose from it. */
 export async function proposalForRequest(bookingId: string, customerId: string, now: Date): Promise<{ proposal: string; words: string; label: string } | null> {
   const [open] = await db
-    .select({ id: schema.timeProposals.id, hostName: schema.hostProfiles.displayName })
+    .select({ id: schema.timeProposals.id, hostName: schema.hostProfiles.displayName, invitation: schema.timeProposals.invitation })
     .from(schema.timeProposals)
     .innerJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, schema.timeProposals.hostId))
     .where(and(eq(schema.timeProposals.bookingId, bookingId), eq(schema.timeProposals.customerId, customerId), eq(schema.timeProposals.proposedBy, "host"), isNull(schema.timeProposals.endedAt), gt(schema.timeProposals.expiresAt, now)))
     .limit(1);
-  return open ? { proposal: open.id, words: MOVE_WORDS.theirsRequest(open.hostName), label: MOVE_WORDS.theirsChoose } : null;
+  return open ? { proposal: open.id, words: open.invitation ? INVITE_WORDS.theirs(open.hostName) : MOVE_WORDS.theirsRequest(open.hostName), label: MOVE_WORDS.theirsChoose } : null;
 }
 
 /** What the call's screen says about moving it: the button, and a proposal that is open either way. */
@@ -160,7 +160,7 @@ export async function proposalForApp(personId: string, proposalId: string, now: 
     about: page.about,
     role,
     state,
-    title: role === "chooser" ? PROPOSAL_WORDS.chooseTitle(otherName, minutes) : PROPOSAL_WORDS.sentTitle(otherName),
+    title: role === "chooser" ? (proposal.invitation ? INVITE_WORDS : PROPOSAL_WORDS).chooseTitle(otherName, minutes) : PROPOSAL_WORDS.sentTitle(otherName),
     minutes,
     lines,
     starts: choosing && page.canChoose ? page.starts.map((one) => one.startsAt.toISOString()) : [],

@@ -50,6 +50,7 @@ const place = (part: { from: number; to: number }) => ({ top: (part.from / 60) *
 export function ProposeTimes({
   bookingId,
   callId,
+  invite,
   words,
   from,
   timeZone,
@@ -65,6 +66,8 @@ export function ProposeTimes({
   bookingId: string;
   /** A booked call that would move, in place of a request. */
   callId?: string;
+  /** `bookingId` is a request that has ended, and its person is invited (plans/155, part 2). */
+  invite?: boolean;
   /** Sentences that differ from the host's form on a request. */
   words?: Partial<{ included: string; how: string; howTouch: string; keyOpen: string; keyExtra: string; noExtra: string; hint: string; typedWrong: string }>;
   /** The page the form is on, so the answer comes back to it. */
@@ -187,7 +190,7 @@ export function ProposeTimes({
       try {
         // Sent: the server sends the browser to the page with the sentence, and nothing comes back here.
         const stretches = marked.map(fieldsOf);
-        setAnswer((callId ? await proposeForCallNow({ id: callId, zone: timeZone, otherName: personName, stretches }) : await proposeTimesNow({ id: bookingId, from, zone: timeZone, stretches })).refused);
+        setAnswer((callId ? await proposeForCallNow({ id: callId, zone: timeZone, otherName: personName, stretches }) : await proposeTimesNow({ id: bookingId, from, zone: timeZone, stretches, invite })).refused);
       } catch (error) {
         unstable_rethrow(error);
         setAnswer(WAITING_WORDS.proposeNotSent);
@@ -221,6 +224,7 @@ export function ProposeTimes({
       <input type="hidden" name="other" value={personName} />
       <input type="hidden" name="from" value={from} />
       <input type="hidden" name="zone" value={timeZone} />
+      {invite && <input type="hidden" name="invite" value="1" />}
       <p className="mt-5 text-[#57534e]" data-mark-zone={timeZone}>
         {words?.included ?? PROPOSAL_WORDS.included(timeZone.replace(/_/g, " "))}
       </p>

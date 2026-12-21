@@ -1,0 +1,1 @@
+ALTER TABLE "time_proposals" ADD COLUMN "invitation" boolean DEFAULT false NOT NULL;

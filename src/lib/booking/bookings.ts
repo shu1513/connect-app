@@ -43,7 +43,7 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export class BookingError extends Error {}
 
 const DAY = 24 * 3_600_000;
-const DECLINED_BY_HOST = "declined by the host";
+export const DECLINED_BY_HOST = "declined by the host";
 /** Why a request ended that the host did not answer in her time. Also read back: the wait after an unanswered request for a call now. */
 /** Said to a customer who is already taken at the time they ask for, the time kept free after each call included. */
 export const TAKEN_THEN = `You already have a request or a call at that time, or within ${AFTER_CALL_MINUTES} minutes of it.`;

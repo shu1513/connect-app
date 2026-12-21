@@ -24,6 +24,7 @@ import { FOLLOW } from "@/lib/follows/rules";
 import { gatherHome } from "@/lib/home/gather";
 import { notPaidYet } from "@/lib/home/payment-line";
 import { HOME, notHeldWords } from "@/lib/home/rules";
+import { INVITE_WORDS } from "@/lib/booking/proposal-words";
 import { HOME_LIST_WORDS, noCallWords } from "@/lib/home/words";
 import { timeWords } from "@/lib/membership/rules";
 import { FOLLOWERS_WORDS } from "@/lib/people/people-words";
@@ -415,6 +416,9 @@ export default async function HomePage(props: PageProps<"/">) {
                       <LocalTime iso={choice.startsAt} />
                       {HOME_LIST_WORDS.keptFor}
                     </p>
+                  ) : choice.invited ? (
+                    // An invitation after a request that ended (plans/155): it stands in place of no time.
+                    <p>{INVITE_WORDS.homeLine}</p>
                   ) : choice.askedAt ? (
                     // The row names the time the host cannot do, with its hour (plans/143, rule C3).
                     <p>
@@ -427,7 +431,7 @@ export default async function HomePage(props: PageProps<"/">) {
                   )}
                 </div>
                 <Link href={choice.href} className={`${plainLink} shrink-0`}>
-                  {choice.startsAt ? HOME_LIST_WORDS.bookIt : HOME_LIST_WORDS.proposedOther}
+                  {choice.startsAt ? HOME_LIST_WORDS.bookIt : choice.invited ? INVITE_WORDS.homeButton : HOME_LIST_WORDS.proposedOther}
                 </Link>
               </li>
             ))}

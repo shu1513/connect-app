@@ -20,6 +20,15 @@ export const PROPOSAL = {
   stepMinutes: 15,
 } as const;
 
+/**
+ * The invitation after a request that ended without a call (plans/155-away-pause-invitation-and-note.md).
+ * `withinDays` (rule 14): how long after that request ended she can still invite the person; without a limit she
+ * would slowly gather a list of strangers she can write to for ever. `openAtMost` (rule 20): how many invitations
+ * she can have open at once; each is a promise to take whichever time the person picks. `listed`: how many people
+ * the list shows, the newest first.
+ */
+export const INVITE = { withinDays: 30, openAtMost: 10, listed: 50 } as const;
+
 export type Stretch = { startsAt: Date; endsAt: Date };
 
 /** Until when the other person can choose: 24 hours from now, and for a booked call never later than 1 hour before its start. */

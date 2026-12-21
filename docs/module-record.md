@@ -22914,3 +22914,41 @@ can book.
 cannot be booked by anyone, and was still paused. The pause now looks at her as a member sees
 her only when she has an active member. Checked again with the whole of
 `scripts/missed-calls-check.ts`, with two new checks (a hidden page without and with a member).
+
+## Plan 155, part 2: the invitation on the website (21 December 2026)
+
+Plan: `plans/155-away-pause-invitation-and-note.md`, rules 13 to 22.
+
+- A host can invite a person whose request to her ended without a call from her side: she did
+  not answer, she said no, one of her calls took the time, or it was waiting when she was
+  paused for being away. Not a request he took back, one that ended at the card step, with a
+  block or with her page, a call now, or one she answered with other times.
+- One place decides who is on the list (`invitableFor`, `src/lib/booking/proposals.ts`): each
+  person once, with his newest such request, ended within 30 days, made after any invitation
+  she sent him before; not while he has a request waiting with her, a call coming with her or
+  times of hers still open; not across a block or with a closed or paused account.
+- Sending (`inviteAfterRequest`) is the sending of "Propose another time" (`sendTimes`), with
+  its checks and its form. It asks the list's reader again for the one person, and counts her
+  open invitations (ten at most), with both calendars locked. It ends nothing: the request has
+  ended, and stays as it is. The proposal carries `time_proposals.invitation` (migration 0141).
+- The time he first asked for is offered too (`oldStartOf` answers "none" for an invitation).
+- Her page (`src/app/host/requests/earlier-requests.tsx`): "Earlier requests", each person with
+  what a waiting request shows about him, and "Invite", which opens the calendar under that one
+  person. The newest 50 are listed. No "Invite" for a host who has not passed the identity
+  check or is not taking calls. An invitation she sent is under "Times you proposed", where she
+  takes it back.
+- His side is the proposal's own: the message with the calendar inside it, the page
+  `/proposals/<id>`, the kept time and the card step, at her price of that day. The words say
+  "Hanna invites you to a 30-minute call". The row on his home page reads "Invites you to a
+  call." with "Choose a time", and names no time she "cannot do"; the phone apps get the same
+  row from the server.
+- He is told as for every time a host proposes: the message, the alert on his phones and the
+  short email (the plan's rule 21; the founder may still take the email out).
+
+Checked with unit tests (the words, the row the apps get) and three new journeys in
+`scripts/propose-times-check.ts`, run with the whole script against a private database: she
+invites someone she missed and he books the time he first asked for; who is on the list and who
+is not (30 days, one invitation per person, a waiting request, a coming call, a block, a paused
+account, another host, a host who is not taking calls); ten open at once, and her price of that
+day. Looked at in a browser as the host (the list, the form, sending) and as the customer (the
+row on his home page, the page of the invitation, the message, choosing a time).

@@ -412,8 +412,14 @@ is kept.
 ## What is not built, and why (kept up to date)
 
 - **Built so far:** rule 6a (20 December 2026: no email to members at a pause, and the line
-  on her page) and part 1, the pause for a host who is away (21 December 2026). Parts 2 to 4
-  (the invitation, the note) are still a plan.
+  on her page), part 1, the pause for a host who is away, and part 2, the invitation on the
+  website (both 21 December 2026). Parts 3 and 4 (the invitation in the phone apps, the note)
+  are still a plan.
+- **More than the newest 50 people on "Earlier requests".** A host who leaves more than 50
+  people without a call in 30 days sees the newest 50. Each one she invites makes room for the
+  next. A page with "Show more" can come when a host needs it.
+- **A way to invite from a customer's own page or from Messages.** The list on her requests
+  page is the one place.
 - **Two narrow gaps Astra named, left open (21 December 2026).** A host who lifts a
   missed-calls pause in the very minute it was made, before the helper cancelled her coming
   calls, keeps them (plan 99's own gap). And a renewal reminder written in the minute before a
