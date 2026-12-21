@@ -91,7 +91,7 @@ his phone):
 > **Hanna invites you to a 30-minute call**
 > Hanna wrote: "Sorry I missed your request, I was somewhere with spotty internet. Here are
 > some times."
-> Choose by Wednesday, December 23.
+> Choose by Monday, December 21 at 3:00 PM.
 > *(the calendar with her times)*
 
 Tom picks Tuesday 7:00 PM. He sees her price of that day and confirms his card, as for any time
@@ -176,8 +176,8 @@ days of her "no", and invites him.
 17. **What she sends. (founder; plan 131)** All her free times, with the calendar of "Propose
     another time": her open hours are in by themselves, and she can add other times. For the
     length he asked for. The time he first asked for is offered too if it is still free.
-18. **How long he has. (builder)** 3 days. (An answer to a waiting request stays at 24 hours.
-    Astra would keep 24 hours here too. Fable's reason: he is not waiting for this.)
+18. **How long he has. (founder, 20 December: "i would keep it 24 hours for now")** 24 hours,
+    as for every time a host proposes. (Fable had proposed 3 days; Astra 24 hours.)
 19. **Booking it. (plan 131; Astra)** He chooses a time and it is booked with no second yes
     from her. At her price of that day, and he confirms his card anew: the old request's
     permission is never used again. Nothing is kept free until he chooses.
@@ -186,7 +186,7 @@ days of her "no", and invites him.
 21. **How he is told. (builder)** As for every time a host proposes: the message on his
     Messages page with the calendar inside it, the alert on his phones, and the short email
     that exists for proposed times. No new kind of email. (Astra would send no email. Fable's
-    reason: he has 3 days to act and may not open Creator Blvd by himself.)
+    reason: he has 24 hours to act and may not open Creator Blvd by himself.)
 22. **She can take it back** while it is open, on the page where she takes back any times she
     proposed. Taken back, it still counts as her one invitation.
 
@@ -261,8 +261,6 @@ Four parts, each with the usual flow (build, Astra, pull request, CodeRabbit).
   history. It checks rules 15, 16 and 20 itself, under the calendar locks `proposeTimes` takes.
 - The old time: `oldStartOf` answers "none" for an invitation. That one change lets both
   `proposedStarts` show the time he first asked for and `proposedStartOffered` accept it.
-- The proposal's time to answer is stored with it (`expiresAt`), so 3 days needs nothing but
-  the number.
 - A reader for the list (rules 13 to 16), and the part "Earlier requests" on
   `src/app/host/requests/page.tsx` with the person's box and "Invite".
 - The customer's side is the proposal's own: `src/components/proposal-choice.tsx`, the page
