@@ -112,6 +112,17 @@ export function HostsYouFollow({ followed }: { followed: AppHome["followed"] }) 
               </View>
             ) : null}
           </View>
+          {/* Not available now, with a time to book in the next seven days: her week, very small (plans/154). It leads to her page, where she is booked. */}
+          {host.week && host.handle && !host.available ? (
+            <Pressable accessibilityRole="link" accessibilityLabel={`${host.name}. ${host.week.label}`} onPress={() => router.push({ pathname: "/h/[handle]", params: { handle: host.handle! } })} style={styles.week} hitSlop={6}>
+              {host.week.days.map((day, at) => (
+                <View key={at} style={styles.weekDay} accessible={false} importantForAccessibility="no-hide-descendants">
+                  <View style={[styles.weekBar, { backgroundColor: day.open ? colors.open : colors.line }]} />
+                  <Text style={[styles.weekLetter, { color: colors.soft }]}>{day.letter}</Text>
+                </View>
+              ))}
+            </Pressable>
+          ) : null}
         </View>
       ))}
       {/* The way to the whole list, there also when every host fits here, as on the website's home page. */}
@@ -281,6 +292,10 @@ const styles = StyleSheet.create({
   nameLink: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
   availableLine: { flexDirection: "row", alignItems: "center", gap: 8 },
   dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: "#16a34a" },
+  week: { flexDirection: "row", gap: 3, minHeight: 44, alignItems: "center" },
+  weekDay: { alignItems: "center", gap: 2 },
+  weekBar: { width: 10, height: 16, borderRadius: 2 },
+  weekLetter: { fontSize: 9, lineHeight: 10 },
   hide: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 22 },
   x: { fontSize: 24, lineHeight: 28 },
   whyHead: { minHeight: 44, justifyContent: "center" },

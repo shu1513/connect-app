@@ -364,7 +364,21 @@ async function main() {
         await db.delete(schema.bookings).where(eq(schema.bookings.id, toCancel.id));
       }
       check("the hosts they follow, the one who is available first", body?.followed.total === 2 && body.followed.hosts[0]?.name === hostB.displayName && body.followed.hosts[0].available === true && body.followed.hosts[1]?.available === false);
-      check("a followed host is a name, a page, 'available' and a photo, and nothing else", body?.followed.hosts.every((h) => Object.keys(h).sort().join(",") === "available,handle,name,photoId") === true);
+      check("a followed host is a name, a page, 'available', a photo and her week, and nothing else", body?.followed.hosts.every((h) => Object.keys(h).sort().join(",") === "available,handle,name,photoId,week") === true);
+      // The week bars (plans/154): none for a host who is available now, none for one with no hours; seven days for one with times to book.
+      check("no week for the host who is available now, and none for the one with no hours", body?.followed.hosts[0]?.week === null && body.followed.hosts[1]?.week === null);
+      {
+        const hadCalendar = (await db.select({ userId: schema.hostCalendars.userId }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostA.id))).length > 0;
+        if (!hadCalendar) await db.insert(schema.hostCalendars).values({ userId: hostA.id, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 });
+        const hours = await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: hostA.id, weekday, startMinute: 0, endMinute: 1440 }))).returning({ id: schema.weeklyHours.id });
+        try {
+          const week = (await home(cust.jar)).body?.followed.hosts.find((h) => h.name === hostA.displayName)?.week;
+          check("a followed host who is not available now and has times to book has her week: seven days, the open ones marked, and the words for a screen reader", week !== null && week !== undefined && week.days.length === 7 && week.days.filter((day) => day.open).length >= 5 && week.days.every((day) => /^[MTWFS]$/.test(day.letter)) && week.label.startsWith("Open times: "), JSON.stringify(week));
+        } finally {
+          await db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.id, hours.map((row) => row.id)));
+          if (!hadCalendar) await db.delete(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostA.id));
+        }
+      }
       check("they are not a host: no hosting line, nothing to answer", body?.hosting === null && body.toAnswer.count === 0 && body.takeCalls === false);
     }
 
@@ -639,7 +653,7 @@ async function main() {
         // The hosts a person already follows keep the typed name (the plan's open point 2a).
         await db.insert(schema.follows).values({ followerId: looker.id, hostId: one.id, how: "self" });
         const followed = (await home(looker.jar)).body?.followed.hosts ?? [];
-        check("the list of hosts a person already follows keeps the typed name, and carries no heading", followed.length === 1 && followed[0].name === `Twin ${RUN}` && Object.keys(followed[0]).sort().join(",") === "available,handle,name,photoId", JSON.stringify(followed));
+        check("the list of hosts a person already follows keeps the typed name, and carries no heading", followed.length === 1 && followed[0].name === `Twin ${RUN}` && Object.keys(followed[0]).sort().join(",") === "available,handle,name,photoId,week", JSON.stringify(followed));
       }
       if (shown && after?.suggested) {
         const day = after.suggested.day;

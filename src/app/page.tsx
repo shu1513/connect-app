@@ -20,6 +20,7 @@ import { warm } from "@/components/warm-ui";
 import { nowSlideOf } from "@/lib/booking/now-slide";
 import { roomOpensAt, roomState } from "@/lib/calls";
 import { FOLLOW } from "@/lib/follows/rules";
+import { weekLabel } from "@/lib/follows/week-rules";
 import { gatherHome } from "@/lib/home/gather";
 import { notPaidYet } from "@/lib/home/payment-line";
 import { HOME, notHeldWords } from "@/lib/home/rules";
@@ -156,7 +157,7 @@ export default async function HomePage(props: PageProps<"/">) {
   const query = await props.searchParams;
   const notice = readNotice("/", query);
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/home/gather.ts).
-  const { drawn, day, cut, earnedAllTimeCents, followerCount, waitingCount, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
+  const { drawn, day, cut, earnedAllTimeCents, followerCount, waitingCount, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, weeks, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
   // The card of the next call is only on the page while that call is urgent (plans/69, decision 1).
   const card = urgent && next && nextListed ? { call: next, listed: nextListed } : null;
   // The price of the next call is not held on the customer's card yet: nobody can enter, and the card says who waits for what.
@@ -556,9 +557,21 @@ export default async function HomePage(props: PageProps<"/">) {
                     </p>
                   )}
                 </div>
+                {/* Small teal words, not a filled button: the box is a list of people, and a row of big buttons was louder than their names (the founder, 20 December 2026). */}
                 {host.available && host.handle && (
-                  <Link href={`/h/${host.handle}`} className={warm.button}>
+                  <Link href={`/h/${host.handle}`} className="inline-flex min-h-11 items-center text-sm font-bold text-[#0f766e] hover:underline" data-followed-call>
                     Call now
+                  </Link>
+                )}
+                {/* Not available now, with a time to book in the next seven days: her week, very small (plans/154). It leads to where she is booked. */}
+                {!host.available && host.handle && weeks.get(host.hostId) && (
+                  <Link href={`/h/${host.handle}#ask`} className="inline-flex min-h-11 items-center gap-[3px]" aria-label={weekLabel(weeks.get(host.hostId)!)} data-followed-week>
+                    {weeks.get(host.hostId)!.map((day) => (
+                      <span key={day.day} aria-hidden className="flex flex-col items-center gap-[2px]">
+                        <span className={`block h-4 w-[10px] rounded-[2px] ${day.open ? "bg-[#0f766e]" : "bg-[#e7e5e4]"}`} data-week-day={day.open ? "open" : "none"} />
+                        <span className="text-[9px] leading-none text-[#78716c]">{day.letter}</span>
+                      </span>
+                    ))}
                   </Link>
                 )}
               </li>

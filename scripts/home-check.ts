@@ -329,6 +329,24 @@ async function main() {
       check("a host who has blocked the follower never shows as available to them", row(blocker.displayName) === "not", row(blocker.displayName));
       check("the available host comes first", section.indexOf(online.displayName) < section.indexOf(anna.displayName) && section.indexOf(online.displayName) < section.indexOf(blocker.displayName));
       check("there is one Call now, and a way to the whole list", count(words(section), "Call now") === 1 && section.includes('href="/following"'));
+      // The week bars (plans/154). Olga is available now ("Call now" stands there), Anna has no hours, and Bea, open all week, has blocked
+      // this follower, so her page offers him no times: none of the three has bars.
+      check("no week bars for a host who is available now, for one with no hours, or for one who has blocked the follower", !section.includes("data-followed-week"));
+      // Wanda is open all week and not available now.
+      const weekly = await host("weekly", `Weekly Wanda ${RUN}`);
+      await goOnline(weekly.id);
+      await db.update(schema.hostCalendars).set({ availableUntil: null, availableSeenAt: null }).where(eq(schema.hostCalendars.userId, weekly.id));
+      await db.insert(schema.follows).values({ followerId: cust.id, hostId: weekly.id, how: "self" });
+      try {
+        const withWeek = (await page("/", cust.jar)).html.match(/<section[^>]*data-followed-hosts[\s\S]*?<\/section>/)?.[0] ?? "";
+        const bars = withWeek.match(/<a[^>]*data-followed-week[\s\S]*?<\/a>/g) ?? [];
+        check("a followed host who is not available now and has times to book has her week: seven bars, the open days marked, leading to where she is booked", bars.length === 1 && bars[0].includes(`href="/h/${weekly.handle}#ask"`) && count(bars[0], "data-week-day=") === 7 && count(bars[0], 'data-week-day="open"') >= 5 && bars[0].includes('aria-label="Open times: '), `${bars.length} ${bars[0]?.slice(0, 200) ?? ""}`);
+        // A day is marked only when the call length her page opens with (30 of "15,30") fits: with 20 minutes a day, no day is open and she has no bars.
+        await db.update(schema.weeklyHours).set({ startMinute: 600, endMinute: 620 }).where(eq(schema.weeklyHours.hostId, weekly.id));
+        check("a day counts only when the call length her page opens with fits on it", !((await page("/", cust.jar)).html.match(/<section[^>]*data-followed-hosts[\s\S]*?<\/section>/)?.[0] ?? "data-followed-week").includes("data-followed-week"));
+      } finally {
+        await db.delete(schema.follows).where(and(eq(schema.follows.followerId, cust.id), eq(schema.follows.hostId, weekly.id)));
+      }
     }
 
     // ----------------------------------------------------------------------

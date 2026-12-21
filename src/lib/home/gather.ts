@@ -26,6 +26,8 @@ import { choicesWaitingFor } from "@/lib/booking/waiting-choices";
 import { followerCountOf } from "@/lib/follows/followers";
 import { waitingCountOf } from "@/lib/waits/numbers";
 import { diaryNews, followedHosts } from "@/lib/follows/follows";
+import { weeksOf } from "@/lib/follows/week";
+import type { WeekDay } from "@/lib/follows/week-rules";
 import { asksByTime, CALENDAR, type KeptBlock, type OwnAsk, parseDay, viewRange } from "@/lib/home/calendar";
 import { customerDetailsFor } from "@/lib/home/customer-details";
 import { earnedAllTime } from "@/lib/home/earned-all-time";
@@ -81,7 +83,7 @@ async function memberTimeOf(userId: string, now: Date) {
   return lines.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export async function gatherHome(user: { id: string; name: string; paused: boolean }, dayAsked: unknown, options: { diary: boolean }) {
+export async function gatherHome(user: { id: string; name: string; paused: boolean; timeZone?: string | null }, dayAsked: unknown, options: { diary: boolean; /** The week bars also for a host who is available now: for the phone apps while their "Available now" is switched off. */ weeksForAvailable?: boolean }) {
   const now = new Date();
   // The day the calendar is asked to show (plans/43); anything that is not a real day is read as today.
   const day = parseDay(dayAsked);
@@ -192,7 +194,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   const shownHosts = followed.slice(0, HOME.hostsShown);
   // "News from your hosts" (plans/31, decision 9, and plans/36, decision 6): what anyone could read in those diaries.
   const news = options.diary && followed.length > 0 ? await diaryNews(user.id, now) : [];
-  const [photos, pictures, suggested] = await Promise.all([
+  const [photos, pictures, suggested, weeks] = await Promise.all([
     // A photo is fetched from its own address, which decides afresh who may see it; a followed host whose page is not open is shown by name only.
     // (Only of hosts whose page anyone may see now: a host of one's own calls is named whatever has become of her page.)
     openPhotosOf([...new Set([...myHostIds, ...shownHosts.filter((host) => host.handle).map((host) => host.hostId), ...news.map((post) => post.hostId)])]),
@@ -200,6 +202,12 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     picturesOf(news.map((post) => post.postId)),
     // "Suggested hosts" (plans/37): only read here. A paused person gets none; and nobody does while they are switched off.
     user.paused || !SUGGESTIONS_ON ? null : todaysSuggestions(user.id, now),
+    // The week bars (plans/154): only for the shown hosts whose page is open and who are not shown as available now. The days are the days of the person's saved time zone.
+    // The bars are a hint: if reading them fails, the home page is drawn without them, never not at all.
+    weeksOf(user.id, shownHosts.filter((host) => host.handle && (options.weeksForAvailable || !host.available)).map((host) => host.hostId), user.timeZone || "UTC", now).catch((error: unknown) => {
+      console.error("The week bars could not be read:", error instanceof Error ? `${error.name}: ${error.message.slice(0, 200)}` : "unknown error");
+      return new Map<string, WeekDay[]>();
+    }),
   ]);
 
   // The time the countdown counts from, and by which a room counts as open: taken here, after everything was read,
@@ -274,6 +282,8 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     toAnswer,
     followed,
     shownHosts,
+    /** For a shown host who is not available now and has a time to book in the next seven days: those days (plans/154). */
+    weeks,
     news,
     photos,
     pictures,

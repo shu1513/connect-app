@@ -52,7 +52,8 @@ describe("the server's answer for the home page", () => {
         calendar: { shown: true, day: "2026-11-20", asks: [{ startsAt: "2026-11-21T20:00:00.000Z", endsAt: "2026-11-21T20:30:00.000Z", count: 2 }], own: [{ id: "b2", name: "Maya", startsAt: "2026-11-22T20:00:00.000Z", endsAt: "2026-11-22T20:30:00.000Z", words: "waiting for the host's answer" }], notes: [{ id: "n1", day: "2026-11-21", name: "Sam Lee", text: "Exam today.", key: "mark-of-sam" }], kept: [{ id: "k1", name: "Ben", startsAt: "2026-11-22T18:00:00.000Z", endsAt: "2026-11-22T18:30:00.000Z" }], cut: false, most: 500 },
         memberTime: [{ name: "Maya", handle: "maya", left: "45 minutes left", until: "2026-12-14T20:00:00.000Z", book: true }],
         toAnswer: { count: 1, times: 1, shown: [{ id: "b1", startsAt: "2026-11-21T20:00:00.000Z", endsAt: "2026-11-21T20:30:00.000Z", minutes: 30, price: "free", name: "Ben", respondBy: null, callsBefore: 2, lastCallAt: "2026-11-01T20:00:00.000Z" }] },
-        followed: { total: 1, hosts: [{ name: "Maya", handle: null, available: false, photoId: null }] },
+        // With her week bars (plans/154), with none, and from a server that sends no `week` at all.
+        followed: { total: 3, hosts: [{ name: "Maya", handle: null, available: false, photoId: null }, { name: "Ava", handle: "ava", available: false, photoId: null, week: { label: "Open times: Thu", days: [{ letter: "S", open: false }, { letter: "M", open: true }] } }, { name: "Leo", handle: "leo", available: true, photoId: null, week: null }] },
         suggested: { day: "2026-11-20", made: true, shownFirst: 3, why: "…", hosts: [{ place: 1, handle: "maya", name: "Maya", heading: { main: "Maya", below: "Instagram @mayamakes" }, price: "Free calls", languages: ["English"], seen: false, rating: { average: 4.8, count: 21 }, photoId: null, availableNow: false, nextOpen: null }] },
       }),
     ).toBe(true);
@@ -95,6 +96,8 @@ describe("the server's answer for the home page", () => {
       { ...home, toAnswer: { count: 1, times: 1, shown: [{ id: "b1", startsAt: "2026-11-21T20:00:00.000Z", endsAt: "2026-11-21T20:30:00.000Z", minutes: 30, price: "free", name: "Ben", respondBy: null }] } },
       { ...home, toAnswer: { count: 1, times: 1, shown: [{ id: "b1", startsAt: "2026-11-21T20:00:00.000Z", endsAt: "2026-11-21T20:30:00.000Z", minutes: 30, price: "free", name: "Ben", respondBy: null, callsBefore: 0, lastCallAt: "2026-11-01T20:00:00.000Z" }] } },
       { ...home, followed: { total: 1, hosts: [{ name: "Maya" }] } },
+      { ...home, followed: { total: 1, hosts: [{ name: "Maya", handle: "maya", available: false, photoId: null, week: { label: "Open times: Thu", days: [{ letter: "T", open: "yes" }] } }] } },
+      { ...home, followed: { total: 1, hosts: [{ name: "Maya", handle: "maya", available: false, photoId: null, week: "Thu" }] } },
       { ...home, suggested: { day: "2026-11-20", made: true, shownFirst: 3, why: "…", hosts: [{ place: 1, handle: "maya", name: "Maya", heading: { main: "Maya", below: "Instagram @mayamakes" }, price: "Free calls", seen: false, rating: null, photoId: null, availableNow: false, nextOpen: null }] } },
       { ...home, hosting: { page: 7 } },
       { ...home, hosting: { page: "ada", shareUrl: 7 } },
