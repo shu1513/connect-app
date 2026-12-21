@@ -1,0 +1,140 @@
+# Plan 157: after a call, "Next call" first, then stars to tap
+
+The founder, 21 December 2026, in a talk about how hosts keep the people they have already talked to. Today, after
+a call, the customer's screen has a small underlined link "Book another call with Maya Chen", far down, under the
+stars, the tip box and the follow box. The founder, on a picture of the host's calendar:
+
+1. "I am thinking that after customer has a call with a host, this is the first thing that he sees. just the host's
+   calendar/availability with no other distraction so he can book a call right there. then after that, either he
+   books a call or skips (we can have a skip button here yeah? probably grey and small), then he can do the rating
+   and tip."
+2. Asked whether the stars should come first: "no I want show the calendar first, [not] the host's whole profile
+   right? just the host's calendar/availability, then the stars show, same with uber here After you tap a star, the
+   tip amounts appear right below if it is 4 stars or abov[e]".
+3. "instead of 'Book another call with Maya Chen', maybe 'Next call with {host name}'? also for the stars UI, can we
+   make it actual stars like Uber and no 'save' button".
+4. To my question whether to write the plan and build it: "yes, carefully".
+
+This takes back one point of plan 125 (the founder, 14 December 2026: the stars come the moment a call ends). The
+stars still come by themselves, with nothing to wait for; they are now the second screen for a customer whose host
+can be booked, and still the first for everyone else. The founder was told so and chose this order.
+
+## What is built
+
+Sam has had a call with Maya.
+
+**1. The screen "Next call with Maya Chen" (new).** The moment the call is over, Sam's call screen goes on to this
+screen in place of the call's page. It shows only what her page shows for booking: the call lengths with their
+prices, the calendar, the times of the chosen day, and, under a time he presses, the same box that asks for the
+call on her page (the card, the one button). Under it stands a small grey "Skip". Nothing else: no photo, no text
+about her, no posts, no "Notify me", no follow button.
+
+- He books: the request is sent as from her page, and he lands on the call's page, where the stars are.
+- He presses "Skip": the call's page, where the stars are.
+
+**2. When the screen is not shown.** Sam goes straight to the call's page, as today, when any of these holds:
+
+- the call cannot be rated and is not about to be (cancelled, nobody came, the two were together under two minutes):
+  the same answer the stars and the tip go by, so nobody is asked to book again after a call that did not happen;
+- he has rated the call already (he is past this step);
+- the call was a booked call that one of them ended with "End call now", its safety button;
+- her page cannot be opened by everyone, she is not taking calls, or one of them has blocked the other (the rule
+  the old link "Book another call" has);
+- she has no time he could book;
+- he still owes the payment for this call (a call now whose card failed): that comes first.
+
+The host's own screen after a call does not change in order: stars, invite to her membership, her notes.
+
+**3. The stars.** Five star shapes in a row, on the call's page, for the customer and for the host alike. A press on
+the fourth star fills four stars and saves the rating at that press. There is no "Send rating" button. For five
+minutes after his first press he can press another star, and the rating changes; after that the stars stand filled
+and can no longer be pressed. The grey paragraph under "How was your call with Maya Chen?" goes away.
+
+**4. The tip.** The tip box stands right under the stars, as today, but only once Sam has given 4 or 5 stars. At 3
+stars or fewer no tip is offered. While he has not rated, a small link "Give a tip" stands in the box's place and
+opens the same box, so that somebody who does not want to rate can still thank her. Every other rule of a tip
+(when one can be given, the amounts, the fee) is unchanged.
+
+**5. The phone apps.** The same: after a call the app opens "Next call with Maya Chen" (her calendar as the app's
+host screen draws it, and "Skip"), then the call's screen with star shapes that save at a press. The question
+"Give Maya 4 stars? A rating cannot be changed afterwards." is no longer asked, since a rating can be changed for
+five minutes. The apps show no tip, as before (plan 45: nothing about a tip in the apps).
+
+## Which points are whose
+
+The founder's: the calendar screen first, and only the calendar; a small grey "Skip"; then the stars; the tip
+amounts under the stars only at 4 stars or more; the heading "Next call with {host name}"; real star shapes; no
+"save" button.
+
+Mine, told to the founder before building (not objected to): when the screen is not shown (the safety button, a
+block, no open times, a pause); the five minutes in which a rating can still be changed (with no button, a slip of
+the finger would otherwise be final); the grey paragraph under the stars' title goes; the same stars for the host;
+"Give a tip" for somebody who has not rated; her side unchanged; website and apps.
+
+Mine, not said before building:
+
+- **The same answer as the stars decides whether the screen comes.** A call that cannot be rated (too short, nobody
+  came) gets no "Next call" screen.
+- **A customer who owes this call's payment** goes to the call's page first.
+- **A member of hers** sees, on this screen, the times he can book with his membership (as on her page) when he has
+  any, and otherwise the ordinary times. A call booked with a membership is booked on the page that already does
+  that; from there he lands on that call's page, not on the stars (see "What is not built").
+- **The old link "Book another call with Maya Chen" stays** on the call's page, with its words. It is the way back
+  to her calendar for somebody who pressed "Skip" or comes back days later.
+- **The screen comes once, by the call screen's own step on.** Opening the call's page later (from "Past calls", an
+  email, a notification) never shows it. Nothing is stored about having seen it.
+- **Five minutes** is one number, `RATING.changeMinutes`. It counts from the first press. A rating counts toward an
+  average only after seven days, so a change within five minutes can give nothing away.
+- **No "saved" notice after a press on a star**: the filled stars say it.
+
+## How it is built
+
+Part 1, the website:
+
+- `src/app/calls/[id]/next/page.tsx`: the new screen. It reads the call's page data (`gatherResults`) for the
+  answer "show it or not", and her page's data (`gatherHostPage`) for the lengths and the times. The parts it draws
+  are the ones her page draws (`SlotPicker`, `RequestBox`, the lengths list, which moves out of her page's file into
+  a part of its own so both pages use it). Anything that fails the answer sends him to `/calls/[id]/results`.
+- One rule, `nextCallFor(...)` in `src/lib/call-page/next-call.ts`, gives that answer, for the website and for the
+  apps' address.
+- `call-room.tsx`: a customer is sent on to `/calls/[id]/next` at the three places that send to the call's page
+  today; a host as before.
+- `RequestBox` / `RequestForm` get an optional `then`: the page to go to once the request is sent. It is written by
+  the server (the call's own page), never read from the address. A request that still needs a card step goes to its
+  own page, as today.
+- `src/components/rate-box.tsx` and a small browser part for the star row; `rateCall` lets the same person change
+  their stars within `RATING.changeMinutes` of the first press (the row is updated, its first moment is kept).
+- The call's page: the tip box only at 4 stars or more, or after "Give a tip" (`?tip=1`).
+- Words in `results-words.ts`; `rateHint` and `rateSend` are no longer used on the website.
+- `docs/for-the-lawyer.md`, a new section; `docs/module-record.md`.
+- Check scripts that read these marks (`data-stars`, "Send rating", `rateSure`) are found with `git grep` and run.
+
+Part 2, the phone apps (its own pull request): `next` on `GET /api/app/calls/[id]/results` (her handle, or null);
+the screen `mobile/src/app/next-call.tsx`; the star row in `mobile/src/results/stars.tsx`; the step on from the
+call screen. An app installed before part 2 knows nothing of `next` and goes on as today; its "Send" with the
+question still works against the changed rule (the first rating is saved, a second within five minutes changes it).
+
+## For the lawyer (written into `docs/for-the-lawyer.md` with part 1)
+
+- The paragraph "Maya Chen never sees what you gave, and you never see what they gave. A rating cannot be changed
+  afterwards. You have 7 days from the call." is no longer on the screen. The Privacy Policy still says that nobody
+  is shown the rating one person gave.
+- A rating can be changed for five minutes. No legal text says it cannot be; the screens said so.
+- A tip is offered under the stars only after 4 or 5 stars, or by "Give a tip" before rating. So a host who is
+  tipped can tell that this customer did not give her 1 to 3 stars. The Payment Terms say "no call, booking or
+  rating depends on" a tip; that still holds (nobody has to tip to rate), but the offer of a tip now depends on
+  the rating.
+- Right after a call a customer is shown a screen that offers the next paid call before anything else. Is that a
+  problem anywhere (pressure selling)? "Skip" is there, and nothing is ticked or chosen for him.
+
+## What is not built, and why (kept up to date)
+
+- **A member who books from "Next call" with his membership does not land on the stars.** That booking is made on
+  a page of its own (`/h/[handle]/book`), which ends on the booked call's page. Sending him back to the stars from
+  there needs that page changed too; left out to keep this change small. His stars are on the call's page and
+  under "Past calls" on his home page.
+- **A request whose card needs a further step at the bank** ends on the request's page, not on the stars, for the
+  same reason.
+- **Nothing reminds him of the stars later.** As today.
+- **"Notify me when a time opens" on the new screen.** The founder asked for the calendar alone. With no open times
+  the screen does not come at all.
