@@ -3107,7 +3107,15 @@ ends after a 2-minute countdown, and Ben owes only the minutes that were talked.
    for less to read: on that screen the two paragraphs are no longer in view by themselves when
    she switches "Available now" on. They stand behind the small "i" beside the switch, one
    press away, on the website and in the apps. In view is only "Keep the app open: leaving it
-   switches this off." Is a text one press away still "told"?) Is that enough for the term to hold against a host, in the United States and in
+   switches this off." Is a text one press away still "told"? Changed again the same day,
+   part 5, the founder: "it is still too much text". Nothing stands in view any more while it
+   is on, and behind the "i" are three short sentences: "People on your page can call you
+   right away. You have 2 minutes to answer." "The customer pays after the call. If their card
+   fails, the call ends and you are not paid for up to about an hour and a quarter of it."
+   "The fixed card fee comes out of your share for each payment. A long call can be more than
+   one payment." Not on that screen any more: when the bank is asked, which card counts as
+   known, how many payments a call of a given length has, and that the customer cannot book
+   until he has paid. Does the Host Agreement have to carry each of these?) Is that enough for the term to hold against a host, in the United States and in
    the countries where hosts are consumers or small traders with protection against unfair
    terms? Does it change who the seller is, or Connect's role as the host's agent for
    collecting payment?

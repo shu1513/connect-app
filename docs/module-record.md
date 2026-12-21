@@ -22707,6 +22707,18 @@ whether the box was opened with the "i" (`aboutAll` in `src/components/now-keepe
 screen (`mobile/src/app/now.tsx`). The server still sends `payAfter` to the apps.
 `docs/for-the-lawyer.md` says so in the point "The host carries the loss".
 
+
+## Plan 153, part 5: no box while "Available now" is on
+
+`plans/153-after-a-call-less-to-read.md`, "Part 5" (the founder, 20 December 2026). While
+it is on, nothing stands under the switch: `now-slide.tsx` draws no heading and no line,
+and the keeper no longer unfolds the box at a switch-on (`now-keeper.tsx`); the apps' home
+row (`mobile/src/home/now-row.tsx`) has no box, and `mobile/src/app/now.tsx` no line under
+its switch. `NOW_WORDS.intro`, `payAfterHost` and `payAfterHostFee` are three short
+sentences. `NOW_WORDS.keepOpen` is a plain sentence now, still sent to the apps as
+`on.line` for copies that are not updated. A period switched on somewhere else keeps its
+sentence (`elsewhere`), behind the "i".
+
 ## Plan 152, part 3: a known card skips the bank's first question in a call now (20 December 2026)
 
 Branch `module/152-3-known-card`. The founder's idea of 20 December: a card that has already
