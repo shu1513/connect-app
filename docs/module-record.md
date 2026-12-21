@@ -22773,3 +22773,40 @@ where a follower is told what a host sees: `docs/for-the-lawyer.md`, section 53,
 Checked with the unit tests of both sides, `scripts/home-check.ts`, `scripts/app-home-check.ts`,
 `scripts/app-people-check.ts`, parts 1 to 6 of `scripts/follow-check.ts`, and by eye on the
 website and in the iPhone simulator. A text and display change: no CodeRabbit, no Astra.
+
+## Plan 155: a host who is away (the plan), and no email to members at a pause (20 December 2026)
+
+**The plan** (`plans/155-away-pause-invitation-and-note.md`, pull request 529, merged; a plan
+only). Asked for by the founder: a host who has not opened Creator Blvd for 14 days while three
+different people's requests ran out is paused and can always start again herself; she can send
+one invitation with her free times to a person whose request ended unanswered or with a "no";
+and she can add a note in her own words to a "no" and to times she proposes. Astra gave its
+view of the ideas first, then read the plan against the code (ten points, nine taken);
+CodeRabbit read the plan (four points). The plan says whose each point is. The lawyer's
+questions are in `docs/for-the-lawyer.md`, section 100.
+
+**Built ahead of the rest: rule 6a** (branch `module/155-0-no-pause-email`). The founder, on
+reading the email members get when their host is paused for missed calls: "maybe Hanna was
+just on a flight with no wifi. or a family emergency. this email gives a super bad experience
+for the customers who are members of the host", and then: "the member may get angry because he
+is paying a monthly membership fee. so we should let the member know that his unused minutes
+or money would be refunded at the end of the month."
+
+- The email "<Host> is not taking calls at the moment" to her members is gone
+  (`pauseInStep`, `src/lib/missed-calls/missed-calls.ts`; `queueHostNotTakingCallsEmail` is
+  removed).
+- When she takes calls again, only a member whose membership was paused meanwhile is written
+  to ("You can resume your membership with …"): only he can resume. A member whose paid month
+  still runs gets no email (`takeCallsAgain`, `queueHostTakesCallsAgainEmail`). This part is
+  Claude's choice, told to the founder.
+- Her page tells a member of hers, under "is not taking calls at the moment": "Your unused
+  membership time goes back to your card on <day>." (`unusedGoesBackAt`,
+  `src/lib/membership/access.ts`; `memberUnusedBack`, `src/lib/profiles/host-page-words.ts`),
+  on the website and in the phone apps (`ask.closedMember`). Only for a member whose paid month
+  runs, was marked by the pause, and has time left. His membership's own page said so before.
+- What a member still gets: the email about a booked call of his that was cancelled, the email
+  when money goes back to his card, and the email when his membership is paused at a month's
+  end.
+
+Checked with the unit tests and `scripts/missed-calls-check.ts`, whose checks of the two emails
+now ask that they are not sent and that her page has the line.

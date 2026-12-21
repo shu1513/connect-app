@@ -164,41 +164,19 @@ export async function queueCanResumeEmail(tx: Writer, membership: Membership, at
 }
 
 /**
- * The host was paused for missed calls (plans/99-host-misses-calls.md) while this member's paid month is
- * running: they cannot book for now, the month's unused money goes back at its end, and no new month is
- * charged while she is paused. Never why she is paused. `at` is the moment of the pause.
+ * The host takes calls again (plans/99-host-misses-calls.md), to a member whose membership was paused meanwhile:
+ * they can resume, which only they can do. `at` is the moment the pause was lifted.
+ *
+ * Nobody else is written to about her pause or its end (plans/155-away-pause-invitation-and-note.md, rule 6a; the
+ * founder, 20 December 2026: "maybe Hanna was just on a flight with no wifi"). A member whose paid month runs
+ * reads on her page and on his membership's page that she is not taking calls and that what he has not used
+ * goes back to his card; the email that said so at the pause, and the one at its end, are gone.
  */
-export async function queueHostNotTakingCallsEmail(tx: Writer, membership: Membership, month: Pick<MembershipMonth, "endsAt">, at: Date): Promise<void> {
-  const found = await peopleOf(tx, membership);
-  if (!found || !month.endsAt) return;
-  const { member, hostName } = found;
-  await queueEmail(tx, {
-    to: member.email,
-    key: `membership-host-not-taking-calls:${membership.id}:${at.getTime()}`,
-    subject: `${hostName} is not taking calls at the moment`,
-    text: `Hi ${member.name},\n\n${hostName} is not taking calls on ${APP_NAME} at the moment, so you cannot book ${hostName} for now. Member calls you had booked with ${hostName} are cancelled at no charge, and their time is back in your month.\n\nYour membership time is not lost. If ${hostName} takes calls again before your month ends on ${whenFor(member, month.endsAt)}, you can use it as before. Whatever you have not used when the month ends goes back to your card.\n\nNo new month is charged while ${hostName} is not taking calls. If that is still so when your month ends, your membership is paused then, and you can resume once ${hostName} takes calls again.\n\nYour membership: ${memberPage(membership)}\n`,
-  });
-}
-
-/**
- * The host takes calls again (plans/99-host-misses-calls.md). To a member whose paid month is still running
- * (`month`): they can book again. To a member whose membership was paused meanwhile (no `month`): they can
- * resume, which only they can do. `at` is the moment the pause was lifted.
- */
-export async function queueHostTakesCallsAgainEmail(tx: Writer, membership: Membership, month: Pick<MembershipMonth, "endsAt"> | null, at: Date): Promise<void> {
+export async function queueHostTakesCallsAgainEmail(tx: Writer, membership: Membership, at: Date): Promise<void> {
   const found = await peopleOf(tx, membership);
   if (!found) return;
   const { member, hostName } = found;
   const key = `membership-host-takes-calls-again:${membership.id}:${at.getTime()}`;
-  if (month?.endsAt) {
-    await queueEmail(tx, {
-      to: member.email,
-      key,
-      subject: `${hostName} is taking calls again`,
-      text: `Hi ${member.name},\n\n${hostName} is taking calls on ${APP_NAME} again, so you can book with your membership as before. Calls that were cancelled stay cancelled: book a new time if you like.\n\nYour month ends on ${whenFor(member, month.endsAt)}. Because ${hostName} was not taking calls for part of it, whatever you have not used by then goes back to your card.\n\nYour membership: ${memberPage(membership)}\n`,
-    });
-    return;
-  }
   const told = await queueEmail(tx, {
     to: member.email,
     key,

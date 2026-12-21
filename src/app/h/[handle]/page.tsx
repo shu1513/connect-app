@@ -23,7 +23,7 @@ import { formatMoney } from "@/lib/payments/access";
 import { HostPhoto } from "@/components/host-photo";
 import { Rating } from "@/components/rating";
 import { gatherHostPage, hostPageAddress, hostProfileFor } from "@/lib/profiles/host-page";
-import { ASK_WORDS, RESERVE, askTitle, lengthChoice, lengthPrice, membershipLinkWords, membershipStateWords, notTakingWords } from "@/lib/profiles/host-page-words";
+import { ASK_WORDS, RESERVE, askTitle, lengthChoice, lengthPrice, memberUnusedBack, membershipLinkWords, membershipStateWords, notTakingWords } from "@/lib/profiles/host-page-words";
 import { PREVIEW_SIZE, previewCode, previewDescription, previewTitle } from "@/lib/profiles/preview-words";
 import { firstLines } from "@/lib/projects/rules";
 import { getSignedIn, getUser } from "@/lib/session";
@@ -150,7 +150,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   // The time the person chose on her calendar stands in the address, as an exact moment; anything else there is no time at all.
   const startDate = typeof query.start === "string" ? new Date(query.start) : null;
   const askedStart = startDate && !Number.isNaN(startDate.getTime()) ? startDate.toISOString() : null;
-  const { offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, project, latestPost, mine, offerIdCheck, keptForViewer, videos, introVideo } = await gatherHostPage(viewer, profile, query, { project: true, kept: true });
+  const { unusedBackAt, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, project, latestPost, mine, offerIdCheck, keptForViewer, videos, introVideo } = await gatherHostPage(viewer, profile, query, { project: true, kept: true });
   // A time is only chosen together with its length: an address that names no length, or a length she no longer offers (she took it
   // away while the person signed up, say) opens with no time chosen, never with that start at another length and
   // another price (plans/147-sign-up-to-book.md, Astra's point 1).
@@ -451,7 +451,15 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
       <section id="ask" className={`${warm.card} mt-6 scroll-mt-4`}>
         <h2 className="text-lg font-semibold">{askTitle(Boolean(memberView), Boolean(now), profile.displayName)}</h2>
         {!offer || !chosen || !offer.canTakePaid ? (
-          <p className="mt-2 text-sm opacity-70">{notTakingWords(profile.displayName, offer, chosen)}</p>
+          <>
+            <p className="mt-2 text-sm opacity-70">{notTakingWords(profile.displayName, offer, chosen)}</p>
+            {/* A member of hers gets no email about her pause (plans/155, rule 6a): he reads here what happens to his month. */}
+            {unusedBackAt && (
+              <p className="mt-2 text-sm" data-member-unused-back>
+                {memberUnusedBack(unusedBackAt).map((part, index) => (typeof part === "string" ? part : <LocalTime key={index} iso={part.time} dateOnly />))}
+              </p>
+            )}
+          </>
         ) : (
           <>
             {/* A host who only takes calls from people with a confirmed ID: said here since the price box left the page. */}

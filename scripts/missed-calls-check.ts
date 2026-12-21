@@ -44,7 +44,7 @@ async function main() {
   const { sendPayBack } = await import("../src/lib/membership/payback");
   const J = await import("../src/lib/membership/join");
   const B = await import("../src/lib/membership/book");
-  const { hostForMember } = await import("../src/lib/membership/access");
+  const { hostForMember, unusedGoesBackAt } = await import("../src/lib/membership/access");
   const { MembershipError, HOST_CALLS_PAUSE, resumeTerms } = await import("../src/lib/membership/rules");
   const { MEMBERSHIP_WORDING_VERSION: WORDING } = await import("../src/lib/membership/wording");
   const { offerOf, BookingError } = await import("../src/lib/booking/bookings");
@@ -322,7 +322,9 @@ async function main() {
     check("Cory's running month goes on and is marked; his membership stays active", marked.status === "running" && marked.hostCallsPausedAt !== null && coryNow.status === "active", `${marked.status} ${coryNow.status}`);
     check("Cory's coming call is cancelled, and its $15.00 is free again", (await callNow(coming)).cancelledAt !== null && marked.setAsideCents === 0 && marked.freeCents === 6000, `${marked.freeCents}/${marked.setAsideCents}`);
     const toCory = await emails(cory.member.email, "");
-    check("Cory is told that she is not taking calls and that his unused money comes back", toCory.some((text) => text.includes("not taking calls") && text.includes("Whatever you have not used when the month ends goes back to your card.")), toCory.map((text) => text.slice(0, 80)));
+    // No email about the pause itself (plans/155, rule 6a): only the one about his cancelled call. Her page tells him what happens to his month.
+    check("Cory gets no email that she is not taking calls", !toCory.some((text) => text.includes("is not taking calls on")), toCory.map((text) => text.slice(0, 80)));
+    check("her page tells Cory when his unused time goes back to his card: at his month's end", (await unusedGoesBackAt(cory.member.id, hana.id, new Date()))?.getTime() === marked.endsAt?.getTime() && (await unusedGoesBackAt(dan.id, hana.id, new Date())) === null);
     check("Cory cannot book with his time while she is paused", (await B.memberBookingView(cory.member.id, hana.id, new Date())) === null || (await hostForMember(cory.member.id, hana.id))?.canBook === false);
 
     const eveMonth = await M(eve.monthId);
@@ -378,8 +380,8 @@ async function main() {
     const month = await M(cory.monthId);
     check("the month stays marked after she started again", month.hostCallsPausedAt !== null && month.status === "running");
     check("Cory can book again with his time", (await B.memberBookingView(cory.member.id, hana.id, new Date())) !== null);
-    const told = await emails(cory.member.email, "is taking calls again");
-    check("Cory, whose month still runs, is told once that she takes calls again and that his unused money still comes back", told.length === 1 && told[0].includes("whatever you have not used by then goes back to your card"), told.length);
+    const told = await emails(cory.member.email, "is taking calls");
+    check("Cory, whose month still runs, gets no email about her pause or its end, and her page no longer has the line", told.length === 0 && (await unusedGoesBackAt(cory.member.id, hana.id, new Date())) === null, told.length);
     const end = month.endsAt!;
     await closeMonth(cory.monthId, end);
     for (let tries = 0; tries < 5; tries++) {
@@ -435,7 +437,7 @@ async function main() {
     const admins = await db.select({ id: schema.admins.userId }).from(schema.admins);
     check("the founder is written to, once for each admin", (await founderEmails(ines)) === admins.length && admins.length > 0, `${await founderEmails(ines)} of ${admins.length}`);
     check("the member's running month is marked once, at the first pause", markedFirst !== null && (await M(cory.monthId)).hostCallsPausedAt?.getTime() === markedFirst.getTime());
-    check("the member is told at each of the two pauses", (await emails(cory.member.email, "is not taking calls at the moment")).length === 2, (await emails(cory.member.email, "is not taking calls at the moment")).length);
+    check("the member gets no email at either of the two pauses", (await emails(cory.member.email, "is not taking calls at the moment")).length === 0, (await emails(cory.member.email, "is not taking calls at the moment")).length);
     check("she cannot lift this pause herself, and is told where to write", ((await refused(takeCallsAgain({ hostId: ines.id, by: "host", now: new Date() }))) ?? "").startsWith(`Only ${APP_NAME} can start your hosting again.`) && (await count(ines)) === "paused:admin count:0 trial:false");
 
     await takeCallsAgain({ hostId: ines.id, by: "admin", now: new Date(Date.now() - 3 * HOUR) });

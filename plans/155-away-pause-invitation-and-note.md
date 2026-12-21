@@ -1,6 +1,6 @@
 # Plan 155: a host who is away is paused, can invite the people she missed, and can add a note
 
-20 December 2026. A plan only: nothing here is built yet.
+20 December 2026. A plan only, but for rule 6a, which is built for the pause that exists.
 
 ## Why
 
@@ -401,7 +401,8 @@ is kept.
 
 ## What is not built, and why (kept up to date)
 
-- **Nothing is built yet.** This is the plan.
+- **Only rule 6a is built** (20 December 2026, for plan 99's pause, which exists): no email
+  to members at a pause, and the line on her page. Everything else here is still a plan.
 - **A reminder before the pause.** She already gets an email for every request. One more email
   would go against the founder's wish for few emails.
 - **Lifting the pause by signing in alone.** The founder's words are that she unpauses herself.

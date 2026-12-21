@@ -21,7 +21,7 @@ import { timeWords } from "@/lib/membership/rules";
 import { formatMoney } from "@/lib/payments/access";
 
 import { gatherHostPage, hostPageAddress, hostProfileFor } from "@/lib/profiles/host-page";
-import { accountFirstHeading, ASK_WORDS, askTitle, callWords, hostHeading, lengthChoice, lengthPrice, membershipLinkWords, membershipStateWords, notTakingWords, priceWords, typedHeading } from "@/lib/profiles/host-page-words";
+import { accountFirstHeading, ASK_WORDS, askTitle, callWords, hostHeading, lengthChoice, lengthPrice, membershipLinkWords, membershipStateWords, memberUnusedBack, notTakingWords, priceWords, typedHeading } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
 import { INTRO_WORDS } from "@/lib/intro/words";
 import { hostsToExplore, searchHosts } from "@/lib/profiles/search";
@@ -214,6 +214,7 @@ export async function hostPageFor(
       title: askTitle(Boolean(member), Boolean(now), profile.displayName),
       titleNotNow: askTitle(Boolean(member), false, profile.displayName),
       closed,
+      closedMember: closed && memberships && page.unusedBackAt ? memberUnusedBack(page.unusedBackAt) : null,
       // No sentence under the heading any more (the founder, 14 December 2026): that she has to accept is said where the call is asked for.
       words: null,
       lengths: !closed && offer ? offer.lengths.map((minutes) => ({ minutes, words: lengthChoice(minutes, offer.pricePer15Cents), length: lengthWords(minutes), price: lengthPrice(minutes, offer.pricePer15Cents) })) : [],

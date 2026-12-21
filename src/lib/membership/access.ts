@@ -5,7 +5,7 @@
  * Each function answers "not found" (null, or false) in the same way for something that belongs
  * to someone else and for something that does not exist, so nobody can find out which it is.
  */
-import { and, desc, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Membership, MembershipMonth, MembershipOffer } from "@/db/schema";
 import { handleProblem, tidyHandle } from "@/lib/profiles/handles";
@@ -29,6 +29,33 @@ export type HostForMember = {
   /** The codes of the languages she can hold a call in, as on her public page (plans/34-host-languages.md). */
   languages: string[];
 };
+
+/**
+ * For her page while she is not taking calls (plans/155-away-pause-invitation-and-note.md, rule 6a): the end of
+ * this member's running, paid month, when whatever he has not used goes back to his card. Null for anyone else:
+ * no such month, nothing left in it, or she takes calls again.
+ */
+export async function unusedGoesBackAt(viewerId: string, hostId: string, now: Date = new Date()): Promise<Date | null> {
+  const [row] = await db
+    .select({ endsAt: schema.membershipMonths.endsAt })
+    .from(schema.memberships)
+    .innerJoin(schema.membershipMonths, eq(schema.membershipMonths.id, schema.memberships.currentMonthId))
+    .innerJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, schema.memberships.hostId))
+    .where(
+      and(
+        eq(schema.memberships.hostId, hostId),
+        eq(schema.memberships.customerId, viewerId),
+        eq(schema.memberships.status, "active"),
+        eq(schema.membershipMonths.status, "running"),
+        isNotNull(schema.membershipMonths.hostCallsPausedAt),
+        isNotNull(schema.hostProfiles.callsPausedAt),
+        gt(schema.membershipMonths.endsAt, now),
+        gt(schema.membershipMonths.freeCents, 0),
+      ),
+    )
+    .limit(1);
+  return row?.endsAt ?? null;
+}
 
 /**
  * The way a member or an invited person reaches a host whose page is hidden from the public.

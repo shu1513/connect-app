@@ -438,7 +438,11 @@ function OneHostPage({ handle, first }: { handle: string; first: { start: string
           {page.verifiedOnly ? <Words>{page.name} only takes calls from people who have confirmed their ID.</Words> : null}
           {page.confirmId && signedIn ? <Button label="Confirm who I am" kind="plain" onPress={() => router.push("/identity")} /> : null}
           {page.ask.closed ? (
-            <Words soft>{page.ask.closed}</Words>
+            <>
+              <Words soft>{page.ask.closed}</Words>
+              {/* A member of hers gets no email about her pause (plans/155, rule 6a): what happens to his month is read here. */}
+              {page.ask.closedMember ? <Sentence parts={page.ask.closedMember} day /> : null}
+            </>
           ) : (
             <>
               {page.ask.words ? <Words>{page.ask.words}</Words> : null}
