@@ -88,7 +88,9 @@ export function isHome(data: unknown): data is AppHome {
   if (data.write !== undefined && data.write !== null && !isWriteBox(data.write)) return false;
   const followed = data.followed;
   if (!isThing(followed) || typeof followed.total !== "number") return false;
-  if (!isListOf(followed.hosts, (h) => isText(h.name) && isTextOrNull(h.handle) && typeof h.available === "boolean" && isTextOrNull(h.photoId))) return false;
+  // `week` (plans/154): a server from before it sends none; none and null are both "no bars".
+  const isWeek = (week: unknown) => week === undefined || week === null || (isThing(week) && isText(week.label) && isListOf(week.days, (day) => isText(day.letter) && typeof day.open === "boolean"));
+  if (!isListOf(followed.hosts, (h) => isText(h.name) && isTextOrNull(h.handle) && typeof h.available === "boolean" && isTextOrNull(h.photoId) && isWeek(h.week))) return false;
   const suggested = data.suggested;
   if (suggested !== null) {
     if (!isThing(suggested) || !isText(suggested.day) || typeof suggested.made !== "boolean" || typeof suggested.shownFirst !== "number" || !isText(suggested.why)) return false;

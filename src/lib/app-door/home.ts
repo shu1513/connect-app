@@ -17,6 +17,7 @@ import { NOW_WORDS } from "@/lib/booking/now-words";
 import { aboutWaiting, byTime, regularsFirst, type WaitingAbout } from "@/lib/booking/waiting-list";
 import { roomOpensAt } from "@/lib/calls";
 import { FOLLOW } from "@/lib/follows/rules";
+import { weekFor } from "@/lib/follows/week-rules";
 import { CALENDAR } from "@/lib/home/calendar";
 import { gatherHome } from "@/lib/home/gather";
 import { notPaidYet } from "@/lib/home/payment-line";
@@ -66,7 +67,7 @@ export function callFor(call: ListedCall): AppCall {
 }
 
 /** `texts`: this copy of the app knows a host's text posts (plans/144, part 4): its feed holds them, and a host gets her line over it. */
-export async function homeFor(person: { id: string; name: string; paused: boolean }, dayAsked: unknown, switches: AppSwitches, texts = false): Promise<AppHome> {
+export async function homeFor(person: { id: string; name: string; paused: boolean; timeZone?: string | null }, dayAsked: unknown, switches: AppSwitches, texts = false): Promise<AppHome> {
   // The line a host writes a post in: only for someone who may post right now, as on the website's home page.
   const writeLine = texts ? await writeLineOnHome(person.id) : null;
   // Never the diary: projects are not in the apps, and nothing of one is read for them.
@@ -242,6 +243,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
         handle: host.handle,
         available: switches.availableNow && host.available && Boolean(host.handle),
         photoId: host.handle ? (home.photos.get(host.hostId) ?? null) : null,
+        // Her week bars (plans/154): the next seven days from today, each with a time to book or not. Null for a host who is available now or has no such time.
+        week: weekFor(home.weeks.get(host.hostId)),
       })),
     },
     // "New from your hosts" (plans/103, part 3). "Available now" follows the apps' own switch here too.

@@ -329,6 +329,10 @@ async function main() {
       check("a host who has blocked the follower never shows as available to them", row(blocker.displayName) === "not", row(blocker.displayName));
       check("the available host comes first", section.indexOf(online.displayName) < section.indexOf(anna.displayName) && section.indexOf(online.displayName) < section.indexOf(blocker.displayName));
       check("there is one Call now, and a way to the whole list", count(words(section), "Call now") === 1 && section.includes('href="/following"'));
+      // The week bars (plans/154). Bea is open all week and is not shown as available to this follower: she has the bars, as anyone would see them.
+      // Olga is available now ("Call now" stands there) and Anna has no hours: neither has bars.
+      const bars = section.match(/<a[^>]*data-followed-week[\s\S]*?<\/a>/g) ?? [];
+      check("a followed host who is not available now and has times to book has her week: seven bars, the open days marked, leading to where she is booked", bars.length === 1 && bars[0].includes(`href="/h/${blocker.handle}#ask"`) && count(bars[0], "data-week-day=") === 7 && count(bars[0], 'data-week-day="open"') >= 5 && bars[0].includes('aria-label="Open times: '), `${bars.length} ${bars[0]?.slice(0, 200) ?? ""}`);
     }
 
     // ----------------------------------------------------------------------

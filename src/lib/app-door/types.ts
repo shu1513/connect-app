@@ -466,6 +466,9 @@ export type AppDatedNoteDone = { said: string };
 export type AppCallsPause = { title: string; paragraphs: AppPart[][]; button: string | null };
 
 /** The answer of GET /api/app/home: the home page of someone who is signed in. No diary, no project, no tip. */
+/** A followed host's week bars (plans/154): what a screen reader says, and seven days, today first. */
+export type AppWeek = { label: string; days: Array<{ letter: string; open: boolean }> };
+
 export type AppHome = {
   /** The server's clock when this was put together: what the countdown counts from. */
   serverNow: string;
@@ -519,7 +522,8 @@ export type AppHome = {
   toAnswer: { count: number; times: number; shown: AppWaitingRequest[]; choices?: AppWaitingChoice[]; groups?: AppRequests["groups"]; all?: string | null };
   /** "Your member time": one line for each host. Empty while memberships are off for the apps. */
   memberTime: AppMemberTime[];
-  followed: { total: number; hosts: Array<{ name: string; handle: string | null; available: boolean; photoId: string | null }> };
+  /** `week` (plans/154): the seven days from today for a host who is not available now and has a time to book in them; null otherwise. A server from before the plan sends none. */
+  followed: { total: number; hosts: Array<{ name: string; handle: string | null; available: boolean; photoId: string | null; week?: AppWeek | null }> };
   /** Null for a paused person. `made`: whether today's have been made (if not, the app asks for that once the page is up). */
   suggested: { day: string; made: boolean; shownFirst: number; why: string; hosts: AppSuggestedHost[] } | null;
   /**
