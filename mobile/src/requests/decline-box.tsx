@@ -1,0 +1,59 @@
+import { useEffect, useRef, useState } from "react";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from "react-native";
+import type { AppDeclineSure } from "../../../src/lib/app-door/types";
+import { Button, Field, Heading } from "@/ui/pieces";
+import { useColors } from "@/ui/theme";
+
+/** The box's own "Decline" does nothing this long after it opens: the second touch of a double tap is not a "yes". */
+const TOO_SOON_MS = 500;
+
+/**
+ * The box "Decline" opens before anything is declined (the founder, 21 December 2026: "in case someone clicked on
+ * decline by accident"), as the website's does (src/components/decline-sure.tsx). Her own words with the "no"
+ * (plans/155-away-pause-invitation-and-note.md, rule 30) are typed in the box itself: an empty field, with nothing
+ * to unfold first. "Cancel", a tap beside the box and Android's back button close it, and nothing is declined.
+ *
+ * It is drawn only while it is open, so every opening starts with an empty field. It stands in the upper part of
+ * the screen: the keyboard comes up under it, not over it.
+ */
+export function DeclineBox({ sure, onYes, onClose }: { sure: AppDeclineSure; /** Her "no", with what she typed (which may be nothing). */ onYes: (text: string) => void; onClose: () => void }) {
+  const colors = useColors();
+  const [text, setText] = useState("");
+  const openedAt = useRef<number | null>(null);
+  useEffect(() => {
+    openedAt.current = Date.now();
+  }, []);
+  return (
+    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
+      <KeyboardAvoidingView style={styles.dim} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        {/* A tap beside the box closes it. (Not offered to a screen reader: "Cancel" is.) */}
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} importantForAccessibility="no" />
+        <View accessibilityViewIsModal style={[styles.box, { backgroundColor: colors.page, borderColor: colors.line }]}>
+          <Heading>{sure.title}</Heading>
+          {sure.note ? <Field label={sure.note.label} value={text} onChangeText={setText} maxLength={sure.note.max} multiline numberOfLines={3} textAlignVertical="top" /> : null}
+          <View style={styles.buttons}>
+            <View style={styles.button}>
+              <Button
+                label={sure.yes}
+                kind="danger"
+                onPress={() => {
+                  if (openedAt.current !== null && Date.now() - openedAt.current >= TOO_SOON_MS) onYes(text);
+                }}
+              />
+            </View>
+            <View style={styles.button}>
+              <Button label={sure.no} kind="plain" onPress={onClose} />
+            </View>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  dim: { flex: 1, justifyContent: "flex-start", paddingHorizontal: 16, paddingTop: "22%", backgroundColor: "rgba(0,0,0,0.5)" },
+  box: { borderWidth: 1, borderRadius: 24, padding: 20, gap: 12 },
+  buttons: { flexDirection: "row", gap: 12 },
+  button: { flex: 1 },
+});

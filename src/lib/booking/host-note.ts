@@ -9,8 +9,10 @@
 import { LIMITS } from "./rules";
 
 export const HOST_NOTE_WORDS = {
-  /** The small button beside "Decline", and in the form of times she proposes. */
+  /** The small button in the form of times she proposes, and of an invitation. */
   add: "Add a note",
+  /** The empty field in the box "Decline" opens: nothing to unfold there (the founder, 21 December 2026). */
+  box: "Add a note (optional)",
   /** The field's name, for a screen reader. */
   field: "Note",
   /** Under Creator Blvd's own sentence: her words, as hers. */

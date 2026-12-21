@@ -101,8 +101,9 @@ Tom picks Tuesday 7:00 PM. He sees her price of that day and confirms his card, 
 a host proposes. The call is booked. Hanna does not have to say yes again: she offered the time.
 
 **7. A "no" with a word.** A week later Hanna gets more requests than she can take. On one of
-them she presses "Add a note" beside "Decline", writes "I'm fully booked until mid-January,
-please try me then", and declines. That customer reads, in the message he gets today:
+them she presses "Decline". A small box asks "Decline Maya's request?" with an empty field for
+a note. She writes "I'm fully booked until mid-January, please try me then" and presses the
+box's "Decline". That customer reads, in the message he gets today:
 
 > Hanna could not make Monday, December 28 at 7:00 PM. You are welcome to ask for another time.
 > Hanna wrote: "I'm fully booked until mid-January, please try me then"
@@ -229,8 +230,16 @@ days of her "no", and invites him.
     The form already has the reason "Asked to pay outside Creator Blvd".
 29. **Not for a call now. (builder)** A "no" to a call that is ringing has no note: nothing is
     read while a call rings.
-30. **A "no" stays one press. (builder)** "Decline" works as today. "Add a note" beside it
-    opens the field for a host who wants one.
+30. **"Decline" asks first, and the note is typed there. (the founder, 21 December 2026;
+    this replaces the builder's "a no stays one press")** "Decline" opens a small box: "Decline
+    Maya's request?", an empty field "Add a note (optional)" with nothing to unfold, and the
+    buttons "Decline" and "Cancel". Nothing is declined until the box's own "Decline" is
+    pressed. The founder: "when the host clicks decline, then there is a confirmation pop up,
+    that is where the host can optionally write the note", "in case someone clicked on decline
+    by accident", and "there shouldn't be a link 'add a note' there, how about directly a box".
+    The same on the website and in the apps. A call asked for right now is not in this (rule
+    29). In the form of proposed times and of an invitation, "Add a note" stays as it was: it
+    is already inside a form with its own send button.
 
 ## What gets built
 
@@ -421,9 +430,19 @@ is kept.
 - **A note with a "no" to a call asked for right now.** The ringing box has two buttons and no
   sentences (the founder's rule for that box). The note is for requests for a later time.
 - **Changing or taking back a note.** It is sent with the answer, like the answer.
-- **The note field in a browser with JavaScript switched off** (Astra's point). The field is
-  switched off while "Add a note" is folded, so that words folded away are not sent; without
-  JavaScript it stays off. She can still say no, propose times and invite.
+- **The note field in a browser with JavaScript switched off** (Astra's point). In the form of
+  proposed times the field is switched off while "Add a note" is folded, so that words folded
+  away are not sent; without JavaScript it stays off. She can still propose times and invite.
+- **"Decline" on the website with JavaScript switched off.** The box that asks first is drawn
+  by script, and the button on the page sends nothing by itself (as "Block" does): a press
+  that came before the question could be asked would be a "no" by accident, which is what the
+  box is there to stop. Such a host accepts and proposes as always; to decline she uses a
+  browser with scripts, or the app.
+- **The box before "Decline" for a call asked for right now.** Such a call is answered in the
+  ringing box, which stays two buttons; where its request still stands on the list, "Decline"
+  there is one press as before.
+- **The request's day and time in the apps' box.** The website's box says them under the
+  question, because it covers the list. The apps' box names the person only.
 - **A look on the Android test phone** for parts 3 and 4. No test phone was connected during
   the build; the apps were looked at on the iPhone simulator, and both share one code.
 - **More than the newest 50 people on "Earlier requests".** A host who leaves more than 50

@@ -3,7 +3,7 @@ import { cache, type ReactNode } from "react";
 import { AboutCustomer } from "@/components/about-customer";
 import { HostIdNeeded } from "@/components/host-id-needed";
 import { CustomerAccounts } from "@/components/customer-accounts";
-import { DeclineNote } from "@/components/decline-note";
+import { DeclineSure } from "@/components/decline-sure";
 import { HostPhoto } from "@/components/host-photo";
 import { LocalTime } from "@/components/local-time";
 import { ProposeTimes } from "@/components/propose-times";
@@ -225,19 +225,24 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
                       </button>
                     </form>
                   )}
-                  <form action={declineAction} id={`decline-${from}-${booking.id}`}>
+                  {/* "Decline" opens a box that asks first, with the field for her own words in it (plans/155, rule 30; the founder, 21 December 2026). A call asked for right now is declined on the press, and has no note. */}
+                  <form action={declineAction}>
                     <input type="hidden" name="id" value={booking.id} />
                     <input type="hidden" name="from" value={from} />
-                    <button type="submit" className="min-h-11 rounded border border-neutral-500 px-4 py-1.5">
-                      {WAITING_WORDS.decline}
-                    </button>
+                    {booking.source === "now" ? (
+                      <button type="submit" className="min-h-11 rounded border border-neutral-500 px-4 py-1.5">
+                        {WAITING_WORDS.decline}
+                      </button>
+                    ) : (
+                      <DeclineSure
+                        label={WAITING_WORDS.decline}
+                        className="min-h-11 rounded border border-neutral-500 px-4 py-1.5"
+                        sure={{ title: WAITING_WORDS.declineSure(customerName), yes: WAITING_WORDS.declineYes, no: WAITING_WORDS.declineNo }}
+                        note={{ label: HOST_NOTE_WORDS.field, placeholder: HOST_NOTE_WORDS.box, max: LIMITS.noteMax }}
+                        detail={<LocalTime iso={start} />}
+                      />
+                    )}
                   </form>
-                  {/* Her own words with a "no" (plans/155, rule 30): "Decline" stays one press; this only unfolds the field, which stands under the row. Not for a call asked for right now. */}
-                  {booking.source !== "now" && (
-                    <details id={`note-fold-${from}-${booking.id}`} data-note-fold={booking.id}>
-                      <summary className="flex min-h-11 cursor-pointer list-none items-center underline underline-offset-2 opacity-80 [&::-webkit-details-marker]:hidden">{HOST_NOTE_WORDS.add}</summary>
-                    </details>
-                  )}
                   {calendar && booking.source !== "now" && idStand !== "passed" && (
                     <p className={`${answerButton} opacity-40`} aria-disabled="true" data-propose-locked={booking.id}>
                       {WAITING_WORDS.propose}
@@ -250,11 +255,6 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
                     </details>
                   )}
                 </div>
-                {booking.source !== "now" && (
-                  <div className="hidden basis-full group-has-[[data-note-fold][open]]:block" data-decline-note={booking.id}>
-                    <DeclineNote formId={`decline-${from}-${booking.id}`} foldId={`note-fold-${from}-${booking.id}`} label={HOST_NOTE_WORDS.field} max={LIMITS.noteMax} />
-                  </div>
-                )}
                 {/* Not any open fold in the row: her note about the person is a fold too. */}
                 {calendar && pickWeek && booking.source !== "now" && (
                   <div className="hidden basis-full group-has-[[data-propose-fold][open]]:block" data-propose={booking.id}>

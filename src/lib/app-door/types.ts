@@ -781,6 +781,8 @@ export type AppAnswer = {
   propose: { label: string; start: string; zone: string; send: string; hint: string } | null;
   /** The field for her own words with a "no" or with times she proposes (plans/155, part 4): sent as `note` with "decline" and "propose-times". Null for a call asked for right now; absent from a server before it. */
   note?: AppNoteField | null;
+  /** The box "Decline" opens before anything is declined (the founder, 21 December 2026). Absent from a server before it: the app then declines on the press. */
+  declineSure?: AppDeclineSure;
   /** In the place of Accept, for a host who has not passed the identity check; null otherwise. */
   idNeeded: AppIdNeeded | null;
   /**
@@ -1267,6 +1269,13 @@ export type AppHostNote = { words: string; report: { label: string; booking: str
 
 /** The field in which a host adds such a note: the button that unfolds it, the field's name, and how long the note may be. */
 export type AppNoteField = { add: string; field: string; max: number };
+
+/**
+ * The box "Decline" opens on a waiting request: the question (which names the person), its two buttons, and the
+ * field for her own words with the "no" (sent as `note` with "decline"): what stands above it, and how long the
+ * note may be. `note` is null where a "no" carries no note (a call asked for right now).
+ */
+export type AppDeclineSure = { title: string; yes: string; no: string; note: { label: string; max: number } | null };
 
 /**
  * One person on "Earlier requests" (plans/155-away-pause-invitation-and-note.md, part 3): someone whose request to
