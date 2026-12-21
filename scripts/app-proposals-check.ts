@@ -20,7 +20,8 @@ import { and, desc, eq, like, sql } from "drizzle-orm";
 import { Temporal } from "@js-temporal/polyfill";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
-import type { AppBooking, AppBookSent, AppBookSummary, AppCallPage, AppHome, AppMoveForm, AppMoveSent, AppNoticeOpened, AppPhoneRegistered, AppProposal, AppProposeWeek, AppRequests, Refusal } from "../src/lib/app-door/types";
+import type { AppBooking, AppBookSent, AppBookSummary, AppCallPage, AppConnectMessages, AppHome, AppMoveForm, AppMoveSent, AppNoticeOpened, AppPhoneRegistered, AppProposal, AppProposeWeek, AppRequests, Refusal } from "../src/lib/app-door/types";
+import { HOST_NOTE_WORDS } from "../src/lib/booking/host-note";
 import { INVITE_WORDS, MOVE_WORDS, PROPOSAL_WORDS } from "../src/lib/booking/proposal-words";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
@@ -297,6 +298,40 @@ async function main() {
   const paused = (await get<AppRequests>("/api/app/requests", maya.jar)).body?.earlier?.rows.find((one) => one.id === evesNo.id);
   check("while she is not taking calls: no 'Invite', and no calendar for it either", paused !== undefined && paused.invite === null && (await post(`/api/app/bookings/${evesNo.id}/propose-week`, maya.jar)).reply.status !== 200);
   await db.update(schema.hostProfiles).set({ callsPausedAt: null, callsPauseLift: null }).where(eq(schema.hostProfiles.userId, maya.id));
+
+  // ------------------------------------------------------------------
+  console.log("\n6. Her own words with a 'no' and with times she proposes (plans/155, part 4)");
+  const NOTE = "Sorry I missed you, I was somewhere with spotty internet.";
+  const fay = await newPerson("Fay");
+  const gus = await newPerson("Gus");
+  const ask = async (who: { jar: Jar }, start: string) => {
+    const summary = (await get<AppBookSummary>(`/api/app/hosts/${handle}/book?length=30&start=${encodeURIComponent(start)}`, who.jar)).body;
+    if (summary?.kind !== "ok") throw new Error(`No summary: ${JSON.stringify(summary)}`);
+    const made = (await send(summary, who.jar)).body;
+    if (!made) throw new Error("A request was not sent.");
+    return made;
+  };
+  const faysAsk = await ask(fay, at(10, 9));
+  const waitingRow = (await get<AppRequests>("/api/app/requests", maya.jar)).body?.groups.flatMap((group) => group.requests).find((one) => one.id === faysAsk.id);
+  check("her list hands the app the field for a note: its button, its name, 300 characters", waitingRow?.answer.note?.add === HOST_NOTE_WORDS.add && waitingRow.answer.note.max === 300, JSON.stringify(waitingRow?.answer.note));
+  const tooLong = await post<AppBooking>(`/api/app/bookings/${faysAsk.id}/decline`, maya.jar, { note: "a".repeat(301) });
+  check("a 'no' with 301 characters is refused in a sentence, and the request still waits", tooLong.reply.status !== 200 && sentence(tooLong.reply) === HOST_NOTE_WORDS.tooLong && (await db.select().from(schema.bookings).where(eq(schema.bookings.id, faysAsk.id)))[0].stage === "waiting", `${tooLong.reply.status} ${sentence(tooLong.reply)}`);
+  const said = await post<AppBooking>(`/api/app/bookings/${faysAsk.id}/decline`, maya.jar, { note: NOTE });
+  check("she declines with her own words", said.body?.stage === "declined", `${said.reply.status} ${said.reply.text.slice(0, 200)}`);
+  const faysMessages = (await get<AppConnectMessages>("/api/app/messages", fay.jar)).body;
+  const faysNo = faysMessages?.list.find((one) => one.note);
+  check("his message from Creator Blvd carries her words as hers, with 'Report' for that request; the message's own words do not hold them", faysNo?.note?.words === HOST_NOTE_WORDS.wrote("Maya", NOTE) && faysNo.note.report.booking === faysAsk.id && faysNo.note.report.label === HOST_NOTE_WORDS.report && !faysNo.words.includes("spotty") && !faysNo.subject.includes("spotty"), JSON.stringify(faysNo)?.slice(0, 300));
+  check("the report form opens for that request", (await get(`/api/app/report?booking=${faysAsk.id}`, fay.jar)).reply.status === 200);
+  const gusMessages = await get<AppConnectMessages>("/api/app/messages", gus.jar);
+  check("nobody else's messages carry it", gusMessages.reply.status === 200 && gusMessages.body !== null && !gusMessages.body.list.some((one) => one.note), String(gusMessages.reply.status));
+
+  const gusAsk = await ask(gus, at(10, 9, 35));
+  const withWords = await post<AppBooking>(`/api/app/bookings/${gusAsk.id}/propose-times`, maya.jar, { zone: ZONE, stretches: [], note: NOTE });
+  const [gusProposal] = await db.select().from(schema.timeProposals).where(eq(schema.timeProposals.bookingId, gusAsk.id));
+  const gusScreen = gusProposal ? (await get<AppProposal>(`/api/app/proposals/${gusProposal.id}`, gus.jar)).body : null;
+  check("times she proposes with her own words: his screen of the times shows them as hers", withWords.reply.status === 200 && gusScreen?.note?.words === HOST_NOTE_WORDS.wrote("Maya", NOTE) && gusScreen.note.report.booking === gusAsk.id, `${withWords.reply.status} ${JSON.stringify(gusScreen?.note)}`);
+  const hersOfIt = gusProposal ? await get<AppProposal>(`/api/app/proposals/${gusProposal.id}`, maya.jar) : null;
+  check("her own screen of what she sent does not", hersOfIt?.reply.status === 200 && hersOfIt.body !== null && hersOfIt.body.role === "sender" && !hersOfIt.body.note, String(hersOfIt?.reply.status));
 
   console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) FAILED.`);
   process.exit(failures === 0 ? 0 : 1);

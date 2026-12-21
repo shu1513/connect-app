@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import type { AppRequests } from "../../../src/lib/app-door/types";
 import { callsBeforeWords, dateOnly, localTime } from "@/lib/home-rules";
+import { noteFieldOf } from "@/lib/proposal-rules";
 import { Asker } from "@/requests/asker";
 import type { RequestList } from "@/requests/list";
 import { Propose } from "@/requests/propose";
@@ -38,7 +39,7 @@ export function EarlierRequests({ earlier, requests }: { earlier: NonNullable<Ap
           </Text>
           {/* (A form whose time zone has changed since she marked a time starts again, folded: `key`.) */}
           {row.invite && !answered.includes(row.id) ? (
-            <Propose key={row.invite.zone} bookingId={row.id} propose={row.invite} timesOnly refused={atForm && saidAt === row.id ? said : null} busy={answering === `${row.id} invite`} disabled={answering !== null} onSend={(sent) => void answer(row, "invite", sent)} />
+            <Propose key={row.invite.zone} bookingId={row.id} propose={row.invite} timesOnly note={noteFieldOf(row.note)} refused={atForm && saidAt === row.id ? said : null} busy={answering === `${row.id} invite`} disabled={answering !== null} onSend={(sent) => void answer(row, "invite", sent)} />
           ) : atForm && saidAt === row.id ? (
             // The form has gone (she can no longer invite): the refusal stands in its place.
             <Notice>{said}</Notice>

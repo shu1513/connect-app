@@ -56,7 +56,9 @@ export async function declineAction(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   let notice: string;
   try {
-    await decline({ bookingId: id, hostId: user.id, now: new Date() });
+    // With her own words, if she added a note (plans/155, rule 30): "Decline" alone works as before.
+    const note = formData.get("note");
+    await decline({ bookingId: id, hostId: user.id, now: new Date(), note: typeof note === "string" ? note : null });
     notice = WAITING_WORDS.declined;
   } catch (error) {
     notice = problem(error);
@@ -70,12 +72,12 @@ export async function declineAction(formData: FormData) {
  * and an end as she would type them, read in her calendar's time zone. Sent: she is led to the page the form was
  * on, with the sentence at its top. Refused: the sentence comes back, and what she marked stays.
  */
-export async function proposeTimesNow(sent: { id: string; from: string; zone: string; stretches: Array<{ start: string; end: string }>; /** An invitation after a request that ended (plans/155), not an answer to one that waits. */ invite?: boolean }): Promise<{ refused: string }> {
+export async function proposeTimesNow(sent: { id: string; from: string; zone: string; stretches: Array<{ start: string; end: string }>; /** An invitation after a request that ended (plans/155), not an answer to one that waits. */ invite?: boolean; /** Her own words with the times (plans/155, rule 23). */ note?: string }): Promise<{ refused: string }> {
   const user = await requireUser();
   const id = String(sent?.id ?? "");
   const invite = sent?.invite === true;
   try {
-    await (invite ? inviteAfterRequest : proposeTimes)({ bookingId: id, hostId: user.id, stretches: Array.isArray(sent?.stretches) ? sent.stretches : [], zone: String(sent?.zone ?? ""), now: new Date() });
+    await (invite ? inviteAfterRequest : proposeTimes)({ bookingId: id, hostId: user.id, stretches: Array.isArray(sent?.stretches) ? sent.stretches : [], zone: String(sent?.zone ?? ""), now: new Date(), note: typeof sent?.note === "string" ? sent.note : null });
   } catch (error) {
     const refused = problem(error);
     if (refused === WAITING_WORDS.proposeZoneChanged) redirect(withNotice(backTo(sent?.from, id), refused));
@@ -91,7 +93,8 @@ export async function proposeTimesAction(formData: FormData) {
   let notice: string;
   const invite = formData.get("invite") === "1";
   try {
-    await (invite ? inviteAfterRequest : proposeTimes)({ bookingId: id, hostId: user.id, stretches: [], zone: String(formData.get("zone") ?? ""), now: new Date() });
+    const note = formData.get("note");
+    await (invite ? inviteAfterRequest : proposeTimes)({ bookingId: id, hostId: user.id, stretches: [], zone: String(formData.get("zone") ?? ""), now: new Date(), note: typeof note === "string" ? note : null });
     notice = invite ? INVITE_WORDS.sent : PROPOSAL_WORDS.sent;
   } catch (error) {
     notice = problem(error);

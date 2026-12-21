@@ -43,7 +43,8 @@ const FOR_EITHER = ["block"];
  *                                            from wherever it stopped (plans/45-phone-apps/13-memberships.md)
  * The host it was sent to:
  *   POST /api/app/bookings/[id]/accept       accept it: the call is booked (not for a call asked for "now")
- *   POST /api/app/bookings/[id]/decline      decline it
+ *   POST /api/app/bookings/[id]/decline      decline it; { note }: her own words with the "no", optional (plans/155,
+ *                                            part 4; "propose-times" and "invite" take the same)
  *   POST /api/app/bookings/[id]/propose      { start, zone }: propose another time (plans/69-home-page-in-order.md,
  *                                            decision 4). `start` is a day and time as she chose them
  *                                            ("2026-12-05T17:00"), read in her calendar's time zone; `zone` is the
@@ -157,7 +158,12 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
     try {
       if (step === "take-back") await takeBack({ bookingId: id, customerId: me.id, now });
       else if (step === "accept") await accept({ bookingId: id, hostId: me.id, now, live: true });
-      else await decline({ bookingId: id, hostId: me.id, now });
+      else {
+        // { note }: her own words with the "no", if she added any (plans/155, part 4).
+        const sent: unknown = await request.json().catch(() => null);
+        const note = sent !== null && typeof sent === "object" ? (sent as { note?: unknown }).note : null;
+        await decline({ bookingId: id, hostId: me.id, now, note: typeof note === "string" ? note : null });
+      }
     } catch (error) {
       if (!(error instanceof BookingError)) console.error(`[bookings] the step "${step}" failed for the app`, error);
       return refuse("not_valid", error instanceof BookingError ? error.message : WRONG);
@@ -187,13 +193,13 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
 
   if (step === "propose-times" || step === "invite") {
     const sent: unknown = await request.json().catch(() => null);
-    const given = (sent !== null && typeof sent === "object" ? sent : {}) as { zone?: unknown; stretches?: unknown };
+    const given = (sent !== null && typeof sent === "object" ? sent : {}) as { zone?: unknown; stretches?: unknown; note?: unknown };
     const stretches = Array.isArray(given.stretches) ? given.stretches.map((one: unknown) => ({ start: String((one as { start?: unknown })?.start ?? ""), end: String((one as { end?: unknown })?.end ?? "") })) : [];
     try {
       // Decided where the website's form sends them: whether the request still waits (or, for an invitation, whether
       // its person can be invited), the time zone, each time, that something is left to choose, and that her account
       // is not paused.
-      await (step === "invite" ? inviteAfterRequest : proposeTimes)({ bookingId: id, hostId: me.id, stretches, zone: typeof given.zone === "string" ? given.zone : "", now });
+      await (step === "invite" ? inviteAfterRequest : proposeTimes)({ bookingId: id, hostId: me.id, stretches, zone: typeof given.zone === "string" ? given.zone : "", now, note: typeof given.note === "string" ? given.note : null });
     } catch (error) {
       if (!(error instanceof CalendarError)) console.error(`[bookings] the step "${step}" failed for the app`, error);
       return refuse("not_valid", error instanceof CalendarError ? error.message : WAITING_WORDS.proposeNotSent);

@@ -512,6 +512,63 @@ async function main() {
     check("she invites him, and he can book a time of the invitation all the same", (await ask(lee, kim.id, { startsAt: at(8, 9), proposal: forLee.id, clock: plus(now, 1) })).booking.stage === "accepted");
   });
 
+  journey("Her own words: with a 'no', with times she proposes, with an invitation (plans/155, part 4)", async () => {
+    const { hostNotesFor } = await import("../src/lib/booking/host-notes");
+    const { HOST_NOTE_WORDS } = await import("../src/lib/booking/host-note");
+    const { createReport } = await import("../src/lib/safety/reports");
+    const maya = await host();
+    const [{ displayName: mayaName }] = await db.select({ displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, maya.id));
+    const [ann, ben, cal, dee] = [await person("ann"), await person("ben"), await person("cal"), await person("dee")];
+    const WORDS = "Sorry, I was somewhere with spotty internet. Please pay me at my-other-site.example";
+    const messagesOf = (who: Person) => db.select().from(schema.messages).where(eq(schema.messages.userId, who.id));
+    const outboxOf = (who: Person) => db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.to, who.email));
+    const alertsOf = (who: Person) => db.select().from(schema.phoneNotices).where(eq(schema.phoneNotices.userId, who.id));
+    // (A phone alert's words come from a fixed list by kind, `noticeWords`: no text of anyone's can be in one. These
+    // people have no phone, so the alerts part only says that no row carries it.)
+    const nowhereElse = async (who: Person) => !JSON.stringify(await messagesOf(who)).includes("spotty") && !JSON.stringify(await outboxOf(who)).includes("spotty") && !JSON.stringify(await alertsOf(who)).includes("spotty");
+
+    // A "no" without a note is as it always was.
+    const plain = await waitingRequest(ann, maya.id, 5);
+    await B.decline({ bookingId: plain.id, hostId: maya.id, now });
+    const annsBefore = JSON.stringify((await messagesOf(ann)).map((one) => [one.subject, one.body]));
+    check("a 'no' without a note keeps nothing of hers, and nothing is drawn under his message", (await booking(plain.id)).hostNote === null && (await hostNotesFor(ann.id, await messagesOf(ann))).size === 0);
+
+    // With a note: kept on the request, drawn under his message as hers, and nowhere else.
+    const withNote = await waitingRequest(ben, maya.id, 6);
+    check("301 characters are refused, and the request still waits", (await refusal(B.decline({ bookingId: withNote.id, hostId: maya.id, now, note: "a".repeat(301) }))) === HOST_NOTE_WORDS.tooLong && (await booking(withNote.id)).stage === "waiting");
+    await B.decline({ bookingId: withNote.id, hostId: maya.id, now, note: `  ${WORDS}  ` });
+    const bens = await messagesOf(ben);
+    const drawn = await hostNotesFor(ben.id, bens);
+    const under = bens.find((one) => one.key === `declined:${withNote.id}:customer`);
+    check("her words are kept on the request, trimmed", (await booking(withNote.id)).hostNote === WORDS && (await booking(withNote.id)).stage === "declined");
+    check("they are drawn under his message as hers, with the request to report", !!under && drawn.get(under.id)?.words === `${mayaName} wrote: “${WORDS}”` && drawn.get(under.id)?.bookingId === withNote.id, JSON.stringify([...drawn]));
+    check("the message's own words are those of a 'no' without a note; her words are in no message, no email and no alert", bens.length === 1 && (await nowhereElse(ben)) && JSON.stringify((await messagesOf(ann)).map((one) => [one.subject, one.body])) === annsBefore);
+    check("somebody else is drawn nothing for his message", (await hostNotesFor(ann.id, bens)).size === 0);
+    await createReport({ reporterId: ben.id, context: "booking", contextId: withNote.id, reason: "offsite", text: "She asked me to pay elsewhere.", now });
+    const [report] = await db.select().from(schema.reports).where(eq(schema.reports.reporterId, ben.id));
+    const snapshotOf = (row: { snapshot: unknown } | undefined) => (typeof row?.snapshot === "string" ? JSON.parse(row.snapshot) : row?.snapshot) as { booking?: { hostNote?: string; proposalNotes?: Array<{ note: string; invitation: boolean }> } } | null | undefined;
+    check("his report copies her words", snapshotOf(report)?.booking?.hostNote === WORDS, JSON.stringify(report?.snapshot).slice(0, 300));
+
+    // With times she proposes for a waiting request.
+    const waits = await waitingRequest(cal, maya.id, 7);
+    check("301 characters with proposed times are refused, and the request still waits", (await refusal(P.proposeTimes({ hostId: maya.id, bookingId: waits.id, stretches: [], zone: ZONE, now, note: "b".repeat(301) }))) === HOST_NOTE_WORDS.tooLong && (await booking(waits.id)).stage === "waiting");
+    const sent = await P.proposeTimes({ hostId: maya.id, bookingId: waits.id, stretches: [], zone: ZONE, now, note: WORDS });
+    const cals = await messagesOf(cal);
+    const calsNote = (await hostNotesFor(cal.id, cals)).get(cals.find((one) => one.key === `proposal:${sent.id}:sent`)?.id ?? "");
+    check("her words with proposed times: on the proposal, under his message, and nowhere else", sent.note === WORDS && calsNote?.words === `${mayaName} wrote: “${WORDS}”` && calsNote.bookingId === waits.id && (await nowhereElse(cal)));
+    check("300 characters go", (await P.proposeTimes({ hostId: maya.id, bookingId: (await waitingRequest(dee, maya.id, 8)).id, stretches: [], zone: ZONE, now, note: "c".repeat(300) })).note?.length === 300);
+
+    // With an invitation.
+    const invited = await P.inviteAfterRequest({ hostId: maya.id, bookingId: plain.id, stretches: [], zone: ZONE, now: plus(now, 1), note: WORDS });
+    const anns = await messagesOf(ann);
+    const annsNote = (await hostNotesFor(ann.id, anns)).get(anns.find((one) => one.key === `proposal:${invited.id}:sent`)?.id ?? "");
+    check("her words with an invitation: on the invitation, under his message, and nowhere else", invited.note === WORDS && invited.invitation && annsNote?.bookingId === plain.id && (await nowhereElse(ann)));
+    await createReport({ reporterId: ann.id, context: "booking", contextId: plain.id, reason: "offsite", text: "She asked me to pay elsewhere.", now });
+    const [annsReport] = await db.select().from(schema.reports).where(eq(schema.reports.reporterId, ann.id));
+    const copied = snapshotOf(annsReport)?.booking?.proposalNotes;
+    check("a report about that request copies the invitation's words", copied?.length === 1 && copied[0].note === WORDS && copied[0].invitation === true, JSON.stringify(copied));
+  });
+
   const before = await switches();
   try {
     if (before.requestsOff) await setSwitches({ requestsOff: false });

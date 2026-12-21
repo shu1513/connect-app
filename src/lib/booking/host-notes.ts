@@ -1,0 +1,51 @@
+/**
+ * A host's own words, for the person they were written to (plans/155-away-pause-invitation-and-note.md, rules 26
+ * to 28): which of his messages from Creator Blvd carry a note of hers, and the line to draw under each. The note
+ * is read from where it is kept (the request for a "no", the proposal for proposed times and an invitation), never
+ * from the message, whose words stay Creator Blvd's own. Each comes with the id of the request it belongs to: the
+ * small "Report" beside it opens that request's report form, and the report copies the note.
+ */
+import "server-only";
+import { and, eq, inArray, isNotNull } from "drizzle-orm";
+import { db, schema } from "@/db";
+import { HOST_NOTE_WORDS } from "./host-note";
+import { proposalOfMessage } from "./proposals";
+
+export type ShownHostNote = { words: string; bookingId: string };
+
+const DECLINED = /^declined:([0-9a-f-]{36}):customer$/;
+
+/** By message id: the host's note under that message, for the messages of this person that have one. */
+export async function hostNotesFor(customerId: string, messages: Array<{ id: string; key: string | null }>): Promise<Map<string, ShownHostNote>> {
+  const declined = new Map<string, string>();
+  const proposed = new Map<string, string>();
+  for (const message of messages) {
+    const booking = message.key?.match(DECLINED)?.[1];
+    if (booking) declined.set(booking, message.id);
+    const proposal = message.key ? proposalOfMessage(message.key) : null;
+    if (proposal) proposed.set(proposal, message.id);
+  }
+  const shown = new Map<string, ShownHostNote>();
+  if (declined.size > 0) {
+    const rows = await db
+      .select({ id: schema.bookings.id, note: schema.bookings.hostNote, hostName: schema.hostProfiles.displayName })
+      .from(schema.bookings)
+      .innerJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, schema.bookings.hostId))
+      .where(and(inArray(schema.bookings.id, [...declined.keys()]), eq(schema.bookings.customerId, customerId), isNotNull(schema.bookings.hostNote)));
+    for (const row of rows) if (row.note) shown.set(declined.get(row.id)!, { words: HOST_NOTE_WORDS.wrote(row.hostName, row.note), bookingId: row.id });
+  }
+  if (proposed.size > 0) {
+    const rows = await db
+      .select({ id: schema.timeProposals.id, note: schema.timeProposals.note, bookingId: schema.timeProposals.bookingId, hostName: schema.hostProfiles.displayName })
+      .from(schema.timeProposals)
+      .innerJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, schema.timeProposals.hostId))
+      .where(and(inArray(schema.timeProposals.id, [...proposed.keys()]), eq(schema.timeProposals.customerId, customerId), isNotNull(schema.timeProposals.note)));
+    for (const row of rows) if (row.note && row.bookingId) shown.set(proposed.get(row.id)!, { words: HOST_NOTE_WORDS.wrote(row.hostName, row.note), bookingId: row.bookingId });
+  }
+  return shown;
+}
+
+/** The same for one proposal's own page: her note with these times, for the person who chooses. Null when she wrote none. */
+export function hostNoteOfProposal(proposal: { note: string | null; bookingId: string | null }, hostName: string): ShownHostNote | null {
+  return proposal.note && proposal.bookingId ? { words: HOST_NOTE_WORDS.wrote(hostName, proposal.note), bookingId: proposal.bookingId } : null;
+}

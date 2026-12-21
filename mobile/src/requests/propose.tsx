@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
-import type { AppAnswer, AppProposeWeek } from "../../../src/lib/app-door/types";
+import type { AppAnswer, AppNoteField, AppProposeWeek } from "../../../src/lib/app-door/types";
 import { KeepWeek } from "@/hosting/keep-week";
 import { MarkTimes, type MarkedSent } from "@/hosting/mark-times";
 import { ask } from "@/lib/api";
@@ -44,6 +44,7 @@ export function Propose({
   disabled,
   timesOnly = false,
   refused = null,
+  note,
   onSend,
 }: {
   /** The request the time is proposed for: its calendar is asked for by this. */
@@ -55,6 +56,8 @@ export function Propose({
   timesOnly?: boolean;
   /** The server's sentence when it refused what this form sent: drawn right above the send button she pressed, so it is in sight (below the button it could lie under the screen's edge). */
   refused?: string | null;
+  /** The field for her own words with the times (plans/155, part 4); only the form with every time that works has it. */
+  note?: AppNoteField | null;
   /** The day and time she chose ("2026-12-05T17:00"; empty when none was chosen), and the time zone the form named. Or, from the form with every time that works: the times she marked. */
   onSend: (sent: { start: string; zone: string } | MarkedSent) => void;
 }) {
@@ -94,7 +97,7 @@ export function Propose({
       {open && asking ? (
         <Words soft>One moment…</Words>
       ) : open && times ? (
-        <MarkTimes times={times} busy={busy} disabled={disabled} refused={refused} onSend={onSend} />
+        <MarkTimes times={times} busy={busy} disabled={disabled} refused={refused} note={note} onSend={onSend} />
       ) : open && timesOnly ? (
         <Words soft>Your calendar could not be loaded. Please try again.</Words>
       ) : open ? (

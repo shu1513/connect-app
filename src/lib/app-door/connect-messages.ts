@@ -10,11 +10,13 @@
  * that page (`to`), or no button.
  */
 import "server-only";
+import { HOST_NOTE_WORDS } from "@/lib/booking/host-note";
+import { hostNotesFor, type ShownHostNote } from "@/lib/booking/host-notes";
 import { APP_NAME } from "@/lib/home/app-name";
 import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { appMessagesOf, appUnreadCount, markShownInApp, MESSAGES_SHOWN } from "@/lib/messages/messages";
 import { wayFor } from "./connect-message-rules";
-import type { AppConnectMessages } from "./types";
+import type { AppConnectMessages, AppHostNote } from "./types";
 
 export const CONNECT_MESSAGES_WORDS = {
   title: `From ${APP_NAME}`,
@@ -25,15 +27,23 @@ export const CONNECT_MESSAGES_WORDS = {
   newOnes: (count: number) => `${count} new`,
 } as const;
 
+/** A host's note as the apps are handed it: the line, and "Report" with the request it opens the report form of. */
+export function appHostNote(note: ShownHostNote): AppHostNote {
+  return { words: note.words, report: { label: HOST_NOTE_WORDS.report, booking: note.bookingId } };
+}
+
 /** The list, newest first. It only reads: the app says what it showed (`shownFor`). */
 export async function connectMessagesFor(person: { id: string }): Promise<AppConnectMessages> {
   const messages = await appMessagesOf(person.id);
+  // A host's own words with a "no", with proposed times or with an invitation (plans/155): under the message, as hers.
+  const notes = await hostNotesFor(person.id, messages);
   return {
     title: CONNECT_MESSAGES_WORDS.title,
     none: messages.length === 0 ? CONNECT_MESSAGES_WORDS.none : null,
     list: messages.map((message) => {
       const to = wayFor(message.path, message.key);
-      return { id: message.id, subject: message.subject, words: message.body, at: message.createdAt.toISOString(), new: message.readAt ? null : CONVERSATION_WORDS.isNew, open: to ? { label: CONNECT_MESSAGES_WORDS.open, to } : null };
+      const note = notes.get(message.id);
+      return { id: message.id, subject: message.subject, words: message.body, at: message.createdAt.toISOString(), new: message.readAt ? null : CONVERSATION_WORDS.isNew, open: to ? { label: CONNECT_MESSAGES_WORDS.open, to } : null, ...(note ? { note: appHostNote(note) } : {}) };
     }),
     latest: messages.length === MESSAGES_SHOWN ? CONNECT_MESSAGES_WORDS.latest : null,
   };

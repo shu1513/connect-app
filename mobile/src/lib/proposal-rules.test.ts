@@ -1,5 +1,5 @@
 import type { AppMoveForm, AppProposal, AppProposeTimes } from "../../../src/lib/app-door/types";
-import { chooseTimeOf, earlierOf, isMoveForm, isMoveSent, isProposal, moveOf, proposalIdOf, proposedOf, timesOf } from "./proposal-rules";
+import { chooseTimeOf, earlierOf, hostNoteOf, isMoveForm, isMoveSent, isProposal, moveOf, proposalIdOf, noteFieldOf, noteToSend, proposedOf, timesOf } from "./proposal-rules";
 
 const ID = "0b6f7f0e-5c0a-4d6e-9a53-0d6d2f1f3a11";
 const times: AppProposeTimes = {
@@ -121,6 +121,20 @@ describe("what other screens say about a proposal", () => {
     expect(earlierOf({ ...earlier, rows: [{ ...one, id: "x" }] })).toBeNull();
     expect(earlierOf({ ...earlier, rows: [{ ...one, askedFor: "not a time" }] })).toBeNull();
     expect(earlierOf({ ...earlier, rows: [{ ...one, invite: { label: "Invite" } }] })).toBeNull();
+  });
+  it("a host's own words, and the field for them", () => {
+    const note = { words: "Hanna wrote: “I was away.”", report: { label: "Report", booking: ID } };
+    expect(hostNoteOf(note)).toEqual(note);
+    expect(hostNoteOf(undefined)).toBeNull();
+    expect(hostNoteOf({ ...note, words: "" })).toBeNull();
+    expect(hostNoteOf({ ...note, report: { label: "Report", booking: "x" } })).toBeNull();
+    expect(noteFieldOf({ add: "Add a note", field: "Note", max: 300 })).toEqual({ add: "Add a note", field: "Note", max: 300 });
+    expect(noteFieldOf(null)).toBeNull();
+    expect(noteFieldOf(undefined)).toBeNull();
+    expect(noteFieldOf({ add: "Add a note", field: "Note", max: 0 })).toBeNull();
+    expect(noteToSend("  hello ")).toEqual({ note: "hello" });
+    expect(noteToSend("   ")).toEqual({});
+    expect(noteToSend(null)).toEqual({});
   });
   it("an address names a proposal by its id only", () => {
     expect(proposalIdOf(ID.toUpperCase())).toBe(ID);

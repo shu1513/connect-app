@@ -9,7 +9,8 @@ import { RequestBox } from "@/hosts/request-box";
 import { localSpan, phoneZone } from "@/lib/home-rules";
 import { useOpening } from "@/lib/opening";
 import { saidFor } from "@/lib/just-said";
-import { isProposal, proposalIdOf } from "@/lib/proposal-rules";
+import { hostNoteOf, isProposal, proposalIdOf } from "@/lib/proposal-rules";
+import { HostNoteLine } from "@/requests/host-note";
 import { BackLink, Button, Card, Loading, Notice, Page, Problem, TextLink, Title, Words } from "@/ui/pieces";
 
 /**
@@ -109,6 +110,8 @@ export default function ProposalScreen() {
       <Title>{page.title}</Title>
       {problem ? <Notice>{problem}</Notice> : null}
       {said ? <Notice>{said}</Notice> : null}
+      {/* Her own words with these times (plans/155, part 4), for the person who chooses. */}
+      {hostNoteOf(page.note) ? <HostNoteLine note={hostNoteOf(page.note)!} /> : null}
       {page.lines.map((line, index) => (
         <Words key={index}>
           {line.words}

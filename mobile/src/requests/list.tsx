@@ -7,8 +7,9 @@ import { UNREACHABLE } from "@/lib/api-rules";
 import { isBooking, isRequests } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { callsBeforeWords, dateOnly, localTime } from "@/lib/home-rules";
-import { earlierOf } from "@/lib/proposal-rules";
+import { earlierOf, noteFieldOf, noteToSend } from "@/lib/proposal-rules";
 import { Asker, askBeforeAccepting } from "@/requests/asker";
+import { NoteField } from "@/requests/host-note";
 import { IdNeeded } from "@/requests/id-needed";
 import { Propose } from "@/requests/propose";
 import { Button, Card, Heading, Notice, Words } from "@/ui/pieces";
@@ -136,6 +137,8 @@ export function RequestGroup({ group, requests, availableNowOn, frame = true, on
   const colors = useColors();
   const watch = useWatch();
   const { said, saidAt, atForm, answering, answered, noteOpen, setNoteOpen, answer } = requests;
+  /** What she typed as her own words with a "no", by request (plans/155, part 4). */
+  const [declineNotes, setDeclineNotes] = useState<Record<string, string | null>>({});
   const leave = (go: () => void) => () => {
     onLeave?.();
     go();
@@ -179,11 +182,15 @@ export function RequestGroup({ group, requests, availableNowOn, frame = true, on
                   </View>
                 ) : null}
                 <View style={styles.button}>
-                  <Button label={request.answer.decline} kind="plain" busy={answering === `${request.id} decline`} disabled={answering !== null} onPress={() => void answer(request, "decline")} />
+                  <Button label={request.answer.decline} kind="plain" busy={answering === `${request.id} decline`} disabled={answering !== null} onPress={() => void answer(request, "decline", noteToSend(declineNotes[request.id] ?? null))} />
                 </View>
               </View>
+              {/* Her own words with a "no" (plans/155, rule 30): "Decline" stays one press; this only unfolds the field. */}
+              {noteFieldOf(request.answer.note) ? (
+                <NoteField field={noteFieldOf(request.answer.note)!} text={declineNotes[request.id] ?? ""} onText={(text) => setDeclineNotes((all) => ({ ...all, [request.id]: text }))} disabled={answering !== null} />
+              ) : null}
               {/* (A form whose time zone has changed since she chose a time starts again, empty and folded: `key`.) */}
-              {request.answer.propose ? <Propose key={request.answer.propose.zone} bookingId={request.id} propose={request.answer.propose} refused={atForm && saidAt === request.id ? said : null} busy={answering === `${request.id} propose`} disabled={answering !== null} onSend={(sent) => void answer(request, "propose", sent)} /> : atForm && saidAt === request.id ? <Notice>{said}</Notice> : null}
+              {request.answer.propose ? <Propose key={request.answer.propose.zone} bookingId={request.id} propose={request.answer.propose} note={noteFieldOf(request.answer.note)} refused={atForm && saidAt === request.id ? said : null} busy={answering === `${request.id} propose`} disabled={answering !== null} onSend={(sent) => void answer(request, "propose", sent)} /> : atForm && saidAt === request.id ? <Notice>{said}</Notice> : null}
             </>
           ) : request.answer.elsewhere ? (
             <>

@@ -23038,3 +23038,68 @@ she pressed, in the invitation's form and in "Propose another time" alike; where
 gone meanwhile, it stands in the form's place. Tried on the iPhone simulator with the send
 button at the bottom edge: the sentence is in sight.
 
+## Plan 155, part 4: the host's own note (21 December 2026)
+
+A host may add a few words of her own to a "no", to times she proposes, and to an invitation.
+It is optional: "Decline" and "Send" work as before without it.
+
+- Migration 0142: `bookings.host_note` (her words with a "no") and `time_proposals.note` (her
+  words with proposed times or an invitation).
+- `hostNoteOf` (`src/lib/booking/host-note.ts`) trims what she typed, keeps nothing for
+  nothing, and refuses more than 300 characters with a sentence; nothing is cut off. `decline`,
+  `proposeTimes` and `inviteAfterRequest` take the note. A call asked for right now takes none.
+- The note is never part of the message's own words, so it is in no email and no phone alert.
+  It is stored apart and drawn apart: `hostNotesFor` and `hostNoteOfProposal`
+  (`src/lib/booking/host-notes.ts`) hand the Messages page, the page of proposed times, and the
+  apps (`connectMessagesFor`, `proposalForApp`) one line, `Hanna wrote: “…”`, with a small
+  "Report" that opens the report form of the request.
+- A report about a request copies her note with the "no" and her notes with proposed times
+  (`reportedPersonFor`), and the founder's page of reports shows them.
+- Her side: "Add a note" beside "Decline" and above "Send" on the website's list
+  (`request-list.tsx`, `propose-times.tsx`), and the same in the apps
+  (`mobile/src/requests/host-note.tsx`, `list.tsx`, `mark-times.tsx`). The field is folded
+  until she presses "Add a note". No explaining text anywhere.
+- Checked: `host-note.test.ts` (300 go, 301 do not); the apps' `proposal-rules.test.ts`; a new
+  journey in `scripts/propose-times-check.ts` (a "no" without a note is as before; the note is
+  on the request, under his message, in his report, and in no message, email or alert; the
+  same with proposed times and with an invitation); journey 6 in
+  `scripts/app-proposals-check.ts` (the field, the refusal of 301 characters, his message and
+  his screen of the times carry it, hers does not). In the browser as the test host: "Add a
+  note" with a "no" and with proposed times; as the test customer: both notes on Messages and
+  on the page of proposed times, and "Report" opens the form.
+- Not built: her own note shown back to her; a note with a "no" to a call asked for right now;
+  changing a note after sending. The plan names why.
+
+**Astra's read of part 4 (21 December 2026): "not ready", two points, both taken.**
+
+1. *A note typed and then folded shut was still sent on the website* (the apps already dropped
+   it). The field with a "no" is now its own small piece (`src/components/decline-note.tsx`)
+   that is switched off while "Add a note" is folded, so the form leaves it out. The form of
+   proposed times asks the fold itself at the moment of sending. Tried in the browser: a note
+   typed, folded away and then "Decline" or "Send" pressed at once keeps nothing.
+2. *300 typed characters with a line break were refused as 301*, because a browser's form
+   sends a line break as two characters. `hostNoteOf` now makes every run of spaces and line
+   breaks one space before it counts: the note is one quoted line anyway. Tried in the
+   browser: a note of two lines is kept as one line.
+
+**Astra's second read of part 4: one point, not taken.** In a browser with JavaScript switched
+off, "Add a note" opens but its field stays switched off, so a host there can say no, propose
+times and invite, but cannot add the note. Left: the note is optional, everything else works,
+and the switch is what keeps a folded-away note from being sent.
+
+**Looked at on the iPhone simulator, not on the Android test phone.** As the test host: "Add a
+note" under "Decline", a "no" sent with a note. As the test customer: both notes under the
+messages from Creator Blvd, and "Report" opens the report screen. No Android test phone was
+connected to the Mac during this build, for part 3 or part 4.
+
+**CodeRabbit's read of part 4 (21 December 2026): three points, two taken.**
+
+1. *The apps' script took a failed read for "no note"* (two checks): each now needs the
+   answer itself first. Taken.
+2. *"Add a note" opened before the page came alive stayed switched off* until folded and
+   opened again: both fields now look at the fold once when they start. Taken; tried in the
+   browser (open, fold, open, a "no" with a note).
+3. *The script's "no phone alert carries it" is checked without a phone.* Not taken as asked
+   (a test phone and a stand-in sender): a phone alert's words come from a fixed list by kind
+   (`noticeWords`), so no text of anyone's can be in one. The script now says so.
+
