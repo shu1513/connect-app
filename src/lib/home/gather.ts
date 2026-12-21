@@ -27,6 +27,7 @@ import { followerCountOf } from "@/lib/follows/followers";
 import { waitingCountOf } from "@/lib/waits/numbers";
 import { diaryNews, followedHosts } from "@/lib/follows/follows";
 import { weeksOf } from "@/lib/follows/week";
+import type { WeekDay } from "@/lib/follows/week-rules";
 import { asksByTime, CALENDAR, type KeptBlock, type OwnAsk, parseDay, viewRange } from "@/lib/home/calendar";
 import { customerDetailsFor } from "@/lib/home/customer-details";
 import { earnedAllTime } from "@/lib/home/earned-all-time";
@@ -202,7 +203,11 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     // "Suggested hosts" (plans/37): only read here. A paused person gets none; and nobody does while they are switched off.
     user.paused || !SUGGESTIONS_ON ? null : todaysSuggestions(user.id, now),
     // The week bars (plans/154): only for the shown hosts whose page is open and who are not shown as available now. The days are the days of the person's saved time zone.
-    weeksOf(user.id, shownHosts.filter((host) => host.handle && (options.weeksForAvailable || !host.available)).map((host) => host.hostId), user.timeZone || "UTC", now),
+    // The bars are a hint: if reading them fails, the home page is drawn without them, never not at all.
+    weeksOf(user.id, shownHosts.filter((host) => host.handle && (options.weeksForAvailable || !host.available)).map((host) => host.hostId), user.timeZone || "UTC", now).catch((error: unknown) => {
+      console.error("The week bars could not be read:", error instanceof Error ? `${error.name}: ${error.message.slice(0, 200)}` : "unknown error");
+      return new Map<string, WeekDay[]>();
+    }),
   ]);
 
   // The time the countdown counts from, and by which a room counts as open: taken here, after everything was read,

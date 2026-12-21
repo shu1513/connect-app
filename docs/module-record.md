@@ -22754,7 +22754,9 @@ apps, and the apps are sent `week` on a followed host. No database change. The l
 under the bars, wider bars) was chosen by the founder from real pictures; Astra, asked by the
 founder, chose the same. Astra read the code once: four points, all taken (no bars where one of the
 two blocked the other, the call length her page opens with, two weeks of hours read at most,
-bars in the apps for an available host while their "Available now" is off). The plan says which
+bars in the apps for an available host while their "Available now" is off). CodeRabbit read it once: three minor points, one
+taken (the home page is drawn without the bars if reading them fails), two not, with the reasons
+in the plan. The plan says which
 points are Claude's (the call length her page opens with decides,
 members-only hours do not count, the viewer's saved time zone, only the home page) and what
 is not built. Checked with `src/lib/follows/week-rules.test.ts`, part 5 of `scripts/home-check.ts`,

@@ -84,6 +84,20 @@ of her hours are read for the bars, however far ahead she takes bookings (the pa
 minute); and in the phone apps, while their "Available now" is switched off, a host who is
 available now shows her bars instead of nothing.
 
+## What CodeRabbit's review changed (20 December 2026)
+
+Three points, all minor. **Taken:** if reading the bars fails, the home page is drawn without
+them (before, the whole page would have failed). **Not taken, with the reason:**
+
+- *The bars use his saved time zone, the calendar he lands on uses his device's.* True: for
+  someone who is travelling, a time near midnight can be on Monday in the bars and on Tuesday in
+  the calendar. It is choice C above; both show the same times, and the calendar names its zone.
+  To take up if the home page ever learns the device's zone.
+- *Bars that disappear can hint at a block.* A host with open times who blocks a follower loses
+  her bars on his home page. Her page already shows him no times, so the bars say nothing her
+  page does not; showing him bars for times her page refuses (as first built) was worse. No bars
+  is also what a full or closed week looks like.
+
 ## What is not built, and why (kept up to date)
 
 - **The bars on the Following page, on a host's card in search, and for suggested hosts.** Not
