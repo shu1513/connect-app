@@ -6141,7 +6141,7 @@ change of what a person is shown, not of any rule.
 
 5. **"Write to Maya Chen" moved to her page.** A customer no longer has "Write to …" on the
    page after a call. Instead "Message" stands beside "Follow" on her page, for someone who
-   has had a call with her as her customer (or already has a conversation with her). It only
+   has had a call with her as her customer. It only
    opens the conversation. Who may write, and for how long, did not change: after seven quiet
    days the conversation says "Book a call to write to Maya Chen again." The host's page
    after a call still has "Write to Sam". Nothing to decide, unless a button that opens a

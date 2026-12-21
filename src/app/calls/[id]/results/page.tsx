@@ -310,9 +310,10 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
           <div className="absolute left-0 z-10 mt-1 flex w-max max-w-[calc(100vw-2rem)] flex-col rounded border border-neutral-400 bg-white p-2 text-stone-900 shadow-lg">
             {/* "Ask for a refund" is here too (the founder, 21 December 2026: "should be tucked away somewhere"): it opens the box under the page. */}
             {refund.ask && (
-              <Link href={`/calls/${call.id}/results?refund=1#refund`} className="inline-flex min-h-11 items-center px-3" data-refund-link>
+              // (A plain link, so the page is read afresh and this menu is closed again over the box it opens: Astra's read.)
+              <a href={`/calls/${call.id}/results?refund=1#refund`} className="inline-flex min-h-11 items-center px-3" data-refund-link>
                 {refund.ask.words.title}
-              </Link>
+              </a>
             )}
             <Link href={`/report?call=${call.id}`} className="inline-flex min-h-11 items-center px-3">
               {REPORT_WORDS.reportPerson(otherName)}

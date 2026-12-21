@@ -15,6 +15,7 @@ import { and, count, eq, gt, gte, isNull, max, ne, or } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { lockCalendars } from "@/lib/booking/bookings";
 import { queueNewMessage } from "@/lib/notifications/phone-notices";
+import { hasBlocked } from "@/lib/follows/follows";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { switches } from "@/lib/safety/switches";
 import { callFacts, factsFor, type Pair } from "./facts";
@@ -81,16 +82,17 @@ export async function openConversation(input: { userId: string; callId?: string;
 
 /**
  * "Message" on a host's page (the founder, 21 December 2026: "just like facebook. after a call"): drawn for
- * someone who has their conversation with her already, or has talked with her as her customer. It only leads into
- * the conversation; whether he may write there is the conversation's own rule, unchanged (after seven quiet days:
- * "Book a call to write to … again"). Not across a block, and not while messages are switched off.
+ * someone who has talked with her as her customer. It only leads into the conversation; whether he may write
+ * there is the conversation's own rule, unchanged (after seven quiet days: "Book a call to write to … again").
+ *
+ * Like the Follow button, it never depends on whether SHE has blocked him: he must not be able to tell (Astra's
+ * read). Only his own block takes it away. Nor on whether a conversation's row is there already: she may have
+ * opened one without writing, and that is not his to know.
  */
 export async function mayMessageHost(viewerId: string, hostId: string): Promise<boolean> {
   if (viewerId === hostId) return false;
   if ((await switches(db)).conversationsOff) return false;
-  if (await isBlockedEitherWay(hostId, viewerId)) return false;
-  const [existing] = await db.select({ id: conversations.id }).from(conversations).where(and(eq(conversations.hostId, hostId), eq(conversations.customerId, viewerId)));
-  if (existing) return true;
+  if (await hasBlocked(viewerId, hostId)) return false;
   return (await callFacts(db, { hostId, customerId: viewerId }, new Date())).talked;
 }
 

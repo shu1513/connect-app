@@ -186,8 +186,7 @@ what the server sends the apps:
 
 - **"Write to Maya Chen"** is gone from the customer's page after a call. "Message" stands
   beside "Follow" on her page instead ("just like facebook. after a call"), for someone who
-  has talked with her as her customer or already has their conversation
-  (`mayMessageHost`). It opens the conversation; the rule for who may write is untouched
+  has talked with her as her customer (`mayMessageHost`). It opens the conversation; the rule for who may write is untouched
   (after seven quiet days: "Book a call to write to … again"). The host's page after a call
   keeps "Write to Sam" (my choice: the founder's picture was the customer's page; asked).
 
@@ -196,6 +195,12 @@ what the server sends the apps:
   21 December 2026: "we just show the star screen instead"). Over the stars one line says
   "Your next call with Maya Chen is on Dec 23, 3:21 PM PST", and the time is a link to that
   call. Rule: `nextCallStand({ booked })`, read once in `gatherResults` (`nextBooked`).
+
+Astra read part 3 (five points). Taken: "Message" never depends on whether she has blocked
+him (only his own block takes it away), nor on a conversation she opened without writing; the
+refund entry is a plain link, so the menu is closed over the box it opens; a call that is
+already over is never "your next call". Not taken: after a call ended early, "Message" comes
+at the call's booked end, a few minutes later (the conversation's own rule counts it so).
 
 For the lawyer: section 102.
 
