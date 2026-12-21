@@ -549,34 +549,35 @@ async function main() {
     const closed = await pointsNow();
     const inViewNow = closed.filter((point) => point.seen).map((point) => point.words);
     check(
-      "two lines are in view: the founder's words (nothing is charged now, when the money is held, the charge comes after the call), and her cancelling rule, which costs something",
-      inViewNow.length === 2 && /^Nothing is charged now\. If .+ accepts the call, \$40\.00 is held on your card 48 hours before the call starts(, or immediately if the call is sooner)?\. You will be charged after the call\.$/.test(inViewNow[0]) && inViewNow[1] === CANCEL && (await textOf('#ask [data-request-box="ok"] h3')) === `Request a call with ${mia.name}`,
+      // (Anna has asked Mia for a call before: the money line is in view only at a person's first request, plans/157, part 3. A first request is held by app-booking-check and the unit tests.)
+      "one line is in view for someone who has asked before: her cancelling rule, which costs something; the money line is under \"Full details\"",
+      inViewNow.length === 1 && inViewNow[0] === CANCEL && closed.some((point) => !point.seen && /^Nothing is charged now\./.test(point.words)) && (await textOf('#ask [data-request-box="ok"] h3')) === `Request a call with ${mia.name}`,
       inViewNow.map((words) => words.slice(0, 40)).join(" | "),
     );
     const fold = await inPage<{ words: string; tall: number; seen: boolean } | null>(`(() => { const line = document.querySelector("[data-full-details] > summary"); return line ? { words: line.innerText.trim(), tall: line.getBoundingClientRect().height, seen: line.checkVisibility() } : null; })()`);
-    check('"Full details" stands under them, at least 44 pixels tall, and it is closed: the other seven points are on the page and not in view', fold?.words === "Full details" && fold.seen && fold.tall >= 44 && !(await detailsOpen()) && closed.length === 9 && closed.filter((point) => !point.seen).length === 7 && (await placeOf("[data-full-details]"))!.top >= (await placeOf('[data-points="view"]'))!.bottom - 1, JSON.stringify(fold));
+    check('"Full details" stands under them (right above the button since plans/157, part 3), at least 44 pixels tall, and it is closed: the other eight points are on the page and not in view', fold?.words === "Full details" && fold.seen && fold.tall >= 44 && !(await detailsOpen()) && closed.length === 9 && closed.filter((point) => !point.seen).length === 8 && (await placeOf("[data-full-details]"))!.top >= (await placeOf('[data-points="view"]'))!.bottom - 1, JSON.stringify(fold));
     // No tick box (plans/121-saved-cards.md): the card's field stands in the box, one grey line under it says it is saved, and
     // what pressing the button allows is one press away, right above the button.
     const card = await inPage<{ ticks: number; field: boolean; line: string; button: string } | null>(`(() => { const box = document.querySelector('#ask [data-request-box="ok"]'); return box ? { ticks: box.querySelectorAll('input[type="checkbox"]').length, field: box.querySelector("[data-card-field]") !== null, line: box.querySelector("[data-card-saved-line]")?.innerText.trim() ?? "", button: box.querySelector("[data-request-send]")?.innerText.trim() ?? "" } : null; })()`);
     check('there is no tick box: the card\'s field is in the box, with "Your card is saved for your next calls." under it and the one button "Request to book"', card !== null && card.ticks === 0 && card.field && card.line === "Your card is saved for your next calls." && card.button === "Request to book" && !(await detailsOpen()), JSON.stringify(card));
-    const cardFold = await inPage<{ line: string; open: boolean; words: string; under: boolean; above: boolean } | null>(`(() => { const fold = document.querySelector("#ask [data-card-terms]"); const line = document.querySelector("#ask [data-card-saved-line]"); const send = document.querySelector("#ask [data-request-send]"); return fold && line && send ? { line: fold.querySelector("summary").innerText.trim(), open: fold.open, words: fold.querySelector("p").textContent.trim(), under: fold.getBoundingClientRect().top >= line.getBoundingClientRect().bottom - 1, above: fold.getBoundingClientRect().bottom <= send.getBoundingClientRect().top + 1 } : null; })()`);
-    check('"Card terms" stands between that line and the button, closed, with the whole wording word for word', cardFold !== null && cardFold.line === "Card terms" && !cardFold.open && cardFold.under && cardFold.above && cardFold.words === cardTermsMore(4000, false, { button: "Request to book", card: "new" }), JSON.stringify(cardFold)?.slice(0, 120));
+    const cardFold = await inPage<{ line: string; open: boolean; words: string; under: boolean; above: boolean } | null>(`(() => { const fold = document.querySelector("#ask [data-card-terms]"); const line = document.querySelector("#ask [data-card-saved-line]"); const send = document.querySelector("#ask [data-request-send]"); const whole = fold?.closest("[data-full-details]"); return fold && whole && line && send ? { line: fold.querySelector("p").textContent.trim(), open: whole.open, words: fold.querySelectorAll("p")[1].textContent.trim(), under: whole.getBoundingClientRect().top >= line.getBoundingClientRect().bottom - 1, above: whole.getBoundingClientRect().bottom <= send.getBoundingClientRect().top + 1 } : null; })()`);
+    check('"Card terms" is inside "Full details" (the founder, 21 December 2026), which stands between that line and the button, closed, with the whole wording word for word', cardFold !== null && cardFold.line === "Card terms" && !cardFold.open && cardFold.under && cardFold.above && cardFold.words === cardTermsMore(4000, false, { button: "Request to book", card: "new" }), JSON.stringify(cardFold)?.slice(0, 120));
     const buttonClosed = await placeOf(SEND);
     await press("[data-full-details] > summary");
     const opened = await pointsNow();
     const once = today.map((point) => opened.filter((drawn) => point.test(drawn.words)).length);
     check('a press on "Full details" opens the other points in place, and no page is loaded', (await detailsOpen()) && opened.length === 9 && opened.every((point) => point.seen) && (await inPage<boolean>("window.__samePage === true")));
     check("every one of today's nine points is then on the page, word for word, each exactly once", today.length === 9 && once.every((times) => times === 1), once.join(","));
-    // The folded ones keep the order they have today: today's list with the two in view taken out.
-    const foldedNow = opened.slice(2).map((point) => point.words);
+    // The folded ones keep the order they have today: today's list with the one in view taken out.
+    const foldedNow = opened.slice(1).map((point) => point.words);
     const foldedToday = today.filter((point) => !inViewNow.some((words) => point.test(words)));
-    check("the seven that were folded stand in the order they have today", foldedNow.length === 7 && foldedToday.length === 7 && foldedToday.every((point, at) => point.test(foldedNow[at])), foldedNow.map((words) => words.slice(0, 24)).join(" | "));
+    check("the eight that were folded stand in the order they have today", foldedNow.length === 8 && foldedToday.length === 8 && foldedToday.every((point, at) => point.test(foldedNow[at])), foldedNow.map((words) => words.slice(0, 24)).join(" | "));
     const buttonOpen = await placeOf(SEND);
     // With every point in view, as it was before, the button stood where it stands now, less the line "Full details".
     const before = buttonOpen!.top - fold!.tall;
     check("the button is higher on the page than it was with every point in view", Boolean(buttonClosed && buttonOpen) && buttonClosed!.top < before, `${Math.round(buttonClosed!.top)} pixels from the top, ${Math.round(before)} before`);
     await press("[data-full-details] > summary");
-    check("a second press folds them away again, and nothing on the page is wider than the screen", !(await detailsOpen()) && (await seenNow()).length === 2 && (await notWider()));
+    check("a second press folds them away again, and nothing on the page is wider than the screen", !(await detailsOpen()) && (await seenNow()).length === 1 && (await notWider()));
     // The page on which a member books with membership time takes the month's money at that moment: it is not folded.
     await open(`${page(cleo.handle)}?mlength=15`, times("member"));
     // Through "Reserve" itself: a press on a member's time, then the link that appears in the member's box.

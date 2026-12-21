@@ -23290,3 +23290,28 @@ stars and the tip box, a change to two stars and the box gone, the stars only dr
 minutes, the host's side); and the check scripts `ratings-check`, `app-results-check` and
 `tip-check`, all on that private database. Not run: `projects-hidden-check` (one mark changed
 in it) and `end-now-check`, which need the test accounts file.
+
+## Plan 157, part 3: less to read after a call and in the request box (21 December 2026)
+
+The founder marked four pieces of text on pictures of the new screens. In the request box,
+"Nothing is charged now…" is in view only at a person's first request and is under "Full
+details" afterwards (`pointsInView`, `askedBefore`, read from his own requests). After a
+call, a customer no longer sees the paragraph about following (only "Don't follow …"), no
+"Book another call with …" (her calendar came first), no "You paid …" line (it is under
+"Details"), and "Ask for a refund" is the first entry behind the "⋯" button. The server
+sends the apps the same; the refund entry in the apps comes with part 2.
+
+"Write to …" is gone from the customer's page after a call too: "Message" stands beside
+"Follow" on her page for someone who has had a call with her. It opens the conversation and
+changes nothing about who may write.
+
+When he already has a call booked with her, her calendar is not shown first; the stars' page
+says "Your next call with … is on …" with a link to that call.
+
+The request box has one fold now: "Full details" right above the button, with the card terms
+inside it.
+
+No rule about money, refunds, following or messages changed. For the lawyer: section 102.
+
+Checked: type checks, style checks, all tests; a real try in a hidden browser at a phone's
+width on a private database; the check scripts named in the pull request.

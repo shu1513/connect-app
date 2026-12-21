@@ -4,7 +4,7 @@ import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-
 import { loadStripe, type Stripe } from "@stripe/stripe-js";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { makeRequest, type RequestAsked } from "@/app/h/[handle]/book/actions";
 import { makeNowRequest, type NowAsked } from "@/app/h/[handle]/now/actions";
 import { markAskedHere } from "@/lib/call-page/straight-in";
@@ -41,6 +41,12 @@ type Props = {
   publishableKey: string | null;
   words: Words;
   /**
+   * "Full details": one fold right above the button, with the points that are not in view and, inside it, the card
+   * terms under their own small title (the founder, 21 December 2026). Without it (a call now) "Card terms" is a
+   * fold of its own, as before.
+   */
+  details?: { title: string; points: ReactNode };
+  /**
    * Where to go once the request has reached the host, in place of the request's own page ("Next call with …"
    * after a call leads on to the stars: plans/157-next-call-first.md). Written by the server, never read from the
    * address. A request that still waits for its card, or has ended, goes to its own page as ever.
@@ -61,7 +67,7 @@ const stripeFor = (key: string) => (stripeOnce ??= loadStripe(key));
  * saved at Stripe in between (the bank may ask the person to approve it), and the server then asks Stripe itself
  * whether it was. Nothing the browser says about a card is trusted.
  */
-export function RequestForm({ asked, now, notHere, paid, cards, full, publishableKey, words, sentTo }: Props) {
+export function RequestForm({ asked, now, notHere, paid, cards, full, publishableKey, words, sentTo, details }: Props) {
   const router = useRouter();
   const usable = cards.filter((card) => !card.expired && !notHere?.ids.includes(card.id));
   // Every place for a card is taken, and none of the cards can be used here: nothing can be sent until one is removed.
@@ -172,13 +178,27 @@ export function RequestForm({ asked, now, notHere, paid, cards, full, publishabl
     </>
   );
   // What pressing the button allows, one press away and right above it. A fold of the browser's own: it opens without scripts.
+  const terms = typed ? words.termsNew : (words.termsFor[choice] ?? words.termsNew);
   const after = (
     <>
-      {paid && (
-        <details className="mt-3" data-card-terms>
-          <summary className="cursor-pointer underline underline-offset-2">{words.termsTitle}</summary>
-          <p className="mt-2 text-sm opacity-70">{typed ? words.termsNew : (words.termsFor[choice] ?? words.termsNew)}</p>
+      {details && (details.points || paid) ? (
+        <details className="mt-1" data-full-details>
+          <summary className="cursor-pointer py-3 underline underline-offset-2">{details.title}</summary>
+          {details.points}
+          {paid && (
+            <div className="mt-3" data-card-terms>
+              <p className="font-medium">{words.termsTitle}</p>
+              <p className="mt-1 text-sm opacity-70">{terms}</p>
+            </div>
+          )}
         </details>
+      ) : (
+        paid && (
+          <details className="mt-3" data-card-terms>
+            <summary className="cursor-pointer underline underline-offset-2">{words.termsTitle}</summary>
+            <p className="mt-2 text-sm opacity-70">{terms}</p>
+          </details>
+        )
       )}
       {words.idLine && <p className="mt-3 text-sm opacity-70">{words.idLine}</p>}
     </>

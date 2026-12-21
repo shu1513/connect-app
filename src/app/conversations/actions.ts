@@ -69,8 +69,9 @@ export async function openConversationAction(formData: FormData) {
   const user = await requireUser();
   const callId = String(formData.get("callId") ?? "");
   const customerId = String(formData.get("customerId") ?? "");
+  const hostId = String(formData.get("hostId") ?? "");
   const back = safeNext(String(formData.get("back") ?? "/messages"));
-  const id = await openConversation({ userId: user.id, ...(callId ? { callId } : { customerId }) });
+  const id = await openConversation({ userId: user.id, ...(callId ? { callId } : customerId ? { customerId } : { hostId }) });
   if (!id) redirect(withNotice(back, CONVERSATION_WORDS.cannotWrite));
   redirect(`/conversations/${id}`);
 }

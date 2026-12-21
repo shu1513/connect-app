@@ -161,6 +161,53 @@ Not taken: two presses from two open pages that arrive in the wrong order can le
 earlier press as the rating. Both presses are his own, within five minutes, and the screen
 then shows the rating that stands, so he can press again. A version number on every press
 would be more than this needs.
+## Part 3: less to read (the founder, 21 December 2026, on four pictures)
+
+The founder marked text on the new screens as too much. What was done, on the website and in
+what the server sends the apps:
+
+- **The request box.** "Nothing is charged now. If Maya Chen accepts the call, $50.00 is held
+  …" is in view only at a person's first request. After that it is under "Full details" with
+  the rest. "First" means: he has no request of his own yet, at any stage (my choice: one
+  look at his bookings, nothing new is stored). Her cancelling rule stays in view. Rule:
+  `pointsInView({ askedBefore })`; the apps get it as `inView`, as before.
+- **The follow paragraph** before the follow that comes by itself is gone; only the small grey
+  link "Don't follow Maya Chen" stands there, with no box around it. "You follow Maya Chen."
+  lost its two further sentences (my choice, the same reasoning).
+- **"Book another call with …"** is gone from the page after a call: her calendar came first.
+  The apps are sent `bookAgain: null`.
+- **"You paid $50.00"** (and "Used from your membership: …", "Payment pending") is not shown
+  to a customer. `moneyLine` marks those lines `quiet`. Lines he must know about stay: "You
+  owe …", "Payment disputed", "Under review", "Refunded", "Nothing was charged" (my choice).
+  The host's line did not change. The amount is under "Details".
+- **"Ask for a refund"** is the first entry behind the "⋯" button; pressing it opens the same
+  box under the page (`?refund=1#refund`). Where the three dots are not drawn (Report and
+  Block stand in front, after "End call now"), the closed line stays where it was.
+
+- **"Write to Maya Chen"** is gone from the customer's page after a call. "Message" stands
+  beside "Follow" on her page instead ("just like facebook. after a call"), for someone who
+  has talked with her as her customer (`mayMessageHost`). It opens the conversation; the rule for who may write is untouched
+  (after seven quiet days: "Book a call to write to … again"). The host's page after a call
+  keeps "Write to Sam" (my choice: the founder's picture was the customer's page; asked).
+
+- **A call already booked with her.** When he already has a call with her that is still to
+  come (booked, not cancelled), her calendar is not put in front of the stars (the founder,
+  21 December 2026: "we just show the star screen instead"). Over the stars one line says
+  "Your next call with Maya Chen is on Dec 23, 3:21 PM PST", and the time is a link to that
+  call. Rule: `nextCallStand({ booked })`, read once in `gatherResults` (`nextBooked`).
+
+- **One fold in the request box.** "Card terms" is inside "Full details", and "Full details"
+  stands right above the button, where "Card terms" stood (the founder, 21 December 2026).
+  The form draws the fold (`details` of `RequestForm`); the box for a call now has no "Full
+  details" and keeps "Card terms" as its own fold.
+
+Astra read part 3 (five points). Taken: "Message" never depends on whether she has blocked
+him (only his own block takes it away), nor on a conversation she opened without writing; the
+refund entry is a plain link, so the menu is closed over the box it opens; a call that is
+already over is never "your next call". Not taken: after a call ended early, "Message" comes
+at the call's booked end, a few minutes later (the conversation's own rule counts it so).
+
+For the lawyer: section 102.
 
 ## What is not built, and why (kept up to date)
 
@@ -181,3 +228,19 @@ would be more than this needs.
   only he could, and only to himself.
 - **"Notify me when a time opens" on the new screen.** The founder asked for the calendar alone. With no open times
   the screen does not come at all.
+- **"Ask for a refund" behind the three dots in the phone apps** is not in part 3: the apps'
+  screen after a call is changed in part 2, and the two would be changed in the same file.
+  It goes into part 2.
+- **"Message" on her page in the phone apps**, and "Write to" off the customer's screen after
+  a call there, are not in part 3 either, for the same reason (the same two screens as part
+  2). They go into part 2.
+- **No small picture of the day on a calendar** beside "Your next call with … is on …". The
+  founder asked what I think: the line already says the day and the time, and a picture of
+  one day adds something to look at and nothing to know. Left out until the founder says
+  otherwise.
+- **A request that is still waiting for her answer does not count as a booked call.** Her
+  calendar is still shown first then. Asked of the founder.
+- **The one fold in the phone apps' request box** comes with part 2 as well (the same file).
+- **No "seen it once" mark for the money paragraph.** Whether someone has asked before is
+  read from his requests; nothing is stored about what he has read. Someone who opened the
+  box once and never sent a request sees the paragraph again.

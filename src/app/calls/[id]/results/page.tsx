@@ -67,7 +67,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
   const now = new Date();
   const results = await gatherResults(user.id, id, now, { founder });
   if (!results) notFound();
-  const { call, payment, role, receipts, attendance, addedMinutes, request, nameOf, otherName, hostProfile, openPage, bookAgain, follow, rating, note, invite, oldStop, endedBy, endMoney } = results;
+  const { call, payment, role, receipts, attendance, addedMinutes, request, nameOf, otherName, hostProfile, openPage, follow, rating, note, invite, oldStop, endedBy, endMoney } = results;
   // The refund box, and what the host can still give back of each payment: one reading for this page and for the
   // phone app (src/lib/call-page/refund.ts).
   const refund = await gatherRefund(results, now, { founder, asking: typeof query.ask === "string" ? query.ask : null });
@@ -180,6 +180,15 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
 
       {/* The stars, when the call can be rated: nothing is said while it cannot (the founder, 20 December 2026). */}
       {/* (The second or two in which the stars only wait for both to have left: no box and no words, they simply appear.) */}
+      {/* The call he already has with her: said over the stars, in place of her calendar before them (the founder, 21 December 2026). */}
+      {results.nextBooked && (
+        <p className="mt-4 font-medium" data-next-booked>
+          {RESULTS_WORDS.nextBooked(otherName)}{" "}
+          <Link href={`/calls/${results.nextBooked.id}`} className="underline underline-offset-2">
+            <LocalTime iso={results.nextBooked.startsAt.toISOString()} />
+          </Link>
+        </p>
+      )}
       {rating && rating.mine === null && rating.state === "not_yet" && rating.soon && <RateBox callId={call.id} otherName={otherName} soon />}
       {/* Five stars to press; a press saves (plans/157-next-call-first.md). For a few minutes another star can be
           pressed (`canChange`); after that the stars given are only drawn. */}
@@ -231,7 +240,8 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
       )}
 
       {follow && hostProfile && (
-        <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-follow-box={follow.box}>
+        // (Before the follow that comes by itself there is no box and no paragraph, only the small way out of it.)
+        <section className={follow.box === "to-come" ? "mt-2 text-sm" : "mt-4 rounded border border-neutral-400 p-4 text-sm"} data-follow-box={follow.box}>
           {follow.box === "following" ? (
             <>
               <p>{RESULTS_WORDS.following(otherName)}</p>
@@ -253,8 +263,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
             <form action={unfollowAction}>
               <input type="hidden" name="hostId" value={call.hostId} />
               <input type="hidden" name="back" value={`/calls/${call.id}/results`} />
-              <p>{RESULTS_WORDS.followToCome}</p>
-              <button type="submit" className="mt-1 inline-flex min-h-11 items-center underline underline-offset-2">
+              <button type="submit" className="inline-flex min-h-11 items-center underline underline-offset-2 opacity-70">
                 {RESULTS_WORDS.dontFollow(otherName)}
               </button>
             </form>
@@ -280,17 +289,12 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
 
       {tips.tip && <TipLine view={tips.tip} role={role} otherName={otherName} />}
 
-      {bookAgain && hostProfile && (
-        <p className="mt-4 text-sm">
-          <Link href={`/h/${bookAgain}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
-            {RESULTS_WORDS.bookAgain(hostProfile.displayName)}
-          </Link>
-        </p>
-      )}
+      {/* (No "Book another call with …" here any more: her calendar came before this page, as "Next call with …". The founder, 21 December 2026.) */}
 
       {/* "Write to", and beside it the three dots: one row. */}
       <div className="mt-4 flex flex-wrap items-center gap-3">
-      {canWrite && <WriteTo callId={call.id} name={otherName} back={`/calls/${call.id}/results`} />}
+      {/* (Only for the host: a customer has "Message" on her page. The founder, 21 December 2026.) */}
+      {canWrite && role === "host" && <WriteTo callId={call.id} name={otherName} back={`/calls/${call.id}/results`} />}
 
       {role !== "admin" && !inFront && (
         // "Report" and "Block", behind three dots (the founder: "hidden in the '...'"). No description: the block's
@@ -304,6 +308,13 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
             <span aria-hidden>⋯</span>
           </summary>
           <div className="absolute left-0 z-10 mt-1 flex w-max max-w-[calc(100vw-2rem)] flex-col rounded border border-neutral-400 bg-white p-2 text-stone-900 shadow-lg">
+            {/* "Ask for a refund" is here too (the founder, 21 December 2026: "should be tucked away somewhere"): it opens the box under the page. */}
+            {refund.ask && (
+              // (A plain link, so the page is read afresh and this menu is closed again over the box it opens: Astra's read.)
+              <a href={`/calls/${call.id}/results?refund=1#refund`} className="inline-flex min-h-11 items-center px-3" data-refund-link>
+                {refund.ask.words.title}
+              </a>
+            )}
             <Link href={`/report?call=${call.id}`} className="inline-flex min-h-11 items-center px-3">
               {REPORT_WORDS.reportPerson(otherName)}
             </Link>
@@ -323,13 +334,14 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         </p>
       )}
 
-      {money && (
+      {money && !money.quiet && (
         <p className="mt-6 font-medium" data-money-line>
           {money.words}
         </p>
       )}
-      {/* Asking for a refund (one line, closed until pressed) or the request and its answer: under the line about the money. */}
-      <RefundRequest call={call} role={role} founder={founder} refund={refund} view={request} asking={typeof query.ask === "string" ? query.ask : null} kept={founder && request ? await keptFor("request", request.request.id) : null} />
+      {/* Asking for a refund, or the request and its answer. The way to ask is behind the three dots, and the box is
+          drawn once it was pressed there (`?refund=1`); where the dots are not drawn, it is one closed line here. */}
+      <RefundRequest call={call} role={role} founder={founder} refund={refund} view={request} asking={typeof query.ask === "string" ? query.ask : null} tucked={role !== "admin" && !inFront} opened={query.refund === "1"} kept={founder && request ? await keptFor("request", request.request.id) : null} />
       {/* Everything the line is worked out from, closed until it is asked for (`detailsOpen`). */}
       <details className="mt-2" open={detailsOpen} data-call-details>
         <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm underline underline-offset-2">{RESULTS_WORDS.details}</summary>

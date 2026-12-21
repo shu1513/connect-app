@@ -61,6 +61,19 @@ describe("which points of the booking page are in view (plans/75-easier-to-use.m
     }
   });
 
+  it("someone who has asked before has the money line under \"Full details\"; her cancelling rule stays in view (the founder, 21 December 2026)", () => {
+    const points = bookPoints({ ...fixed, totalCents: 4000, hostToo: false });
+    const first = pointsInView({ freeCancelMinutes: 1440, totalCents: 4000, hostToo: false });
+    const later = pointsInView({ freeCancelMinutes: 1440, totalCents: 4000, hostToo: false, askedBefore: true });
+    expect(first.map((at) => words(points[at]))[0]).toMatch(/^Nothing is charged now\./);
+    expect(later.map((at) => words(points[at]))).toEqual([CANCEL]);
+    // With no cancelling rule to show, nothing is in view.
+    expect(pointsInView({ freeCancelMinutes: 0, totalCents: 4000, hostToo: false, askedBefore: true })).toEqual([]);
+    // A time she keeps is still said to be booked at once; a free call has no money line to put away.
+    expect(pointsInView({ freeCancelMinutes: 1440, totalCents: 4000, hostToo: false, kept: true, askedBefore: true })).toHaveLength(2);
+    expect(pointsInView({ freeCancelMinutes: 1440, totalCents: 0, hostToo: false, askedBefore: true })).toEqual(pointsInView({ freeCancelMinutes: 1440, totalCents: 0, hostToo: false }));
+  });
+
   it("an ordinary request says under \"Full details\" that the host has to accept, and nowhere \"not a reservation\" (the button that leads to it says \"Reserve\")", () => {
     const points = bookPoints({ ...fixed, totalCents: 4000, hostToo: false });
     const inView = pointsInView({ freeCancelMinutes: 1440, totalCents: 4000, hostToo: false });

@@ -98,10 +98,11 @@ export const RESULTS_WORDS = {
   rateNotSaved: "Something went wrong. Your rating was not saved. Please try again.",
 
   /** The follow box, for the customer of the call. */
-  following: (name: string) => `You follow ${name}. When they are available now, you see it on your home page. Hosts you follow can see your name, photo and connected accounts among their followers.`,
+  // (One short line, and no paragraph before the follow that comes by itself: the founder, 21 December 2026, on the
+  // picture of that paragraph: "a lot of reading and unnecessary". What a host sees of her followers is in the Privacy Policy.)
+  following: (name: string) => `You follow ${name}.`,
   emailWhenOnline: (name: string) => `Email me when ${name} is available now`,
   emailWhenOnlineSmall: `No more than one every ${EMAILS.perHostHours} hours. You can choose hours later.`,
-  followToCome: "After a call you follow the host, so you see on your home page when they are available now. Hosts you follow can see your name, photo and connected accounts among their followers; nobody sees whom else you follow.",
   dontFollow: (name: string) => `Don't follow ${name}`,
   /** The Follow button's own words, for the phone app (the website's button is one piece for every page that has it). */
   followingNow: "Following",
@@ -119,6 +120,8 @@ export const RESULTS_WORDS = {
    */
   nextTitle: (hostName: string) => `Next call with ${hostName}`,
   nextTab: "Next call",
+  /** Over the stars, for a customer who already has a call booked with her; the day and time follow, as a link to that call. */
+  nextBooked: (name: string) => `Your next call with ${name} is on`,
   nextSkip: "Skip",
   /** Said on the call's page once a request made on that screen has reached her. */
   nextSent: (hostName: string) => `Your request was sent to ${hostName}.`,
@@ -186,7 +189,7 @@ type MoneyPayment = Pick<
 export function moneyLine(input: {
   role: "host" | "customer";
   payments: Array<{ payment: MoneyPayment; /** Her share as it stands now (`currentSplit`). Only read for the host. */ hostShareCents: number; monthFrozen: boolean; toCard?: boolean }>;
-}): { words: string; open: boolean } | null {
+}): { words: string; open: boolean; /** Not drawn: the line would only tell a customer what the call cost them (the founder, 21 December 2026: "let's not remind them the painful thing of paying"). The amount is under "Details". */ quiet?: boolean } | null {
   const { role } = input;
   const all = input.payments.map((one) => one.payment);
   if (all.length === 0) return null;
@@ -206,9 +209,9 @@ export function moneyLine(input: {
   if (role === "customer") {
     const card = charged.filter((payment) => payment.kind !== "member_call").reduce((sum, payment) => sum + paidCents(payment), 0);
     const membership = charged.filter((payment) => payment.kind === "member_call").reduce((sum, payment) => sum + paidCents(payment), 0);
-    if (card > 0) return { words: `You paid ${formatMoney(card)}${membership > 0 ? ` · ${formatMoney(membership)} from your membership` : ""}${more}`, open };
-    if (membership > 0) return { words: `Used from your membership: ${formatMoney(membership)}${more}`, open };
-    if (pending) return { words: "Payment pending", open };
+    if (card > 0) return { words: `You paid ${formatMoney(card)}${membership > 0 ? ` · ${formatMoney(membership)} from your membership` : ""}${more}`, open, quiet: true };
+    if (membership > 0) return { words: `Used from your membership: ${formatMoney(membership)}${more}`, open, quiet: true };
+    if (pending) return { words: "Payment pending", open, quiet: true };
     // (Money of a membership that is over goes back to the card: that is a refund, not time returned.)
     if (all.every((payment) => payment.kind === "member_call") && !input.payments.some((one) => one.toCard)) return { words: givenBack ? "Membership time returned" : "No membership time used", open };
     return { words: givenBack ? "Refunded" : "Nothing was charged", open };

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { nextCallStand } from "./next-call-rules";
 
 const open = { state: "open" as const, soon: false };
-const base = { role: "customer" as const, bookAgain: true, cancelled: false, safetyEnded: false, rated: false, rating: open };
+const base = { role: "customer" as const, bookAgain: true, cancelled: false, safetyEnded: false, booked: false, rated: false, rating: open };
 
 describe('"Next call with …" after a call (plans/157)', () => {
   it("is for a customer whose call took place and whose host can be booked", () => {
@@ -21,6 +21,10 @@ describe('"Next call with …" after a call (plans/157)', () => {
   it("is not shown after a cancelled call, or a booked call ended with its safety button", () => {
     expect(nextCallStand({ ...base, cancelled: true })).toBe("no");
     expect(nextCallStand({ ...base, safetyEnded: true })).toBe("no");
+  });
+
+  it("is not shown when he already has a call booked with her (the founder, 21 December 2026)", () => {
+    expect(nextCallStand({ ...base, booked: true })).toBe("no");
   });
 
   it("is not shown once he has rated: he is past this step", () => {

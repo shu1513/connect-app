@@ -6104,3 +6104,61 @@ has no open time, or while he still owes for a call.
    yet ("Give a tip" stands there before the stars are pressed), and he can still give or
    change his stars afterwards. The Privacy Policy says nobody is shown the rating one person gave. Is that
    sentence still right, or should it say what a tip tells her?
+
+## 102. Less to read after a call and in the request box (new, plan 157 part 3, 21 December 2026; asked for by the founder)
+
+**What changed.** The founder marked four pieces of text as too much to read. All four are a
+change of what a person is shown, not of any rule.
+
+1. **The paragraph about following is gone.** After a call the customer follows the host by
+   itself (unless he presses "Don't follow …"). Until now the screen said: "After a call you
+   follow the host, so you see on your home page when they are available now. Hosts you
+   follow can see your name, photo and connected accounts among their followers; nobody sees
+   whom else you follow." Now only the small link "Don't follow Maya Chen" stands there, and
+   once he follows her, "You follow Maya Chen." with "Unfollow". The Privacy Policy still
+   says what a host sees of her followers. **Question:** a follow that comes by itself shows
+   his name, photo and connected accounts to that host. Must that be said on the screen at
+   the moment it happens, or is the Privacy Policy with the link "Don't follow" enough?
+2. **"Nothing is charged now…" only at a person's first request.** The paragraph "Nothing is
+   charged now. If Maya Chen accepts the call, $50.00 is held on your card 48 hours before
+   the call starts, or immediately if the call is sooner. You will be charged after the
+   call." stands in view the first time someone asks for a call. Once he has asked for any
+   call before, it is under "Full details" in the same box, one press away, with the same
+   words. The host's cancelling rule stays in view every time, and so does the price on the
+   button's row and the tick for the card terms. **Question:** must the amount and the
+   moment of the hold be in view at every request, or is the first time, with "Full details"
+   afterwards, enough?
+3. **"You paid $50.00" is no longer shown to the customer after a call.** The amount, the
+   charge and the receipt are under "Details" on the same page, as before. Lines that tell
+   him something he must act on or know stay in view ("You owe …", "Payment disputed",
+   "Under review", "Refunded", "Nothing was charged"). The host's line ("You earned …") did
+   not change. **Question:** must what was charged be in view without a press?
+4. **"Ask for a refund" is behind the "⋯" button.** It stood as a link under the money line.
+   It is now the first entry behind the three dots beside "Write to …", above "Report" and
+   "Block"; pressing it opens the same box as before. The time limit and who decides did not
+   change. **Question:** is a way to ask for a refund that is one press further away still
+   easy enough to find (rules on making a consumer's rights hard to use)?
+
+5. **"Write to Maya Chen" moved to her page.** A customer no longer has "Write to …" on the
+   page after a call. Instead "Message" stands beside "Follow" on her page, for someone who
+   has had a call with her as her customer. It only
+   opens the conversation. Who may write, and for how long, did not change: after seven quiet
+   days the conversation says "Book a call to write to Maya Chen again." The host's page
+   after a call still has "Write to Sam". Nothing to decide, unless a button that opens a
+   conversation he cannot write in is a problem.
+
+6. **"Card terms" is inside "Full details", right above the button.** The request box had two
+   folds: "Full details" under the title, and "Card terms" above the button. It now has one,
+   "Full details", right above the button "Request to book". Inside it the points come first,
+   then the seller line, then the words of the card terms under the small title "Card terms",
+   word for word as before. Pressing the button is still what agrees to them, and they are
+   still one press away, but under a fold whose name no longer says "card". The box for a call
+   now keeps its own "Card terms" fold. **Question:** must the fold that holds the words a
+   person agrees to by pressing the button be named after them ("Card terms"), or stand open?
+
+"Book another call with …" was also taken off this page: her calendar is shown before it
+("Next call with …", section 101).
+
+The phone apps get the same from the server (no follow paragraph, no "You paid" line, no
+"Book another call", the money paragraph folded); "Ask for a refund" behind the three dots
+in the apps comes with the apps' part of plan 157.

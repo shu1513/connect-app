@@ -95,7 +95,7 @@ export async function RequestBox({ profile, asked, here, now, sentTo }: { profil
   // One line is in view (the founder, 14 December 2026; a kept time has two); the others are in the box too, folded under
   // "Full details" (plans/75-easier-to-use.md, choices V and W). Every point is there once, in its own words.
   const proposed = page.proposalId !== null;
-  const inView = pointsInView({ totalCents: total, hostToo: page.hostToo, kept: forKept, proposed, freeCancelMinutes: offer.freeCancelMinutes, cancelPassed: page.cancelPassed });
+  const inView = pointsInView({ totalCents: total, hostToo: page.hostToo, kept: forKept, proposed, freeCancelMinutes: offer.freeCancelMinutes, cancelPassed: page.cancelPassed, askedBefore: page.askedBefore });
   const folded = points.filter((_, at) => !inView.includes(at));
   // Whether she offers calls as a business or as a private person: under "Full details" too, after the points.
   const seller = await sellerLine(profile.userId, profile.displayName);
@@ -111,36 +111,44 @@ export async function RequestBox({ profile, asked, here, now, sentTo }: { profil
     <section className={box} data-request-box="ok">
       {/* No title over a time out of a proposal (the founder, 15 December 2026): the message it stands in is its title. */}
       {!proposed && <h3 className="font-semibold">{forKept ? BOOK_WORDS.keptPointsTitle : BOOK_WORDS.pointsTitle(profile.displayName)}</h3>}
-      <div className={proposed ? "space-y-1" : "mt-2 space-y-1"} data-points="view">
-        {points
-          .filter((_, at) => inView.includes(at))
-          .map((point, index) => (
-            <p key={index}>
-              <Sentence parts={point} />
-            </p>
-          ))}
-      </div>
-      {/* The browser's own fold: it opens without scripts, and nobody has to open it before pressing the button. */}
-      {(folded.length > 0 || seller) && (
-        <details data-full-details>
-          <summary className="cursor-pointer py-3 underline underline-offset-2">{BOOK_WORDS.fullDetails}</summary>
-          {folded.length > 0 && (
-            <ul className="list-disc space-y-1 pl-5" data-points="folded">
-              {folded.map((point, index) => (
-                <li key={index}>
-                  <Sentence parts={point} />
-                </li>
-              ))}
-            </ul>
-          )}
-          {seller && (
-            <p className="mt-2 text-sm opacity-70" data-seller-kind>
-              {seller}
-            </p>
-          )}
-        </details>
+      {/* (Nothing is in view for someone who has asked before, where the host has no cancelling rule to show: every point is under "Full details".) */}
+      {inView.length > 0 && (
+        <div className={proposed ? "space-y-1" : "mt-2 space-y-1"} data-points="view">
+          {points
+            .filter((_, at) => inView.includes(at))
+            .map((point, index) => (
+              <p key={index}>
+                <Sentence parts={point} />
+              </p>
+            ))}
+        </div>
       )}
+      {/* "Full details" is one fold, right above the button, with the card terms inside it (the founder, 21 December
+          2026: "Card terms should be in Full detail and Full detail is right above the Request to book button"). The
+          form draws it; these are the points and the seller line that stand in it. */}
       <RequestForm
+        details={{
+          title: BOOK_WORDS.fullDetails,
+          points:
+            folded.length > 0 || seller ? (
+              <>
+                {folded.length > 0 && (
+                  <ul className="list-disc space-y-1 pl-5" data-points="folded">
+                    {folded.map((point, index) => (
+                      <li key={index}>
+                        <Sentence parts={point} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {seller && (
+                  <p className="mt-2 text-sm opacity-70" data-seller-kind>
+                    {seller}
+                  </p>
+                )}
+              </>
+            ) : null,
+        }}
         // Another time is another form: nothing typed for one time is sent for the next. So are other terms (her
         // price or her cancelling rule changed while the box stood open): a request that was begun on the old ones,
         // and whose card the bank refused, is not gone on with under words that now say something else.
