@@ -52,6 +52,7 @@ async function main() {
   const { NOW_WORDS } = await import("../src/lib/booking/now-words");
   const { runMissedCalls, takeCallsAgain, callsPauseOf, MissedCallsError } = await import("../src/lib/missed-calls/missed-calls");
   const { MISSED_CALLS_WORDS, pauseBox } = await import("../src/lib/missed-calls/words");
+  const { writeMembershipReminders, membershipReminderProblem } = await import("../src/lib/notifications/membership-reminders");
   type Call = import("../src/db/schema").Call;
 
   const MIN = 60_000;
@@ -334,6 +335,8 @@ async function main() {
     check("Stripe has let go of the hold on Eve's card: nothing was charged", eveIntent.status === "canceled" && eveIntent.amount_received === 0, eveIntent.status);
     const [offer] = await db.select().from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, hana.id));
     const resume = () => J.resume({ customerId: eve.member.id, membershipId: eve.membershipId, requestId: randomUUID(), agreed: true, offerVersion: offer.version, wordingVersion: WORDING, now: new Date() });
+    check("Eve gets no email that her membership is paused: her pause is the reason (plans/155, rule 6a)", (await emails(eve.member.email, "is paused")).length === 0);
+    check("while she is paused, no reminder of a renewal is written for Cory's month: no new month is charged", (await writeMembershipReminders(new Date(marked.endsAt!.getTime() - 24 * HOUR), { monthIds: [cory.monthId] })) === 0);
     check("Eve cannot resume while the host is paused, and is told why", (await hostForMember(eve.member.id, hana.id))?.notTakingCalls === true && ((await refused(resume())) ?? "").includes("not taking calls"));
 
     // The month's end, played for this one month.
@@ -383,6 +386,11 @@ async function main() {
     const told = await emails(cory.member.email, "is taking calls");
     check("Cory, whose month still runs, gets no email about her pause or its end, and her page no longer has the line", told.length === 0 && (await unusedGoesBackAt(cory.member.id, hana.id, new Date())) === null, told.length);
     const end = month.endsAt!;
+    // She is back, so the month renews like any other: its member is reminded, as the Payment Terms promise, with what is true for a marked month.
+    check("Cory is reminded of the renewal once she is back", (await writeMembershipReminders(new Date(end.getTime() - 24 * HOUR), { monthIds: [cory.monthId] })) === 1);
+    const [reminder] = await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, `month-reminder:${cory.monthId}`));
+    check("the reminder says his unused time goes back to his card, and not that it expires", Boolean(reminder?.body.includes("Time you have not used by then goes back to your card.")) && !reminder?.body.includes("expires and is not paid back"), reminder?.body.slice(0, 200));
+    check("and it is still true when its turn to be sent comes", reminder ? (await membershipReminderProblem(cory.monthId, reminder.subject, reminder.body)) === null : false, reminder ? await membershipReminderProblem(cory.monthId, reminder.subject, reminder.body) : "no reminder");
     await closeMonth(cory.monthId, end);
     for (let tries = 0; tries < 5; tries++) {
       const owed = await db.select().from(schema.membershipRefunds).where(and(eq(schema.membershipRefunds.monthId, cory.monthId), sql`${schema.membershipRefunds.status} <> 'done'`));

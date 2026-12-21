@@ -66,8 +66,8 @@ and three different people got no answer in that time. Creator Blvd pauses her h
   card at the month's end, and no new month is charged. This is plan 99's rule for members,
   unchanged.
 - Cory gets no email about the pause. If he tries to book, her page tells him: "Hanna is not
-  taking calls at the moment. Your unused membership time goes back to your card on January
-  5."
+  taking calls at the moment. Membership time you have not used by January 5 goes back to
+  your card."
 - Hanna gets one email. Nobody at Creator Blvd has to do anything.
 
 **3. Hanna comes back.** On 20 December she opens Creator Blvd. On her home page and her
@@ -149,7 +149,11 @@ days of her "no", and invites him.
    time goes back to his card, with the date. His membership page says so already.
    What stays (builder): the email about a booked call of his that was cancelled (plan 99's
    pause only; he must know not to come), the email when money goes back to his card, and the
-   email when his membership is paused at a month's end. "Hanna is taking calls again" goes
+   email when his membership is paused at a month's end. A member whose first month was only
+   held on his card gets no email either when the pause lets that hold go and pauses his
+   membership (Astra's point: it is the same letter in other words). And the reminder before
+   a renewal, which the Payment Terms promise, is sent again for a month in which she was
+   paused and is back, saying that unused time goes back to his card. "Hanna is taking calls again" goes
    only to a member whose membership was paused meanwhile, because only he can resume it; to
    the others it would announce the end of something they were never told.
 7. **She lifts it herself, every time. (founder)** One button. Signing in alone does not lift

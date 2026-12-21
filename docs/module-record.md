@@ -22799,8 +22799,8 @@ or money would be refunded at the end of the month."
   to ("You can resume your membership with …"): only he can resume. A member whose paid month
   still runs gets no email (`takeCallsAgain`, `queueHostTakesCallsAgainEmail`). This part is
   Claude's choice, told to the founder.
-- Her page tells a member of hers, under "is not taking calls at the moment": "Your unused
-  membership time goes back to your card on <day>." (`unusedGoesBackAt`,
+- Her page tells a member of hers, under "is not taking calls at the moment": "Membership
+  time you have not used by <day> goes back to your card." (`unusedGoesBackAt`,
   `src/lib/membership/access.ts`; `memberUnusedBack`, `src/lib/profiles/host-page-words.ts`),
   on the website and in the phone apps (`ask.closedMember`). Only for a member whose paid month
   runs, was marked by the pause, and has time left. His membership's own page said so before.
@@ -22808,5 +22808,27 @@ or money would be refunded at the end of the month."
   when money goes back to his card, and the email when his membership is paused at a month's
   end.
 
-Checked with the unit tests and `scripts/missed-calls-check.ts`, whose checks of the two emails
-now ask that they are not sent and that her page has the line.
+Astra read the code once ("ready with changes", five points). Four taken:
+
+- A member whose first month was only held got "Your membership … is paused, because the host
+  is not taking calls at the moment" the moment she was paused: the same letter in other
+  words. The hold is still let go and the membership paused, without that email
+  (`giveUpInStep` and `settleAfterGivenUp` take `quiet`). He is written to when she is back.
+- The reminder before a renewal was never written for a month in which she had been paused,
+  because its member "was told then what happens". He no longer is, and the Payment Terms
+  promise the reminder. Now it is written once she takes calls again, with "Time you have not
+  used by then goes back to your card." in place of "expires and is not paid back"; while she
+  is still paused there is nothing to remind of (`src/lib/notifications/membership-reminders.ts`).
+- After "Take calls again" she read "Your members have been told" when only the paused ones
+  were. Now: "Your paused members have been told."
+- The line on her page named a day for the money on his card; a bank may take a few days. The
+  day now stands with the time ("not used by <day>").
+
+Not taken: hiding the line on the website while the founder's membership switch is off. A
+month that has started goes on under that switch, and its unused money still goes back, so the
+line is true there. The apps' own switch is respected.
+
+Checked with the unit tests, `scripts/missed-calls-check.ts` (its checks of the emails now ask
+that they are not sent, that her page has the line, and that the reminder is written with the
+right sentence once she is back) and `scripts/membership-journey-check.ts`. Not looked at in a
+browser or on a phone.

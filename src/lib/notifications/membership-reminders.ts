@@ -76,6 +76,16 @@ function factsOf(kind: Kind, why: string, membership: Membership, month: Members
   return [`Your membership is paused then, because ${why}.`];
 }
 
+/** What a reminder says about unused time: gone at the month's end, or, for a month in which the host was paused (plans/99), paid back. */
+const UNUSED_EXPIRES = "Time you have not used by then expires and is not paid back.";
+const UNUSED_GOES_BACK = "Time you have not used by then goes back to your card.";
+
+/** Whether this host is paused as a host right now (plans/99): then no new month is charged, and there is nothing to remind of. */
+async function hostCallsPausedNow(hostId: string): Promise<boolean> {
+  const [profile] = await db.select({ callsPausedAt: schema.hostProfiles.callsPausedAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
+  return Boolean(profile?.callsPausedAt);
+}
+
 function textFor(input: { kind: Kind; why: string; membership: Membership; month: MembershipMonth; member: { name: string; timeZone: string | null }; hostName: string }): string {
   const { kind, membership, month, member, hostName } = input;
   const ends = whenFor(member, month.endsAt!);
@@ -86,8 +96,10 @@ function textFor(input: { kind: Kind; why: string; membership: Membership; month
   const lines = [
     `Hi ${member.name},`,
     "",
-    `Your month with ${hostName} ends on ${ends}. As this is written you have ${left} left. Time you have not used by then expires and is not paid back.` +
-      (month.hostCausedCents > 0 ? ` (The one exception: time that came back to you because ${hostName} cancelled a call is paid back to your card if you do not use it.)` : ""),
+    `Your month with ${hostName} ends on ${ends}. As this is written you have ${left} left. ` +
+      (month.hostCallsPausedAt
+        ? UNUSED_GOES_BACK
+        : UNUSED_EXPIRES + (month.hostCausedCents > 0 ? ` (The one exception: time that came back to you because ${hostName} cancelled a call is paid back to your card if you do not use it.)` : "")),
     "",
   ];
   if (kind === "renewal") {
@@ -100,21 +112,25 @@ function textFor(input: { kind: Kind; why: string; membership: Membership; month
   return [...lines, ""].join("\n");
 }
 
-/** Writes the reminder for every month that ends within three days and has none yet. Returns how many were written. */
-export async function writeMembershipReminders(now: Date): Promise<number> {
+/** Writes the reminder for every month that ends within three days and has none yet. Returns how many were written. `only` keeps a check script to its own months on a database it shares. */
+export async function writeMembershipReminders(now: Date, only?: { monthIds: string[] }): Promise<number> {
+  if (only && only.monthIds.length === 0) return 0;
   const due = await db
     .select({ membership: schema.memberships, month: schema.membershipMonths })
     .from(schema.membershipMonths)
     .innerJoin(schema.memberships, eq(schema.memberships.currentMonthId, schema.membershipMonths.id))
-    .where(and(eq(schema.memberships.status, "active"), inArray(schema.membershipMonths.status, ["running", "held"]), gt(schema.membershipMonths.endsAt, now), lte(schema.membershipMonths.endsAt, new Date(now.getTime() + REMINDER_BEFORE_MS))));
+    .where(and(eq(schema.memberships.status, "active"), inArray(schema.membershipMonths.status, ["running", "held"]), gt(schema.membershipMonths.endsAt, now), lte(schema.membershipMonths.endsAt, new Date(now.getTime() + REMINDER_BEFORE_MS)), only ? inArray(schema.membershipMonths.id, only.monthIds) : undefined));
   if (due.length === 0) return 0;
   // Most passes find every reminder already written: one read says which.
   const have = new Set((await db.select({ key: schema.emailOutbox.dedupeKey }).from(schema.emailOutbox).where(inArray(schema.emailOutbox.dedupeKey, due.map(({ month }) => keyFor(month.id))))).map((row) => row.key));
   let written = 0;
   for (const { membership, month } of due) {
-    // A month in which the host was paused for missed calls (plans/99-host-misses-calls.md): its member was told
-    // then what happens at its end, and this reminder's "expires and is not paid back" would be false.
-    if (have.has(keyFor(month.id)) || !month.endsAt || month.hostCallsPausedAt) continue;
+    if (have.has(keyFor(month.id)) || !month.endsAt) continue;
+    // A month in which the host was paused for missed calls (plans/99-host-misses-calls.md). While she is still
+    // paused no new month is charged, so there is nothing to remind of. Once she takes calls again the month renews
+    // like any other, and its member, who got no email about her pause (plans/155, rule 6a), is reminded as the
+    // Payment Terms promise, with the sentence that is true for such a month: what is not used is paid back.
+    if (month.hostCallsPausedAt && (await hostCallsPausedNow(membership.hostId))) continue;
     const [member] = await db.select({ name: schema.user.name, email: schema.user.email, timeZone: schema.user.timeZone, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, membership.customerId));
     if (!member || member.closedAt) continue;
     const hostName = await hostNameOf(membership.hostId);
@@ -151,7 +167,10 @@ export async function membershipReminderProblem(monthId: string, subject: string
   if (!row) return "the month is gone";
   const { membership } = row;
   if (membership.status !== "active" || membership.currentMonthId !== monthId) return "the membership is paused, ended or in a later month";
-  if (row.month.hostCallsPausedAt) return "the host was paused for missed calls during this month, so its unused time is paid back";
+  if (row.month.hostCallsPausedAt) {
+    if (await hostCallsPausedNow(membership.hostId)) return "the host is not taking calls, so no new month is charged";
+    if (!body.includes(UNUSED_GOES_BACK)) return "the host was paused for missed calls after this reminder was written, so its unused time is paid back";
+  }
   const { kind, why } = await standing(membership);
   if (!subject.endsWith(SUBJECT_END[kind])) return "the membership changed after this reminder was written";
   return factsOf(kind, why, membership, row.month).every((fact) => body.includes(fact)) ? null : "what this reminder says about the payment is no longer so";

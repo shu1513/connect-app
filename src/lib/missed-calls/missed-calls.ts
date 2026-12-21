@@ -116,7 +116,10 @@ async function pauseInStep(tx: Tx, profile: HostProfile, lift: PauseLift, trigge
     } else if ((month.status === "to_pay" || month.status === "held") && !month.endedHow) {
       // The month is given up because of her pause. The membership's reason is an earlier stop where there is one
       // (a member who had stopped the renewal, say), as at a month's end (`whyNoRenewal`).
-      if (await giveUpInStep(tx, { membership, month }, HOST_CALLS_PAUSE, now, earlierStop(membership) ?? HOST_CALLS_PAUSE)) givenUp.push(month.id);
+      // No email when her pause is the reason (plans/155, rule 6a): "paused, because the host is not taking calls at the
+      // moment" is the very letter the founder took away. His pages say it, and he is written to when she is back.
+      const why = earlierStop(membership) ?? HOST_CALLS_PAUSE;
+      if (await giveUpInStep(tx, { membership, month }, HOST_CALLS_PAUSE, now, why, why === HOST_CALLS_PAUSE)) givenUp.push(month.id);
     }
   }
 

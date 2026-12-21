@@ -29,10 +29,10 @@ const WHAT_IT_MEANS_NO_MEMBERS = "So nobody can book you, and the calls you had 
 export const MISSED_CALLS_WORDS = {
   title: "You are not taking calls at the moment.",
   button: "Take calls again",
-  /** After the press. Her members are named only when she has some who were written to. */
-  takingAgain: (membersTold: boolean) => (membersTold ? "You are taking calls again. Your members have been told." : "You are taking calls again."),
+  /** After the press. Only members whose membership was paused meanwhile are written to (plans/155, rule 6a), and they are named only when there are some. */
+  takingAgain: (membersTold: boolean) => (membersTold ? "You are taking calls again. Your paused members have been told." : "You are taking calls again."),
   /** After an admin's press. */
-  adminLifted: (membersTold: boolean) => `She can take calls again.${membersTold ? " Her members have been told." : ""} Her count of missed calls starts from zero.`,
+  adminLifted: (membersTold: boolean) => `She can take calls again.${membersTold ? " Her paused members have been told." : ""} Her count of missed calls starts from zero.`,
   /** An admin's press on a host who is taking calls already (she lifted it herself a moment ago, say). */
   adminNothing: "She is already taking calls. Nothing was changed.",
   /** A press that is refused: only Connect can lift this pause. */
