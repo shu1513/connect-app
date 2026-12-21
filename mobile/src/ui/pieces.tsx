@@ -302,11 +302,11 @@ export function Tick({ label, checked, onChange, children, radio = false }: { la
 }
 
 /** Words that lead somewhere when touched: another screen, or a page of the website. */
-export function TextLink({ label, onPress, name }: { label: string; onPress: () => void; /** What a screen reader says, where the words shown are too short to tell two links apart ("Change"). */ name?: string }) {
+export function TextLink({ label, onPress, name, soft = false }: { label: string; onPress: () => void; /** What a screen reader says, where the words shown are too short to tell two links apart ("Change"). */ name?: string; /** Small and grey: a way past a screen that should not stand out ("Skip"). */ soft?: boolean }) {
   const colors = useColors();
   return (
     <Pressable accessibilityRole="link" accessibilityLabel={name ?? label} onPress={onPress} style={styles.link} hitSlop={4}>
-      <Text style={[styles.words, styles.linkWords, { color: colors.accent }]}>{label}</Text>
+      <Text style={soft ? [styles.softLink, { color: colors.soft }] : [styles.words, styles.linkWords, { color: colors.accent }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -419,6 +419,7 @@ const styles = StyleSheet.create({
   link: { minHeight: shape.touch, justifyContent: "center", alignSelf: "flex-start" },
   back: { minHeight: shape.touch, justifyContent: "center", alignSelf: "flex-start", marginBottom: -8 },
   linkWords: { textDecorationLine: "underline", fontWeight: "600" },
+  softLink: { fontSize: type.small, lineHeight: 22, textDecorationLine: "underline" },
   quietWords: { fontSize: type.small, lineHeight: 20, textDecorationLine: "underline" },
   centre: { flex: 1, alignItems: "center", justifyContent: "center", gap: shape.gap, padding: shape.pad },
 });

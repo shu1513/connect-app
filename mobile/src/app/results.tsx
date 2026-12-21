@@ -385,7 +385,13 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
       {/* Her notes about this customer, open: a touch writes this call's day on a new line to type under (plans/139, rule 7). */}
       {page.note ? <NotePage path={path} note={page.note} callAt={page.callAt} onRefused={afterNote} /> : null}
 
-      {follow ? (
+      {follow?.box === "to-come" ? (
+        // Before the follow that comes by itself: no box and no paragraph, only the small way out of it (plans/157, part 3).
+        <>
+          {saying("follow")}
+          <TextLink label={follow.button} soft onPress={() => void step<AppFollowDone>("follow", "follow", `/api/app/hosts/${follow.handle}/unfollow`, {}, followWords)} />
+        </>
+      ) : follow ? (
         <Card>
           {follow.words ? <Words>{follow.words}</Words> : null}
           {saying("follow")}

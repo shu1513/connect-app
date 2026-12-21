@@ -346,7 +346,7 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
             {page.ask.noTimes ? <Words soft>{page.ask.noTimes}</Words> : <OpenTimes starts={page.ask.starts} zone={shownZone} onZone={pickZone} now={clock} under={page.own ? undefined : (start) => requestBox(start, page.ask.chosen)} />}
           </>
         )}
-        <TextLink label={next.skip} onPress={() => toStars(next)} />
+        <TextLink label={next.skip} soft onPress={() => toStars(next)} />
       </Page>
     );
   }
@@ -403,17 +403,19 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
 
         {/* Her own words first, then her accounts, then "Follow" (the founder, 14 December 2026; plans/120). The price is
             beside each length in her calendar; there is no price box and no "See open times". */}
-        {page.follow === "following" ? (
-          <View style={styles.followLine}>
-            <Text style={[styles.small, styles.bold, { color: colors.text }]}>Following</Text>
-            <TextLink label="Unfollow" onPress={() => void setFollow("unfollow")} />
-          </View>
-        ) : page.follow === "none" || page.follow === "ended" ? (
-          // Nothing for someone who is not signed in (the founder, 18 December 2026); a server from before that day still says "visitor" for them.
-          <QuietButton label="Follow" busy={following} onPress={() => void setFollow("follow")} />
-        ) : null}
-        {/* "Message", for someone who has had a call with her (the founder, 21 December 2026: "just like facebook"). */}
-        {typeof page.message === "string" && page.message !== "" ? <WriteTo label={page.message} says={`${page.message} ${page.name}`} host={handle} /> : null}
+        {/* Beside it, "Message", for someone who has had a call with her (the founder, 21 December 2026: "just like facebook"). */}
+        <View style={styles.followRow}>
+          {page.follow === "following" ? (
+            <View style={styles.followLine}>
+              <Text style={[styles.small, styles.bold, { color: colors.text }]}>Following</Text>
+              <TextLink label="Unfollow" onPress={() => void setFollow("unfollow")} />
+            </View>
+          ) : page.follow === "none" || page.follow === "ended" ? (
+            // Nothing for someone who is not signed in (the founder, 18 December 2026); a server from before that day still says "visitor" for them.
+            <QuietButton label="Follow" busy={following} onPress={() => void setFollow("follow")} />
+          ) : null}
+          {typeof page.message === "string" && page.message !== "" ? <WriteTo label={page.message} says={`${page.message} ${page.name}`} host={handle} quiet /> : null}
+        </View>
 
         {page.shareUrl ? <TextLink label="Share this page" onPress={() => void Share.share({ message: page.shareUrl! }).catch(() => {})} /> : null}
 
@@ -639,6 +641,7 @@ const styles = StyleSheet.create({
   small: { fontSize: type.small, lineHeight: 20 },
   bold: { fontWeight: "700" },
   followLine: { flexDirection: "row", alignItems: "center", gap: 16 },
+  followRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12 },
   quiet: { minHeight: shape.touch, minWidth: shape.touch, alignSelf: "flex-start", borderWidth: 1, borderRadius: shape.pill, paddingVertical: 10, paddingHorizontal: 20, alignItems: "center", justifyContent: "center" },
   quietLabel: { fontSize: type.body, fontWeight: "600" },
   gap: { gap: 6 },

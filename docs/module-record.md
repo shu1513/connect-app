@@ -23330,4 +23330,8 @@ The words of "Next call with …" are kept in the app's memory and never in a sc
 Checked: type checks, style checks, all tests of the website and the apps; the server checks
 `app-results-check`, `app-conversations-check` and `app-hosts-check` on a private database
 (one check in `app-hosts-check`, about the web address of a shared page, fails on a test
-address and is not from this change).
+address and is not from this change). A real look on the iPhone simulator against that
+database: "Next call with …" with a small grey "Skip", the request box with its one fold, four
+stars saved at a press, "Ask for a refund" behind the three dots and its box, "Message" beside
+"Follow" opening the conversation, and the line about a call already booked. The Android test
+phone was not walked.

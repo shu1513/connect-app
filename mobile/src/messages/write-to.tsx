@@ -6,7 +6,9 @@ import { UNREACHABLE } from "@/lib/api-rules";
 import { isConversationOpened } from "@/lib/conversation-rules";
 import { useWatch } from "@/lib/here";
 import { useOpening } from "@/lib/opening";
+import { Pressable, StyleSheet, Text } from "react-native";
 import { Button, Notice } from "@/ui/pieces";
+import { shape, type, useColors } from "@/ui/theme";
 
 /**
  * "Write to …" (plans/45-phone-apps/17b-messages-between-two-people.md, decision 10): the way from
@@ -16,7 +18,8 @@ import { Button, Notice } from "@/ui/pieces";
  * A refusal makes nothing and is said in the server's sentence. A screen shows this only where
  * the server offered it.
  */
-export function WriteTo({ label, says, ...from }: { label: string; /** What a screen reader hears in place of a short label: "Message Sam Carter" for "Message". */ says?: string } & ({ callId: string } | { contact: string } | { /** "Message" on a host's page: her handle. */ host: string })) {
+export function WriteTo({ label, says, quiet = false, ...from }: { label: string; /** A small outline button as wide as its word, for a row with another button ("Follow", "Message"). */ quiet?: boolean; /** What a screen reader hears in place of a short label: "Message Sam Carter" for "Message". */ says?: string } & ({ callId: string } | { contact: string } | { /** "Message" on a host's page: her handle. */ host: string })) {
+  const colors = useColors();
   const { refresh: askOpening } = useOpening();
   const watch = useWatch();
   const [busy, setBusy] = useState(false);
@@ -46,7 +49,19 @@ export function WriteTo({ label, says, ...from }: { label: string; /** What a sc
   return (
     <>
       {said ? <Notice>{said}</Notice> : null}
-      <Button label={label} says={says} kind="plain" busy={busy} onPress={() => void open()} />
+      {quiet ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={says ?? label} accessibilityState={{ disabled: busy, busy }} disabled={busy} onPress={() => void open()} style={({ pressed }) => [styles.quiet, { borderColor: colors.edge, backgroundColor: pressed ? colors.line : "transparent", opacity: busy ? 0.6 : 1 }]}>
+          <Text style={[styles.quietLabel, { color: colors.text }]}>{label}</Text>
+        </Pressable>
+      ) : (
+        <Button label={label} says={says} kind="plain" busy={busy} onPress={() => void open()} />
+      )}
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  // (The look of "Follow" on a host's page, which it stands beside.)
+  quiet: { minHeight: shape.touch, minWidth: shape.touch, alignSelf: "flex-start", borderWidth: 1, borderRadius: shape.pill, paddingVertical: 10, paddingHorizontal: 20, alignItems: "center", justifyContent: "center" },
+  quietLabel: { fontSize: type.body, fontWeight: "600" },
+});
