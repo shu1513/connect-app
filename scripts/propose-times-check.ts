@@ -460,6 +460,58 @@ async function main() {
     check("he chooses a time: a new request at her price of today, which waits for his card or books with the card he saved", begun.booking.id !== request.id && begun.booking.totalCents === 3000 && (begun.booking.stage === "card" || begun.booking.stage === "accepted"), `${begun.booking.stage} ${begun.booking.totalCents}`);
   });
 
+  journey("An invitation: the time he first asked for when her list has shifted, and his requests of the day", async () => {
+    // Her list is laid out from her calls: after an hour's call at 9:00 and its break, 10:05 is a time of hers.
+    const maya = await host();
+    const [bob, sam] = [await person("bob"), await person("sam")];
+    const long = (await ask(bob, maya.id, { startsAt: at(5, 9), lengthMinutes: 60 })).booking;
+    const { callId } = await B.accept({ bookingId: long.id, hostId: maya.id, now });
+    const request = (await ask(sam, maya.id, { startsAt: at(5, 10, 5) })).booking;
+    await B.decline({ bookingId: request.id, hostId: maya.id, now });
+    // Bob's call is cancelled: her list is 9:00, 9:35, 10:10 again, and 10:05 is no longer on it.
+    await db.update(schema.calls).set({ cancelledAt: now }).where(eq(schema.calls.id, callId));
+    await db.update(schema.bookings).set({ stage: "cancelled", endedAt: now }).where(eq(schema.bookings.id, long.id));
+    await db.delete(schema.busyEntries).where(eq(schema.busyEntries.bookingId, long.id));
+    const eve = await person("eve");
+    const plain = await refusal(ask(eve, maya.id, { startsAt: at(5, 10, 5) }));
+    check("before: 10:05 is no longer one of her open times", plain === NOT_OPEN, { plain });
+    const sent = await invite(maya, request.id);
+    check("the invitation still offers the 10:05 he first asked for, beside her usual times", (await offered(sent.id, at(5, 10, 5))) && (await offered(sent.id, at(5, 10, 10))));
+    const chosen = (await ask(sam, maya.id, { startsAt: at(5, 10, 5), proposal: sent.id })).booking;
+    check("and he books it", chosen.stage === "accepted" && chosen.callId !== null && chosen.startsAt.getTime() === at(5, 10, 5).getTime());
+    const [toMaya] = await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, `accepted:${chosen.id}:host`));
+    check("she is told he booked a time she proposed, not a time she kept for him", toMaya?.subject === `${sam.name} booked a time you proposed` && !toMaya.body.includes("kept"), toMaya?.subject);
+    // Not once she is taken then: someone else has that time by now.
+    const zoe = await host();
+    const [guy, ida] = [await person("guy"), await person("ida")];
+    const mine = await declined(guy, zoe.id, 5);
+    await B.accept({ bookingId: (await ask(ida, zoe.id, { startsAt: at(5, 9) })).booking.id, hostId: zoe.id, now });
+    const later = await invite(zoe, mine.id);
+    check("a time he first asked for that she has since given to someone else is not offered", !(await offered(later.id, at(5, 9))) && (await refusal(ask(guy, zoe.id, { startsAt: at(5, 9), proposal: later.id }))) === NOT_OPEN);
+
+    // He asked her three times today and got three times "no": the limit on a day's requests would refuse a fourth.
+    const kim = await host();
+    const lee = await person("lee");
+    const asked = [await declined(lee, kim.id, 5), await declined(lee, kim.id, 6), await declined(lee, kim.id, 7)];
+    check("before: a fourth request of his today is refused", (await refusal(ask(lee, kim.id, { startsAt: at(8, 9) }))) === "You have sent a lot of requests today. Please try again tomorrow.");
+    const forLee = await invite(kim, asked[2].id, plus(now, 1));
+    // Its email, when it could only be sent later: handed over while he can still choose, not once she took the invitation back.
+    const tia = await host();
+    const [ned, olaf] = [await person("ned"), await person("olaf")];
+    const open = await invite(tia, (await declined(ned, tia.id, 5)).id);
+    const back = await invite(tia, (await declined(olaf, tia.id, 6)).id);
+    await P.endProposal({ proposalId: back.id, personId: tia.id, how: "taken_back", now });
+    const handed: string[] = [];
+    const standIn = async (email: { id: string }) => { handed.push(email.id); return { ok: true as const, providerId: "propose-times-check" }; };
+    const delivery = await import("../src/lib/notifications/delivery");
+    await delivery.deliverEmails(new Date(Date.now() + 1000), standIn, { toLike: ned.email });
+    await delivery.deliverEmails(new Date(Date.now() + 1000), standIn, { toLike: olaf.email });
+    const [dropped] = await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, `proposal:${back.id}:sent`));
+    const [went] = await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, `proposal:${open.id}:sent`));
+    check("the email of an open invitation is sent; the one of an invitation she took back is not", went !== undefined && handed.includes(went.id) && dropped !== undefined && !handed.includes(dropped.id) && (dropped.lastError ?? "").includes("no longer wanted"), { handed, error: dropped?.lastError });
+    check("she invites him, and he can book a time of the invitation all the same", (await ask(lee, kim.id, { startsAt: at(8, 9), proposal: forLee.id, clock: plus(now, 1) })).booking.stage === "accepted");
+  });
+
   const before = await switches();
   try {
     if (before.requestsOff) await setSwitches({ requestsOff: false });

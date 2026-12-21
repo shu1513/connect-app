@@ -26,7 +26,7 @@ import { earliestProposedStart, insideStretches, INVITE, PROPOSAL, proposalAnswe
 import { moveStarts } from "./move-call";
 import { INVITE_WORDS, MOVE_WORDS, PROPOSAL_WORDS } from "./proposal-words";
 import { HOST_AWAY, isUuid, keptBookableUntil, LIMITS, NOT_ANSWERED, PASSED_OVER, takenUntil, TIME_TAKEN, touches } from "./rules";
-import { hoursAsStretches, isOpenStart, openStarts } from "./slots";
+import { fitsHours, hoursAsStretches, isOpenStart, openStarts } from "./slots";
 import { WAITING_WORDS } from "./waiting-words";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -85,6 +85,9 @@ async function sendTimes(input: { hostId: string; bookingId: string; stretches: 
 
   return db.transaction(async (tx) => {
     await lockCalendars(tx, [hostId, seen.customerId]);
+    // A block takes both calendars' locks; pausing or closing an account changes the person's own row. Both rows are
+    // held until this step is over, so neither can come in between "the two may act" and the message (as `holdForNote` does).
+    await tx.select({ id: schema.user.id }).from(schema.user).where(inArray(schema.user.id, [hostId, seen.customerId])).for("share");
     const [request] = await tx.select().from(schema.bookings).where(eq(schema.bookings.id, seen.id)).for("update");
     if (invite) {
       // Rules 13 to 16, by the list's own reader: this request is the one the list shows for him right now.
@@ -173,10 +176,21 @@ async function takenBut(reader: Reader, proposal: TimeProposal, now: Date) {
  * offered back, though her open hours may still show it (a request takes none of her time).
  */
 async function oldStartOf(reader: Reader, proposal: TimeProposal): Promise<number | null> {
-  // An invitation stands in place of nothing (plans/155, rule 17): the time he first asked for is offered too, if it is still free.
+  // An invitation stands in place of nothing (plans/155, rule 17): see `askedStartOf`.
   if (!proposal.bookingId || proposal.invitation) return null;
   const [request] = await reader.select({ startsAt: schema.bookings.startsAt }).from(schema.bookings).where(eq(schema.bookings.id, proposal.bookingId));
   return request?.startsAt.getTime() ?? null;
+}
+
+/**
+ * For an invitation: the time he first asked for, which is offered too if it is still free (plans/155, rule 17).
+ * Asked for by itself, because it may no longer be one of the starts her list shows: that list is laid out from her
+ * calls, and one she had before it may be gone. Null for every other proposal.
+ */
+async function askedStartOf(reader: Reader, proposal: TimeProposal): Promise<Date | null> {
+  if (!proposal.bookingId || !proposal.invitation) return null;
+  const [request] = await reader.select({ startsAt: schema.bookings.startsAt }).from(schema.bookings).where(eq(schema.bookings.id, proposal.bookingId));
+  return request?.startsAt ?? null;
 }
 
 /**
@@ -187,7 +201,10 @@ async function oldStartOf(reader: Reader, proposal: TimeProposal): Promise<numbe
 export async function proposedStarts(reader: Reader, proposal: TimeProposal, offer: Offer, now: Date): Promise<Array<{ startsAt: Date; extra: boolean }>> {
   const taken = await takenBut(reader, proposal, now);
   const length = proposal.lengthMinutes;
-  const usual = openStarts(slotInput(offer, taken, length, now));
+  const hers = slotInput(offer, taken, length, now);
+  const usual = openStarts(hers);
+  const asked = await askedStartOf(reader, proposal);
+  if (asked && !usual.some((start) => start.getTime() === asked.getTime()) && fitsHours(asked, hers)) usual.push(asked);
   const usualAt = new Set(usual.map((start) => start.getTime()));
   const extra = startsInside(await stretchesOf(reader, proposal.id), length, earliestProposedStart(now)).filter((start) => {
     if (usualAt.has(start.getTime())) return false;
@@ -205,7 +222,10 @@ export async function proposedStarts(reader: Reader, proposal: TimeProposal, off
 export async function proposedStartOffered(reader: Reader, proposal: TimeProposal, offer: Offer, startsAt: Date, now: Date): Promise<boolean> {
   if (Number.isNaN(startsAt.getTime()) || startsAt.getTime() === (await oldStartOf(reader, proposal))) return false;
   const taken = await takenBut(reader, proposal, now);
-  if (isOpenStart(startsAt, slotInput(offer, taken, proposal.lengthMinutes, now))) return true;
+  const hers = slotInput(offer, taken, proposal.lengthMinutes, now);
+  if (isOpenStart(startsAt, hers)) return true;
+  // The time he first asked for, for an invitation: judged by itself (`askedStartOf`).
+  if ((await askedStartOf(reader, proposal))?.getTime() === startsAt.getTime() && fitsHours(startsAt, hers)) return true;
   if (startsAt < earliestProposedStart(now) || !insideStretches(startsAt, proposal.lengthMinutes, await stretchesOf(reader, proposal.id))) return false;
   const until = new Date(startsAt.getTime() + (proposal.lengthMinutes + offer.breakMinutes) * MINUTE);
   return !taken.some((entry) => touches(entry, startsAt, until));

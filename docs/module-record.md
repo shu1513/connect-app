@@ -22952,3 +22952,33 @@ is not (30 days, one invitation per person, a waiting request, a coming call, a 
 account, another host, a host who is not taking calls); ten open at once, and her price of that
 day. Looked at in a browser as the host (the list, the form, sending) and as the customer (the
 row on his home page, the page of the invitation, the message, choosing a time).
+
+**Astra's read of the code (GPT 6.3, 21 December 2026): "not ready", seven points.** Six taken:
+
+1. The invitation's email could go out after she took it back, after a block, or after an
+   account was closed: the phone's alert asked, the email did not. The email of every
+   proposal is now asked the same at sending (`noLongerWanted` in `notifications/delivery.ts`).
+2. Someone who had asked her three times that day could not book a time of her invitation
+   ("You have sent a lot of requests today"). A request its host has since invited him for no
+   longer counts toward his day (`checkMayAsk`), as plan 69 did for a proposed time.
+3. The time he first asked for could be missing although it was free: her list of starts is
+   laid out from her calls, and it shifts when one of them is cancelled. That one time is now
+   asked by itself (`fitsHours` in `slots.ts`, `askedStartOf`): inside her hours, not too soon,
+   clear of what she is taken for.
+4. An account closed or paused in the very moment of sending could slip through. Sending now
+   holds both people's rows until its step is over, as a host's note does.
+6. Her email after he chose said "booked the time you kept for them. You kept this time for
+   them". For a time she proposed or invited him to (plans 131 and 155) it now says "booked a
+   time you proposed", and so does the request's page. The phone's alert ("A time you kept was
+   booked.") is left as it is: it names nothing.
+7. "Invite" was shown to a host whose sending would be refused (hidden page, no hours, cannot
+   be paid, a length she no longer offers). The page now asks what the sending asks (`offerOf`).
+
+Not taken: point 5. For 24 hours his home page keeps the line of the old request ("the host is
+no longer available at that time"); if the call that took that time is cancelled and she
+invites him to that very time, the two stand together. It is history, it is rare, and it is
+gone after a day.
+
+Checks added for points 1, 2, 3 and 6 (`scripts/propose-times-check.ts`, `slots.test.ts`).
+One check of `scripts/kept-time-check.ts` had fallen behind plan 142 (a "no" is a message)
+and is put right. `scripts/booking-check.ts` was not run: it needs seeded accounts.

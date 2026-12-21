@@ -342,7 +342,11 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
       // The host is written to only about a time she kept: she pressed nothing then. After "Accept" she is not
       // (plans/140): she has just pressed it.
       if (kept) {
-        await toHost(`${customer.name} booked the time you kept for them`, [`Your ${length} call with ${customer.name} is booked for ${whenH}.`, "You kept this time for them, so there was nothing for you to accept."]);
+        // One of the times she proposed, or invited him to choose from (plans/131, plans/155): she kept nothing for
+        // him, the time was only set aside at the moment he chose it.
+        const [from] = await tx.select({ proposalId: schema.keptTimes.proposalId }).from(schema.keptTimes).where(eq(schema.keptTimes.id, booking.keptTimeId!));
+        if (from?.proposalId) await toHost(`${customer.name} booked a time you proposed`, [`Your ${length} call with ${customer.name} is booked for ${whenH}.`, "They chose one of the times you proposed, so there was nothing for you to accept."]);
+        else await toHost(`${customer.name} booked the time you kept for them`, [`Your ${length} call with ${customer.name} is booked for ${whenH}.`, "You kept this time for them, so there was nothing for you to accept."]);
       } else if (hostFile) {
         // One exception, and only while an email is the only way into her calendar (plans/145, part 1; the founder,
         // 17 December 2026: "if an email is the only way to put it on her calendar, then we have no other choice"):

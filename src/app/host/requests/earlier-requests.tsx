@@ -6,6 +6,7 @@ import { LocalTime } from "@/components/local-time";
 import { ProposeTimes } from "@/components/propose-times";
 import { Rating } from "@/components/rating";
 import { db, schema } from "@/db";
+import { offerOf } from "@/lib/booking/bookings";
 import { keepWeekFor } from "@/lib/booking/kept-times";
 import { INVITE } from "@/lib/booking/proposal-rules";
 import { invitableFor, openHoursAhead } from "@/lib/booking/proposals";
@@ -25,8 +26,8 @@ import { hostIdStand, identityState } from "@/lib/safety/identity";
  *
  * "Invite" opens the form of "Propose another time" under that one person (`invite` in the page's address): her open
  * hours are in by themselves and she can add other times, for the length he asked for. One form at a time, so a long
- * list does not carry a calendar for every row. A host who has not passed the identity check, or who is not taking
- * calls, has no "Invite": the sending would refuse her.
+ * list does not carry a calendar for every row. Where the sending would refuse her (she cannot be booked today, has
+ * not passed the identity check, or no longer offers that length) there is no "Invite".
  */
 export async function EarlierRequests({ hostId, inviteId }: { hostId: string; inviteId: string | null }) {
   const now = new Date();
@@ -34,9 +35,12 @@ export async function EarlierRequests({ hostId, inviteId }: { hostId: string; in
   if (people.length === 0) return null;
   const about = await aboutWaiting(hostId, people, now);
   const [calendar] = await db.select({ timeZone: schema.hostCalendars.timeZone }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));
-  const [page] = await db.select({ callsPausedAt: schema.hostProfiles.callsPausedAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
-  const canInvite = calendar !== undefined && !page?.callsPausedAt && hostIdStand(await identityState(hostId)) === "passed";
-  const opened = canInvite ? people.find(({ booking }) => booking.id === inviteId) : undefined;
+  // "Invite" only where the sending would go through: she can be booked today (not paused, hidden or without hours,
+  // and able to be paid), has passed the identity check, and still offers the length he asked for.
+  const offer = await offerOf(hostId);
+  const hostCan = calendar !== undefined && offer !== null && offer.canTakePaid && hostIdStand(await identityState(hostId)) === "passed";
+  const canInvite = (booking: { lengthMinutes: number }) => hostCan && offer.lengths.includes(booking.lengthMinutes);
+  const opened = people.find(({ booking }) => booking.id === inviteId && canInvite(booking));
   const [week, ahead] = opened ? await Promise.all([keepWeekFor(hostId, now), openHoursAhead(hostId, now)]) : [null, null];
 
   return (
@@ -78,7 +82,7 @@ export async function EarlierRequests({ hostId, inviteId }: { hostId: string; in
                   </p>
                 </div>
               </div>
-              {canInvite && opened?.booking.id !== booking.id && (
+              {canInvite(booking) && opened?.booking.id !== booking.id && (
                 <Link href={`/host/requests?invite=${booking.id}#earlier-${booking.id}`} className="warm-secondary inline-flex items-center" data-invite={booking.id}>
                   {INVITE_WORDS.button}
                 </Link>

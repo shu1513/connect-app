@@ -441,6 +441,8 @@ is kept.
 - **A check of the note's words by a machine** (phone numbers, links). The customer's note has
   none either; a report reaches the founder.
 - **An invitation to someone who never asked her** (a follower, say). Only a request opens it.
+- **The old request's line beside the invitation.** For 24 hours his home page still shows how
+  the old request ended. Rare, history, and gone after a day (Astra's point 5 on part 2).
 
 ## For the lawyer (each is in `docs/for-the-lawyer.md`, section 100)
 

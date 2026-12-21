@@ -565,8 +565,14 @@ async function checkMayAsk(tx: Tx, offer: Offer, booking: { id?: string; custome
   // Requests sent in the last 24 hours. A booking made with a membership is not a request (it needs no answer and is
   // paid for already), so it is not counted here: booking as a member never uses up someone's ordinary requests.
   // Nor is a request the host replaced with a time she proposed (plans/69, choice P): without this, someone who had
-  // asked her three times that day could not book the time she offers.
-  const sentSince = and(gt(schema.bookings.requestedAt, new Date(now.getTime() - DAY)), ne(schema.bookings.source, "member"), sql`${schema.bookings.endedReason} is distinct from ${PASSED_OVER.proposed}`);
+  // asked her three times that day could not book the time she offers. Nor, for the same reason, a request its host
+  // has since invited him for (plans/155): that request ended as it ended, and its ending is not rewritten.
+  const sentSince = and(
+    gt(schema.bookings.requestedAt, new Date(now.getTime() - DAY)),
+    ne(schema.bookings.source, "member"),
+    sql`${schema.bookings.endedReason} is distinct from ${PASSED_OVER.proposed}`,
+    sql`not exists (select 1 from ${schema.timeProposals} where ${schema.timeProposals.bookingId} = ${schema.bookings.id} and ${schema.timeProposals.invitation})`,
+  );
 
   if ((await count(mine, thisHost, waiting)) >= LIMITS.waitingPerHost) {
     throw new BookingError(`You already have ${LIMITS.waitingPerHost} requests waiting with this host. Wait for an answer, or cancel one.`);

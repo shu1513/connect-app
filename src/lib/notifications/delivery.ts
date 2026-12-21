@@ -26,6 +26,7 @@ import { readWaitKey } from "@/lib/waits/rules";
 import { noticeEmailProblem } from "@/legal/notices";
 import { movesInKey } from "@/lib/booking/rules";
 import { ownPaymentOn } from "@/lib/payments/own";
+import { mayStillAct } from "@/lib/safety/may-act";
 import { readEarningsReminderKey } from "@/lib/payments/earnings-reminder-rules";
 
 /** How many emails one call of deliverEmails sends at most. */
@@ -201,6 +202,15 @@ async function noLongerWanted(email: typeof schema.emailOutbox.$inferSelect): Pr
     if (!host || host.closedAt) return "the account is closed";
     if (!host.reminderEmails) return "reminders are switched off";
     return host.lastActiveAt?.getTime() !== earningsReminder.lastActiveMs ? "the host has given a sign of life since" : null;
+  }
+  // "Maya proposes another time" and "Maya invites you to a call" (plans/131, plans/155): not once it can no longer be
+  // answered (taken back, answered, its time passed) or the two may no longer act with each other, as the phone's
+  // notice about it already asks. An invitation can reach someone she never had a call with.
+  const proposalSent = key.match(/^proposal:([^:]+):sent$/);
+  if (proposalSent) {
+    const [proposal] = await db.select().from(schema.timeProposals).where(eq(schema.timeProposals.id, proposalSent[1]));
+    if (!proposal || proposal.endedAt !== null || proposal.expiresAt <= new Date()) return "the proposed times can no longer be answered";
+    return (await mayStillAct(proposal.hostId, proposal.customerId)) ? null : "the two may no longer act with each other";
   }
   const reminder = key.match(/^reminder:([^:]+):([^:]+):/);
   const expiring = key.match(/^expiring:(.+)$/);
