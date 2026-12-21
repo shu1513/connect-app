@@ -29,7 +29,7 @@ import { isDecided, moneyPlan } from "@/lib/payments/take";
 import { hostNoteAbout } from "@/lib/people/contacts";
 import { publicProfile } from "@/lib/profiles/profiles";
 import { myRatingGiven, ratingViewOf } from "@/lib/ratings/ratings";
-import { callIsOver } from "@/lib/ratings/rules";
+import { callIsOver, ratingDeadline } from "@/lib/ratings/rules";
 import { answeredByItself } from "@/lib/quality-member/words";
 import { requestViewOf } from "@/lib/refunds/requests";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
@@ -186,8 +186,10 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
   const ratingView = role === "admin" ? null : await ratingViewOf(call, now);
   // (`canChange`: for some minutes after the first press on a star, another star can be pressed: plans/157-next-call-first.md.)
   const given = ratingView ? await myRatingGiven(call.id, userId) : null;
+  // (Never later than the seven days themselves: a first press in their last minutes can be changed only until they end. CodeRabbit's read.)
+  const changeUntil = given ? new Date(Math.min(given.changeUntil.getTime(), ratingDeadline(call.endsAt).getTime())) : null;
   const rating = ratingView
-    ? { ...ratingView, why: ratingView.soon ? ("soon" as const) : callIsOver(call, now) ? ("record" as const) : ("running" as const), mine: given?.stars ?? null, canChange: given !== null && ratingView.state === "open" && now < given.changeUntil, changeUntil: given?.changeUntil ?? null }
+    ? { ...ratingView, why: ratingView.soon ? ("soon" as const) : callIsOver(call, now) ? ("record" as const) : ("running" as const), mine: given?.stars ?? null, canChange: changeUntil !== null && ratingView.state === "open" && now < changeUntil, changeUntil }
     : null;
   // The host's private notepad about this customer (plans/32). It has nothing to do with the rating: it is there
   // after a cancelled or missed call too. Fetched only for the host of this call, with the logged-in person as the

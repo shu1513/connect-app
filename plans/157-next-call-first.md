@@ -144,11 +144,23 @@ question still works against the changed rule (the first rating is saved, a seco
   is shown the rating one person gave.
 - A rating can be changed for five minutes. No legal text says it cannot be; the screens said so.
 - A tip is offered under the stars only after 4 or 5 stars, or by "Give a tip" before rating. So a host who is
-  tipped can tell that this customer did not give her 1 to 3 stars. The Payment Terms say "no call, booking or
+  tipped can tell that this customer had not given her 1 to 3 stars at the moment he tipped (he may not have
+  rated yet, and he can still give or change stars afterwards). The Payment Terms say "no call, booking or
   rating depends on" a tip; that still holds (nobody has to tip to rate), but the offer of a tip now depends on
   the rating.
 - Right after a call a customer is shown a screen that offers the next paid call before anything else. Is that a
   problem anywhere (pressure selling)? "Skip" is there, and nothing is ticked or chosen for him.
+
+## CodeRabbit's read of part 1 (three points, all small)
+
+Taken: the five minutes never reach past the seven days (a first press in their last minutes
+can be changed only until they end), and the lawyer's question says exactly what a tip tells a
+host (only that he had not given 1 to 3 stars when he tipped).
+
+Not taken: two presses from two open pages that arrive in the wrong order can leave the
+earlier press as the rating. Both presses are his own, within five minutes, and the screen
+then shows the rating that stands, so he can press again. A version number on every press
+would be more than this needs.
 
 ## What is not built, and why (kept up to date)
 

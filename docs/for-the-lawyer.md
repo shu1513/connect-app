@@ -6099,6 +6099,8 @@ has no open time, or while he still owes for a call.
    choice: no call, booking or rating depends on it." That still holds: nobody has to tip in
    order to rate. But the offer of a tip does depend on the rating: after 1 to 3 stars no tip
    can be given (the rule since tips were built), and now the amounts only show after 4 or 5
-   stars. A host who gets a tip can therefore tell that this customer did not give her 3 stars
-   or fewer. The Privacy Policy says nobody is shown the rating one person gave. Is that
+   stars. A host who gets a tip can therefore tell that this customer had not given her 3 stars
+   or fewer at the moment he tipped. It tells her no more than that: he may not have rated
+   yet ("Give a tip" stands there before the stars are pressed), and he can still give or
+   change his stars afterwards. The Privacy Policy says nobody is shown the rating one person gave. Is that
    sentence still right, or should it say what a tip tells her?
