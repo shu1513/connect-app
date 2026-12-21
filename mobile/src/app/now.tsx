@@ -5,7 +5,7 @@ import { useWatch } from "@/lib/here";
 import { useNow } from "@/lib/now";
 import { IdNeeded } from "@/requests/id-needed";
 import { NowRequests } from "@/requests/now-requests";
-import { BackLink, Card, Heading, Loading, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
+import { BackLink, Card, Heading, Loading, Notice, Page, Problem, TextLink, Title, Words } from "@/ui/pieces";
 import { useColors } from "@/ui/theme";
 
 /**
@@ -27,6 +27,8 @@ export default function AvailableNowScreen() {
   const { read, problem, lapsed, said, working, look, set } = useNow();
   const [busy, setBusy] = useState<string | null>(null);
   const [pulling, setPulling] = useState(false);
+  // What "Available now" is and how a call now is paid for: closed until it is asked for (plans/153, part 4).
+  const [aboutOpen, setAboutOpen] = useState(false);
 
   const now = read?.now ?? null;
   // (Came with calls now that are paid for afterwards, plans/85: a server from before it sends none.)
@@ -94,12 +96,14 @@ export default function AvailableNowScreen() {
         </View>
       )}
 
-      {/* A call now that is paid for after the call (plans/85-call-now-pay-after.md, decisions 11 and 18): what she is told
-          beforehand, always on this screen: she carries the loss, and the card fee comes out of her share on every payment. */}
-      {payAfter.length > 0 ? (
+      {/* What it is, and how a call now is paid for after the call (plans/85-call-now-pay-after.md, decisions 11 and 18: she
+          carries the loss, and the card fee comes out of her share on every payment): on this screen, one press away. */}
+      <TextLink label={`${aboutOpen ? "▾" : "▸"} What is Available now?`} onPress={() => setAboutOpen(!aboutOpen)} />
+      {aboutOpen ? (
         <Card>
+          <Words>{now.intro}</Words>
           {payAfter.map((words, index) => (
-            <Words key={index} soft={index > 0}>
+            <Words key={index} soft>
               {words}
             </Words>
           ))}
@@ -111,7 +115,6 @@ export default function AvailableNowScreen() {
     <Page refreshing={pulling} onRefresh={() => void pull()}>
       <BackLink onBack={back} />
       <Title>{now.title}</Title>
-      {asking ? null : <Words soft>{now.intro}</Words>}
       {problem ? <Notice>{problem}</Notice> : null}
       {said ? <Notice>{said}</Notice> : null}
       {asking ? [askers, slide] : [slide, askers]}

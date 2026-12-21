@@ -81,8 +81,12 @@ export function GreetingWithNow({ greeting }: { greeting: string }) {
           <Words>{now.intro}</Words>
           {!on && now.cannot ? <Words>{now.cannot}</Words> : null}
           {!on && now.idNeeded ? <IdNeeded needed={now.idNeeded} /> : null}
-          {/* While it is on, these stand on the page itself, just below. */}
-          {!on ? payAfter.map((words, index) => <Words key={index} soft={index > 0}>{words}</Words>) : null}
+          {/* How a call now is paid for: here, behind the "i", on or off (plans/153, part 4). */}
+          {payAfter.map((words, index) => (
+            <Words key={index} soft={index > 0}>
+              {words}
+            </Words>
+          ))}
         </Card>
       ) : null}
       {pressedHere && said ? <Notice>{said}</Notice> : null}
@@ -91,14 +95,8 @@ export function GreetingWithNow({ greeting }: { greeting: string }) {
       {on ? (
         <View style={[styles.on, { backgroundColor: colors.notice, borderColor: colors.noticeLine }]}>
           <Heading>{on.heading}</Heading>
-          {/* What keeps it on stands on the page while it is on, not behind the "i". */}
+          {/* What keeps it on stands on the page while it is on, in one short line. Nothing else: the rest is behind the "i". */}
           <Words>{on.line}</Words>
-          {/* She is told the moment she slides it on, before anyone can ask (plans/85, decisions 11 and 18). */}
-          {payAfter.map((words, index) => (
-            <Words key={index} soft>
-              {words}
-            </Words>
-          ))}
         </View>
       ) : null}
       {/* Someone is asking (she pressed "Later" in the box that said so, or came back to home): the way to the screen where it is answered. */}

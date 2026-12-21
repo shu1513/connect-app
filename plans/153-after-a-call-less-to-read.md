@@ -309,6 +309,28 @@ Four points; three taken.
 - **Not taken: asking about the microphone again when the app comes back from the face
   check.** In the call, the microphone button says what to do when the phone refuses it.
 
+## Part 4: the "You are available now" box
+
+Found while trying part 2 on the phone: a host who switches "Available now" on read three
+paragraphs (what keeps it on, how the customer's card is checked, how the card fee is
+taken). The two about money were the builder's own choice in plan 85. Put to the founder
+with a picture; the founder, 20 December 2026: "Shorten it".
+
+- In view while it is on: the heading and one line. In the apps "Keep the app open: leaving
+  it switches this off."; on the website "Keep this tab open: closing it switches this off."
+- The two paragraphs about money stand behind the "i" beside the switch, on or off. On the
+  website the box that unfolds by itself when she switches it on shows only the one line;
+  a press on the "i" shows everything.
+- The apps' own "Available now" screen has no "i": there, one line "What is Available
+  now?" opens what it is and the two paragraphs. (The builder's choice: the opening
+  paragraph of that screen went behind the same line, so the screen has nothing to read.)
+- A copy of the app that is not updated gets the short line and still shows the two
+  paragraphs under it.
+- Not touched, and as long: the box "Available now has switched off. That happens when
+  ..." and the line for a period that was started somewhere else.
+- The lawyer file (the point "The host carries the loss") says that the paragraphs are now
+  one press away.
+
 ## The parts
 
 1. **The website.** The ringing box without "Not now". `/calls/[id]/ended` leads to
@@ -322,3 +344,4 @@ Four points; three taken.
    that are not updated). The screen of three choices stays only as the fallback for a copy of
    the app that the server calls too old, with no sentences and no "Neither".
 3. **The check screen before a call**, website and phone apps: see "Part 3" above.
+4. **The "You are available now" box**, website and phone apps: see "Part 4" above.
