@@ -11,7 +11,7 @@
  * refund is read from this reading in refund.ts; the app is sent it from an address of its own.)
  */
 import "server-only";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Payment } from "@/db/schema";
 import { loadAttendance } from "@/lib/attendance/load";
@@ -166,6 +166,17 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
   const openPage = hostProfile ? await publicProfile(hostProfile.handle) : null;
   // Nor while she is not taking calls (plans/99, plans/155): nobody can book her then.
   const bookAgain = hostProfile && openPage && !hostProfile.callsPausedAt && !(await isBlockedEitherWay(userId, call.hostId)) && !oldStop ? hostProfile.handle : null;
+  // The call he already has with her after this one (booked, not cancelled, still to come): then her calendar is not
+  // put in front of the stars, and the stars' page says when it is (the founder, 21 December 2026).
+  const [nextBooked = null] =
+    role === "customer"
+      ? await db
+          .select({ id: schema.calls.id, startsAt: schema.calls.startsAt })
+          .from(schema.calls)
+          .where(and(eq(schema.calls.hostId, call.hostId), eq(schema.calls.customerId, userId), ne(schema.calls.id, call.id), isNull(schema.calls.cancelledAt), gt(schema.calls.startsAt, now)))
+          .orderBy(asc(schema.calls.startsAt))
+          .limit(1)
+      : [];
   // Following (plans/30), for the customer of the call only. Nothing here depends on whether the host has blocked
   // the customer, so the box never gives a block away; only the customer's own block takes it away.
   let follow: { state: "following" | "ended" | "none"; askEmail: boolean; box: "following" | "to-come" | "offer" } | null = null;
@@ -233,6 +244,7 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
     openPage,
     /** The handle of the host's page, when the customer may be offered "Book another call". */
     bookAgain,
+    nextBooked,
     follow,
     rating,
     note,

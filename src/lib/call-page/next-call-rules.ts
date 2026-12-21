@@ -20,12 +20,14 @@ export function nextCallStand(input: {
   cancelled: boolean;
   /** A booked call that one of the two ended with "End call now", its safety button. */
   safetyEnded: boolean;
+  /** He already has a call booked with her that is still to come: there is nothing to offer him (the founder, 21 December 2026). */
+  booked: boolean;
   /** The stars this customer gave already: he is past this step. */
   rated: boolean;
   /** Where the call stands for rating. The stars' own answer says whether the call took place: nobody is asked to book again after a call nobody came to. */
   rating: { state: "open" | "not_yet" | "too_late" | "never"; soon: boolean } | null;
 }): NextCallStand {
-  if (input.role !== "customer" || !input.bookAgain || input.cancelled || input.safetyEnded || input.rated || !input.rating) return "no";
+  if (input.role !== "customer" || !input.bookAgain || input.cancelled || input.safetyEnded || input.booked || input.rated || !input.rating) return "no";
   if (input.rating.state === "open") return "show";
   return input.rating.state === "not_yet" && input.rating.soon ? "wait" : "no";
 }

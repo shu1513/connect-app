@@ -191,6 +191,12 @@ what the server sends the apps:
   (after seven quiet days: "Book a call to write to … again"). The host's page after a call
   keeps "Write to Sam" (my choice: the founder's picture was the customer's page; asked).
 
+- **A call already booked with her.** When he already has a call with her that is still to
+  come (booked, not cancelled), her calendar is not put in front of the stars (the founder,
+  21 December 2026: "we just show the star screen instead"). Over the stars one line says
+  "Your next call with Maya Chen is on Dec 23, 3:21 PM PST", and the time is a link to that
+  call. Rule: `nextCallStand({ booked })`, read once in `gatherResults` (`nextBooked`).
+
 For the lawyer: section 102.
 
 ## What is not built, and why (kept up to date)
@@ -218,6 +224,12 @@ For the lawyer: section 102.
 - **"Message" on her page in the phone apps**, and "Write to" off the customer's screen after
   a call there, are not in part 3 either, for the same reason (the same two screens as part
   2). They go into part 2.
+- **No small picture of the day on a calendar** beside "Your next call with … is on …". The
+  founder asked what I think: the line already says the day and the time, and a picture of
+  one day adds something to look at and nothing to know. Left out until the founder says
+  otherwise.
+- **A request that is still waiting for her answer does not count as a booked call.** Her
+  calendar is still shown first then. Asked of the founder.
 - **No "seen it once" mark for the money paragraph.** Whether someone has asked before is
   read from his requests; nothing is stored about what he has read. Someone who opened the
   box once and never sent a request sees the paragraph again.

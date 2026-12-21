@@ -120,6 +120,8 @@ export const RESULTS_WORDS = {
    */
   nextTitle: (hostName: string) => `Next call with ${hostName}`,
   nextTab: "Next call",
+  /** Over the stars, for a customer who already has a call booked with her; the day and time follow, as a link to that call. */
+  nextBooked: (name: string) => `Your next call with ${name} is on`,
   nextSkip: "Skip",
   /** Said on the call's page once a request made on that screen has reached her. */
   nextSent: (hostName: string) => `Your request was sent to ${hostName}.`,

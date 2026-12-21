@@ -23305,6 +23305,9 @@ sends the apps the same; the refund entry in the apps comes with part 2.
 "Follow" on her page for someone who has had a call with her. It opens the conversation and
 changes nothing about who may write.
 
+When he already has a call booked with her, her calendar is not shown first; the stars' page
+says "Your next call with … is on …" with a link to that call.
+
 No rule about money, refunds, following or messages changed. For the lawyer: section 102.
 
 Checked: type checks, style checks, all tests; a real try in a hidden browser at a phone's

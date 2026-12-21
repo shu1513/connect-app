@@ -17,13 +17,14 @@ import { nextCallStand } from "./next-call-rules";
 import type { CallResults } from "./results";
 
 export async function gatherNextCall(viewer: { id: string }, results: CallResults, asked: { length?: unknown; mlength?: unknown }, now: Date, options: { membership?: boolean } = {}) {
-  const { call, role, bookAgain, rating } = results;
+  const { call, role, bookAgain, rating, nextBooked } = results;
   const stand = nextCallStand({
     role,
     bookAgain: bookAgain !== null,
     cancelled: call.cancelledAt !== null,
     // (The call page's own rule for putting "Report" and "Block" in front: plans/153.)
     safetyEnded: call.billing === "host" && call.endedNowBy !== null,
+    booked: nextBooked !== null,
     rated: rating?.mine != null,
     rating,
   });

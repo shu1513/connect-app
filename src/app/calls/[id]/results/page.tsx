@@ -180,6 +180,15 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
 
       {/* The stars, when the call can be rated: nothing is said while it cannot (the founder, 20 December 2026). */}
       {/* (The second or two in which the stars only wait for both to have left: no box and no words, they simply appear.) */}
+      {/* The call he already has with her: said over the stars, in place of her calendar before them (the founder, 21 December 2026). */}
+      {results.nextBooked && (
+        <p className="mt-4 font-medium" data-next-booked>
+          {RESULTS_WORDS.nextBooked(otherName)}{" "}
+          <Link href={`/calls/${results.nextBooked.id}`} className="underline underline-offset-2">
+            <LocalTime iso={results.nextBooked.startsAt.toISOString()} />
+          </Link>
+        </p>
+      )}
       {rating && rating.mine === null && rating.state === "not_yet" && rating.soon && <RateBox callId={call.id} otherName={otherName} soon />}
       {/* Five stars to press; a press saves (plans/157-next-call-first.md). For a few minutes another star can be
           pressed (`canChange`); after that the stars given are only drawn. */}
