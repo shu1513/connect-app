@@ -3383,12 +3383,16 @@ What is built:
   that the account "Ben Miller" and the public host page "Ben Talks" are one person. A host
   page that is hidden, waiting for approval, declined or suspended is not shown, and nothing
   says that such a follower is a host.
-- **Where the person is told:** the page "Hosts you follow" ("A host you follow can see your
-  name and your photo, that you follow them, and your host page if you have one that is open
-  to everyone. Nobody sees whom else you follow."), the box
+- **Where the person is told:** the box
   about the follow on the page after a call, the Account page's words about the photo, and the
   Privacy Policy (the short version, sections 2.2, 3 and 4.1). Nothing is said beside the
-  "Follow" button itself.
+  "Follow" button itself. **Changed on 20 December 2026:** until then the page "Hosts you
+  follow" said it too ("A host you follow can see your name, your photo and your connected
+  accounts, that you follow them, and your host page if you have one that is open to everyone.
+  Nobody sees whom else you follow."). The founder took that paragraph off the page, on the
+  website and in the phone apps (no explaining text on screens). The same day "Unfollow" left
+  the rows of that page: a person stops following on the host's own page (the list keeps the
+  button only for a host whose page cannot be opened).
 - **It ends** when the person unfollows. A follower is also left off the host's list, without
   the follow itself ending, while there is a block between the two and while the follower's
   account is paused or closed. Example: Anna blocks her follower Cara. Cara is off Anna's list
@@ -3409,8 +3413,8 @@ Questions:
    for the follow that comes by itself after a call?
 3. **A follower who is a host herself.** If her host page is open to everyone, the host she
    follows is shown that page beside her account's name, so the two names are tied together
-   for that host. She is told so on "Hosts you follow" and in the Privacy Policy, but she is
-   not asked. Is the notice enough, or must she be able to follow without her host page being
+   for that host. She is told so in the Privacy Policy (and was told on "Hosts you follow"
+   until 20 December 2026, see above), but she is not asked. Is the notice enough, or must she be able to follow without her host page being
    shown? (If her page is not open to everyone, her card says nothing about it; but she has one
    photo for her account, so a host who knows her page can still recognise her.)
 4. **The Host Agreement, 15.2,** now forbids a host to share or publish anything about a

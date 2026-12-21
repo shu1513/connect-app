@@ -9,6 +9,7 @@ import { useOpening } from "@/lib/opening";
 import { choicesBody, hourWords, isFollowing, type EmailChoice } from "@/lib/people-rules";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, QuietLink, TextLink, Tick, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
+import { AvailableNow, WeekBars } from "@/ui/week-bars";
 
 const NOT_KNOWN = "We could not tell whether that was done. Look at what the screen shows now before you try again.";
 
@@ -34,9 +35,11 @@ function HourChooser({ label, change, hours, anyTime, value, open, onToggle, onP
 
 /**
  * "Hosts you follow" (plans/45-phone-apps/17-contacts-and-following.md): the website's list on a
- * phone. For each host: her name (her page, while it is open), "Available now" with "Call now",
- * the next call with her, "Unfollow", and, while emails about hosts are switched on, the choice
- * "email me when she is available now" with its hours.
+ * phone. For each host: her name (her page, while it is open), at the right "Available now" or
+ * her week bars (plans/154), the next call with her, and, while emails about hosts are switched
+ * on, the choice "email me when she is available now" with its hours. No paragraph under the
+ * title, and "Unfollow" only for a host whose page cannot be opened: for everyone else it is on
+ * her page (the founder, 20 December 2026).
  *
  * Who is on the list, who is available, and every sentence are the server's. A host is named back
  * to the server by the mark the list sent for her, so one whose page is hidden can be taken off
@@ -174,7 +177,7 @@ export default function FollowingScreen() {
   const form = page?.emails ?? null;
   const off = busy !== null;
   // Who is available changes by the minute. Once a reading has failed, the list on the screen is an older one: it
-  // stays, with what was chosen and not saved, but "Available now" and "Call now" are no longer shown from it.
+  // stays, with what was chosen and not saved, but "Available now" is no longer shown from it.
   const fresh = problem === null;
   return (
     <Page
@@ -191,7 +194,6 @@ export default function FollowingScreen() {
       {said ? <Notice>{said}</Notice> : null}
       {page ? (
         <>
-          <Words soft>{page.intro}</Words>
           {problem ? <Notice>{problem}</Notice> : null}
           {form ? <Words soft>{form.note}</Words> : null}
           {form?.accountOff ? <Notice>{form.accountOff}</Notice> : null}
@@ -208,26 +210,29 @@ export default function FollowingScreen() {
             const toggle = (which: string) => setOpen(open === `${host.key}:${which}` ? null : `${host.key}:${which}`);
             return (
               <Card key={host.key}>
-                {host.handle ? (
-                  // Her page, while it is open to everyone. A host whose page is not open is a name only.
-                  <Pressable accessibilityRole="link" accessibilityLabel={host.name} onPress={toPage}>
-                    <Heading>
-                      <Text style={{ textDecorationLine: "underline" }}>{host.name}</Text>
-                    </Heading>
-                  </Pressable>
-                ) : (
-                  <Heading>{host.name}</Heading>
-                )}
-                {host.available && fresh ? (
-                  <>
-                    <Words>
-                      <Text style={{ fontWeight: "700" }}>{page.labels.available}</Text>
-                    </Words>
-                    <Button label={page.labels.callNow} onPress={toPage} />
-                  </>
-                ) : host.notTaking ? (
-                  <Words soft>{host.notTaking}</Words>
-                ) : null}
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                  <View style={{ flex: 1 }}>
+                    {host.handle ? (
+                      // Her page, while it is open to everyone. A host whose page is not open is a name only.
+                      <Pressable accessibilityRole="link" accessibilityLabel={host.name} onPress={toPage}>
+                        <Heading>
+                          <Text style={{ textDecorationLine: "underline" }}>{host.name}</Text>
+                        </Heading>
+                      </Pressable>
+                    ) : (
+                      <Heading>{host.name}</Heading>
+                    )}
+                  </View>
+                  {/* At the right, as on the home screen: "Available now", or her week (plans/154). Both lead to her page. */}
+                  {host.handle && host.available ? (
+                    fresh ? (
+                      <AvailableNow handle={host.handle} name={host.name} label={page.labels.available} />
+                    ) : null
+                  ) : host.handle && host.week ? (
+                    <WeekBars handle={host.handle} name={host.name} week={host.week} />
+                  ) : null}
+                </View>
+                {host.notTaking ? <Words soft>{host.notTaking}</Words> : null}
                 {host.nextCall ? (
                   <>
                     <Sentence parts={host.nextCall.words} />
@@ -245,7 +250,8 @@ export default function FollowingScreen() {
                     <Button label={form.save} kind="plain" busy={busy === `choices:${host.key}`} disabled={off} onPress={() => void step(host.key, "choices", choicesBody(choice))} />
                   </>
                 ) : null}
-                {off ? null : <TextLink label={page.labels.unfollow} onPress={() => void step(host.key, "unfollow", {})} />}
+                {/* "Unfollow" is on her page, where he followed her (the founder, 20 December 2026). Only a host whose page cannot be opened keeps it here. */}
+                {off || host.handle ? null : <TextLink label={page.labels.unfollow} onPress={() => void step(host.key, "unfollow", {})} />}
               </Card>
             );
           })}

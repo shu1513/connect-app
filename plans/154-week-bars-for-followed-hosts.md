@@ -98,10 +98,52 @@ them (before, the whole page would have failed). **Not taken, with the reason:**
   page does not; showing him bars for times her page refuses (as first built) was worse. No bars
   is also what a full or closed week looks like.
 
+## Part 2: "Available now" in place of "Call now", and a quieter Following page (20 December 2026)
+
+Asked for by the founder the same evening, on pictures of the Following page (the list behind
+"See all"). On the website and in the phone apps alike.
+
+**The founder's:**
+
+- **No "Call now" beside a followed host.** In its place, at the right of her row: a green dot
+  and "Available now" in small teal words, which lead to her page. Her page is where a call is
+  asked for, so the number of presses is the same. The founder: "it doesn't seem so salesy".
+  On the home page's box and on the Following page.
+- **The Following page gets the week bars too,** at the right of a host who is not available now.
+- **No "Unfollow" on the Following page.** It stood on every row. A customer stops following on
+  the host's page, where he followed her.
+- **No box colour of its own for an available host on the Following page.** Every host has the
+  same plain box; "Available now" at the right says it.
+- **No paragraph under the title "Hosts you follow".** It said who sees what, and that the page
+  looks again every minute (no explaining text on screens).
+
+**Claude's:**
+
+- **"Unfollow" stays on the row of a host whose page cannot be opened** (her page is hidden,
+  closed or suspended: a name with "Not taking calls at the moment."). There is no other place
+  to stop following her.
+- **The words are teal with a green dot,** so that they read as something to press. Her name
+  beside them leads to the same page.
+- **The apps are still sent the part `intro`, empty,** and the words "Call now" and "Unfollow":
+  an app installed before this change reads them.
+
+**What the removed paragraph said, and where it is still said.** "A host you follow can see your
+name, your photo and your connected accounts, that you follow them, and your host page if you
+have one that is open to everyone. Nobody sees whom else you follow." It is still said in the box
+about the follow on the page after a call, in the Account page's words about the photo, and in
+the Privacy Policy. `docs/for-the-lawyer.md` (section 53) says that this page no longer says it.
+
+**Where it is:** `src/components/week-bars.tsx` (`WeekBars`, `AvailableNowLink`: one piece for
+both pages), `src/app/page.tsx`, `src/app/following/page.tsx`; `followingFor` in
+`src/lib/app-door/people.ts` sends `week` on a followed host; `mobile/src/ui/week-bars.tsx`,
+`mobile/src/home/sections.tsx`, `mobile/src/app/following.tsx`.
+
 ## What is not built, and why (kept up to date)
 
-- **The bars on the Following page, on a host's card in search, and for suggested hosts.** Not
-  asked for. `weeksOf` would serve them as it is.
+- **The bars on a host's card in search, and for suggested hosts.** Not asked for. `weeksOf`
+  would serve them as it is.
+- **"Available now" as a link on a suggested host's card in the apps.** That card still says
+  "Available now" as plain words under her price; only the rows of followed hosts were asked for.
 - **Keeping the bars between two reads of the home page.** They are worked out afresh each
   minute, for at most eight hosts, as the suggested hosts' open times are. Not kept, so a time
   that was just taken is never shown as open. To look at again if the home page becomes slow.
