@@ -853,10 +853,10 @@ export type AppProposeTimes = {
     included: string;
     /** How to mark: a tap marks an hour. Shown by those older apps only. */
     how: string;
-    /** The key, over the calendar. The second line also says how a time is added ("Tap to add a time for Maya"). */
+    /** The key, over the calendar: two short names ("Your open hours", "Extra time for Maya"). */
     keyOpen: string;
     keyExtra: string;
-    /** Under the calendar while nothing is marked. */
+    /** Under the calendar while nothing is marked: how a time is added ("Tap the calendar to add extra time."). */
     noExtra: string;
     remove: string;
     /** Said before sending: what sending does. */

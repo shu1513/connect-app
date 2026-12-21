@@ -350,7 +350,7 @@ async function main() {
           extra: [...root.querySelectorAll("[data-mark-extra]")].map((one) => one.closest("[data-mark-column]").dataset.markColumn + ":" + one.dataset.markExtra),
           lines: [...root.querySelectorAll("[data-mark-line]")].map((one) => one.dataset.markLine),
           listWords: root.querySelector("[data-mark-list]")?.textContent.trim() ?? "",
-          key: (root.querySelector("[data-mark-key]")?.textContent ?? "").includes("Your open hours, included") && (root.querySelector("[data-mark-key]")?.textContent ?? "").includes("Drag to add a time for "),
+          key: (root.querySelector("[data-mark-key]")?.textContent ?? "") === "Your open hoursExtra time for Bob Person",
           refused: root.querySelector("[data-propose-refused]")?.textContent ?? "",
           send: root.querySelector("[data-propose-send]")?.textContent.trim() ?? "",
           fold: document.querySelector('[data-propose-fold="${bookingId}"]')?.open ?? false,
@@ -494,7 +494,7 @@ async function main() {
       const [from, to] = part.split("-").map(Number);
       return from <= slotMinute && to > slotMinute;
     });
-    check('"Propose another time" opens a week of her calendar that holds the day asked for, with the hour asked for in sight and her open hours on it; the key names what she adds, nothing is added yet, and the button says who it is sent to', drawn && atFirst.columns === "7" && atFirst.days.includes(slotDay) && !atFirst.days.includes(day) && openAtSlot && atFirst.askedInSight && atFirst.key && atFirst.lines.length === 0 && atFirst.extra.length === 0 && atFirst.listWords === "No other times added." && atFirst.send === "Send to Bob Person" && atFirst.refused === "", `${slotMinute} ${JSON.stringify(atFirst)}`);
+    check('"Propose another time" opens a week of her calendar that holds the day asked for, with the hour asked for in sight and her open hours on it; the key names what she adds, nothing is added yet, and the button says who it is sent to', drawn && atFirst.columns === "7" && atFirst.days.includes(slotDay) && !atFirst.days.includes(day) && openAtSlot && atFirst.askedInSight && atFirst.key && atFirst.lines.length === 0 && atFirst.extra.length === 0 && atFirst.listWords === "Drag on the calendar to add extra time." && atFirst.send === "Send to Bob Person" && atFirst.refused === "", `${slotMinute} ${JSON.stringify(atFirst)}`);
     check('over the calendar: the time zone by its plain name beside the month, and no sentence; the note is a field that is simply there, with no "Add a note" to press first', atFirst.zoneName === "Eastern Time (New York, Toronto)" && !atFirst.sentenceShown && atFirst.noteField === "Add a note (optional)" && !(await htmlOf(box(bob.id))).includes(">Add a note<"), JSON.stringify(atFirst));
     await pressAt(bob.id, day, 16 + 5 / 60);
     await until(async () => (await bobLooks()).lines.length === 1);
@@ -504,7 +504,7 @@ async function main() {
     const removed = await bobLooks();
     await pressAt(bob.id, day, 16 + 5 / 60);
     const addedAgain = await until(async () => (await bobLooks()).lines.join() === added);
-    check('"Remove" takes the hour out again, from the calendar and from the list, and a second press adds it again', removed.lines.length === 0 && removed.extra.length === 0 && removed.listWords === "No other times added." && addedAgain, JSON.stringify(removed));
+    check('"Remove" takes the hour out again, from the calendar and from the list, and a second press adds it again', removed.lines.length === 0 && removed.extra.length === 0 && removed.listWords === "Drag on the calendar to add extra time." && addedAgain, JSON.stringify(removed));
     await sendForm(bob.id);
     const second = await until(async () => (await count(box(bob.id))) === 0);
     const [forBob] = await proposalsFor(bob.customerId);
