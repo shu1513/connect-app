@@ -109,3 +109,16 @@ describe("choosing a start inside the stretches", () => {
     expect(insideStretches(at("2027-01-05T08:45:00Z"), 30, stretches)).toBe(false);
   });
 });
+
+describe("the invitation after a request that ended (plans/155)", () => {
+  it("30 days to invite, ten open at once, and the words say the same number", async () => {
+    const { INVITE } = await import("./proposal-rules");
+    const { INVITE_WORDS } = await import("./proposal-words");
+    expect(INVITE).toMatchObject({ withinDays: 30, openAtMost: 10 });
+    expect(INVITE_WORDS.tooMany).toBe("You can have 10 invitations open at a time. Wait for an answer, or take one back.");
+    expect(INVITE_WORDS.sentSubject("Hanna", 30)).toBe("Hanna invites you to a 30-minute call");
+    expect(INVITE_WORDS.chooseTitle("Hanna", 30)).toBe("Hanna invites you to a 30-minute call:");
+    // Nothing ends when she invites: the form's line says only how long he has.
+    expect(INVITE_WORDS.hint).toBe("They have 24 hours to choose a time, and the call is then booked without another step from you.");
+  });
+});

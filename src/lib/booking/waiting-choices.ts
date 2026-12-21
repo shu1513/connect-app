@@ -22,7 +22,7 @@ import { proposalOpenAt, proposalPage, proposalPath } from "./proposals";
  * call it would move (its line is on that call, under "Upcoming calls"), or `askedAt`, the time of the request it
  * answers (its row names the time the host cannot do). A kept time has neither.
  */
-export type WaitingChoice = { id: string; kind: "proposal" | "kept"; name: string; startsAt: string | null; href: string; handle: string | null; callId: string | null; askedAt: string | null };
+export type WaitingChoice = { id: string; kind: "proposal" | "kept"; name: string; startsAt: string | null; href: string; handle: string | null; callId: string | null; askedAt: string | null; /** An invitation after a request that ended (plans/155): it stands in place of no time, so it names none. */ invited?: boolean };
 
 /**
  * `atCardStep`: the kept times this person has a request at its card step for, which is in "Your requests" already
@@ -33,7 +33,7 @@ export async function choicesWaitingFor(personId: string, now: Date, atCardStep:
   const [proposed, kept] = await Promise.all([
     // The one who chooses is the one who did not propose: the customer for a host's proposal, the host for a customer's.
     db
-      .select({ id: proposals.id, hostId: proposals.hostId, callId: proposals.callId, askedAt: schema.bookings.startsAt })
+      .select({ id: proposals.id, hostId: proposals.hostId, callId: proposals.callId, askedAt: schema.bookings.startsAt, invitation: proposals.invitation })
       .from(proposals)
       // The request a proposal answers, for the time that was asked for (plans/143, rule C3). A proposal to move a booked call has none.
       .leftJoin(schema.bookings, eq(schema.bookings.id, proposals.bookingId))
@@ -54,7 +54,7 @@ export async function choicesWaitingFor(personId: string, now: Date, atCardStep:
     if (begun.has(one.id)) continue;
     const page = await proposalPage(personId, one.id, now);
     if (page.kind !== "found" || page.role !== "chooser" || !page.canChoose || page.starts.length === 0) continue;
-    (one.hostId === personId ? asHost : own).push({ id: one.id, kind: "proposal", name: page.otherName, startsAt: null, href: proposalPath(one.id), handle: null, callId: one.callId, askedAt: one.askedAt?.toISOString() ?? null });
+    (one.hostId === personId ? asHost : own).push({ id: one.id, kind: "proposal", name: page.otherName, startsAt: null, href: proposalPath(one.id), handle: null, callId: one.callId, askedAt: one.invitation ? null : (one.askedAt?.toISOString() ?? null), invited: one.invitation });
     stands.add(one.id);
   }
   const offers = new Map<string, Offer | null>();

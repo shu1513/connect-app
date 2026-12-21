@@ -45,7 +45,7 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
   // What is known of the request is gathered in one place, for this page and for the phone app (request-page.ts).
   const found = await gatherRequest(user.id, id, new Date());
   if (!found) notFound();
-  const { booking, role, hostPhotoId, hostPageOpen, otherName, hostHandle, keptOver } = found;
+  const { booking, role, hostPhotoId, hostPageOpen, otherName, hostHandle, keptOver, keptProposed } = found;
   const query = await props.searchParams;
   const notice = readNotice(`/bookings/${id}`, query);
   // Opened by "Open" in "Your requests" on the home page: the request itself is shown (plans/143, rule C1).
@@ -73,7 +73,7 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
 
   // Where the request stands, in one sentence. The card step itself has none (the founder, 14 December 2026), so no line is drawn there.
   // (An opened request says "Pending" under its time and price, below.)
-  const standing = opened ? "" : cardTooLate ? REQUEST_WORDS.cardTooLate : (cardTooSoon ?? stageWords({ ...booking, keptOver }, role));
+  const standing = opened ? "" : cardTooLate ? REQUEST_WORDS.cardTooLate : (cardTooSoon ?? stageWords({ ...booking, keptOver, keptProposed }, role));
   // The small week of an opened request (plans/143; the founder, 17 December 2026): what the person already has that
   // week, read as the home page reads it for "Your requests". Null when there are more calls than are read: then none is drawn.
   const ownWeek = opened ? await weeksOfOwnAsks(user.id, [booking.startsAt.toISOString()]) : null;

@@ -32,11 +32,13 @@ async function main() {
   const { stripe } = await import("../src/lib/payments/stripe");
   const B = await import("../src/lib/booking/bookings");
   const P = await import("../src/lib/booking/proposals");
-  const { MOVE_WORDS, PROPOSAL_WORDS } = await import("../src/lib/booking/proposal-words");
+  const { INVITE_WORDS, MOVE_WORDS, PROPOSAL_WORDS } = await import("../src/lib/booking/proposal-words");
+  const { choicesWaitingFor } = await import("../src/lib/booking/waiting-choices");
+  const { appChoices } = await import("../src/lib/app-door/choices");
   const { KEPT_WORDS } = await import("../src/lib/booking/kept-words");
   const { WAITING_WORDS } = await import("../src/lib/booking/waiting-words");
   const { CalendarError } = await import("../src/lib/booking/calendar");
-  const { CARD_CONSENT_VERSION, PASSED_OVER } = await import("../src/lib/booking/rules");
+  const { CARD_CONSENT_VERSION, HOST_AWAY, NOT_ANSWERED, PASSED_OVER } = await import("../src/lib/booking/rules");
   const { setSwitches, switches } = await import("../src/lib/safety/switches");
   const { BookingError } = B;
 
@@ -106,7 +108,7 @@ async function main() {
   };
   const offered = async (proposalId: string, start: Date) => (await starts(proposalId)).some((one) => one.startsAt.getTime() === start.getTime());
   /** A waiting request of this person for this host's 9:00, so many days ahead. */
-  const waitingRequest = async (customer: Person, hostId: string, days: number) => (await ask(customer, hostId, { startsAt: at(days, 9) })).booking;
+  const waitingRequest = async (customer: Person, hostId: string, days: number, clock = now) => (await ask(customer, hostId, { startsAt: at(days, 9), clock })).booking;
 
   const journeys: Array<[string, () => Promise<void>]> = [];
   const journey = (title: string, run: () => Promise<void>) => journeys.push([title, run]);
@@ -329,6 +331,185 @@ async function main() {
     check("and the proposal has been answered", (await proposalRow(proposal.id)).endedHow === "chosen");
     const [payment] = await db.select().from(schema.payments).where(eq(schema.payments.callId, booked.callId!));
     check("the call has its payment for the price of the day she was booked: $20.00, not yet held (it is days away)", payment?.bookedCents === 2000 && payment.status === "awaiting_payment");
+  });
+
+  // ---------------------------------------------------------------------------
+  // The invitation (plans/155-away-pause-invitation-and-note.md, part 2)
+  // ---------------------------------------------------------------------------
+  const invite = (as: Person, bookingId: string, clock = now, stretches: Array<{ start: string; end: string }> = []) => P.inviteAfterRequest({ hostId: as.id, bookingId, stretches, zone: ZONE, now: clock });
+  const listed = async (as: Person, clock = now) => (await P.invitableFor(db, as.id, clock)).map((one) => one.booking.id);
+  /** A request of this person that she said no to. */
+  const declined = async (customer: Person, hostId: string, days: number) => {
+    const request = await waitingRequest(customer, hostId, days);
+    await B.decline({ bookingId: request.id, hostId, now });
+    return request;
+  };
+
+  journey("An invitation: she missed his request, invites him, and he books the time he first asked for", async () => {
+    const maya = await host();
+    const sam = await person("sam");
+    await db.insert(schema.appPhones).values({ userId: sam.id, sessionId: `proposecheck-${RUN}`, address: `ExponentPushToken[proposecheck-${RUN}-${sam.id}]`, platform: "ios" });
+    const request = await waitingRequest(sam, maya.id, 5);
+    // She does not answer in time.
+    const later = plus(request.respondBy!, 1);
+    await B.endUnanswered(later, maya.id);
+    const ranOut = await booking(request.id);
+    check("before: his request ran out without an answer", ranOut.stage === "ran_out" && ranOut.endedReason === NOT_ANSWERED);
+    check("he is on her list of earlier requests, with that request", (await listed(maya, later)).join() === request.id);
+
+    const sent = await invite(maya, request.id, later, [{ start: typed(6, 20), end: typed(6, 22) }]);
+    const after = await booking(request.id);
+    check("she invites him: an invitation for his request, 24 hours to choose", sent.invitation && sent.bookingId === request.id && sent.lengthMinutes === 30 && sent.expiresAt.getTime() === later.getTime() + 24 * HOUR);
+    check("his old request stays as it ended", after.stage === "ran_out" && after.endedReason === NOT_ANSWERED && after.endedAt?.getTime() === ranOut.endedAt?.getTime());
+    const told = await message(`proposal:${sent.id}:sent`);
+    check("he is told once, in the invitation's words, with the way to the times", told?.userId === sam.id && told.subject === INVITE_WORDS.sentSubject("Host " + maya.name.split(" ")[1], 30) && told.path === P.proposalPath(sent.id), told?.subject);
+    check("by the short email that proposed times have, and on his phone", (await email(`proposal:${sent.id}:sent`))?.to === sam.email && (await db.select().from(schema.phoneNotices).where(eq(schema.phoneNotices.eventKey, `proposal:${sent.id}:sent`))).some((one) => one.userId === sam.id && one.variant === "proposed"));
+    const open = await starts(sent.id, later);
+    check("the time he first asked for is offered too, with her other open times and the evening she added", open.some((one) => one.startsAt.getTime() === at(5, 9).getTime() && !one.extra) && open.some((one) => one.startsAt.getTime() === at(6, 20).getTime() && one.extra));
+    const page = await P.proposalPage(sam.id, sent.id, later);
+    check("its page lets him choose", page.kind === "found" && page.role === "chooser" && page.canChoose && page.starts.length > 0 && page.proposal.invitation);
+    const row = (await choicesWaitingFor(sam.id, later)).own;
+    const inApp = appChoices(row);
+    check("the row on his home page says he is invited, and names no time she \"cannot do\"", row.length === 1 && row[0].invited === true && row[0].askedAt === null && inApp[0].before === INVITE_WORDS.homeLine && inApp[0].at === null && inApp[0].button === INVITE_WORDS.homeButton, row);
+    check("it is on her list of times she proposed, where she can take it back", (await P.openProposalsOfHost(maya.id, later)).some((one) => one.id === sent.id));
+    check("once invited he is off the list, and cannot be invited a second time", (await listed(maya, later)).length === 0 && (await refusal(invite(maya, request.id, later))) === INVITE_WORDS.notInvitable);
+
+    const chosen = (await ask(sam, maya.id, { startsAt: at(5, 9), proposal: sent.id, clock: later })).booking;
+    check("he chooses the time he first asked for: booked with no second yes from her", chosen.stage === "accepted" && chosen.callId !== null && chosen.startsAt.getTime() === at(5, 9).getTime() && chosen.id !== request.id && (await proposalRow(sent.id)).endedHow === "chosen");
+    check("and he stays off the list", (await listed(maya, later)).length === 0);
+  });
+
+  journey("An invitation: who is on the list, and who is not", async () => {
+    const maya = await host();
+    const [ann, ben, cal, dee, eli, fay, gus] = [await person("ann"), await person("ben"), await person("cal"), await person("dee"), await person("eli"), await person("fay"), await person("gus")];
+    const no = await declined(ann, maya.id, 5);
+    check("someone she said no to is on the list", (await listed(maya)).join() === no.id);
+    // Not: a request the customer took back, one she answered with other times, one for a call now, and one that ended for another reason.
+    const back = await waitingRequest(ben, maya.id, 5);
+    await B.takeBack({ bookingId: back.id, customerId: ben.id, now });
+    await propose(maya, (await waitingRequest(cal, maya.id, 5)).id, [{ start: typed(6, 20), end: typed(6, 22) }]);
+    const instant = await declined(dee, maya.id, 5);
+    await db.update(schema.bookings).set({ source: "now" }).where(eq(schema.bookings.id, instant.id));
+    const closedPage = await declined(eli, maya.id, 5);
+    await db.update(schema.bookings).set({ endedReason: "the host is no longer available" }).where(eq(schema.bookings.id, closedPage.id));
+    check("a request he took back, one she answered with other times, a call now, and one that ended with her page are not", (await listed(maya)).join() === no.id, await listed(maya));
+    check("and none of them can be invited by its id", (await refusal(invite(maya, back.id))) === INVITE_WORDS.notInvitable && (await refusal(invite(maya, instant.id))) === INVITE_WORDS.notInvitable && (await refusal(invite(maya, closedPage.id))) === INVITE_WORDS.notInvitable);
+    // The request that was waiting when she was paused for being away counts.
+    const away = await declined(fay, maya.id, 5);
+    await db.update(schema.bookings).set({ endedReason: HOST_AWAY }).where(eq(schema.bookings.id, away.id));
+    check("a request that ended because she was paused for being away is on it", (await listed(maya)).includes(away.id));
+
+    // 30 days (rule 14).
+    const ended = (await booking(no.id)).endedAt!;
+    check("on day 29 he is still on the list; on day 31 he is not, and a list opened earlier sends nothing", (await listed(maya, plus(ended, 29 * 24 * 60))).includes(no.id) && !(await listed(maya, plus(ended, 31 * 24 * 60))).includes(no.id) && (await refusal(invite(maya, no.id, plus(ended, 31 * 24 * 60)))) === INVITE_WORDS.notInvitable);
+
+    // Rule 16: a request that waits, a call that is coming, times of hers that are open, a block, a paused account.
+    const again = await waitingRequest(ann, maya.id, 6, plus(now, 1));
+    check("while he has a request waiting with her he is not on the list", !(await listed(maya, plus(now, 1))).includes(no.id) && (await refusal(invite(maya, no.id, plus(now, 1)))) === INVITE_WORDS.notInvitable);
+    await B.decline({ bookingId: again.id, hostId: maya.id, now: plus(now, 1) });
+    check("once that one got a no too, he is on it once, with his newest request; the older one can no longer be used", (await listed(maya, plus(now, 2))).filter((id) => id === again.id || id === no.id).join() === again.id && (await refusal(invite(maya, no.id, plus(now, 2)))) === INVITE_WORDS.notInvitable);
+    const coming = await waitingRequest(ann, maya.id, 7);
+    await B.accept({ bookingId: coming.id, hostId: maya.id, now });
+    check("with a call coming with her he is not on the list", !(await listed(maya, plus(now, 2))).includes(again.id));
+    const forGus = await declined(gus, maya.id, 8);
+    await db.update(schema.user).set({ pausedAt: now }).where(eq(schema.user.id, gus.id));
+    check("someone whose account is paused is not on it", !(await listed(maya)).includes(forGus.id));
+    await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, gus.id));
+    await db.insert(schema.blocks).values({ blockerId: gus.id, blockedId: maya.id });
+    check("nor someone who blocked her", !(await listed(maya)).includes(forGus.id) && (await refusal(invite(maya, forGus.id))) === INVITE_WORDS.notInvitable);
+    await db.delete(schema.blocks).where(eq(schema.blocks.blockerId, gus.id));
+
+    // One invitation per person (rule 15), also when she takes it back; a new request opens it again.
+    const first = await invite(maya, forGus.id);
+    await P.endProposal({ proposalId: first.id, personId: maya.id, how: "taken_back", now });
+    check("she takes an invitation back: it ends, and it still counts as her one invitation", (await proposalRow(first.id)).endedHow === "taken_back" && !(await listed(maya)).includes(forGus.id) && (await refusal(invite(maya, forGus.id))) === INVITE_WORDS.notInvitable);
+    const anew = await waitingRequest(gus, maya.id, 9, plus(now, 1));
+    await B.decline({ bookingId: anew.id, hostId: maya.id, now: plus(now, 1) });
+    check("he asks again and that ends too: he is on the list again, and can be invited for the new request", (await listed(maya, plus(now, 2))).includes(anew.id) && (await invite(maya, anew.id, plus(now, 2))).invitation);
+
+    // Another host cannot use her list, and a host who is not taking calls invites nobody.
+    const other = await host();
+    check("another host cannot invite for her request", (await refusal(invite(other, away.id))) === INVITE_WORDS.notInvitable);
+    await db.update(schema.hostProfiles).set({ callsPausedAt: now, callsPauseLift: "host", callsPauseReason: "away" }).where(eq(schema.hostProfiles.userId, maya.id));
+    check("while she is not taking calls she invites nobody", (await refusal(invite(maya, away.id))) === KEPT_WORDS.cannotBeBooked);
+    await db.update(schema.hostProfiles).set({ callsPausedAt: null, callsPauseLift: null, callsPauseReason: null }).where(eq(schema.hostProfiles.userId, maya.id));
+    check("with another time zone than her calendar has, nothing is sent", (await refusal(P.inviteAfterRequest({ hostId: maya.id, bookingId: away.id, stretches: [], zone: "Europe/Paris", now }))) === WAITING_WORDS.proposeZoneChanged);
+  });
+
+  journey("An invitation: at most ten open at once, and at her price of that day", async () => {
+    const maya = await host();
+    const requests: string[] = [];
+    for (let index = 0; index < 11; index++) requests.push((await declined(await person("guest"), maya.id, 5)).id);
+    const sent = [];
+    for (const id of requests.slice(0, 10)) sent.push(await invite(maya, id));
+    check("ten invitations go out", sent.length === 10 && sent.every((one) => one.invitation));
+    check("the eleventh is refused while ten are open, and that person stays on her list", (await refusal(invite(maya, requests[10]))) === INVITE_WORDS.tooMany && (await listed(maya)).join() === requests[10]);
+    await P.endProposal({ proposalId: sent[0].id, personId: maya.id, how: "taken_back", now });
+    check("after she takes one back there is room again", (await invite(maya, requests[10])).invitation);
+
+    // A host who charges: the old request's card permission is not used. He confirms a card anew, at her price of today.
+    const paid = await host({ price: 1000 });
+    const sam = await person("sam");
+    const first = await ask(sam, paid.id, { startsAt: at(5, 9) });
+    await stripe().setupIntents.confirm(first.booking.stripeSetupIntentId!, { payment_method: "pm_card_visa", return_url: "https://example.com/return" });
+    const request = await B.finishCardStep({ bookingId: first.booking.id, customerId: sam.id, now });
+    await B.decline({ bookingId: request.id, hostId: paid.id, now });
+    await db.update(schema.hostProfiles).set({ pricePer15Cents: 1500 }).where(eq(schema.hostProfiles.userId, paid.id));
+    const invitation = await invite(paid, request.id);
+    const begun = await ask(sam, paid.id, { startsAt: at(5, 9), proposal: invitation.id });
+    check("he chooses a time: a new request at her price of today, which waits for his card or books with the card he saved", begun.booking.id !== request.id && begun.booking.totalCents === 3000 && (begun.booking.stage === "card" || begun.booking.stage === "accepted"), `${begun.booking.stage} ${begun.booking.totalCents}`);
+  });
+
+  journey("An invitation: the time he first asked for when her list has shifted, and his requests of the day", async () => {
+    // Her list is laid out from her calls: after an hour's call at 9:00 and its break, 10:05 is a time of hers.
+    const maya = await host();
+    const [bob, sam] = [await person("bob"), await person("sam")];
+    const long = (await ask(bob, maya.id, { startsAt: at(5, 9), lengthMinutes: 60 })).booking;
+    const { callId } = await B.accept({ bookingId: long.id, hostId: maya.id, now });
+    const request = (await ask(sam, maya.id, { startsAt: at(5, 10, 5) })).booking;
+    await B.decline({ bookingId: request.id, hostId: maya.id, now });
+    // Bob's call is cancelled: her list is 9:00, 9:35, 10:10 again, and 10:05 is no longer on it.
+    await db.update(schema.calls).set({ cancelledAt: now }).where(eq(schema.calls.id, callId));
+    await db.update(schema.bookings).set({ stage: "cancelled", endedAt: now }).where(eq(schema.bookings.id, long.id));
+    await db.delete(schema.busyEntries).where(eq(schema.busyEntries.bookingId, long.id));
+    const eve = await person("eve");
+    const plain = await refusal(ask(eve, maya.id, { startsAt: at(5, 10, 5) }));
+    check("before: 10:05 is no longer one of her open times", plain === NOT_OPEN, { plain });
+    const sent = await invite(maya, request.id);
+    check("the invitation still offers the 10:05 he first asked for, beside her usual times", (await offered(sent.id, at(5, 10, 5))) && (await offered(sent.id, at(5, 10, 10))));
+    const chosen = (await ask(sam, maya.id, { startsAt: at(5, 10, 5), proposal: sent.id })).booking;
+    check("and he books it", chosen.stage === "accepted" && chosen.callId !== null && chosen.startsAt.getTime() === at(5, 10, 5).getTime());
+    const [toMaya] = await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, `accepted:${chosen.id}:host`));
+    check("she is told he booked a time she proposed, not a time she kept for him", toMaya?.subject === `${sam.name} booked a time you proposed` && !toMaya.body.includes("kept"), toMaya?.subject);
+    // Not once she is taken then: someone else has that time by now.
+    const zoe = await host();
+    const [guy, ida] = [await person("guy"), await person("ida")];
+    const mine = await declined(guy, zoe.id, 5);
+    await B.accept({ bookingId: (await ask(ida, zoe.id, { startsAt: at(5, 9) })).booking.id, hostId: zoe.id, now });
+    const later = await invite(zoe, mine.id);
+    check("a time he first asked for that she has since given to someone else is not offered", !(await offered(later.id, at(5, 9))) && (await refusal(ask(guy, zoe.id, { startsAt: at(5, 9), proposal: later.id }))) === NOT_OPEN);
+
+    // He asked her three times today and got three times "no": the limit on a day's requests would refuse a fourth.
+    const kim = await host();
+    const lee = await person("lee");
+    const asked = [await declined(lee, kim.id, 5), await declined(lee, kim.id, 6), await declined(lee, kim.id, 7)];
+    check("before: a fourth request of his today is refused", (await refusal(ask(lee, kim.id, { startsAt: at(8, 9) }))) === "You have sent a lot of requests today. Please try again tomorrow.");
+    const forLee = await invite(kim, asked[2].id, plus(now, 1));
+    // Its email, when it could only be sent later: handed over while he can still choose, not once she took the invitation back.
+    const tia = await host();
+    const [ned, olaf] = [await person("ned"), await person("olaf")];
+    const open = await invite(tia, (await declined(ned, tia.id, 5)).id);
+    const back = await invite(tia, (await declined(olaf, tia.id, 6)).id);
+    await P.endProposal({ proposalId: back.id, personId: tia.id, how: "taken_back", now });
+    const handed: string[] = [];
+    const standIn = async (email: { id: string }) => { handed.push(email.id); return { ok: true as const, providerId: "propose-times-check" }; };
+    const delivery = await import("../src/lib/notifications/delivery");
+    await delivery.deliverEmails(new Date(Date.now() + 1000), standIn, { toLike: ned.email });
+    await delivery.deliverEmails(new Date(Date.now() + 1000), standIn, { toLike: olaf.email });
+    const [dropped] = await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, `proposal:${back.id}:sent`));
+    const [went] = await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, `proposal:${open.id}:sent`));
+    check("the email of an open invitation is sent; the one of an invitation she took back is not", went !== undefined && handed.includes(went.id) && dropped !== undefined && !handed.includes(dropped.id) && (dropped.lastError ?? "").includes("no longer wanted"), { handed, error: dropped?.lastError });
+    check("she invites him, and he can book a time of the invitation all the same", (await ask(lee, kim.id, { startsAt: at(8, 9), proposal: forLee.id, clock: plus(now, 1) })).booking.stage === "accepted");
   });
 
   const before = await switches();

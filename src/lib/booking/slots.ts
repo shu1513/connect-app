@@ -311,6 +311,26 @@ export function memberStarts(
 }
 
 /** Whether a start time asked for by a browser really is one of the open times. Never trust the browser. */
+/**
+ * Whether a call could start at this very moment, whether or not it is one of the starts `openStarts` lists: inside
+ * her hours with her time off taken out, not too soon, and clear of everything she is taken for, its break counted.
+ * For the time someone first asked for, which an invitation offers again (plans/155, rule 17): it was on her list
+ * then, and her list may have shifted since (a call she had before it was cancelled).
+ */
+export function fitsHours(start: Date, input: Parameters<typeof openStarts>[0]): boolean {
+  const at = start.getTime();
+  const length = input.lengthMinutes * MINUTE;
+  const padded = length + input.breakMinutes * MINUTE;
+  if (Number.isNaN(at) || at < input.earliestStart.getTime() || at % MINUTE !== 0 || isRepeatOfAnHour(at, input.timeZone)) return false;
+  const stretches = hoursAsStretches({ timeZone: input.timeZone, weekly: input.weekly, dates: input.dates, now: input.now, days: input.horizonWeeks * 7 });
+  const pieces = without(
+    stretches.map((s): [number, number] => [s.start.getTime(), s.end.getTime()]),
+    input.timeOff.map((t): [number, number] => [t.start.getTime(), t.end.getTime()]),
+  );
+  if (!pieces.some(([from, to]) => at >= from && at + length <= to)) return false;
+  return !input.busy.some((b) => at < b.end.getTime() && at + padded > b.start.getTime());
+}
+
 export function isOpenStart(start: Date, input: Parameters<typeof openStarts>[0]): boolean {
   const wanted = start.getTime();
   return openStarts(input).some((open) => open.getTime() === wanted);

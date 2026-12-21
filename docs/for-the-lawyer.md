@@ -6022,7 +6022,7 @@ Questions for the lawyer:
      with no end acceptable here, given that all it changes is the moment the bank is asked?
    - A debit card counts like a credit card.
 
-## 100. A host who is away is paused, may invite the people she missed, and may add a note (new, plan 155, 20 December 2026; asked for by the founder; points 1 to 2a are built, 3 and 4 are a plan)
+## 100. A host who is away is paused, may invite the people she missed, and may add a note (new, plan 155, 20 December 2026; asked for by the founder; points 1 to 3 are built, 4 is a plan)
 
 The plan is `plans/155-away-pause-invitation-and-note.md`.
 
@@ -6048,9 +6048,10 @@ The plan is `plans/155-away-pause-invitation-and-note.md`.
    his is cancelled, when money goes back to his card, and when his membership is paused. Is
    it enough that a paying member learns of the pause only when he looks, or must he be told
    at once that he cannot book for now?
-3. **The invitation.** A host may send one invitation to a person whose request for a call
-   ended without a call in the last 30 days (she did not answer, she said no, or her time was
-   taken). He gets a message on Creator Blvd, an alert on his phone and one short email with a
+3. **The invitation (built 21 December 2026).** A host may send one invitation to a person
+   whose request for a call ended without a call in the last 30 days (she did not answer, she
+   said no, her time was taken, or she was paused for being away). She can have ten open at
+   once. He gets a message on Creator Blvd, an alert on his phone and one short email with a
    link. He may never have had a call with her. Is that email advertising? Does it need a postal address or a way to stop such
    emails? (The founder does not want to ask hosts for an address.)
 4. **A host's own words to a stranger.** With a "no", with times she proposes and with an

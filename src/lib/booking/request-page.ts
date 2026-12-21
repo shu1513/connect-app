@@ -61,6 +61,8 @@ export type RequestPage = Found & {
    * (she removed it, or its start has passed), so saving a card would book nothing.
    */
   keptOver: boolean;
+  /** For the host: the kept time is one of the times she proposed (`stageWords`). */
+  keptProposed: boolean;
   /**
    * For the customer at the card step (plans/101-booking-on-short-notice.md): until when the card can be entered,
    * and, when the time has meanwhile become too close to ask for, the sentence that says so. Null otherwise.
@@ -132,6 +134,7 @@ export async function gatherRequest(userId: string, bookingId: string, now: Date
     hostPageOpen: role === "customer" && profile && !apart ? (await publicProfile(profile.handle)) !== null : false,
     hostPhotoId: role === "customer" && profile && !apart ? ((await openPhotosOf([booking.hostId])).get(booking.hostId) ?? null) : null,
     keptOver: role === "customer" && booking.stage === "card" && booking.keptTimeId !== null && (await keptTimeOver(booking.keptTimeId, now)),
+    keptProposed: role === "host" && booking.keptTimeId !== null && Boolean((await db.select({ proposalId: schema.keptTimes.proposalId }).from(schema.keptTimes).where(eq(schema.keptTimes.id, booking.keptTimeId)))[0]?.proposalId),
     cardClock: role === "customer" && booking.stage === "card" ? await cardClockOf(booking, profile?.displayName ?? other?.name ?? "This host", now) : null,
   };
 }

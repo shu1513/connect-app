@@ -43,7 +43,7 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export class BookingError extends Error {}
 
 const DAY = 24 * 3_600_000;
-const DECLINED_BY_HOST = "declined by the host";
+export const DECLINED_BY_HOST = "declined by the host";
 /** Why a request ended that the host did not answer in her time. Also read back: the wait after an unanswered request for a call now. */
 /** Said to a customer who is already taken at the time they ask for, the time kept free after each call included. */
 export const TAKEN_THEN = `You already have a request or a call at that time, or within ${AFTER_CALL_MINUTES} minutes of it.`;
@@ -565,8 +565,14 @@ async function checkMayAsk(tx: Tx, offer: Offer, booking: { id?: string; custome
   // Requests sent in the last 24 hours. A booking made with a membership is not a request (it needs no answer and is
   // paid for already), so it is not counted here: booking as a member never uses up someone's ordinary requests.
   // Nor is a request the host replaced with a time she proposed (plans/69, choice P): without this, someone who had
-  // asked her three times that day could not book the time she offers.
-  const sentSince = and(gt(schema.bookings.requestedAt, new Date(now.getTime() - DAY)), ne(schema.bookings.source, "member"), sql`${schema.bookings.endedReason} is distinct from ${PASSED_OVER.proposed}`);
+  // asked her three times that day could not book the time she offers. Nor, for the same reason, a request its host
+  // has since invited him for (plans/155): that request ended as it ended, and its ending is not rewritten.
+  const sentSince = and(
+    gt(schema.bookings.requestedAt, new Date(now.getTime() - DAY)),
+    ne(schema.bookings.source, "member"),
+    sql`${schema.bookings.endedReason} is distinct from ${PASSED_OVER.proposed}`,
+    sql`not exists (select 1 from ${schema.timeProposals} where ${schema.timeProposals.bookingId} = ${schema.bookings.id} and ${schema.timeProposals.invitation})`,
+  );
 
   if ((await count(mine, thisHost, waiting)) >= LIMITS.waitingPerHost) {
     throw new BookingError(`You already have ${LIMITS.waitingPerHost} requests waiting with this host. Wait for an answer, or cancel one.`);

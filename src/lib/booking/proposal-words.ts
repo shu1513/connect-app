@@ -3,7 +3,31 @@
  * host's form on a waiting request, the page on which the person chooses, and the messages. Few words: the calendar
  * shows the rest (the founder, 13 December 2026: users should not have to read extra text).
  */
-import { PROPOSAL } from "./proposal-rules";
+import { INVITE, PROPOSAL } from "./proposal-rules";
+
+/**
+ * The invitation (plans/155-away-pause-invitation-and-note.md, part 2): a host offers her free times to a person
+ * whose request to her ended without a call. Everything else it says is the proposal's own (`PROPOSAL_WORDS`).
+ */
+export const INVITE_WORDS = {
+  /** On the host's requests page, over the people she can invite. */
+  listTitle: "Earlier requests",
+  /** Before the time the person had asked for. */
+  askedFor: "Asked for ",
+  button: "Invite",
+  /** Under "Send to …". */
+  hint: `They have ${PROPOSAL.answerHours} hours to choose a time, and the call is then booked without another step from you.`,
+  sent: "Sent. They were told which times they can choose from.",
+  notInvitable: "This person can no longer be invited.",
+  tooMany: `You can have ${INVITE.openAtMost} invitations open at a time. Wait for an answer, or take one back.`,
+  // --- To the person: the message's one line, the page's title, and the row on the home page
+  sentSubject: (hostName: string, minutes: number) => `${hostName} invites you to a ${minutes}-minute call`,
+  chooseTitle: (hostName: string, minutes: number) => `${hostName} invites you to a ${minutes}-minute call:`,
+  homeLine: "Invites you to a call.",
+  homeButton: "Choose a time",
+  /** In the apps, on the ended request the invitation is for. */
+  theirs: (hostName: string) => `${hostName} invites you to a call.`,
+} as const;
 
 export const PROPOSAL_WORDS = {
   // --- The host's form on a waiting request

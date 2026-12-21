@@ -57,6 +57,8 @@ const PROPOSED_FOR_HOST = "You proposed another time.";
  * what really happens.
  */
 const KEPT_BOOKED_FOR_HOST = "They booked the time you kept for them. The call is booked.";
+/** The same for one of the times she proposed or invited him to choose from (plans/131, plans/155): she kept nothing for him. */
+const PROPOSED_BOOKED_FOR_HOST = "They booked a time you proposed. The call is booked.";
 /** At the card step of such a request whose kept time is over (the host removed it, or its start has passed): no card is asked for. */
 const KEPT_OVER_FOR_CUSTOMER = "The host is no longer keeping this time, so this request cannot be completed. Nothing was held or charged.";
 
@@ -69,6 +71,8 @@ type Told = {
   lengthMinutes: number;
   keptTimeId?: string | null;
   keptOver?: boolean;
+  /** The kept time is one of the times she proposed, set aside when he chose it (request-page.ts). */
+  keptProposed?: boolean;
   /** A call now that is paid for after the call (plans/85-call-now-pay-after.md): its length and total only stand for its first part, and are shown to nobody. */
   payAfter?: boolean;
   pricePer15Cents?: number;
@@ -100,7 +104,7 @@ export function stageWords(booking: Told, role: "host" | "customer"): string {
   // It was waiting when she was paused for being away (plans/155): she did not decline it.
   if (role === "host" && booking.endedReason === HOST_AWAY) return ENDED_FOR_HOST;
   if (booking.keptTimeId && role === "customer" && booking.stage === "card") return booking.keptOver ? KEPT_OVER_FOR_CUSTOMER : "";
-  if (booking.keptTimeId && role === "host" && booking.stage === "accepted") return KEPT_BOOKED_FOR_HOST;
+  if (booking.keptTimeId && role === "host" && booking.stage === "accepted") return booking.keptProposed ? PROPOSED_BOOKED_FOR_HOST : KEPT_BOOKED_FOR_HOST;
   const byMember = booking.source === "member";
   return (byMember ? (role === "host" ? MEMBER_STAGE_FOR_HOST : MEMBER_STAGE_FOR_CUSTOMER) : role === "host" ? STAGE_FOR_HOST : STAGE_FOR_CUSTOMER)[booking.stage] ?? booking.stage;
 }

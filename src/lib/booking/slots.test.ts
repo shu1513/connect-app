@@ -1,6 +1,6 @@
 import { Temporal } from "@js-temporal/polyfill";
 import { describe, expect, it } from "vitest";
-import { dayBlocks, hasBlockFrom, hoursAsStretches, isOpenStart, memberStarts, openStarts, ownDaysFor, stretchesFor, todayIn, withOwnBreak, type WeeklyRange } from "./slots";
+import { dayBlocks, fitsHours, hasBlockFrom, hoursAsStretches, isOpenStart, memberStarts, openStarts, ownDaysFor, stretchesFor, todayIn, withOwnBreak, type WeeklyRange } from "./slots";
 
 const NY = "America/New_York";
 const at = (iso: string) => new Date(iso);
@@ -338,6 +338,27 @@ describe("times stay where they are from one day to the next (plans/75, choice H
         expect(times(open)).toContain("2026-11-07T05:40");
       }
     }
+  });
+});
+
+describe("fitsHours", () => {
+  // Tuesday 18:00 to 21:00 in New York is 23:00 to 02:00 UTC.
+  const input = { ...base, weekly: TUESDAY_EVENING };
+  it("takes a time inside her hours that is not one of the listed starts", () => {
+    expect(isOpenStart(at("2026-11-03T23:20:00Z"), input)).toBe(false);
+    expect(fitsHours(at("2026-11-03T23:20:00Z"), input)).toBe(true);
+  });
+  it("refuses a time outside her hours, too soon, or one whose call would end after them", () => {
+    expect(fitsHours(at("2026-11-03T22:45:00Z"), input)).toBe(false);
+    expect(fitsHours(at("2026-11-04T01:45:00Z"), input)).toBe(false);
+    expect(fitsHours(at("2026-11-03T23:20:00Z"), { ...input, earliestStart: at("2026-11-03T23:30:00Z") })).toBe(false);
+  });
+  it("refuses a time that touches what she is taken for, its break counted, and her time off", () => {
+    const busy = [{ start: at("2026-11-03T23:55:00Z"), end: at("2026-11-04T00:30:00Z") }];
+    // 23:20 to 23:50 with a break to 23:55 just fits; 23:25 does not.
+    expect(fitsHours(at("2026-11-03T23:20:00Z"), { ...input, busy })).toBe(true);
+    expect(fitsHours(at("2026-11-03T23:25:00Z"), { ...input, busy })).toBe(false);
+    expect(fitsHours(at("2026-11-03T23:20:00Z"), { ...input, timeOff: [{ start: at("2026-11-03T23:40:00Z"), end: at("2026-11-04T00:00:00Z") }] })).toBe(false);
   });
 });
 

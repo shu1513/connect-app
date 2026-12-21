@@ -3,8 +3,8 @@
 import { redirect } from "next/navigation";
 import { accept, BookingError, decline, takeBack } from "@/lib/booking/bookings";
 import { CalendarError } from "@/lib/booking/calendar";
-import { proposeTimes } from "@/lib/booking/proposals";
-import { PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
+import { inviteAfterRequest, proposeTimes } from "@/lib/booking/proposals";
+import { INVITE_WORDS, PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
 import { REQUEST_WORDS } from "@/lib/booking/request-words";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { continueMemberBooking } from "@/lib/membership/member-steps";
@@ -70,17 +70,18 @@ export async function declineAction(formData: FormData) {
  * and an end as she would type them, read in her calendar's time zone. Sent: she is led to the page the form was
  * on, with the sentence at its top. Refused: the sentence comes back, and what she marked stays.
  */
-export async function proposeTimesNow(sent: { id: string; from: string; zone: string; stretches: Array<{ start: string; end: string }> }): Promise<{ refused: string }> {
+export async function proposeTimesNow(sent: { id: string; from: string; zone: string; stretches: Array<{ start: string; end: string }>; /** An invitation after a request that ended (plans/155), not an answer to one that waits. */ invite?: boolean }): Promise<{ refused: string }> {
   const user = await requireUser();
   const id = String(sent?.id ?? "");
+  const invite = sent?.invite === true;
   try {
-    await proposeTimes({ bookingId: id, hostId: user.id, stretches: Array.isArray(sent?.stretches) ? sent.stretches : [], zone: String(sent?.zone ?? ""), now: new Date() });
+    await (invite ? inviteAfterRequest : proposeTimes)({ bookingId: id, hostId: user.id, stretches: Array.isArray(sent?.stretches) ? sent.stretches : [], zone: String(sent?.zone ?? ""), now: new Date() });
   } catch (error) {
     const refused = problem(error);
     if (refused === WAITING_WORDS.proposeZoneChanged) redirect(withNotice(backTo(sent?.from, id), refused));
     return { refused };
   }
-  redirect(withNotice(backTo(sent?.from, id), PROPOSAL_WORDS.sent));
+  redirect(withNotice(backTo(sent?.from, id), invite ? INVITE_WORDS.sent : PROPOSAL_WORDS.sent));
 }
 
 /** The same form without the page's script: it can mark nothing, so what is proposed is her open hours alone. */
@@ -88,9 +89,10 @@ export async function proposeTimesAction(formData: FormData) {
   const user = await requireUser();
   const id = String(formData.get("id") ?? "");
   let notice: string;
+  const invite = formData.get("invite") === "1";
   try {
-    await proposeTimes({ bookingId: id, hostId: user.id, stretches: [], zone: String(formData.get("zone") ?? ""), now: new Date() });
-    notice = PROPOSAL_WORDS.sent;
+    await (invite ? inviteAfterRequest : proposeTimes)({ bookingId: id, hostId: user.id, stretches: [], zone: String(formData.get("zone") ?? ""), now: new Date() });
+    notice = invite ? INVITE_WORDS.sent : PROPOSAL_WORDS.sent;
   } catch (error) {
     notice = problem(error);
   }

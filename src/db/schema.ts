@@ -1120,6 +1120,12 @@ export const timeProposals = pgTable(
     /** For a booked call that was moved by this proposal: the start it had, and the start that was chosen. The record of the move. */
     movedFrom: timestamp("moved_from", { withTimezone: true }),
     movedTo: timestamp("moved_to", { withTimezone: true }),
+    /**
+     * An invitation (plans/155-away-pause-invitation-and-note.md, rule 13): times a host offers a person whose
+     * request to her ended without a call, from her side. `bookingId` is then that ended request, which this
+     * proposal did not end and does not change. One per person and request (rule 15).
+     */
+    invitation: boolean("invitation").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("time_proposals_host_idx").on(t.hostId), index("time_proposals_customer_idx").on(t.customerId), index("time_proposals_call_idx").on(t.callId)],
