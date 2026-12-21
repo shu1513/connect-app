@@ -1381,6 +1381,9 @@ export async function accept(input: { bookingId: string; hostId: string; now: Da
       // The moment of deciding. For the addresses people call (`live`), the clock is read here, with the calendars
       // locked and the request in hand: getting this far can take a while, and the time to answer may have run out
       // meanwhile. A check script that works with a clock of its own is judged by the `now` it hands in.
+      // One card, one acceptance of a call now at a time, whoever's account it is on (plans/152, part 3: see `known`
+      // in `acceptInStep`). Waited for here, before the clock is read, so that the wait counts against the time to answer.
+      if (booking.source === "now" && booking.payAfter && booking.cardFingerprint) await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`card:${booking.cardFingerprint}`}))`);
       const at = input.live ? new Date() : input.now;
       return { callId: (await acceptInStep(tx, booking, at)).callId };
     });
@@ -1439,9 +1442,8 @@ async function acceptInStep(tx: Tx, booking: Booking, at: Date): Promise<{ callI
       // A known card is spared the bank's first question near minute 12 (plans/152-one-payment-for-a-call-now.md,
       // part 3): its first stretch is 75 minutes. Decided here and nowhere else, from the payments as they stand at
       // this moment, and only for a request whose own card words said so.
-      // (One card, one acceptance at a time, whoever's account it is on: of two calls fixed in the same second
-      // with one card, the second sees the first still waiting to be charged, and is tested near minute 12.)
-      if (booking.cardFingerprint) await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`card:${booking.cardFingerprint}`}))`);
+      // (With the card locked, in `accept`: of two calls fixed in the same second with one card, the second sees
+      // the first still waiting to be charged, and is tested near minute 12.)
       const known = Boolean(booking.cardFingerprint) && knownCardSaid(booking.cardConsentVersion) && (await cardIsKnown(tx, { customerId: booking.customerId, fingerprint: booking.cardFingerprint!, pricePer15Cents: booking.pricePer15Cents }));
       const first = payAfterEnd({ startsAt, from: startsAt, minutes: known ? PAY_AFTER.knownFirstMinutes : PAY_AFTER.firstMinutes, ...(await nextStartsFor(tx, { hostId: booking.hostId, customerId: booking.customerId, exceptBookingId: booking.id, from: at })) });
       if (first.endsAt.getTime() - startsAt.getTime() < PAY_AFTER.shortestMinutes * 60_000) throw new BookingError(TOO_NEAR);

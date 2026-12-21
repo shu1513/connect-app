@@ -38,7 +38,7 @@ const CALL_CURRENCY = "usd";
 
 /**
  * Whether this card is known, for a call now with this customer at this price. Asked in the step that fixes the
- * call, with the request's own card mark, and with the card locked (`acceptInStep` in bookings.ts): two calls with one
+ * call, with the request's own card mark, and with the card locked (`accept` in bookings.ts): two calls with one
  * card are fixed one after the other, so the second sees the first still waiting to be charged.
  */
 export async function cardIsKnown(reader: Reader, input: { customerId: string; fingerprint: string; pricePer15Cents: number }): Promise<boolean> {
@@ -84,10 +84,16 @@ export async function cardIsKnown(reader: Reader, input: { customerId: string; f
   if (!knownFrom(parts, { currency: CALL_CURRENCY, neededCents: knownNeedsCents(input.pricePer15Cents) })) return false;
   // Ever disputed, however it ended: any payment (a call, a membership, a contribution) of the customer, or of
   // anyone else who paid for a call now with this card.
-  const [disputed] = await reader
-    .select({ id: schema.disputes.id })
-    .from(schema.disputes)
-    .where(inArray(schema.disputes.customerId, [...new Set([input.customerId, ...ofCard.map((row) => row.customerId)])]))
+  const people = [...new Set([input.customerId, ...ofCard.map((row) => row.customerId)])];
+  const [disputed] = await reader.select({ id: schema.disputes.id }).from(schema.disputes).where(inArray(schema.disputes.customerId, people)).limit(1);
+  if (disputed) return false;
+  // And a dispute that is open on a payment for any call of theirs, booked ones too: the payment is marked before
+  // the dispute's own record is written, and that record can come late.
+  const [marked] = await reader
+    .select({ id: schema.payments.id })
+    .from(schema.payments)
+    .innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId))
+    .where(and(inArray(schema.calls.customerId, people), eq(schema.payments.disputeOpen, true)))
     .limit(1);
-  return !disputed;
+  return !marked;
 }

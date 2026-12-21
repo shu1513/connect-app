@@ -1112,6 +1112,14 @@ async function main() {
       check("after a dispute at a bank, also one that was won, the card is not known: for him, and on another account", (await known(ben.id)) === false && (await known(cal.id)) === false);
       await db.delete(schema.disputes).where(eq(schema.disputes.id, disputeId));
       check("(without it, it is known again)", (await known(ben.id)) === true);
+      // The same while only the payment carries the mark (the dispute's own record can come late), also on a payment
+      // that is not for a call now. (One of his payments is made such a payment by hand, and the card stays known.)
+      await db.update(schema.payments).set({ payAfter: false }).where(eq(schema.payments.id, paidParts[0].id));
+      check("(a payment of his that is not for a call now: the card is still known)", (await known(ben.id)) === true);
+      await db.update(schema.payments).set({ disputeOpen: true }).where(eq(schema.payments.id, paidParts[0].id));
+      check("a dispute marked on such a payment, with no record of it yet, and the card is not known: for him, and on another account", (await known(ben.id)) === false && (await known(cal.id)) === false);
+      await db.update(schema.payments).set({ payAfter: true, disputeOpen: false }).where(eq(schema.payments.id, paidParts[0].id));
+      check("(without the mark, it is known again)", (await known(ben.id)) === true);
 
       // --- The known card has no money any more: the bank says no near minute 73, and 75 minutes are unpaid. ---
       const t6 = far();

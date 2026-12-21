@@ -397,7 +397,7 @@ dispute, also a won one, ends it; a bank's no near minute 73 leaves the whole 75
 ($100.00) owed; and a card that once owed is not known again after it is paid. When two
 hosts accept in the same second, on two accounts with one card, one call gets 75 minutes and
 the other 15 (with the guard taken out for one run, both got 75 and the check failed, as it
-should). All 220 checks of that script pass.
+should). All 223 checks of that script pass.
 
 **Not checked, and why.** Nobody watched a real 75-minute call on a screen: the times in the
 check are made up, and the screens' words are covered by their tests. What the lists say of
@@ -446,6 +446,23 @@ words' versions. Ten points:
    its end), on the website and in the apps: for a call now that still runs it is the start
    and "No fixed length" too (`callNowRuns`, `whenWords`).
 10. Three checks in part 13 could not fail. Taken: all three were made real.
+
+**What CodeRabbit found (pull request 522), and what was done.** Three points, all minor:
+
+1. The wait for the card came after the clock was read, so a wait could carry an acceptance
+   past the time to answer. Taken: the card is now waited for in `accept`, before the clock.
+2. A dispute that is open on a payment, but whose own record is not written yet, was only
+   seen on a payment for a call now. Taken: the mark on a payment for any call of the
+   customer, or of anyone else who paid for a call now with the card, counts. (A check for
+   it is in part 13: 223 checks now.) The marks on a membership month and on a contribution
+   are not read: their records are written in the same way, and the helper writes a missing
+   one within minutes.
+3. While a new version of the website is being put online, the old and the new one run side
+   by side for a minute or two. A request sent through the new one, whose card step is
+   finished by the old one, does not get its card saved to the account, though the customer
+   asked for it. Not taken: nothing is charged wrongly, the customer types the card once
+   more, and the cure (putting the change online in two steps) is more than that is worth
+   before there are real customers.
 
 **Not built, and why.**
 
