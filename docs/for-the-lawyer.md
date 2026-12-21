@@ -6036,6 +6036,13 @@ The plan is `plans/155-away-pause-invitation-and-note.md`.
    the host, and no new month is charged. Do the words plan 99 added to the Host Agreement
    cover this second reason, or does it need its own? The Payment Terms still say that unused
    time is gone at the month's end.
+2a. **Members are no longer emailed when their host is paused** (the founder, 20 December
+   2026; this changes plan 99 too). The host may only be away for a few days. A member reads
+   on her page and on his membership page that she is not taking calls and that his unused
+   time goes back to his card at the month's end. He still gets an email when a booked call of
+   his is cancelled, when money goes back to his card, and when his membership is paused. Is
+   it enough that a paying member learns of the pause only when he looks, or must he be told
+   at once that he cannot book for now?
 3. **The invitation.** A host may send one invitation to a person whose request for a call
    ended without a call in the last 30 days (she did not answer, she said no, or her time was
    taken). He gets a message on Creator Blvd, an alert on his phone and one short email with a

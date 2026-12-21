@@ -65,6 +65,9 @@ and three different people got no answer in that time. Creator Blvd pauses her h
 - Cory cannot book while she is paused. What he has not used of his paid month goes back to his
   card at the month's end, and no new month is charged. This is plan 99's rule for members,
   unchanged.
+- Cory gets no email about the pause. If he tries to book, her page tells him: "Hanna is not
+  taking calls at the moment. Your unused membership time goes back to your card on January
+  5."
 - Hanna gets one email. Nobody at Creator Blvd has to do anything.
 
 **3. Hanna comes back.** On 20 December she opens Creator Blvd. On her home page and her
@@ -136,6 +139,19 @@ days of her "no", and invites him.
    and is told when she takes calls again. Why, when the founder has said a member who never
    books is fine: this host cannot be booked at all, so a member would pay for time he cannot
    use.
+6a. **What her members are told. (founder, 20 December)** No email at the pause. This holds for
+   this pause and for plan 99's pause, which sends one today: "maybe Hanna was just on a
+   flight with no wifi. or a family emergency. this email gives a super bad experience for the
+   customers who are members of the host". The member reads it where he tries to book: "the
+   member may get angry because he is paying a monthly membership fee. so we should let the
+   member know that his unused minutes or money would be refunded at the end of the month".
+   So her page says to a member, under "is not taking calls at the moment", that his unused
+   time goes back to his card, with the date. His membership page says so already.
+   What stays (builder): the email about a booked call of his that was cancelled (plan 99's
+   pause only; he must know not to come), the email when money goes back to his card, and the
+   email when his membership is paused at a month's end. "Hanna is taking calls again" goes
+   only to a member whose membership was paused meanwhile, because only he can resume it; to
+   the others it would announce the end of something they were never told.
 7. **She lifts it herself, every time. (founder)** One button. Signing in alone does not lift
    it: she presses the button, so she knows what happened.
 8. **Counting starts again. (builder)** Opening Creator Blvd moves her date, and so does the
@@ -149,8 +165,7 @@ days of her "no", and invites him.
    99's count alone: a call she missed before going away still counts, and "her next call
    decides" stays as it was. If the count says so (two missed in a row, or one while her next
    call decides), the pause becomes plan 99's pause, with plan 99's rules: her coming calls
-   are cancelled, and who can lift it is decided there. Her members are not written to a
-   second time.
+   are cancelled, and who can lift it is decided there.
 9a. **A customer who cancels a booked call during the pause pays no late fee. (builder)** As
    during plan 99's pause today. She has not been there for 14 days; he should not pay for
    giving up on her. (Astra would charge the usual late fee, since the call still stands.)
@@ -237,17 +252,22 @@ Four parts, each with the usual flow (build, Astra, pull request, CodeRabbit).
 - `afterJudgement` (`rules.ts`): only plan 99's own pause stops the counting of missed calls
   (rule 9). When the count calls for plan 99's pause while she is paused for being away, a
   branch of its own changes the reason, the date and who can lift it, sends plan 99's email to
-  her and cancels her coming calls. It does not go through her members' months again and does
-  not write to her members again.
+  her and cancels her coming calls. It does not go through her members' months again.
 - `takeCallsAgain`: for this reason the host can always lift it; her count and "next call
   decides" stay as they were; and her own press is written down as a sign of life
   (`noteHostActive`), so rule 8 does not hang on the daily renewal of a sign-in.
 - The phone apps renew a sign-in on an hourly timer (`mobile/src/lib/opening.tsx`). When this
   part is built it is checked that the timer does not run while the app is out of sight, so an
   app left in a pocket does not count as "opened".
-- Her members' emails (`src/lib/membership/emails.ts`): `queueHostNotTakingCallsEmail` says
-  today that the member's booked call was cancelled and his time is back. For this pause it
-  gets its own sentence: his booked calls stand. The same in `queueHostTakesCallsAgainEmail`.
+- Her members' emails (rule 6a): `queueHostNotTakingCallsEmail`
+  (`src/lib/membership/emails.ts`) is no longer sent, at this pause or at plan 99's.
+  `queueHostTakesCallsAgainEmail` goes only to a member whose membership is paused for this
+  reason, and loses its sentence about cancelled calls.
+- Her page for a member (`notTakingWords`, `src/lib/profiles/host-page-words.ts`, and what the
+  apps are handed for her page): one more sentence for a member with a running paid month,
+  with the month's end. The member's own page has it (`hostNotTakingCalls`,
+  `src/lib/membership/member-words.ts`); its words are looked at once more, so both pages say
+  the same in as few words as possible.
 - Late cancelling (`cancelOutcomeFor`, `src/lib/payments/cancel.ts`) is left as it is: no late
   fee while she is paused, for either reason (rule 9a).
 - Words: the box, the email, the Admin page's line (`src/lib/missed-calls/words.ts`). The apps
@@ -311,8 +331,9 @@ In the check scripts, against a private database whose name ends in "_check":
   Blvd on day 10 is not paused; a call-now request does not count; a waiting request ends; a
   booked call stays; Cory's month is marked and a held month is let go; she lifts it twice in
   a row without help; two missed booked calls during the pause turn it into plan 99's pause,
-  and so do one missed call before she went away and one after; her members are not written
-  to twice; a late try of the helper cancels no call.
+  and so do one missed call before she went away and one after; her members get no email at
+  either pause, and her page tells a member that his unused time goes back; a late try of the
+  helper cancels no call.
 - The invitation: only the right endings are on the list; day 31 is off; one person is there
   once; after an invitation he is off; he chooses, confirms his card, and the call is booked at
   her price of that day; a blocked person cannot be invited; the eleventh open invitation is
@@ -334,7 +355,8 @@ points. Fable decided.
 - *This pause must not wipe out a missed call.* Plan 99's pause step and its lift set the count
   of missed calls back to zero. A host could miss one call, go away, come back, miss another,
   and never reach plan 99's pause. Now this pause and its lift leave the count alone (rule 9).
-- *Her members' email would say their booked call was cancelled.* It gets its own sentence.
+- *Her members' email would say their booked call was cancelled.* Settled another way since:
+  the founder took that email away altogether (rule 6a).
 - *Turning this pause into plan 99's pause needs its own branch,* which does not go through
   her members' months a second time; and the helper's later tries must know the reason, or a
   late try would cancel calls that are meant to stay.
