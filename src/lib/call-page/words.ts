@@ -135,7 +135,7 @@ export function cancelledWords(input: { member: boolean; outcome: "free" | "late
     // What really became of the membership time, as the step that cancelled the call settled it.
     if (input.memberMoney === "kept") return `${cancelled}. ${MEMBER_TIME_KEPT}`;
     if (input.memberMoney === "used") return `${cancelled}, so all the membership time booked for it is used.`;
-    if (input.memberMoney === "free") return `${cancelled}. The time booked for it is back in the membership and can be booked again.`;
+    if (input.memberMoney === "free") return `${cancelled}. The time booked for it is back in the membership.`;
     if (input.memberMoney === "card") return `${cancelled}. What was set aside for it from the membership will be paid back to the card.`;
     return `${cancelled}.`;
   }

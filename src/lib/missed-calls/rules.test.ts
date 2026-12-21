@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afterJudgement, canLiftHerself, judgeCall, type HostCount } from "./rules";
+import { afterJudgement, AWAY, awayFrom, canLiftHerself, isAway, judgeCall, type HostCount } from "./rules";
 
 const booked = { source: "customer", cancelled: false, recordComplete: true, hostSeconds: 0, customerSeconds: 600 };
 const fresh: HostCount = { pausedAt: null, missedInARow: 0, onTrial: false, countFrom: null };
@@ -78,5 +78,42 @@ describe("who can lift a pause (plans/99)", () => {
     expect(canLiftHerself({ callsPausedAt: new Date(), callsPauseLift: "host" })).toBe(true);
     expect(canLiftHerself({ callsPausedAt: new Date(), callsPauseLift: "admin" })).toBe(false);
     expect(canLiftHerself({ callsPausedAt: null, callsPauseLift: null })).toBe(false);
+  });
+});
+
+describe("a host who is away (plans/155)", () => {
+  const day = (n: number) => new Date(Date.UTC(2026, 11, n, 12));
+
+  it("14 whole days without a sign of life and three different customers: both, at the same moment", () => {
+    expect(isAway(day(1), 3, day(15))).toBe(true);
+    expect(isAway(day(1), 3, new Date(day(15).getTime() - 1))).toBe(false);
+    expect(isAway(day(1), 2, day(20))).toBe(false);
+    expect(isAway(null, 5, day(20))).toBe(false);
+  });
+
+  it("is counted from her last sign of life, or from the lift of a pause where that is later", () => {
+    expect(awayFrom({ lastActiveAt: day(1), awayFrom: null })).toEqual(day(1));
+    expect(awayFrom({ lastActiveAt: day(1), awayFrom: day(5) })).toEqual(day(5));
+    expect(awayFrom({ lastActiveAt: day(9), awayFrom: day(5) })).toEqual(day(9));
+    // A host with no date at all is left alone.
+    expect(awayFrom({ lastActiveAt: null, awayFrom: day(5) })).toBeNull();
+  });
+
+  it("leaves the count of missed calls running: her booked calls stay booked, and are judged", () => {
+    const away: HostCount = { pausedAt: day(15), pauseReason: AWAY, missedInARow: 1, onTrial: false, countFrom: null };
+    // One miss before she went away and one while she is paused for it: two in a row, the pause for missed calls.
+    expect(afterJudgement(away, { startsAt: day(16) }, "missed")).toEqual({ missedInARow: 0, onTrial: false, pause: "host" });
+    expect(afterJudgement({ ...away, missedInARow: 0 }, { startsAt: day(16) }, "missed")).toEqual({ missedInARow: 1, onTrial: false, pause: null });
+    expect(afterJudgement(away, { startsAt: day(16) }, "came")).toEqual({ missedInARow: 0, onTrial: false, pause: null });
+    // "Her next call decides" stays as it was.
+    expect(afterJudgement({ ...away, missedInARow: 0, onTrial: true }, { startsAt: day(16) }, "missed")).toEqual({ missedInARow: 0, onTrial: false, pause: "admin" });
+    // The pause for missed calls itself still stops the counting.
+    expect(afterJudgement({ ...away, pauseReason: null }, { startsAt: day(16) }, "missed")).toBeNull();
+  });
+
+  it("is always hers to lift", () => {
+    expect(canLiftHerself({ callsPausedAt: new Date(), callsPauseLift: "host", callsPauseReason: AWAY })).toBe(true);
+    expect(canLiftHerself({ callsPausedAt: new Date(), callsPauseLift: null, callsPauseReason: AWAY })).toBe(true);
+    expect(canLiftHerself({ callsPausedAt: null, callsPauseLift: null, callsPauseReason: null })).toBe(false);
   });
 });

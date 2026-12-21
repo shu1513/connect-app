@@ -74,8 +74,11 @@ export function OpeningProvider({ children }: { children: ReactNode }) {
     const listener = AppState.addEventListener("change", (state) => {
       if (state === "active") void put();
     });
-    // While the app stays open: keep the sign-in alive.
-    const timer = setInterval(() => void renewSignIn(), RENEW_LOOK_MS);
+    // While the app stays open and in front: keep the sign-in alive. Not while it is out of sight: a renewal is a
+    // sign of life on the server, and an app left in a pocket must not count as "opened" (plans/155, rule 1).
+    const timer = setInterval(() => {
+      if (AppState.currentState === "active") void renewSignIn();
+    }, RENEW_LOOK_MS);
     return () => {
       listener.remove();
       clearInterval(timer);

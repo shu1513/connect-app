@@ -400,6 +400,19 @@ export const hostProfiles = pgTable("host_profiles", {
   /** Calls that were to start before this moment are not counted: the moment her last pause was lifted. Empty for a host who was never paused this way. */
   callsCountFrom: timestamp("calls_count_from", { withTimezone: true }),
   /**
+   * Why she is not taking calls: empty for missed calls (plans/99), "away" for a host who gave no sign of life for
+   * 14 days while three people's requests ran out (plans/155-away-pause-invitation-and-note.md). A pause for being
+   * away is always hers to lift, leaves her booked calls booked, and leaves the count of missed calls alone.
+   */
+  callsPauseReason: text("calls_pause_reason"),
+  /**
+   * From when her being away is counted (plans/155), where that is later than her last sign of life
+   * (`user.hostLastActiveAt`): the moment a pause of hers was last lifted, by her or by an admin. While she is
+   * paused for being away it holds the moment her absence was counted from, so her box can say how many requests
+   * ran out since. Empty for a host who was never paused.
+   */
+  callsAwayFrom: timestamp("calls_away_from", { withTimezone: true }),
+  /**
    * Whether the host offers calls as a business or as a private person: her own statement, which Connect does not
    * check (plans/46, decision 10). "business" or "private". Empty for a host who has not said yet: the app never
    * makes it up, and her page shows neither until she answers.
@@ -1206,6 +1219,13 @@ export const calls = pgTable(
      * "End call and report", and keeps that button's rules (its money waits for the founder's review).
      */
     endedNowBy: text("ended_now_by"),
+    /**
+     * The customer pressed "End call now" before the booked start at a moment when cancelling was free for a reason
+     * the clock does not know: the host was not taking calls (plans/155, rule 9a), her page was suspended, or the two
+     * could no longer act. Written with the press, by the rule "Cancel" uses (`cancelOutcomeFor`), because the
+     * confirmation promised what cancelling would cost at that moment; she may take calls again before the money is settled.
+     */
+    endedNowFree: boolean("ended_now_free"),
     /**
      * The mark of a customer's report after his own "End call now", as plan 51 wrote it until 28 November 2026:
      * when it was taken, and what it did to the charge: "minutes" (lowered to the time the call lasted, and

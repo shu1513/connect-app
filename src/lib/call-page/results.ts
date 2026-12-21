@@ -147,7 +147,7 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
   const [hostProfile] =
     role === "customer"
       ? await db
-          .select({ displayName: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle })
+          .select({ displayName: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle, callsPausedAt: schema.hostProfiles.callsPausedAt })
           .from(schema.hostProfiles)
           .where(eq(schema.hostProfiles.userId, call.hostId))
       : [];
@@ -164,7 +164,8 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
   // For a customer, the way back to the host's page: only while that page can really be opened
   // (approved, not hidden, account open), and never across a block in either direction. Never after the earlier button.
   const openPage = hostProfile ? await publicProfile(hostProfile.handle) : null;
-  const bookAgain = hostProfile && openPage && !(await isBlockedEitherWay(userId, call.hostId)) && !oldStop ? hostProfile.handle : null;
+  // Nor while she is not taking calls (plans/99, plans/155): nobody can book her then.
+  const bookAgain = hostProfile && openPage && !hostProfile.callsPausedAt && !(await isBlockedEitherWay(userId, call.hostId)) && !oldStop ? hostProfile.handle : null;
   // Following (plans/30), for the customer of the call only. Nothing here depends on whether the host has blocked
   // the customer, so the box never gives a block away; only the customer's own block takes it away.
   let follow: { state: "following" | "ended" | "none"; askEmail: boolean; box: "following" | "to-come" | "offer" } | null = null;

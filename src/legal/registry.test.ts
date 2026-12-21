@@ -59,10 +59,11 @@ describe("the list of legal documents", () => {
   // 13 December, plans/98, part 3, a follower's own host page: section 12.5; the one of 14 December, the word
   // "self-employed": the short version and sections 3.1, 3.8 and 3.9; the one of 15 December, plans/117, a tip's
   // payment fee comes out of the tip: the short version and sections 6.3 and 21.4; the one of 17 December,
-  // plans/132, a host sees the accounts a customer or follower connected: sections 12.5, 15.1 and 15.2.)
+  // plans/132, a host sees the accounts a customer or follower connected: sections 12.5, 15.1 and 15.2; the one of
+  // 21 December, plans/155, a host who is away: the short version and sections 10.7a and 17.2b.)
   it("the newest Host Agreement says that the send after 90 days and the send for a closed account take the collection charge", () => {
     const newest = DOCUMENTS["host-agreement"].versions.at(-1)!;
-    expect(newest.version).toBe("2026-12-20");
+    expect(newest.version).toBe("2026-12-21");
     const text = textOf("host-agreement", newest.version)!.replace(/\s+/g, " ");
     const section = text.slice(text.indexOf("7.7 **"), text.indexOf("## 8."));
     expect(section).toContain("we send what is ready to your payout account ourselves, less the collection charge of 25 cents (section 6.4), and tell you by email what we sent and what was kept. We do this only when more than 25 cents is ready.");
@@ -418,6 +419,16 @@ describe("which version is in effect", () => {
     // The drafts before them keep their words: a shown version is never edited.
     expect(textOf("payment-terms", "2026-12-19")).not.toContain("A known card");
     expect(textOf("host-agreement", "2026-12-17")!.replace(/\s+/g, " ")).toContain("to about an hour of talk");
+  });
+
+  it("the newest Host Agreement says when a host who is away is stopped, and that her booked calls stay (plans/155)", () => {
+    const host = textOf("host-agreement", "2026-12-21")!.replace(/\s+/g, " ");
+    expect(host).toContain("17.2b **When you are away.** The Service also stops your hosting by itself, without a person deciding, when you have not opened Connect for 14 days and, in that time, requests for a call from three different customers ended because you did not answer them in time.");
+    expect(host).toContain("**Calls that are already booked stay booked,**");
+    expect(host).toContain("**you can always start again yourself**");
+    expect(host).toContain("stopped for missed calls (section 17.2a) or because you were away (section 17.2b).**");
+    // The draft before keeps its words: a shown version is never edited.
+    expect(textOf("host-agreement", "2026-12-20")).not.toContain("17.2b");
   });
 
   it("what is asked at sign-up and for hosting, each with the address of exactly that version", () => {

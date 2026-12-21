@@ -276,19 +276,20 @@ export async function reopenAccountAction(formData: FormData) {
   back("The account is open again. If it had a host profile, that stays suspended until you approve it.");
 }
 
-/** Lets a host take calls again after a pause for missed calls (plans/99). The second pause in a row can only be lifted here. */
+/** Lets a host take calls again after a pause for missed calls (plans/99) or for being away (plans/155). The second pause for missed calls in a row can only be lifted here. */
 export async function takeCallsAgainAsAdminAction(formData: FormData) {
   const admin = await requireAdmin();
   const userId = String(formData.get("userId") ?? "");
   let membersTold = 0;
   let lifted = false;
+  let away = false;
   try {
-    ({ membersTold, lifted } = await takeCallsAgain({ hostId: userId, by: "admin", now: new Date() }));
+    ({ membersTold, lifted, away } = await takeCallsAgain({ hostId: userId, by: "admin", now: new Date() }));
   } catch (error) {
     back(problem(error));
   }
   // Nothing is written down as done when nothing was: she had lifted it herself meanwhile, or the form was sent twice.
   if (!lifted) back(MISSED_CALLS_WORDS.adminNothing);
-  await recordAdminAction({ adminId: admin.id, action: "host takes calls again", targetUserId: userId, detail: "A pause for missed calls was lifted by an admin." });
-  back(MISSED_CALLS_WORDS.adminLifted(membersTold > 0));
+  await recordAdminAction({ adminId: admin.id, action: "host takes calls again", targetUserId: userId, detail: away ? "A pause for being away was lifted by an admin." : "A pause for missed calls was lifted by an admin." });
+  back(MISSED_CALLS_WORDS.adminLifted(membersTold > 0, away));
 }

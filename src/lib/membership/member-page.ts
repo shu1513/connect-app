@@ -72,7 +72,7 @@ export type RunningFacts = {
   canBook: boolean;
 };
 
-export function runningFacts(input: { membership: Membership; month: MembershipMonth; hostCanBook: boolean; hostHandle: string | null; open: boolean; offerOn: boolean; now: Date }): RunningFacts {
+export function runningFacts(input: { membership: Membership; month: MembershipMonth; hostCanBook: boolean; hostHandle: string | null; /** She is not taking calls (plans/99, plans/155). */ hostNotTakingCalls?: boolean; open: boolean; offerOn: boolean; now: Date }): RunningFacts {
   const { membership, month, now } = input;
   const troubled = Boolean(month.problem);
   const frozen = isFrozen(month);
@@ -93,7 +93,8 @@ export function runningFacts(input: { membership: Membership; month: MembershipM
     saidNo: Boolean(membership.hostStoppedAt) && membership.pausedReason === "offer",
     stopped: Boolean(membership.memberStoppedAt || membership.hostStoppedAt || membership.offerStoppedAt),
     ownStop,
-    keepOpen: ownStop && input.open && input.offerOn,
+    // Not while she is not taking calls: the step behind the button refuses then (`mustBeOpen`).
+    keepOpen: ownStop && input.open && input.offerOn && !input.hostNotTakingCalls,
     price: formatMoney(membership.ownPricePer15Cents ?? month.pricePer15Cents),
     time: timeWords(membership.ownMinutes ?? month.includedMinutes),
     canBook: input.hostCanBook && Boolean(input.hostHandle) && !frozen && !troubled,
@@ -151,7 +152,7 @@ export async function gatherMembership(viewerId: string, membershipId: string, n
   const ownPricePer15Cents = membership.ownPricePer15Cents ?? 0;
   const ownMinutes = membership.ownMinutes ?? 0;
   const offerOn = Boolean(hostOffer?.on);
-  const running = membership.status === "active" && started ? runningFacts({ membership, month: started, hostCanBook: host?.canBook ?? false, hostHandle: host?.handle ?? null, open, offerOn, now }) : null;
+  const running = membership.status === "active" && started ? runningFacts({ membership, month: started, hostCanBook: host?.canBook ?? false, hostHandle: host?.handle ?? null, hostNotTakingCalls: host?.notTakingCalls ?? false, open, offerOn, now }) : null;
   const hostName = host?.displayName ?? profile?.displayName ?? "your host";
   const moreMinutes = moreTimeOpen(membership, current, now);
   return {

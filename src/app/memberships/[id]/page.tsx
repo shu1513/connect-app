@@ -300,7 +300,8 @@ function Running(props: { membershipId: string; facts: RunningFacts; memberStopp
       {saidNo && <p className="mt-1">{MEMBER_WORDS.saidNo(hostName)}</p>}
       {props.hostStopped && !saidNo && <p className="mt-1">{MEMBER_WORDS.hostPaused(hostName)}</p>}
 
-      {ownStop && !facts.keepOpen && <p className="mt-3">{MEMBER_WORDS.keepClosed(hostName, props.offerOn)}</p>}
+      {/* Not beside "is not taking calls": that line, above, is the reason, and the sentence here would name another. */}
+      {ownStop && !facts.keepOpen && !props.hostNotTakingCalls && <p className="mt-3">{MEMBER_WORDS.keepClosed(hostName, props.offerOn)}</p>}
       {facts.keepOpen && (
         <form action={keepAction} className="mt-3">
           <input type="hidden" name="membership" value={props.membershipId} />

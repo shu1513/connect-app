@@ -14,6 +14,7 @@ import { lockCalendars } from "@/lib/booking/bookings";
 import { endPayAfterAt } from "@/lib/booking/release";
 import { wholeBookingSaid } from "@/lib/booking/rules";
 import { roleOnCall, roomState } from "@/lib/calls";
+import { cancelOutcomeFor } from "@/lib/payments/cancel";
 import { closeCallIfDue } from "@/lib/video/closing";
 
 /** How long the answer to a press waits for the video service to confirm that the room is closed. */
@@ -73,9 +74,13 @@ async function press(input: { call: Call; by: string; now: Date }): Promise<Pres
       const [booking] = await tx.select({ cardConsentVersion: schema.bookings.cardConsentVersion }).from(schema.bookings).where(eq(schema.bookings.callId, call.id));
       wholeHolds = wholeBookingSaid(booking?.cardConsentVersion);
     }
+    // Before the booked start his press costs what cancelling at that moment costs (the confirmation says so). The
+    // clock's part of that is asked again when the money is settled; what the clock does not know is written down
+    // here: a host who is not taking calls (plans/155, rule 9a), a suspended page, two people who may no longer act.
+    const freeNow = role === "customer" && now < call.startsAt && (await cancelOutcomeFor(tx, { call, by: "customer", now, held: true })) !== "late_charge";
     await tx
       .update(schema.calls)
-      .set({ safetyEndedAt: now, safetyEndedBy: by, endedNowBy: role === "host" ? "host" : wholeHolds ? "customer" : "customer_untold" })
+      .set({ safetyEndedAt: now, safetyEndedBy: by, endedNowBy: role === "host" ? "host" : wholeHolds ? "customer" : "customer_untold", endedNowFree: freeNow ? true : null })
       .where(eq(schema.calls.id, call.id));
     // Such a call has no booked length: its time was given a part at a time, up to an hour ahead. It is over at
     // the press, and neither of them is taken for the rest of that part (plans/85-call-now-pay-after.md).

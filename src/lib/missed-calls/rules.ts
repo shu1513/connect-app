@@ -17,6 +17,34 @@ export const BOOKED_SOURCES = ["customer", "member"];
 /** Who can lift a pause: the host herself, or only an admin. */
 export type PauseLift = "host" | "admin";
 
+/**
+ * A host who is away (plans/155-away-pause-invitation-and-note.md; the founder, 20 December 2026: "3 requests
+ * have run out plus she has not opened Connect for 14 days? then an automatic pause ... with this type of pause,
+ * the host can always unpause herself"). `calls_pause_reason` says "away" for this pause and is empty for the
+ * pause after missed calls.
+ */
+export const AWAY = "away";
+/** For how many days she gave no sign of life. */
+export const AWAY_DAYS = 14;
+/** From how many different customers a request ran out unanswered in that time. */
+export const AWAY_CUSTOMERS = 3;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The moment her being away is counted from: her last sign of life, or the moment a pause of hers was last
+ * lifted where that is later (an admin's lift moves no sign of life, and must not be undone an hour later).
+ * Null for a host with no such date: she is left alone.
+ */
+export function awayFrom(host: { lastActiveAt: Date | null; awayFrom: Date | null }): Date | null {
+  if (!host.lastActiveAt) return null;
+  return host.awayFrom && host.awayFrom.getTime() > host.lastActiveAt.getTime() ? host.awayFrom : host.lastActiveAt;
+}
+
+/** Whether a host is paused for being away: the whole 14 days have passed since `from`, and requests of enough different customers ran out since. */
+export function isAway(from: Date | null, customersUnanswered: number, now: Date): boolean {
+  return from !== null && now.getTime() - from.getTime() >= AWAY_DAYS * DAY_MS && customersUnanswered >= AWAY_CUSTOMERS;
+}
+
 /** missed: the other person waited and she never came. came: she was in the room. neither: the call says nothing. */
 export type Judgement = "missed" | "came" | "neither";
 
@@ -50,6 +78,8 @@ export function judgeCall(call: {
 /** What is kept about a host for this rule (the columns of host_profiles). */
 export type HostCount = {
   pausedAt: Date | null;
+  /** Why she is paused: "away" (plans/155), or empty for missed calls. Left out, it is missed calls. */
+  pauseReason?: string | null;
   missedInARow: number;
   onTrial: boolean;
   countFrom: Date | null;
@@ -60,11 +90,15 @@ export type Effect = { missedInARow: number; onTrial: boolean; pause: PauseLift 
 
 /**
  * What one judged call does to a host's count, or null when it changes nothing:
- * a call that counts neither way, any call judged while she is paused, and a call that was to
- * start before her last pause was lifted (only a call after that moment can decide).
+ * a call that counts neither way, any call judged while she is paused for missed calls, and a call
+ * that was to start before her last pause was lifted (only a call after that moment can decide).
+ *
+ * A pause for being away stops nothing here (plans/155, rule 9; the founder: "being away and missing
+ * booked calls are 2 separate things"): her booked calls stay booked, so they are judged and counted
+ * as always, and a pause this returns then takes the place of the pause for being away.
  */
 export function afterJudgement(host: HostCount, call: { startsAt: Date }, judgement: Judgement): Effect | null {
-  if (judgement === "neither" || host.pausedAt) return null;
+  if (judgement === "neither" || (host.pausedAt && host.pauseReason !== AWAY)) return null;
   if (host.countFrom && call.startsAt.getTime() < host.countFrom.getTime()) return null;
   if (judgement === "came") return { missedInARow: 0, onTrial: false, pause: null };
   // Missed. Right after she lifted a pause herself, one is enough, and only an admin lifts the next pause.
@@ -73,7 +107,7 @@ export function afterJudgement(host: HostCount, call: { startsAt: Date }, judgem
   return missed >= MISSES_TO_PAUSE ? { missedInARow: 0, onTrial: false, pause: "host" } : { missedInARow: missed, onTrial: false, pause: null };
 }
 
-/** Whether this host may lift her pause herself. */
-export function canLiftHerself(host: { callsPausedAt: Date | null; callsPauseLift: string | null }): boolean {
-  return Boolean(host.callsPausedAt) && host.callsPauseLift === "host";
+/** Whether this host may lift her pause herself. A pause for being away is always hers to lift. */
+export function canLiftHerself(host: { callsPausedAt: Date | null; callsPauseLift: string | null; callsPauseReason?: string | null }): boolean {
+  return Boolean(host.callsPausedAt) && (host.callsPauseReason === AWAY || host.callsPauseLift === "host");
 }

@@ -50,12 +50,12 @@ export function endCostFor(input: { role: Role; billing: string; pricePer15Cents
  */
 export type EndMoney = "free" | "together" | "minutes" | "whole" | "free_early" | "whole_early" | "lowered" | "not_lowered" | "not_lowered_early";
 
-export function endMoneyFor(call: { billing: string; pricePer15Cents: number; endedNowBy: string | null; endReportEffect: string | null; startsAt: Date; safetyEndedAt: Date | null; freeCancelMinutes: number }): EndMoney {
+export function endMoneyFor(call: { billing: string; pricePer15Cents: number; endedNowBy: string | null; endReportEffect: string | null; startsAt: Date; safetyEndedAt: Date | null; freeCancelMinutes: number; endedNowFree?: boolean | null }): EndMoney {
   if (call.pricePer15Cents <= 0) return "free";
   if (call.billing === "together") return "together";
   const early = call.safetyEndedAt !== null && call.safetyEndedAt < call.startsAt;
   // A customer who pressed before the start while cancelling was free pays nothing, told or not.
-  if (early && call.endedNowBy !== "host" && call.endedNowBy !== null && cancellationOutcome({ by: "customer", now: call.safetyEndedAt!, startsAt: call.startsAt, freeCancelMinutes: call.freeCancelMinutes, held: true }) !== "late_charge") return "free_early";
+  if (early && call.endedNowBy !== "host" && call.endedNowBy !== null && (call.endedNowFree || cancellationOutcome({ by: "customer", now: call.safetyEndedAt!, startsAt: call.startsAt, freeCancelMinutes: call.freeCancelMinutes, held: true }) !== "late_charge")) return "free_early";
   if (call.endedNowBy !== "customer") return "minutes";
   if (call.endReportEffect === "minutes" || call.endReportEffect === "minutes_uncounted") return "lowered";
   if (call.endReportEffect === "whole") return early ? "not_lowered_early" : "not_lowered";

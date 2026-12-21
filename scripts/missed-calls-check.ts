@@ -9,6 +9,11 @@
  * all is reset; not there: paused again, and only an admin lifts it); the admin's lift is a fresh
  * start; and running the helper again changes nothing.
  *
+ * And the second reason for the same pause (plans/155-away-pause-invitation-and-note.md): a host who
+ * gave no sign of life for 14 days while requests of three different people ran out. When it comes
+ * and when not; that her booked calls stay booked and a waiting request ends; her members; that she
+ * always lifts it herself; and that missed calls still pause her the first way, in its place.
+ *
  * Members are made the real way (invited, joined, paid with a test card). Calls of the past are
  * written with their attendance record. The helper is kept to this script's own hosts
  * (`runMissedCalls(now, { hostIds })`), and a month's end is played for one month by its id, so
@@ -23,8 +28,9 @@ config({ path: ".env.local", quiet: true });
 
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, like, or, sql } from "drizzle-orm";
-import { CARD_CONSENT_VERSION } from "../src/lib/booking/rules";
+import { CARD_CONSENT_VERSION, HOST_AWAY, NOT_ANSWERED, TIME_TAKEN } from "../src/lib/booking/rules";
 import { requireLocalDatabase } from "./local-only";
+import { endMoneyFor } from "../src/lib/call-page/end-words";
 import { APP_NAME } from "../src/lib/home/app-name";
 
 let failures = 0;
@@ -50,9 +56,11 @@ async function main() {
   const { offerOf, BookingError } = await import("../src/lib/booking/bookings");
   const { setAvailableNow } = await import("../src/lib/booking/now");
   const { NOW_WORDS } = await import("../src/lib/booking/now-words");
-  const { runMissedCalls, takeCallsAgain, callsPauseOf, MissedCallsError } = await import("../src/lib/missed-calls/missed-calls");
+  const { runMissedCalls, runAwayPauses, takeCallsAgain, callsPauseOf, MissedCallsError } = await import("../src/lib/missed-calls/missed-calls");
   const { MISSED_CALLS_WORDS, pauseBox } = await import("../src/lib/missed-calls/words");
   const { writeMembershipReminders, membershipReminderProblem } = await import("../src/lib/notifications/membership-reminders");
+  const { endCallNow } = await import("../src/lib/safety/calls");
+  const { endedNowOf } = await import("../src/lib/payments/owed");
   type Call = import("../src/db/schema").Call;
 
   const MIN = 60_000;
@@ -156,6 +164,44 @@ async function main() {
   const founderEmails = async (host: Person) => (await db.select().from(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `calls-paused:${host.id}:%:founder:%`))).length;
   /** The helper's round, kept to this script's own host. */
   const round = (host: Person, now = new Date()) => runMissedCalls(now, { hostIds: [host.id] });
+
+  // ------------------------------------------------------------------------
+  // A host who is away (plans/155)
+  // ------------------------------------------------------------------------
+  const DAY = 24 * HOUR;
+  /** The hourly look for hosts who are away, kept to this script's own host. Returns how many were paused. */
+  const awayRound = (host: Person, now = new Date()) => runAwayPauses(now, { hostIds: [host.id] });
+  /** Her last sign of life, written as it would stand `days` days later. */
+  const lastSeen = (host: Person, daysAgo: number, from = new Date()) => db.update(schema.user).set({ hostLastActiveAt: new Date(from.getTime() - daysAgo * DAY) }).where(eq(schema.user.id, host.id));
+  const request = (host: Person, customer: Person, startsAt: Date) => ({ hostId: host.id, customerId: customer.id, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MIN), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 1000, totalCents: 2000, freeCancelMinutes: 0, requestKey: randomUUID() });
+  /** A request that ended `daysAgo` days ago: by default one for a later time that she left without an answer. */
+  async function ranOut(host: Person, customer: Person, daysAgo: number, opts: { source?: string; reason?: string; stage?: string; from?: Date } = {}) {
+    const endedAt = new Date((opts.from ?? new Date()).getTime() - daysAgo * DAY);
+    await db.insert(schema.bookings).values({ ...request(host, customer, new Date(endedAt.getTime() + 2 * DAY)), stage: opts.stage ?? "ran_out", source: opts.source ?? "customer", endedReason: opts.reason ?? NOT_ANSWERED, requestedAt: new Date(endedAt.getTime() - DAY), respondBy: endedAt, endedAt });
+  }
+  /** A request that waits for her answer now. */
+  async function waiting(host: Person, customer: Person) {
+    const [row] = await db.insert(schema.bookings).values({ ...request(host, customer, new Date(Date.now() + 3 * DAY)), stage: "waiting", source: "customer", requestedAt: new Date(Date.now() - HOUR), respondBy: new Date(Date.now() + 23 * HOUR) }).returning();
+    return row;
+  }
+  /** A call a customer has booked with her, `daysAhead` days from now. */
+  async function comingCall(host: Person, customer: Person, daysAhead: number): Promise<Call> {
+    const startsAt = new Date(Math.floor((Date.now() + daysAhead * DAY) / 1000) * 1000);
+    const endsAt = new Date(startsAt.getTime() + 30 * MIN);
+    const [call] = await db.insert(schema.calls).values({ hostId: host.id, customerId: customer.id, startsAt, endsAt, roomName: `missedcalls-${randomUUID()}`, pricePer15Cents: 0 }).returning();
+    await db.insert(schema.bookings).values({ ...request(host, customer, startsAt), pricePer15Cents: 0, totalCents: 0, stage: "accepted", source: "customer", callId: call.id });
+    return call;
+  }
+  /** Three different people whose requests she left without an answer, 9, 6 and 3 days before `from`. */
+  async function threeUnanswered(host: Person, from = new Date()): Promise<Person[]> {
+    const people = [await person("customer"), await person("customer"), await person("customer")];
+    for (const [index, who] of people.entries()) await ranOut(host, who, 9 - 3 * index, { from });
+    return people;
+  }
+  const away = async (host: Person) => {
+    const p = await P(host);
+    return `${p.callsPausedAt ? `paused:${p.callsPauseReason ?? "missed"}:${p.callsPauseLift}` : "taking"} count:${p.missedInARow} trial:${p.callsOnTrial}`;
+  };
   const refused = (work: Promise<unknown>) =>
     work.then(
       () => null,
@@ -235,6 +281,7 @@ async function main() {
       () => db.delete(schema.hostProfiles).where(like(schema.hostProfiles.userId, MINE)),
       () => db.delete(schema.stripeCustomers).where(like(schema.stripeCustomers.userId, MINE)),
       () => db.delete(schema.emailOutbox).where(or(like(schema.emailOutbox.to, `missedcalls-${RUN}-%`), like(schema.emailOutbox.dedupeKey, `calls-paused:mx-${RUN}-%`))),
+      () => db.delete(schema.messages).where(like(schema.messages.userId, MINE)),
       () => db.delete(schema.session).where(like(schema.session.userId, MINE)),
       () => db.delete(schema.identityChecks).where(like(schema.identityChecks.userId, MINE)),
       () => db.delete(schema.user).where(like(schema.user.id, MINE)),
@@ -534,6 +581,213 @@ async function main() {
     const test = await pastCall(ada, cory, { hoursAgo: 16, customer: WAITED, source: "admin" });
     await round(ada);
     check("a call that was not booked by a customer or a member counts neither way", (await count(ada)) === "taking count:1 trial:false" && (await callNow(test)).hostMissed === null, await count(ada));
+  });
+
+  // ========================================================================
+  journey("A host who is away: when she is paused, and when not", async () => {
+    const now = new Date();
+    // Two people in 14 days do not pause her, and three requests from two people do not either.
+    const hana = await newHost();
+    const [tom, maya] = [await person("customer"), await person("customer")];
+    await lastSeen(hana, 20);
+    await ranOut(hana, tom, 10);
+    await ranOut(hana, maya, 5);
+    check("two people whose requests ran out do not pause her", (await awayRound(hana)) === 0 && (await away(hana)) === "taking count:0 trial:false", await away(hana));
+    await ranOut(hana, tom, 2);
+    check("three requests from two people do not pause her: one person cannot do it by asking again", (await awayRound(hana)) === 0 && (await P(hana)).callsPausedAt === null);
+    // What does not count: a call now, a request whose time a call of hers had taken, one the customer took back, and one from before she was last there.
+    const [sam, uma, vic, wes] = [await person("customer"), await person("customer"), await person("customer"), await person("customer")];
+    await ranOut(hana, sam, 4, { source: "now" });
+    await ranOut(hana, uma, 4, { reason: TIME_TAKEN });
+    await ranOut(hana, vic, 4, { stage: "taken_back", reason: "taken back by the customer" });
+    await ranOut(hana, wes, 25);
+    check("a call now, a time that was taken, a request taken back and one from before she was last there do not count", (await awayRound(hana)) === 0 && (await P(hana)).callsPausedAt === null);
+
+    // Three people, and the 14th day decides.
+    const bea = await newHost();
+    await threeUnanswered(bea);
+    await lastSeen(bea, 13);
+    check("three people in 13 days do not pause her", (await awayRound(bea)) === 0 && (await P(bea)).callsPausedAt === null);
+    check("the same three on day 14 do", (await awayRound(bea, new Date(now.getTime() + DAY + MIN))) === 1 && (await away(bea)) === "paused:away:host count:0 trial:false", await away(bea));
+
+    // A host who opened Creator Blvd on day 10 is not paused, though three people got no answer before that.
+    const ina = await newHost();
+    await lastSeen(ina, 20);
+    for (const days of [18, 16, 14]) await ranOut(ina, await person("customer"), days);
+    await lastSeen(ina, 4);
+    check("a host who was there four days ago is not paused, whatever ran out before", (await awayRound(ina)) === 0 && (await P(ina)).callsPausedAt === null);
+
+    // Who is left alone: a paused account, a page that is not open, and a host who is paused for missed calls.
+    const pat = await newHost();
+    await threeUnanswered(pat);
+    await lastSeen(pat, 20);
+    await db.update(schema.user).set({ pausedAt: now }).where(eq(schema.user.id, pat.id));
+    check("a host whose account is paused is left alone", (await awayRound(pat)) === 0 && (await P(pat)).callsPausedAt === null);
+    await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, pat.id));
+    await db.update(schema.hostProfiles).set({ status: "suspended" }).where(eq(schema.hostProfiles.userId, pat.id));
+    check("a host whose page is suspended is left alone", (await awayRound(pat)) === 0 && (await P(pat)).callsPausedAt === null);
+    await db.update(schema.hostProfiles).set({ status: "approved", callsPausedAt: now, callsPauseLift: "admin" }).where(eq(schema.hostProfiles.userId, pat.id));
+    check("a host who is paused for missed calls stays paused that way", (await awayRound(pat)) === 0 && (await away(pat)) === "paused:missed:admin count:0 trial:false", await away(pat));
+
+    // And a host whom nobody can book anyway (rule 3): no hours, or a price without a way to be paid.
+    const nel = await newHost();
+    await threeUnanswered(nel);
+    await lastSeen(nel, 20);
+    const hours = await db.delete(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, nel.id)).returning();
+    check("a host without hours, whom nobody can book anyway, is left alone", hours.length > 0 && (await awayRound(nel)) === 0 && (await P(nel)).callsPausedAt === null);
+    await db.insert(schema.weeklyHours).values(hours);
+    await db.update(schema.hostSettings).set({ payoutsReady: false }).where(eq(schema.hostSettings.userId, nel.id));
+    check("a host who charges and cannot be paid is left alone too", (await awayRound(nel)) === 0 && (await P(nel)).callsPausedAt === null);
+    await db.update(schema.hostSettings).set({ payoutsReady: true }).where(eq(schema.hostSettings.userId, nel.id));
+    // A hidden page: nobody can book her unless she has members, who still can.
+    await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, nel.id));
+    check("a host who hid her page and has no members is left alone", (await awayRound(nel)) === 0 && (await P(nel)).callsPausedAt === null);
+    const ola = await newHost();
+    await member(ola);
+    await threeUnanswered(ola);
+    await lastSeen(ola, 20);
+    await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, ola.id));
+    check("a host who hid her page and has a member is paused: her member can still book her", (await awayRound(ola)) === 1 && (await away(ola)) === "paused:away:host count:0 trial:false", await away(ola));
+    await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, nel.id));
+    check("and once she can be booked again, she is paused", (await awayRound(nel)) === 1 && (await away(nel)) === "paused:away:host count:0 trial:false", await away(nel));
+
+    // An admin's lift moves no sign of life: being away is counted anew from the lift, so the next look does not pause her again.
+    const lifted = await takeCallsAgain({ hostId: bea.id, by: "admin", now: new Date(now.getTime() + DAY + 2 * MIN) });
+    check("an admin lifts a pause for being away, and it is told as that kind", lifted.lifted && lifted.away && (await P(bea)).callsPauseReason === null);
+    check("after an admin's lift the next look leaves her alone, and 14 new days with the old requests do not pause her", (await awayRound(bea, new Date(now.getTime() + DAY + 3 * MIN))) === 0 && (await awayRound(bea, new Date(now.getTime() + 20 * DAY))) === 0 && (await P(bea)).callsPausedAt === null);
+  });
+
+  // ========================================================================
+  journey("The pause for being away: her booked calls stay, a waiting request ends, her members, and she lifts it herself", async () => {
+    const hana = await newHost();
+    const cory = await member(hana);
+    const eve = await member(hana, { take: false });
+    const dan = await person("customer");
+    const sam = await person("customer");
+    const booked = await comingCall(hana, dan, 3);
+    const asked = await waiting(hana, sam);
+    await threeUnanswered(hana);
+    await lastSeen(hana, 15);
+    // One missed call from before she went away: her count stands at one, and stays there.
+    await db.update(schema.hostProfiles).set({ missedInARow: 1 }).where(eq(schema.hostProfiles.userId, hana.id));
+    // (Each member has the emails of joining already: what is counted is what comes after.)
+    const mailTo = async (m: Made) => (await emails(m.member.email, "")).length;
+    const [coryBefore, eveBefore] = [await mailTo(cory), await mailTo(eve)];
+
+    check("she is paused for being away, and her count of missed calls stays as it was", (await awayRound(hana)) === 1 && (await away(hana)) === "paused:away:host count:1 trial:false", await away(hana));
+    check("nobody can ask her or book her", (await offerOf(hana.id)) === null);
+    check("Dan's booked call stays booked", (await callNow(booked)).cancelledAt === null);
+    const [ended] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, asked.id));
+    check("Sam's waiting request ends at once, with an ending reason of its own", ended.stage === "declined" && ended.endedReason === HOST_AWAY && ended.endedAt !== null, `${ended.stage} ${ended.endedReason}`);
+    const toSam = await db.select().from(schema.messages).where(eq(schema.messages.userId, sam.id));
+    check("Sam is told she is no longer available, and not that she said no", toSam.length === 1 && toSam[0].body.includes("is no longer available, so your request") && !toSam[0].body.includes("could not make"), toSam.map((row) => row.body));
+
+    const marked = await M(cory.monthId);
+    const eveNow = await MS(eve.membershipId);
+    check("Cory's running month is marked and goes on; Eve's held month is let go and her membership paused", marked.status === "running" && marked.hostCallsPausedAt !== null && (await MS(cory.membershipId)).status === "active" && (await M(eve.monthId)).endedHow !== null && eveNow.status === "paused" && eveNow.pausedReason === HOST_CALLS_PAUSE, `${marked.status} ${eveNow.status}/${eveNow.pausedReason}`);
+    check("her members get no email about the pause", (await mailTo(cory)) === coryBefore && (await mailTo(eve)) === eveBefore, [...(await emails(cory.member.email, "")), ...(await emails(eve.member.email, ""))].map((text) => text.slice(0, 80)));
+    check("her page tells Cory when his unused time goes back to his card", (await unusedGoesBackAt(cory.member.id, hana.id, new Date()))?.getTime() === marked.endsAt?.getTime());
+
+    const toHana = await emails(hana.email, `You are not taking calls on ${APP_NAME}`);
+    check("she gets one email: 14 days, three requests, her booked calls stay, and she starts again herself", toHana.length === 1 && toHana[0].includes("for 14 days, and 3 requests for a call ran out") && toHana[0].includes("The calls you have booked stay booked") && toHana[0].includes('press "Take calls again"') && !toHana[0].includes("were cancelled"), toHana);
+    check("the founder gets no email", (await founderEmails(hana)) === 0);
+    const pause = await callsPauseOf(hana.id);
+    const box = pause ? pauseBox({ lift: pause.lift, missed: pause.missed, supportEmail: "help@example.test", away: pause.away }) : null;
+    check("her box: one sentence with the three requests, and the button", box?.paragraphs.length === 1 && box.paragraphs[0][0] === "3 requests ran out while you were away." && box.button === MISSED_CALLS_WORDS.button, box);
+
+    // A customer who presses "End call now" before the start pays what cancelling at that moment costs (rule 9a):
+    // nothing while she is paused for being away, though the time in which cancelling is free by the clock has passed.
+    // Written down with the press: she may take calls again before the money is settled.
+    const early = async (host: Person) => {
+      const customer = await person("customer");
+      const startsAt = new Date(Math.floor((Date.now() + 3 * MIN) / 1000) * 1000);
+      const [call] = await db.insert(schema.calls).values({ hostId: host.id, customerId: customer.id, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MIN), roomName: `missedcalls-${randomUUID()}`, pricePer15Cents: 1000, freeCancelMinutes: 1440 }).returning();
+      await db.insert(schema.bookings).values({ ...request(host, customer, startsAt), stage: "accepted", source: "customer", callId: call.id, cardConsentVersion: CARD_CONSENT_VERSION });
+      await endCallNow({ call, by: customer.id, now: new Date() });
+      const after = await callNow(call);
+      return { free: after.endedNowFree, late: (await endedNowOf(after, new Date()))?.lateToCancel, money: endMoneyFor(after) };
+    };
+    const pressedAway = await early(hana);
+    check("\"End call now\" before the start costs the customer nothing while she is paused for being away", pressedAway.free === true && pressedAway.late === false && pressedAway.money === "free_early", pressedAway);
+    const pressedOpen = await early(await newHost());
+    check("and the whole booking, as before, with a host who is taking calls", pressedOpen.free === null && pressedOpen.late === true && pressedOpen.money === "whole_early", pressedOpen);
+
+    // The helper's later tries (seven days long) and a second look change nothing: no call is cancelled, no second email.
+    await round(hana);
+    await round(hana, new Date(Date.now() + 2 * DAY));
+    check("a late try of the helper cancels no call, and a second look pauses nothing twice", (await callNow(booked)).cancelledAt === null && (await awayRound(hana)) === 0 && (await emails(hana.email, `You are not taking calls on ${APP_NAME}`)).length === 1);
+
+    // She comes back and presses the button.
+    const lifted = await takeCallsAgain({ hostId: hana.id, by: "host", now: new Date() });
+    const after = await P(hana);
+    const [seen] = await db.select({ at: schema.user.hostLastActiveAt }).from(schema.user).where(eq(schema.user.id, hana.id));
+    check("she lifts it herself: taking calls, her count and \"next call decides\" as they were", lifted.lifted && lifted.away && (await away(hana)) === "taking count:1 trial:false" && after.callsCountFrom === null && after.callsPauseReason === null, await away(hana));
+    check("her press is written down as a sign of life, and being away is counted from it", Date.now() - (seen.at?.getTime() ?? 0) < MIN && Date.now() - (after.callsAwayFrom?.getTime() ?? 0) < MIN);
+    check("only Eve, whose membership was paused, is told she is back", lifted.membersTold === 1 && (await emails(eve.member.email, "You can resume your membership with")).length === 1 && (await mailTo(cory)) === coryBefore);
+    check("she can be booked again, and Dan's call is still booked", (await offerOf(hana.id)) !== null && (await callNow(booked)).cancelledAt === null);
+
+    // A new pause needs 14 new days and three new people.
+    const lift = new Date();
+    check("13 days later, with the old requests, she is not paused again", (await awayRound(hana, new Date(lift.getTime() + 13 * DAY))) === 0);
+    check("14 days later, with only the old requests, she is not paused either", (await awayRound(hana, new Date(lift.getTime() + 14 * DAY + MIN))) === 0);
+    await threeUnanswered(hana, new Date(lift.getTime() + 12 * DAY));
+    check("three new people and 14 new days pause her again", (await awayRound(hana, new Date(lift.getTime() + 14 * DAY + MIN))) === 1 && (await away(hana)) === "paused:away:host count:1 trial:false", await away(hana));
+    const again = await takeCallsAgain({ hostId: hana.id, by: "host", now: new Date(lift.getTime() + 14 * DAY + 2 * MIN) });
+    check("and she lifts it herself a second time: there is no \"only Creator Blvd can lift it\" for this pause", again.lifted && again.away && (await P(hana)).callsPausedAt === null);
+  });
+
+  // ========================================================================
+  journey("Missed calls win: while she is paused for being away her booked calls are judged, and two misses pause her the first way", async () => {
+    // One missed call before she went away, and one while she is paused for being away: two in a row.
+    const hana = await newHost();
+    const [dan, cory, kim] = [await person("customer"), await person("customer"), await person("customer")];
+    await missed(hana, dan, 20 * 24);
+    await round(hana);
+    check("before she went away: one missed call is counted", (await away(hana)) === "taking count:1 trial:false", await away(hana));
+    await threeUnanswered(hana);
+    await lastSeen(hana, 15);
+    const coming = await comingCall(hana, kim, 4);
+    check("paused for being away, with her count at one and her coming call booked", (await awayRound(hana)) === 1 && (await away(hana)) === "paused:away:host count:1 trial:false" && (await callNow(coming)).cancelledAt === null, await away(hana));
+    const awayAt = (await P(hana)).callsPausedAt!;
+    await missed(hana, cory, 2);
+    await round(hana);
+    const turned = await P(hana);
+    check("a second missed call turns it into the pause for missed calls, which she may lift once", (await away(hana)) === "paused:missed:host count:0 trial:false" && turned.callsPausedAt!.getTime() > awayAt.getTime(), await away(hana));
+    check("now her coming call is cancelled", (await callNow(coming)).cancelledAt !== null);
+    const told = await emails(hana.email, `You are not taking calls on ${APP_NAME}`);
+    check("she is told about the two calls she missed", told.some((text) => text.includes("You were not there for two booked calls in a row")), told.map((text) => text.slice(0, 90)));
+    const box = await callsPauseOf(hana.id);
+    check("her box names the two calls, not the requests", box?.away === null && box.missed.length === 2, box);
+    const lifted = await takeCallsAgain({ hostId: hana.id, by: "host", now: new Date() });
+    check("lifting that pause is the first pause's lift: her next booked call decides", lifted.lifted && !lifted.away && (await away(hana)) === "taking count:0 trial:true", await away(hana));
+
+    // Two missed calls, both while she is paused for being away.
+    const bea = await newHost();
+    await threeUnanswered(bea);
+    await lastSeen(bea, 15);
+    await awayRound(bea);
+    await missed(bea, dan, 30);
+    await round(bea);
+    check("one missed call while she is away is counted, and she stays paused for being away", (await away(bea)) === "paused:away:host count:1 trial:false", await away(bea));
+    await held(bea, cory, 20);
+    await round(bea);
+    check("a call she came to sets the count back, and does not lift the pause", (await away(bea)) === "paused:away:host count:0 trial:false", await away(bea));
+    await missed(bea, dan, 10);
+    await missed(bea, cory, 5);
+    await round(bea);
+    check("two misses in a row while she is away pause her the first way", (await away(bea)) === "paused:missed:host count:0 trial:false", await away(bea));
+
+    // "Her next call decides" stays as it was through a pause for being away: one miss, and only an admin lifts it.
+    const ada = await newHost();
+    await db.update(schema.hostProfiles).set({ callsOnTrial: true, callsCountFrom: new Date(Date.now() - 30 * DAY) }).where(eq(schema.hostProfiles.userId, ada.id));
+    await threeUnanswered(ada);
+    await lastSeen(ada, 15);
+    await awayRound(ada);
+    check("a host whose next call decides is paused for being away, and that stays so", (await away(ada)) === "paused:away:host count:0 trial:true", await away(ada));
+    await missed(ada, dan, 3);
+    await round(ada);
+    check("she misses that call: paused for missed calls, and only an admin lifts it", (await away(ada)) === "paused:missed:admin count:0 trial:false" && (await founderEmails(ada)) === (await db.select().from(schema.admins)).length, await away(ada));
+    check("her own press is refused now", ((await refused(takeCallsAgain({ hostId: ada.id, by: "host", now: new Date() }))) ?? "").includes("Only"));
   });
 
   if (only && (only.length === 0 || only.some((n) => !Number.isInteger(n) || n < 1 || n > journeys.length))) throw new Error(`--only takes journey numbers from 1 to ${journeys.length}.`);

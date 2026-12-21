@@ -98,7 +98,7 @@ describe("what is said after a call was cancelled", () => {
   });
 
   it("a member's call says what really became of the time", () => {
-    expect(cancelledWords({ member: true, outcome: "free", memberMoney: "free" })).toBe("The call was cancelled. The time booked for it is back in the membership and can be booked again.");
+    expect(cancelledWords({ member: true, outcome: "free", memberMoney: "free" })).toBe("The call was cancelled. The time booked for it is back in the membership.");
     expect(cancelledWords({ member: true, outcome: "free", memberMoney: "card" })).toBe("The call was cancelled. What was set aside for it from the membership will be paid back to the card.");
     expect(cancelledWords({ member: true, outcome: "late_charge", memberMoney: "used" })).toBe("The call was cancelled after the free period, so all the membership time booked for it is used.");
     expect(cancelledWords({ member: true, outcome: "late_charge", memberMoney: "kept" })).toContain("stays where it is while that lasts");

@@ -5,7 +5,7 @@
 import { formatMoney } from "@/lib/payments/access";
 import { perMinuteCents } from "./now-rules";
 import { payAfterPrice } from "./now-words";
-import { PASSED_OVER, TIME_TAKEN } from "./rules";
+import { HOST_AWAY, PASSED_OVER, TIME_TAKEN } from "./rules";
 
 const STAGE_FOR_CUSTOMER: Record<string, string> = {
   // The card step has no sentence of its own (the founder, 14 December 2026): "Your card" and the button say it. The
@@ -97,6 +97,8 @@ export function stageWords(booking: Told, role: "host" | "customer"): string {
   if (booking.stage === "passed_over" && booking.endedReason === PASSED_OVER.ownCall) return role === "host" ? OWN_CALL_FOR_HOST : OWN_CALL_FOR_CUSTOMER;
   if (booking.stage === "passed_over" && booking.endedReason === PASSED_OVER.proposed) return role === "host" ? PROPOSED_FOR_HOST : PROPOSED_FOR_CUSTOMER;
   if (role === "host" && booking.source !== "member" && booking.stage === "ran_out" && booking.endedReason === COULD_NOT_GO_AHEAD) return ENDED_FOR_HOST;
+  // It was waiting when she was paused for being away (plans/155): she did not decline it.
+  if (role === "host" && booking.endedReason === HOST_AWAY) return ENDED_FOR_HOST;
   if (booking.keptTimeId && role === "customer" && booking.stage === "card") return booking.keptOver ? KEPT_OVER_FOR_CUSTOMER : "";
   if (booking.keptTimeId && role === "host" && booking.stage === "accepted") return KEPT_BOOKED_FOR_HOST;
   const byMember = booking.source === "member";

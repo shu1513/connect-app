@@ -239,7 +239,11 @@ Four parts, each with the usual flow (build, Astra, pull request, CodeRabbit).
 **Part 1: the pause (the rule, the website, and what the apps are handed).**
 
 - Migration: `host_profiles.calls_pause_reason`, empty for plan 99's pause and "away" for this
-  one. No other new column: the date exists, and the requests are counted from `bookings`.
+  one. (As built, a second column, `calls_away_from`: the moment her being away is counted
+  from where that is later than her last sign of life, which is the lift of a pause. Without
+  it an admin's lift, which moves no sign of life, would be undone by the next hourly look.
+  While she is paused it holds the moment her absence was counted from, so her box can count
+  the requests that ran out since.) The requests are counted from `bookings`.
 - `src/lib/missed-calls/`: a round for the helper that finds hosts to pause (rules 1 to 4) and
   pauses each under her calendar's lock with the step plan 99 has (`pauseInStep`), which marks
   and gives up her members' months. With the lock held, her date and the three requests are
@@ -277,8 +281,10 @@ Four parts, each with the usual flow (build, Astra, pull request, CodeRabbit).
 - Words: the box, the email, the Admin page's line (`src/lib/missed-calls/words.ts`). The apps
   already draw the box from finished sentences the server hands them
   (`src/lib/app-door/calls-pause.ts`), so the apps need no new build for the box.
-- The Host Agreement's draft gets the rule, where plan 99's rule stands.
-- `scripts/away-pause-check.ts`.
+- The Host Agreement's draft gets the rule, where plan 99's rule stands (as built: the draft
+  of 21 December 2026, section 17.2b).
+- The checks are three more journeys in `scripts/missed-calls-check.ts`, not a script of their
+  own: they use that script's hosts, members and calls, and the two pauses share their code.
 
 **Part 2: the invitation on the website.**
 
@@ -405,8 +411,20 @@ is kept.
 
 ## What is not built, and why (kept up to date)
 
-- **Only rule 6a is built** (20 December 2026, for plan 99's pause, which exists): no email
-  to members at a pause, and the line on her page. Everything else here is still a plan.
+- **Built so far:** rule 6a (20 December 2026: no email to members at a pause, and the line
+  on her page) and part 1, the pause for a host who is away (21 December 2026). Parts 2 to 4
+  (the invitation, the note) are still a plan.
+- **Two narrow gaps Astra named, left open (21 December 2026).** A host who lifts a
+  missed-calls pause in the very minute it was made, before the helper cancelled her coming
+  calls, keeps them (plan 99's own gap). And a renewal reminder written in the minute before a
+  pause, and dropped at sending because of it, is not written a second time. Both need a
+  window of about a minute; closing them would mean new bookkeeping.
+- **A box that names the people.** Her box says only how many requests ran out. Who they were
+  comes with "Earlier requests" in part 2.
+- **A sign of life from a browser tab left open.** A sign-in that is used counts, and a page
+  that stays open asks the server by itself. A host with Creator Blvd open on a computer that
+  is switched on is treated as there. Telling her own presses from a page's own questions
+  would need a second date; not worth it for this rule.
 - **A reminder before the pause.** She already gets an email for every request. One more email
   would go against the founder's wish for few emails.
 - **Lifting the pause by signing in alone.** The founder's words are that she unpauses herself.

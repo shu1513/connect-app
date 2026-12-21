@@ -227,7 +227,7 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
     if (running.saidNo) renews.push([MEMBER_WORDS.saidNo(hostName)]);
     if (membership.hostStoppedAt && !running.saidNo) renews.push([MEMBER_WORDS.hostPaused(hostName)]);
     // "Keep my membership" switches the renewal back on: said and offered only where the apps may do that.
-    if (may("keep") && running.ownStop && !running.keepOpen) renews.push([MEMBER_WORDS.keepClosed(hostName, page.offerOn)]);
+    if (may("keep") && running.ownStop && !running.keepOpen && !host?.notTakingCalls) renews.push([MEMBER_WORDS.keepClosed(hostName, page.offerOn)]);
     renewal = { title: MEMBER_WORDS.nextTitle(running.stopped), lines: renews };
     if (running.keepOpen && mayStart("keep")) {
       // (Beside a pause of the host's the amount is said only where a next month would cost more than this one, as on the website.)

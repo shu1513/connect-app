@@ -14,5 +14,5 @@ import type { AppCallsPause } from "./types";
 export async function callsPauseFor(person: { id: string; paused: boolean }, membersNamed: boolean): Promise<AppCallsPause | null> {
   if (person.paused) return null;
   const pause = await callsPauseOf(person.id);
-  return pause ? pauseBox({ lift: pause.lift, missed: pause.missed, supportEmail: SUPPORT_EMAIL, membersNamed }) : null;
+  return pause ? pauseBox({ lift: pause.lift, missed: pause.missed, supportEmail: SUPPORT_EMAIL, membersNamed, away: pause.away }) : null;
 }

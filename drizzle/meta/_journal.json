@@ -974,6 +974,20 @@
       "when": 1797800597959,
       "tag": "0138_bookings_card_fingerprint_idx",
       "breakpoints": true
+    },
+    {
+      "idx": 139,
+      "version": "7",
+      "when": 1797836600461,
+      "tag": "0139_calls_pause_reason",
+      "breakpoints": true
+    },
+    {
+      "idx": 140,
+      "version": "7",
+      "when": 1797837752589,
+      "tag": "0140_ended_now_free",
+      "breakpoints": true
     }
   ]
 }
