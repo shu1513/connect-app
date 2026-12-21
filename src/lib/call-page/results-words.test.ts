@@ -176,9 +176,16 @@ describe("the other sentences of the page after a call", () => {
   it("the rating, with the question the app asks before it sends one", () => {
     expect(RESULTS_WORDS.rated("Maya", 1)).toContain("You gave Maya 1 star.");
     expect(RESULTS_WORDS.rated("Maya", 5)).toContain("You gave Maya 5 stars.");
-    expect(RESULTS_WORDS.rateHint("Maya")).toBe("Maya never sees what you gave, and you never see what they gave. A rating cannot be changed afterwards. You have 7 days from the call.");
-    expect(RESULTS_WORDS.rateSure("Maya", 4)).toBe("Give Maya 4 stars? A rating cannot be changed afterwards.");
-    expect(RESULTS_WORDS.rateSure("Maya", 1)).toBe("Give Maya 1 star? A rating cannot be changed afterwards.");
+    expect(RESULTS_WORDS.rateHint("Maya")).toBe("Maya never sees what you gave, and you never see what they gave. You have 7 days from the call.");
+    expect(RESULTS_WORDS.rateSure("Maya", 4)).toBe("Give Maya 4 stars?");
+    expect(RESULTS_WORDS.rateSure("Maya", 1)).toBe("Give Maya 1 star?");
+  });
+
+  it('"Next call with …", the screen before the stars (plans/157)', () => {
+    expect(RESULTS_WORDS.nextTitle("Maya Chen")).toBe("Next call with Maya Chen");
+    expect(RESULTS_WORDS.nextSkip).toBe("Skip");
+    expect(RESULTS_WORDS.nextSent("Maya Chen")).toBe("Your request was sent to Maya Chen.");
+    expect(RESULTS_WORDS.tipLink).toBe("Give a tip");
   });
 
   it('who ended a call with "End call now", and a cancelled call', () => {

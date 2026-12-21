@@ -376,10 +376,16 @@ async function main() {
       const after = await results(fin.id, cust.jar);
       const hers = await results(fin.id, host.jar);
       check("his answer now says what he gave; hers is as it was, and holds nothing of his rating", after.body?.rating?.state === "given" && after.body.rating.words === RESULTS_WORDS.rated(hostName, 4) && hers.body?.rating?.state === "open" && !hers.reply.text.includes("4 stars."));
+      // Plans/157: for five minutes from the first press another star changes the rating; after them it stands.
+      const changed = await rate(fin.id, cust.jar, 1);
+      check("another star right away changes the rating: still one row", changed.status === 200 && (await ratingsOf(fin.id)).length === 1 && (await ratingsOf(fin.id))[0].stars === 1);
+      check("and back to 4", (await rate(fin.id, cust.jar, 4)).status === 200 && (await ratingsOf(fin.id))[0].stars === 4);
+      await db.update(schema.ratings).set({ createdAt: new Date(Date.now() - 6 * 60_000) }).where(eq(schema.ratings.id, mine.id));
       const again = await rate(fin.id, cust.jar, 1);
-      check("a second rating is refused, and the first one stands", refusal(again) === "not_valid" && sentence(again) === "You have already rated this call. A rating cannot be changed." && (await ratingsOf(fin.id)).length === 1 && (await ratingsOf(fin.id))[0].stars === 4);
+      check("six minutes after the first press a rating is refused, and the one given stands", refusal(again) === "not_valid" && sentence(again) === "You have already rated this call. A rating can no longer be changed." && (await ratingsOf(fin.id)).length === 1 && (await ratingsOf(fin.id))[0].stars === 4);
       check("the host rates too, about the customer", (await rate(fin.id, host.jar, 5)).status === 200 && (await ratingsOf(fin.id)).some((one) => one.raterId === host.id && one.ratedId === cust.id && one.ratedAs === "customer" && one.stars === 5) && (await results(fin.id, host.jar)).body?.rating?.state === "given");
-      check("the website's page says the same of his rating", words(await page(fin.id, cust.jar)).includes(RESULTS_WORDS.rated(hostName, 4)));
+      // (On the website the stars given are drawn, and the sentence is what a screen reader says of them: plans/157.)
+      check("the website's page says the same of his rating", (await page(fin.id, cust.jar)).includes(`aria-label="${RESULTS_WORDS.rated(hostName, 4)}"`));
 
       // Outside each condition: no stars are offered, and the step refuses in the rule's sentence.
       // (`state`: what the answer says in the rating's place. A call that can no longer, or never, be rated keeps its

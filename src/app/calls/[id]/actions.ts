@@ -72,14 +72,15 @@ export async function inviteAfterCallAction(formData: FormData) {
 export async function rateCallAction(formData: FormData) {
   const user = await requireUser();
   const callId = String(formData.get("callId") ?? "");
-  let notice: string = RESULTS_WORDS.rateSaved;
+  // Nothing is said about a rating that was saved: the filled stars say it (plans/157-next-call-first.md).
+  let notice: string | null = null;
   try {
     await rateCall({ callId, raterId: user.id, stars: Number(formData.get("stars")), now: new Date() });
   } catch (error) {
     if (!(error instanceof RatingError)) console.error("[ratings] could not save a rating", error);
     notice = error instanceof RatingError ? error.message : RESULTS_WORDS.rateNotSaved;
   }
-  redirect(withNotice(`/calls/${callId}/results`, notice));
+  redirect(notice ? withNotice(`/calls/${callId}/results`, notice) : `/calls/${callId}/results`);
 }
 
 /**

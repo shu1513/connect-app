@@ -262,7 +262,7 @@ async function main() {
       check("her follower has the news on the home page", home.text.includes("data-diary-news") && home.words.includes(HANA_WORDS) && home.words.includes(OLGA_WORDS));
       check("and the diary tick on \"Following\", ticked (the app must be started with FOLLOW_EMAILS_ADDRESS set)", Boolean(diaryTick(following, hana)?.fields.some(([name]) => name === "posts")) && following.words.includes("When they write in their diary"), following.text.includes("data-email-choices") ? "" : "the page has no email choices: start the app with FOLLOW_EMAILS_ADDRESS set");
       const results = await page(`/calls/${call}/results`, cory);
-      check("her past customer sees the project's box after the call, and no tip offer beside it (the Stripe test key must be set)", results.text.includes("data-project-ask") && !results.text.includes("data-tip-ask"), String(results.status));
+      check("her past customer sees the project's box after the call, and no tip offer beside it (the Stripe test key must be set)", results.text.includes("data-project-ask") && !results.text.includes("data-tip-ask") && !results.text.includes("data-tip-link"), String(results.status));
       check("and can open the page that starts a contribution, and the form to report her post", (await page(newContribution(hana), cory)).status === 200 && (await page(`/report?post=${hana.postId}`, cory)).status === 200);
       const hosting = await page("/host", hana);
       check("the host has \"Your project\" in her hosting settings, and her own project page", hosting.words.includes("Your project") && hosting.text.includes('href="/host/project"') && (await page("/host/project", hana)).words.includes(HANA_WORDS) && (await page(`/host/project/posts/${hana.postId}`, hana)).status === 200);
@@ -305,7 +305,8 @@ async function main() {
     check("a post cannot be reported: the report form's own lookup follows the switch, and the form for it is \"not found\"", (await publicPost(hana.postId)) === null && (await page(`/report?post=${hana.postId}`, cory)).status === 404);
     {
       const results = await page(`/calls/${call}/results`, cory);
-      check("the tip offer after a call is still there, now that no project box stands before it", results.status === 200 && results.text.includes("data-tip-ask") && !results.text.includes("data-project-ask"), String(results.status));
+      // (Somebody who has not rated has the small link "Give a tip" in the box's place: plans/157.)
+      check("the tip offer after a call is still there, now that no project box stands before it", results.status === 200 && results.text.includes("data-tip-link") && !results.text.includes("data-project-ask"), String(results.status));
     }
 
     // ----------------------------------------------------------------------

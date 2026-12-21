@@ -23251,3 +23251,42 @@ the apps), in the place of "No other times added.". A customer who moves a booke
 "Hanna's open hours" and "When you are free", and under the calendar "… to mark when you are
 free.". Words only (`src/lib/booking/proposal-words.ts`); apps already installed get them from
 the server. Checked: type checks, style checks, tests, and `home-browser-check`.
+
+## Plan 157, part 1: after a call, "Next call" first, then stars to tap (the website; 21 December 2026)
+
+Asked for by the founder on 21 December 2026, while talking about how a host keeps the people
+she has had calls with: "after customer has a call with a host, this is the first thing that
+he sees. just the host's calendar/availability with no other distraction so he can book a call
+right there. then after that, either he books a call or skips"; the title "Next call with
+{host name}"; "actual stars like Uber and no 'save' button"; and the tip amounts "right below
+if it is 4 stars or abov[e]". Plan: `plans/157-next-call-first.md`.
+
+What a customer sees now, with Sam and Maya: the call ends, and Sam's screen shows "Next call
+with Maya Chen", her lengths with prices, her calendar and a small grey "Skip". He presses a
+time, the request box opens under it, he presses "Request to book", and lands on the call's
+page with "Your request was sent to Maya Chen." and five empty stars. He presses the fourth
+star: four stars fill, the rating is saved, and the tip amounts appear under the stars. For
+five minutes he can press another star. Maya's screen after the call is as before, with the
+same stars about Sam.
+
+Where it is: the screen `src/app/calls/[id]/next/page.tsx`; when it is shown,
+`src/lib/call-page/next-call-rules.ts` (tested) and `next-call.ts`; the stars
+`src/components/star-row.tsx` and `rate-box.tsx`; the five minutes `RATING.changeMinutes` and
+`rateCall` in `src/lib/ratings/`; the list of lengths moved out of her page into
+`src/components/call-lengths.tsx`; the request box can lead on to another page once the server
+says the request reached her (`sentTo` on `RequestBox`, `sent` in `makeRequest`'s answer).
+
+Mine, told to the founder and not objected to: when the screen is not shown; the five minutes;
+the small link "Give a tip" for someone who has not rated; the grey paragraph under the
+question removed; amber stars. Astra read the plan first; what was taken from it is in the plan.
+
+The server's tip rule did not change: a tip after 3 stars or fewer was refused already.
+
+For the lawyer: section 101 of `docs/for-the-lawyer.md`.
+
+Checked: type checks, style checks, all tests; a real try in a hidden browser at a phone's
+width on a private database (the screen, "Skip", asking for a time with a saved card, four
+stars and the tip box, a change to two stars and the box gone, the stars only drawn after six
+minutes, the host's side); and the check scripts `ratings-check`, `app-results-check` and
+`tip-check`, all on that private database. Not run: `projects-hidden-check` (one mark changed
+in it) and `end-now-check`, which need the test accounts file.

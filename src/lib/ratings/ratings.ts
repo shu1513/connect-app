@@ -6,12 +6,12 @@
  * Nobody is ever shown the rating one particular person gave them, or whether
  * the other person has rated yet.
  */
-import { and, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, lte, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Call } from "@/db/schema";
 import { loadAttendance } from "@/lib/attendance/load";
 import { roleOnCall } from "@/lib/calls";
-import { RATING, callIsOver, countedUpTo, rateState, shownAverage, validStars, type CountedRating, type RateState, type ShownAverage } from "./rules";
+import { RATING, callIsOver, changeDeadline, countedUpTo, rateState, shownAverage, validStars, type CountedRating, type RateState, type ShownAverage } from "./rules";
 
 /** A problem the person can understand. Its message is safe to show them. */
 export class RatingError extends Error {}
@@ -53,8 +53,16 @@ export async function ratingViewOf(call: Call, now: Date, reader: Reader = db): 
 
 /** The stars this person gave for this call, or null. Only ever their own. */
 export async function myRating(callId: string, raterId: string, reader: Reader = db): Promise<number | null> {
-  const [row] = await reader.select({ stars: schema.ratings.stars }).from(schema.ratings).where(and(eq(schema.ratings.callId, callId), eq(schema.ratings.raterId, raterId)));
-  return row?.stars ?? null;
+  return (await myRatingGiven(callId, raterId, reader))?.stars ?? null;
+}
+
+/**
+ * The stars this person gave for this call, with the moment up to which they can still press another star
+ * (plans/157-next-call-first.md), or null. Only ever their own.
+ */
+export async function myRatingGiven(callId: string, raterId: string, reader: Reader = db): Promise<{ stars: number; changeUntil: Date } | null> {
+  const [row] = await reader.select({ stars: schema.ratings.stars, createdAt: schema.ratings.createdAt }).from(schema.ratings).where(and(eq(schema.ratings.callId, callId), eq(schema.ratings.raterId, raterId)));
+  return row ? { stars: row.stars, changeUntil: changeDeadline(row.createdAt) } : null;
 }
 
 /**
@@ -80,8 +88,11 @@ export async function ownRatingsOf(userId: string, calls: Call[], now: Date): Pr
 /**
  * One person rates the other after a call. Who gives it comes from the
  * login; who receives it, and in which role, comes from the call. The browser
- * supplies only the call and the stars. One rating per person per call: the
- * first one stands.
+ * supplies only the call and the stars. One rating per person per call. The
+ * stars are saved at the press, with no button to confirm, so for
+ * `RATING.changeMinutes` after the first press the same person can press
+ * another star, and the rating changes (plans/157-next-call-first.md). Its
+ * first moment is kept: the minutes are not started again by a change.
  */
 export async function rateCall(input: { callId: string; raterId: string; stars: number; now: Date }): Promise<void> {
   if (!validStars(input.stars)) throw new RatingError("Choose 1 to 5 stars.");
@@ -106,7 +117,15 @@ export async function rateCall(input: { callId: string; raterId: string; stars: 
     })
     .onConflictDoNothing()
     .returning({ id: schema.ratings.id });
-  if (saved.length === 0) throw new RatingError("You have already rated this call. A rating cannot be changed.");
+  if (saved.length > 0) return;
+  // Rated already: the stars change while the minutes to change them are not over. Asked of the row itself, in the
+  // one statement that writes, so that a press at the very end either changes it or does not.
+  const changed = await db
+    .update(schema.ratings)
+    .set({ stars: input.stars })
+    .where(and(eq(schema.ratings.callId, call.id), eq(schema.ratings.raterId, input.raterId), gt(schema.ratings.createdAt, new Date(input.now.getTime() - RATING.changeMinutes * 60_000))))
+    .returning({ id: schema.ratings.id });
+  if (changed.length === 0) throw new RatingError("You have already rated this call. A rating can no longer be changed.");
 }
 
 /**

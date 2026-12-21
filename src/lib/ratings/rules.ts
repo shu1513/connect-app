@@ -8,6 +8,12 @@ const DAY = 24 * 3_600_000;
 export const RATING = {
   /** A call can be rated for this long after its booked end. Its ratings start to count when that time is over, never earlier. */
   windowDays: 7,
+  /**
+   * For this long after their first press on a star, a person can press another one, and their rating changes
+   * (plans/157-next-call-first.md): the stars are saved at the press, with no button to confirm, so a slip of the
+   * finger must not be final. A rating counts toward an average only days later, so a change gives nothing away.
+   */
+  changeMinutes: 5,
   /** Both people must have been in the call together at least this long. */
   minTogetherSeconds: 120,
   /** An average is shown once this many different people's ratings count (plans/52, decision 1): fewer are too few to say anything. */
@@ -69,6 +75,11 @@ export function rateState(input: {
   // final record says "never".)
   if (input.over && input.togetherSeconds !== null && input.togetherSeconds >= RATING.minTogetherSeconds) return "open";
   return "not_yet";
+}
+
+/** The last moment a rating can still be changed: `RATING.changeMinutes` after it was first given. */
+export function changeDeadline(firstGivenAt: Date): Date {
+  return new Date(firstGivenAt.getTime() + RATING.changeMinutes * 60_000);
 }
 
 /** Whether a call is over for both: ended with "End call now", or its booked end has passed. */

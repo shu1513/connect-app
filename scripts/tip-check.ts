@@ -257,7 +257,11 @@ async function main() {
     }
     return call.id;
   }
-  const results = (callId: string, who: Person) => page(`/calls/${callId}/results`, who);
+  // The call's page with the tip box opened, the way "Give a tip" opens it for someone who has not rated
+  // (plans/157-next-call-first.md): whoever may tip has the box there, with stars or without.
+  const results = (callId: string, who: Person) => page(`/calls/${callId}/results?tip=1`, who);
+  /** The call's page as it opens by itself. */
+  const plain = (callId: string, who: Person) => page(`/calls/${callId}/results`, who);
   const boxShown = (reply: Reply) => reply.status === 200 && hasMark(reply, "data-tip-ask");
   /** The page is there, and the box is not on it. (A page that failed to open never counts as "no box".) */
   const noBox = (reply: Reply) => reply.status === 200 && !hasMark(reply, "data-tip-ask");
@@ -430,7 +434,10 @@ async function main() {
       asked.words.slice(0, 300),
     );
     check("the box says that the customer pays exactly the amount picked, and that the next page shows the fee and what the host receives (plans/117; no amount for the host in the box: the founder)", asked.words.includes("You pay exactly the amount you pick.") && asked.words.includes(`The next page shows the payment fee and what ${host.displayName} receives, before anything is paid.`) && !asked.words.includes("whole tip"));
-    check("the host, looking at the same call, sees no box and no tip", noBox(await results(goodCall, host)) && tipLine(await results(goodCall, host)) === null);
+    // Plans/157: the amounts come under the stars once she has given 4 or 5; before that, a small link stands there.
+    const unrated = await plain(goodCall, cara);
+    check("before she has rated, the page that opens by itself has no box, only the small link \"Give a tip\", which opens it", noBox(unrated) && hasMark(unrated, "data-tip-link") && unrated.text.includes(`/calls/${goodCall}/results?tip=1`) && !hasMark(asked, "data-tip-link"));
+    check("the host, looking at the same call, sees no box, no link and no tip", noBox(await results(goodCall, host)) && !hasMark(await plain(goodCall, host), "data-tip-link") && tipLine(await results(goodCall, host)) === null);
     const cancelledCall = await hadCall(host, cara, "cancelled");
     const reportedCall = await hadCall(host, cara, "ended_with_report");
     const freshCall = await hadCall(host, cara, "just_over");
@@ -447,15 +454,17 @@ async function main() {
     check("none when the two were in the room together for under 2 minutes", noBox(await results(shortCall, cara)));
     check("none later than 7 days after the call", noBox(await results(oldCall, cara)));
     check("none for a call she asked a refund of, also when the request was declined", noBox(await results(refundCall, cara)));
-    // The stars. (Each on a call of its own: a rating cannot be changed.)
+    // The stars. (Each on a call of its own.)
     const starCalls = new Map<number, string>();
     for (const stars of [1, 2, 3, 4, 5]) {
       const callId = await hadCall(host, cara);
       await rateCall({ callId, raterId: cara.id, stars, now: new Date() });
       starCalls.set(stars, callId);
     }
-    check("the box is there after a rating of 5 stars, and after 4", boxShown(await results(starCalls.get(5)!, cara)) && boxShown(await results(starCalls.get(4)!, cara)));
-    check("and gone after a rating of 3, of 2 and of 1", noBox(await results(starCalls.get(3)!, cara)) && noBox(await results(starCalls.get(2)!, cara)) && noBox(await results(starCalls.get(1)!, cara)));
+    const afterStars = async (stars: number) => ({ opened: await results(starCalls.get(stars)!, cara), byItself: await plain(starCalls.get(stars)!, cara) });
+    const [star1, star2, star3, star4, star5] = await Promise.all([1, 2, 3, 4, 5].map(afterStars));
+    check("the box is there by itself after a rating of 5 stars, and after 4, and no link beside it", [star5, star4].every((page) => boxShown(page.byItself) && boxShown(page.opened) && !hasMark(page.byItself, "data-tip-link")));
+    check("and after a rating of 3, of 2 and of 1 there is no box and no link, also on the address that opens the box", [star3, star2, star1].every((page) => noBox(page.byItself) && noBox(page.opened) && !hasMark(page.byItself, "data-tip-link") && !hasMark(page.opened, "data-tip-link")));
     // A page she has hidden from search still counts: the call took place.
     await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, host.id));
     check("a host who has hidden her page can still be given a tip for a call that took place", boxShown(await results(goodCall, cara)));

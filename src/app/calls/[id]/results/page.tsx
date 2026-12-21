@@ -181,16 +181,28 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
       {/* The stars, when the call can be rated: nothing is said while it cannot (the founder, 20 December 2026). */}
       {/* (The second or two in which the stars only wait for both to have left: no box and no words, they simply appear.) */}
       {rating && rating.mine === null && rating.state === "not_yet" && rating.soon && <RateBox callId={call.id} otherName={otherName} soon />}
+      {/* Five stars to press; a press saves (plans/157-next-call-first.md). For a few minutes another star can be
+          pressed (`canChange`); after that the stars given are only drawn. */}
       {rating && (rating.mine !== null || rating.state === "open") && (
-        <section className="mt-4 rounded border border-blue-600 p-4 text-sm" data-stars={rating.mine !== null ? "given" : "open"}>
-          {rating.mine !== null ? <p>{RESULTS_WORDS.rated(otherName, rating.mine)}</p> : <RateBox callId={call.id} otherName={otherName} />}
+        <section className="mt-4 rounded border border-blue-600 p-4 text-sm" data-stars-box>
+          <RateBox callId={call.id} otherName={otherName} given={rating.mine} canPress={rating.mine === null || rating.canChange} changeUntil={rating.canChange ? rating.changeUntil : null} />
         </section>
       )}
 
-      {/* The tip, right under the stars and with them the moment a call ends, as after an Uber ride (the founder,
-          14 December 2026; plans/126-tip-at-once.md). Never beside the project's box (plans/44, decision 3): asked of
-          the box this page really drew, should the project end between the two reads. */}
-      {tips.ask && !ask && <TipAsk callId={call.id} hostName={otherName} callCents={cardPaidCents(receipts)} />}
+      {/* The tip, right under the stars, as after an Uber ride (the founder, 14 December 2026; plans/126-tip-at-once.md),
+          once the customer has given 4 or 5 stars (the founder, 21 December 2026: "After you tap a star, the tip
+          amounts appear right below if it is 4 stars or abov[e]"; the rule itself refuses a tip after 3 stars or
+          fewer, `whyNoTip`). Somebody who has not rated gets a small link in its place, which opens the same box.
+          Never beside the project's box (plans/44, decision 3): asked of the box this page really drew, should the
+          project end between the two reads. */}
+      {tips.ask && !ask && (rating?.mine != null || query.tip === "1") && <TipAsk callId={call.id} hostName={otherName} callCents={cardPaidCents(receipts)} />}
+      {tips.ask && !ask && rating?.mine == null && query.tip !== "1" && (
+        <p className="mt-2 text-sm" data-tip-link>
+          <Link href={`/calls/${call.id}/results?tip=1`} scroll={false} className="inline-flex min-h-11 items-center underline underline-offset-2 opacity-70">
+            {RESULTS_WORDS.tipLink}
+          </Link>
+        </p>
+      )}
 
       {/* For the host, right after a call: inviting this customer to her membership while the call is fresh (plans/124). */}
       {invite && (

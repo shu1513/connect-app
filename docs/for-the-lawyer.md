@@ -6063,3 +6063,44 @@ The plan is `plans/155-away-pause-invitation-and-note.md`.
    As built: nobody at Creator Blvd reads a note unless the person reports it; a report copies
    the note for our team. The note is kept with the request it belongs to, for as long as that
    request is kept, and is deleted with it when either account is deleted.
+
+## 101. After a call: the next call first, then stars that save at a press (new, plan 157, 21 December 2026; asked for by the founder; the website is built, the phone apps follow)
+
+**What changed.** Sam has had a call with Maya. The moment it is over he now sees one screen
+first: "Next call with Maya Chen", with her call lengths and prices, her calendar, and a small
+grey "Skip". He can ask for his next call right there, with the same box and the same card
+wording as on her page. Whether he asks or presses "Skip", the stars come next. The stars are
+five star shapes; a press on a star saves the rating at that press, with no "Send" button. For
+five minutes after his first press he can press another star; after that the rating stands.
+The tip amounts stand under the stars only once he has given 4 or 5 stars; before he has
+rated, a small link "Give a tip" stands there. Plan: `plans/157-next-call-first.md`.
+
+The screen is not shown after a call that was cancelled or that nobody came to, after a booked
+call ended with the safety button, when either has blocked the other, when she is paused or
+has no open time, or while he still owes for a call.
+
+**Questions.**
+
+1. **An offer to buy again, before anything else.** Right after a paid call the customer is
+   shown the next paid call first. "Skip" is on the screen, nothing is ticked or chosen for
+   him, and a request holds no money until she accepts. Is this allowed everywhere we have
+   customers (rules on pressure in selling, "dark patterns")? Must "Skip" be as easy to see as
+   the calendar? It is small and grey because the founder asked for that.
+2. **The sentence about ratings is gone from the screen.** Until now the screen said: "Maya
+   Chen never sees what you gave, and you never see what they gave. A rating cannot be changed
+   afterwards. You have 7 days from the call." Nothing is said there now. The Privacy Policy
+   still says that nobody is shown the rating one person gave. Must the seven days, or that the
+   rating is private, be said at the stars?
+3. **A rating can be changed for five minutes.** No legal text says a rating is final; only the
+   screens said so. A rating still counts toward an average, a warning or a pause only seven
+   days after the call, when rating has closed, so a change can never alter something that was
+   already counted. Does anything need saying about the five minutes?
+4. **The tip offer depends on the stars.** The Payment Terms say: "A tip is always your own
+   choice: no call, booking or rating depends on it." That still holds: nobody has to tip in
+   order to rate. But the offer of a tip does depend on the rating: after 1 to 3 stars no tip
+   can be given (the rule since tips were built), and now the amounts only show after 4 or 5
+   stars. A host who gets a tip can therefore tell that this customer had not given her 3 stars
+   or fewer at the moment he tipped. It tells her no more than that: he may not have rated
+   yet ("Give a tip" stands there before the stars are pressed), and he can still give or
+   change his stars afterwards. The Privacy Policy says nobody is shown the rating one person gave. Is that
+   sentence still right, or should it say what a tip tells her?
