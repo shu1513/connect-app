@@ -22832,3 +22832,40 @@ Checked with the unit tests, `scripts/missed-calls-check.ts` (its checks of the 
 that they are not sent, that her page has the line, and that the reminder is written with the
 right sentence once she is back) and `scripts/membership-journey-check.ts`. Not looked at in a
 browser or on a phone.
+
+**Part 1 of the plan: the pause for a host who is away** (branch `module/155-1-away-pause`;
+the founder, 21 December 2026: "build the plan 155 carefully with the build flow part by
+part").
+
+- The rule (`src/lib/missed-calls/rules.ts`, `isAway`, `awayFrom`): 14 whole days without a
+  sign of life, and requests for a later time from three different customers that ran out
+  unanswered since. A call now, a request whose time a call of hers had taken, one taken back
+  and one that ended at the card step do not count.
+- The helper looks once an hour (`runAwayPauses`, `src/lib/missed-calls/missed-calls.ts`;
+  `worker/closer.ts`). A first look without a lock finds hosts whose dates are old enough;
+  each is then asked again with her calendar locked, and paused in that step.
+- The pause uses plan 99's columns and its step for her members' months
+  (`pauseMembersInStep`), with `host_profiles.calls_pause_reason = "away"` (migration 0139).
+  What differs: her booked calls stay booked (`finishPause` only switches "Available now" off
+  and ends waiting requests, with the ending reason `HOST_AWAY`); she always lifts it herself;
+  her count of missed calls, "her next call decides" and the date that count starts from stay
+  as they are, at the pause and at its lift.
+- Missed calls win (`afterJudgement`): a pause for being away does not stop the counting. When
+  the count calls for plan 99's pause, it takes this pause's place in the step that judged the
+  call: its own date and lift, plan 99's email, her coming calls cancelled. Her members' months
+  are not gone through a second time.
+- A second column, `calls_away_from` (Claude's, not in the plan): from when her being away is
+  counted where that is later than her last sign of life. Every lift writes it. Without it an
+  admin's lift, which moves no sign of life, would be undone an hour later.
+- What she reads: one email (`awayEmail`), and the box on her home and Hosting pages, website
+  and apps: "3 requests ran out while you were away." with "Take calls again". The apps draw
+  the box from the server's sentences, so they need no new build for it. The Admin page's line
+  names the reason; an admin's lift of this pause says nothing about the count it did not touch.
+- The apps' hourly renewal of a sign-in (`mobile/src/lib/opening.tsx`) now runs only while the
+  app is in front, so an app left in a pocket is not a sign of life.
+- The Host Agreement's draft of 21 December 2026: section 17.2b, the short version, and 10.7a.
+
+Checked with the unit tests (the rule, the words, the agreement's text) and three new journeys
+in `scripts/missed-calls-check.ts`, run with the whole script against a private database:
+when she is paused and when not; what the pause does and that she lifts it twice by herself;
+and that missed calls pause her the first way while she is away.

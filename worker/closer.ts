@@ -59,7 +59,7 @@ async function main() {
   const { runRetention } = await import("../src/lib/retention");
   const { stillNeeded } = await import("../src/lib/still-needed");
   const { runAutoPauses } = await import("../src/lib/safety/auto-pause");
-  const { runMissedCalls } = await import("../src/lib/missed-calls/missed-calls");
+  const { runMissedCalls, runAwayPauses } = await import("../src/lib/missed-calls/missed-calls");
   const { runPostRound } = await import("../src/lib/posts/jobs");
   const { runPublicVideoRound } = await import("../src/lib/profiles/public-video");
   const { collectUncollected, rerunUnfinishedTries, tellOfCollections } = await import("../src/lib/payments/uncollected");
@@ -164,6 +164,9 @@ async function main() {
     // About once a minute: each finished call is judged once, whether its host was there (plans/99-host-misses-calls.md).
     // Two booked calls in a row that she missed pause her hosting; the round also finishes what such a pause left to do.
     if (passes % 12 === 0) await runMissedCalls(now).catch((error) => console.error("[missed calls] the round failed; will retry", error));
+    // About once an hour: a host who gave no sign of life for 14 days while three people's requests ran out is paused
+    // (plans/155-away-pause-invitation-and-note.md). Her booked calls stay booked, and she lifts it herself.
+    if (passes % 720 === 0) await runAwayPauses(now).catch((error) => console.error("[away] the round failed; will retry", error));
     // About once a minute: what a pause or a closure left behind when the server stopped in the middle of it.
     if (passes % 12 === 0) await finishPausesAndClosures(now).catch((error) => console.error("[accounts] finishing pauses and closures failed; will retry", error));
     // About once an hour: a payout account that a host's change of country left behind and that Stripe could not

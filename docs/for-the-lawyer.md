@@ -6022,7 +6022,7 @@ Questions for the lawyer:
      with no end acceptable here, given that all it changes is the moment the bank is asked?
    - A debit card counts like a credit card.
 
-## 100. A host who is away is paused, may invite the people she missed, and may add a note (new, plan 155, 20 December 2026; asked for by the founder; a plan only, nothing is built)
+## 100. A host who is away is paused, may invite the people she missed, and may add a note (new, plan 155, 20 December 2026; asked for by the founder; points 1 to 2a are built, 3 and 4 are a plan)
 
 The plan is `plans/155-away-pause-invitation-and-note.md`.
 
@@ -6030,7 +6030,12 @@ The plan is `plans/155-away-pause-invitation-and-note.md`.
    different people asked her for a call and got no answer, the app stops new bookings and
    requests for her by itself. Her booked calls stay booked. She can start again herself with
    one button, every time. May the app do this by itself, and is a new sentence in the Host
-   Agreement enough notice?
+   Agreement enough notice? The draft of the Host Agreement of 21 December 2026 has it as the
+   new section 17.2b, with a line in the short version; section 10.7a (her members' unused
+   time is paid back to them) now names this stop too. Two further points in it to read: a
+   customer who cancels a booked call while she is stopped this way pays nothing for
+   cancelling late, so she is not paid for that call; and she gets no warning before the stop,
+   only the email for each request and one email at the stop.
 2. **Her members during that pause.** As after two missed calls (section for plan 99): what a
    member has not used of a paid month goes back to the member at the month's end and not to
    the host, and no new month is charged. Do the words plan 99 added to the Host Agreement

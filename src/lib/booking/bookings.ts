@@ -1601,12 +1601,12 @@ export async function createTestCall(input: {
  * (their requests as a host) or closes or pauses an account (as host and as customer).
  * Calls that were already accepted are cancelled by the caller.
  */
-export async function endWaitingRequestsOf(userId: string, roles: { asHost: boolean; asCustomer: boolean }, now: Date, madeBy?: Date): Promise<void> {
+export async function endWaitingRequestsOf(userId: string, roles: { asHost: boolean; asCustomer: boolean }, now: Date, madeBy?: Date, /** The ending reason written on her requests, where it is not the usual one (`HOST_AWAY`). */ hostReason = "the host is no longer available"): Promise<void> {
   // `madeBy`: only requests made up to that moment (the moment the account was paused). One made after a pause was
   // lifted is the person's to keep, also when this runs a moment late.
   const old = madeBy ? lte(schema.bookings.requestedAt, madeBy) : undefined;
   await db.transaction(async (tx) => {
-    if (roles.asHost) await endWaiting(tx, and(eq(schema.bookings.hostId, userId), old), "declined", "the host is no longer available", now);
+    if (roles.asHost) await endWaiting(tx, and(eq(schema.bookings.hostId, userId), old), "declined", hostReason, now);
     if (roles.asCustomer) await endWaiting(tx, and(eq(schema.bookings.customerId, userId), old), "taken_back", "the customer's account was closed or paused", now);
   });
 }

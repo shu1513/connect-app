@@ -231,8 +231,8 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
                     )}
                     {/* Paused for missed calls (plans/99): the second pause in a row is lifted only here. */}
                     {profile.callsPausedAt && (
-                      <span className="block opacity-80" data-calls-paused={profile.callsPauseLift ?? ""}>
-                        {MISSED_CALLS_WORDS.adminLine(profile.callsPauseLift)}
+                      <span className="block opacity-80" data-calls-paused={profile.callsPauseReason ?? profile.callsPauseLift ?? ""}>
+                        {MISSED_CALLS_WORDS.adminLine(profile.callsPauseLift, profile.callsPauseReason)}
                       </span>
                     )}
                     {profile.status === "pending" && (

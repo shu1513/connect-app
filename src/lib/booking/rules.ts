@@ -75,6 +75,14 @@ export const TIME_TAKEN = "the host is no longer available at that time";
 /** Written on a request its host left without an answer. */
 export const NOT_ANSWERED = "not answered in time";
 
+/**
+ * Written on a request that was waiting when its host was paused for being away
+ * (plans/155-away-pause-invitation-and-note.md, rule 5). A reason of its own, so that she can later invite
+ * these people (rule 13): a request that ended because her page was suspended or her account closed has
+ * another one. Its customer reads what he reads for those: she "is no longer available".
+ */
+export const HOST_AWAY = "the host was paused for being away";
+
 /** How long a request that got a "no" stays in "Your requests" on the home page (plans/141): a day, as long as the phone's notification about it lives. */
 export const NO_SHOWN_MS = 24 * 60 * 60_000;
 

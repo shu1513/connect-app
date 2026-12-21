@@ -11,16 +11,17 @@ function Parts({ parts }: { parts: Part[] }) {
 
 /**
  * The box of a host who is paused for missed calls (plans/99-host-misses-calls.md): why, what
- * follows a next miss, and the button to start again (none when only Connect can lift it). The
+ * follows a next miss, and the button to start again (none when only Connect can lift it). A host
+ * who was away (plans/155) reads one sentence and always has the button. The
  * founder wanted it where she lands when she next opens Connect, so it is on the home page and on
  * the Hosting page. Nothing for a host who is taking calls.
  */
 export async function CallsPauseBox({ hostId, from }: { hostId: string; /** The page the box is on: where she is back after the press. */ from: "home" | "hosting" }) {
   const pause = await callsPauseOf(hostId);
   if (!pause) return null;
-  const box = pauseBox({ lift: pause.lift, missed: pause.missed, supportEmail: SUPPORT_EMAIL });
+  const box = pauseBox({ lift: pause.lift, missed: pause.missed, supportEmail: SUPPORT_EMAIL, away: pause.away });
   return (
-    <section role="alert" className="mt-6 rounded border border-red-600 p-3 text-sm" data-calls-paused={pause.lift}>
+    <section role="alert" className="mt-6 rounded border border-red-600 p-3 text-sm" data-calls-paused={pause.away ? "away" : pause.lift}>
       <p className="font-semibold">{box.title}</p>
       {box.paragraphs.map((parts, at) => (
         <p key={at} className="mt-2">

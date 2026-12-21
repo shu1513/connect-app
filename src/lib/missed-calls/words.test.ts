@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { founderEmail, MISSED_CALLS_WORDS, pauseBox, pauseEmail } from "./words";
+import { awayEmail, founderEmail, MISSED_CALLS_WORDS, pauseBox, pauseEmail } from "./words";
 import { APP_NAME } from "@/lib/home/app-name";
 
 const dan = { name: "Dan", startsAt: new Date("2027-03-05T15:00:00Z") };
@@ -84,5 +84,31 @@ describe("the emails (plans/99)", () => {
   it("the Admin page says which kind of pause it is", () => {
     expect(MISSED_CALLS_WORDS.adminLine("host")).toContain("She can lift this herself.");
     expect(MISSED_CALLS_WORDS.adminLine("admin")).toContain("Only an admin can lift this.");
+  });
+});
+
+describe("a host who was away (plans/155)", () => {
+  it("the box: one sentence and the button, whoever would lift the other pause", () => {
+    const box = pauseBox({ lift: "host", missed: [], supportEmail: SUPPORT, away: { ranOut: 4 } });
+    expect(box).toEqual({ title: "You are not taking calls at the moment.", paragraphs: [["4 requests ran out while you were away."]], button: "Take calls again" });
+    expect(pauseBox({ lift: "host", missed: [], supportEmail: SUPPORT, away: { ranOut: 0 } }).paragraphs).toEqual([["A request ran out while you were away."]]);
+    // Nothing about cancelled calls: her booked calls stay booked.
+    expect(JSON.stringify(box)).not.toContain("cancelled");
+  });
+
+  it("her one email says what stops, that her booked calls stay, and that she starts again herself", () => {
+    const email = awayEmail({ name: "Hanna", ranOut: 3, homeUrl: "https://connect.example/" });
+    expect(email.subject).toBe(`You are not taking calls on ${APP_NAME} at the moment`);
+    expect(email.text).toContain(`You have not opened ${APP_NAME} for 14 days, and 3 requests for a call ran out without an answer.`);
+    expect(email.text).toContain("The calls you have booked stay booked");
+    expect(email.text).toContain('You can start again yourself at any time: sign in and press "Take calls again" on your home page.');
+    expect(email.text).not.toContain("were cancelled");
+  });
+
+  it("the Admin page names the reason, and an admin's lift says nothing about a count it did not touch", () => {
+    expect(MISSED_CALLS_WORDS.adminLine("host", "away")).toBe("Not taking calls: away for 14 days while requests ran out. She can lift this herself.");
+    expect(MISSED_CALLS_WORDS.adminLine("host", null)).toContain("missed two booked calls in a row");
+    expect(MISSED_CALLS_WORDS.adminLifted(true, true)).toBe("She can take calls again. Her paused members have been told.");
+    expect(MISSED_CALLS_WORDS.adminLifted(false, true)).toBe("She can take calls again.");
   });
 });
