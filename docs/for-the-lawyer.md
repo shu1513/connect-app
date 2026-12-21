@@ -6021,3 +6021,29 @@ Questions for the lawyer:
      everything is paid and also when the bank decided the dispute for the host. Is a rule
      with no end acceptable here, given that all it changes is the moment the bank is asked?
    - A debit card counts like a credit card.
+
+## 100. A host who is away is paused, may invite the people she missed, and may add a note (new, plan 155, 20 December 2026; asked for by the founder; a plan only, nothing is built)
+
+The plan is `plans/155-away-pause-invitation-and-note.md`.
+
+1. **The pause.** When a host has not opened Creator Blvd for 14 days, and in that time three
+   different people asked her for a call and got no answer, the app stops new bookings and
+   requests for her by itself. Her booked calls stay booked. She can start again herself with
+   one button, every time. May the app do this by itself, and is a new sentence in the Host
+   Agreement enough notice?
+2. **Her members during that pause.** As after two missed calls (section for plan 99): what a
+   member has not used of a paid month goes back to the member at the month's end and not to
+   the host, and no new month is charged. Do the words plan 99 added to the Host Agreement
+   cover this second reason, or does it need its own? The Payment Terms still say that unused
+   time is gone at the month's end.
+3. **The invitation.** A host may send one invitation to a person who asked her for a call in
+   the last 30 days and got no call (she did not answer, or said no). He gets a message on
+   Creator Blvd, an alert on his phone and one short email with a link. He has never had a call
+   with her. Is that email advertising? Does it need a postal address or a way to stop such
+   emails? (The founder does not want to ask hosts for an address.)
+4. **A host's own words to a stranger.** With a "no", with times she proposes and with an
+   invitation, a host may add up to 300 characters of her own. The person reads them on
+   Creator Blvd under "Hanna wrote:", cannot answer, and can report them. They are not in any
+   email. Until now a host could write only to someone she had had a call with. Do the
+   Community Rules and the Terms cover what she writes there? Must Creator Blvd read such a
+   note before it is shown, or is the report enough? How long may the note be kept?

@@ -1,0 +1,301 @@
+# Plan 155: a host who is away is paused, can invite the people she missed, and can add a note
+
+20 December 2026. A plan only: nothing here is built yet.
+
+## Why
+
+The founder asked what happens when a host sets her hours ("Monday from 7-9") and then stops
+opening Creator Blvd. The answer was: her hours repeat for ever, every request gets an email
+to her, and each request ends by itself after 24 hours with "did not answer in time". Nothing
+else happens. The next customer runs into the same thing. The founder: "it would make bad
+customer experience I imagine?"
+
+Fable first proposed to pause a host after three unanswered requests. The founder did not want
+that: "3 unanswered request can be also the host didn't want to say no. or if the host is super
+popular and 50 people try to book her every day, she can't just answer all of them. so the
+problem is that ... the host is really not seeing anything."
+
+Three things came out of that talk. They belong together: a host who comes back should be able
+to start again, see who she missed, and offer them times, with a word of her own.
+
+## What the founder decided (20 December 2026)
+
+- **The pause.** "3 requests have run out plus she has not opened Connect for 14 days? then an
+  automatic pause, but the host can sign back to her account and unpause herself (with this
+  type of pause, the host can always unpause herself)".
+- **The invitation.** "for all unanswered or declined calls requests, the host in the future
+  can make 1 time slot invite for that customer ... maybe the host missed someone who tried to
+  request her, but later the host logged in and want that customer, so the host can send that
+  customer an invite of proposition of times. Or the host has to decline someone for now, but
+  later the host is able to take on more clients and the host can invite that person also a one
+  time invitation with the available times."
+- **The note with a "no".** "when hosts decline, the host can attach a message ... not
+  messaging between host and customers, but just with the decline there may be a note
+  attached. of course the note with a 'no' is optional. the host doesn't have to write
+  anything."
+- **The note with proposed times.** "I think the host's proposal of times should also have an
+  optional message if the host choose to send. for example 'Sorry I missed your call, I was in
+  a location with spotty internet so I couldn't take calls. I made some available time for you
+  here'".
+- An earlier decision still stands (plan 99, 7 December): a host whom nobody asks is never
+  paused for silence alone. "some customers rather just give hosts money and not necessarily
+  book the host."
+
+Astra was asked for its own view of the three ideas before this plan was written. It found all
+three sound. What it added is worked in below and marked (Astra). Everything marked (builder)
+is Fable's, and the founder may change it.
+
+## What happens, told with Hanna
+
+Hanna is a host with open hours every Monday evening. Tom, Maya and Sam are customers who have
+never had a call with her. Cory is her member. Dan has a call with her booked for 5 January.
+
+**1. Hanna goes quiet.** She last opens Creator Blvd on 1 December. Tom asks her for a call on
+3 December, Maya on 8 December, Sam on 14 December. Each request runs out after 24 hours with
+no answer. On 15 December two things are true: 14 days have passed since she was last there,
+and three different people got no answer in that time. Creator Blvd pauses her hosting.
+
+**2. What the pause does.**
+
+- Nobody can ask Hanna for a call or book her. Her page says she "is not taking calls at the
+  moment", as it does for any host who cannot be booked.
+- A request that is still waiting for her answer ends at once. That person is told she is no
+  longer available.
+- Dan's booked call on 5 January **stays booked**. So does every other call she has coming.
+- Cory cannot book while she is paused. What he has not used of his paid month goes back to his
+  card at the month's end, and no new month is charged. This is plan 99's rule for members,
+  unchanged.
+- Hanna gets one email. Nobody at Creator Blvd has to do anything.
+
+**3. Hanna comes back.** On 20 December she opens Creator Blvd. On her home page and her
+Hosting page, on the website and in the phone apps, she sees:
+
+> **You are not taking calls at the moment.** 3 requests ran out while you were away.
+>
+> **Take calls again**
+
+She presses the button. People can ask her again, and her members are told. She can do this
+every time; there is no "next time only Creator Blvd can lift it" for this kind of pause.
+
+**4. She sees who she missed.** Her Requests page has a new part, "Earlier requests", with Tom,
+Maya and Sam. Each has one button, **Invite**.
+
+**5. She invites Tom.** She presses "Invite" on Tom. The calendar she knows from "Propose
+another time" opens: her open hours are already in, and she can add other times. Under it is
+one field, "Note (optional)". She writes "Sorry I missed your request, I was somewhere with
+spotty internet. Here are some times." and presses "Send invitation".
+
+**6. What Tom gets.** A message from Creator Blvd on his Messages page (and the usual alert on
+his phone):
+
+> **Hanna invites you to a 30-minute call**
+> Hanna wrote: "Sorry I missed your request, I was somewhere with spotty internet. Here are
+> some times."
+> Choose by Wednesday, December 23.
+> *(the calendar with her times)*
+
+Tom picks Tuesday 7:00 PM. He sees her price of that day and confirms his card, as for any time
+a host proposes. The call is booked. Hanna does not have to say yes again: she offered the time.
+
+**7. A "no" with a word.** A week later Hanna gets more requests than she can take. On one of
+them she presses "Add a note" beside "Decline", writes "I'm fully booked until mid-January,
+please try me then", and declines. That customer reads, in the message he gets today:
+
+> Hanna could not make Monday, December 28 at 7:00 PM. You are welcome to ask for another time.
+> Hanna wrote: "I'm fully booked until mid-January, please try me then"
+
+In February she has room again, finds him under "Earlier requests" if it is still within 30
+days of her "no", and invites him.
+
+## The rules
+
+### A. The pause for a host who is away
+
+1. **When. (founder; the details Astra and builder)** Both must be true at the same moment:
+   - she has given no sign of life for 14 days. This is the date the app already keeps for
+     people who host (`user.hostLastActiveAt`, plan 79): signing in, using Creator Blvd while
+     signed in, joining a call, pressing "Collect earnings". Nothing Creator Blvd does moves it;
+   - since that date, requests from **3 different customers** ended because she did not answer
+     in time. (Astra: different customers, so that one person cannot pause her by asking three
+     times.)
+2. **Which requests count. (Astra, builder)** Only a request for a later time that ran out
+   unanswered. Not a request for a call now (that one already switches "Available now" off),
+   not a request whose time one of her calls had taken, not one the customer took back, and not
+   one that ended at the card step.
+3. **Who is looked at. (builder)** A host who can be asked today. A host who is already paused
+   (for missed calls, or her whole account), whose account is closed, or whom nobody can book
+   anyway is left alone.
+4. **How often. (builder)** The helper looks once an hour. The 14th day may come days after the
+   third request ran out, so the look cannot hang on a request ending.
+5. **What the pause does. (founder; Astra)** Nobody can ask her or book her, "Available now"
+   is off, and requests that wait for her end at once. **Her booked calls stay booked**
+   (Astra: she may still mean to come).
+6. **Her members. (Astra; builder agrees)** As in plan 99, rules 8 to 11: a running paid month
+   is marked and its unused money goes back to the member at its end; a month that is only held
+   is let go; no new month while she is paused; the member resumes by himself at his old price,
+   and is told when she takes calls again. Why, when the founder has said a member who never
+   books is fine: this host cannot be booked at all, so a member would pay for time he cannot
+   use.
+7. **She lifts it herself, every time. (founder)** One button. Nothing is "on trial"
+   afterwards. Signing in alone does not lift it: she presses the button, so she knows what
+   happened.
+8. **Counting starts again. (builder)** Opening Creator Blvd moves her date, so a new pause
+   needs 14 new days and 3 new people.
+9. **Missed calls win. (Astra: "never overrides a stricter pause")** Her booked calls are
+   judged while she is paused for being away, as always. If she misses two in a row, the pause
+   becomes plan 99's pause, with plan 99's rules: her coming calls are cancelled, and who can
+   lift it is decided there. Her members are not written to a second time.
+10. **What she is told. (builder)** One email at the pause, and the box above. No reminder.
+11. **What others are told. (as plan 99)** Only that she "is not taking calls at the moment".
+12. **The team's time. (founder's wish)** No email to the founder. The Admin page's People list
+    shows the pause and why, and "Let her take calls again" works as it does today.
+
+### B. The invitation
+
+13. **Who can be invited. (founder; the details Astra and builder)** A customer whose request
+    for a later time ended without a call from her side: she did not answer, she said no, one
+    of her calls took the time, or it ended because she was paused for being away. Not when the
+    customer took it back or his card step failed, and not a request for a call now.
+14. **For how long. (Astra)** Within 30 days after that request ended. Without a limit a host
+    would slowly gather a list of strangers she can contact for ever.
+15. **One invitation per person. (founder: "1 time slot invite", "one time invitation";
+    Astra)** The list shows each person once, with his newest such request. Once he is invited
+    he is off the list, whatever he does with the invitation. If he asks again later and that
+    request ends too, he is on it again.
+16. **Not on the list. (builder)** Someone who already has a request waiting with her, a call
+    coming with her, or times from her still open; someone who blocked her or whom she blocked;
+    a closed or paused account.
+17. **What she sends. (founder; plan 131)** All her free times, with the calendar of "Propose
+    another time": her open hours are in by themselves, and she can add other times. For the
+    length he asked for. The time he first asked for is offered too if it is still free.
+18. **How long he has. (builder)** 3 days. (An answer to a waiting request stays at 24 hours.
+    Astra would keep 24 hours here too. Fable's reason: he is not waiting for this.)
+19. **Booking it. (plan 131; Astra)** He chooses a time and it is booked with no second yes
+    from her. At her price of that day, and he confirms his card anew: the old request's
+    permission is never used again. Nothing is kept free until he chooses.
+20. **How many at once. (builder)** At most 10 invitations open at a time. Each one is a promise
+    to take whichever time he picks.
+21. **How he is told. (builder)** As for every time a host proposes: the message on his
+    Messages page with the calendar inside it, the alert on his phones, and the short email
+    that exists for proposed times. No new kind of email. (Astra would send no email. Fable's
+    reason: he has 3 days to act and may not open Creator Blvd by himself.)
+22. **She can take it back** while it is open, on the page where she takes back any times she
+    proposed. Taken back, it still counts as her one invitation.
+
+### C. The note
+
+23. **Where. (founder)** In three places, always optional: with a "no" to a request, with times
+    she proposes in answer to a waiting request, and with an invitation.
+24. **Her own words. (founder's example; Astra would allow only ready-made sentences)** Up to
+    300 characters, the limit of the note a customer writes with his request.
+25. **One way. (founder)** The customer cannot answer it. It is not a conversation, and it
+    opens none. The rule of 26 November for messaging stays as it is: a host cannot write to
+    someone she has never had a call with.
+26. **Shown as hers. (builder; answers Astra's worry)** Under Creator Blvd's own sentence, as
+    `Hanna wrote: "…"`. Plain text; a web address in it is not made into a link.
+27. **Where it is not. (builder)** Not in an email and not in the alert on a phone. Her words
+    are read on Creator Blvd, where they can be reported.
+28. **Report. (builder)** Beside her words is a small "Report". It opens the report form the
+    request already has; the note is copied into the report, as the customer's own note is.
+    The form already has the reason "Asked to pay outside Creator Blvd".
+29. **Not for a call now. (builder)** A "no" to a call that is ringing has no note: nothing is
+    read while a call rings.
+30. **A "no" stays one press. (builder)** "Decline" works as today. "Add a note" beside it
+    opens the field for a host who wants one.
+
+## What gets built
+
+Four parts, each with the usual flow (build, Astra, pull request, CodeRabbit).
+
+**Part 1: the pause (the rule, the website, and what the apps are handed).**
+
+- Migration: `host_profiles.calls_pause_reason`, empty for plan 99's pause and "away" for this
+  one. No other new column: the date exists, and the requests are counted from `bookings`.
+- `src/lib/missed-calls/`: a round for the helper that finds hosts to pause (rules 1 to 4) and
+  pauses each under her calendar's lock with the step plan 99 has (`pauseInStep`), which marks
+  and gives up her members' months. What comes after the step (`finishPause`) leaves her coming
+  calls alone for this reason: it only switches "Available now" off and ends waiting requests.
+- `afterJudgement` (`rules.ts`): only plan 99's own pause stops the counting of missed calls
+  (rule 9).
+- `takeCallsAgain`: for this reason the host can always lift it, and "next call decides" is
+  not set.
+- Words: the box, the email, the Admin page's line (`src/lib/missed-calls/words.ts`). The apps
+  already draw the box from finished sentences the server hands them
+  (`src/lib/app-door/calls-pause.ts`), so the apps need no new build for the box.
+- The Host Agreement's draft gets the rule, where plan 99's rule stands.
+- `scripts/away-pause-check.ts`.
+
+**Part 2: the invitation on the website.**
+
+- Migration: `time_proposals.invitation` (yes or no). An invitation is a proposal that answers
+  a request that has already ended.
+- `src/lib/booking/proposals.ts`: `inviteAfterRequest`, beside `proposeTimes` and sharing its
+  checks (her identity check, her offer, blocks, the calendar's time zone, "something must be
+  there to choose"). It does not end the request (it has ended) and does not change its
+  history. `proposedStarts` offers the old time for an invitation.
+- A reader for the list (rules 13 to 16), and the part "Earlier requests" on
+  `src/app/host/requests/page.tsx` with the person's box and "Invite".
+- The customer's side is the proposal's own: `src/components/proposal-choice.tsx`, the page
+  `/proposals/<id>`, the row on top of his home page (plan 142), the kept time and the card
+  step (plans 56 and 131). Only the words differ ("invites you to a call").
+- `scripts/propose-times-check.ts` gets the invitation's journeys.
+
+**Part 3: the invitation in the phone apps.** "Earlier requests" with "Invite" on the apps'
+requests screen (`mobile/src/requests/`), using the apps' own calendar for proposing
+(`propose.tsx`), and the invitation's words where the apps show times a host proposed.
+
+**Part 4: the note, website and apps.**
+
+- Migration: `bookings.host_note` and `time_proposals.note`.
+- `decline`, `proposeTimes` and `inviteAfterRequest` take the note (trimmed, 300 characters).
+- The three messages carry "Hanna wrote: …" and the small "Report"
+  (`src/lib/booking/emails.ts` for the "no", `proposal-words.ts` and the proposal's box).
+- The report's copy of a request holds her note too (`src/lib/safety/reports.ts`).
+- The field on the website's request list and proposal box, and in the apps.
+
+## How it is checked
+
+In the check scripts, against a private database whose name ends in "_check":
+
+- The pause: two people in 14 days do not pause her; three requests from one person do not;
+  three people in 13 days do not, and the same three on day 14 do; a host who opened Creator
+  Blvd on day 10 is not paused; a call-now request does not count; a waiting request ends; a
+  booked call stays; Cory's month is marked and a held month is let go; she lifts it twice in
+  a row without help; two missed booked calls during the pause turn it into plan 99's pause.
+- The invitation: only the right endings are on the list; day 31 is off; one person is there
+  once; after an invitation he is off; he chooses, confirms his card, and the call is booked at
+  her price of that day; a blocked person cannot be invited; the eleventh open invitation is
+  refused; the old time is offered when free.
+- The note: 300 characters go, 301 do not; no note changes nothing in today's messages; the
+  note is in the message and in a report, and not in the email or the phone's alert.
+
+Then by hand in a browser as Hanna and as Tom, and on the iPhone simulator and the Android test
+phone for parts 3 and 4. The older check scripts that read the request list and the proposal's
+box are run again (`git grep` for their marks).
+
+## What is not built, and why (kept up to date)
+
+- **Nothing is built yet.** This is the plan.
+- **A reminder before the pause.** She already gets an email for every request. One more email
+  would go against the founder's wish for few emails.
+- **Lifting the pause by signing in alone.** The founder's words are that she unpauses herself.
+- **A note when a booked call is moved** (plan 131, part 2). The founder asked for the note
+  with a "no" and with times she proposes for a request.
+- **Ready-made sentences in place of her own words** (Astra's suggestion). The founder's own
+  example is a sentence no list could hold.
+- **A check of the note's words by a machine** (phone numbers, links). The customer's note has
+  none either; a report reaches the founder.
+- **An invitation to someone who never asked her** (a follower, say). Only a request opens it.
+
+## For the lawyer (each is in `docs/for-the-lawyer.md`, section 100)
+
+- May Creator Blvd stop a host's bookings by itself when she has not opened it for 14 days and
+  three people got no answer? Is a new sentence in the Host Agreement enough notice?
+- Her members' unused money of that month goes back to them and not to her. Is that covered by
+  what plan 99 added to the Host Agreement, or does this second reason need its own words?
+- A host may send one invitation, with an email, to a person who asked her for a call within
+  the last 30 days and never had one. Is that email advertising, and does it need a postal
+  address or a way to stop it?
+- A host's own words reach a person she has never had a call with, inside a message from
+  Creator Blvd. Do the Community Rules and the Terms cover what she writes there, and does
+  Creator Blvd have to look at it before it is shown?
