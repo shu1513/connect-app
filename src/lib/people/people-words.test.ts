@@ -24,9 +24,6 @@ describe("the two lists of people, as the website and the app both say them", ()
 
   it("the sentences the website's Following page has always shown, to the letter", () => {
     expect(FOLLOWING_WORDS.title).toBe("Hosts you follow");
-    expect(FOLLOWING_WORDS.intro).toBe(
-      'A host you follow can see your name, your photo and your connected accounts, that you follow them, and your host page if you have one that is open to everyone. Nobody sees whom else you follow. A host is shown as available while they have switched "Available now" on; this page looks again every minute.',
-    );
     expect(FOLLOWING_WORDS.none).toBe('You do not follow anyone yet. Press "Follow" on a host\'s page, or have a call with them: after a call you follow the host.');
     expect([FOLLOWING_WORDS.findHost, FOLLOWING_WORDS.available, FOLLOWING_WORDS.callNow, FOLLOWING_WORDS.notTaking]).toEqual(["Find a host", "Available now", "Call now", "Not taking calls at the moment."]);
     expect([FOLLOWING_WORDS.nextCall, FOLLOWING_WORDS.goToCall]).toEqual(["Your next call:", "Go to the call"]);
@@ -88,8 +85,10 @@ describe("the two lists of people, as the website and the app both say them", ()
     const contactActions = readFileSync("src/app/contacts/actions.ts", "utf8");
     for (const key of ["invited", "takenBack", "wentWrong"]) expect(contactActions, key).toContain(`CONTACTS_WORDS.${key}`);
     const following = readFileSync("src/app/following/page.tsx", "utf8");
-    for (const key of ["title", "intro", "none", "findHost", "available", "callNow", "notTaking", "nextCall", "goToCall", "emailsAbout(", "whenAvailable", "onlyBetween", "and", "anyTime", "save", "unfollow", "accountOff", "accountOffAfter", "switchOn", "toContacts"]) expect(following, key).toContain(`FOLLOWING_WORDS.${key}`);
+    for (const key of ["title", "none", "findHost", "notTaking", "nextCall", "goToCall", "emailsAbout(", "whenAvailable", "onlyBetween", "and", "anyTime", "save", "unfollow", "accountOff", "accountOffAfter", "switchOn", "toContacts"]) expect(following, key).toContain(`FOLLOWING_WORDS.${key}`);
     expect(following).toContain("HOUR_NAMES");
+    // "Available now" at the right of a row is one piece for this page and the home page.
+    expect(readFileSync("src/components/week-bars.tsx", "utf8")).toContain("FOLLOWING_WORDS.available");
     const followingActions = readFileSync("src/app/following/actions.ts", "utf8");
     for (const key of ["unfollowed", "choicesSaved", "hoursWrong", "wentWrong"]) expect(followingActions, key).toContain(`FOLLOWING_WORDS.${key}`);
     expect(readFileSync("src/app/host/membership.tsx", "utf8")).toContain("CONTACTS_WORDS.seeInvitations");

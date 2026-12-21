@@ -64,8 +64,11 @@ export function isFollowing(value: unknown): value is AppFollowing {
   }
   return value.hosts.every((host) => {
     if (!isThing(host) || !isLabel(host.key) || !isLabel(host.name) || !isTextOrNull(host.handle) || host.handle === "" || typeof host.available !== "boolean" || !isTextOrNull(host.notTaking)) return false;
-    // "Call now" leads to her page: never offered for a host whose page the app was not sent.
+    // "Available now" leads to her page: never shown for a host whose page the app was not sent.
     if (host.available && host.handle === null) return false;
+    // `week` (plans/154): a server from before it sends none; none and null are both "no bars".
+    const { week } = host;
+    if (week !== undefined && week !== null && !(isThing(week) && isText(week.label) && Array.isArray(week.days) && week.days.every((day) => isThing(day) && isText(day.letter) && typeof day.open === "boolean"))) return false;
     const { nextCall, emails: choice } = host;
     if (nextCall !== null && !(hasLabels(nextCall, ["id", "label"]) && isSentence(nextCall.words))) return false;
     // A host's own choice is only drawn with the words of the form, and the form only for hosts that carry a choice.

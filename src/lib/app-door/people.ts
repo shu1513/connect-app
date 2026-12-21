@@ -21,6 +21,8 @@ import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { followEmailsOf } from "@/lib/follows/emails";
 import { followedHosts } from "@/lib/follows/follows";
 import { FOLLOW, followEmailsOn, inListOrder } from "@/lib/follows/rules";
+import { weeksOf } from "@/lib/follows/week";
+import { type WeekDay, weekFor } from "@/lib/follows/week-rules";
 import { invitingFor } from "@/lib/membership/access";
 import { contactsOf, NOTE_MAX, type Contact } from "@/lib/people/contacts";
 import { comingDatedNotes } from "@/lib/people/dated-notes";
@@ -191,9 +193,17 @@ export async function followingFor(person: Asker, switches: AppSwitches, now: Da
       // By mark first: the ordering after it keeps this order wherever it finds two hosts equal.
       .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)),
   );
+  // The week bars of the hosts who are not shown as available (plans/154), as on the home page. A hint: without them the list is still sent.
+  const weeks = await weeksOf(
+    person.id,
+    hosts.filter((row) => row.host.handle && !row.available).map((row) => row.host.hostId),
+    person.timeZone || "UTC",
+    now,
+  ).catch(() => new Map<string, WeekDay[]>());
   return {
     title: FOLLOWING_WORDS.title,
-    intro: FOLLOWING_WORDS.intro,
+    // No paragraph under the title any more (the founder, 20 December 2026). An app from before still reads the part: it is sent empty.
+    intro: "",
     none: followed.length === 0 ? { words: FOLLOWING_WORDS.none, find: FOLLOWING_WORDS.findHost } : null,
     said,
     refreshSeconds: FOLLOW.refreshSeconds,
@@ -219,6 +229,7 @@ export async function followingFor(person: Asker, switches: AppSwitches, now: Da
       handle: host.handle,
       available,
       notTaking: host.handle ? null : FOLLOWING_WORDS.notTaking,
+      week: available ? null : weekFor(weeks.get(host.hostId)),
       nextCall: nextCall ? { id: nextCall.id, words: [`${FOLLOWING_WORDS.nextCall} `, { time: nextCall.startsAt.toISOString() }, "."], label: FOLLOWING_WORDS.goToCall } : null,
       // The tick and the hours for "available now", and nothing else of the line.
       emails: emailsOn ? { title: FOLLOWING_WORDS.emailsAbout(inWords), tellOnline: host.tellOnline, from: host.hoursFrom, to: host.hoursTo } : null,

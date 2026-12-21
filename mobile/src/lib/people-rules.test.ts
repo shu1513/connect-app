@@ -111,6 +111,10 @@ describe("hosts you follow, in the app", () => {
       ),
     ).toBe(true);
     expect(isFollowing(following({ said: "Your choice of emails was saved." }))).toBe(true);
+    // A host's week (plans/154): none (a server from before), null, or its words and days.
+    expect(isFollowing(following({ hosts: [host({ week: null })] }))).toBe(true);
+    expect(isFollowing(following({ hosts: [host({ week: { label: "Open times: Thu", days: [{ letter: "T", open: true }] } })] }))).toBe(true);
+    for (const week of ["x", {}, { label: "Open times: Thu" }, { label: 3, days: [] }, { label: "Open times: Thu", days: [{ letter: "T" }] }]) expect(isFollowing({ ...following(), hosts: [{ ...host(), week }] })).toBe(false);
   });
 
   it("an answer that is not whole is treated as not reached", () => {

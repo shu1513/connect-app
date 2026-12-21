@@ -2644,6 +2644,8 @@ export type AppFollowedHost = {
   handle: string | null;
   available: boolean;
   notTaking: string | null;
+  /** Her week, for one who is not available now and has a time to book in the next seven days (plans/154); a server from before sends none. */
+  week?: AppWeek | null;
   nextCall: { id: string; words: AppPart[]; label: string } | null;
   emails: { title: string; tellOnline: boolean; from: number | null; to: number | null } | null;
 };
@@ -2658,6 +2660,7 @@ export type AppFollowedHost = {
  */
 export type AppFollowing = {
   title: string;
+  /** Empty since 20 December 2026: the screen has no paragraph under its title. Kept for an app from before, which reads it. */
   intro: string;
   none: { words: string; find: string } | null;
   said: string | null;

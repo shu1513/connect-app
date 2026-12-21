@@ -22761,3 +22761,15 @@ points are Claude's (the call length her page opens with decides,
 members-only hours do not count, the viewer's saved time zone, only the home page) and what
 is not built. Checked with `src/lib/follows/week-rules.test.ts`, part 5 of `scripts/home-check.ts`,
 part 2 of `scripts/app-home-check.ts`, and by eye on the website and in the phone app.
+
+**Part 2, the same day** (branch `module/154-2-following-page`; the founder, on pictures of the
+Following page). Beside a followed host who is available now there is no "Call now" any more:
+a green dot and "Available now" in small teal words stand at the right of her row and lead to
+her page (home page and Following page, website and apps). The Following page has the week bars
+too, no "Unfollow" on its rows (it is on her page; only a host whose page cannot be opened keeps
+it, Claude's choice), and no paragraph under its title. That paragraph was one of the places
+where a follower is told what a host sees: `docs/for-the-lawyer.md`, section 53, now says so.
+`followingFor` sends `week` on a followed host, and `intro` empty for an app from before.
+Checked with the unit tests of both sides, `scripts/home-check.ts`, `scripts/app-home-check.ts`,
+`scripts/app-people-check.ts`, parts 1 to 6 of `scripts/follow-check.ts`, and by eye on the
+website and in the iPhone simulator. A text and display change: no CodeRabbit, no Astra.

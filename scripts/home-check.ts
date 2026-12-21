@@ -325,10 +325,10 @@ async function main() {
       const section = home.html.match(/<section[^>]*data-followed-hosts[\s\S]*?<\/section>/)?.[0] ?? "";
       const row = (name: string) => section.match(new RegExp(`<li[^>]*data-followed="(\\w+)"(?:(?!<li)[\\s\\S])*?${name}`))?.[1] ?? "missing";
       check("the hosts a person follows are there", [online, blocker, anna].every((h) => section.includes(h.displayName)));
-      check("a host who is available now shows as available, with Call now", row(online.displayName) === "available" && words(section).includes("Available now") && words(section).includes("Call now"), row(online.displayName));
+      check("a host who is available now shows as available: \"Available now\" leads to her page, and there is no Call now", row(online.displayName) === "available" && (section.match(/<a\b[^>]*data-followed-available[^>]*>/)?.[0] ?? "").includes(`href="/h/${online.handle}"`) && !words(section).includes("Call now"), row(online.displayName));
       check("a host who has blocked the follower never shows as available to them", row(blocker.displayName) === "not", row(blocker.displayName));
       check("the available host comes first", section.indexOf(online.displayName) < section.indexOf(anna.displayName) && section.indexOf(online.displayName) < section.indexOf(blocker.displayName));
-      check("there is one Call now, and a way to the whole list", count(words(section), "Call now") === 1 && section.includes('href="/following"'));
+      check("there is one Available now, and a way to the whole list", count(words(section), "Available now") === 1 && section.includes('href="/following"'));
       // The week bars (plans/154). Olga is available now ("Call now" stands there), Anna has no hours, and Bea, open all week, has blocked
       // this follower, so her page offers him no times: none of the three has bars.
       check("no week bars for a host who is available now, for one with no hours, or for one who has blocked the follower", !section.includes("data-followed-week"));

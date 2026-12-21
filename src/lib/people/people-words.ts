@@ -69,9 +69,6 @@ export function membershipStanding(link: Link | null, canInvite: boolean, now: D
 
 export const FOLLOWING_WORDS = {
   title: "Hosts you follow",
-  /** Who sees what (plans/98-your-followers.md): a host sees her followers, and nobody sees the list of one person. */
-  intro:
-    'A host you follow can see your name, your photo and your connected accounts, that you follow them, and your host page if you have one that is open to everyone. Nobody sees whom else you follow. A host is shown as available while they have switched "Available now" on; this page looks again every minute.',
   none: 'You do not follow anyone yet. Press "Follow" on a host\'s page, or have a call with them: after a call you follow the host.',
   findHost: "Find a host",
   available: "Available now",

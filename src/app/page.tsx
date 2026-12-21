@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SearchBox } from "@/components/search-box";
+import { AvailableNowLink, WeekBars } from "@/components/week-bars";
 import { hostsToExplore } from "@/lib/profiles/search";
 import { EXPLORE_TITLE, SEARCH } from "@/lib/profiles/search-rules";
 import { CallsCalendar } from "@/components/calls-calendar";
@@ -20,7 +21,6 @@ import { warm } from "@/components/warm-ui";
 import { nowSlideOf } from "@/lib/booking/now-slide";
 import { roomOpensAt, roomState } from "@/lib/calls";
 import { FOLLOW } from "@/lib/follows/rules";
-import { weekLabel } from "@/lib/follows/week-rules";
 import { gatherHome } from "@/lib/home/gather";
 import { notPaidYet } from "@/lib/home/payment-line";
 import { HOME, notHeldWords } from "@/lib/home/rules";
@@ -550,30 +550,11 @@ export default async function HomePage(props: PageProps<"/">) {
                   ) : (
                     <span className="font-bold">{host.name}</span>
                   )}
-                  {host.available && host.handle && (
-                    <p className="text-sm font-semibold">
-                      <span aria-hidden className="mr-2 inline-block h-3 w-3 rounded-full bg-green-600" />
-                      Available now
-                    </p>
-                  )}
                 </div>
-                {/* Small teal words, not a filled button: the box is a list of people, and a row of big buttons was louder than their names (the founder, 20 December 2026). */}
-                {host.available && host.handle && (
-                  <Link href={`/h/${host.handle}`} className="inline-flex min-h-11 items-center text-sm font-bold text-[#0f766e] hover:underline" data-followed-call>
-                    Call now
-                  </Link>
-                )}
+                {/* "Available now" at the right, leading to her page; no "Call now" (the founder, 20 December 2026). */}
+                {host.available && host.handle && <AvailableNowLink handle={host.handle} />}
                 {/* Not available now, with a time to book in the next seven days: her week, very small (plans/154). It leads to where she is booked. */}
-                {!host.available && host.handle && weeks.get(host.hostId) && (
-                  <Link href={`/h/${host.handle}#ask`} className="inline-flex min-h-11 items-center gap-[3px]" aria-label={weekLabel(weeks.get(host.hostId)!)} data-followed-week>
-                    {weeks.get(host.hostId)!.map((day) => (
-                      <span key={day.day} aria-hidden className="flex flex-col items-center gap-[2px]">
-                        <span className={`block h-4 w-[10px] rounded-[2px] ${day.open ? "bg-[#0f766e]" : "bg-[#e7e5e4]"}`} data-week-day={day.open ? "open" : "none"} />
-                        <span className="text-[9px] leading-none text-[#78716c]">{day.letter}</span>
-                      </span>
-                    ))}
-                  </Link>
-                )}
+                {!host.available && host.handle && weeks.get(host.hostId) && <WeekBars handle={host.handle} week={weeks.get(host.hostId)!} />}
               </li>
             ))}
           </ul>
