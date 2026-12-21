@@ -185,7 +185,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
           pressed (`canChange`); after that the stars given are only drawn. */}
       {rating && (rating.mine !== null || rating.state === "open") && (
         <section className="mt-4 rounded border border-blue-600 p-4 text-sm" data-stars-box>
-          <RateBox callId={call.id} otherName={otherName} given={rating.mine} canPress={rating.mine === null || rating.canChange} />
+          <RateBox callId={call.id} otherName={otherName} given={rating.mine} canPress={rating.mine === null || rating.canChange} changeUntil={rating.canChange ? rating.changeUntil : null} />
         </section>
       )}
 

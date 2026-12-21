@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 
 /** A five-pointed star, filled or as an outline. */
@@ -25,8 +26,16 @@ function Star({ filled }: { filled: boolean }) {
  * the stars up to it are filled; after it the page says what was saved (`given`). Under a mouse the stars fill up
  * to the one pointed at.
  */
-export function StarRow({ given, labels }: { given: number | null; /** What each star is called, for someone who cannot see it: "1 star" … "5 stars". */ labels: string[] }) {
+export function StarRow({ given, labels, until }: { given: number | null; /** What each star is called, for someone who cannot see it: "1 star" … "5 stars". */ labels: string[]; /** The moment the stars given can no longer be changed, or null. */ until: string | null }) {
   const { pending, data } = useFormStatus();
+  // When the minutes to change the stars are over, the page reads itself again: the stars are then only drawn,
+  // so nobody presses a star that would be refused.
+  const router = useRouter();
+  useEffect(() => {
+    if (!until) return;
+    const timer = setTimeout(() => router.refresh(), Math.max(new Date(until).getTime() - Date.now(), 0) + 1_000);
+    return () => clearTimeout(timer);
+  }, [until, router]);
   const [over, setOver] = useState<number | null>(null);
   const sending = pending ? Number(data?.get("stars")) || null : null;
   const lit = over ?? sending ?? given ?? 0;

@@ -18,7 +18,7 @@ import { StarsSoon } from "./stars-soon";
  * left it, a second or two. Nothing is shown and nothing is said for that moment; the page reads
  * itself again, and the stars appear. (The page that draws this puts no box round it then.)
  */
-export function RateBox({ callId, otherName, soon = false, given = null, canPress = true }: { callId: string; otherName: string; soon?: boolean; /** The stars this person gave already. */ given?: number | null; /** A star can be pressed: nothing was given yet, or it can still be changed. */ canPress?: boolean }) {
+export function RateBox({ callId, otherName, soon = false, given = null, canPress = true, changeUntil = null }: { callId: string; otherName: string; soon?: boolean; /** The stars this person gave already. */ given?: number | null; /** A star can be pressed: nothing was given yet, or it can still be changed. */ canPress?: boolean; /** Until when the stars given can be changed: at that moment the page reads itself again, and they are only drawn. */ changeUntil?: Date | null }) {
   if (soon) {
     return (
       <span hidden data-stars="soon">
@@ -39,7 +39,7 @@ export function RateBox({ callId, otherName, soon = false, given = null, canPres
     <form action={rateCallAction} data-stars={given === null ? "open" : "change"}>
       <input type="hidden" name="callId" value={callId} />
       {title}
-      <StarRow given={given} labels={[1, 2, 3, 4, 5].map((stars) => RESULTS_WORDS.stars(stars))} />
+      <StarRow given={given} labels={[1, 2, 3, 4, 5].map((stars) => RESULTS_WORDS.stars(stars))} until={changeUntil?.toISOString() ?? null} />
     </form>
   );
 }

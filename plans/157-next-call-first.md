@@ -127,6 +127,11 @@ time; the link on the call screen of a call paid for afterwards; the wider stop 
 check scripts. Already so: a rating cannot change once it counts (it can only be changed while the call can still
 be rated, and a rating counts seven days after the call, when rating has closed); the server's tip rule.
 
+Astra read the code of part 1 (21 December 2026), five points. Taken: when the five minutes are over, the page
+reads itself again, so the stars are only drawn and nobody presses one that would be refused. Not taken: a
+database clock for the very last instant of the seven days (a change is refused once rating has closed; a delay of
+milliseconds is not worth a second clock); and the three points now listed under "What is not built".
+
 Part 2, the phone apps (its own pull request): `next` on `GET /api/app/calls/[id]/results` (her handle, or null);
 the screen `mobile/src/app/next-call.tsx`; the star row in `mobile/src/results/stars.tsx`; the step on from the
 call screen. An app installed before part 2 knows nothing of `next` and goes on as today; its "Send" with the
@@ -154,5 +159,13 @@ question still works against the changed rule (the first rating is saved, a seco
 - **A request whose card needs a further step at the bank** ends on the request's page, not on the stars, for the
   same reason.
 - **Nothing reminds him of the stars later.** As today.
+- **The site's top bar stays on the new screen**, and with it the pop-up of an invitation to her membership, which
+  comes once over whatever page is in front (plan 124). If Maya invites Sam in the seconds after the call, it
+  comes over the calendar. Left as it is: that pop-up is meant to come at once.
+- **A time of hers that Sam is himself taken for is still shown** on the new screen, as on her page; the request
+  box says so when he presses it.
+- **"Your request was sent to …" is written into the page before he sends**, as the place the form goes to once
+  the server confirms. Someone who opened that address by hand would read the line without having sent anything;
+  only he could, and only to himself.
 - **"Notify me when a time opens" on the new screen.** The founder asked for the calendar alone. With no open times
   the screen does not come at all.
