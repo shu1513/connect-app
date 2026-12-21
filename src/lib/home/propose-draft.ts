@@ -65,3 +65,10 @@ export function tappedMark(day: string, minute: number, minutes: number): Marked
   const hour = tappedBlock(minute);
   return { day, from: hour.startMinute, to: Math.max(hour.endMinute, Math.min(1440, hour.startMinute + minutes)) };
 }
+
+/**
+ * Asked in the phone apps before a screen with marked times, or a typed note, is left without sending
+ * (plans/156-propose-in-its-own-box.md): the screen goes, and what was marked with it. (On the website the form is
+ * in a box that keeps what was marked, so nothing is asked there.)
+ */
+export const UNSENT_WORDS = { title: "Leave without sending?", words: "The times you marked will be lost.", stay: "Stay", leave: "Leave" } as const;

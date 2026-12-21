@@ -6,6 +6,7 @@ import { CustomerAccounts } from "@/components/customer-accounts";
 import { DeclineSure } from "@/components/decline-sure";
 import { HostPhoto } from "@/components/host-photo";
 import { LocalTime } from "@/components/local-time";
+import { ProposeBox } from "@/components/propose-box";
 import { ProposeTimes } from "@/components/propose-times";
 import { Rating } from "@/components/rating";
 import { SlotStrip } from "@/components/slot-strip";
@@ -15,6 +16,7 @@ import { HOST_NOTE_WORDS } from "@/lib/booking/host-note";
 import { keepWeekFor } from "@/lib/booking/kept-times";
 import { LIMITS } from "@/lib/booking/rules";
 import { openHoursAhead } from "@/lib/booking/proposals";
+import { INVITE_WORDS, PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
 import { SLOT_STRIP } from "@/lib/booking/slot-strip";
 import { NOW_WORDS } from "@/lib/booking/now-words";
 import { aboutWaiting, byTime, regularsFirst, type Waiting } from "@/lib/booking/waiting-list";
@@ -248,20 +250,29 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
                       {WAITING_WORDS.propose}
                     </p>
                   )}
-                  {calendar && booking.source !== "now" && idStand === "passed" && (
-                    // (Her calendar's time zone is its key, as it is the form's below: when the zone changes, the fold is shut again with the form.)
-                    <details key={calendar.timeZone} data-propose-fold={booking.id}>
-                      <summary className={`${answerButton} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>{WAITING_WORDS.propose}</summary>
-                    </details>
+                  {calendar && pickWeek && booking.source !== "now" && idStand === "passed" && (
+                    // The form opens in a box over the page (plans/156-propose-in-its-own-box.md), as "Decline" does: the list
+                    // behind it stays as it was. Her calendar's time zone is the key of the box and of the form: when the zone
+                    // changes (the page is drawn again every so often), the box is shut and the form starts again, so a time
+                    // chosen under one zone is never sent under another.
+                    <ProposeBox
+                      key={calendar.timeZone}
+                      id={booking.id}
+                      label={WAITING_WORDS.propose}
+                      className={answerButton}
+                      title={PROPOSAL_WORDS.boxTitle(customerName)}
+                      close={PROPOSAL_WORDS.boxClose}
+                      detail={
+                        <>
+                          {INVITE_WORDS.askedFor}
+                          <LocalTime iso={start} />
+                        </>
+                      }
+                    >
+                      <ProposeTimes key={calendar.timeZone} bookingId={booking.id} from={from} timeZone={calendar.timeZone} today={today} minutes={booking.lengthMinutes} personName={customerName} askedFor={booking.startsAt.toISOString()} week={pickWeek} open={openAhead.open} latest={openAhead.latest} />
+                    </ProposeBox>
                   )}
                 </div>
-                {/* Not any open fold in the row: her note about the person is a fold too. */}
-                {calendar && pickWeek && booking.source !== "now" && (
-                  <div className="hidden basis-full group-has-[[data-propose-fold][open]]:block" data-propose={booking.id}>
-                    {/* Her calendar's time zone is the form's key: a time chosen under one zone is never sent under another (the page is drawn again every so often). */}
-                    <ProposeTimes key={calendar.timeZone} bookingId={booking.id} from={from} timeZone={calendar.timeZone} today={today} minutes={booking.lengthMinutes} personName={customerName} askedFor={booking.startsAt.toISOString()} week={pickWeek} open={openAhead.open} latest={openAhead.latest} />
-                  </div>
-                )}
               </li>
               );
             })}

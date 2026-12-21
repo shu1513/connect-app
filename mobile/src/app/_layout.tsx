@@ -96,6 +96,7 @@ function Opened() {
           <Stack.Screen name="contacts" />
           <Stack.Screen name="following" />
           <Stack.Screen name="requests" />
+          <Stack.Screen name="propose/[id]" />
           <Stack.Screen name="now" />
           <Stack.Screen name="calls/[id]" />
           {/* The call itself: no swiping back out of it by accident (the buttons on the screen leave it). */}

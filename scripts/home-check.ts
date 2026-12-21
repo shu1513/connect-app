@@ -661,7 +661,7 @@ async function main() {
       const fromRegular = await waitingRequest(bri.id, regular.id, 4 * 24 * 60, `A request from the regular ${RUN}`);
       const withRequests = await page("/", bri.jar);
       const list = withRequests.html.slice(withRequests.html.indexOf('data-request-list="home"'));
-      check("the requests are on the home page, each with Accept and Decline that come back to it", [...sameTime, fromRegular].every((b) => list.includes(`data-request="${b.id}"`)) && count(list, 'name="from" value="home"') === 6 && count(list, ">Accept</button>") === 3 && count(list, ">Decline</button>") === 3, `${count(list, 'name="from" value="home"')} return fields`);
+      check("the requests are on the home page, each with Accept and Decline that come back to it", [...sameTime, fromRegular].every((b) => list.includes(`data-request="${b.id}"`)) && count(list, 'name="from" value="home"') === 6 && count(list, ">Accept</button>") === 3 && count(list, ">Decline</button>") === 6, `${count(list, 'name="from" value="home"')} return fields, ${count(list, ">Accept</button>")} Accept, ${count(list, ">Decline</button>")} Decline (two a request since plans/155 part 5: the button, and the one in the box that asks first)`);
       // (plans/69, choice O3: Accept ends the other requests for a time at once, so she proposes first and accepts last.)
       // That line is gone (plans/135-a-clashing-request-stays.md): accepting one no longer ends the others.
       check("where two people asked for one time, no line says any more that accepting one ends the others", count(list, "data-propose-first") === 0 && !words(list).includes("Accepting one ends the others"));

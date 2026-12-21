@@ -7,21 +7,22 @@ import { UNREACHABLE } from "@/lib/api-rules";
 import { isBooking, isRequests } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { callsBeforeWords, dateOnly, localTime } from "@/lib/home-rules";
-import { earlierOf, noteFieldOf, noteToSend } from "@/lib/proposal-rules";
+import { REQUESTS_SAID, takeSaid } from "@/lib/just-said";
+import { noteToSend } from "@/lib/proposal-rules";
 import { Asker, askBeforeAccepting } from "@/requests/asker";
 import { DeclineBox } from "@/requests/decline-box";
 import { IdNeeded } from "@/requests/id-needed";
-import { Propose } from "@/requests/propose";
-import { Button, Card, Heading, Notice, Words } from "@/ui/pieces";
+import { Button, Card, Heading, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 
 /**
  * The requests a host has to answer, read from the server, and her answers to them: what the Requests screen
  * (plans/45-phone-apps/07-a-hosts-requests.md) and the box a requested time opens on the home screen's calendar
- * (plans/93-calendar-pop-up.md) share, so the two can never differ. Accept asks once more; Decline does not.
- * "Propose another time" is a small form under the two (plans/69-home-page-in-order.md, decision 4). After any
- * answer the list is read again and shows what really happened, whichever answer won (the website and the phone,
- * or two taps).
+ * (plans/93-calendar-pop-up.md) share, so the two can never differ. Accept asks once more, and so does Decline, in
+ * a box with the field for her own words. "Propose another time" opens a screen of its own
+ * (plans/156-propose-in-its-own-box.md, `app/propose/[id].tsx`), which sends by itself; what the server said there
+ * is said here when this list is in front again (`hear`). After any answer the list is read again and shows what
+ * really happened, whichever answer won (the website and the phone, or two taps).
  *
  * `askOpening`: the app's opening question, asked again when the server says these requests are not for this
  * person as things stand.
@@ -36,10 +37,8 @@ export function useRequestList(askOpening: () => unknown, onHome?: { groups: App
   const [list, setList] = useState<AppRequests | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
-  /** The request whose "Propose another time" the sentence answers. While that request is still on the list (the proposal was refused), it is said beside its form, far down a long list, not at the top. */
-  const [saidAt, setSaidAt] = useState<string | null>(null);
-  /** Whether that request was a waiting one ("propose") or one from "Earlier requests" ("invite"): the sentence stands beside the form of its own list only, also when the request has meanwhile moved from the one to the other. */
-  const [saidFor, setSaidFor] = useState<"propose" | "invite">("propose");
+  /** The sentence is about times she sent from the screen of "Propose another time" or "Invite": on the home screen the way to "Times you proposed" then stays under it. */
+  const [saidSent, setSaidSent] = useState(false);
   const [answering, setAnswering] = useState<string | null>(null);
   /** Requests answered from here: they offer nothing more, also when the list could not be read again yet. */
   const [answered, setAnswered] = useState<readonly string[]>([]);
@@ -76,22 +75,16 @@ export function useRequestList(askOpening: () => unknown, onHome?: { groups: App
     setProblem(null);
   }, []);
 
-  /**
-   * Accept or decline one request, or propose another time for it (`sent`: the day and time, and the time zone the form named).
-   * Or, for a request that has ended (plans/155, part 3): invite its person, with the times she marked. Whatever the
-   * answer, the list is then read again.
-   */
-  async function answer(request: { id: string }, step: "accept" | "decline" | "propose" | "invite", sent: Record<string, unknown> = {}) {
+  /** Accept or decline one request (`sent`: her own words with a "no"). Whatever the answer, the list is then read again. */
+  async function answer(request: { id: string }, step: "accept" | "decline", sent: Record<string, unknown> = {}) {
     if (acting.current) return;
     acting.current = true;
     // A reading that was still on its way no longer counts.
     newest.current++;
     setAnswering(`${request.id} ${step}`);
     setSaid(null);
-    setSaidAt(step === "propose" || step === "invite" ? request.id : null);
-    if (step === "propose" || step === "invite") setSaidFor(step);
-    // (The form with every time that works sends its times to a step of its own: plans/131, part 3.)
-    const done = await ask<AppBooking>(`/api/app/bookings/${request.id}/${step === "propose" && "stretches" in sent ? "propose-times" : step}`, { body: sent });
+    setSaidSent(false);
+    const done = await ask<AppBooking>(`/api/app/bookings/${request.id}/${step}`, { body: sent });
     if (done.ok && isBooking(done.data)) {
       setSaid(done.data.notice);
       setAnswered((before) => [...before, request.id]);
@@ -107,15 +100,34 @@ export function useRequestList(askOpening: () => unknown, onHome?: { groups: App
   }
 
   /** The sentence about the last answer has been said: the home screen forgets it when it is left. */
-  const quiet = useCallback(() => setSaid(null), []);
+  const quiet = useCallback(() => {
+    setSaid(null);
+    setSaidSent(false);
+  }, []);
 
-  /** The sentence belongs beside the form of a request that is still on the list, not at the top. */
-  const atForm =
-    said !== null &&
-    saidAt !== null &&
-    !answered.includes(saidAt) &&
-    Boolean(saidFor === "invite" ? !onHome && earlierOf(list?.earlier)?.rows.some((row) => row.id === saidAt) : (onHome ? onHome.groups : list?.groups)?.some((group) => group.requests.some((request) => request.id === saidAt)));
-  return { list, problem, said, saidAt, atForm, answering, answered, noteOpen, setNoteOpen, load, forget, answer, quiet };
+  /**
+   * What the screen of "Propose another time" was answered with a moment ago ("Sent. …"): said here once, by the
+   * list that comes to the front first. The request it was about offers nothing more, also when the list cannot be
+   * read again just now.
+   */
+  const hear = useCallback(() => {
+    const taken = takeSaid(REQUESTS_SAID);
+    if (taken === null) return;
+    setSaid(taken.words || null);
+    setSaidSent(true);
+    const about = taken.about;
+    if (about !== null) setAnswered((before) => [...before, about]);
+  }, []);
+
+  /** Opens that screen for one request. The sentence about the answer before it goes: the next "Sent. …" is then new, and the list shows it from the top again. */
+  const propose = useCallback(
+    (id: string) => {
+      quiet();
+      router.push({ pathname: "/propose/[id]", params: { id } });
+    },
+    [quiet],
+  );
+  return { list, problem, said, saidSent, answering, answered, noteOpen, setNoteOpen, load, forget, answer, quiet, hear, propose };
 }
 
 export type RequestList = ReturnType<typeof useRequestList>;
@@ -136,7 +148,7 @@ function lineOf(request: AppWaitingOne): string {
 export function RequestGroup({ group, requests, availableNowOn, frame = true, onLeave }: { group: AppRequests["groups"][number]; requests: RequestList; availableNowOn: boolean; frame?: boolean; onLeave?: () => void }) {
   const colors = useColors();
   const watch = useWatch();
-  const { said, saidAt, atForm, answering, answered, noteOpen, setNoteOpen, answer } = requests;
+  const { answering, answered, noteOpen, setNoteOpen, answer } = requests;
   /** The request whose "Decline" was pressed: the box that asks first is open for it (the founder, 21 December 2026). */
   const [declining, setDeclining] = useState<string | null>(null);
   /** What she has typed in that box, by request: kept when the box closes, so a "no" that could not be sent does not cost her the words. A request that is answered leaves the list, and its words with it. */
@@ -200,8 +212,8 @@ export function RequestGroup({ group, requests, availableNowOn, frame = true, on
                   }}
                 />
               ) : null}
-              {/* (A form whose time zone has changed since she chose a time starts again, empty and folded: `key`.) */}
-              {request.answer.propose ? <Propose key={request.answer.propose.zone} bookingId={request.id} propose={request.answer.propose} note={noteFieldOf(request.answer.note)} refused={atForm && saidAt === request.id ? said : null} busy={answering === `${request.id} propose`} disabled={answering !== null} onSend={(sent) => void answer(request, "propose", sent)} /> : atForm && saidAt === request.id ? <Notice>{said}</Notice> : null}
+              {/* On a screen of its own (plans/156): the list stays as it is, and a box that lies over the screen puts itself away first. */}
+              {request.answer.propose ? <Button label={request.answer.propose.label} kind="plain" disabled={answering !== null} onPress={leave(() => requests.propose(request.id))} /> : null}
             </>
           ) : request.answer.elsewhere ? (
             <>

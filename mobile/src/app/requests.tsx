@@ -12,9 +12,9 @@ import { BackLink, Card, Heading, Loading, Notice, Page, Problem, TextLink, Titl
 /**
  * The requests a host has to answer (plans/45-phone-apps/07-a-hosts-requests.md): the website's
  * list on a phone. Requests for the same time sit together, so she can compare the people who
- * asked for it. Accept asks once more; Decline does not. "Propose another time" is a small form
- * under the two (plans/69-home-page-in-order.md, decision 4). After any answer the list is read again
- * and shows what really happened, whichever answer won (the website and the phone, or two taps).
+ * asked for it. Accept and Decline ask once more. "Propose another time" opens a screen of its own
+ * (plans/156-propose-in-its-own-box.md); back here, this list says what was sent. After any answer the list is
+ * read again and shows what really happened, whichever answer won (the website and the phone, or two taps).
  *
  * What is shown about each person is decided on the server. The list asks again by itself while
  * it is in front: a request for a call right now needs its answer within minutes.
@@ -26,7 +26,7 @@ export default function RequestsScreen() {
   const { opening, refresh: askOpening } = useOpening();
   const availableNowOn = opening.kind === "ready" && opening.start.switches.availableNow;
   const requests = useRequestList(askOpening);
-  const { list, problem, said, atForm, load, forget } = requests;
+  const { list, problem, said, load, forget, hear } = requests;
   const [pulling, setPulling] = useState(false);
   /** How many blocks had been sent when this list was last emptied or first shown (see lib/requests-fresh.ts). */
   const blocksSeen = useRef(blocksSent());
@@ -40,6 +40,8 @@ export default function RequestsScreen() {
         blocksSeen.current = blocksSent();
         forget();
       }
+      // Back from the screen of "Propose another time": what the server said there.
+      hear();
       void load();
       const listener = AppState.addEventListener("change", (state) => {
         if (state === "active") void load();
@@ -49,7 +51,7 @@ export default function RequestsScreen() {
         listener.remove();
         if (timer) clearInterval(timer);
       };
-    }, [load, forget, refreshSeconds]),
+    }, [load, forget, hear, refreshSeconds]),
   );
 
   async function pull() {
@@ -65,7 +67,7 @@ export default function RequestsScreen() {
   // they are on that call, under "Upcoming calls" on the home screen. The title counts only requests.
   if (!list) return problem ? <Problem words={problem} onRetry={() => void load()} onBack={back} /> : <Loading />;
   return (
-    <Page refreshing={pulling} onRefresh={() => void pull()} said={atForm ? null : said}>
+    <Page refreshing={pulling} onRefresh={() => void pull()} said={said}>
       <BackLink onBack={back} />
       <Title>{list.title}</Title>
       {problem ? <Notice>{problem}</Notice> : null}
@@ -74,7 +76,7 @@ export default function RequestsScreen() {
           {line}
         </Words>
       ))}
-      {said && !atForm ? <Notice>{said}</Notice> : null}
+      {said ? <Notice>{said}</Notice> : null}
       {list.empty ? <Words soft>{list.empty}</Words> : null}
       {list.groups.map((group) => (
         <RequestGroup key={group.startsAt} group={group} requests={requests} availableNowOn={availableNowOn} />

@@ -79,10 +79,9 @@ export default async function MoveCallPage(props: PageProps<"/calls/[id]/move">)
                 ? { hint: MOVE_WORDS.hintHost(otherName), typedWrong: MOVE_WORDS.typedWrong(form.minutes) }
                 : {
                     included: MOVE_WORDS.included(otherName, zone.replace(/_/g, " ")),
-                    how: MOVE_WORDS.how,
-                    howTouch: MOVE_WORDS.howTouch,
                     keyOpen: MOVE_WORDS.keyOpen(otherName),
                     keyExtra: MOVE_WORDS.keyExtra,
+                    keyExtraTouch: MOVE_WORDS.keyExtraTouch,
                     noExtra: MOVE_WORDS.noExtra,
                     hint: MOVE_WORDS.hintCustomer(otherName),
                     typedWrong: MOVE_WORDS.typedWrong(form.minutes),

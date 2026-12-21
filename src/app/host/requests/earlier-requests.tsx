@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CustomerAccounts } from "@/components/customer-accounts";
 import { HostPhoto } from "@/components/host-photo";
 import { LocalTime } from "@/components/local-time";
+import { ProposeBox } from "@/components/propose-box";
 import { ProposeTimes } from "@/components/propose-times";
 import { Rating } from "@/components/rating";
 import { db, schema } from "@/db";
@@ -10,7 +11,7 @@ import { offerOf } from "@/lib/booking/bookings";
 import { keepWeekFor } from "@/lib/booking/kept-times";
 import { INVITE } from "@/lib/booking/proposal-rules";
 import { invitableFor, openHoursAhead } from "@/lib/booking/proposals";
-import { INVITE_WORDS } from "@/lib/booking/proposal-words";
+import { INVITE_WORDS, PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
 import { aboutWaiting } from "@/lib/booking/waiting-list";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { callsBeforeWords, dayOf } from "@/lib/home/rules";
@@ -24,9 +25,9 @@ import { hostIdStand, identityState } from "@/lib/safety/identity";
  * What is shown about each person is what a waiting request shows (`aboutWaiting`): nothing but the name across a
  * block or for a closed account, though such a person is not on the list in the first place.
  *
- * "Invite" opens the form of "Propose another time" under that one person (`invite` in the page's address): her open
- * hours are in by themselves and she can add other times, for the length he asked for. One form at a time, so a long
- * list does not carry a calendar for every row. Where the sending would refuse her (she cannot be booked today, has
+ * "Invite" opens the form of "Propose another time" for that one person (`invite` in the page's address), in a box
+ * over the page (plans/156-propose-in-its-own-box.md): her open hours are in by themselves and she can add other
+ * times, for the length he asked for. One form at a time, so a long list does not carry a calendar for every row. Where the sending would refuse her (she cannot be booked today, has
  * not passed the identity check, or no longer offers that length) there is no "Invite".
  */
 export async function EarlierRequests({ hostId, inviteId }: { hostId: string; inviteId: string | null }) {
@@ -88,7 +89,24 @@ export async function EarlierRequests({ hostId, inviteId }: { hostId: string; in
                 </Link>
               )}
               {calendar && week && ahead && opened?.booking.id === booking.id && (
-                <div className="basis-full" data-invite-form={booking.id}>
+                // The same box as "Propose another time" (plans/156): it stands open when the page comes, since "Invite"
+                // led here; closed, its own "Invite" opens it again, with what she marked still in it.
+                <ProposeBox
+                  key={calendar.timeZone}
+                  id={booking.id}
+                  invite
+                  openAtStart
+                  label={INVITE_WORDS.button}
+                  className="warm-secondary inline-flex items-center"
+                  title={INVITE_WORDS.boxTitle(customerName)}
+                  close={PROPOSAL_WORDS.boxClose}
+                  detail={
+                    <>
+                      {INVITE_WORDS.askedFor}
+                      <LocalTime iso={booking.startsAt.toISOString()} />
+                    </>
+                  }
+                >
                   <ProposeTimes
                     key={calendar.timeZone}
                     bookingId={booking.id}
@@ -104,7 +122,7 @@ export async function EarlierRequests({ hostId, inviteId }: { hostId: string; in
                     open={ahead.open}
                     latest={ahead.latest}
                   />
-                </div>
+                </ProposeBox>
               )}
             </li>
           );

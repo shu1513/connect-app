@@ -54,7 +54,7 @@ export function RequestsAt({ at, onLeave, onChanged, onGone, onBusy }: { at: str
   const { opening, refresh: askOpening } = useOpening();
   const availableNowOn = opening.kind === "ready" && opening.start.switches.availableNow;
   const read = useRequestList(askOpening);
-  const { list, problem, said, atForm, load } = read;
+  const { list, problem, said, load } = read;
   const busy = read.answering !== null;
   useEffect(() => {
     onBusy(busy);
@@ -98,7 +98,7 @@ export function RequestsAt({ at, onLeave, onChanged, onGone, onBusy }: { at: str
   return (
     <>
       {problem ? <Notice>{problem}</Notice> : null}
-      {said && !atForm ? <Notice>{said}</Notice> : null}
+      {said ? <Notice>{said}</Notice> : null}
       <RequestGroup group={group} requests={requests} availableNowOn={availableNowOn} frame={false} onLeave={onLeave} />
     </>
   );
