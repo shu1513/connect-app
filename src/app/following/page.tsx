@@ -78,7 +78,8 @@ export default async function FollowingPage(props: PageProps<"/following">) {
       ) : (
         <ul className="mt-6 space-y-4">
           {hosts.map((host) => (
-            <li key={host.hostId} className={`${host.available ? warm.available : warm.card} text-sm`} data-followed={host.available ? "available" : "not"}>
+            // Every host has the same plain box: "Available now" at the right says it, with no colour of its own for the box (the founder, 20 December 2026).
+            <li key={host.hostId} className={`${warm.card} text-sm`} data-followed={host.available ? "available" : "not"}>
               {/* Her name, and at the right what the home page has there: "Available now", or her week bars (plans/154). */}
               <div className="flex items-center justify-between gap-3">
                 <p className="min-w-0 text-lg font-bold">

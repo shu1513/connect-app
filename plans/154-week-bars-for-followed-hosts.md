@@ -112,6 +112,8 @@ Asked for by the founder the same evening, on pictures of the Following page (th
 - **The Following page gets the week bars too,** at the right of a host who is not available now.
 - **No "Unfollow" on the Following page.** It stood on every row. A customer stops following on
   the host's page, where he followed her.
+- **No box colour of its own for an available host on the Following page.** Every host has the
+  same plain box; "Available now" at the right says it.
 - **No paragraph under the title "Hosts you follow".** It said who sees what, and that the page
   looks again every minute (no explaining text on screens).
 
