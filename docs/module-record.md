@@ -23030,3 +23030,11 @@ only because of its address (a website page asked for a sign-in); the rest of it
    time is long enough" could name a reason that was not the true one (he may be taken at every
    start). It now says "There is no time they could choose. Add a time and send again.", on the
    website too.
+
+**CodeRabbit's read of part 3 (21 December 2026): one point, taken.** In the apps a refusal of
+what the form sent (for example "There is no time they could choose") was drawn under the send
+button, where it could lie below the screen's edge. It now stands right above the send button
+she pressed, in the invitation's form and in "Propose another time" alike; where the form has
+gone meanwhile, it stands in the form's place. Tried on the iPhone simulator with the send
+button at the bottom edge: the sentence is in sight.
+

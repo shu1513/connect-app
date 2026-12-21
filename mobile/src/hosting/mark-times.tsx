@@ -5,7 +5,7 @@ import { addDays, CALENDAR, daysInView, dayToMoveTo, segmentsOf } from "../../..
 import { clockWords, dayLong, GRID_WORDS } from "../../../src/lib/home/hours-draft";
 import { canMarkDay, cutToLimits, fieldsOf, type Marked, markLimits, tappedMark, withMarked } from "../../../src/lib/home/propose-draft";
 import { dayOf } from "../../../src/lib/home/rules";
-import { Button, TextLink, Words } from "@/ui/pieces";
+import { Button, Notice, TextLink, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 
 const HOUR = CALENDAR.hourPixels;
@@ -42,7 +42,7 @@ export type MarkedSent = { zone: string; stretches: { start: string; end: string
  * the screen was sent. Each screen draws this with the calendar's clock as its `key`, so a time marked under one
  * time zone is never sent under another.
  */
-export function MarkTimes({ times, busy, disabled, onSend }: { times: AppProposeTimes; busy: boolean; disabled: boolean; onSend: (sent: MarkedSent) => void }) {
+export function MarkTimes({ times, busy, disabled, refused = null, onSend }: { times: AppProposeTimes; busy: boolean; disabled: boolean; /** The server's sentence when it refused what was sent: right above the send button. */ refused?: string | null; onSend: (sent: MarkedSent) => void }) {
   const colors = useColors();
   const { timeZone, today, minutes, words } = times;
   const limits = useMemo(() => markLimits(times.earliest, times.latest, timeZone, minutes), [times.earliest, times.latest, timeZone, minutes]);
@@ -203,6 +203,7 @@ export function MarkTimes({ times, busy, disabled, onSend }: { times: AppPropose
       ) : null}
 
       <Words soft>{words.hint}</Words>
+      {refused ? <Notice>{refused}</Notice> : null}
       <Button label={words.send} busy={busy} disabled={disabled} onPress={() => onSend({ zone: timeZone, stretches: marked.map(fieldsOf) })} />
     </View>
   );

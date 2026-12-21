@@ -38,9 +38,11 @@ export function EarlierRequests({ earlier, requests }: { earlier: NonNullable<Ap
           </Text>
           {/* (A form whose time zone has changed since she marked a time starts again, folded: `key`.) */}
           {row.invite && !answered.includes(row.id) ? (
-            <Propose key={row.invite.zone} bookingId={row.id} propose={row.invite} timesOnly busy={answering === `${row.id} invite`} disabled={answering !== null} onSend={(sent) => void answer(row, "invite", sent)} />
+            <Propose key={row.invite.zone} bookingId={row.id} propose={row.invite} timesOnly refused={atForm && saidAt === row.id ? said : null} busy={answering === `${row.id} invite`} disabled={answering !== null} onSend={(sent) => void answer(row, "invite", sent)} />
+          ) : atForm && saidAt === row.id ? (
+            // The form has gone (she can no longer invite): the refusal stands in its place.
+            <Notice>{said}</Notice>
           ) : null}
-          {atForm && saidAt === row.id ? <Notice>{said}</Notice> : null}
         </View>
       ))}
     </Card>
