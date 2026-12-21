@@ -136,15 +136,21 @@ days of her "no", and invites him.
    and is told when she takes calls again. Why, when the founder has said a member who never
    books is fine: this host cannot be booked at all, so a member would pay for time he cannot
    use.
-7. **She lifts it herself, every time. (founder)** One button. Nothing is "on trial"
-   afterwards. Signing in alone does not lift it: she presses the button, so she knows what
-   happened.
-8. **Counting starts again. (builder)** Opening Creator Blvd moves her date, so a new pause
-   needs 14 new days and 3 new people.
+7. **She lifts it herself, every time. (founder)** One button. Signing in alone does not lift
+   it: she presses the button, so she knows what happened.
+8. **Counting starts again. (builder)** Opening Creator Blvd moves her date, and so does the
+   press of the button itself, so a new pause needs 14 new days and 3 new people. (The date is
+   exact to about a day: a sign-in that is in use is written down once a day at most.)
 9. **Missed calls win. (Astra: "never overrides a stricter pause")** Her booked calls are
-   judged while she is paused for being away, as always. If she misses two in a row, the pause
-   becomes plan 99's pause, with plan 99's rules: her coming calls are cancelled, and who can
-   lift it is decided there. Her members are not written to a second time.
+   judged while she is paused for being away, as always. This pause and its lift leave plan
+   99's count alone: a call she missed before going away still counts, and "her next call
+   decides" stays as it was. If the count says so (two missed in a row, or one while her next
+   call decides), the pause becomes plan 99's pause, with plan 99's rules: her coming calls
+   are cancelled, and who can lift it is decided there. Her members are not written to a
+   second time.
+9a. **A customer who cancels a booked call during the pause pays no late fee. (builder)** As
+   during plan 99's pause today. She has not been there for 14 days; he should not pay for
+   giving up on her. (Astra would charge the usual late fee, since the call still stands.)
 10. **What she is told. (builder)** One email at the pause, and the box above. No reminder.
 11. **What others are told. (as plan 99)** Only that she "is not taking calls at the moment".
 12. **The team's time. (founder's wish)** No email to the founder. The Admin page's People list
@@ -161,7 +167,9 @@ days of her "no", and invites him.
 15. **One invitation per person. (founder: "1 time slot invite", "one time invitation";
     Astra)** The list shows each person once, with his newest such request. Once he is invited
     he is off the list, whatever he does with the invitation. If he asks again later and that
-    request ends too, he is on it again.
+    request ends too, he is on it again. The sending itself checks this once more, with both
+    calendars locked: the request must be his newest one that counts, and made after any
+    earlier invitation to him. Rules 16 and 20 are checked there too.
 16. **Not on the list. (builder)** Someone who already has a request waiting with her, a call
     coming with her, or times from her still open; someone who blocked her or whom she blocked;
     a closed or paused account.
@@ -189,8 +197,7 @@ days of her "no", and invites him.
 24. **Her own words. (founder's example; Astra would allow only ready-made sentences)** Up to
     300 characters, the limit of the note a customer writes with his request.
 25. **One way. (founder)** The customer cannot answer it. It is not a conversation, and it
-    opens none. The rule of 26 November for messaging stays as it is: a host cannot write to
-    someone she has never had a call with.
+    opens none. The rules for messaging (plan 49) stay as they are.
 26. **Shown as hers. (builder; answers Astra's worry)** Under Creator Blvd's own sentence, as
     `Hanna wrote: "…"`. Plain text; a web address in it is not made into a link.
 27. **Where it is not. (builder)** Not in an email and not in the alert on a phone. Her words
@@ -213,12 +220,31 @@ Four parts, each with the usual flow (build, Astra, pull request, CodeRabbit).
   one. No other new column: the date exists, and the requests are counted from `bookings`.
 - `src/lib/missed-calls/`: a round for the helper that finds hosts to pause (rules 1 to 4) and
   pauses each under her calendar's lock with the step plan 99 has (`pauseInStep`), which marks
-  and gives up her members' months. What comes after the step (`finishPause`) leaves her coming
-  calls alone for this reason: it only switches "Available now" off and ends waiting requests.
+  and gives up her members' months. For this reason the step leaves her count of missed calls,
+  "next call decides" and the date counting starts from as they are. What comes after the step
+  (`finishPause`) leaves her coming calls alone for this reason: it only switches "Available
+  now" off and ends waiting requests. The helper's later tries (`runMissedCalls`, seven days)
+  hand the reason on, so that a late try never cancels a call.
+- Requests that end at this pause get an ending reason of their own, with the words the
+  customer reads today ("is no longer available"). `endWaitingRequestsOf` gives one reason to a
+  suspended account, a closed one and plan 99's pause; without its own reason, rule 13 could
+  not tell these requests from those later.
 - `afterJudgement` (`rules.ts`): only plan 99's own pause stops the counting of missed calls
-  (rule 9).
-- `takeCallsAgain`: for this reason the host can always lift it, and "next call decides" is
-  not set.
+  (rule 9). When the count calls for plan 99's pause while she is paused for being away, a
+  branch of its own changes the reason, the date and who can lift it, sends plan 99's email to
+  her and cancels her coming calls. It does not go through her members' months again and does
+  not write to her members again.
+- `takeCallsAgain`: for this reason the host can always lift it; her count and "next call
+  decides" stay as they were; and her own press is written down as a sign of life
+  (`noteHostActive`), so rule 8 does not hang on the daily renewal of a sign-in.
+- The phone apps renew a sign-in on an hourly timer (`mobile/src/lib/opening.tsx`). When this
+  part is built it is checked that the timer does not run while the app is out of sight, so an
+  app left in a pocket does not count as "opened".
+- Her members' emails (`src/lib/membership/emails.ts`): `queueHostNotTakingCallsEmail` says
+  today that the member's booked call was cancelled and his time is back. For this pause it
+  gets its own sentence: his booked calls stand. The same in `queueHostTakesCallsAgainEmail`.
+- Late cancelling (`cancelOutcomeFor`, `src/lib/payments/cancel.ts`) is left as it is: no late
+  fee while she is paused, for either reason (rule 9a).
 - Words: the box, the email, the Admin page's line (`src/lib/missed-calls/words.ts`). The apps
   already draw the box from finished sentences the server hands them
   (`src/lib/app-door/calls-pause.ts`), so the apps need no new build for the box.
@@ -232,25 +258,44 @@ Four parts, each with the usual flow (build, Astra, pull request, CodeRabbit).
 - `src/lib/booking/proposals.ts`: `inviteAfterRequest`, beside `proposeTimes` and sharing its
   checks (her identity check, her offer, blocks, the calendar's time zone, "something must be
   there to choose"). It does not end the request (it has ended) and does not change its
-  history. `proposedStarts` offers the old time for an invitation.
+  history. It checks rules 15, 16 and 20 itself, under the calendar locks `proposeTimes` takes.
+- The old time: `oldStartOf` answers "none" for an invitation. That one change lets both
+  `proposedStarts` show the time he first asked for and `proposedStartOffered` accept it.
+- The proposal's time to answer is stored with it (`expiresAt`), so 3 days needs nothing but
+  the number.
 - A reader for the list (rules 13 to 16), and the part "Earlier requests" on
   `src/app/host/requests/page.tsx` with the person's box and "Invite".
 - The customer's side is the proposal's own: `src/components/proposal-choice.tsx`, the page
-  `/proposals/<id>`, the row on top of his home page (plan 142), the kept time and the card
-  step (plans 56 and 131). Only the words differ ("invites you to a call").
+  `/proposals/<id>`, the kept time and the card step (plans 56 and 131). The words differ
+  ("invites you to a call"). The row on top of his home page (plan 142,
+  `choicesWaitingFor` in `src/lib/booking/waiting-choices.ts`) gets a row of its own for an
+  invitation: today's row names the old time with "Cannot do", which is wrong when she offers
+  that very time again.
 - `scripts/propose-times-check.ts` gets the invitation's journeys.
 
 **Part 3: the invitation in the phone apps.** "Earlier requests" with "Invite" on the apps'
 requests screen (`mobile/src/requests/`), using the apps' own calendar for proposing
-(`propose.tsx`), and the invitation's words where the apps show times a host proposed.
+(`propose.tsx`), and the invitation's own row where the apps show times a host proposed
+(`appChoices`). Two things the apps need besides: the server's step that hands the apps her
+week for proposing (`proposeWeekFor`, `src/lib/app-door/requests.ts`) refuses a request that
+has ended, and must take one that can be invited; and the home screen shows the way to her
+requests only while something waits (`RequestsForYou`, `mobile/src/home/sections.tsx`), so
+the Hosting screen gets a lasting link to it, as the website has.
 
 **Part 4: the note, website and apps.**
 
 - Migration: `bookings.host_note` and `time_proposals.note`.
 - `decline`, `proposeTimes` and `inviteAfterRequest` take the note (trimmed, 300 characters).
-- The three messages carry "Hanna wrote: …" and the small "Report"
-  (`src/lib/booking/emails.ts` for the "no", `proposal-words.ts` and the proposal's box).
-- The report's copy of a request holds her note too (`src/lib/safety/reports.ts`).
+- The note is never put into the message's own words: `tell` (`src/lib/messages/messages.ts`)
+  and `noInMessages` (`src/lib/booking/emails.ts`) use the same words for the message and its
+  email, and those stay as they are. The note is stored on its own and drawn on its own, under
+  the message: on the Messages page, in the proposal's box (`ProposalChoice`), and in what the
+  apps are handed (`connectMessagesFor`, `proposalForApp`), each with the first request's id
+  for "Report".
+- The report (`reportedPersonFor`, `src/lib/safety/reports.ts`) copies her note with a "no" and
+  her note with proposed times, each under its own name, and the founder's page of reports
+  (`src/app/admin/reports/page.tsx`) shows them. A customer can already open the report form
+  for a request of his that has ended.
 - The field on the website's request list and proposal box, and in the apps.
 
 ## How it is checked
@@ -261,7 +306,9 @@ In the check scripts, against a private database whose name ends in "_check":
   three people in 13 days do not, and the same three on day 14 do; a host who opened Creator
   Blvd on day 10 is not paused; a call-now request does not count; a waiting request ends; a
   booked call stays; Cory's month is marked and a held month is let go; she lifts it twice in
-  a row without help; two missed booked calls during the pause turn it into plan 99's pause.
+  a row without help; two missed booked calls during the pause turn it into plan 99's pause,
+  and so do one missed call before she went away and one after; her members are not written
+  to twice; a late try of the helper cancels no call.
 - The invitation: only the right endings are on the list; day 31 is off; one person is there
   once; after an invitation he is off; he chooses, confirms his card, and the call is booked at
   her price of that day; a blocked person cannot be invited; the eleventh open invitation is
@@ -272,6 +319,45 @@ In the check scripts, against a private database whose name ends in "_check":
 Then by hand in a browser as Hanna and as Tom, and on the iPhone simulator and the Android test
 phone for parts 3 and 4. The older check scripts that read the request list and the proposal's
 box are run again (`git grep` for their marks).
+
+## What Astra said about this plan, and what was done with it
+
+Astra read the plan against the code before anything was built: "ready with changes", ten
+points. Fable decided.
+
+**Taken (each is worked into the rules and "What gets built" above):**
+
+- *This pause must not wipe out a missed call.* Plan 99's pause step and its lift set the count
+  of missed calls back to zero. A host could miss one call, go away, come back, miss another,
+  and never reach plan 99's pause. Now this pause and its lift leave the count alone (rule 9).
+- *Her members' email would say their booked call was cancelled.* It gets its own sentence.
+- *Turning this pause into plan 99's pause needs its own branch,* which does not go through
+  her members' months a second time; and the helper's later tries must know the reason, or a
+  late try would cancel calls that are meant to stay.
+- *"Opened Creator Blvd" is written down once a day at most.* So her press of "Take calls
+  again" is written down by itself, and the apps' hourly timer is looked at when part 1 is
+  built.
+- *The time he first asked for would be shown and then refused.* One change in `oldStartOf`.
+- *Requests that end at this pause need their own ending reason,* or the list of "Earlier
+  requests" could not find them.
+- *One invitation per person is checked in the sending itself,* under the calendar locks.
+- *Two screens need more than new words:* the customer's row for an invitation, and in the apps
+  a lasting way to the requests screen and a server step that takes an ended request.
+- *The note is stored and drawn apart from the message,* so it can never slip into an email,
+  and the report and the founder's page of reports carry it.
+
+**Not taken, and why:**
+
+- *Charge the usual late fee when a customer cancels a booked call during this pause.* Astra's
+  reason: the call still stands, so the ordinary rule should hold. Fable's: she has shown no
+  sign of life for 14 days, and a customer who gives up on her should not pay her for it. It
+  is also what the code does today for every pause (rule 9a).
+
+**What Astra found sound:** the members' money (a month that is only held has no booked call,
+because a member's booking takes the month's money first; a running month's booked money stays
+set aside and is settled as always); the count from `bookings` (`endedAt` is there); the
+customer's walk through a proposal that points at an ended request, with the stored time to
+answer and a fresh agreement to the card; and the report form for an ended request.
 
 ## What is not built, and why (kept up to date)
 
