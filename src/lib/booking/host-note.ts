@@ -20,11 +20,13 @@ export const HOST_NOTE_WORDS = {
 } as const;
 
 /**
- * What she typed, as it is kept: trimmed; null for nothing. `undefined` for a note that is too long: the caller
- * refuses the whole step with `HOST_NOTE_WORDS.tooLong`, and nothing is cut off without her knowing.
+ * What she typed, as it is kept: one line, trimmed; null for nothing. `undefined` for a note that is too long: the
+ * caller refuses the whole step with `HOST_NOTE_WORDS.tooLong`, and nothing is cut off without her knowing. A line
+ * break becomes one space, as the note is drawn as one quoted line; it also counts as one character, however the
+ * form sent it (a browser's form sends a line break as two characters, which made 300 typed characters 301).
  */
 export function hostNoteOf(raw: unknown): string | null | undefined {
-  const text = typeof raw === "string" ? raw.trim() : "";
+  const text = typeof raw === "string" ? raw.replace(/\s+/g, " ").trim() : "";
   if (text === "") return null;
   return text.length > LIMITS.noteMax ? undefined : text;
 }

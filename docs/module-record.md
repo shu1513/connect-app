@@ -23069,3 +23069,16 @@ It is optional: "Decline" and "Send" work as before without it.
   on the page of proposed times, and "Report" opens the form.
 - Not built: her own note shown back to her; a note with a "no" to a call asked for right now;
   changing a note after sending. The plan names why.
+
+**Astra's read of part 4 (21 December 2026): "not ready", two points, both taken.**
+
+1. *A note typed and then folded shut was still sent on the website* (the apps already dropped
+   it). The field with a "no" is now its own small piece (`src/components/decline-note.tsx`)
+   that is switched off while "Add a note" is folded, so the form leaves it out. The form of
+   proposed times asks the fold itself at the moment of sending. Tried in the browser: a note
+   typed, folded away and then "Decline" or "Send" pressed at once keeps nothing.
+2. *300 typed characters with a line break were refused as 301*, because a browser's form
+   sends a line break as two characters. `hostNoteOf` now makes every run of spaces and line
+   breaks one space before it counts: the note is one quoted line anyway. Tried in the
+   browser: a note of two lines is kept as one line.
+

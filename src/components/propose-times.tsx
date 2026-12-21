@@ -93,6 +93,10 @@ export function ProposeTimes({
   const [answer, setAnswer] = useState<string | null>(null);
   /** Her own words with the times (plans/155, rule 23): optional, and not for a booked call that would move. */
   const [note, setNote] = useState("");
+  /** Whether "Add a note" is unfolded: words she typed and folded away again are not sent, as in the phone apps. */
+  const [noteOpen, setNoteOpen] = useState(false);
+  /** The fold itself: "Send" asks it, not the state above, which follows a moment after a press. */
+  const noteFold = useRef<HTMLDetailsElement>(null);
   const [sending, startSend] = useTransition();
   const [shown, setShown] = useState<string | null>(null);
   /** A stretch being dragged out with the mouse: where the press was, and where the pointer is now. */
@@ -194,7 +198,7 @@ export function ProposeTimes({
       try {
         // Sent: the server sends the browser to the page with the sentence, and nothing comes back here.
         const stretches = marked.map(fieldsOf);
-        setAnswer((callId ? await proposeForCallNow({ id: callId, zone: timeZone, otherName: personName, stretches }) : await proposeTimesNow({ id: bookingId, from, zone: timeZone, stretches, invite, note })).refused);
+        setAnswer((callId ? await proposeForCallNow({ id: callId, zone: timeZone, otherName: personName, stretches }) : await proposeTimesNow({ id: bookingId, from, zone: timeZone, stretches, invite, note: noteFold.current?.open ? note : "" })).refused);
       } catch (error) {
         unstable_rethrow(error);
         setAnswer(WAITING_WORDS.proposeNotSent);
@@ -318,9 +322,9 @@ export function ProposeTimes({
         )}
       </ul>
       {!callId && (
-        <details className="mt-3" data-propose-note>
+        <details ref={noteFold} className="mt-3" data-propose-note onToggle={(event) => setNoteOpen(event.currentTarget.open)}>
           <summary className="inline-flex min-h-11 cursor-pointer list-none items-center underline underline-offset-2 opacity-80 [&::-webkit-details-marker]:hidden">{HOST_NOTE_WORDS.add}</summary>
-          <textarea name="note" rows={2} maxLength={LIMITS.noteMax} value={note} onChange={(event) => setNote(event.target.value)} aria-label={HOST_NOTE_WORDS.field} className="mt-1 block w-full max-w-xl rounded border border-neutral-400 p-2" />
+          <textarea name="note" rows={2} maxLength={LIMITS.noteMax} disabled={!noteOpen} value={note} onChange={(event) => setNote(event.target.value)} aria-label={HOST_NOTE_WORDS.field} className="mt-1 block w-full max-w-xl rounded border border-neutral-400 p-2" />
         </details>
       )}
       <div className="mt-3">
