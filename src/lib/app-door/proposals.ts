@@ -8,6 +8,7 @@ import { earliestProposedStart } from "@/lib/booking/proposal-rules";
 import { INVITE_WORDS, MOVE_WORDS, PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
 import { openHoursAhead, openProposalsOfHost, proposalPage } from "@/lib/booking/proposals";
 import { dayOf } from "@/lib/home/rules";
+import { zoneName } from "@/lib/home/zone-list";
 import type { Call, Payment } from "@/db/schema";
 import { appHostNote } from "./connect-messages";
 import type { AppCallPage, AppMoveForm, AppProposal, AppProposeTimes, AppRequests, AppTimedLine } from "./types";
@@ -40,10 +41,11 @@ export async function requestTimesFor(hostId: string, booking: { startsAt: Date;
     earliest: week.earliest,
     latest: hours.latest,
     words: {
+      zone: zoneName(offer.timeZone, offer.timeZone),
       included: PROPOSAL_WORDS.included(zoneWords(offer.timeZone)),
       how: PROPOSAL_WORDS.howTouch,
       keyOpen: PROPOSAL_WORDS.keyOpen,
-      keyExtra: PROPOSAL_WORDS.keyExtra,
+      keyExtra: PROPOSAL_WORDS.keyExtraTouch(customerName),
       noExtra: PROPOSAL_WORDS.noExtra,
       remove: PROPOSAL_WORDS.remove,
       hint: invite ? INVITE_WORDS.hint : PROPOSAL_WORDS.hint,
@@ -106,10 +108,11 @@ export async function moveFormForApp(personId: string, callId: string, now: Date
       earliest: earliestProposedStart(now).toISOString(),
       latest: form.latest.toISOString(),
       words: {
+        zone: zoneName(zone, zone),
         included: role === "host" ? PROPOSAL_WORDS.included(zoneWords(zone)) : MOVE_WORDS.included(otherName, zoneWords(zone)),
         how: role === "host" ? PROPOSAL_WORDS.howTouch : MOVE_WORDS.howTouch,
         keyOpen: role === "host" ? PROPOSAL_WORDS.keyOpen : MOVE_WORDS.keyOpen(otherName),
-        keyExtra: role === "host" ? PROPOSAL_WORDS.keyExtra : MOVE_WORDS.keyExtra,
+        keyExtra: role === "host" ? PROPOSAL_WORDS.keyExtraTouch(otherName) : MOVE_WORDS.keyExtraTouch,
         noExtra: role === "host" ? PROPOSAL_WORDS.noExtra : MOVE_WORDS.noExtra,
         remove: PROPOSAL_WORDS.remove,
         hint: role === "host" ? MOVE_WORDS.hintHost(otherName) : MOVE_WORDS.hintCustomer(otherName),

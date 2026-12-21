@@ -95,6 +95,13 @@ export async function proposeWeekFor(hostId: string, booking: { id: string; cust
   return {
     // The form with every time that works (plans/131, part 3); the rest is the one-time form's, for an app from before it.
     ...(times ? { times } : {}),
+    screen: {
+      title: invite ? INVITE_WORDS.boxTitle(customerName) : PROPOSAL_WORDS.boxTitle(customerName),
+      asked: INVITE_WORDS.askedFor,
+      invite,
+      one: invite ? null : { start: KEPT_WORDS.start(zone), zone, send: WAITING_WORDS.proposeSend, hint: KEPT_WORDS.proposeHint },
+      note: { label: HOST_NOTE_WORDS.box, max: LIMITS.noteMax },
+    },
     week: keepWeekForApp(zone, dayOf(now, zone), keepWeek),
     minutes: booking.lengthMinutes,
     lengthWords: lengthWords(booking.lengthMinutes),

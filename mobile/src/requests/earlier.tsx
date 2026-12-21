@@ -1,11 +1,10 @@
+import { router } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 import type { AppRequests } from "../../../src/lib/app-door/types";
 import { callsBeforeWords, dateOnly, localTime } from "@/lib/home-rules";
-import { noteFieldOf } from "@/lib/proposal-rules";
 import { Asker } from "@/requests/asker";
 import type { RequestList } from "@/requests/list";
-import { Propose } from "@/requests/propose";
-import { Card, Heading, Notice } from "@/ui/pieces";
+import { Button, Card, Heading } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 
 /**
@@ -13,13 +12,13 @@ import { type, useColors } from "@/ui/theme";
  * people whose request to her ended without a call, each once, with "Invite". The website's list on a phone: who
  * is on it, what is shown about each person and whether "Invite" is offered are all decided on the server.
  *
- * "Invite" unfolds the calendar of "Propose another time" (`Propose`), with her open hours already in it; what she
- * marks goes to the invitation's own step. Afterwards the list is read again: the person is then under "Times you
- * proposed", where she can take the invitation back.
+ * "Invite" opens the screen of "Propose another time" (plans/156-propose-in-its-own-box.md, `app/propose/[id].tsx`),
+ * with her open hours already in its calendar; what she marks goes to the invitation's own step. Back here the list
+ * is read again: the person is then under "Times you proposed", where she can take the invitation back.
  */
 export function EarlierRequests({ earlier, requests }: { earlier: NonNullable<AppRequests["earlier"]>; requests: RequestList }) {
   const colors = useColors();
-  const { said, saidAt, atForm, answering, answered, answer } = requests;
+  const { answering, answered } = requests;
   return (
     <Card>
       <Heading>{earlier.title}</Heading>
@@ -37,13 +36,7 @@ export function EarlierRequests({ earlier, requests }: { earlier: NonNullable<Ap
             {row.askedWords}
             {localTime(row.askedFor)}
           </Text>
-          {/* (A form whose time zone has changed since she marked a time starts again, folded: `key`.) */}
-          {row.invite && !answered.includes(row.id) ? (
-            <Propose key={row.invite.zone} bookingId={row.id} propose={row.invite} timesOnly note={noteFieldOf(row.note)} refused={atForm && saidAt === row.id ? said : null} busy={answering === `${row.id} invite`} disabled={answering !== null} onSend={(sent) => void answer(row, "invite", sent)} />
-          ) : atForm && saidAt === row.id ? (
-            // The form has gone (she can no longer invite): the refusal stands in its place.
-            <Notice>{said}</Notice>
-          ) : null}
+          {row.invite && !answered.includes(row.id) ? <Button label={row.invite.label} kind="plain" disabled={answering !== null} onPress={() => router.push({ pathname: "/propose/[id]", params: { id: row.id } })} /> : null}
         </View>
       ))}
     </Card>

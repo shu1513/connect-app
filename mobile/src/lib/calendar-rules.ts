@@ -50,6 +50,26 @@ export function proposeWeekOf(value: unknown, zone: string): AppProposeWeek | nu
   return answer.week.timeZone === zone ? answer : null;
 }
 
+/** That answer with what the screen of "Propose another time" shows around the calendar (plans/156-propose-in-its-own-box.md). */
+export type ProposeAnswer = AppProposeWeek & { screen: NonNullable<AppProposeWeek["screen"]> };
+
+/**
+ * The same answer for that screen: null when it cannot be read, or comes from a server before the screen (no
+ * `screen`). The one-time form names its own clock: where that is not the calendar's, nothing is drawn either, as a
+ * time chosen there would be read as another hour.
+ */
+export function proposeScreenOf(value: unknown): ProposeAnswer | null {
+  if (!isThing(value) || !isThing(value.week) || !isText(value.week.timeZone)) return null;
+  const answer = proposeWeekOf(value, value.week.timeZone);
+  const screen = value.screen;
+  if (!answer || !hasTexts(screen, ["title", "asked"]) || typeof screen.invite !== "boolean") return null;
+  if (!isThing(screen.note) || !isText(screen.note.label) || !isNumber(screen.note.max) || screen.note.max <= 0) return null;
+  if (screen.one !== null && !(hasTexts(screen.one, ["start", "zone", "send", "hint"]) && screen.one.zone === answer.week.timeZone)) return null;
+  // An invitation has no one-time form.
+  if (screen.invite && screen.one !== null) return null;
+  return answer as ProposeAnswer;
+}
+
 /** The card of the person she chose in "A time for one person" (plans/97), as the server answers: the card, or null when nothing may be shown; undefined when the answer cannot be read. */
 export function keepCardOf(value: unknown): AppKeepCard["card"] | undefined {
   if (!isThing(value)) return undefined;

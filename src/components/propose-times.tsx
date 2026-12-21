@@ -13,6 +13,7 @@ import { addDays, CALENDAR, daysInView, dayToMoveTo, minuteOfDay, segmentsOf } f
 import { clockWords, dayLong, HOURS_GRID, snapped } from "@/lib/home/hours-draft";
 import { canMarkDay, cutToLimits, fieldsOf, type Marked, markLimits, tappedMark, withMarked } from "@/lib/home/propose-draft";
 import { dayOf } from "@/lib/home/rules";
+import { zoneName } from "@/lib/home/zone-list";
 import { weekStart } from "./week-start";
 
 const WIDE = "(min-width: 720px)";
@@ -71,7 +72,7 @@ export function ProposeTimes({
   /** `bookingId` is a request that has ended, and its person is invited (plans/155, part 2). */
   invite?: boolean;
   /** Sentences that differ from the host's form on a request. */
-  words?: Partial<{ included: string; how: string; howTouch: string; keyOpen: string; keyExtra: string; noExtra: string; hint: string; typedWrong: string }>;
+  words?: Partial<{ included: string; keyOpen: string; keyExtra: string; keyExtraTouch: string; noExtra: string; hint: string; typedWrong: string }>;
   /** The page the form is on, so the answer comes back to it. */
   from: string;
   /** Her calendar's time zone, and today's date in it. */
@@ -93,12 +94,6 @@ export function ProposeTimes({
   const [answer, setAnswer] = useState<string | null>(null);
   /** Her own words with the times (plans/155, rule 23): optional, and not for a booked call that would move. */
   const [note, setNote] = useState("");
-  /** Whether "Add a note" is unfolded: words she typed and folded away again are not sent, as in the phone apps. */
-  const [noteOpen, setNoteOpen] = useState(false);
-  /** The fold itself: "Send" asks it, not the state above, which follows a moment after a press. */
-  const noteFold = useRef<HTMLDetailsElement>(null);
-  // She may have opened it before this page came alive: that press was not heard.
-  useEffect(() => setNoteOpen(noteFold.current?.open ?? false), []);
   const [sending, startSend] = useTransition();
   const [shown, setShown] = useState<string | null>(null);
   /** A stretch being dragged out with the mouse: where the press was, and where the pointer is now. */
@@ -200,7 +195,7 @@ export function ProposeTimes({
       try {
         // Sent: the server sends the browser to the page with the sentence, and nothing comes back here.
         const stretches = marked.map(fieldsOf);
-        setAnswer((callId ? await proposeForCallNow({ id: callId, zone: timeZone, otherName: personName, stretches }) : await proposeTimesNow({ id: bookingId, from, zone: timeZone, stretches, invite, note: noteFold.current?.open ? note : "" })).refused);
+        setAnswer((callId ? await proposeForCallNow({ id: callId, zone: timeZone, otherName: personName, stretches }) : await proposeTimesNow({ id: bookingId, from, zone: timeZone, stretches, invite, note })).refused);
       } catch (error) {
         unstable_rethrow(error);
         setAnswer(WAITING_WORDS.proposeNotSent);
@@ -235,14 +230,21 @@ export function ProposeTimes({
       <input type="hidden" name="from" value={from} />
       <input type="hidden" name="zone" value={timeZone} />
       {invite && <input type="hidden" name="invite" value="1" />}
-      <p className="mt-5 text-[#57534e]" data-mark-zone={timeZone}>
+      {/* Read to someone who cannot see the calendar, and shown where it is not drawn (no script). With the calendar
+          on show, the time zone beside the month and the key say it (the founder, 21 December 2026). */}
+      <p className={drawn ? "sr-only" : "mt-5 text-[#57534e]"} data-mark-zone={timeZone}>
         {words?.included ?? PROPOSAL_WORDS.included(timeZone.replace(/_/g, " "))}
       </p>
       {drawn && (
         <div className="mt-2" aria-hidden data-mark-days={days.join(",")} data-mark-columns={columns}>
-          <p className="text-[#57534e]">{wide ? (words?.how ?? PROPOSAL_WORDS.how) : (words?.howTouch ?? PROPOSAL_WORDS.howTouch)}</p>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-            <p className="font-semibold">{months}</p>
+            <p>
+              <span className="font-semibold">{months}</span>
+              {/* The clock the calendar runs on, by its plain name ("Pacific Time (Los Angeles)"). */}
+              <span className="block text-sm text-[#57534e]" data-mark-zone-name>
+                {zoneName(timeZone, timeZone)}
+              </span>
+            </p>
             <div className="flex items-center gap-2">
               <button type="button" tabIndex={-1} className={arrow} disabled={days[0] <= today} onClick={() => setShown(dayToMoveTo(first, columns, -1))} data-mark-before>
                 ‹
@@ -252,6 +254,12 @@ export function ProposeTimes({
               </button>
             </div>
           </div>
+          {/* The key, over the calendar: its orange line also says how a time is added. */}
+          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-[#57534e]" data-mark-key>
+            <Key look="bg-[#bbf7d0]" words={words?.keyOpen ?? PROPOSAL_WORDS.keyOpen} />
+            <Key look="bg-[#c2410c]" words={wide ? (words?.keyExtra ?? PROPOSAL_WORDS.keyExtra(personName)) : (words?.keyExtraTouch ?? PROPOSAL_WORDS.keyExtraTouch(personName))} />
+            {/* Only what can be acted on is named. Grey (busy) and faint (too soon, too far ahead) need no words (the founder, 15 December 2026). */}
+          </p>
           <div className="mt-3 text-xs select-none">
             <div className="grid overflow-hidden pr-1 [scrollbar-gutter:stable]" style={acrossDays}>
               <div />
@@ -301,11 +309,6 @@ export function ProposeTimes({
               </div>
             </div>
           </div>
-          <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#57534e]">
-            <Key look="bg-[#bbf7d0]" words={words?.keyOpen ?? PROPOSAL_WORDS.keyOpen} />
-            <Key look="bg-[#c2410c]" words={words?.keyExtra ?? PROPOSAL_WORDS.keyExtra} />
-            {/* Only what can be acted on is named. Grey (busy) and faint (too soon, too far ahead) need no words (the founder, 15 December 2026). */}
-          </p>
         </div>
       )}
       {/* The added times in words, each with the button that takes it out again. */}
@@ -324,10 +327,8 @@ export function ProposeTimes({
         )}
       </ul>
       {!callId && (
-        <details ref={noteFold} className="mt-3" data-propose-note onToggle={(event) => setNoteOpen(event.currentTarget.open)}>
-          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center underline underline-offset-2 opacity-80 [&::-webkit-details-marker]:hidden">{HOST_NOTE_WORDS.add}</summary>
-          <textarea name="note" rows={2} maxLength={LIMITS.noteMax} disabled={!noteOpen} value={note} onChange={(event) => setNote(event.target.value)} aria-label={HOST_NOTE_WORDS.field} className="mt-1 block w-full max-w-xl rounded border border-neutral-400 p-2" />
-        </details>
+        // An empty field, with no link to unfold first, as in the box of "Decline" (the founder, 21 December 2026).
+        <textarea name="note" rows={2} maxLength={LIMITS.noteMax} value={note} onChange={(event) => setNote(event.target.value)} placeholder={HOST_NOTE_WORDS.box} aria-label={HOST_NOTE_WORDS.field} className="mt-3 block w-full max-w-xl rounded border border-neutral-400 bg-transparent p-2" data-propose-note />
       )}
       <div className="mt-3">
         <button type="submit" disabled={sending} className="min-h-11 rounded border border-neutral-500 px-4 py-1.5" data-propose-send>

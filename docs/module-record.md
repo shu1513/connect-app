@@ -23170,3 +23170,47 @@ its words when it closed. The words now live with the list, by request: they are
 box at the next try, and after "Cancel", as on the website. Looked at on the iPhone
 simulator: words typed, "Cancel", the box opened again with the words in it, and the "no"
 sent with them.
+
+## Plan 156: "Propose another time" in its own box (21 December 2026)
+
+Asked for by the founder after pressing "Propose another time" in the phone app, where the form
+unfolded under the request with "Close (propose another time)" and two sentences over the
+calendar: "the 'Your open hours are already...Los Angeles' seems unnecessary right?", "better
+to have propose another time in a pop up or different screen?", and about the website: "after
+clicking this button 'propose another time' you sort of don't expect the main screen to
+change?". Astra was asked and said the same. The plan is `plans/156-propose-in-its-own-box.md`.
+
+**What changed.** On the website "Propose another time" and "Invite" open a box over the page
+(`src/components/propose-box.tsx`), wide on a computer and filling the screen at phone width;
+"Close", Escape and a press beside it close it, and what she marked is kept. In the apps they
+open a screen of their own (`mobile/src/app/propose/[id].tsx`); the form under the request
+(`mobile/src/requests/propose.tsx`) is gone. Over the calendar the two sentences are gone, on
+the propose form, the invitation and the move of a booked call: the month has the time zone's
+plain name under it, and the key stands above the calendar ("Your open hours, included", "Tap
+to add a time for Maya Check"). The note is a plain field. In the apps, leaving with a time
+marked asks "Leave without sending?" first, also on the screen that moves a booked call.
+
+**For apps already installed.** The server still sends the old sentences (`included`,
+`howTouch`), so an older app looks as before. The new screen's words come from the server
+(`screen` in the answer of `propose-week`); an app that gets no `screen` says the calendar
+could not be loaded.
+
+**Found while trying it.** On the iPhone the keyboard came up over the note field at the bottom
+of the new screen. The field and the send button are now kept above the keyboard
+(`useKeepInSight` in `mobile/src/hosting/mark-times.tsx`).
+
+**Older checks that had fallen behind.** `scripts/home-check.ts` counted three "Decline"
+buttons for three requests; since plan 155, part 5 there are two a request (the button, and the
+one in the box that asks first). Brought up to date here. `scripts/move-call-check.ts` has two
+checks about a "Tomorrow" email that plan 140 switched off; they fail on main as well and are
+left as they are.
+
+**Checked.** Website and app type checks, style checks and tests (2668 and 534 passed).
+`app-proposals-check`, `propose-times-check`, `home-check`, `home-browser-check` (with new
+checks for the box, the time zone's name, the missing sentences, and the box opened from inside
+the calendar's box) and `hosting-browser-check`: all passed. By hand in the browser: the box at
+computer and phone width, a mark and a note kept after "Close" and Escape, sent with the note,
+the invitation's box, the box inside the home page's calendar box. On the iPhone simulator: the
+new screen, a mark, "Stay", the note above the keyboard, sent with the note, back on the home
+page with "Sent. …", and an invitation sent from "Earlier requests". Not looked at: Android (no
+phone connected).

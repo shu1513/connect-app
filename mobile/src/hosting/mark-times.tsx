@@ -1,13 +1,12 @@
-import { useMemo, useState } from "react";
+import { type ComponentRef, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import type { AppNoteField, AppProposeTimes } from "../../../src/lib/app-door/types";
+import type { AppProposeTimes } from "../../../src/lib/app-door/types";
 import { addDays, CALENDAR, daysInView, dayToMoveTo, segmentsOf } from "../../../src/lib/home/calendar";
 import { clockWords, dayLong, GRID_WORDS } from "../../../src/lib/home/hours-draft";
 import { canMarkDay, cutToLimits, fieldsOf, type Marked, markLimits, tappedMark, withMarked } from "../../../src/lib/home/propose-draft";
 import { dayOf } from "../../../src/lib/home/rules";
 import { noteToSend } from "@/lib/proposal-rules";
-import { NoteField } from "@/requests/host-note";
-import { Button, Notice, TextLink, Words } from "@/ui/pieces";
+import { Button, Field, Notice, TextLink, useKeepInSight, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 
 const HOUR = CALENDAR.hourPixels;
@@ -34,6 +33,10 @@ export type MarkedSent = { zone: string; stretches: { start: string; end: string
  * The form of "Propose another time" in the app (plans/131-propose-all-free-times.md, part 3), for a waiting request
  * and for a booked call, by the rules the website's form uses (`src/lib/home/propose-draft`).
  *
+ * Over the calendar stand the month, the plain name of its time zone, and the key, whose second line also says how
+ * a time is added. Until 21 December 2026 two sentences stood there; the founder had them removed ("seems
+ * unnecessary", plans/156-propose-in-its-own-box.md).
+ *
  * Three days across, the hours down, on the clock the server names. Green is the host's open hours: for a host they
  * are part of what she sends whatever is drawn; for a customer they show where the two may meet. Grey is what the
  * person is taken for; the faint part is too soon or too far ahead. A tap marks the whole hour it landed in (or as
@@ -43,9 +46,12 @@ export type MarkedSent = { zone: string; stretches: { start: string; end: string
  * Nothing is sent before the button is pressed, and the server decides: what the calendar shows is a hint from what
  * the screen was sent. Each screen draws this with the calendar's clock as its `key`, so a time marked under one
  * time zone is never sent under another.
+ *
+ * `note`: the field for a host's own words with the times, simply there (no link to unfold), as in the box of
+ * "Decline". `onDirty`: told whether something is marked or typed that leaving the screen would lose.
  */
-export function MarkTimes({ times, busy, disabled, refused = null, note, onSend }: { times: AppProposeTimes; busy: boolean; disabled: boolean; /** The server's sentence when it refused what was sent: right above the send button. */ refused?: string | null; /** The field for her own words with the times (plans/155, part 4): for a request and an invitation, not for a booked call that would move. */ note?: AppNoteField | null; onSend: (sent: MarkedSent) => void }) {
-  const [noteText, setNoteText] = useState<string | null>(null);
+export function MarkTimes({ times, busy, disabled, refused = null, note, onSend, onDirty }: { times: AppProposeTimes; busy: boolean; disabled: boolean; /** The server's sentence when it refused what was sent: right above the send button. */ refused?: string | null; note?: { label: string; max: number } | null; onSend: (sent: MarkedSent) => void; onDirty?: (dirty: boolean) => void }) {
+  const [noteText, setNoteText] = useState("");
   const colors = useColors();
   const { timeZone, today, minutes, words } = times;
   const limits = useMemo(() => markLimits(times.earliest, times.latest, timeZone, minutes), [times.earliest, times.latest, timeZone, minutes]);
@@ -53,6 +59,13 @@ export function MarkTimes({ times, busy, disabled, refused = null, note, onSend 
   const [said, setSaid] = useState<string | null>(null);
   const [shown, setShown] = useState<string | null>(null);
   const [whole, setWhole] = useState(false);
+  // While she types her note, the field and the send button under it stay above the keyboard (found on the iPhone
+  // walk of plans/156: at the bottom of the screen the keyboard came up over the field).
+  const sendPart = useRef<ComponentRef<typeof View>>(null);
+  const [typing, setTyping] = useState(false);
+  useKeepInSight(sendPart, typing, noteText);
+  const dirty = marked.length > 0 || noteText.trim() !== "";
+  useEffect(() => onDirty?.(dirty), [dirty, onDirty]);
 
   // The days first shown begin with the earliest start, or with the day the calendar is asked to open on if that is later.
   const soonest = limits.earliest.day > today ? limits.earliest.day : today;
@@ -103,10 +116,12 @@ export function MarkTimes({ times, busy, disabled, refused = null, note, onSend 
 
   return (
     <View style={styles.all}>
-      <Words>{words.included}</Words>
-      <Words soft>{words.how}</Words>
       <View style={styles.top}>
-        <Text style={[styles.months, { color: colors.text }]}>{monthsOf(days)}</Text>
+        <View style={styles.when}>
+          <Text style={[styles.months, { color: colors.text }]}>{monthsOf(days)}</Text>
+          {/* The clock the calendar runs on, by its plain name ("Pacific Time (Los Angeles)"); from a server before that name, the zone's own. */}
+          <Text style={[styles.tiny, { color: colors.soft }]}>{typeof words.zone === "string" && words.zone !== "" ? words.zone : timeZone.replace(/_/g, " ")}</Text>
+        </View>
         <View style={styles.moves}>
           <Pressable accessibilityRole="button" accessibilityLabel="The three days before" accessibilityState={{ disabled: noBefore }} disabled={noBefore} style={[round, noBefore ? styles.faint : null]} onPress={() => setShown(dayToMoveTo(firstDay, 3, -1))}>
             <Text style={[styles.arrow, { color: colors.text }]}>‹</Text>
@@ -115,6 +130,12 @@ export function MarkTimes({ times, busy, disabled, refused = null, note, onSend 
             <Text style={[styles.arrow, { color: colors.text }]}>›</Text>
           </Pressable>
         </View>
+      </View>
+
+      {/* The key, over the calendar: its second line also says how a time is added. Only what she can do something with is named. Grey (she is busy) and faint (too soon, too far ahead) need no words: a tap there does nothing (the founder, 15 December 2026). */}
+      <View style={styles.keys}>
+        <Key fill={OPEN} words={words.keyOpen} />
+        <Key fill={MARK.fill} words={words.keyExtra} />
       </View>
 
       {/* For the eye: a screen reader has the list of marked times below. (It cannot add a time since the typed fields were removed: see plans/131, "What is not built".) */}
@@ -182,12 +203,6 @@ export function MarkTimes({ times, busy, disabled, refused = null, note, onSend 
       </View>
 
       <TextLink label={whole ? GRID_WORDS.fewerHours : GRID_WORDS.wholeDay} onPress={() => setWhole(!whole)} />
-      <View style={styles.keys}>
-        <Key fill={OPEN} words={words.keyOpen} />
-        <Key fill={MARK.fill} words={words.keyExtra} />
-        {/* Only what she can do something with is named. Grey (she is busy) and faint (too soon, too far ahead) need no words: a tap there does nothing (the founder, 15 December 2026). */}
-      </View>
-
       <View style={styles.list}>
         {marked.length === 0 ? <Words soft>{words.noExtra}</Words> : null}
         {marked.map((one) => (
@@ -205,10 +220,12 @@ export function MarkTimes({ times, busy, disabled, refused = null, note, onSend 
         </Text>
       ) : null}
 
-      {note ? <NoteField field={note} text={noteText ?? ""} onText={setNoteText} disabled={disabled} /> : null}
-      <Words soft>{words.hint}</Words>
-      {refused ? <Notice>{refused}</Notice> : null}
-      <Button label={words.send} busy={busy} disabled={disabled} onPress={() => onSend({ zone: timeZone, stretches: marked.map(fieldsOf), ...noteToSend(note ? noteText : null) })} />
+      <View ref={sendPart} style={styles.all}>
+        {note ? <Field label={note.label} value={noteText} onChangeText={setNoteText} maxLength={note.max} multiline numberOfLines={3} textAlignVertical="top" editable={!disabled} onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} /> : null}
+        <Words soft>{words.hint}</Words>
+        {refused ? <Notice>{refused}</Notice> : null}
+        <Button label={words.send} busy={busy} disabled={disabled} onPress={() => onSend({ zone: timeZone, stretches: marked.map(fieldsOf), ...noteToSend(note ? noteText : null) })} />
+      </View>
     </View>
   );
 }
@@ -232,12 +249,13 @@ function dayShort(day: string): string {
 const styles = StyleSheet.create({
   all: { gap: 10 },
   top: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  when: { flex: 1, gap: 2 },
   months: { fontSize: type.body, fontWeight: "700" },
   moves: { flexDirection: "row", alignItems: "center", gap: 8 },
   round: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   faint: { opacity: 0.4 },
   arrow: { fontSize: 22, lineHeight: 26 },
-  tiny: { fontSize: 12, lineHeight: 16 },
+  tiny: { fontSize: 13, lineHeight: 18 },
   bold: { fontWeight: "700" },
   heads: { flexDirection: "row" },
   // Wide enough for "12 PM" at the grid's largest text.

@@ -1,6 +1,8 @@
-import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { router, useFocusEffect, useLocalSearchParams, usePreventRemove } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Alert } from "react-native";
 import type { AppMoveForm, AppMoveSent } from "../../../../src/lib/app-door/types";
+import { UNSENT_WORDS } from "../../../../src/lib/home/propose-draft";
 import { MarkTimes, type MarkedSent } from "@/hosting/mark-times";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
@@ -28,6 +30,10 @@ export default function MoveCallScreen() {
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Times are marked that leaving the screen would lose. */
+  const [marked, setMarked] = useState(false);
+  /** Sent: the proposal's own screen takes this one's place, once nothing holds this one back any more. */
+  const [sentTo, setSentTo] = useState<string | null>(null);
   const newest = useRef(0);
   /** Whether this screen is the one in front. */
   const here = useRef(false);
@@ -72,7 +78,7 @@ export default function MoveCallScreen() {
       // Only while this screen is still the one in front: an answer that comes late must not take another screen's place.
       if (here.current) {
         keepSaid(done.data.proposal, done.data.notice);
-        router.replace({ pathname: "/proposals/[id]", params: { id: done.data.proposal } });
+        setSentTo(done.data.proposal);
       }
       return;
     }
@@ -80,6 +86,24 @@ export default function MoveCallScreen() {
     // Refused: the form is read again, so it shows what holds now (a time zone that changed starts it again, empty).
     void read();
   }
+
+  // Leaving with marked times that were not sent asks first (plans/156): the link back, the phone's own way back, and a swipe.
+  usePreventRemove(marked && sentTo === null, ({ repeat }) =>
+    Alert.alert(UNSENT_WORDS.title, UNSENT_WORDS.words, [
+      { text: UNSENT_WORDS.stay, style: "cancel" },
+      {
+        text: UNSENT_WORDS.leave,
+        style: "destructive",
+        onPress: () => {
+          setMarked(false);
+          repeat();
+        },
+      },
+    ]),
+  );
+  useEffect(() => {
+    if (sentTo !== null) router.replace({ pathname: "/proposals/[id]", params: { id: sentTo } });
+  }, [sentTo]);
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
   if (!id) return <Problem words="This page could not be found." onBack={back} />;
@@ -102,7 +126,7 @@ export default function MoveCallScreen() {
       ) : null}
       {said ? <Notice>{said}</Notice> : null}
       {/* The clock the calendar runs on is the form's key: a time marked under one time zone is never sent under another. */}
-      {form.times ? <MarkTimes key={form.times.timeZone} times={form.times} busy={busy} disabled={false} onSend={(sent) => void send(sent)} /> : null}
+      {form.times ? <MarkTimes key={form.times.timeZone} times={form.times} busy={busy} disabled={false} onSend={(sent) => void send(sent)} onDirty={setMarked} /> : null}
       <TextLink label={form.back} onPress={back} />
     </Page>
   );

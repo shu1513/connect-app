@@ -1,5 +1,5 @@
 import type { AppCalendar, AppCalendarCut } from "../../../src/lib/app-door/types";
-import { choicesOf, choicesWithLengths, clockDate, clockOf, clockRead, cutBody, dayRead, dayWithClock, doneOf, hoursStamp, isCalendar, keepCardOf, proposeWeekOf, savedHoursOf, stampDate, stampOf, stampWords, startPicks, wordsOf, lengthInWords, lengthOf, lengthPriceWords, lengthRowsOf, lengthsToSend, minutesTyped } from "./calendar-rules";
+import { choicesOf, choicesWithLengths, clockDate, clockOf, clockRead, cutBody, dayRead, dayWithClock, doneOf, hoursStamp, isCalendar, keepCardOf, proposeScreenOf, proposeWeekOf, savedHoursOf, stampDate, stampOf, stampWords, startPicks, wordsOf, lengthInWords, lengthOf, lengthPriceWords, lengthRowsOf, lengthsToSend, minutesTyped } from "./calendar-rules";
 
 const choice = (value: number, words: string) => ({ value, words });
 const calendar: AppCalendar = {
@@ -185,6 +185,16 @@ describe("the calendar's answer, as the app checks it before it shows it", () =>
     expect(proposeWeekOf(answer, "America/New_York")).toBeNull();
     for (const broken of [{ ...answer, week: { ...week, taken: [{ startsAt: "x" }] } }, { ...answer, week: null }, { ...answer, minutes: "30" }, { ...answer, minutes: 0 }, { ...answer, lengthWords: undefined }, { ...answer, askedFor: null }, { ...answer, asked: [{ startsAt: "x" }] }, { ...answer, asked: null }, { ...answer, askedKey: 5 }, null, "week"]) {
       expect(proposeWeekOf(broken, "Europe/Berlin")).toBeNull();
+    }
+
+    // The same answer for the screen of "Propose another time" (plans/156): with what the screen shows around the calendar.
+    const one = { start: "Day and time (Europe/Berlin)", zone: "Europe/Berlin", send: "Propose this time", hint: "They are told." };
+    const screen = { title: "Propose another time to Maya", asked: "Asked for ", invite: false, one, note: { label: "Add a note (optional)", max: 300 } };
+    expect(proposeScreenOf({ ...answer, screen })?.screen.title).toBe("Propose another time to Maya");
+    expect(proposeScreenOf({ ...answer, screen: { ...screen, invite: true, one: null } })?.screen.invite).toBe(true);
+    // A server from before the screen, a one-time form on another clock than the calendar's, an invitation with a one-time form, a field with no room.
+    for (const broken of [answer, { ...answer, screen: { ...screen, one: { ...one, zone: "America/New_York" } } }, { ...answer, screen: { ...screen, invite: true } }, { ...answer, screen: { ...screen, note: { label: "x", max: 0 } } }, { ...answer, screen: { ...screen, title: 1 } }, { ...answer, week: null, screen }]) {
+      expect(proposeScreenOf(broken)).toBeNull();
     }
   });
 

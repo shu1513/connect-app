@@ -15,6 +15,8 @@ export const INVITE_WORDS = {
   /** Before the time the person had asked for. */
   askedFor: "Asked for ",
   button: "Invite",
+  /** The title of the form's box (website) and screen (apps). */
+  boxTitle: (name: string) => `Invite ${name}`,
   /** Under "Send to …". */
   hint: `They have ${PROPOSAL.answerHours} hours to choose a time, and the call is then booked without another step from you.`,
   sent: "Sent. They were told which times they can choose from.",
@@ -31,11 +33,18 @@ export const INVITE_WORDS = {
 
 export const PROPOSAL_WORDS = {
   // --- The host's form on a waiting request
-  /** Over the calendar: what is already in, and how to add. */
-  /** Said to everyone, also to someone who cannot see the calendar: what "Send" offers by itself, and on which clock the times are. */
+  /** The form's title, in its box on the website and on its own screen in the apps (plans/156-propose-in-its-own-box.md). */
+  boxTitle: (name: string) => `Propose another time to ${name}`,
+  /** The box's own way out, on the website. Nothing she marked is lost by it: it is there when she opens the box again. */
+  boxClose: "Close",
+  /**
+   * What "Send" offers by itself, and on which clock the times are. Not on show since 21 December 2026 (the founder:
+   * "seems unnecessary"): the time zone stands beside the month and the key says the rest. Still read to someone who
+   * cannot see the calendar, shown where the calendar is not drawn (no script), and sent to phone apps installed
+   * before that day, which show it.
+   */
   included: (zone: string) => `Your open hours are already included. Times are in your calendar's time zone, ${zone}.`,
-  how: "Drag on the calendar to add other times, for this person only.",
-  /** The same where a finger is used: a drag scrolls the page there. */
+  /** Only for phone apps installed before 21 December 2026, which show this sentence over the calendar. The key's orange line says it now (`keyExtra`). */
   howTouch: "Tap the calendar to add another hour, for this person only.",
   /** The typed way to add a time was removed on 16 December 2026 (the founder). These words still go to phone apps installed before that, which show it and refuse a page without them. */
   typedLegend: "Or type a time to add:",
@@ -44,8 +53,10 @@ export const PROPOSAL_WORDS = {
   typedTo: "To",
   typedAdd: "Add",
   typedWrong: (minutes: number) => `Choose a day you can still be booked on, and a start and an end at least ${minutes} minutes apart.`,
-  keyOpen: "Your open hours",
-  keyExtra: "Added for this person",
+  /** The key, over the calendar: green is in what she sends by itself; orange is what she adds, and how (with a mouse, and with a finger). */
+  keyOpen: "Your open hours, included",
+  keyExtra: (name: string) => `Drag to add a time for ${name}`,
+  keyExtraTouch: (name: string) => `Tap to add a time for ${name}`,
   /** Under the calendar: one line for each extra time, with a button that takes it out again. */
   extraLine: (day: string, from: string, to: string) => `${day}, ${from} to ${to}`,
   remove: "Remove",
@@ -130,11 +141,13 @@ export const MOVE_WORDS = {
   staysUntil: (other: string) => `It stays there until ${other} chooses one of your times. ${other} can choose until `,
   back: "Back to the call",
   /** The customer's form: what is green, and how to mark. A host's form says what part 1's says. */
+  /** Not on show since 21 December 2026, as the host's (`PROPOSAL_WORDS.included`): read aloud, shown without script, and sent to older phone apps. */
   included: (hostName: string, zone: string) => `Green is when ${hostName} is usually open. Times are in your time zone, ${zone}.`,
-  how: "Drag on the calendar to mark when you are free.",
+  /** Only for phone apps installed before 21 December 2026. */
   howTouch: "Tap the calendar to mark an hour you are free.",
   keyOpen: (hostName: string) => `${hostName}'s open hours`,
-  keyExtra: "You are free",
+  keyExtra: "Drag to mark when you are free",
+  keyExtraTouch: "Tap to mark when you are free",
   noExtra: "No times marked yet.",
   typedWrong: (minutes: number) => `Choose a day the call can still be moved to, and a start and an end at least ${minutes} minutes apart.`,
   hintHost: (name: string) => `The call stays as it is until ${name} chooses a time.`,

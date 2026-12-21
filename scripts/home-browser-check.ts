@@ -326,12 +326,13 @@ async function main() {
     const box = (bookingId: string) => `[data-propose="${bookingId}"]`;
     /** Opens the form of one request and waits for its calendar, which is there once the page's script runs (plans/131-propose-all-free-times.md). */
     const openForm = async (bookingId: string) => {
-      await inPage(`document.querySelector('[data-propose-fold="${bookingId}"]').open = true`);
+      // (Its button opens the box the form is in: plans/156-propose-in-its-own-box.md.)
+      await inPage(`(() => { const box = document.querySelector('[data-propose-fold="${bookingId}"]'); if (!box.open) document.querySelector('[data-propose-open="${bookingId}"]').click(); })()`);
       return until(async () => (await count(`${box(bookingId)} [data-mark-days]`)) === 1);
     };
     /** "Send to …": her open hours go by themselves, with whatever she added on the calendar. */
     const sendForm = (bookingId: string) => tap(`${box(bookingId)} [data-propose-send]`);
-    type FormLooks = { zone: string; columns: string; days: string[]; open: string[]; askedInSight: boolean; extra: string[]; lines: string[]; listWords: string; key: boolean; refused: string; send: string; fold: boolean };
+    type FormLooks = { zone: string; columns: string; days: string[]; open: string[]; askedInSight: boolean; extra: string[]; lines: string[]; listWords: string; key: boolean; refused: string; send: string; fold: boolean; zoneName: string; sentenceShown: boolean; noteField: string };
     /** What the form of one request shows and holds. With the day and the minute asked for: her open hours on that day, and whether that minute is in sight. */
     const formLooks = (bookingId: string, askedDay = "", askedMinute = 0) =>
       inPage<string>(`JSON.stringify((() => {
@@ -349,10 +350,13 @@ async function main() {
           extra: [...root.querySelectorAll("[data-mark-extra]")].map((one) => one.closest("[data-mark-column]").dataset.markColumn + ":" + one.dataset.markExtra),
           lines: [...root.querySelectorAll("[data-mark-line]")].map((one) => one.dataset.markLine),
           listWords: root.querySelector("[data-mark-list]")?.textContent.trim() ?? "",
-          key: root.textContent.includes("Added for this person"),
+          key: (root.querySelector("[data-mark-key]")?.textContent ?? "").includes("Your open hours, included") && (root.querySelector("[data-mark-key]")?.textContent ?? "").includes("Drag to add a time for "),
           refused: root.querySelector("[data-propose-refused]")?.textContent ?? "",
           send: root.querySelector("[data-propose-send]")?.textContent.trim() ?? "",
           fold: document.querySelector('[data-propose-fold="${bookingId}"]')?.open ?? false,
+          zoneName: root.querySelector("[data-mark-zone-name]")?.textContent ?? "",
+          sentenceShown: !(root.querySelector("[data-mark-zone]")?.classList.contains("sr-only") ?? false),
+          noteField: root.querySelector("textarea[data-propose-note]")?.getAttribute("placeholder") ?? "",
         };
       })())`).then((text) => JSON.parse(text) as FormLooks);
     /** A press of the mouse on the calendar of one request's form, on a day and at an hour of it (16.5 is half past 4 PM). The arrow is pressed until that day is in view. */
@@ -381,6 +385,14 @@ async function main() {
     check('the time three people asked for is a block in the colour of the Accept button with bold words, "3 requests", and the key says "Waiting for your answer"', askLook.words === "3 requests" && askLook.fill === "rgb(194, 65, 12)" && Number(askLook.weight) >= 700 && plain(await htmlOf("[data-calendar-key]")).includes("Waiting for your answer"), JSON.stringify(askLook));
     await tap(askBlock);
     check('a press opens a box over the calendar with the three people, each with Accept, Decline and "Propose another time"; she is still on the home page', (await boxPlace()).inside && plain(await htmlOf(`${BOX} h2`)) === "3 requests waiting for your answer" && (await count(`${BOX} [data-request]`)) === 3 && (await count(`${BOX} [data-propose]`)) === 3 && (await inPage<string>("location.pathname")) === "/", plain(await htmlOf(`${BOX} h2`)));
+    // "Propose another time" in that box opens its own box over it (plans/156); closing that one leaves the calendar's box open.
+    await inPage(`document.querySelector(${JSON.stringify(`${BOX} [data-propose-open]`)}).click()`);
+    await pause(300);
+    const nestedOpened = await inPage<boolean>(`(() => { const inner = document.querySelector(${JSON.stringify(`${BOX} dialog[data-propose-fold]`)}); return inner.open && inner.matches(":modal"); })()`);
+    await inPage(`document.querySelector(${JSON.stringify(`${BOX} dialog[data-propose-fold][open] [data-propose-close]`)})?.click()`);
+    await pause(300);
+    const nested = { opened: nestedOpened, innerShut: (await count(`${BOX} dialog[data-propose-fold][open]`)) === 0, outerOpen: (await boxPlace()).open, people: await count(`${BOX} [data-request]`) };
+    check('in the calendar\'s box, "Propose another time" opens its form in a box over it, and "Close" closes that one only', nested.opened && nested.innerShut && nested.outerOpen && nested.people === 3, JSON.stringify(nested));
     // The Escape key, pressed as a person presses it.
     for (const type of ["keyDown", "keyUp"]) await chromeDo("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
     const closedByEscape = await until(async () => !(await boxPlace()).open);
@@ -393,22 +405,23 @@ async function main() {
     check("closed, nothing was answered: all three still wait", !(await boxPlace()).open && (await Promise.all([ann, bob, cy].map(async (one) => (await row(one.id)).stage))).every((stage) => stage === "waiting"));
 
     await open(1280);
-    // "Propose another time" is a third button beside Accept and Decline (the founder, 7 December 2026); its form is under the three, shown only once it is pressed.
+    // "Propose another time" is a third button beside Accept and Decline (the founder, 7 December 2026); its form opens in a box over the page (the founder, 21 December 2026: plans/156-propose-in-its-own-box.md).
     const answers = await inPage<string>(`JSON.stringify((() => {
       const fold = document.querySelector('[data-propose-fold="${ann.id}"]');
-      const press = fold.querySelector("summary");
+      const press = document.querySelector('[data-propose-open="${ann.id}"]');
       const form = document.querySelector('${box(ann.id)}');
-      const decline = [...fold.parentElement.querySelectorAll("button")].find((b) => b.textContent.trim() === "Decline");
+      const decline = [...press.parentElement.querySelectorAll("button")].find((b) => b.textContent.trim() === "Decline");
       const [mine, theirs] = [press.getBoundingClientRect(), decline.getBoundingClientRect()];
       const look = (el) => { const s = getComputedStyle(el); return [s.borderTopWidth, s.borderTopColor, s.borderTopLeftRadius, s.backgroundColor, s.fontWeight, s.height].join(" "); };
       const before = form.getBoundingClientRect().height;
       press.click();
       const after = form.getBoundingClientRect();
-      const open = { shown: after.height > 0, under: after.top >= press.getBoundingClientRect().bottom, stayed: Math.abs(press.getBoundingClientRect().top - mine.top) < 1 };
-      press.click();
-      return { words: press.textContent.trim(), beside: Math.abs(mine.top - theirs.top) < 1 && mine.left > theirs.right, same: look(press) === look(decline), before, ...open, closed: form.getBoundingClientRect().height };
-    })())`).then((text) => JSON.parse(text) as { words: string; beside: boolean; same: boolean; before: number; shown: boolean; under: boolean; stayed: boolean; closed: number });
-    check('"Propose another time" is a button beside Decline that looks like it; a press shows its form under the three and does not move the button, and a second press hides the form again', answers.words === "Propose another time" && answers.beside && answers.same && answers.before === 0 && answers.shown && answers.under && answers.stayed && answers.closed === 0, JSON.stringify(answers));
+      // The box lies over the page (the browser's own dialog, with the page behind it out of reach), and the list behind it has not moved.
+      const open = { shown: after.height > 0, over: fold.open && fold.matches(":modal"), title: fold.querySelector("h2")?.textContent.trim() ?? "", stayed: Math.abs(press.getBoundingClientRect().top - mine.top) < 1, tall: document.documentElement.scrollHeight };
+      fold.querySelector("[data-propose-close]").click();
+      return { words: press.textContent.trim(), beside: Math.abs(mine.top - theirs.top) < 1 && mine.left > theirs.right, same: look(press) === look(decline), before, was: document.documentElement.scrollHeight, ...open, closed: form.getBoundingClientRect().height, shut: !fold.open };
+    })())`).then((text) => JSON.parse(text) as { words: string; beside: boolean; same: boolean; before: number; was: number; shown: boolean; over: boolean; title: string; stayed: boolean; tall: number; closed: number; shut: boolean });
+    check('"Propose another time" is a button beside Decline that looks like it; a press opens its form in a box over the page, with the person\'s name as its title, and the list behind it does not move or grow; "Close" closes the box', answers.words === "Propose another time" && answers.beside && answers.same && answers.before === 0 && answers.shown && answers.over && answers.title === "Propose another time to Ann Person" && answers.stayed && answers.tall === answers.was && answers.closed === 0 && answers.shut, JSON.stringify(answers));
     // The small week at the right of the box (plans/92-shorter-home-boxes.md): one for the time the three asked for.
     // A call of hers on the same day, well clear of that time, makes one grey bar certain: after the time, or before it late in the evening.
     const slotHour = Number(new Intl.DateTimeFormat("en-US", { timeZone: ZONE, hour: "numeric", hourCycle: "h23" }).format(slot));
@@ -481,6 +494,7 @@ async function main() {
       return from <= slotMinute && to > slotMinute;
     });
     check('"Propose another time" opens a week of her calendar that holds the day asked for, with the hour asked for in sight and her open hours on it; the key names what she adds, nothing is added yet, and the button says who it is sent to', drawn && atFirst.columns === "7" && atFirst.days.includes(slotDay) && !atFirst.days.includes(day) && openAtSlot && atFirst.askedInSight && atFirst.key && atFirst.lines.length === 0 && atFirst.extra.length === 0 && atFirst.listWords === "No other times added." && atFirst.send === "Send to Bob Person" && atFirst.refused === "", `${slotMinute} ${JSON.stringify(atFirst)}`);
+    check('over the calendar: the time zone by its plain name beside the month, and no sentence; the note is a field that is simply there, with no "Add a note" to press first', atFirst.zoneName === "Eastern Time (New York, Toronto)" && !atFirst.sentenceShown && atFirst.noteField === "Add a note (optional)" && !plain(await htmlOf(box(bob.id))).includes(">Add a note<"), JSON.stringify(atFirst));
     await pressAt(bob.id, day, 16 + 5 / 60);
     await until(async () => (await bobLooks()).lines.length === 1);
     const pressed = await bobLooks();

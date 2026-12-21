@@ -817,6 +817,14 @@ export type AppProposeWeek = {
    * absent where she has no open calendar to show, and from a server before it (the one-time form is then used).
    */
   times?: AppProposeTimes;
+  /**
+   * What the app's own screen of "Propose another time" shows around the calendar (plans/156-propose-in-its-own-box.md):
+   * its title, the words before the time that was asked for, and whether this is an invitation (the request has
+   * ended) and so goes to the step "invite". `one`: the words of the one-time form, which stands where `times` is
+   * missing; null for an invitation, which has no such form. `note`: the field for her own words, which is simply
+   * there (no link to unfold). Absent from a server before the screen.
+   */
+  screen?: { title: string; asked: string; invite: boolean; one: { start: string; zone: string; send: string; hint: string } | null; note: { label: string; max: number } };
 };
 
 /**
@@ -839,10 +847,13 @@ export type AppProposeTimes = {
   earliest: string;
   latest: string;
   words: {
-    /** What is green, and on which clock the times are. */
+    /** The plain name of the calendar's time zone ("Pacific Time (Los Angeles)"), beside the month (plans/156). Absent from a server before it: the app then writes the zone's own name. */
+    zone?: string;
+    /** What is green, and on which clock the times are. Only apps installed before 21 December 2026 show it: the time zone beside the month and the key say it now. */
     included: string;
-    /** How to mark: a tap marks an hour. */
+    /** How to mark: a tap marks an hour. Shown by those older apps only. */
     how: string;
+    /** The key, over the calendar. The second line also says how a time is added ("Tap to add a time for Maya"). */
     keyOpen: string;
     keyExtra: string;
     /** Under the calendar while nothing is marked. */

@@ -36,17 +36,23 @@ export function RequestsForYou({ toAnswer, onChanged }: { toAnswer: AppHome["toA
   // (A server from before plans/143 sends no groups: no box is drawn.)
   const groups = requestGroupsOf(toAnswer.groups) ?? [];
   const requests = useRequestList(askOpening, { groups, reload: onChanged });
-  const { said, atForm, quiet } = requests;
-  // What the server said about the last answer is said once: gone when the home screen is left.
-  useFocusEffect(useCallback(() => quiet, [quiet]));
-  // Said over the box, and also when the box is gone with the last request. (A refused proposal is said beside its form.)
-  const words = said && !atForm ? said : null;
+  const { said, quiet, hear } = requests;
+  // What the server said about the last answer is said once: gone when the home screen is left. Back from the screen
+  // of "Propose another time" (plans/156), what was said there is said here.
+  useFocusEffect(
+    useCallback(() => {
+      hear();
+      return quiet;
+    }, [hear, quiet]),
+  );
+  // Said over the box, and also when the box is gone with the last request.
+  const words = said;
   const all = typeof toAnswer.all === "string" && toAnswer.all !== "" ? <TextLink label={toAnswer.all} onPress={() => router.push("/requests")} /> : null;
   // The box is gone with the last request. When that answer was other times she proposed, the link stays under the
   // sentence: "Times you proposed", where a proposal is taken back, is on the Requests screen alone.
   if (groups.length === 0) return words ? <>
     <Notice>{words}</Notice>
-    {requests.saidAt ? all : null}
+    {requests.saidSent ? all : null}
   </> : null;
   return (
     <>

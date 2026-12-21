@@ -15,3 +15,13 @@ export function keepSaid(id: string, words: string, now = Date.now()): void {
 export function saidFor(id: string | null, now = Date.now()): string | null {
   return kept !== null && kept.id === id && now - kept.at >= 0 && now - kept.at < SHOWN_FOR_MS ? kept.words : null;
 }
+
+/** The sentence a form on its own screen was answered with, for the list of requests it came from (plans/156-propose-in-its-own-box.md). */
+export const REQUESTS_SAID = "requests";
+
+/** The same, and it is then forgotten: said once, by the screen that came to the front first. */
+export function takeSaid(id: string, now = Date.now()): string | null {
+  const words = saidFor(id, now);
+  if (words !== null) kept = null;
+  return words;
+}
