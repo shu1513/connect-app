@@ -23145,3 +23145,21 @@ opens, "Cancel" and Escape decline nobody, a press in the first half second does
 from the calendar's box. On the iPhone simulator: the box opens from the home screen and from
 the calendar's box, the keyboard comes up under it, "Cancel" closes it, a "no" with a note
 and one without are saved. Not looked at on the Android test phone (none connected).
+
+**Astra's read of part 5 (21 December 2026): three points, two taken.**
+
+1. *An app that talks to an older server (no `declineSure`) still declines on one press.* Not
+   taken: the website and the apps come from one code and the server goes first, so the case
+   is an app newer than its server for a moment. The words of the box come from the server,
+   as all words in the apps do.
+2. *If the list were read again while the box is open and no longer offered the note field,
+   words she can no longer see would still be sent.* Taken, in one line: the apps' box sends
+   what she typed only while the field is offered.
+3. *On a small phone with large letters and a long name the box's buttons could end behind
+   the keyboard.* Taken: the box ends above the keyboard and what is in it scrolls. Looked at
+   again on the iPhone simulator: a "no" with a note from the corrected box is saved.
+
+**An older check had to learn the box.** `scripts/home-browser-check.ts` pressed "Decline" in
+the calendar's box and expected the "no" at once. It now presses through the new box, and has
+two checks of its own: a press in the box's first half second declines nobody, and "Cancel"
+closes only that box. Run on a private database: all passed.

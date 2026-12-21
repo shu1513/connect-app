@@ -522,8 +522,21 @@ async function main() {
     await inPage(`document.querySelector("[data-calendar]").scrollIntoView()`);
     await tap(askAt(slot2));
     check("the box holds the two who asked", (await count(`${BOX} [data-request]`)) === 2 && plain(await htmlOf(`${BOX} h2`)) === "2 requests waiting for your answer");
-    // Decline is the second of a request's two buttons.
-    await tap(`${BOX} [data-request="${dee.id}"] form + form button`);
+    // Decline is the second of a request's two buttons. It asks first (plans/155, rule 30): a box over the calendar's
+    // box, and nothing is declined until that box's own "Decline" is pressed, which takes no press in its first half second.
+    const sureOf = (id: string) => `${BOX} [data-request="${id}"] dialog[data-decline-sure]`;
+    const declineInBox = async (id: string) => {
+      await tap(`${BOX} [data-request="${id}"] form + form button`);
+      await pause(700);
+      await tap(`${sureOf(id)} button`);
+    };
+    // (Both presses in one go, as the two presses of a double click are.)
+    await inPage(`(() => { document.querySelector(${JSON.stringify(`${BOX} [data-request="${dee.id}"] form + form button`)}).click(); document.querySelector(${JSON.stringify(`${sureOf(dee.id)} button`)}).click(); })()`);
+    await pause(700);
+    check('"Decline" opens a box that asks first, with the field for a note in it; a press in its first half second declines nobody', (await inPage<boolean>(`document.querySelector(${JSON.stringify(sureOf(dee.id))}).open`)) && plain(await htmlOf(`${sureOf(dee.id)} h2`)).startsWith("Decline ") && (await count(`${sureOf(dee.id)} textarea[name="note"]`)) === 1 && (await row(dee.id)).stage === "waiting");
+    await tap(`${sureOf(dee.id)} button + button`);
+    check('"Cancel" closes that box only: the calendar\'s box stays open with both, and nobody is declined', !(await inPage<boolean>(`document.querySelector(${JSON.stringify(sureOf(dee.id))}).open`)) && (await boxPlace()).open && (await count(`${BOX} [data-request]`)) === 2 && (await row(dee.id)).stage === "waiting");
+    await declineInBox(dee.id);
     const oneLeft = await until(async () => (await count(`${BOX} [data-request]`)) === 1 && (await count(`${BOX} [data-calendar-said]`)) === 1);
     check('Decline in the box: it stays open with the one who is left, says "Declined." itself, and she is on the same days', oneLeft && (await boxPlace()).inside && plain(await htmlOf(`${BOX} [data-calendar-said]`)).startsWith("Declined.") && plain(await htmlOf(`${BOX} h2`)) === "1 request waiting for your answer" && (await row(dee.id)).stage === "declined" && (await row(eli.id)).stage === "waiting" && (await daysInView()) === daysBefore && (await inPage<string>("location.search")).includes("in=calendar"), `${plain(await htmlOf(BOX)).slice(0, 120)} / ${await inPage<string>("location.search")}`);
     await tap(`${BOX} [data-request="${eli.id}"] form button`);
@@ -536,7 +549,7 @@ async function main() {
     await tap(askAt(slot3));
     check("the box of another time, opened after that answer, does not say it again", (await boxPlace()).open && (await count(`${BOX} [data-request="${fay.id}"]`)) === 1 && (await count(`${BOX} [data-calendar-said]`)) === 0, plain(await htmlOf(BOX)).slice(0, 120));
     // She declines that one from its box: nobody is left for that time, so the box closes and the days say it. (And no request is left waiting for what follows.)
-    await tap(`${BOX} [data-request="${fay.id}"] form + form button`);
+    await declineInBox(fay.id);
     const lastGone = await until(async () => !(await boxPlace()).open && (await count(askAt(slot3))) === 0 && plain(await htmlOf("[data-calendar-notice]")).startsWith("Declined."));
     check('Decline in that box: the box closes, "Declined." stands over the days, and the block is gone', lastGone && (await row(fay.id)).stage === "declined" && (await daysInView()) === daysBefore, plain(await htmlOf("[data-calendar-notice]")).slice(0, 80));
 
