@@ -132,7 +132,7 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
         ? {
             handle: hostProfile.handle,
             box: follow.box,
-            words: follow.box === "following" ? RESULTS_WORDS.following(otherName) : follow.box === "to-come" ? RESULTS_WORDS.followToCome : null,
+            words: follow.box === "following" ? RESULTS_WORDS.following(otherName) : null,
             standing: follow.box === "following" ? RESULTS_WORDS.followingNow : null,
             button: follow.box === "following" ? RESULTS_WORDS.unfollow : follow.box === "to-come" ? RESULTS_WORDS.dontFollow(otherName) : RESULTS_WORDS.follow,
             online: follow.askEmail ? { label: RESULTS_WORDS.emailWhenOnline(otherName), small: RESULTS_WORDS.emailWhenOnlineSmall } : null,
@@ -141,7 +141,8 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
     // By role: a host's sentence never says that she was reported (`END_WORDS.money`).
     ended: call.safetyEndedAt && results.endedBy ? RESULTS_WORDS.endedNow(results.endedBy, call.safetyEndedAt, results.endMoney) : results.oldStop && call.safetyEndedAt ? RESULTS_WORDS.endedOld(call.safetyEndedAt) : null,
     cancelled: call.cancelledAt ? RESULTS_WORDS.cancelled({ cancelledAt: call.cancelledAt, cancelledBy: call.cancelledBy, cancelledLate: call.cancelledLate }) : null,
-    bookAgain: results.bookAgain && hostProfile ? { label: RESULTS_WORDS.bookAgain(hostProfile.displayName), handle: results.bookAgain } : null,
+    // Never offered any more: "Next call with …" comes before this screen (the founder, 21 December 2026). The part stays, for apps from before it.
+    bookAgain: null,
     // "Write to …", on the website's own condition (not after an old "End call and report", not for a cancelled
     // call, and only while messages are on), and only while messages are on for the apps
     // (plans/45-phone-apps/17b-messages-between-two-people.md, decision 10).
@@ -174,7 +175,8 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
     },
     summary: {
       when: { at: call.startsAt.toISOString(), minutes: Math.max(1 / 60, (call.endsAt.getTime() - call.startsAt.getTime()) / 60_000), ...(callNowRuns(call, now) ? { noLength: RESULTS_WORDS.noLength } : {}) },
-      money: money?.words ?? null,
+      // (Not what the call cost a customer: the founder, 21 December 2026. It is under "Details".)
+      money: money && !money.quiet ? money.words : null,
       details: RESULTS_WORDS.details,
       open: Boolean(money?.open),
       more: RESULTS_WORDS.more,

@@ -8,6 +8,8 @@ import { RequestBox } from "@/components/request-box";
 import { NowBox } from "@/components/now-box";
 import { SlotPicker } from "@/components/slot-picker";
 import { FollowButton } from "@/components/follow-button";
+import { WriteTo } from "@/components/write-to";
+import { mayMessageHost } from "@/lib/conversations/send";
 import { WaitBox } from "@/components/wait-box";
 import { waitOf } from "@/lib/waits/waits";
 import { readNotice } from "@/lib/notice";
@@ -117,6 +119,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   const startDate = typeof query.start === "string" ? new Date(query.start) : null;
   const askedStart = startDate && !Number.isNaN(startDate.getTime()) ? startDate.toISOString() : null;
   const { unusedBackAt, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, project, latestPost, mine, offerIdCheck, keptForViewer, videos, introVideo } = await gatherHostPage(viewer, profile, query, { project: true, kept: true });
+  const canMessage = viewer ? await mayMessageHost(viewer.id, profile.userId) : false;
   // A time is only chosen together with its length: an address that names no length, or a length she no longer offers (she took it
   // away while the person signed up, say) opens with no time chosen, never with that start at another length and
   // another price (plans/147-sign-up-to-book.md, Astra's point 1).
@@ -245,9 +248,11 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
 
 
       {/* "Follow" after her own words and her accounts (the founder, 14 December 2026). */}
-      {follow && (
-        <div className="mt-4" data-follow={follow}>
-          <FollowButton state={follow} hostId={profile.userId} handle={profile.handle} name={profile.displayName} back={`/h/${profile.handle}`} />
+      {/* Beside it, "Message", for someone who has had a call with her (the founder, 21 December 2026: "just like facebook"). */}
+      {(follow || canMessage) && (
+        <div className="mt-4 flex flex-wrap items-center gap-3" data-follow={follow ?? undefined}>
+          {follow && <FollowButton state={follow} hostId={profile.userId} handle={profile.handle} name={profile.displayName} back={`/h/${profile.handle}`} />}
+          {canMessage && <WriteTo hostId={profile.userId} name={profile.displayName} back={`/h/${profile.handle}`} short className={`${warm.secondary} ${warm.quiet}`} />}
         </div>
       )}
 

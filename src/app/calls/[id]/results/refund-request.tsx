@@ -91,6 +91,9 @@ export function RefundRequest(props: {
   view: RequestView | null;
   /** "connection" or "other" while the customer is filling in the form. */
   asking: string | null;
+  /** The way to ask is behind the page's three dots: nothing is drawn here until it was pressed there (`opened`). */
+  tucked?: boolean;
+  opened?: boolean;
   /** For staff only: the mark "kept for a case" on this request, if it is on (plans/81, rule 2). */
   kept?: Kept | null;
 }) {
@@ -104,8 +107,9 @@ export function RefundRequest(props: {
     // Until a reason is chosen: one line, "Ask for a refund", and under it, closed until it is pressed, who decides,
     // until when, and the two reasons (plans/153-after-a-call-less-to-read.md: nothing to read that was not asked for).
     if (!chosen) {
+      if (props.tucked && !props.opened) return null;
       return (
-        <details id="refund" className="mt-2 scroll-mt-4 text-sm" data-refund-ask>
+        <details id="refund" className="mt-2 scroll-mt-4 text-sm" open={props.tucked} data-refund-ask>
           <summary className="inline-flex min-h-11 cursor-pointer items-center underline underline-offset-2">{words.title}</summary>
           <div className="mt-1 rounded border border-neutral-400 p-4">
             <p className="opacity-80">

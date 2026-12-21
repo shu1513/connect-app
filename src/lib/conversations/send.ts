@@ -39,7 +39,7 @@ const messages = schema.conversationMessages;
  * call that is named (the person must be one of its two), or, for a host's link beside a past
  * customer, with the person as the host.
  */
-export async function openConversation(input: { userId: string; callId?: string; customerId?: string }): Promise<string | null> {
+export async function openConversation(input: { userId: string; callId?: string; customerId?: string; /** From "Message" on a host's page: the person is her customer. */ hostId?: string }): Promise<string | null> {
   let pair: Pair | null = null;
   const byCall = Boolean(input.callId);
   if (input.callId) {
@@ -48,6 +48,8 @@ export async function openConversation(input: { userId: string; callId?: string;
     if (call && (call.hostId === input.userId || call.customerId === input.userId)) pair = call;
   } else if (input.customerId) {
     pair = { hostId: input.userId, customerId: input.customerId };
+  } else if (input.hostId) {
+    pair = { hostId: input.hostId, customerId: input.userId };
   }
   if (!pair || pair.hostId === pair.customerId) return null;
   const found = pair;
@@ -75,6 +77,21 @@ export async function openConversation(input: { userId: string; callId?: string;
     const [made] = await tx.select({ id: conversations.id }).from(conversations).where(ofPair);
     return made?.id ?? null;
   });
+}
+
+/**
+ * "Message" on a host's page (the founder, 21 December 2026: "just like facebook. after a call"): drawn for
+ * someone who has their conversation with her already, or has talked with her as her customer. It only leads into
+ * the conversation; whether he may write there is the conversation's own rule, unchanged (after seven quiet days:
+ * "Book a call to write to … again"). Not across a block, and not while messages are switched off.
+ */
+export async function mayMessageHost(viewerId: string, hostId: string): Promise<boolean> {
+  if (viewerId === hostId) return false;
+  if ((await switches(db)).conversationsOff) return false;
+  if (await isBlockedEitherWay(hostId, viewerId)) return false;
+  const [existing] = await db.select({ id: conversations.id }).from(conversations).where(and(eq(conversations.hostId, hostId), eq(conversations.customerId, viewerId)));
+  if (existing) return true;
+  return (await callFacts(db, { hostId, customerId: viewerId }, new Date())).talked;
 }
 
 export type SendResult =

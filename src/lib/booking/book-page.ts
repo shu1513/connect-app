@@ -5,7 +5,8 @@
  * person looking, whether the time can still be asked for and on what terms.
  */
 import "server-only";
-import { db } from "@/db";
+import { and, eq } from "drizzle-orm";
+import { db, schema } from "@/db";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { identityState } from "@/lib/safety/identity";
 import { bookedTotalCents } from "@/lib/payments/pricing";
@@ -47,6 +48,8 @@ export type BookPage =
       hostZoneTime: string;
       /** The person asking is a host too: the call takes time out of their own calendar. */
       hostToo: boolean;
+      /** The person has asked for a call before (any request of theirs made with the request box): the money line is then under "Full details" (`pointsInView`). */
+      askedBefore: boolean;
       /**
        * The time is one the host keeps for this person (plans/56-a-time-for-one-person.md): its id, and null for
        * every other time. Such a call is booked as soon as the request is sent, so `answerBy` means nothing for it.
@@ -71,6 +74,16 @@ export type BookPage =
  * and the length are then the kept time's own, whatever else the address says, and whether it can be booked is
  * asked of the one rule for that (`keptTimeToBook`): a kept time that fails it looks like any time that is gone.
  */
+/** Whether this person has asked for a call before, as a customer, with the request box (a booked request, at any stage). */
+async function hasAskedBefore(customerId: string): Promise<boolean> {
+  const [one] = await db
+    .select({ id: schema.bookings.id })
+    .from(schema.bookings)
+    .where(and(eq(schema.bookings.customerId, customerId), eq(schema.bookings.source, "customer")))
+    .limit(1);
+  return Boolean(one);
+}
+
 export async function gatherBookPage(person: { id: string }, host: { userId: string }, asked: { start: unknown; length: unknown; kept?: unknown; proposal?: unknown }, now: Date): Promise<BookPage> {
   const offer = await offerOf(host.userId);
   const forKept = asked.kept !== undefined;
@@ -112,6 +125,7 @@ export async function gatherBookPage(person: { id: string }, host: { userId: str
     cancelPassed: paid && startsAt.getTime() - offer.freeCancelMinutes * 60_000 <= now.getTime(),
     hostZoneTime: whenFor({ timeZone: offer.timeZone }, startsAt),
     hostToo: await isHostToo(person.id),
+    askedBefore: await hasAskedBefore(person.id),
     keptTimeId: kept?.id ?? null,
     ownTaken: kept || proposal ? await customerTakenThen(db, person.id, startsAt, new Date(startsAt.getTime() + minutes * 60_000)) : false,
     proposalId: proposal?.id ?? null,

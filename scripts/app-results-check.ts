@@ -345,15 +345,15 @@ async function main() {
       // (plans/153-after-a-call-less-to-read.md.) The one page after a call: when it was, one line about the money, and
       // "Report" and "Block" for the app's three dots, with the app's own sentence before a block.
       const [sum, hersSum] = [body?.summary, hers.body?.summary];
-      check("the one page: the call's start and length, \"Details\" closed, and one line about the money: what he paid, and her share", sum?.when.at === fin.startsAt.toISOString() && sum.when.minutes === 30 && sum.details === RESULTS_WORDS.details && sum.more === RESULTS_WORDS.more && sum.open === false && sum.money === "You paid $40.00" && hersSum?.money === "You earned $35.04" && hersSum.open === false, `${sum?.money} | ${hersSum?.money}`);
+      check("the one page: the call's start and length, \"Details\" closed, and one line about the money for her: her share. He is not told again what he paid (the founder, 21 December 2026)", sum?.when.at === fin.startsAt.toISOString() && sum.when.minutes === 30 && sum.details === RESULTS_WORDS.details && sum.more === RESULTS_WORDS.more && sum.open === false && sum.money === null && hersSum?.money === "You earned $35.04" && hersSum.open === false, `${sum?.money} | ${hersSum?.money}`);
       check("\"Report\" and \"Block\" for a call that simply took place: behind the three dots, for both, with the app's own sentence before a block", sum?.actions?.front === false && sum.actions.report === REPORT_WORDS.reportPerson(hostName) && sum.actions.block.label === BLOCK_WORDS.label(hostName) && sum.actions.block.sure === END_WORDS.blockWhat(hostName, { memberships: true }, "host") && !/contribution/i.test(sum.actions.block.sure) && hersSum?.actions?.front === false && hersSum.actions.block.label === BLOCK_WORDS.label(cust.name), JSON.stringify(sum?.actions).slice(0, 200));
-      check("the customer is offered to book again, and told that the follow is still to come; the host is offered neither", body?.bookAgain?.label === RESULTS_WORDS.bookAgain(hostName) && body.bookAgain.handle === handle && body.follow?.box === "to-come" && body.follow.handle === handle && body.follow.words === RESULTS_WORDS.followToCome && body.follow.button === RESULTS_WORDS.dontFollow(hostName) && hers.body?.bookAgain === null && hers.body.follow === null, JSON.stringify(body?.follow));
+      check("the customer is offered the way out of the follow that is still to come, with no paragraph about it, and no \"Book another call\" (her calendar came first); the host is offered neither", body?.bookAgain === null && body.follow?.box === "to-come" && body.follow.handle === handle && body.follow.words === null && body.follow.button === RESULTS_WORDS.dontFollow(hostName) && hers.body?.bookAgain === null && hers.body.follow === null, JSON.stringify(body?.follow));
       check("the host has her notepad about the customer, with the call's start for a line in it; the customer's answer has neither", hers.body?.note?.title === WAITING_WORDS.noteTitle(cust.name) && hers.body.note.text === null && hers.body.note.save === WAITING_WORDS.noteSave && hers.body.callAt === fin.startsAt.toISOString() && body?.note === null && body.callAt === undefined);
       check("nothing in either answer is about a project, a contribution, a diary or a tip", nothingForbidden(reply.text) && nothingForbidden(hers.reply.text));
       // The website's page of the same call, from the same reading: the same sentence, and the same split by role.
       const webHis = words(await page(fin.id, cust.jar));
       const webHers = words(await page(fin.id, host.jar));
-      check("the website's page says the same to each of them", webHis.includes("Charged $40.00 of the $40.00 booked.") && !webHis.includes("Stripe's part") && !webHis.includes("The fee in total") && !webHis.includes("$35.04") && webHers.includes("Stripe's part") && webHers.includes("The fee in total") && webHers.includes("$4.96") && webHers.includes("Your share") && webHers.includes("$35.04") && webHis.includes(RESULTS_WORDS.rateTitle(hostName)) && webHis.includes(RESULTS_WORDS.followToCome));
+      check("the website's page says the same to each of them", webHis.includes("Charged $40.00 of the $40.00 booked.") && !webHis.includes("Stripe's part") && !webHis.includes("The fee in total") && !webHis.includes("$35.04") && webHers.includes("Stripe's part") && webHers.includes("The fee in total") && webHers.includes("$4.96") && webHers.includes("Your share") && webHers.includes("$35.04") && webHis.includes(RESULTS_WORDS.rateTitle(hostName)) && webHis.includes(RESULTS_WORDS.dontFollow(hostName)) && !webHis.includes("After a call you follow") && !webHis.includes("You paid") && !webHis.includes(RESULTS_WORDS.bookAgain(hostName)));
       // The app's page of a call leads here once the call is over, and not before.
       const coming = await db.insert(schema.calls).values({ hostId: host.id, customerId: cust.id, startsAt: new Date(Date.now() + 3 * DAY), endsAt: new Date(Date.now() + 3 * DAY + 30 * MINUTE), roomName: `appresults-${randomUUID()}`, pricePer15Cents: 0, freeCancelMinutes: 0 }).returning();
       const over = (await asApp(`/api/app/calls/${fin.id}`, { jar: cust.jar })).json as AppCallPage | null;
@@ -446,7 +446,7 @@ async function main() {
       await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, host.id));
       const hidden = await results(fin.id, cust.jar);
       await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, host.id));
-      check('while her page cannot be opened, "Book another call" is not offered; his following still shows', hidden.reply.status === 200 && hidden.body?.bookAgain === null && hidden.body.follow?.box === "following" && (await results(fin.id, cust.jar)).body?.bookAgain !== null);
+      check('while her page cannot be opened, "Book another call" is not offered; his following still shows', hidden.reply.status === 200 && hidden.body?.bookAgain === null && hidden.body.follow?.box === "following");
       check("he unfollows", (await follow("unfollow")).status === 200 && (await box())?.box === "offer");
     }
 
@@ -574,7 +574,7 @@ async function main() {
       const off = (await results(gone.id, second.jar)).body?.block?.sure;
       await setSwitches({ appMemberships: "on" });
       check("with memberships off for the apps it names none", off === END_WORDS.blockWhat(hostName, { memberships: false }, "host") && !/membership|contribution/i.test(off ?? "membership"), String(off));
-      check('before any block, he is offered "Book another call" on their earlier call', (await results(had.id, second.jar)).body?.bookAgain?.handle === handle);
+      check('"Book another call" is not offered on their earlier call either', (await results(had.id, second.jar)).body?.bookAgain === null);
 
       // The host reports him from the cancelled call: the form opens for it, and the report is taken.
       const form = await asApp(`/api/app/report?call=${gone.id}`, { jar: host.jar });

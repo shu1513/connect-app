@@ -303,7 +303,10 @@ describe("the one line about a call's money (plans/153)", () => {
 
   it("the host reads her share, the customer what he paid", () => {
     expect(line("host", one())).toEqual({ words: "You earned $38.04", open: false });
-    expect(line("customer", one())).toEqual({ words: "You paid $40.00", open: false });
+    // (Worked out, and not drawn: a customer is not reminded of what the call cost. The founder, 21 December 2026.)
+    expect(line("customer", one())).toEqual({ words: "You paid $40.00", open: false, quiet: true });
+    expect(line("customer", one({ status: "awaiting_payment", chargedCents: null }, 0))?.quiet).toBe(true);
+    expect(line("host", one())?.quiet).toBeUndefined();
   });
 
   it("every payment of the call is added up: its own, and each stretch of time added", () => {
