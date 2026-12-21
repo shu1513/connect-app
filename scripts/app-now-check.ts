@@ -295,7 +295,7 @@ async function main() {
 
       const on = await nowStep("on", hana.jar);
       const calendar = await calendarOf(hana.id);
-      check("switched on from the phone: on, this phone's own, with the line that says what keeps it on", on.reply.status === 200 && on.body?.on?.mine === true && isUuid(on.body.on.period) && on.body.on.heading === NOW_WORDS.onHeading && on.body.on.line === NOW_WORDS.keepOpen("app") && on.body.on.line.includes("only while") && keys(on.body.on) === "heading,line,mine,period" && calendar.availableUntil?.getTime() === NO_END.getTime(), on.reply.text.slice(0, 200));
+      check("switched on from the phone: on, this phone's own, with the line that says what keeps it on", on.reply.status === 200 && on.body?.on?.mine === true && isUuid(on.body.on.period) && on.body.on.heading === NOW_WORDS.onHeading && on.body.on.line === NOW_WORDS.keepOpen("app") && on.body.on.line.includes("Keep the app open") && keys(on.body.on) === "heading,line,mine,period" && calendar.availableUntil?.getTime() === NO_END.getTime(), on.reply.text.slice(0, 200));
       check("the period is written down with its name and this phone as its place", calendar.availablePeriod === on.body?.on?.period && calendar.availablePlace === `app:${PHONE}`);
       const page = (await asApp(`/api/app/hosts/${hana.handle}`, { jar: cust.jar })).json as AppHostPage;
       check("her page says \"available now\" to a customer, with the lengths that fit", page.now !== null && page.now.lengths.map((one) => one.minutes).join() === "15,30");

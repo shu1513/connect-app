@@ -31,11 +31,11 @@ export const NOW_WORDS = {
   bookedSoon: (time: string) => `You have a booked call at ${time}. You can be available now after it.`,
   noPayout: (where: Where) => (where === "app" ? "Finish your payout setup before you can be available now." : "Finish your payout setup on the Hosting page first."),
   onHeading: "You are available now",
-  /** The line under the switch while this place's own period runs: what keeps it on. */
-  keepOpen: (where: Where) =>
-    where === "app"
-      ? `Keep the ${APP_NAME} app open and in front: you are available only while it is. Leaving the app or locking the phone switches this off at once.`
-      : `You stay available as you move around ${APP_NAME} in this tab. Closing the tab switches it off, and so does leaving it hidden behind other tabs for a few minutes.`,
+  /**
+   * The line under the switch while this place's own period runs: what keeps it on. One short line (the founder,
+   * 20 December 2026: "Shorten it"; plans/153-after-a-call-less-to-read.md, part 4).
+   */
+  keepOpen: (where: Where) => (where === "app" ? "Keep the app open: leaving it switches this off." : "Keep this tab open: closing it switches this off."),
   /** The same line while the period that runs was started somewhere else (decision 2): this place only shows it. */
   elsewhere: (where: Where) =>
     where === "app"
@@ -92,7 +92,8 @@ export const NOW_WORDS = {
 
   /**
    * For a host who charges, while a call now is paid for after the call (plans/85-call-now-pay-after.md, decisions
-   * 11 and 18): always on her "Available now" screen, so that she is told before she takes such a call.
+   * 11 and 18): on her "Available now" screen, behind the "i" beside the slide (plans/153, part 4: no longer in
+   * view by itself), so that she can read it before she takes such a call.
    */
   payAfterHost: `A call now is paid for after the call. The customer's card is checked shortly before the first ${PAY_AFTER.firstMinutes} minutes are over, and then shortly before each further hour is over. If a check fails, the call ends and you are not paid for the part of the call that check was for, unless the customer pays afterwards; until they pay, they cannot ask for or book a new call. So the most you can lose is about an hour.`,
   payAfterHostFee: `Each of these checks is a payment of its own, and the fixed card fee is taken from your share for every payment, as it is for time added to a booked call. A call of up to ${PAY_AFTER.firstMinutes} minutes is one payment, a call of up to ${PAY_AFTER.firstMinutes + PAY_AFTER.moreMinutes} minutes is two, and each further hour is one more.`,

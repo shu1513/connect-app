@@ -22693,3 +22693,16 @@ builder's choice.
 
 Checked with `scripts/app-room-check.ts` and the tests, and by hand: the website in a browser
 that blocks the microphone, the iPhone simulator with the microphone allowed and refused.
+
+## Plan 153, part 4: the "You are available now" box
+
+`plans/153-after-a-call-less-to-read.md`, "Part 4" (the founder, 20 December 2026: "Shorten
+it"). While "Available now" is on, a host reads the heading and one line
+(`NOW_WORDS.keepOpen`: "Keep the app open: leaving it switches this off." / "Keep this tab
+open: closing it switches this off."). The two paragraphs on how a call now is paid for
+(`payAfterHost`, `payAfterHostFee`) are behind the "i": on the website the keeper knows
+whether the box was opened with the "i" (`aboutAll` in `src/components/now-keeper.tsx`) and
+`now-slide.tsx` draws them only then; in the apps they are in the "i" card of the home row
+(`mobile/src/home/now-row.tsx`) and behind "What is Available now?" on the "Available now"
+screen (`mobile/src/app/now.tsx`). The server still sends `payAfter` to the apps.
+`docs/for-the-lawyer.md` says so in the point "The host carries the loss".

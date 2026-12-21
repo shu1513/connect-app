@@ -109,7 +109,10 @@ type Keeper = {
   stale: boolean;
   /** The lines behind the "i" are unfolded. */
   about: boolean;
-  setAbout: (open: boolean) => void;
+  /** She pressed the "i" herself: everything there is to read stands in the box (when it opened by itself, only what is needed just then). */
+  aboutAll: boolean;
+  /** `all`: opened with the "i". */
+  setAbout: (open: boolean, all?: boolean) => void;
   /** How many people are asking whose box she has put aside. */
   aside: number;
   /** Brings the box back. */
@@ -122,7 +125,7 @@ type Keeper = {
   leave: () => Promise<void>;
 };
 
-const idle: Keeper = { who: null, live: null, switching: false, problem: null, retryBlock: null, lapsed: false, stale: false, about: false, setAbout: () => {}, aside: 0, reopen: () => {}, see: () => {}, setAvailability: () => {}, tryBlockAgain: () => {}, leave: async () => {} };
+const idle: Keeper = { who: null, live: null, switching: false, problem: null, retryBlock: null, lapsed: false, stale: false, about: false, aboutAll: false, setAbout: () => {}, aside: 0, reopen: () => {}, see: () => {}, setAvailability: () => {}, tryBlockAgain: () => {}, leave: async () => {} };
 const KeeperContext = createContext<Keeper>(idle);
 
 export function useNowKeeper(): Keeper {
@@ -161,6 +164,12 @@ export function NowKeeper({ children }: { children: ReactNode }) {
   const [lapsed, setLapsed] = useState(false);
   const [stale, setStale] = useState(false);
   const [about, setAbout] = useState(false);
+  const [aboutAll, setAboutAll] = useState(false);
+  // The box as the page opens and closes it. (Where the keeper unfolds it by itself, what she asked for stays as it is.)
+  const showAbout = useCallback((open: boolean, all = false) => {
+    setAbout(open);
+    setAboutAll(open && all);
+  }, []);
   // The people asking whose box she has put aside (the Escape key, or a press beside the box): the box stays closed for them.
   const [asideIds, setAsideIds] = useState<string[]>([]);
   // Counts the people this keeper has been for. An answer to a question asked for the one before is dropped.
@@ -204,6 +213,7 @@ export function NowKeeper({ children }: { children: ReactNode }) {
     setLapsed(false);
     setStale(false);
     setAbout(false);
+    setAboutAll(false);
     setAsideIds([]);
   }, []);
 
@@ -655,7 +665,8 @@ export function NowKeeper({ children }: { children: ReactNode }) {
       lapsed,
       stale: keeping && stale,
       about,
-      setAbout,
+      aboutAll,
+      setAbout: showAbout,
       aside: asideNow,
       reopen: () => putAside([]),
       see,
@@ -667,7 +678,7 @@ export function NowKeeper({ children }: { children: ReactNode }) {
       tryBlockAgain: () => (retryBlock ? void answer(retryBlock, "block") : undefined),
       leave,
     }),
-    [who, live, busy, problem, retryBlock, lapsed, keeping, stale, about, asideNow, see, setAvailability, answer, leave, prime, putAside],
+    [who, live, busy, problem, retryBlock, lapsed, keeping, stale, about, aboutAll, showAbout, asideNow, see, setAvailability, answer, leave, prime, putAside],
   );
 
   return (
