@@ -22983,6 +22983,11 @@ Checks added for points 1, 2, 3 and 6 (`scripts/propose-times-check.ts`, `slots.
 One check of `scripts/kept-time-check.ts` had fallen behind plan 142 (a "no" is a message)
 and is put right. `scripts/booking-check.ts` was not run: it needs seeded accounts.
 
+**CodeRabbit's read of part 2 (21 December 2026): one point, not taken.** It asked that
+"Invite" be withheld while ten invitations are open. Left as it is: "Invite" needs no marking
+first (her open hours are in the form by themselves), so the refusal comes one press later and
+its sentence tells her why; a button that goes missing at ten would tell her nothing.
+
 ## Plan 155, part 3: the invitation in the phone apps (21 December 2026)
 
 The apps get what the website got in part 2, from the same functions.
