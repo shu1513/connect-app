@@ -139,6 +139,8 @@ export function RequestGroup({ group, requests, availableNowOn, frame = true, on
   const { said, saidAt, atForm, answering, answered, noteOpen, setNoteOpen, answer } = requests;
   /** The request whose "Decline" was pressed: the box that asks first is open for it (the founder, 21 December 2026). */
   const [declining, setDeclining] = useState<string | null>(null);
+  /** What she has typed in that box, by request: kept when the box closes, so a "no" that could not be sent does not cost her the words. A request that is answered leaves the list, and its words with it. */
+  const [declineNotes, setDeclineNotes] = useState<Record<string, string>>({});
   const leave = (go: () => void) => () => {
     onLeave?.();
     go();
@@ -189,6 +191,8 @@ export function RequestGroup({ group, requests, availableNowOn, frame = true, on
               {declining === request.id && request.answer.declineSure ? (
                 <DeclineBox
                   sure={request.answer.declineSure}
+                  text={declineNotes[request.id] ?? ""}
+                  onText={(text) => setDeclineNotes((all) => ({ ...all, [request.id]: text }))}
                   onClose={() => setDeclining(null)}
                   onYes={(text) => {
                     setDeclining(null);

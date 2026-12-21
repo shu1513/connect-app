@@ -23163,3 +23163,10 @@ and one without are saved. Not looked at on the Android test phone (none connect
 the calendar's box and expected the "no" at once. It now presses through the new box, and has
 two checks of its own: a press in the box's first half second declines nobody, and "Cancel"
 closes only that box. Run on a private database: all passed.
+
+**CodeRabbit's read of part 5 (21 December 2026): one point, taken.** *In the apps, a "no"
+that could not be sent (no connection) lost the note she had typed*, because the box forgot
+its words when it closed. The words now live with the list, by request: they are still in the
+box at the next try, and after "Cancel", as on the website. Looked at on the iPhone
+simulator: words typed, "Cancel", the box opened again with the words in it, and the "no"
+sent with them.

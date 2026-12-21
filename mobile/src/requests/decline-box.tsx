@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import type { AppDeclineSure } from "../../../src/lib/app-door/types";
 import { Button, Field, Heading } from "@/ui/pieces";
@@ -13,16 +13,17 @@ const TOO_SOON_MS = 500;
  * (plans/155-away-pause-invitation-and-note.md, rule 30) are typed in the box itself: an empty field, with nothing
  * to unfold first. "Cancel", a tap beside the box and Android's back button close it, and nothing is declined.
  *
- * It is drawn only while it is open, so every opening starts with an empty field. It stands in the upper part of
+ * What she types lives with the list (`text`, `onText`), by request: a "no" that could not be sent (no connection)
+ * leaves her words in the field for the next try, and words left with "Cancel" are there when she opens the box
+ * again, as on the website (CodeRabbit's read). It stands in the upper part of
  * the screen: the keyboard comes up under it, not over it. On a small phone with large letters the box ends above
  * the keyboard and what is in it scrolls, so its buttons can always be reached (Astra's read).
  *
  * Only words she can see are sent: if the list is read again while the box is open and the field is no longer
  * offered, what she had typed stays behind.
  */
-export function DeclineBox({ sure, onYes, onClose }: { sure: AppDeclineSure; /** Her "no", with what she typed (which may be nothing). */ onYes: (text: string) => void; onClose: () => void }) {
+export function DeclineBox({ sure, text, onText, onYes, onClose }: { sure: AppDeclineSure; /** What she has typed for this request so far. */ text: string; onText: (text: string) => void; /** Her "no", with what she typed (which may be nothing). */ onYes: (text: string) => void; onClose: () => void }) {
   const colors = useColors();
-  const [text, setText] = useState("");
   const openedAt = useRef<number | null>(null);
   useEffect(() => {
     openedAt.current = Date.now();
@@ -35,7 +36,7 @@ export function DeclineBox({ sure, onYes, onClose }: { sure: AppDeclineSure; /**
         <View accessibilityViewIsModal style={[styles.box, { backgroundColor: colors.page, borderColor: colors.line }]}>
           <ScrollView contentContainerStyle={styles.inside} keyboardShouldPersistTaps="handled">
             <Heading>{sure.title}</Heading>
-            {sure.note ? <Field label={sure.note.label} value={text} onChangeText={setText} maxLength={sure.note.max} multiline numberOfLines={3} textAlignVertical="top" /> : null}
+            {sure.note ? <Field label={sure.note.label} value={text} onChangeText={onText} maxLength={sure.note.max} multiline numberOfLines={3} textAlignVertical="top" /> : null}
             <View style={styles.buttons}>
               <View style={styles.button}>
                 <Button
