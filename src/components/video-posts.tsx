@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { postPressedAction } from "@/app/posts/actions";
+import { ResultLine } from "./result-line";
 import { BlockSure } from "./block-sure";
 import { HostPhoto } from "./host-photo";
 import { PostTime } from "./post-time";
@@ -61,12 +63,12 @@ type Host = { name: string; photoId: string | null; handle?: string; available?:
 /** One line of the menu behind the "…". */
 const MENU_ITEM = "flex min-h-11 w-full items-center px-4 text-left hover:bg-stone-100";
 
-export function VideoPosts(props: { posts: Array<VideoPost | TextPost>; own: boolean; report: boolean; host: Host; more: string | null } & Steps) {
+export function VideoPosts(props: { posts: Array<VideoPost | TextPost>; own: boolean; report: boolean; host: Host; more: string | null; /** Only on her own view: the line of numbers under a post, by the post's number (plans/161-post-results.md). */ results?: Record<string, string> } & Steps) {
   return (
     <>
       <ul className="mt-4 grid gap-6 sm:grid-cols-2" data-video-posts>
         {props.posts.map((post) => (
-          <Card key={post.id} post={post} own={props.own} report={props.report} host={props.host} setHidden={props.setHidden} removeText={props.removeText} />
+          <Card key={post.id} post={post} own={props.own} report={props.report} host={props.host} setHidden={props.setHidden} removeText={props.removeText} results={props.results?.[post.id]} />
         ))}
       </ul>
       {props.more && (
@@ -79,7 +81,13 @@ export function VideoPosts(props: { posts: Array<VideoPost | TextPost>; own: boo
   );
 }
 
-function Card({ post, own, report, host, setHidden, removeText }: { post: VideoPost | TextPost; own: boolean; report: boolean; host: Host } & Steps) {
+function Card({ post, own, report, host, setHidden, removeText, results }: { post: VideoPost | TextPost; own: boolean; report: boolean; host: Host; results?: string } & Steps) {
+  // How the post did, for her alone: "320 views · 32 opened your page (10%) · 3 requests".
+  const numbers = results ? (
+    <p className="mt-3 text-sm text-stone-600" data-post-results>
+      <ResultLine line={results} />
+    </p>
+  ) : null;
   const text = "text" in post;
   // A post only she sees (one that waits or was taken down, or a video she hid) is quieter by more than its words:
   // a grey ground inside a broken line, and her photo without colour.
@@ -90,12 +98,14 @@ function Card({ post, own, report, host, setHidden, removeText }: { post: VideoP
       // Across both columns: in one narrow column 500 letters are thirty lines, with a hole beside them.
       <li id={`post-${post.id}`} className={`${look} scroll-mt-4 sm:col-span-2`} data-text-post={post.takenDown !== null ? "taken-down" : post.waiting ? "waiting" : "shown"}>
         <TextCard post={post} own={own} report={report} host={host} removeText={removeText} />
+        {numbers}
       </li>
     );
   }
   return (
     <li id={`post-${post.id}`} className={`${look} scroll-mt-4`} data-video-post={post.hidden ? "hidden" : "shown"}>
       <VideoCard post={post} own={own} report={report} host={host} setHidden={setHidden} />
+      {numbers}
     </li>
   );
 }
@@ -104,7 +114,11 @@ function Card({ post, own, report, host, setHidden, removeText }: { post: VideoP
  * The top of every post, a text post or a video: her round photo, her name, and under the name when it was written
  * or published (and for a video the network). What can be done with the post (`children`, the "…") stands at the right.
  */
-function Top({ host, iso, network, onlyShe, children }: { host: Host; iso: string; network?: string; onlyShe: boolean; children?: ReactNode }) {
+function Top({ id, host, iso, network, onlyShe, children }: { /** The post's number, told to the server when her name on it is pressed in the home feed. */ id: string; host: Host; iso: string; network?: string; onlyShe: boolean; children?: ReactNode }) {
+  // A press on her name in the home feed is told to the server (plans/161-post-results.md, R2), every press: by the
+  // press itself, not by a mark in her page's address, which the website also fetches ahead of a press. The link
+  // works whether or not the telling succeeds.
+  const tell = () => void postPressedAction(id).catch(() => {});
   return (
     <div className="flex items-center gap-3">
       <span className={onlyShe ? "opacity-60 grayscale" : undefined}>
@@ -116,7 +130,8 @@ function Top({ host, iso, network, onlyShe, children }: { host: Host; iso: strin
           // line, so a long name goes on to a second line whole. The name is as tall as a finger needs (`py-3` on
           // words in a line adds to what is pressed without pushing the lines apart).
           <span className="block [overflow-wrap:anywhere]">
-            <Link href={`/h/${host.handle}`} className="py-3 font-semibold underline decoration-[#c2410c] underline-offset-4">
+            {/* Also when opened in a new tab with the middle button (and only that one: the right button opens a menu, not the page). */}
+            <Link href={`/h/${host.handle}`} className="py-3 font-semibold underline decoration-[#c2410c] underline-offset-4" onClick={tell} onAuxClick={(event) => event.button === 1 && tell()} data-feed-name>
               {host.name}
             </Link>
             {host.available && <span role="img" aria-label={POST_WORDS.feedAvailable} title={POST_WORDS.feedAvailable} className="ml-2 inline-block h-2.5 w-2.5 rounded-full bg-green-600 align-middle" data-feed-available />}
@@ -151,7 +166,7 @@ export function TextCard({ post, own, report, host, removeText }: { post: TextPo
   const notShown = post.takenDown !== null || post.waiting;
   return (
     <>
-      <Top host={host} iso={post.publishedIso} onlyShe={notShown}>
+      <Top id={post.id} host={host} iso={post.publishedIso} onlyShe={notShown}>
         {notShown ? null : own && removeText ? (
           <More>
             <form action={removeText}>
@@ -248,7 +263,7 @@ export function VideoCard({ post, own, report, host, setHidden }: { post: VideoP
   const [noPicture, setNoPicture] = useState(false);
   return (
     <>
-      <Top host={host} iso={post.publishedIso} network={post.networkName} onlyShe={post.hidden}>
+      <Top id={post.id} host={host} iso={post.publishedIso} network={post.networkName} onlyShe={post.hidden}>
         {own && setHidden ? (
           <More>
             <form action={setHidden}>

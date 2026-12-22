@@ -1,7 +1,7 @@
 # Plan 161: post results (which of her posts bring requests)
 
-**Part 1 is built (22 December 2026): the chart and the page "Post results" on the website. Parts 2 to 4 are
-not built yet.** Written 21 December 2026 from the code on `main` after pull request 559.
+**Part 1 is built (22 December 2026): the chart and the page "Post results" on the website. Part 2 is built too:
+the counting and the numbers under each post, switched on. Parts 3 and 4 are not built yet.** Written 21 December 2026 from the code on `main` after pull request 559.
 The founder asked for the plan ("do plan flow") after talking the idea through the same day, and said "you know
 the build flow, do it carefully" on 22 December 2026. Astra was asked
 for its own proposal first, without seeing mine; what was taken from it is at the end.
@@ -229,6 +229,39 @@ after review edits.
   a phone's width, with a made-up host on a private database (25 requests on 12 days, 6 posts; every bar, dot
   and day read against what was put in).
 
+## What part 2 built (22 December 2026)
+
+- **The database change** `drizzle/0147_post_results.sql`: four numbers on each video post and each text post
+  (views, opened your page, requests, requests from new people), the table `post_presses` (one note per person
+  and host), and the switch `post_results` on `site_switches`, born on.
+- **A view** (`src/components/seen-posts.tsx`, in the home feed): half of a post on the screen for one second,
+  once per post and page load, several posts in one call, nothing while the page is in another tab.
+- **A press** on her name on a post in the feed (`src/components/video-posts.tsx`), told by the press itself,
+  every press, also a press with the middle button.
+- **The server's side** (`src/lib/posts/result-counting.ts`): each signal asks the switch, believes only posts
+  that person may have in his feed right now (`feedPostsAmong` in `views.ts`, the feed's own looks), and counts
+  only a post in its first 7 days. A paused person's signals are not counted.
+- **A request** (`src/lib/posts/result-request.ts`): counted inside the step that sends it (`sendToHost`) and,
+  for a member, the step that books his call. It runs in a step of its own: if the count fails, the request is
+  sent all the same and the failure is only written to the log.
+- **The line** under each of her own posts on her page and on "Post results"
+  (`src/components/result-line.tsx`): it breaks only between its parts. Not shown to anyone else, not while
+  the switch is off, and not to a host with fewer than 5 followers (R8, asked on the server).
+- **The founder's switch** "Count post results" on the admin page "Reports and safety".
+- **Clean-up**: the helper's hourly clean-up deletes press notes older than 30 minutes; wiping an account
+  deletes the notes of and about that person. A closed host's posts are deleted with her numbers, as before.
+- **The Privacy Policy draft of 22 December 2026**: sections 2.2, 3, 4.1 and 7. Lawyer file section 110.
+- **Checked**: `scripts/post-results-check.ts` on a private database (28 checks: views, presses, requests, new
+  people, the 30 minutes, the 7 days, the 5 followers, the switch, a failing count, the clean-up), the rules'
+  tests, and a real try in a hidden browser: a follower's feed added one view to the post on his screen and one
+  more to the post he scrolled to, a press on her name added one "opened your page" and wrote the note, and he
+  was shown no line on her page. Pictures of her page and "Post results" at both widths.
+- **Not done in part 2:** no limit on how many signals one account may send (the project has no limit to
+  reuse; made-up views would mislead only that one host). The admin switch's button was not pressed in a
+  browser (the admin pages need a second sign-in step); the switch itself is in the check script. A member's
+  booking is not in the check script (a membership needs a paid host with a payout account); it goes through
+  the same step. The phone apps send no signals yet, so a view or a press in an app is not counted (part 4).
+
 ## How it would be built
 
 - **Rules** as plain logic with tests in a new `src/lib/posts/result-rules.ts`: the 30 minutes, the 7 days,
@@ -266,8 +299,8 @@ after review edits.
 
 ## What is not built, and why (kept up to date)
 
-- **Part 2** (counting and the numbers per post, with "from new people" and the switch, born on), **part 3**
-  (the followers graph) and **part 4** (the phone apps): next, in this order. Nothing blocks them.
+- **Part 3** (the followers graph) and **part 4** (the phone apps): next, in this order. Nothing blocks them.
+  Until part 4, a view or a press inside a phone app is not counted.
 - **The name "Insights"** for the page (F9): waits for the founder's word.
 - **A sort control**: waits for the founder's answer to choice C.
 - **Left out on purpose:** credit for a request days after a view (nobody can know which post did it; the

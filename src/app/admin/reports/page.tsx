@@ -25,7 +25,7 @@ import { requireAdmin } from "@/lib/session";
 import { decideProfileAction, closeAccountAction } from "../people/actions";
 import { faceCheckConfigured } from "@/lib/safety/face-services";
 import { FACE_TRIES } from "@/lib/safety/face-words";
-import { accountDeletionAction, appSwitchesAction, closeReportAction, faceCheckSwitchAction, hideVideoPostAction, removeIntroVideoAction, postsSwitchAction, letPostAgainAction, textPostsSwitchAction, liftPauseAction, membershipsSwitchAction, pageVisitsAction, pauseAction, sixCountriesSwitchAction,
+import { postResultsSwitchAction, accountDeletionAction, appSwitchesAction, closeReportAction, faceCheckSwitchAction, hideVideoPostAction, removeIntroVideoAction, postsSwitchAction, letPostAgainAction, textPostsSwitchAction, liftPauseAction, membershipsSwitchAction, pageVisitsAction, pauseAction, sixCountriesSwitchAction,
   timeWaitsSwitchAction, standInDecisionAction, switchesAction, warnAction } from "./actions";
 import { SIX_HOST_COUNTRIES } from "@/lib/profiles/countries";
 import { failingSources } from "@/lib/posts/jobs";
@@ -907,6 +907,15 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
       <form action={textPostsSwitchAction} className="mt-2 space-y-2 text-sm">
         <label className="flex items-center gap-2">
           <input type="checkbox" name="textPosts" defaultChecked={current.textPosts} /> Hosts can write text posts
+        </label>
+        <button type="submit" className={button}>
+          Save
+        </button>
+      </form>
+      {/* Counting post results (plans/161-post-results.md, choice A): born on. */}
+      <form action={postResultsSwitchAction} className="mt-4 space-y-2 text-sm" data-post-results-switch>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" name="postResults" defaultChecked={current.postResults} /> Count post results
         </label>
         <button type="submit" className={button}>
           Save

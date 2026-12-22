@@ -7,6 +7,7 @@
 import { and, eq, gte } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { sentToHost } from "@/lib/people/contacts";
+import { resultLinesOf } from "./result-counting";
 import { chartDays, chartFrom, postDay, RESULTS, type ChartDay } from "./result-rules";
 import { shownTextPostsOf } from "./text";
 import { firstWords } from "./text-rules";
@@ -32,8 +33,12 @@ export async function hasShownPosts(hostId: string): Promise<boolean> {
 export type PostResults = {
   /** The chart: 28 days, the oldest first. */
   days: ChartDay[];
-  /** Her newest posts under it: the title of a video or the start of a text post, and the day it went up ("Dec 12"). */
-  posts: Array<{ id: string; words: string; day: string }>;
+  /**
+   * Her newest posts under it: the title of a video or the start of a text post, the day it went up ("Dec 12"),
+   * and how it did ("320 views · 32 opened your page (10%) · 3 requests"; null while there is nothing to say, the
+   * counting is switched off, or she has fewer than 5 followers).
+   */
+  posts: Array<{ id: string; words: string; day: string; line: string | null }>;
 };
 
 /**
@@ -47,7 +52,11 @@ export async function postResultsFor(hostId: string, timeZone: string, now: Date
     db.select({ at: schema.bookings.requestedAt }).from(schema.bookings).where(and(eq(schema.bookings.hostId, hostId), sentToHost(), gte(schema.bookings.requestedAt, chartFrom(now)))),
     db.select({ userId: profiles.userId }).from(profiles).where(and(eq(profiles.userId, hostId), eq(profiles.status, "approved"), eq(profiles.hidden, false))),
   ]);
-  const posts = open ? await shownPostsOf(hostId) : [];
+  const posts = (open ? await shownPostsOf(hostId) : []).slice(0, RESULTS.listed);
+  const lines = await resultLinesOf(
+    hostId,
+    posts.map((post) => post.id),
+  );
   return {
     days: chartDays(
       now,
@@ -55,6 +64,6 @@ export async function postResultsFor(hostId: string, timeZone: string, now: Date
       sent.flatMap((request) => request.at ?? []),
       posts.map((post) => post.at),
     ),
-    posts: posts.slice(0, RESULTS.listed).map((post) => ({ id: post.id, words: post.words, day: postDay(post.at, now, timeZone) })),
+    posts: posts.map((post) => ({ id: post.id, words: post.words, day: postDay(post.at, now, timeZone), line: lines.get(post.id) ?? null })),
   };
 }

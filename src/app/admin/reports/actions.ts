@@ -217,6 +217,18 @@ export async function textPostsSwitchAction(formData: FormData) {
 }
 
 /**
+ * Counting post results (plans/161-post-results.md, choice A): one switch, born on. While it is off no view, press
+ * or request is counted and no host is shown a number under a post. Nothing is deleted.
+ */
+export async function postResultsSwitchAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const on = formData.get("postResults") === "on";
+  await setSwitches({ postResults: on });
+  await recordAdminAction({ adminId: admin.id, action: "post results switch set", detail: on ? "on" : "off" });
+  backToTextPosts(on ? "Post results are counted now, and hosts see the numbers under their posts." : "Post results are not counted now, and no host sees numbers under her posts. Nothing was deleted.");
+}
+
+/**
  * "Take down" on one text post, with the few words she reads, typed in the box that asks first. The step writes its
  * own line in the record of staff actions, in the same database step. It can be undone with "Restore". The second
  * post of hers that is taken down stops her posting, and the answer says so.

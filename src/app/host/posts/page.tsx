@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ResultLine } from "@/components/result-line";
 import { ResultsChart } from "@/components/results-chart";
 import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
@@ -45,6 +46,11 @@ export default async function PostResultsPage() {
           {posts.map((post) => (
             <li key={post.id} className="break-words" data-result-post>
               <span className="font-bold">{post.words}</span> <span className="text-[#57534e]">· {post.day}</span>
+              {post.line && (
+                <span className="block text-[#57534e]" data-result-line>
+                  <ResultLine line={post.line} />
+                </span>
+              )}
             </li>
           ))}
         </ul>

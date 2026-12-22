@@ -1,5 +1,6 @@
 "use server";
 
+import { countViews, notePress } from "@/lib/posts/result-counting";
 import { homeFeedCards, type HomeCard } from "@/lib/posts/views";
 import { requireUser } from "@/lib/session";
 
@@ -14,4 +15,22 @@ export async function moreFeedAction(ids: string[]): Promise<HomeCard[]> {
   const user = await requireUser();
   if (!Array.isArray(ids)) return [];
   return homeFeedCards(user.id, ids.slice(0, 10), new Date());
+}
+
+/**
+ * Posts that were on the person's screen in their home feed (plans/161-post-results.md, R1): one view each. Whose
+ * feed it is comes from the login; what the browser sends is only read as a few numbers, and each is believed only
+ * for a post that person may really see (`countViews`). A paused person's views are not counted.
+ */
+export async function postsSeenAction(ids: string[]): Promise<void> {
+  const user = await requireUser();
+  if (user.paused || !Array.isArray(ids)) return;
+  await countViews(user.id, ids.filter((id): id is string => typeof id === "string").slice(0, 10), new Date());
+}
+
+/** The person pressed a host's name on a post in their home feed (plans/161-post-results.md, R2). Read as one number. */
+export async function postPressedAction(id: string): Promise<void> {
+  const user = await requireUser();
+  if (user.paused || typeof id !== "string") return;
+  await notePress(user.id, id, new Date());
 }

@@ -6511,7 +6511,7 @@ section 93 stops: when he books a call with her, or presses "Stop".
    the line under it say so?
 
 
-## 110. Post results: a host sees how her posts did (new, plan 161, 21 December 2026; asked for by the founder; the chart is built, the counting is not yet)
+## 110. Post results: a host sees how her posts did (new, plan 161, 21 December 2026; asked for by the founder; the chart and the counting are built on the website, the counting is switched on)
 
 A host's posts (her videos, section 56, and her short text posts, section 90) are shown to
 her followers on their home pages. The founder wants a host to learn which posts bring
@@ -6539,8 +6539,31 @@ also says how many of its requests came from people who had never sent her a req
 before: "3 requests · 2 from new people". That is a fourth number per post, again with no
 names and no days.
 
-**Built so far (22 December 2026):** only the chart and the page it stands on. It stores
-nothing and counts nothing new. The counting itself is the next part.
+**Built (22 December 2026), on the website:** the chart, and the counting with the line under
+each post. The counting is switched on. What it does, as built:
+
+- A view is counted when at least half of a post was on a signed-in person's screen in the
+  home feed for one second; a press when he presses her name on it. Both are believed only
+  for a post that person may really have in his feed (she is someone he follows or was
+  suggested, nobody blocked the other), and only in the post's first 7 days.
+- The note of the last press holds: his account, her account, the post, the moment. One per
+  person and host. It is deleted once it is older than 30 minutes; the clean-up runs about
+  once an hour, so a note can stand for up to about 90 minutes, and nothing reads it after 30.
+  It is also deleted when either account is wiped.
+- A request he sends her within those 30 minutes adds one to the post's requests, and one to
+  "from new people" if he had never sent her a request before. Nothing is written on the
+  request itself.
+- The four numbers go with the post when it is deleted. Only the host is ever handed them,
+  and not while she has fewer than 5 followers.
+- The founder's switch "Count post results" (admin page "Reports and safety") stops all
+  counting and hides the lines. Nothing is deleted by it.
+- There is no limit on how many views one account can send. Views could be made up by a
+  follower; they would mislead only that host, since nobody else sees them.
+- The phone apps do not send these signals yet (a later part).
+
+The Privacy Policy draft of 22 December 2026 says this in sections 2.2 (what is counted), 3
+(legitimate interest, with the right to object), 4.1 (what a host sees, and that she may be
+able to tell which post a request came from) and 7 (the 30 minutes).
 
 **Questions:**
 
@@ -6560,3 +6583,6 @@ nothing and counts nothing new. The counting itself is the next part.
 6. "2 from new people" beside a post's requests: with the request itself in front of her,
    a host can tell which of the senders were new to her anyway. Does saying it per post
    change anything in questions 3 and 4?
+7. The Privacy Policy draft says a person "can object" to this counting (section 9). There
+   is no button for it: an objection would come by email, and today the only way to stop the
+   counting for one person is by hand. Is that enough, or must each person have a switch?

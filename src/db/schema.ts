@@ -790,6 +790,12 @@ export const siteSwitches = pgTable("site_switches", {
    * shows a text post asks this each time.
    */
   textPosts: boolean("text_posts").notNull().default(false),
+  /**
+   * Counting post results (plans/161-post-results.md, choice A). Born ON (the founder's decision of 22 December
+   * 2026). Switched off: no view, press or request is counted, and no host is shown a number under a post.
+   * Nothing is deleted. The chart of requests on her page needs no switch: it counts nothing new.
+   */
+  postResults: boolean("post_results").notNull().default(true),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -4076,6 +4082,16 @@ export const networkPosts = pgTable(
     /** The last time the network confirmed this video. A line that cannot be confirmed for 30 days is deleted. */
     checkedAt: timestamp("checked_at", { withTimezone: true }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    /**
+     * Post results (plans/161-post-results.md): how often the post was on a screen in the home feed, how often her
+     * name on it was pressed, how many requests for a call followed such a press within 30 minutes, and how many of
+     * those came from someone who had never asked her before. Counted in the post's first 7 days. Four numbers: no
+     * names and no days. Only the host herself is ever shown them.
+     */
+    resultViews: integer("result_views").notNull().default(0),
+    resultOpens: integer("result_opens").notNull().default(0),
+    resultRequests: integer("result_requests").notNull().default(0),
+    resultNewRequests: integer("result_new_requests").notNull().default(0),
   },
   (t) => [
     uniqueIndex("network_posts_item_uq").on(t.network, t.itemKey),
@@ -4128,8 +4144,39 @@ export const textPosts = pgTable(
     decidedBy: text("decided_by").references(() => user.id),
     decidedAt: timestamp("decided_at", { withTimezone: true }),
     decidedNote: text("decided_note"),
+    /** Post results (plans/161-post-results.md): the four numbers a video has too (`networkPosts`). */
+    resultViews: integer("result_views").notNull().default(0),
+    resultOpens: integer("result_opens").notNull().default(0),
+    resultRequests: integer("result_requests").notNull().default(0),
+    resultNewRequests: integer("result_new_requests").notNull().default(0),
   },
   (t) => [index("text_posts_host_idx").on(t.userId, t.createdAt), check("text_posts_state", sql`${t.state} in ('shown', 'waiting', 'withdrawn', 'cleared', 'taken_down')`)],
+);
+
+/**
+ * The last post of a host whose name a person pressed in their home feed (plans/161-post-results.md, R3): "Ben,
+ * Maya, post B, 6:02 PM". One line per person and host; a new press replaces it. A request Ben sends Maya within 30
+ * minutes of the press counts for that post. This is the one place where a person and a post stand together, and
+ * only for that long: the helper's clean-up deletes a line once it is older than 30 minutes (src/lib/retention.ts).
+ *
+ * `postId` is tied to no table: the post is a video or a text post (`text`), and a note about a post that is gone
+ * since simply counts for nothing.
+ */
+export const postPresses = pgTable(
+  "post_presses",
+  {
+    customerId: text("customer_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    hostId: text("host_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    postId: uuid("post_id").notNull(),
+    /** True for a text post, false for a video. */
+    text: boolean("text").notNull(),
+    pressedAt: timestamp("pressed_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.customerId, t.hostId] }), index("post_presses_pressed_idx").on(t.pressedAt)],
 );
 
 // ---------------------------------------------------------------------------

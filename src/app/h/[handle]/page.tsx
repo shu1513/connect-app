@@ -37,6 +37,7 @@ import { IntroVideo } from "@/components/intro-video";
 import { pagePosts, readAfter } from "@/lib/posts/rules";
 import { POST_WORDS, TEXT_WORDS } from "@/lib/posts/words";
 import { SUPPORT_EMAIL } from "@/lib/terms";
+import { resultLinesOf } from "@/lib/posts/result-counting";
 import { textPostsOnPage } from "@/lib/posts/text";
 import { HostIdNeeded } from "@/components/host-id-needed";
 import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
@@ -139,6 +140,8 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
     after,
   );
   const posts = listed.shown.map((post) => post.card);
+  // How each of her posts did, for her alone (plans/161-post-results.md): nobody else is ever handed these lines.
+  const postNumbers = viewer?.id === profile.userId ? Object.fromEntries(await resultLinesOf(profile.userId, posts.map((post) => post.id))) : undefined;
   // The way to the next ten: this page again, with what the person chose on it kept, down to the last post shown.
   // A plain address, so it also works with script switched off; the page then opens at that last post.
   const last = listed.shown[listed.shown.length - 1];
@@ -494,7 +497,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
           )}
           {/* The cookie line is said only where a video is in the list. */}
           {networksShown.length > 0 && <p className={`${texts.box ? "mt-5" : "mt-1"} text-sm opacity-70`}>{networksShown.map((networkName) => POST_WORDS.cookies(networkName)).join(" ")}</p>}
-          {posts.length > 0 && <VideoPosts posts={posts} own={viewer?.id === profile.userId} report={Boolean(viewer) && viewer?.id !== profile.userId} host={{ name: profile.displayName, photoId: profile.photoId }} more={more} setHidden={setVideoHidden} removeText={deletePostAction} />}
+          {posts.length > 0 && <VideoPosts posts={posts} own={viewer?.id === profile.userId} report={Boolean(viewer) && viewer?.id !== profile.userId} host={{ name: profile.displayName, photoId: profile.photoId }} more={more} results={postNumbers} setHidden={setVideoHidden} removeText={deletePostAction} />}
         </section>
       )}
 

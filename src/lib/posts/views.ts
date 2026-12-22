@@ -354,6 +354,15 @@ export async function homeFeedFor(viewerId: string, now: Date, available: Readon
  * Who is available now is not worked out again for these: the page is told that every minute, for all its cards.
  */
 async function readCards(viewerId: string, ids: readonly string[], now: Date, available: ReadonlySet<string>, texts: boolean): Promise<HomeCard[]> {
+  const { rows, marked } = await rowsAsked(viewerId, ids, now, texts);
+  return asCards(rows, available, marked);
+}
+
+/**
+ * The posts among these numbers that the person may have in their feed right now, in the order asked, a number
+ * named twice once, ten at most; and which of them are a suggested host's (`marked`).
+ */
+async function rowsAsked(viewerId: string, ids: readonly string[], now: Date, texts: boolean): Promise<{ rows: Array<VideoRow | TextRow>; marked: Set<string> }> {
   const asked = [...new Set(ids)].filter(isPostId).slice(0, FEED.page);
   const [videoRows, textRows] = await Promise.all([feedRows(viewerId, now, { ids: asked }), texts ? textPostsForFeed(viewerId, now, asked) : []]);
   const byId = new Map<string, VideoRow | TextRow>([...videoRows, ...textRows].map((row) => [row.id, row]));
@@ -365,7 +374,17 @@ async function readCards(viewerId: string, ids: readonly string[], now: Date, av
       marked.add(row.id);
     }
   }
-  return asCards(asked.flatMap((id) => byId.get(id) ?? []), available, marked);
+  return { rows: asked.flatMap((id) => byId.get(id) ?? []), marked };
+}
+
+/**
+ * Which of these posts the person may have in their home feed right now, each with its host and its kind: what a
+ * signal about a post is believed for (plans/161-post-results.md). The very looks the feed's own cards get: shown,
+ * of a host they follow or are suggested today, her page open to everyone, no block either way. Ten at most.
+ */
+export async function feedPostsAmong(viewerId: string, ids: readonly string[], now: Date): Promise<Array<{ id: string; hostId: string; text: boolean }>> {
+  const { rows } = await rowsAsked(viewerId, ids, now, true);
+  return rows.map((row) => ({ id: row.id, hostId: row.hostId, text: !("network" in row) }));
 }
 
 /** The next cards for the phone apps: videos only. A text post's number gets no card here. */
