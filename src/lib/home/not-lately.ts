@@ -1,0 +1,24 @@
+/**
+ * The row "Haven't called lately" on a host's home page (plans/158-check-in.md, part B): its words and what one
+ * person on it is made of. Plain, with no database, so the website and the phone apps say the same.
+ */
+import { checkInDayWords } from "./check-in";
+
+/** How many people the row shows at most. */
+export const NOT_LATELY_SHOWN = 3;
+
+/** One person on the row, as the website draws it. `lastDay` is the day of his last call with her, where she is. */
+export type NotLately = { customerId: string; name: string; lastDay: string; photoId: string | null };
+
+/** "Nov 2", and "Nov 2, 2025" for a day in another year than today's. */
+export function lastCallDayWords(day: string, today: string): string {
+  return day.slice(0, 4) === today.slice(0, 4) ? checkInDayWords(day) : `${checkInDayWords(day)}, ${day.slice(0, 4)}`;
+}
+
+export const NOT_LATELY_WORDS = {
+  title: "Haven't called lately",
+  last: (day: string, today: string) => `Last call ${lastCallDayWords(day, today)}`,
+  /** What a screen reader hears for a person's box, and for the "×" at its corner. */
+  message: (name: string) => `Message ${name}`,
+  hide: (name: string) => `Take ${name} off this list`,
+} as const;

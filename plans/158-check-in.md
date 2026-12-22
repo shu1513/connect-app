@@ -76,10 +76,11 @@ below, and for whom none of these holds:
   proposed between the two;
 - his account is closed, or one of them has blocked the other, or one has reported the other;
 - he has switched her messages off, or he unfollowed her;
-- his last call with her was ended with "End call now", or has a refund asked for or a bank dispute;
+- his last call with her was ended with the earlier button "End call and report", or has a refund asked for or a
+  bank dispute about its own payment (see "Part 3 as built" for why "End call now" alone does not count);
 - she or he wrote in their conversation in the last 30 days;
-- she cannot write to him right now by the rules of messages (messages switched off, her page not open, she is
-  paused, or she is at the limit of unanswered messages to him);
+- she cannot write to him right now by the rule of messages (messages switched off, her page not open to
+  everyone, she is paused);
 - she has a reminder set for him (he is on her list already);
 - she pressed "×" for him after his last call.
 
@@ -267,6 +268,37 @@ One point of my own, found while taking these: a notification now ends by itself
 Real notifications are switched off, so without that every reminder's notification would have waited, and all
 of them would have arrived at once on the day notifications are switched on.
 
+### Part 3 as built (21 December 2026)
+
+The box is on the website's home page, between her requests and the calendar: the heading, and three people side
+by side (also on a phone-sized screen), each one button with photo (or first letter), name and "Last call Nov 2"
+(with the year when it is another year). A press opens her conversation with him, the way "Message" in his box
+does. The small grey "×" in a person's corner takes him off and leaves her on her home page; the next person
+moves up.
+
+Changed against the plan, and why:
+
+- **"End call now" alone no longer keeps someone off the row.** Since plan 116 the red button's "End call now, for
+  both" is the ordinary way to finish a call early, so it says nothing bad about the call. Kept off are people
+  whose last call was ended with the earlier button "End call and report"; a report or a block made after "End
+  call now" keeps him off by its own rule.
+- **The limit of unanswered messages is not asked.** That limit is decided when she sends; someone who wrote or
+  was written to in the last 30 days is off the row anyway.
+
+My choices in the building:
+
+- Only her 40 past customers with the most calls are looked at (the row's own order), so the page asks a fixed
+  number of questions however many customers she has. If all 40 are left out for other reasons, the row is empty.
+- Someone whose last call was less than 20 days ago is never read at all (the shortest limit there is, is 21).
+- The row is a hint: if reading it fails, the home page is drawn without it.
+- A call still to come between the two counts whoever hosts it.
+- "×" writes nothing for someone who was never her customer.
+- A conversation that exists but that nobody has written in changes nothing.
+- Nothing is sent to anyone by any of it, and the customer's own pages contain none of it.
+
+Checked with a new real check, `scripts/not-lately-check.ts` (43 checks), on a private database with the running
+site and a hidden browser.
+
 ## For the lawyer (written into `docs/for-the-lawyer.md` with the part it belongs to)
 
 - Part 1 (section 106): a reminder is one more thing a host keeps about a named customer without his knowing (like
@@ -280,6 +312,9 @@ of them would have arrived at once on the day notifications are switched on.
   Policy must name?
 - Part 3: someone who asked for a refund, reported her or blocked her is never suggested. Is leaving people out in
   this way enough care, or is more needed for people who may not want to hear from her?
+- Part 3: because she is never told why someone is missing, she could still work it out (a regular who is not on
+  the row has done one of a short list of things). Is that a problem?
+  (All four are in section 106 as questions 5 to 8.)
 
 ## What is not built, and why (kept up to date)
 
