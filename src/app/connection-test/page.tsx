@@ -11,15 +11,9 @@ export default async function ConnectionTestPage() {
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
       <h1 className="text-2xl font-semibold">Test your connection</h1>
-      <p className="mt-2 text-sm opacity-80">
-        A short check of this device&apos;s connection to the video service, on the network you are on now. It takes about 12 seconds and does not
-        use your camera or microphone. Only you see the answer, and nothing about it is kept.
-      </p>
+      {/* One line (the founder, 21 December 2026: less to read). */}
+      <p className="mt-2 text-sm opacity-80">Takes about 12 seconds.</p>
       <ConnectionTest />
-      <p className="mt-4 text-sm opacity-70">
-        The check looks at delay and at how much gets lost on the way. It does not measure speed, and it is only a warning: you can always join
-        your call. The same check runs by itself on a call&apos;s page shortly before the call.
-      </p>
     </SitePage>
   );
 }

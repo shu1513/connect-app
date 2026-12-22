@@ -8,7 +8,7 @@ import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { invite, takeBackInvitation } from "@/lib/membership/join";
 import { MembershipError } from "@/lib/membership/rules";
 import { CHECK_IN_WORDS, checkInToday, isCheckInWhen } from "@/lib/home/check-in";
-import { checkInsAbout, removeCheckIn, setCheckIn } from "@/lib/people/check-ins";
+import { checkInsAbout, setCheckIn, takeOffCheckIn } from "@/lib/people/check-ins";
 import { NoteError, saveHostNote } from "@/lib/people/contacts";
 import { hideNotLately } from "@/lib/people/not-lately";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
@@ -81,10 +81,12 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
     if (step === "check-in" ? !isCheckInWhen(given.when) : typeof given.id !== "string") return refuse("not_valid");
     try {
       if (step === "check-in") await setCheckIn({ hostId: me.id, customerId: contact.userId, when: given.when as "week" | "month", today: checkInToday(me.timeZone, now), now });
-      // Only the reminder about the person the mark stands for: a number of another of her reminders removes nothing here.
-      else if ((await checkInsAbout(me.id, [contact.userId])).get(contact.userId)?.id === given.id) await removeCheckIn({ hostId: me.id, id: given.id as string });
+      // Only a reminder the person the mark stands for is on: a number of another of her reminders removes nothing
+      // here. They are taken off it; it goes when they were alone on it (plans/159).
+      else await takeOffCheckIn({ hostId: me.id, id: given.id as string, customerId: contact.userId });
       // What she has about this person now: after "Remove" on a screen that was out of date, the newer one, which was not removed.
-      const body: AppCheckInSaved = { set: checkInSet((await checkInsAbout(me.id, [contact.userId])).get(contact.userId)) };
+      // (Of the bell's kind only, as in the list: what an app of before plan 159 can show.)
+      const body: AppCheckInSaved = { set: checkInSet((await checkInsAbout(me.id, [contact.userId], "bell")).get(contact.userId)) };
       return answer(body);
     } catch (error) {
       if (error instanceof NoteError) return refuse("not_valid", CHECK_IN_WORDS.notAllowed);

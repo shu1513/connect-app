@@ -25,10 +25,11 @@ describe("the words of the Hosting page, as the website and the app both say the
     expect(HOSTING_WORDS.declined).toBe("Your profile was not approved and is not public. Contact support if you think this is a mistake.");
     expect(HOSTING_WORDS.applied).toBe("Your host profile is saved. Your page goes live by itself once you have proven one Instagram, TikTok or YouTube account.");
     // The founder, 9 December 2026 (plans/106-sign-in-only.md): an account is connected by signing in only, and X is not offered.
-    expect(ACCOUNT_WORDS.intro).toContain("You connect an account by signing in at Instagram, TikTok or YouTube with a button below: there is nothing to type and nothing to paste");
+    // The paragraph over the buttons and the hint under the name are gone (the founder, 21 December 2026: less to read).
+    expect(Object.keys(ACCOUNT_WORDS)).not.toContain("intro");
+    expect(Object.keys(HOSTING_WORDS)).not.toContain("displayNameHint");
     for (const words of [HOSTING_WORDS.pending, HOSTING_WORDS.applied, HOSTING_WORDS.applyIntro]) expect(words).not.toMatch(/social media account| X\b/);
-    expect(HOSTING_WORDS.displayNameHint).toBe("Your name on calls. On your page it is shown below your confirmed account.");
-    for (const words of [HOSTING_WORDS.pending, HOSTING_WORDS.declined, HOSTING_WORDS.applied, HOSTING_WORDS.applyIntro, HOSTING_WORDS.displayNameHint, ACCOUNT_WORDS.intro]) {
+    for (const words of [HOSTING_WORDS.pending, HOSTING_WORDS.declined, HOSTING_WORDS.applied, HOSTING_WORDS.applyIntro]) {
       expect(words).not.toMatch(/for approval|look(ed)? at (it )?again|we (can )?approve|waiting for approval/i);
     }
     expect(HOSTING_WORDS.nowHidden).toBe("Your profile is now hidden. Calls already booked still happen.");
@@ -123,7 +124,6 @@ describe("a host's social media accounts, as the website and the app both say th
   });
 
   it("the phone apps are not sent to a button they do not have, and an account a person confirmed says that it does not count", () => {
-    expect(ACCOUNT_WORDS.intro).toContain("with a button below");
     // One line in the apps (the founder, 16 December 2026: "this is way too much text").
     expect(ACCOUNT_WORDS.introApp).toBe(`You connect an account on ${APP_NAME}'s website, under "Hosting".`);
     expect(readFileSync("src/lib/app-door/hosting.ts", "utf8")).toContain("elsewhere: [],");

@@ -465,7 +465,7 @@ async function main() {
       check("nobody signed in cannot follow", refusal(await asApp(`/api/app/hosts/${maya.handle}/follow`, { body: {} })) === "not_signed_in");
       const followed = await asApp(`/api/app/hosts/${maya.handle}/follow`, { body: {}, jar: cust.jar });
       const done = followed.json as AppFollowDone | null;
-      check("following answers with the website's sentence, and how it stands", followed.status === 200 && done?.follow === "following" && done.words === `You follow ${maya.displayName}. When they are available now, you see it on your home page.`, `${followed.status}`);
+      check("following answers with the website's sentence, and how it stands", followed.status === 200 && done?.follow === "following" && done.words === "", `${followed.status}`);
       check("and it is written as her own choice", (await line())?.how === "self" && (await line())?.unfollowedAt === null);
       check("her page now says Following", (await page(maya.handle, cust.jar)).body?.follow === "following");
       const hiddenTry = await asApp(`/api/app/hosts/${hidden.handle}/follow`, { body: {}, jar: cust.jar });

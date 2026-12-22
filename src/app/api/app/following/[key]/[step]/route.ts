@@ -32,7 +32,7 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
   const now = new Date();
   const hostId = await followedByKey(me.id, key, now);
   if (!hostId) return refuse("not_found");
-  const listWith = async (said: string) => answer(await followingFor(me, switchesForApps(asked.switches), new Date(), said));
+  const listWith = async (said: string | null) => answer(await followingFor(me, switchesForApps(asked.switches), new Date(), said));
 
   if (step === "unfollow") {
     try {
@@ -41,7 +41,7 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
       console.error("[follows] could not unfollow from the app's list", error);
       return refuse("not_valid", FOLLOWING_WORDS.wentWrong);
     }
-    return listWith(FOLLOWING_WORDS.unfollowed);
+    return listWith(null);
   }
 
   const choice = readChoices(await request.json().catch(() => null));

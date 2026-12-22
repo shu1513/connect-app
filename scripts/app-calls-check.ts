@@ -258,10 +258,11 @@ async function main() {
       check("the customer's coming calls, the soonest first, each once", reply.status === 200 && body?.kind === "coming" && body.title === "Coming calls" && body.calls.length === 5 && body.calls[0].id === soon.call.id && body.calls.map((c) => c.startsAt).join() === [...body.calls.map((c) => c.startsAt)].sort().join() && body.more === false && body.empty === null, `${reply.status} ${body?.calls.length}`);
       check("a call far ahead is among them", body?.calls.at(-1)?.id === farAhead.call.id);
       const home = (await asApp("/api/app/home", { jar: cust.jar })).json as AppHome;
-      check("which the home page does not load", !home.calls.some((c) => c.id === farAhead.call.id));
+      // (The home page loads it too since "Upcoming calls" lists the soonest five, wherever in time: plans/141.)
+      check("which the home page loads too, for \"Upcoming calls\"", home.calls.some((c) => c.id === farAhead.call.id));
       const one = body?.calls[0];
       check("a call says who with (the host by the name on her page), and nothing of an account", one?.name === hostName && one.hosting === false && one.status === null && one.finished === false && !reply.text.includes(host.id) && !reply.text.includes(cust.id) && !reply.text.includes("@example.test"));
-      check("each call has exactly the parts the app knows", keys(one) === "endsAt,finished,hosting,id,minutes,name,open,ownRating,payment,photoId,startsAt,status" && one?.ownRating === null, keys(one));
+      check("each call has exactly the parts the app knows", keys(one) === "endsAt,finished,hosting,id,minutes,name,open,ownRating,payment,photoId,sayHosting,startsAt,status" && one?.ownRating === null, keys(one));
       check("it has exactly the parts the app knows, and is not kept on the way", keys(body) === "calls,empty,kind,more,page,serverNow,title" && String(reply.headers["cache-control"]).includes("no-store"));
       const hosted = await calls("coming", host.jar);
       check("the host sees the same calls from her side, by the customer's name", hosted.body?.calls.length === 5 && hosted.body.calls[0].name === cust.name && hosted.body.calls[0].hosting === true);
@@ -300,18 +301,18 @@ async function main() {
     const payable = await newCall(host.id, cust.id, { startsIn: 20, price: 2000, minutes: 10 });
     {
       const { reply, body } = await callPage(soon.call.id, cust.jar);
-      check("a free call for its customer: who with, when, and that it is free", reply.status === 200 && body?.role === "customer" && body.title === `Call with ${hostName}` && body.roleWords === "(you are the customer)" && body.paidHow === "Free call" && body.startsAt === soon.call.startsAt.toISOString() && body.endsAt === soon.call.endsAt.toISOString(), reply.text.slice(0, 160));
+      check("a free call for its customer: who with, when, and that it is free", reply.status === 200 && body?.role === "customer" && body.title === `Call with ${hostName}` && body.roleWords === "" && body.paidHow === "Free call" && body.startsAt === soon.call.startsAt.toISOString() && body.endsAt === soon.call.endsAt.toISOString(), reply.text.slice(0, 160));
       check("nothing stands in its way: the room, when it opens (5 minutes before), and that it is not open yet", body?.state === "room" && body.room?.open === false && body.room.opensAt === new Date(soon.call.startsAt.getTime() - 5 * MINUTE).toISOString() && body.words === null && body.pay === null);
       check("cancelling now is free, and says so", body?.cancel?.shown === "free" && body.cancel.words === "Cancelling now is free. Nothing is charged." && body.cancel.button === "Cancel this call" && body.cancel.yes === "Cancel the call" && body.cancel.no === "Keep it");
       check("it has exactly the parts the app knows, and is not kept on the way", keys(body) === "about,afterEnd,cancel,details,endsAt,id,move,notice,paidHow,pay,refreshSeconds,role,roleWords,room,serverNow,small,startsAt,state,title,words" && String(reply.headers["cache-control"]).includes("no-store"), keys(body));
       check("no account id and no email address travels", !reply.text.includes(host.id) && !reply.text.includes(cust.id) && !reply.text.includes("@example.test"));
       const forHost = (await callPage(soon.call.id, host.jar)).body;
-      check("the host reads the same call from her side", forHost?.role === "host" && forHost.title === `Call with ${cust.name}` && forHost.roleWords === "(you are the host)" && forHost.state === "room" && forHost.about === null);
+      check("the host reads the same call from her side", forHost?.role === "host" && forHost.title === `Call with ${cust.name}` && forHost.roleWords === "" && forHost.state === "room" && forHost.about === null);
       check("nobody signed in, a stranger, a browser, and something that is no id get nothing", refusal((await callPage(soon.call.id)).reply) === "not_signed_in" && refusal((await callPage(soon.call.id, stranger.jar)).reply) === "not_found" && refusal(await asBrowser(`/api/app/calls/${soon.call.id}`, { jar: cust.jar })) === "not_the_app" && refusal((await callPage("-".repeat(36), cust.jar)).reply) === "not_found" && (await callPage(randomUUID(), cust.jar)).reply.text === (await callPage(soon.call.id, stranger.jar)).reply.text);
 
       const tooEarly = (await callPage(early.call.id, cust.jar)).body;
       const opens = payOpensAt(early.call.startsAt).toISOString();
-      check("a paid call more than 2 days ahead: when it can be paid for, as a moment for the phone to write", tooEarly?.state === "too_early" && tooEarly.words?.[0] === "You can confirm your card for this call from " && typeof tooEarly.words[1] === "object" && "time" in tooEarly.words[1] && tooEarly.words[1].time === opens && tooEarly.small === "That is 2 days before it starts." && tooEarly.pay === null && tooEarly.room === null && tooEarly.paidHow === "$20.00 per 15 minutes, up to $13.33", JSON.stringify(tooEarly?.words));
+      check("a paid call more than 2 days ahead: when it can be paid for, as a moment for the phone to write", tooEarly?.state === "too_early" && tooEarly.words?.[0] === "You can confirm your card for this call from " && typeof tooEarly.words[1] === "object" && "time" in tooEarly.words[1] && tooEarly.words[1].time === opens && tooEarly.small === "That is 2 days before it starts." && tooEarly.pay === null && tooEarly.room === null && tooEarly.paidHow === "up to $13.33", JSON.stringify(tooEarly?.words));
       const waits = (await callPage(early.call.id, host.jar)).body;
       check("its host is told she waits for the customer to pay", waits?.state === "host_waits" && waits.words?.[0] === `Waiting for ${cust.name} to confirm their card.` && waits.small?.startsWith("The call can only start once $13.33 is held on their card.") === true && waits.pay === null);
 

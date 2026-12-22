@@ -26,7 +26,7 @@ export function isEarnings(value: unknown): value is AppEarnings {
   // One of the two, never both and never neither: a screen with nothing on it would look like "no earnings".
   if (box === null) return isText(value.none) && value.none !== "";
   if (value.none !== null || !isThing(box)) return false;
-  if (!isTexts(box.rules) || !isSentence(box.ready) || box.ready.length === 0 || !(box.why === null || isSentence(box.why)) || !(box.last === null || isSentence(box.last)) || !(box.owed === null || isOwedList(box.owed)) || !(box.disputes === null || isDisputeList(box.disputes)) || !isText(box.after)) return false;
+  if (!isTexts(box.rules) || !(box.rulesFold === undefined || isText(box.rulesFold)) || !isSentence(box.ready) || box.ready.length === 0 || !(box.why === null || isSentence(box.why)) || !(box.last === null || isSentence(box.last)) || !(box.owed === null || isOwedList(box.owed)) || !(box.disputes === null || isDisputeList(box.disputes)) || !isText(box.after)) return false;
   const { collect, waiting } = box;
   // A button is only drawn with everything it needs: its number, its sentence, both answers' words, and what to say when no answer comes.
   if (collect !== null && !(isThing(collect) && isText(collect.id) && collect.id !== "" && isText(collect.words) && collect.words !== "" && isText(collect.button) && isText(collect.no) && isText(collect.notKnown) && collect.notKnown !== "")) return false;

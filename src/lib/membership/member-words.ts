@@ -179,7 +179,8 @@ export const MEMBER_WORDS = {
   fourteenFor: (lastDay: string, asked: FourteenAsked | null, /** Where the button is, for a screen that does not have it itself (the screen before deleting an account). */ place = "here") =>
     asked
       ? `${fourteenAsked(asked)}and it could not be finished yet. It is on record, so the 14 days cannot run out on it: we keep trying to finish it by ourselves, and you can press the button again ${place}.`
-      : `"Cancel within 14 days" is for a new membership, until the end of ${lastDay} (UTC).`,
+      : // The day as a person writes it, "Jan 5, 2027" (21 December 2026); "(UTC)" stays, because that is the calendar the day is counted in.
+        `"Cancel within 14 days" is for a new membership, until the end of ${new Date(`${lastDay}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })} (UTC).`,
   /** The rest of the explanation: what the button does. `held`: this month's amount is only held on the card so far. */
   fourteenWhat: (hostName: string, held: boolean): Part[] => [
     "It ",
@@ -267,14 +268,15 @@ export const MEMBER_WORDS = {
   receiptsTitle: "Monthly receipts",
   noReceipts: "Nothing has been charged.",
   receiptHead: (month: Pick<MembershipMonth, "number" | "startsAt" | "endsAt">): Part[] => [`Month ${month.number}`, ...(month.startsAt && month.endsAt ? [": ", time(month.startsAt), " to ", time(month.endsAt)] : [])],
-  /** What the month was, and what became of its money. `takenBy`: the moment a held month's money is taken if no booking takes it sooner. */
-  receipt: (month: MembershipMonth, takenBy: Date | null): Part[] => {
+  /** What the month was, and what became of its money. */
+  receipt: (month: MembershipMonth): Part[] => {
     const paid = month.takenCents ?? 0;
     const what = `${timeWords(month.includedMinutes)} at ${formatMoney(month.pricePer15Cents)} per 15 minutes: ${formatMoney(month.totalCents)}. `;
     if (month.problem) return [`${what}This month's payment has a problem that we are looking into${paid > 0 ? `; ${formatMoney(paid)} was taken so far` : ""}.`];
     if (month.status === "given_up" || (month.status === "to_pay" && month.endedHow)) return [`${what}Nothing was charged${month.endedHow && NOT_CHARGED[month.endedHow] ? `, because ${NOT_CHARGED[month.endedHow]}` : ""}.`];
     if (month.status === "to_pay") return [`${what}Not paid yet.`];
-    if (month.status === "held") return [`${what}Held on your card, not yet taken`, ...(takenBy ? [" (taken at your first booking, or on ", time(takenBy), ")"] : []), "."];
+    // When it is taken stands once, at the top of the page (the founder, 21 December 2026: less to read), not here again.
+    if (month.status === "held") return [`${what}Held on your card, not yet taken.`];
     return [`${what}${formatMoney(paid)} paid`, ...(month.takenAt ? [" on ", time(month.takenAt)] : []), "."];
   },
   /**

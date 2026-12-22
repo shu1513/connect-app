@@ -1023,6 +1023,13 @@
       "when": 1797912889798,
       "tag": "0145_not_lately_hidden",
       "breakpoints": true
+    },
+    {
+      "idx": 146,
+      "version": "7",
+      "when": 1797915189210,
+      "tag": "0146_check_in_people",
+      "breakpoints": true
     }
   ]
 }

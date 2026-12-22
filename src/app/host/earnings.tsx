@@ -204,9 +204,7 @@ export async function Earnings({ hostId, now, ...linked }: { hostId: string; /**
         <p className="mt-4 opacity-70" data-earnings-abroad>
           {EARNINGS_WORDS.afterAbroad}
         </p>
-      ) : (
-        <p className="mt-4 opacity-70">{EARNINGS_WORDS.afterHome}</p>
-      )}
+      ) : null}
     </div>
   );
 }

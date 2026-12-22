@@ -468,7 +468,7 @@ async function main() {
     const off = await asApp(`/api/app/hosting/accounts/${youtube.id}/videos-off`, { who: anna, body: {} });
     check("switching it off stops her videos, removes them from Connect and says so", off.status === 200 && (off.json as AppHostingDone).said === slideWords("off", "YouTube", youtube.nameKey) && (await isOn()) === false && (await db.select({ id: posts.id }).from(posts).where(eq(posts.userId, anna.id))).length === 0, `${off.status} ${off.text.slice(0, 120)}`);
     const offSlide = await slideOf(youtube.id);
-    check("the slide then stands off, and her page and the feed have no videos", offSlide?.on === false && offSlide.words === POST_WORDS.slideOff("YouTube") && (await page(sam))?.videos === null && ((await home(sam))?.feed ?? null) === null);
+    check("the slide then stands off, and her page and the feed have no videos", offSlide?.on === false && offSlide.words === "" && (await page(sam))?.videos === null && ((await home(sam))?.feed ?? null) === null);
 
     // ---- What no answer may hold
     const others = answered.filter((one) => one.who !== anna.id);

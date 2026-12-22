@@ -705,7 +705,13 @@
     order: 3;
   }
 
-  .warm-calls [data-cell="payment"]::before {
+  /* A call that ended as usual says neither how it ended nor its money (the founder, 21 December 2026): no empty line. */
+  .warm-calls :is([data-cell="status"], [data-cell="payment"]):empty {
+    display: none;
+  }
+
+  /* The dot only between two things that are both said. */
+  .warm-calls [data-cell="status"]:not(:empty) + [data-cell="payment"]:not(:empty)::before {
     content: "· ";
   }
 

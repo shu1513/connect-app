@@ -23467,6 +23467,79 @@ nothing is sent, and the wipe). Pictures taken and looked at.
 
 Read by Astra (six points, all taken; the plan lists them) and checked again after the fixes.
 
+## Less to read: the whole app (21 December 2026)
+
+The founder asked for a walk through every screen, as a customer and as a host, for a list of
+everything that only adds reading, and then: "Yes, cut all", "cut safely". The list had eleven
+groups; Astra read it before anything was cut and named the words that must stay. Built in
+four parts on one branch, website and apps together (the apps read most sentences from the
+server; a cut sentence is sent as an empty text, which the apps do not draw).
+**Part 1:** the Account page, a booked call, "Propose another time", the lists (people,
+following, followers, past calls). **Part 2:** the Hosting page: fees folded under "Fees and how
+you are paid", one line under the price, no paragraphs under "Social accounts" and
+"Membership", the ID check once. **Part 3:** a member's page (the hold said once, the cancel
+paragraphs in the question of each button), a conversation ("Stop messages" and "Block" behind
+three dots), the host's home ("You host this call" only for someone who also books, "Your
+page" in place of the address, no link to the requests page while all are shown), the apps'
+"Available now" screen with nothing under the switch while it is off. **Part 4:** the greeting
+on the home page only, the connection test, the report form, saved cards, the ID page, the
+project page, the yearly statement's notes folded.
+**Kept on purpose:** "You are not available right now" on the website (only a screen reader
+hears it), "Your card is saved for your next calls." (part of the card consent), the price
+example naming the card's country, the late-cancelling line, the rating line, the hold's
+deadline, "(UTC)" on the 14-day date, "Only our team reads this." and the emergency line on
+the report form, every past call that is not an ordinary one, and a short "Your page" link on
+home (the only way there from home). **Not done:** the empty Following page does not explain
+that a call makes you follow (the founder cut that kind of paragraph himself); the block box,
+the delete-account page, the request box and the agreements were left alone. Lawyer file
+section 107 lists every money, safety and privacy line with what it says now.
+
+## Plan 159, part 1: one shape for reminders, nothing new to see (21 December 2026)
+
+The founder, 21 December 2026: "maybe on her big calendar she can do it. and she can link a
+reminder with a customer or customers?" The plan (`plans/159-reminders-on-the-calendar.md`,
+merged on its own as #546) has what he decided: two quick presses on a day and one small "+"
+at the top of the calendar, day only, her own words shown on the home page row, no email,
+hosts only. This part builds the ground under it and changes nothing a host can do.
+
+A reminder is now a day, words of her own (or none) and the people it is about (none, one or
+several). Migration 0146 adds `text` to `check_ins` and the table `check_in_people`, and
+carries every reminder of plan 158 over with its number and its one person. The old
+`customer_id` column stays for now, unused and no longer required, so that code of before
+this part keeps working while the new version goes out; a later part drops it.
+
+What changed in the code: every read goes one way (`visibleReminders` in
+`src/lib/people/check-ins.ts`): her reminders are read whole, everyone on them is checked
+together by the notepad's rule, and a reminder with one hidden person is dropped whole. The
+bell takes the place of her nearest reminder that is that person alone with no words, and
+leaves any other alone. "Remove" in a person's box is a step of its own (`takeOffCheckIn`):
+it takes only that person off a shared reminder and removes one he is alone on. "Done" and
+the wipe of an account remove a reminder whole, also when other people are on it. The yellow
+row on the home page can say her words and several names, each name leading to that person's
+box (`src/components/reminder-words.tsx`). Apps already installed are handed only reminders
+of the bell's kind in the list they read. The helper's notification job and the look before
+sending use the same read.
+
+A row that code of before this part writes while the new version goes out (the old column,
+nobody linked) is read as what it is, a reminder about that one person. Apps already
+installed are handed only the bell's kind in a person's box too.
+
+Not built here, and written into the plan: dropping the old column; where a touch on a
+notification leads for a reminder about nobody or several people (part 3).
+
+Checked: the type and style checks, all unit tests (new ones for the names in a row and the
+bell's kind), and the two real checks on a private database with the running site, both
+extended: `scripts/check-in-check.ts` (now also: a row with words and two people, with no
+words and two people, with words and nobody; a press on a name; the bell replacing only its
+own kind; taking one person off; a block by one person hiding the whole reminder from
+everyone's box; the wipe of one of two people) and `scripts/check-in-app-check.ts` (what an
+app of before this plan is handed, and "Remove" through the app's address). The carry-over
+step of the migration was tried by hand on a row in the old shape. `app-home-check`,
+`app-people-check` and `home-check` were run again.
+
+Read by Astra (seven points, all taken; the plan lists them) and checked again after the
+fixes.
+
 ## Plan 158, part 4: the row "Haven't called lately" in the phone apps (21 December 2026)
 
 Plan: `plans/158-check-in.md` ("Part 4 as built").

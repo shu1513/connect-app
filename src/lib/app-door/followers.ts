@@ -28,7 +28,8 @@ export async function followersFor(person: { id: string; timeZone: string | null
   return {
     title: FOLLOWERS_WORDS.title,
     count: followers > 0 ? FOLLOWERS_WORDS.count(followers) : null,
-    intro: FOLLOWERS_WORDS.intro,
+    // Empty since 21 December 2026 (less to read): an app draws no empty sentence. The key stays for apps from before.
+    intro: "",
     // An empty later page (its last follower left meanwhile) says nothing untrue: the way back is under it.
     none: cards.length === 0 && page === 1 ? FOLLOWERS_WORDS.none : null,
     people: cards.map((card) => {

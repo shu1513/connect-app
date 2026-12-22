@@ -66,8 +66,6 @@ export const HOME_LIST_WORDS = {
    * website's page writes the same sentence itself (src/app/page.tsx); the phone apps are sent this one.
    */
   seeAllRequests: (count: number) => `See all ${count} requests`,
-  /** The same link while every time asked for is shown: her list of requests also holds "Times you proposed", which is nowhere else in the apps. */
-  requestsPage: "The requests page",
 } as const;
 
 /**
