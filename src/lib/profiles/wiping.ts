@@ -469,6 +469,8 @@ async function removeInStep(tx: Tx, file: PersonFile, cases: OpenCase[], needed:
   await tx.delete(s.hostDatedNotes).where(or(eq(s.hostDatedNotes.hostId, me), eq(s.hostDatedNotes.customerId, me)));
   // Reminders to check in (plans/158): the ones she set, and the ones other hosts set about her.
   await tx.delete(s.checkIns).where(or(eq(s.checkIns.hostId, me), eq(s.checkIns.customerId, me)));
+  // Whom she took off the row "Haven't called lately" (plans/158), and who took her off theirs.
+  await tx.delete(s.notLatelyHidden).where(or(eq(s.notLatelyHidden.hostId, me), eq(s.notLatelyHidden.customerId, me)));
   await tx.delete(s.follows).where(or(eq(s.follows.followerId, me), eq(s.follows.hostId, me)));
   // The hours they wait for a time in, and everyone's who waits for them (plans/149): closing already removed them; this is the second look.
   await tx.delete(s.timeWaits).where(or(eq(s.timeWaits.customerId, me), eq(s.timeWaits.hostId, me)));

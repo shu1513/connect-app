@@ -6250,7 +6250,7 @@ the agreement would have to be accepted again by every host, so its words were l
 3. Must the Host Agreement use the same two names as the screens, and if so, can that wait
    for the next version that is written for another reason?
 
-## 106. "Remind me to check in": a host's reminder about a customer (new, plan 158 parts 1 and 2, 21 December 2026; asked for by the founder; built for the website and the phone apps)
+## 106. "Remind me to check in" and "Haven't called lately": a host's reminder about a customer, and a suggestion whom to write to (new, plan 158 parts 1 to 3, 21 December 2026; asked for by the founder; the reminder is built for the website and the phone apps, the suggestion for the website so far)
 
 A host can set a reminder about a past customer. Maya opens Sam's box on "People you have
 talked to", presses a bell and picks "Next week" or "Next month". From that day her home
@@ -6284,6 +6284,36 @@ notification was written. Real phone notifications are still switched off for ev
 
 4. Is a notification with no name on a locked screen enough care here, given that the
    reminder is about a named customer?
+
+**Added with part 3 ("Haven't called lately", on the website).** A host's home page can now
+show a box "Haven't called lately" with up to three of her past customers: photo, name and
+the day of the last call ("Last call Nov 2"). A press opens her conversation with that
+person; nothing is written or sent until she writes herself. This is the first place where
+Creator Blvd itself suggests whom she might write to.
+
+Who is suggested is worked out from the days of that customer's past calls with her, and
+from nothing else about him: someone who called every week is suggested after three weeks
+of silence, someone with one call after 45 days, never later than 180 days. The result is
+not stored; it is worked out afresh each time she opens her home page. Never suggested:
+anyone with a call, a request or proposed times still open with her; anyone whose account
+is closed; anyone who blocked or reported her, or whom she blocked or reported; anyone who
+switched her messages off or unfollowed her; anyone with whom a call was ever ended with
+"End call and report", or whose last call has a refund request or a bank dispute; anyone either of them
+wrote to in the last 30 days. She is never told why someone is not there. A small "×"
+takes a person off her row; that press is stored (who pressed, about whom, when) and is
+deleted when either account is wiped. The customer is never told that he was suggested.
+
+5. Creator Blvd now suggests to a host whom to write to. Does that make her message, or
+   the suggestion itself, marketing that Creator Blvd takes part in (the UK and the EU)?
+   Does it matter that she writes and sends the message herself, to a past customer of
+   hers, inside the app, and that he can switch her messages off?
+6. The suggestion is worked out from a customer's history of calls with her. Is that
+   "profiling" that the Privacy Policy must name, and must he be able to object to it?
+7. Is leaving out the people listed above enough care for people who may not want to hear
+   from her, or is more needed (for example a setting "do not suggest me")?
+8. She is never told why someone is missing, but she could sometimes work it out: a regular
+   who is not on her row has done one of a short list of things (blocked or reported her,
+   unfollowed her, switched her messages off, asked for a refund). Is that a problem?
 
 ## 107. Less to read on every screen: what was shortened or folded (new, 21 December 2026; asked for by the founder)
 
