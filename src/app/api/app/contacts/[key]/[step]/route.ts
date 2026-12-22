@@ -72,7 +72,8 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
     if (step === "check-in" ? !isCheckInWhen(given.when) : typeof given.id !== "string") return refuse("not_valid");
     try {
       if (step === "check-in") await setCheckIn({ hostId: me.id, customerId: contact.userId, when: given.when as "week" | "month", today: checkInToday(me.timeZone, now), now });
-      else await removeCheckIn({ hostId: me.id, id: given.id as string });
+      // Only the reminder about the person the mark stands for: a number of another of her reminders removes nothing here.
+      else if ((await checkInsAbout(me.id, [contact.userId])).get(contact.userId)?.id === given.id) await removeCheckIn({ hostId: me.id, id: given.id as string });
       // What she has about this person now: after "Remove" on a screen that was out of date, the newer one, which was not removed.
       const body: AppCheckInSaved = { set: checkInSet((await checkInsAbout(me.id, [contact.userId])).get(contact.userId)) };
       return answer(body);

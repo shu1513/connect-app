@@ -142,23 +142,26 @@ export default function ContactsScreen() {
    * reminder she has about that person now, which is put into their box as it is. A refusal is the server's own
    * sentence, said in that box; no answer is "not known", and the list is read again.
    */
-  async function remind(key: string, name: "check-in" | "check-in-remove", body: unknown) {
+  async function remind(key: string, name: "check-in" | "check-in-remove", body: { when?: "week" | "month"; id?: string }) {
     if (working.current) return;
     working.current = true;
     const still = watch();
-    setBusy(`${name}:${key}`);
+    setBusy(`${name}:${body.when ?? ""}:${key}`);
     setSaid(null);
     setSaidAt(null);
     const refusalsBefore = refusals.current;
+    // A reading that is under way now is older than this step: it no longer counts. One begun while the step is on
+    // its way does (she left and came back): the list it brings is the newest there is.
+    const begun = ++newest.current;
     const answer = await ask<AppCheckInSaved>(`/api/app/contacts/${key}/${name}`, { body });
-    // A reading that was under way when the button was pressed may be older than the step: it no longer counts.
-    newest.current++;
     if (refusals.current !== refusalsBefore) {
       // The list was taken off the screen meanwhile: this answer does not put anything back.
     } else if (answer.ok && isCheckInSaved(answer.data)) {
       const set = answer.data.set;
       setPage((was) => (was ? { ...was, people: was.people.map((one) => (one.key === key && one.checkIn ? { ...one, checkIn: { ...one.checkIn, set } } : one)) } : was));
       setChoosing(null);
+      // A reading begun meanwhile may have asked before the step was done: the list is read once more.
+      if (newest.current !== begun) void read();
     } else if (!shutOut(answer)) {
       const refused = !answer.ok && answer.code !== "unreachable";
       if (refused && answer.code !== "not_valid") void askOpening();
@@ -309,8 +312,8 @@ export default function ContactsScreen() {
                 ) : null}
                 {one.checkIn && choosing === one.key ? (
                   <View style={styles.choices}>
-                    <Button label={one.checkIn.week} kind="plain" busy={busy === `check-in:${one.key}`} disabled={busy !== null} onPress={() => void remind(one.key, "check-in", { when: "week" })} />
-                    <Button label={one.checkIn.month} kind="plain" disabled={busy !== null} onPress={() => void remind(one.key, "check-in", { when: "month" })} />
+                    <Button label={one.checkIn.week} kind="plain" busy={busy === `check-in:week:${one.key}`} disabled={busy !== null} onPress={() => void remind(one.key, "check-in", { when: "week" })} />
+                    <Button label={one.checkIn.month} kind="plain" busy={busy === `check-in:month:${one.key}`} disabled={busy !== null} onPress={() => void remind(one.key, "check-in", { when: "month" })} />
                   </View>
                 ) : null}
                 {one.checkIn?.set ? (

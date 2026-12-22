@@ -23412,13 +23412,15 @@ left out by an older server and ignored by an older app), two new steps
 (`POST /api/app/contacts/[key]/check-in` and `/check-in-remove`), a new notification kind
 `check_in` and a new place a touch can lead (`people`). An app installed before this part says
 of such a notification that it is no longer open; real notifications are switched off, so
-nobody has one. Migration 0144 adds `told_at` to `check_ins`. The helper must be deployed with
+nobody has one. A notification that could not be sent within a day ends by itself, so
+nothing arrives in a pile on the day notifications are switched on. Migration 0144 adds
+`told_at` to `check_ins`. The helper must be deployed with
 the website, as always.
 
 Checked: the type and style checks of both sides, all unit tests of both sides (new ones for
 the 9 o'clock rule and for the app's three checkers), the app's bundle (`expo export`), and a
 new real check, `scripts/check-in-app-check.ts`, on a private database with the running site
-(33 checks: the bell's steps through the app's addresses, the home rows, the helper's job at
+(37 checks: the bell's steps through the app's addresses, the home rows, the helper's job at
 chosen hours, during a call, across a block and with no phone, what the phone is handed, where
 a touch leads for her and for anyone else, and that nothing reaches the customer or becomes an
 email), and looked at on the iPhone simulator (the row, the opened box with her note, the bell,
@@ -23427,3 +23429,5 @@ switched off). The older `check-in-check`, `app-people-check`, `app-notices-chec
 `app-home-check` were run again (the last still has its one failure about a test address,
 which is not from this change); two of them list the app's fields exactly and were given the
 new ones.
+
+Read by Astra (six points, five taken; the plan lists them) and checked again after the fixes.

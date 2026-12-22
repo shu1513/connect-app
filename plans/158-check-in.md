@@ -239,6 +239,7 @@ As planned above. Choices made while building, all mine:
 
 - The bell in the apps is the pencil's own round button with a bell on it, and the yellow of the rows is the
   website's (a dark yellow in the phone's dark look).
+- A notification is worth sending for a day; after that it ends by itself, and the yellow row is what is left.
 - A setting is marked as told even when she has no phone, so the helper looks at each setting once. If she
   installs the app later that day, she sees the yellow row and gets no notification for that one.
 - While the reminder is hidden from her (a block, his account closed) nothing is written and the setting waits,
@@ -250,6 +251,21 @@ As planned above. Choices made while building, all mine:
   not open the conversation: she reads her note first, then presses "Message".
 - The sentence "A reminder can only be about someone you have had a call with." is never met in the apps: the
   app's list holds only people she has had a call with.
+
+### Astra's read of part 2's code (21 December 2026)
+
+Six points. Five taken: a notification that is sent late (the outside service was busy) is put back for two
+minutes while she is in a call, as it is not written during one; "Remove" through one person's mark with the
+number of her reminder about another person removes nothing; a reading of the People list that began while a
+press was on its way is no longer thrown away by the late answer (the list is read once more); while one "Done"
+is on its way no row offers "Done"; the little wheel turns on the button that was pressed. Not taken: if Sam
+blocks her in the seconds between the writing and the sending, and unblocks later, that one notification is lost
+(the yellow row is back, which is the reminder itself). Astra found nothing wrong in the day rules, the two
+helpers at once, what reaches the customer, the touch, older servers and apps, or the imports.
+
+One point of my own, found while taking these: a notification now ends by itself a day after it was written.
+Real notifications are switched off, so without that every reminder's notification would have waited, and all
+of them would have arrived at once on the day notifications are switched on.
 
 ## For the lawyer (written into `docs/for-the-lawyer.md` with the part it belongs to)
 

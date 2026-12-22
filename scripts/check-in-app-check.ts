@@ -15,7 +15,8 @@
  *     twice; nothing is written for a host with no phone, and her setting is not looked at again;
  *   - the notification says "You have a reminder." and names nobody; touched, it leads her to that person on the
  *     People screen, and leads anyone else, and her after "Done", nowhere; one that waits when she presses "Done"
- *     is not handed over;
+ *     is not handed over; one that is sent late waits while she is in a call; one that could not be sent for a
+ *     day ends by itself;
  *   - none of it writes an email or a message "From Connect".
  *
  * It makes its own people (two sign up for real, to sign in the app's way), needs no Stripe, and removes what it
@@ -131,7 +132,7 @@ async function main() {
   if (!up || up.status !== 200) throw new Error(`The app is not running at ${BASE}. Start it first.`);
 
   const P = await import("../src/lib/notifications/phone-notices");
-  const { writeCheckInNotices, checkInNoticeKey } = await import("../src/lib/notifications/check-in-notices");
+  const { writeCheckInNotices, checkInNoticeKey, CHECK_IN_NOTICE_LASTS_MS } = await import("../src/lib/notifications/check-in-notices");
   const { block, unblock } = await import("../src/lib/safety/blocks");
   const { removeTestsOf } = await import("../src/lib/connection/tests");
   type Outgoing = import("../src/lib/notifications/expo").Outgoing;
@@ -277,6 +278,8 @@ async function main() {
       mariasHome.checkIns,
     );
     check("Sam's home screen has none", JSON.stringify((await home(sam)).checkIns) === "[]");
+    const crossed = await step(maria, samBox.key, "check-in-remove", { id: tessId });
+    check("Sam's mark with the number of her reminder about Tess removes nothing, and answers with Sam's", crossed.status === 200 && saved(crossed)?.id === samsId && (await rowsOf(maria.id)).length === 2, crossed.text);
     const done = await step(maria, tessBox.key, "check-in-remove", { id: tessId });
     check('"Done" takes that row away and leaves the other', done.status === 200 && JSON.stringify((await home(maria)).checkIns?.map((row) => row.id)) === JSON.stringify([samsId]), done.text);
 
@@ -324,6 +327,7 @@ async function main() {
       wrote === 1 && written.length === 1 && written[0].phoneId === mariasPhone && written[0].aboutId === samsId && written[0].eventKey === checkInNoticeKey(samsId) && written[0].aboutId !== sam.id && (await rowsOf(maria.id))[0].toldAt !== null,
       { wrote, written },
     );
+    check("it is worth sending for a day, and no longer", written[0]?.expiresAt?.getTime() === nine.getTime() + CHECK_IN_NOTICE_LASTS_MS);
     const again = [await writeCheckInNotices(nine), await writeCheckInNotices(at(today, 15))];
     check("the helper's later rounds write no second one", again.join() === "0,0" && (await noticesOf(maria.id)).length === 1, again);
     check("nothing was written for Sam's phone", (await noticesOf(sam.id)).length === 0);
@@ -352,9 +356,17 @@ async function main() {
       await P.deliverPhoneNotices(new Date(), standIn, { userIds: made });
       return [...handed];
     };
+    // The sending comes late, and she is in a call by then: it is put back, and handed over once the call is over.
+    const [lateCall] = await db.insert(schema.calls).values({ hostId: maria.id, customerId: tess.id, startsAt: new Date(Date.now() - 5 * MINUTE), endsAt: new Date(Date.now() + 25 * MINUTE), roomName: `appcheckin-${randomUUID()}` }).returning();
+    callIds.push(lateCall.id);
+    const duringCall = await deliver();
+    const putBack = (await noticesOf(maria.id))[0];
+    check("sent late, while she is in a call: nothing is handed over, and it waits a little", duringCall.length === 0 && putBack.status === "queued" && putBack.nextAttemptAt > new Date(), { handed: duringCall.length, status: putBack.status });
+    await db.delete(schema.calls).where(eq(schema.calls.id, lateCall.id));
+    await db.update(notices).set({ nextAttemptAt: new Date(Date.now() - 1000) }).where(eq(notices.id, putBack.id));
     const sent = await deliver();
     check(
-      `her phone is handed one message: "${APP_NAME}", "You have a reminder.", and only the notification's own number`,
+      `once the call is over, her phone is handed one message: "${APP_NAME}", "You have a reminder.", and only the notification's own number`,
       sent.length === 1 && sent[0].to === address("maria") && sent[0].title === APP_NAME && sent[0].body === "You have a reminder." && JSON.stringify(sent[0].data) === JSON.stringify({ notice: written[0].id }) && sent[0].urgent === false,
       sent,
     );
@@ -375,6 +387,15 @@ async function main() {
     const unsent = await deliver();
     const waiting = (await noticesOf(maria.id)).find((row) => row.aboutId === samsId);
     check('a notification that still waits when she presses "Done" is not handed over', second2 === 1 && unsent.length === 0 && waiting !== undefined && waiting.status !== "queued" && waiting.status !== "sent", { second2, unsent: unsent.length, status: waiting?.status });
+
+    // One that could not be sent for a day ends by itself: nothing arrives late in a pile.
+    samsId = await set(samBox.key, today);
+    await writeCheckInNotices(nine);
+    await db.update(notices).set({ expiresAt: new Date(Date.now() - 1000) }).where(and(eq(notices.userId, maria.id), eq(notices.aboutId, samsId)));
+    const tooLate = await deliver();
+    const ended = (await noticesOf(maria.id)).find((row) => row.aboutId === samsId);
+    check("a notification that could not be sent for a day is not handed over any more", tooLate.length === 0 && ended?.status === "expired", { handed: tooLate.length, status: ended?.status });
+    await step(maria, samBox.key, "check-in-remove", { id: samsId });
 
     // A reminder set afresh has a number of its own: it is told again on its own day.
     samsId = await set(samBox.key, today);

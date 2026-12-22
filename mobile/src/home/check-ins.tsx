@@ -37,7 +37,8 @@ export function CheckInRows({ rows, onChanged, refused }: { rows: AppCheckInDue[
           <Pressable accessibilityRole="link" style={styles.words} onPress={() => router.push({ pathname: "/contacts", params: { person: row.key } })}>
             <Text style={[styles.text, { color: colors.text }]}>{row.words}</Text>
           </Pressable>
-          {busy === row.id ? null : <TextLink soft label={row.done} name={`${row.done}: ${row.words}`} onPress={() => void done(row)} />}
+          {/* One at a time: while one "Done" is on its way, no row offers it. */}
+          {busy !== null ? null : <TextLink soft label={row.done} name={`${row.done}: ${row.words}`} onPress={() => void done(row)} />}
         </View>
       ))}
     </View>
