@@ -245,7 +245,7 @@ after review edits.
   one from each day to the next, each turned the way the line goes (`mobile/src/hosting/followers-graph.tsx`,
   the arithmetic with tests in `mobile/src/lib/insights-rules.ts`). The bars are plain boxes
   (`requests-chart.tsx`). A screen reader is told each drawing as one sentence, the server's.
-- **Home**: a link "Insights" under "134 followers", for a host with followers or a post people can see (the
+- **Home**: a link "Insights" under "134 followers", for a host with followers, a post people can see, or lines about visits (the
   server's word; an older server sends none). The lines about visits are off the apps' home screen (F10). The
   server still sends them with Home for a copy of the app from before this part.
 - **Her own page**: under each of her posts its line, "320 views · 32 opened your page (10%) · 3 requests"
@@ -393,6 +393,17 @@ happen: only a signed-in person sees posts). Not taken: only first requests and 
 founder decided R4 and R5); leaving suggested posts out; keeping daily totals for 90 days; a sort control.
 One caution of Astra's is kept as a known limit: a weak post on a day she is available can beat a strong post
 on a day her calendar is full, and the numbers cannot show that.
+
+## CodeRabbit's read of part 4 (pull request 565, 22 December 2026): four points
+
+Two taken. (1) When the feed went away while a few viewed posts waited to be told together (half a second),
+they were never told: they are told at once now, as on the website. (2) A host with visits to her page but no
+follower and no post had no way to her lines about visits, on the website (since part 3) and in the apps: lines
+about visits now bring the link "Insights" with them, in both. Nobody was touched by it: the counting of visits
+is still switched off. **Not taken:** two presses on two posts of one host reaching the server in the wrong
+order (he would have to open her page, come back and press again while the first signal is still on its way;
+the website's signal is the same); and a point about the number over a bar that CodeRabbit itself marked as not
+verified and gave no example for (the number was looked at on the iPhone after the change).
 
 ## Astra's read of part 4's code (GPT-6.3 Astra, high, 22 December 2026): "not ready", seven points
 

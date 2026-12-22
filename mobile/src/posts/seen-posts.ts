@@ -114,9 +114,13 @@ export function useSeenPosts(ids: readonly string[]): (id: string) => (card: Car
   useEffect(
     () => () => {
       stop();
-      if (sending.current) clearTimeout(sending.current);
+      // The feed goes away while a few posts wait to be told together: they are told now, as on the website.
+      if (sending.current) {
+        clearTimeout(sending.current);
+        send();
+      }
     },
-    [stop],
+    [stop, send],
   );
 
   return useCallback(

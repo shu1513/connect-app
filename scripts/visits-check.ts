@@ -271,6 +271,7 @@ async function main() {
       check("a signal writes nothing", (await rowsIn("page_visit_days")) === daysBefore && (await rowsIn("page_visit_marks")) === marksCount && (await visitsOf(ben.id)) === 0);
       const home = await homeOf();
       const insights = await insightsOf();
+      check("with the counting off and no follower or post, her home page has no link \"Insights\"", !home.html.includes("data-insights"));
       check('her home page has "Share your link", and neither it nor her page "Insights" has a line about visits', home.status === 200 && home.html.includes("Share your link") && home.html.includes(`/h/${mia.handle}`) && linesOn(home.html) === null && insights.status === 200 && insights.html.includes("Share your link") && linesOn(insights.html) === null, `status ${home.status} / ${insights.status}`);
       // The phone apps (part 2).
       const appAnswer = await appSignal(nia.handle);
@@ -382,6 +383,9 @@ async function main() {
       // Each time the website's lines are read, the app's home answer is read too: it must carry the very same lines
       // (part 2). The apps' own memberships switch is on for this, so that the members part is the website's.
       await setSwitches({ appMemberships: "on" });
+      // Mia has no follower and no post. Her lines about visits stand on "Insights" and nowhere else, so they bring the link with them.
+      const [homeWithLines, appHomeWithLines] = [await homeOf(), await asApp("/api/app/home", { jar: miaLogin.jar })];
+      check("with lines about visits, her home page has the link \"Insights\", and so has the app's home answer", homeWithLines.html.includes("data-insights") && (appHomeWithLines.json as AppHome | null)?.hosting?.insights === "Insights", `${homeWithLines.html.includes("data-insights")} ${JSON.stringify((appHomeWithLines.json as AppHome | null)?.hosting?.insights)}`);
       const appDiffered: string[] = [];
       const linesNow = async () => {
         const [web, app] = [linesOn((await insightsOf()).html), await appLines()];

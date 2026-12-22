@@ -119,6 +119,9 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
   // The box of a host who is not taking calls after missed calls, as on the website's home page (plans/99): for
   // whoever has a host profile, also one whose page is not approved at the moment and who has nothing else to host.
   const callsPause = home.ownProfile ? await callsPauseFor(person, switches.memberships !== "off") : null;
+  // The lines about visits to her page are the website's own, for the same hosts (plans/72-page-visits.md, part 2): nothing
+  // while the founder's switch for counting is off, and no members named while memberships are off for the apps.
+  const visits = ownPage ? await visitLinesFor(person.id, home.drawn, { membersNamed: switches.memberships !== "off" }) : null;
   return {
     serverNow: home.drawn.toISOString(),
     firstName: person.name.trim().split(/\s+/)[0] ?? "",
@@ -129,15 +132,16 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
       ? {
           page: ownPage,
           shareUrl: ownPage ? hostPageAddress(ownPage) : null,
-          visits: ownPage ? await visitLinesFor(person.id, home.drawn, { membersNamed: switches.memberships !== "off" }) : null,
+          visits,
           // "5 followers", the way to her list, as in the website's line "Hosting" (plans/98): nothing while nobody follows her.
           followers: home.followerCount > 0 ? FOLLOWERS_WORDS.count(home.followerCount) : null,
           // "3 people are waiting for a time", the way to her hours (plans/149, part 3): nothing while nobody waits.
           waiting: home.waitingCount > 0 ? WAIT_WORDS.waiting(home.waitingCount) : null,
           callsPause,
-          // "Insights", as in the website's line "Hosting" (plans/161, F8): for a host with followers or a post people can
-          // see. Like that line, not for someone whose only hosting matter is the box about missed calls.
-          insights: home.hosts && (home.followerCount > 0 || (ownPage ? await hasShownPosts(person.id) : false)) ? RESULT_WORDS.title : null,
+          // "Insights", as in the website's line "Hosting" (plans/161, F8): for a host with followers, a post people can see,
+          // or lines about visits (they stand on "Insights" and nowhere else). Like that line, not for someone whose only
+          // hosting matter is the box about missed calls.
+          insights: home.hosts && (home.followerCount > 0 || Boolean(visits?.length) || (ownPage ? await hasShownPosts(person.id) : false)) ? RESULT_WORDS.title : null,
         }
       : null,
     calls: home.listed.map((call) => callFor(call, bothSides(home.listed))),
