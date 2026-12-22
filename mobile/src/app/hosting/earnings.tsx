@@ -33,6 +33,7 @@ export default function HostEarningsScreen() {
   const [sending, setSending] = useState(false);
   // A long list under "Not ready yet" is folded until she opens it (plans/63-three-small-decisions.md).
   const [listOpen, setListOpen] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
   const [pulling, setPulling] = useState(false);
   const watch = useWatch();
   const newest = useRef(0);
@@ -113,11 +114,15 @@ export default function HostEarningsScreen() {
           {page.none ? <Words>{page.none}</Words> : null}
           {box ? (
             <>
-              {box.rules.map((one) => (
-                <Words key={one} soft>
-                  {one}
-                </Words>
-              ))}
+              {/* The rules are folded behind one button (the founder, 21 December 2026: less to read). A server from before sends no button: they stand open. */}
+              {box.rulesFold && box.rules.length > 0 ? <Button label={box.rulesFold} kind="plain" onPress={() => setRulesOpen((open) => !open)} /> : null}
+              {!box.rulesFold || rulesOpen
+                ? box.rules.map((one) => (
+                    <Words key={one} soft>
+                      {one}
+                    </Words>
+                  ))
+                : null}
               <Sentence parts={box.ready} />
               {box.why ? <Sentence parts={box.why} soft /> : null}
               {box.collect ? (

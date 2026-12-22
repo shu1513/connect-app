@@ -2620,6 +2620,8 @@ export type AppEarnings = {
   toPayouts: string | null;
   box: {
     rules: string[];
+    /** The button the rules are folded behind (21 December 2026). A server from before sends none: the rules then stand open. */
+    rulesFold?: string;
     ready: AppPart[];
     why: AppPart[] | null;
     collect: { id: string; words: string; button: string; no: string; notKnown: string } | null;

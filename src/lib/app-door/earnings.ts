@@ -88,7 +88,10 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
     none: null,
     toPayouts: would && !payoutsReady ? W.toPayouts : null,
     box: {
-      rules: profile && linkedReady ? [earningsRules(feeWordsViewFor(profile.country)), ...(secondRule ? [secondRule] : [])] : [],
+      // Folded behind one button in the apps (the founder, 21 December 2026: less to read). For a host in the United
+      // States the line about Stripe's own schedule stands with them, no longer under the box.
+      rules: profile && linkedReady ? [earningsRules(feeWordsViewFor(profile.country)), ...(secondRule ? [secondRule] : [W.afterHome])] : [],
+      rulesFold: W.feesFold,
       ready: [{ bold: readyWords(withOwnMoney(formatMoney(shown.readyCents), ownMoneySum(ready))) }, ...(shown.from.length > 0 ? [fromWords(shown.from)] : [])],
       why,
       collect:
@@ -122,7 +125,7 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
       // Her bank disputes about a call or a membership month: all that are open, and the latest five that are over (part 16c).
       disputes: await disputeListFor(person),
       // (By the place a press takes; with nothing ready, by where she is today. Her own Stripe account: plans/78.)
-      after: ownAccount ? W.afterOwnAccount : abroad ? W.afterAbroad : W.afterHome,
+      after: ownAccount ? W.afterOwnAccount : abroad ? W.afterAbroad : "",
     },
     statement: profile ? W.statement : null,
   };

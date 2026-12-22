@@ -57,10 +57,8 @@ describe("a host's earnings, as the website and the app both say them", () => {
     expect(fromWords(["1 call"])).toBe(" (from 1 call)");
     expect(fromWords(["2 calls", "expired member time"])).toBe(" (from 2 calls and expired member time)");
     expect(fromWords(["2 calls", "expired member time", "other earnings"])).toBe(" (from 2 calls, expired member time and other earnings)");
-    expect(collectWords({ ready: "$29.36", charge: "$0.25", sent: "$29.11", abroad: false })).toBe("$29.36, less the $0.25 collection charge: $29.11 will be sent to your Stripe payout account. Stripe then pays your bank.");
-    expect(collectWords({ ready: "$29.36", charge: "$0.25", sent: "$29.11", abroad: true })).toBe(
-      "$29.36, less the $0.25 collection charge: $29.11 will be sent to your Stripe payout account. Stripe then pays your bank, in your own money at its exchange rate of that moment.",
-    );
+    expect(collectWords({ ready: "$29.36", charge: "$0.25", sent: "$29.11", abroad: false })).toBe("$29.11 to your Stripe account after the $0.25 collection charge.");
+    expect(collectWords({ ready: "$29.36", charge: "$0.25", sent: "$29.11", abroad: true })).toBe("$29.11 to your Stripe account after the $0.25 collection charge. Stripe then pays your bank in your own money, at its exchange rate of that moment.");
   });
 
   it("the last collection, in every case", () => {
@@ -83,7 +81,7 @@ describe("a host's earnings, as the website and the app both say them", () => {
   it("the website's own files read these sentences from here", () => {
     // (The page writes the app's name as ${APP_NAME}; its pieces are compared with the name written out.)
     const box = readFileSync("src/app/host/earnings.tsx", "utf8").replaceAll("${APP_NAME}", APP_NAME);
-    for (const key of ["title", "expiredPiece", "tooLittle", "payoutNotReady", "collectAgain", "collectButton", "callOn", "addedTime", "expiredTime", "monthTo", "readyOn", "refundOnItsWay", "request", "answerApplying", "beingSent", "disputeOpen", "disputeLost", "notYet", "lastHead", "afterHome", "afterAbroad"]) expect(box, key).toContain(`EARNINGS_WORDS.${key}`);
+    for (const key of ["title", "expiredPiece", "tooLittle", "payoutNotReady", "collectAgain", "collectButton", "callOn", "addedTime", "expiredTime", "monthTo", "readyOn", "refundOnItsWay", "request", "answerApplying", "beingSent", "disputeOpen", "disputeLost", "notYet", "lastHead", "afterAbroad"]) expect(box, key).toContain(`EARNINGS_WORDS.${key}`);
     for (const made of ["readyWords(", "fromWords(", "callsPiece(", "collectWords(", "waitingWords(", "lastCollectionWords("]) expect(box, made).toContain(made);
     const page = readFileSync("src/app/host/page.tsx", "utf8");
     expect(page).toContain("{EARNINGS_WORDS.rulesAbroad}");

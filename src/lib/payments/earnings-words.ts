@@ -24,6 +24,8 @@ const RULES_HEAD_OWN_ACCOUNT =
 
 export const EARNINGS_WORDS = {
   title: "Your earnings",
+  /** The words the rules are folded under, on the Hosting page and in the apps (the founder, 21 December 2026: less to read). */
+  feesFold: "Fees and how you are paid",
   // Above the box on the website's Hosting page, for a host whose payout account is ready.
   rules: RULES_HEAD + feeRuleWords(),
   rulesAbroad:
@@ -124,7 +126,8 @@ export function fromWords(pieces: readonly string[]): string {
 
 /** Beside the button: what a press sends, each amount written out ("$29.36"). */
 export function collectWords(facts: { ready: string; charge: string; sent: string; abroad: boolean }): string {
-  return `${facts.ready}, less the ${facts.charge} collection charge: ${facts.sent} will be sent to your Stripe payout account. Stripe then pays your bank${facts.abroad ? ", in your own money at its exchange rate of that moment" : ""}.`;
+  // Short (the founder, 21 December 2026). What Stripe does next is said for a host abroad only, where the money changes.
+  return `${facts.sent} to your Stripe account after the ${facts.charge} collection charge.${facts.abroad ? " Stripe then pays your bank in your own money, at its exchange rate of that moment." : ""}`;
 }
 
 /**

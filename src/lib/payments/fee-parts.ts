@@ -110,5 +110,16 @@ export function feeExampleWords(pricePer15Cents: number, options: { example?: bo
   );
 }
 
+/**
+ * The one line under the price field of a host who has a profile (the founder, 21 December 2026: less to read): what
+ * she gets of a 15-minute call, with a card from home. It names the card where another card would leave her less.
+ * The whole example stands folded under it, and on the sign-up form in full.
+ */
+export function feeShortWords(pricePer15Cents: number, view: FeeWordsView = CONNECT_WAY_VIEW): string {
+  const home = splitCharge(pricePer15Cents, view.terms, false);
+  const namesCard = dearerCards(view).length > 0 || view.exchangeIncluded;
+  return `At ${moneyText(pricePer15Cents)} per 15 minutes you get ${moneyText(home.hostShareCents)}${namesCard ? ` with a card from ${view.home}` : ""}.`;
+}
+
 /** The price a new host's form starts with, which the example on the sign-up form is worked out for: $20. */
 export const EXAMPLE_PRICE_PER_15_CENTS = 2000;

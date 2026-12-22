@@ -461,7 +461,7 @@ async function main() {
       const page = pageOf(read);
       const web = await site("/host", maya.jar);
       const lines = linesOf(page);
-      check("how her offer stands, with its price beside her regular one, and the room line", lines.includes("Your membership is on. Members pay $60.00 a month for 2 hours ($7.50 per 15 minutes). Your regular price for 2 hours is $80.00.") && lines.some((line) => /^Your weekly hours offer 224 hours a month\. Your members and invitations use \d+ hours\. Room for \d+ more members\.$/.test(line)) && lines.includes(HOST_WORDS.intro), lines.join(" | ").slice(0, 300));
+      check("how her offer stands, with its price beside her regular one, and the room line", lines.includes("Your membership is on. Members pay $60.00 a month for 2 hours ($7.50 per 15 minutes). Your regular price for 2 hours is $80.00.") && lines.some((line) => /^Your weekly hours offer 224 hours a month\. Your members and invitations use \d+ hours\. Room for \d+ more members\.$/.test(line)) && !lines.some((line) => line.startsWith("You can offer a membership")), lines.join(" | ").slice(0, 300));
       check("her one open invitation is counted, and is not a row; the person at her first card step is a row", lines.includes("1 open invitation.") && rowOf(page, invitedJay.membershipId) === null && rowOf(page, fays.membershipId) !== null, lines.join(" | ").slice(-120));
       check("every sentence about her offer is on the website's Hosting page, word for word", page !== null && page.lines.length >= 4 && page.lines.every((line) => onSite(web, line.words)), lines.filter((_, index) => !onSite(web, page?.lines[index].words)).join(" | "));
       const form = page?.change ?? null;

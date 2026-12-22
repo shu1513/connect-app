@@ -13,7 +13,7 @@ import { acceptedHostAgreementBefore, holdsHostAgreement, hostBoxAgreements, typ
 import { agreementsToAccept } from "@/legal/versions";
 import { hasHours } from "@/lib/booking/calendar";
 import { formatMoney } from "@/lib/payments/access";
-import { EXAMPLE_PRICE_PER_15_CENTS, feeExampleWords } from "@/lib/payments/fee-parts";
+import { EXAMPLE_PRICE_PER_15_CENTS, feeExampleWords, feeShortWords } from "@/lib/payments/fee-parts";
 import { feeWordsViewFor } from "@/lib/payments/pay-way";
 import { ownCurrencyWords, signUpCountryNotes } from "@/lib/profiles/currency-words";
 import { MIN_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
@@ -157,7 +157,7 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
       intro: !profile && socials.some(countsForLive) ? `${HOSTING_WORDS.applyIntro} ${HOSTING_WORDS.applyConnected}` : HOSTING_WORDS.applyIntro,
       tick: HOSTING_WORDS.agreementTick,
       forGood: HOSTING_WORDS.handleForGood,
-      name: { min: NAME_MIN, max: NAME_MAX, hint: HOSTING_WORDS.displayNameHint, start: profile ? profile.displayName : person.name },
+      name: { min: NAME_MIN, max: NAME_MAX, hint: "", start: profile ? profile.displayName : person.name },
       handle: { min: HANDLE_MIN, max: HANDLE_MAX, hint: HOSTING_WORDS.handleHint },
       about: { max: ABOUT_MAX },
       countries: hostCountries(sixOpen).map((country) => ({ value: country.code, label: country.name })),
@@ -177,7 +177,8 @@ export async function hostingFor(person: { id: string; name: string; paused: boo
         // The fee in its two parts comes first (plans/78, part 1), for the price the field starts with: her saved price, or an example.
         notes: profile
           ? [
-              feeExampleWords(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), { example: profile.pricePer15Cents === 0, view: feeWordsViewFor(profile.country) }),
+              // One line (the founder, 21 December 2026); the rates stand behind "Fees and how you are paid" on the earnings screen.
+              feeShortWords(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), feeWordsViewFor(profile.country)),
               ...(ownCurrencyWords(profile.country) ? [ownCurrencyWords(profile.country)!] : []),
               ...(profile.topPricePer15Cents !== null ? [topPriceWords(formatMoney(topPriceOf(profile)))] : []),
               ...(profile.pricePer15Cents === 0 ? [HOSTING_WORDS.freeNoMore] : []),
