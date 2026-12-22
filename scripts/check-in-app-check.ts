@@ -20,6 +20,11 @@
  *   - a reminder with words of her own or with several people (plans/159-reminders-on-the-calendar.md, part 1) is
  *     not in the home screen's list an app of before that plan reads; each person's box carries it, and "Remove"
  *     there takes only that person off it; it is told to her phone once like any other;
+ *   - on her calendar in the apps (plans/159, part 3): a host is handed "remind", the people she can add by their
+ *     marks, and her reminders whole (the days in view, and the ones whose day has come); "Save" keeps one with
+ *     words, people or both; a past day, nothing to keep, a mark that is not on her list, someone who is no host and
+ *     anyone signed out are refused; "Remove" and "Done" take one away whole, and never somebody else's; a touched
+ *     notification of a reminder about nobody or several people leads to the home screen;
  *   - none of it writes an email or a message "From Connect".
  *
  * It makes its own people (two sign up for real, to sign in the app's way), needs no Stripe, and removes what it
@@ -36,7 +41,7 @@ import http from "node:http";
 import { and, count as rows, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
-import type { AppCheckInSaved, AppContacts, AppHome, AppNoticeOpened, AppPhoneRegistered, Refusal } from "../src/lib/app-door/types";
+import type { AppCheckInSaved, AppContacts, AppHome, AppNoticeOpened, AppPhoneRegistered, AppReminderPeople, Refusal } from "../src/lib/app-door/types";
 import { APP_NAME } from "../src/lib/home/app-name";
 import { CHECK_IN_WORDS, checkInDay, checkInDayWords, checkInHour, checkInToday } from "../src/lib/home/check-in";
 import { TERMS_VERSION } from "../src/lib/terms";
@@ -415,7 +420,12 @@ async function main() {
     const [shared] = await db.insert(checkIns).values({ hostId: maria.id, dueDay: today, text: recipe }).returning();
     await db.insert(schema.checkInPeople).values([sam.id, tess.id].map((customerId) => ({ checkInId: shared.id, customerId })));
     const sharedHome = await asApp("/api/app/home", { who: maria });
-    check("the home screen's list of reminders, which an app of before plan 159 reads, does not carry it, and her words are nowhere in the answer", JSON.stringify((sharedHome.json as AppHome).checkIns) === "[]" && !sharedHome.text.includes(recipe), (sharedHome.json as AppHome).checkIns);
+    check("the home screen's list of reminders, which an app of before plan 159 reads, does not carry it", JSON.stringify((sharedHome.json as AppHome).checkIns) === "[]", (sharedHome.json as AppHome).checkIns);
+    check(
+      "the list an app of today reads (part 3) carries it whole: its day, her words, and Sam and Tess by their marks and names",
+      JSON.stringify((sharedHome.json as AppHome).reminders) === JSON.stringify([{ id: shared.id, day: today, text: recipe, people: [samBox, tessBox].map((one) => ({ key: one.key, name: one.name })).sort((a, b) => a.name.localeCompare(b.name)) }]) && sharedHome.text.split(recipe).length === 3,
+      (sharedHome.json as AppHome).reminders,
+    );
     const sharedList = await asApp("/api/app/contacts", { who: maria });
     check("nor do Sam's box and Tess's box in the list such an app reads: it could not show the words", JSON.stringify((sharedList.json as AppContacts).people.map((one) => one.checkIn?.set ?? null)) === "[null,null]" && !sharedList.text.includes(recipe), sharedList.text.slice(0, 300));
     // Sam opens his app while it exists.
@@ -430,7 +440,9 @@ async function main() {
       { sharedTold, sharedSent },
     );
     const sharedTouch = await touch(maria, sharedNotice!.id, mariasPhone);
-    check("touched: it has no one box to open, and leads nowhere until the apps have a place for it (part 3)", refusal(sharedTouch) === "not_found", sharedTouch.text);
+    check("touched: it has no one box to open, and leads to the home screen, where its row is (part 3)", sharedTouch.status === 200 && JSON.stringify(sharedTouch.json) === JSON.stringify({ screen: "home" }), sharedTouch.text);
+    const sharedNotHis = await touch(sam, sharedNotice!.id, samsPhone);
+    check("touched from Sam's sign-in: it leads nowhere", refusal(sharedNotHis) === "not_found", sharedNotHis.text);
     const samOff = await step(maria, samBox.key, "check-in-remove", { id: shared.id });
     check('"Remove" in Sam\'s box takes only Sam off it: it stays for Tess', samOff.status === 200 && saved(samOff) === null && JSON.stringify(await peopleOn(shared.id)) === JSON.stringify([tess.id]) && (await rowsOf(maria.id)).length === 1, samOff.text);
     const samAgain = await step(maria, samBox.key, "check-in-remove", { id: shared.id });
@@ -439,9 +451,74 @@ async function main() {
     check('"Remove" in the box of the last person on it removes it', tessOff.status === 200 && saved(tessOff) === null && (await rowsOf(maria.id)).length === 0, tessOff.text);
 
     // ----------------------------------------------------------------------
-    console.log("\n6. Nobody else, and nothing else");
+    console.log("\n6. On her calendar in the apps (plans/159, part 3)");
+    const reminder = (who: Person | null, name: string, body?: unknown) => asApp(`/api/app/reminders/${name}`, { who, body });
+    const calendarOf = async (who: Person, day?: string) => ((await asApp(`/api/app/home${day ? `?day=${day}` : ""}`, { who })).json as AppHome).calendar;
+    const inTwoDays = checkInToday(ZONE, new Date(now.getTime() + 2 * DAY));
+    const empty = await calendarOf(maria);
+    check('Maria, a host, can make a reminder on her calendar, and it holds none yet; Sam, who is no host, cannot', empty.remind === true && JSON.stringify(empty.reminders) === "[]" && (await calendarOf(sam)).remind === false, { remind: empty.remind, reminders: empty.reminders });
+    const toAdd = await reminder(maria, "people");
+    check(
+      '"Add a person" hands her Sam and Tess, by their marks on her list and their names, and no account number',
+      toAdd.status === 200 && JSON.stringify(((toAdd.json as AppReminderPeople).people ?? []).map((one) => [one.key, one.name]).sort()) === JSON.stringify([samBox, tessBox].map((one) => [one.key, one.name]).sort()) && !toAdd.text.includes(sam.id) && !toAdd.text.includes(tess.id),
+      toAdd.text.slice(0, 300),
+    );
+    const samToAdd = await reminder(sam, "people");
+    check("Sam is handed nobody to add", samToAdd.status === 200 && JSON.stringify(samToAdd.json) === JSON.stringify({ people: [] }), samToAdd.text);
+    const dentist = `Call the dentist ${RUN}`;
+    const kept = await reminder(maria, "add", { day: inTwoDays, text: `  ${recipe}  again `, people: [samBox.key, tessBox.key] });
+    const keptRows = await rowsOf(maria.id);
+    check(
+      '"Save" with words and two people keeps one reminder for that day, her words tidied, about Sam and Tess',
+      kept.status === 200 && JSON.stringify(kept.json) === JSON.stringify({ done: true }) && keptRows.length === 1 && keptRows[0].dueDay === inTwoDays && keptRows[0].text === `${recipe} again` && JSON.stringify(await peopleOn(keptRows[0].id)) === JSON.stringify([sam.id, tess.id].sort()),
+      { reply: kept.text, rows: keptRows },
+    );
+    const withOne = await asApp("/api/app/home", { who: maria });
+    const drawn = (withOne.json as AppHome).calendar.reminders ?? [];
+    check(
+      "her calendar is handed it whole on its day, with both people by their marks; it is no row on top yet, and no account number is in the answer",
+      drawn.length === 1 && drawn[0].id === keptRows[0].id && drawn[0].day === inTwoDays && drawn[0].text === `${recipe} again` && JSON.stringify(drawn[0].people.map((one) => one.key).sort()) === JSON.stringify([samBox.key, tessBox.key].sort()) && JSON.stringify((withOne.json as AppHome).reminders) === "[]" && (withOne.json as AppHome).calendar.shown === true && !withOne.text.includes(sam.id) && !withOne.text.includes(tess.id),
+      drawn,
+    );
+    const farAway = await calendarOf(maria, checkInToday(ZONE, new Date(now.getTime() + 60 * DAY)));
+    check("days far from it are not handed it", JSON.stringify(farAway.reminders) === "[]", farAway.reminders);
+    const wordsOnly = await reminder(maria, "add", { day: today, text: dentist, people: [] });
+    const dueNow = (await home(maria)).reminders ?? [];
+    check('words alone, for today: kept about nobody, and it is a row on top at once, which an app of before the plan is not handed', wordsOnly.status === 200 && dueNow.length === 1 && dueNow[0].text === dentist && dueNow[0].people.length === 0 && JSON.stringify((await home(maria)).checkIns) === "[]", dueNow);
+    const said = (reply: Reply) => (reply.json as Refusal | null)?.error?.message ?? "";
+    const refusals = [
+      ["nothing written and nobody added", await reminder(maria, "add", { day: inTwoDays, text: "   ", people: [] }), CHECK_IN_WORDS.needsSomething],
+      ["a day that has passed", await reminder(maria, "add", { day: checkInToday(ZONE, new Date(now.getTime() - 3 * DAY)), text: dentist, people: [] }), CHECK_IN_WORDS.notThisDay],
+      ["a mark that is not on her list", await reminder(maria, "add", { day: inTwoDays, text: dentist, people: [samBox.key, "x".repeat(43)] }), CHECK_IN_WORDS.notAllowed],
+      ["Sam, who is no host", await reminder(sam, "add", { day: inTwoDays, text: dentist, people: [] }), CHECK_IN_WORDS.hostsOnly],
+    ] as const;
+    for (const [what, reply, words] of refusals) check(`refused: ${what} ("${words}")`, refusal(reply) === "not_valid" && said(reply) === words, reply.text);
+    const malformed = [await reminder(maria, "add", { day: inTwoDays, text: dentist, people: "Sam" }), await reminder(maria, "add", { day: inTwoDays, text: dentist }), await reminder(maria, "remove", { id: 7 }), await reminder(maria, "add", { day: "soon", text: dentist, people: [] })];
+    check("refused: people that are no list of marks, a number that is no text, a day that is no day", malformed.every((reply) => refusal(reply) === "not_valid"), malformed.map(refusal));
+    const otherSteps = [await reminder(maria, "edit", {}), await reminder(null, "add", { day: inTwoDays, text: dentist, people: [] }), await reminder(null, "people")];
+    check("no other step exists, and nobody signed out gets anywhere", refusal(otherSteps[0]) === "not_found" && refusal(otherSteps[1]) === "not_signed_in" && refusal(otherSteps[2]) === "not_signed_in", otherSteps.map(refusal));
+    check("none of the refusals kept anything: she has her two reminders", (await rowsOf(maria.id)).length === 2 && (await rowsOf(sam.id)).length === 0, (await rowsOf(maria.id)).length);
+    const notHers = await reminder(sam, "remove", { id: keptRows[0].id });
+    check('"Remove" from Sam\'s sign-in removes nothing, and says nothing about whose it is', notHers.status === 200 && JSON.stringify(notHers.json) === JSON.stringify({ done: true }) && (await rowsOf(maria.id)).length === 2, notHers.text);
+    const takenAway = [await reminder(maria, "remove", { id: keptRows[0].id }), await reminder(maria, "remove", { id: keptRows[0].id }), await reminder(maria, "remove", { id: dueNow[0].id })];
+    check('"Remove" on her calendar and "Done" on the row take each away whole, also for Sam and Tess; a second press changes nothing', takenAway.every((reply) => reply.status === 200) && (await rowsOf(maria.id)).length === 0 && (await db.select().from(schema.checkInPeople).where(eq(schema.checkInPeople.checkInId, keptRows[0].id))).length === 0, takenAway.map((reply) => reply.status));
+    // The bell's kind is in both lists: an app of today draws the whole list, an app of before it the old one.
+    samsId = await set(samBox.key, today);
+    const both = await home(maria);
+    check(
+      "a reminder from the bell is in the new list (no words, Sam alone) and in the old one",
+      JSON.stringify(both.reminders) === JSON.stringify([{ id: samsId, day: today, text: "", people: [{ key: samBox.key, name: samBox.name }] }]) && both.checkIns?.length === 1 && both.checkIns[0].id === samsId,
+      both.reminders,
+    );
+    await reminder(maria, "remove", { id: samsId });
+    check("and \"Done\" by the new step takes it away", (await rowsOf(maria.id)).length === 0);
+    // Sam opens his app once more, after all of it.
+    await home(sam);
+
+    // ----------------------------------------------------------------------
+    console.log("\n7. Nobody else, and nothing else");
     const samRead = answered.filter((one) => one.who === sam.id);
-    check("nothing the door answered Sam contains a word of a reminder, or her words", samRead.length >= 5 && samRead.every((one) => !one.text.includes("Check in with") && !one.text.includes("Reminder:") && !one.text.includes('"set"') && !one.text.includes(recipe)), samRead.map((one) => one.path));
+    check("nothing the door answered Sam contains a word of a reminder, or her words", samRead.length >= 5 && samRead.every((one) => !one.text.includes("Check in with") && !one.text.includes("Reminder:") && !one.text.includes('"set"') && !one.text.includes(recipe) && !one.text.includes(dentist) && !one.text.includes('"reminders":[{')), samRead.map((one) => one.path));
     const mariaRead = answered.filter((one) => one.who === maria.id);
     check("nothing the door answered Maria contains Sam's or Tess's account number", mariaRead.every((one) => !one.text.includes(sam.id) && !one.text.includes(tess.id)));
     const end = await queues();

@@ -461,7 +461,7 @@ export function Calendar({
           <View style={styles.heads}>
             <View style={styles.gutter} />
             {days.map((one) => (
-              <Text key={one} numberOfLines={1} maxFontSizeMultiplier={GRID_TEXT} onPress={remind ? dayTouch(one) : undefined} suppressHighlighting style={[styles.head, { borderBottomColor: colors.edge, color: one === today ? colors.accentDeep : colors.soft }, one === today ? styles.bold : null]}>
+              <Text key={one} numberOfLines={1} maxFontSizeMultiplier={GRID_TEXT} accessibilityRole="text" onPress={remind ? dayTouch(one) : undefined} suppressHighlighting style={[styles.head, { borderBottomColor: colors.edge, color: one === today ? colors.accentDeep : colors.soft }, one === today ? styles.bold : null]}>
                 {dayName(one)}
               </Text>
             ))}

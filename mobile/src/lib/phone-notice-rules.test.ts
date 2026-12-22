@@ -120,6 +120,11 @@ describe("a touched notification", () => {
     for (const broken of [{ screen: "people" }, { screen: "people", key: "" }, { screen: "people", key: "../x" }, { screen: "people", key: 7 }, { screen: "people", id: ID }]) expect(isNoticeOpened(broken)).toBe(false);
   });
 
+  it("a reminder about nobody or several people leads to the home screen, where its row is (plans/159)", () => {
+    expect(isNoticeOpened({ screen: "home" })).toBe(true);
+    expect(leadsTo({ screen: "home" })).toEqual({ to: "/" });
+  });
+
   it("an answer that is not whole leads nowhere", () => {
     for (const whole of [{ screen: "now" }, { screen: "requests" }, { screen: "call", id: ID }, { screen: "wrote", words: "x" }]) expect(isNoticeOpened(whole)).toBe(true);
     for (const broken of [null, {}, { screen: "call" }, { screen: "call", id: "../x" }, { screen: "wrote" }, { screen: "wrote", words: "" }, { screen: "tips", id: ID }, { error: { code: "not_found" } }]) expect(isNoticeOpened(broken)).toBe(false);

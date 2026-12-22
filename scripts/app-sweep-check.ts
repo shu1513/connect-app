@@ -570,6 +570,7 @@ async function main() {
       get("hosting/owed/[id]", `hosting/owed/${debt.id}`, "money owed back"),
       get("hosting/disputes/[id]", `hosting/disputes/${disputeId}`, "a bank dispute"),
       get("contacts", "contacts"),
+      get("reminders/[step]", "reminders/people", "whom a reminder can be about"),
       get("following", "following"),
       get("hosting/followers", "hosting/followers"),
       // The next cards of the home feed, asked for a video nobody has: an empty list, whoever asks.

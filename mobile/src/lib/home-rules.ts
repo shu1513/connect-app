@@ -7,7 +7,7 @@
  * The server does not know the phone's time zone. It sends moments on the world's clock, and
  * everything here turns them into days and hours in the phone's own zone.
  */
-import type { AppAsk, AppCall, AppDayNote, AppHome, AppKeptBlock, AppOwnAsk, AppReminder } from "../../../src/lib/app-door/types";
+import type { AppAsk, AppCall, AppDayNote, AppHome, AppKeptBlock, AppOwnAsk, AppReminder, AppReminderPeople } from "../../../src/lib/app-door/types";
 import { CALENDAR, daysInView, hostedTotal, hoursToDraw, inLanes, parseDay, segmentsOf, type HostedTotal } from "../../../src/lib/home/calendar";
 import { agoWords, dayOf } from "../../../src/lib/home/rules";
 import { isHeading } from "./host-rules";
@@ -62,6 +62,11 @@ function isCall(value: unknown): value is AppCall {
  * Whether an answer really is the home page, with the parts the screen reads. Half an answer, or
  * another site's page, is treated as not reaching Connect.
  */
+/** The answer of "Add a person" in the box of a new reminder (plans/159, part 3): the people it can be about, each with their mark and a name. */
+export function isReminderPeople(data: unknown): data is AppReminderPeople {
+  return isThing(data) && isListOf(data.people, (one) => isText(one.key) && one.key !== "" && isText(one.name));
+}
+
 /** A reminder as the server sends it whole: a number, a real day, her words (or none), and people with a mark and a name. */
 function isReminder(one: Record<string, unknown>): boolean {
   return isText(one.id) && /^[0-9a-f-]{36}$/i.test(one.id) && isText(one.day) && parseDay(one.day) === one.day && typeof one.text === "string" && isListOf(one.people, (who) => isText(who.key) && who.key !== "" && isText(who.name));

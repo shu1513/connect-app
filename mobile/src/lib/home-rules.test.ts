@@ -1,5 +1,5 @@
 import type { AppAsk, AppCall, AppDayNote, AppHome, AppKeptBlock, AppOwnAsk } from "../../../src/lib/app-door/types";
-import { calendarView, clockAlone, clockWords, datesOf, isHome, lengthOf, localSpan, localTime, placeOf, ratingWords, rowsInOrder, starsWords, startLine } from "./home-rules";
+import { calendarView, clockAlone, clockWords, datesOf, isHome, isReminderPeople, lengthOf, localSpan, localTime, placeOf, ratingWords, rowsInOrder, starsWords, startLine } from "./home-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const call = (id: string, startsAt: string, minutes: number, more: Partial<AppCall> = {}): AppCall => ({
@@ -147,6 +147,27 @@ describe("the server's answer for the home page", () => {
     expect(isHome({ ...home, checkIns: "none" })).toBe(false);
   });
 
+  it("her reminders whole, on the home screen and on the calendar: a real day, her words or none, people by their marks (plans/159, part 3)", () => {
+    const one = { id: "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a72", day: "2026-11-21", text: "Send the recipe", people: [{ key: "mark-of-maya-and-sam", name: "Sam Lee" }] };
+    const nobody = { ...one, people: [] };
+    const noWords = { ...one, text: "" };
+    expect(isHome({ ...home, reminders: [one, nobody, noWords] })).toBe(true);
+    expect(isHome({ ...home, reminders: [] })).toBe(true);
+    expect(isHome({ ...home, calendar: { ...home.calendar, reminders: [one, nobody], remind: true } })).toBe(true);
+    expect(isHome({ ...home, calendar: { ...home.calendar, remind: false } })).toBe(true);
+    const broken = [{ ...one, id: "7" }, { ...one, day: "2026-02-30" }, { ...one, day: "tomorrow" }, { ...one, text: null }, { ...one, people: [{ key: "", name: "Sam" }] }, { ...one, people: [{ key: "mark" }] }, { ...one, people: "Sam" }, "Sam"];
+    for (const bad of broken) {
+      expect(isHome({ ...home, reminders: [bad] })).toBe(false);
+      expect(isHome({ ...home, calendar: { ...home.calendar, reminders: [bad] } })).toBe(false);
+    }
+    expect(isHome({ ...home, reminders: "none" })).toBe(false);
+    expect(isHome({ ...home, calendar: { ...home.calendar, remind: "yes" } })).toBe(false);
+    // "Add a person": the people a reminder can be about.
+    expect(isReminderPeople({ people: [{ key: "mark-of-maya-and-sam", name: "Sam Lee" }] })).toBe(true);
+    expect(isReminderPeople({ people: [] })).toBe(true);
+    for (const bad of [null, {}, { people: "Sam" }, { people: [{ key: "", name: "Sam" }] }, { people: [{ key: "mark" }] }, { people: ["Sam"] }]) expect(isReminderPeople(bad)).toBe(false);
+  });
+
   it("a host's row \"Haven't called lately\": absent, none, or a title with whole people", () => {
     const one = { key: "k".repeat(43), name: "Sam Rivera", photoId: null, last: "Last call Nov 2", says: "Message Sam Rivera", hide: "Take Sam Rivera off this list" };
     expect(isHome({ ...home, lately: null })).toBe(true);
@@ -220,6 +241,20 @@ describe("the calendar, laid out in the phone's own time zone", () => {
     const alone = calendarView({ calls: [], asks: [], own: [here], day: null, serverNow, zone: "America/Los_Angeles" });
     expect(alone.pieces.map((p) => [p.day, p.from, p.own?.id])).toEqual([["2026-11-20", 13 * 60, "b1"]]);
     expect(alone.inView).toEqual([]);
+  });
+
+  it("a reminder of hers is in view on its own plain day in every time zone, and alone it is something on the calendar (plans/159, part 3)", () => {
+    const reminder = { id: "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a72", day: "2026-11-21", text: "Send the recipe", people: [{ key: "mark-of-sam", name: "Sam Lee" }] };
+    const far = { ...reminder, id: "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a73", day: "2026-12-24" };
+    for (const zone of ["America/Los_Angeles", "Asia/Tokyo"]) {
+      const view = calendarView({ calls: [], asks: [], own: [], reminders: [reminder, far], day: "2026-11-20", serverNow, zone });
+      expect(view.remindersInView.map((one) => one.id)).toEqual([reminder.id]);
+      expect(view.empty).toBe(false);
+    }
+    // A server from before the plan sends none: nothing in view, and days that hold nothing stay "empty".
+    const before = calendarView({ calls: [], asks: [], own: [], day: "2026-11-20", serverNow, zone: "America/Los_Angeles" });
+    expect(before.remindersInView).toEqual([]);
+    expect(before.empty).toBe(true);
   });
 
   it("a host's dated note is in view on its own plain day in every time zone, and a time she keeps is a piece beside a call (plans/69, part 6)", () => {

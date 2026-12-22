@@ -1,17 +1,14 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import type { AppReminder, AppReminderDone, AppReminderPeople, AppReminderPerson } from "../../../src/lib/app-door/types";
+import type { AppReminder, AppReminderDone, AppReminderPerson } from "../../../src/lib/app-door/types";
 import { CHECK_IN_WORDS, REMINDER, tidyReminderText } from "../../../src/lib/home/check-in";
 import { ask } from "@/lib/api";
 import type { Answer } from "@/lib/api-rules";
-import { dayName } from "@/lib/home-rules";
+import { dayName, isReminderPeople } from "@/lib/home-rules";
 import { Button, Field, Notice, TextLink, Words } from "@/ui/pieces";
 import { shape, type, useColors } from "@/ui/theme";
 import { WhenField } from "@/ui/when";
-
-const isPeople = (data: unknown): data is AppReminderPeople =>
-  typeof data === "object" && data !== null && Array.isArray((data as AppReminderPeople).people) && (data as AppReminderPeople).people.every((one) => typeof one?.key === "string" && one.key !== "" && typeof one.name === "string");
 
 /**
  * What the box "Reminder" holds for a new one (plans/159-reminders-on-the-calendar.md, part 3), as on the website:
@@ -48,7 +45,7 @@ export function ReminderForm({ day: first, onSaved, refused }: { day: string; on
     setChoices("loading");
     const answer = await ask<unknown>("/api/app/reminders/people");
     if (!here.current || refused(answer)) return;
-    if (answer.ok && isPeople(answer.data)) return setChoices(answer.data.people);
+    if (answer.ok && isReminderPeople(answer.data)) return setChoices(answer.data.people);
     setChoices(null);
     setProblem(answer.ok ? CHECK_IN_WORDS.wentWrong : answer.message);
   }
