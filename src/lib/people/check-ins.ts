@@ -115,7 +115,7 @@ export async function addReminder(input: { hostId: string; day: unknown; text: u
   if (text === "" && ids.length === 0) throw new ReminderError(CHECK_IN_WORDS.needsSomething);
   const day = input.day;
   if (!isPlainDay(day) || !mayRemindOn(day, input.today)) throw new ReminderError(CHECK_IN_WORDS.notThisDay);
-  const id = await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     try {
       await holdForNotes(tx, input.hostId, ids);
     } catch (error) {
@@ -129,10 +129,10 @@ export async function addReminder(input: { hostId: string; day: unknown; text: u
     if (has.length >= REMINDER.most) throw new ReminderError(CHECK_IN_WORDS.tooMany);
     const [made] = await tx.insert(checkIns).values({ hostId: input.hostId, dueDay: day, text, createdAt: input.now }).returning({ id: checkIns.id });
     if (ids.length > 0) await tx.insert(linked).values(ids.map((customerId) => ({ checkInId: made.id, customerId })));
-    return made.id;
+    // Read back inside the step: nothing after it can fail once the reminder is kept, so a "try again" never makes a second one.
+    const [reminder] = await visibleReminders(input.hostId, { id: made.id, reader: tx });
+    return reminder ?? { id: made.id, day, text, people: [] };
   });
-  const [reminder] = await visibleReminders(input.hostId, { id });
-  return reminder ?? { id, day, text, people: [] };
 }
 
 /**

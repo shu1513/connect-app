@@ -368,7 +368,7 @@ export function CallsCalendar({
   const inBox: { title: string; body: ReactNode } | null =
     // A new reminder: over the calendar and over the list alike.
     newFor && remind
-      ? { title: CHECK_IN_WORDS.reminder, body: <ReminderForm key={newFor} hostId={remind.hostId} day={newFor} today={today} onSaved={() => choose(null)} /> }
+      ? { title: CHECK_IN_WORDS.reminder, body: <ReminderForm key={`${remind.hostId}:${newFor}`} hostId={remind.hostId} day={newFor} today={today} onSaved={() => choose(null)} /> }
       : view !== "calendar"
       ? null
       : chosenReminder

@@ -220,6 +220,22 @@ its limit), merged when the checks are green.
    check, Sam's app now reads while a worded reminder exists and her words are looked for, and a press on a name
    must open the person's note.
 
+## Astra's read of part 2's code (21 December 2026): eight points, seven taken
+
+1. **Taken.** Another host signing in through another tab could inherit the open box with its draft: the box now
+   belongs to the host it was opened for.
+2. **Taken.** A save that came back after she had closed the box closed the box she had opened since.
+3. **Taken.** Enter in the name field saved the reminder; it now adds the one person the name has narrowed to.
+4. **Taken.** The reminder was read back after it was kept; a failure there said "try again" and a second press
+   made a second one. It is read back inside the same step now.
+5. **Not taken.** A page left open over midnight still offers yesterday. The server lets the day before through
+   on purpose (see "Mine, in part 2"), and a reminder for a day that has come is simply shown at once.
+6. **Taken.** A day further than her calendar goes (after the year 2200) was accepted, with no way to go there and
+   remove it. A reminder's day must now be one the calendar can show.
+7. and 8. **Taken.** Two checks: the one about two different days no longer depends on the day of the week, a
+   week that has passed is opened for the past-day check, and the host whose only entry is a reminder now really
+   opens her home page.
+
 ## Astra's read of the design (gpt-6.3-astra, medium, read-only, 21 December 2026, before this plan was written)
 
 Eight points; "not sound enough yet" until these were taken:

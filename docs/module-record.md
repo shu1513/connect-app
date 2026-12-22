@@ -23563,10 +23563,13 @@ The phone apps follow in part 3. The lawyer's file has a new section, 108.
 
 Checked: the type and style checks, all unit tests (new ones for the day rule, the tidying
 of her words and the mark), and `scripts/check-in-check.ts`, which grew a part for the
-calendar and now has 92 checks, on a private database with the running site and
+calendar and now has 93 checks, on a private database with the running site and
 a hidden browser: each refusal with its words, the limit of 50, "Add a person", the box,
 Save without a reload, the mark and that her words are nowhere on the calendar, the
 reminder's own box and "Remove", one press and two presses on a day, on a past day, on two
 days and on a mark, the list view, a phone-sized screen, and a customer's calendar with no
 "+". Pictures taken and looked at. `check-in-app-check`, `not-lately-check` and
 `app-people-check` were run again.
+
+Read by Astra (eight points, seven taken; the plan lists them) and checked again after the
+fixes.

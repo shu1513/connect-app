@@ -103,6 +103,8 @@ describe("a reminder made on her calendar (plans/159)", () => {
     expect(isPlainDay("2028-02-29")).toBe(true);
     expect(isPlainDay("2027-02-29")).toBe(false);
     expect(isPlainDay("2026-13-01")).toBe(false);
+    // Further than her calendar goes: she could never go to that day to remove it.
+    expect(isPlainDay("2300-01-01")).toBe(false);
     expect(isPlainDay("2026-12-28T10:00")).toBe(false);
     expect(isPlainDay("28.12.2026")).toBe(false);
     expect(isPlainDay(20261228)).toBe(false);

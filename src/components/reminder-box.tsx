@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import {
   addReminderNow,
   doneCheckInAction,
@@ -59,6 +59,14 @@ export function ReminderForm({
   onSaved: () => void;
 }) {
   const [day, setDay] = useState(first);
+  // Whether this box is still the one on the screen: a save that comes back after she closed it must not close the box she opened since.
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
   const [text, setText] = useState("");
   const [people, setPeople] = useState<ReminderPerson[]>([]);
   // The people she can add: not asked for yet, on their way, or here.
@@ -103,6 +111,7 @@ export function ReminderForm({
         text,
         customerIds: people.map((person) => person.id),
       });
+      if (!here.current) return;
       if (answer.ok) onSaved();
       else setProblem(answer.error);
     } catch {
@@ -180,6 +189,15 @@ export function ReminderForm({
             <>
               <input
                 type="search"
+                // Enter here is not "Save": it adds the person when the name has narrowed the list to one.
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter") return;
+                  event.preventDefault();
+                  if (left.length !== 1) return;
+                  setPeople([...people, left[0]]);
+                  setNamed("");
+                  setProblem(null);
+                }}
                 aria-label={CHECK_IN_WORDS.name}
                 placeholder={CHECK_IN_WORDS.name}
                 value={named}

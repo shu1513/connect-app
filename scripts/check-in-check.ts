@@ -153,6 +153,8 @@ async function main() {
     };
     const maria = await signUp("Maria");
     const sam = await signUp("Sam");
+    // Olga signs up here, with the others, before the emails are counted: a host with no call at all, for the calendar's part.
+    const olga = await signUp("Olga");
     const nora = await person("Nora");
     const tess = await person("Tess");
     // Dana asked Maria for a call, and Maria said no: the two never talked.
@@ -456,6 +458,7 @@ async function main() {
       nothing: await answer(add(maria.id, today, "   ", [])),
       past: await answer(add(maria.id, dayFrom(today, -2), "x", [])),
       noDay: await answer(add(maria.id, "2027-02-30", "x", [])),
+      tooFar: await answer(add(maria.id, "2300-01-01", "x", [])),
       long: await answer(add(maria.id, today, "x".repeat(REMINDER.textMost + 1), [])),
       many: await answer(add(maria.id, today, "x", Array.from({ length: REMINDER.peopleMost + 1 }, (_, index) => `nobody-${index}`))),
       notPeople: await answer(add(maria.id, today, "x", "sam")),
@@ -464,9 +467,9 @@ async function main() {
       notAHost: await answer(add(sam.id, today, "x", [])),
     };
     check(
-      "refused, each with its own words: nothing in it, a day that has passed, a day that is none, words too long, too many people, someone she never talked to, herself, and anyone who is not a host",
+      "refused, each with its own words: nothing in it, a day that has passed, a day that is none, a day further than her calendar goes, words too long, too many people, someone she never talked to, herself, and anyone who is not a host",
       JSON.stringify(refusals) ===
-        JSON.stringify({ nothing: CHECK_IN_WORDS.needsSomething, past: CHECK_IN_WORDS.notThisDay, noDay: CHECK_IN_WORDS.notThisDay, long: CHECK_IN_WORDS.wentWrong, many: CHECK_IN_WORDS.wentWrong, notPeople: CHECK_IN_WORDS.wentWrong, neverTalked: CHECK_IN_WORDS.notAllowed, herself: CHECK_IN_WORDS.notAllowed, notAHost: CHECK_IN_WORDS.hostsOnly }) && (await rowsOf(maria.id)).length === 0 && (await rowsOf(sam.id)).length === 0,
+        JSON.stringify({ nothing: CHECK_IN_WORDS.needsSomething, past: CHECK_IN_WORDS.notThisDay, noDay: CHECK_IN_WORDS.notThisDay, tooFar: CHECK_IN_WORDS.notThisDay, long: CHECK_IN_WORDS.wentWrong, many: CHECK_IN_WORDS.wentWrong, notPeople: CHECK_IN_WORDS.wentWrong, neverTalked: CHECK_IN_WORDS.notAllowed, herself: CHECK_IN_WORDS.notAllowed, notAHost: CHECK_IN_WORDS.hostsOnly }) && (await rowsOf(maria.id)).length === 0 && (await rowsOf(sam.id)).length === 0,
       refusals,
     );
     await block({ blockerId: priya.id, blockedId: maria.id, now: new Date() });
@@ -487,15 +490,16 @@ async function main() {
     await db.delete(checkIns).where(eq(checkIns.hostId, maria.id));
 
     // A host with no call at all, and nothing else on her calendar.
-    const olga = await person("Olga");
     await asHost(olga.id, "olga");
+    const drawsCalendar = async () => /<section[^>]*\sdata-calendar[=\s>]/.test((await page("/", olga)).text);
+    const calendarBefore = await drawsCalendar();
     // (What her home page asks: the reminders that are due, the ones of the days in view, and whether she has any.)
     const olgasHome = () => C.homeReminders(olga.id, today, dayFrom(today, -10), dayFrom(today, 10));
     const bare = await olgasHome();
     const farOff = await add(olga.id, dayFrom(today, 90), `Far off ${RUN}`, []);
     const withOne = await olgasHome();
     const near = await C.homeReminders(olga.id, today, dayFrom(today, 85), dayFrom(today, 95));
-    check("a host whose only entry is a reminder, on a day far off: her home page is told she has one, so her calendar is drawn and its arrows lead to it", bare.any === false && withOne.any === true && withOne.inDays.length === 0 && withOne.due.length === 0 && near.inDays[0]?.id === farOff.id, { before: bare.any, after: withOne.any });
+    check("a host whose only entry is a reminder, on a day far off: her home page has no calendar before, and has one for it after, whose arrows lead to it", calendarBefore === false && (await drawsCalendar()) === true && bare.any === false && withOne.any === true && withOne.inDays.length === 0 && withOne.due.length === 0 && near.inDays[0]?.id === farOff.id, { calendarBefore, before: bare.any, after: withOne.any });
 
     // In the browser, by the clock of the time zone she has saved.
     await chromeDo("Emulation.setTimezoneOverride", { timezoneId: ZONE });
@@ -532,7 +536,8 @@ async function main() {
     check('"Add a person" lists Sam and Priya', (await until(`document.querySelectorAll("[data-reminder-choice]").length === 2`)) && (await count(`[data-reminder-choice="${sam.id}"]`)) === 1 && (await count(`[data-reminder-choice="${priya.id}"]`)) === 1);
     await type("[data-reminder-name]", "pri");
     check("typing a name narrows the list", await until(`document.querySelectorAll("[data-reminder-choice]").length === 1 && document.querySelectorAll('[data-reminder-choice="${priya.id}"]').length === 1`));
-    await click(`[data-reminder-choice="${priya.id}"]`);
+    await inPage(`document.querySelector("[data-reminder-name]").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }))`);
+    check("Enter in the name field adds the one person left, and saves nothing", (await until(`document.querySelectorAll("[data-reminder-people] button").length === 1`)) && (await boxHas("[data-reminder-form]")) && (await rowsOf(maria.id)).length === 0);
     await until(`document.querySelectorAll('[data-reminder-choice="${sam.id}"]').length === 1`);
     await click(`[data-reminder-choice="${sam.id}"]`);
     check("each person pressed becomes a chip, and leaves the list; with nobody left to add, the list and its field go", (await until(`document.querySelectorAll("[data-reminder-people] button").length === 2 && document.querySelectorAll("[data-reminder-choice]").length === 0 && document.querySelectorAll("[data-reminder-name]").length === 0`)) && (await textOf("[data-reminder-people]")).includes(priya.name));
@@ -557,18 +562,23 @@ async function main() {
     const shownDays = await daysShown();
     const lastDay = shownDays[shownDays.length - 1];
     const column = (day: string) => `[data-calendar-column="${day}"]`;
+    // Another day in view: the one before the last. (It may have passed; then a press on it counts for nothing, and still nothing opens.)
+    const otherDay = shownDays[shownDays.length - 2];
     await click(column(lastDay));
     await pause(700);
     const afterOne = await boxOpen();
-    await inPage(`(() => { document.querySelector(${JSON.stringify(column(today))}).click(); document.querySelector(${JSON.stringify(column(lastDay))}).click(); })()`);
+    await inPage(`(() => { document.querySelector(${JSON.stringify(column(otherDay))}).click(); document.querySelector(${JSON.stringify(column(lastDay))}).click(); })()`);
     await pause(300);
     check("one press on a day, and two presses on two different days, open nothing", afterOne === false && (await boxOpen()) === false);
-    await pause(700);
-    if (shownDays[0] < today) {
-      await inPage(`(() => { const day = document.querySelector(${JSON.stringify(column(shownDays[0]))}); day.click(); day.click(); })()`);
-      await pause(300);
-      check("two quick presses on a day that has passed open nothing", (await boxOpen()) === false);
-    }
+    // The week before: every day in it has passed.
+    await open(1280, `/?day=${dayFrom(today, -7)}`, "[data-calendar-days]");
+    const pastDays = await daysShown();
+    await inPage(`(() => { const day = document.querySelector(${JSON.stringify(column(pastDays[pastDays.length - 1]))}); day.click(); day.click(); })()`);
+    await pause(400);
+    const pastOpened = await boxOpen();
+    await click("[data-reminder-add]");
+    check('in a week that has passed, two quick presses on a day open nothing, and the "+" opens the box for today', pastDays.every((one) => one < today) && pastOpened === false && (await until(`document.querySelectorAll("dialog[data-calendar-chosen] [data-reminder-form]").length === 1`)) && (await valueOf("[data-reminder-day]")) === today, { pastDays, pastOpened });
+    await open(1280, "/", "[data-calendar-days]");
     await inPage(`(() => { const day = document.querySelector(${JSON.stringify(column(lastDay))}); day.click(); day.click(); })()`);
     check("two quick presses on a day open the box for that day", (await until(`document.querySelectorAll("dialog[data-calendar-chosen] [data-reminder-form]").length === 1`)) && (await valueOf("[data-reminder-day]")) === lastDay, await valueOf("[data-reminder-day]"));
     await type("[data-reminder-text]", paper);

@@ -4,6 +4,7 @@
  * no database, in a file the phone apps read too, so the website and the apps can never say or count it
  * differently. Who may set one, and saving it, is in src/lib/people/check-ins.ts.
  */
+import { parseDay } from "./calendar";
 import { dayOf } from "./rules";
 
 /** The two choices behind the bell. */
@@ -34,12 +35,8 @@ export const REMINDER = { textMost: 80, peopleMost: 10, most: 50 } as const;
 /** Her words as they are stored: on one line, with no room at either end. */
 export const tidyReminderText = (text: string): string => text.replace(/\s+/g, " ").trim();
 
-/** A plain day, "2026-12-28", that is a real day of the calendar. */
-export function isPlainDay(value: unknown): value is string {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const read = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(read.getTime()) && read.toISOString().slice(0, 10) === value;
-}
+/** A plain day, "2026-12-28", that is a real day and one her calendar can show: a reminder must be on a day she can go to, to see it and remove it. */
+export const isPlainDay = (value: unknown): value is string => parseDay(value) !== null;
 
 /**
  * Whether a reminder may be set for this day: today or later, by the day where she is. The day before is let
