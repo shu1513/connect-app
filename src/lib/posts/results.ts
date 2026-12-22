@@ -39,6 +39,8 @@ export type PostResults = {
    * counting is switched off, or she has fewer than 5 followers).
    */
   posts: Array<{ id: string; words: string; day: string; line: string | null }>;
+  /** The handle of her page while it is open to everyone (approved and not hidden): what "Share your link" shares. Null otherwise. */
+  handle: string | null;
 };
 
 /**
@@ -50,7 +52,7 @@ export async function postResultsFor(hostId: string, timeZone: string, now: Date
   const profiles = schema.hostProfiles;
   const [sent, [open]] = await Promise.all([
     db.select({ at: schema.bookings.requestedAt }).from(schema.bookings).where(and(eq(schema.bookings.hostId, hostId), sentToHost(), gte(schema.bookings.requestedAt, chartFrom(now)))),
-    db.select({ userId: profiles.userId }).from(profiles).where(and(eq(profiles.userId, hostId), eq(profiles.status, "approved"), eq(profiles.hidden, false))),
+    db.select({ handle: profiles.handle }).from(profiles).where(and(eq(profiles.userId, hostId), eq(profiles.status, "approved"), eq(profiles.hidden, false))),
   ]);
   const posts = open ? await shownPostsOf(hostId) : [];
   // The chart has a dot for every post of its days; only the list under it is cut to the newest 30.
@@ -67,5 +69,6 @@ export async function postResultsFor(hostId: string, timeZone: string, now: Date
       posts.map((post) => post.at),
     ),
     posts: listed.map((post) => ({ id: post.id, words: post.words, day: postDay(post.at, now, timeZone), line: lines.get(post.id) ?? null })),
+    handle: open?.handle ?? null,
   };
 }

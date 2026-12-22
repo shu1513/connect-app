@@ -6588,3 +6588,10 @@ able to tell which post a request came from) and 7 (the 30 minutes).
 7. The Privacy Policy draft says a person "can object" to this counting (section 9). There
    is no button for it: an objection would come by email, and today the only way to stop the
    counting for one person is by hand. Is that enough, or must each person have a switch?
+8. Built on 22 December 2026 on the same page (now called "Insights"): a line of how many
+   people followed the host at the end of each of the last 28 days. Nothing new is stored; it
+   is worked out from when each follow began and ended. She can see on which day her number
+   went down, and her list of followers shows since when each one follows, so she could work
+   out who left. She could do the same before, by comparing her list on two days. The Privacy
+   Policy already says a host sees who follows her and since when (section 4.1). Does the
+   graph need a sentence of its own?

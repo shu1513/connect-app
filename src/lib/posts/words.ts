@@ -112,11 +112,12 @@ export const TEXT_WORDS = {
 } as const;
 
 /**
- * The words of a host's page "Post results" (plans/161-post-results.md). Only she ever reads them.
+ * The words of a host's page "Insights" (plans/161-post-results.md; the founder's name for it, 22 December 2026:
+ * it was "Post results" until the followers graph came onto it). Only she ever reads them.
  */
 export const RESULT_WORDS = {
   /** The page's title, and the link to it in the line "Hosting" on her home page. */
-  title: "Post results",
+  title: "Insights",
   chartTitle: (days: number) => `Requests · last ${days} days`,
   /** Under the chart: every request sent to her in those days. */
   requests: (count: number) => `${count} ${count === 1 ? "request" : "requests"}`,
