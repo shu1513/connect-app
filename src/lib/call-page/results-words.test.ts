@@ -56,7 +56,7 @@ describe("a receipt, by who reads it", () => {
     const words = receiptWords(input());
     expect(words.title).toBe("Payment");
     expect(words.headline).toBe("Charged $40.00 of the $40.00 booked.");
-    expect(labels(words)).toEqual(["Price", "Why this amount", "Time together", "Time the host waited", "Paid by the customer", "Stripe's part", `${APP_NAME}'s part`, "The fee in total", "Your share", "Payout"]);
+    expect(labels(words)).toEqual(["Price", "Why this amount", "Time together", "Time the host waited", "Total", "Stripe's part", `${APP_NAME}'s part`, "The fee in total", "Your share", "Payout"]);
     // The fee of $1.96 in its two parts (plans/78, part 1): Connect's 2% of the $40.00, and the rest is Stripe's.
     expect(words.rows.find((row) => row.label === "Stripe's part")?.value).toEqual(["$1.16 (2.9% of the payment)"]);
     expect(words.rows.find((row) => row.label === `${APP_NAME}'s part`)?.value).toEqual(["$0.80 (2%)"]);
@@ -65,9 +65,21 @@ describe("a receipt, by who reads it", () => {
     expect(words.rows.find((row) => row.label === "Payout")?.value).toEqual(["Not collected yet. Ready to collect from ", { time: "2026-11-22T12:00:00.000Z" }]);
   });
 
+  it("the two people read \"Total\", the founder \"Paid by the customer\"; a wait of the host's is said only when there was one (the founder, 21 December 2026)", () => {
+    expect(labels(receiptWords(input({ role: "customer" })))).toContain("Total");
+    expect(labels(receiptWords(input({ role: "admin" })))).toContain("Paid by the customer");
+    const noWait = { frozenHostSeconds: 600, frozenTogetherSeconds: 600 } as Partial<Payment>;
+    expect(labels(receiptWords(input({ role: "customer" }, noWait)))).toEqual(["Price", "Why this amount", "Time together", "Total"]);
+    expect(labels(receiptWords(input({ role: "admin" }, noWait)))).toContain("Time the host waited");
+    // The record under the receipts: nothing while it is complete and a receipt says the time together.
+    expect(RESULTS_WORDS.recordForTwo({ status: "complete", stillConnected: false, totals: { togetherSeconds: 600 } }, true)).toEqual({ label: null, note: null, together: null });
+    expect(RESULTS_WORDS.recordForTwo({ status: "complete", stillConnected: false, totals: { togetherSeconds: 600 } }, false)).toEqual({ label: null, note: null, together: "10:00" });
+    expect(RESULTS_WORDS.recordForTwo({ status: "needs_review", stillConnected: false }, false).label).toBe("Needs review");
+  });
+
   it("the customer reads the same charge, and nothing of the fee, the share or the payout", () => {
     const words = receiptWords(input({ role: "customer" }));
-    expect(labels(words)).toEqual(["Price", "Why this amount", "Time together", "Time the host waited", "Paid by the customer"]);
+    expect(labels(words)).toEqual(["Price", "Why this amount", "Time together", "Time the host waited", "Total"]);
     const all = JSON.stringify(words);
     expect(all).not.toContain("1.96");
     expect(all).not.toContain("1.16");
@@ -153,7 +165,7 @@ describe("what a receipt says about the end of the call and about money given ba
     const words = receiptWords(input({ refunds }, { refundedCents: 500 }));
     expect(words.refunds).toEqual([{ id: "r1", words: "Refund of $5.00 by the host: sent" }]);
     expect(words.rows.find((row) => row.label === "Refunded")?.value).toEqual(["$5.00"]);
-    expect(words.rows.find((row) => row.label === "Paid by the customer")?.value).toEqual(["$35.00"]);
+    expect(words.rows.find((row) => row.label === "Total")?.value).toEqual(["$35.00"]);
     expect(JSON.stringify(words)).not.toContain("noise");
     expect(paidCents({ chargedCents: 4000, refundedCents: 500 })).toBe(3500);
   });

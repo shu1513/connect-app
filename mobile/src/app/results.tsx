@@ -463,32 +463,41 @@ function DetailsTop({ page }: { page: AppResults }) {
 
 function DetailsRest({ page }: { page: AppResults }) {
   const colors = useColors();
+  const { record, periods } = page;
+  // Only what the two people need (the founder, 21 December 2026): a record that is not final or needs review says
+  // so, and the time together stands here where no receipt says it. Mostly there is nothing to draw.
+  const any = record.label || record.note || record.byHand || record.totals.length > 0 || record.small;
   return (
     <>
-      <Card>
-        <Heading>{page.record.label}</Heading>
-        <Words soft>{page.record.note}</Words>
-        {page.record.byHand ? <Words>{page.record.byHand}</Words> : null}
-        {page.record.totals.map((total) => (
-          <Line key={total.label} label={total.label}>
-            {total.value}
-          </Line>
-        ))}
-        <Text style={[styles.small, { color: colors.soft }]}>{page.record.small}</Text>
-      </Card>
+      {any ? (
+        <Card>
+          {record.label ? <Heading>{record.label}</Heading> : null}
+          {record.note ? <Words soft>{record.note}</Words> : null}
+          {record.byHand ? <Words>{record.byHand}</Words> : null}
+          {record.totals.map((total) => (
+            <Line key={total.label} label={total.label}>
+              {total.value}
+            </Line>
+          ))}
+          {record.small ? <Text style={[styles.small, { color: colors.soft }]}>{record.small}</Text> : null}
+        </Card>
+      ) : null}
 
-      <Card>
-        <Heading>{page.periods.title}</Heading>
-        {page.periods.groups.map((group) => (
-          <View key={group.title}>
-            <Text style={[styles.small, styles.bold, { color: colors.text }]}>{group.title}</Text>
-            {group.stretches.length === 0 ? <Text style={[styles.small, { color: colors.soft }]}>{page.periods.none}</Text> : null}
-            {group.stretches.map((stretch, index) => (
-              <Sentence key={index} parts={stretch} soft seconds />
-            ))}
-          </View>
-        ))}
-      </Card>
+      {/* (A server from before plans/157 still sends when each was connected.) */}
+      {periods ? (
+        <Card>
+          <Heading>{periods.title}</Heading>
+          {periods.groups.map((group) => (
+            <View key={group.title}>
+              <Text style={[styles.small, styles.bold, { color: colors.text }]}>{group.title}</Text>
+              {group.stretches.length === 0 ? <Text style={[styles.small, { color: colors.soft }]}>{periods.none}</Text> : null}
+              {group.stretches.map((stretch, index) => (
+                <Sentence key={index} parts={stretch} soft seconds />
+              ))}
+            </View>
+          ))}
+        </Card>
+      ) : null}
     </>
   );
 }

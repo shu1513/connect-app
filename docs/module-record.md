@@ -23341,3 +23341,11 @@ pictures: "Don't follow …" is gone from the page after a call, website and app
 Policy draft of 21 December names "Unfollow" on her page; lawyer file section 103), and
 what the three dots hold is a small menu right under them, three plain lines (tried on the simulator:
 each entry, and "Block" still asks first).
+
+**Plan 157, part 4: less under "Details" (21 December 2026).** The founder, on a picture of the app:
+"Paid by the customer" is "Total" for the two people; "Host time", "Customer time" and the box
+"When each of you was connected" are gone for them (the founder's view keeps the whole record);
+the box "Complete …" is not drawn while the record is complete, and "Time the host waited" only
+when she waited (my cuts in the same spirit). Lawyer file section 104. Checked: type and style
+checks, all tests of website and apps, `app-results-check` on a private database, and a look on
+the iPhone simulator.

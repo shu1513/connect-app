@@ -6180,3 +6180,19 @@ host. You can unfollow at any time on the host's page."
 **Question:** a follow shows the host that he follows her (his name, photo, and since
 when). Is it enough that it starts by itself after a call, with the Privacy Policy saying so
 and "Unfollow" always in reach, or must he be asked, or told on a screen, before it starts?
+
+## 104. Under "Details" the two people no longer see each one's connected time (new, plan 157 part 4, 21 December 2026; asked for by the founder)
+
+After a call, "Details" showed both people the receipt and the whole record: the host's
+connected time, the customer's, the time together, and a list of when each was connected.
+The founder cut it down ("do you really need to know this"). The two people now see the
+receipt ("Charged … of the … booked", the price, "Why this amount", "Time together", "Time
+the host waited" only when she waited, and "Total" in place of "Paid by the customer"). Each
+one's own connected time and the list of when each was connected are no longer shown to
+them, on the website or in the apps. The founder's view keeps all of it, and the record
+itself is kept as before.
+
+**Question:** a call is charged by the time the host was in it (or, for some calls, the
+time together). Must a customer be able to see the connection times the charge rests on,
+on his own screen, or is it enough that the receipt says the rule and the time together,
+and that the full record is given on request or in a refund or bank dispute?

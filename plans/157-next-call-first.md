@@ -276,6 +276,26 @@ Not taken:
 - A phone whose clock runs fast stops the stars from being changed a little early. The
   server decides in any case; opening the screen again shows them as they are.
 
+## Part 4: less under "Details" (the founder, 21 December 2026, on a picture of the app)
+
+"Imagine yourself from the user's perspective, do you really need to know this."
+
+- **"Paid by the customer"** read like a ledger ("too commercial and code"). The two people
+  now read **"Total"**. (Not "You paid": the same day the founder did not want a customer
+  reminded of paying. My choice of word.) The founder's own view keeps "Paid by the
+  customer".
+- **"Host time" and "Customer time" are gone** for the two people; "Time together" is enough.
+- **The box "When each of you was connected, inside the booked time" is gone** for the two
+  people, on the website and in the apps (the apps are sent none).
+- In the same spirit, my cuts: the box "Complete. The call is over and the record is
+  consistent." with its small print about the video service is not drawn while the record
+  is complete; "Time together" then stands on the receipt only (it stands under the receipts
+  where no receipt says it, as after a member's call); "Time the host waited" is said only
+  when she did wait. A record that is not final, or needs review, still says so.
+- **Kept:** "Charged … of the … booked", "Price", "Why this amount". They are what the
+  charge rests on. The founder's view on the website keeps the whole record: each one's
+  time, when each was connected, and the messages from the video service.
+
 ## What is not built, and why (kept up to date)
 
 - **A member who books from "Next call" with his membership does not land on the stars.** That booking is made on

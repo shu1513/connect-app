@@ -15,7 +15,7 @@ import { END_WORDS } from "@/lib/call-page/end-words";
 import { hasEndedScreen } from "@/lib/call-page/ended";
 import { gatherNextCall } from "@/lib/call-page/next-call";
 import { gatherResults } from "@/lib/call-page/results";
-import { callNowRuns, moneyLine, receiptWords, RESULTS_WORDS } from "@/lib/call-page/results-words";
+import { callNowRuns, moneyLine, receiptSaysTogether, receiptWords, RESULTS_WORDS } from "@/lib/call-page/results-words";
 import { CALL_WORDS } from "@/lib/call-page/words";
 import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { currentSplit } from "@/lib/payments/actions";
@@ -57,6 +57,7 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
           ? { wait: true }
           : null;
 
+  const forTwo = RESULTS_WORDS.recordForTwo(result, results.receipts.some((receipt) => receiptSaysTogether(receipt.payment)), true);
   const receipts: AppReceipt[] = results.receipts.map((receipt) => {
     // Connect's fee and the host's share are worked out for the host alone: a customer's receipt is written without them.
     const words = receiptWords({ ...receipt, role, memberCall: results.payment?.kind === "member_call", billing: call.billing, split: role === "host" ? currentSplit(receipt.payment) : { feeCents: 0, hostShareCents: 0 } });
@@ -177,26 +178,18 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
     block: choices || gone ? null : { label: BLOCK_WORDS.label(otherName), sure: END_WORDS.blockWhat(otherName, { memberships: switches.memberships !== "off" }, role === "host" ? "customer" : "host"), yes: BLOCK_WORDS.yes, no: BLOCK_WORDS.no },
     receipts,
     free: receipts.length === 0 ? RESULTS_WORDS.free : null,
+    // The record, as the two people need it (the founder, 21 December 2026): nothing while it is complete, but the
+    // time together where no receipt says it. Each one's own time and when each was connected stay on the website,
+    // for the founder.
     record: {
-      ...RESULTS_WORDS.record(result, true),
+      label: forTwo.label,
+      note: forTwo.note,
       // Why a record needs review is the founder's to read; the two people are told that somebody looks at it.
       byHand: result.reasons.length > 0 ? RESULTS_WORDS.byHand : null,
-      totals: [
-        { label: RESULTS_WORDS.hostTime, value: RESULTS_WORDS.total(result.totals?.hostSeconds) },
-        { label: RESULTS_WORDS.customerTime, value: RESULTS_WORDS.total(result.totals?.customerSeconds) },
-        { label: RESULTS_WORDS.timeTogether, value: RESULTS_WORDS.total(result.totals?.togetherSeconds) },
-      ],
-      small: RESULTS_WORDS.counted(call.billing),
+      totals: forTwo.together ? [{ label: RESULTS_WORDS.timeTogether, value: forTwo.together }] : [],
+      small: null,
     },
-    periods: {
-      title: RESULTS_WORDS.periodsTitle,
-      none: RESULTS_WORDS.noPeriods,
-      groups: [
-        { title: RESULTS_WORDS.periodsHost, stretches: result.hostIntervals.map(RESULTS_WORDS.period) },
-        { title: RESULTS_WORDS.periodsCustomer, stretches: result.customerIntervals.map(RESULTS_WORDS.period) },
-        { title: RESULTS_WORDS.periodsTogether, stretches: result.togetherIntervals.map(RESULTS_WORDS.period) },
-      ],
-    },
+    periods: null,
     summary: {
       when: { at: call.startsAt.toISOString(), minutes: Math.max(1 / 60, (call.endsAt.getTime() - call.startsAt.getTime()) / 60_000), ...(callNowRuns(call, now) ? { noLength: RESULTS_WORDS.noLength } : {}) },
       // (Not what the call cost a customer: the founder, 21 December 2026. It is under "Details".)
