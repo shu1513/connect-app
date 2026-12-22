@@ -203,7 +203,7 @@ export function signUpFeeNotes(): Record<string, string> {
   return Object.fromEntries(
     HOST_WAY_COUNTRIES.map((code) => [
       code,
-      `For hosts in ${HOST_WAY[code].name} the fee is different. The customer's card is charged in your own name, through your own Stripe account, so Stripe's part is Stripe's price in ${HOST_WAY[code].name}. ` +
+      `For hosts in ${HOST_WAY[code].name} the fee is different. The customer's card is charged in your own name, through your own Stripe account, so Stripe's payment processing fee is Stripe's price in ${HOST_WAY[code].name}. ` +
         `${feeExampleWords(EXAMPLE_PRICE_PER_15_CENTS, { example: true, view: feeWordsViewFor(code) })} ` +
         `On the customer's card statement your display name stands in short after "CONNECT*", for example "CONNECT* TOM T" (in Latin letters; "CALL" if your name has none). ` +
         `Your earnings wait in your own Stripe account, in your own money, until you collect them; once money has waited there ${OWN_ACCOUNT_SEND_AFTER_DAYS} days, what is ready is paid to your bank without your asking.`,

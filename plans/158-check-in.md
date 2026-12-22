@@ -225,9 +225,17 @@ says); a reminder can only be set about someone she has had a call with (someone
 open); and the check now looks for her note's words and "Message" in the opened box. Astra found nothing in the
 day rules (tried over 400 years of days and 418 time zones), the locking, the wipe or the database step.
 
+### CodeRabbit's read of part 1 (21 December 2026)
+
+Two points. Taken: the list of what is not built now says that part 1 writes no notification at all. Not taken as a
+code change: CodeRabbit said a helper from before this part, still running after the website is live, would wipe a
+deleted account and leave the reminders about it. An account is wiped 29 days after its owner deleted it, so the
+old helper would have to run for a month beside the new website. The helper goes live together with the website,
+as with every part; that is the rule, written here so it is not forgotten.
+
 ## For the lawyer (written into `docs/for-the-lawyer.md` with the part it belongs to)
 
-- Part 1 (section 105): a reminder is one more thing a host keeps about a named customer without his knowing (like
+- Part 1 (section 106): a reminder is one more thing a host keeps about a named customer without his knowing (like
   her note). Does it need a line in the Privacy Policy, and must it be handed over or deleted when he asks for his
   data?
 - Part 3: Creator Blvd now suggests to a host whom to write to. Does that make her message, or the suggestion
@@ -241,7 +249,7 @@ day rules (tried over 400 years of days and 418 time zones), the locking, the wi
 
 ## What is not built, and why (kept up to date)
 
-- **Real phone notifications.** The notification of part 2 is written and checked, but no real phone gets it until
+- **Real phone notifications.** Part 1 writes no notification at all; part 2 writes and checks it. Even then no real phone gets it until
   phone notifications are switched on for all kinds, which waits for the founder's Apple and Google accounts
   (`enableRemoteNotifications` in `mobile/app.json`, `PHONE_NOTICES=on` on the server). Until then a reminder
   reaches her only through the yellow row when she opens Creator Blvd.

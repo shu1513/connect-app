@@ -80,7 +80,7 @@ export const BECOME = {
   answers: [
     {
       q: "What does it cost?",
-      a: `Joining is free and there is no monthly fee. Of each payment a follower makes, ${APP_NAME}'s fee for hosting is ${percentOf(CONNECT_PART_BPS)}%, and Stripe, the card payment company, has its own payment processing fee. For a host in the United States, with a card from the United States, that is ${rate} in all. Collecting your money costs ${PAYOUT_FEE_CENTS} cents each time. You see the exact rates for your country on the sign-up form, before you apply.`,
+      a: `Joining is free and there is no monthly fee. Of each payment a follower makes, ${APP_NAME}'s fee for hosting is ${percentOf(CONNECT_PART_BPS)}%, and the card payment company, Stripe, has its own payment processing fee. For a host in the United States, with a card from the United States, that is ${rate} in all. Collecting your money costs ${PAYOUT_FEE_CENTS} cents each time. You see the exact rates for your country on the sign-up form, before you apply.`,
     },
     {
       q: "When do I get the money?",

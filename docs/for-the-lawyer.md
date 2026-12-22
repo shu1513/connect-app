@@ -2642,6 +2642,9 @@ is settled.
    Connect pays the 0.25% out of its own part. May the page call the 25 cents "Stripe's
    charge" while the Host Agreement (6.4) calls it Connect's collection charge, and must the
    sentence change if Stripe changes its price for Connect?
+   **Named differently since (21 December 2026, the founder's wish):** the screens no longer
+   say "Stripe's part" and "Connect's part". They say "fee for hosting" and "payment
+   processing fee". The sentences and the questions are in section 105.
 6. **Tax, for the accountant too.** As seller of record the host sells from Australia,
    Singapore, New Zealand, Japan, Hong Kong or Gibraltar. Does the host owe goods and services
    tax or consumption tax on calls, does Connect owe it on its fee to that host or on the
@@ -6201,7 +6204,53 @@ on his own screen, and must the receipt itself say the rule the charge follows? 
 enough that the terms say the rule, the receipt says the price, the time together and the
 total, and the full record is given on request or in a refund or bank dispute?
 
-## 105. "Remind me to check in": a host's reminder about a customer (new, plan 158 part 1, 21 December 2026; asked for by the founder; the website is built, the phone apps follow)
+## 105. The fee is named by what it is for: "fee for hosting" and "payment processing fee" (new, 21 December 2026; asked for by the founder)
+
+Every screen that shows a host the fee in its two parts called them "Stripe's part" and
+"Connect's part" (section 44, point 5). The founder asked that each part say what the money
+goes into, in the words the page "Become a host" already used (section 61:
+"Connect's fee for hosting is 2%"), with the company's kind named
+before its name. **No amount, no rate and no rule changed. Only the names did.**
+
+What a host reads now (a host in the United States; the app's name stands where "Connect" is):
+
+- Under "Getting paid", on the website and in the apps: "The fee is 4.9% plus 30 cents per
+  paid call: Connect's fee for hosting is 2%, and the card payment company, Stripe, has a
+  payment processing fee of 2.9% plus 30 cents. A card from outside the United States costs
+  another 1.5%. Each collection costs 25 cents, which is Stripe's charge."
+- Under the price field and on the sign-up form: "Of a 15-minute call at $20.00 you get
+  $18.72 (93.6%). Connect's fee for hosting is $0.40 (2%), and the card payment company,
+  Stripe, has a payment processing fee of $0.88 (2.9% plus 30 cents): 6.4% in total. With a
+  card from outside the United States, Stripe's fee is $1.18 (another 1.5% of the payment),
+  so 7.9% in total, and you get $18.42."
+- For the six countries of section 44: "… so Stripe's payment processing fee is Stripe's
+  price in Japan", and "Stripe's fee includes its 2% for turning dollars into your own money."
+- Under "Details" after a call, for the host only, two rows: "Stripe's payment processing
+  fee" and "Connect's fee for hosting" (before: "Stripe's part", "Connect's part").
+- On the yearly statement: "Connect's fees: the fee on calls, memberships and
+  contributions: Stripe's payment processing fee and Connect's fee for hosting together."
+- On "Become a host": "… Connect's fee for hosting is 2%, and the card payment company,
+  Stripe, has its own payment processing fee."
+
+**Not changed:** the Host Agreement (6.2 and 21.3) still says "Connect's part" and "Stripe's
+part", and 6.2 for the 33 countries still names one fee that Connect keeps. A new version of
+the agreement would have to be accepted again by every host, so its words were left for you.
+
+**Questions:**
+
+1. May the screens call Connect's 2% a "fee for hosting"? Connect says elsewhere that it is
+   not a party to the call and only provides the platform. Does the word "hosting" fit that,
+   and does naming what the fee is for change anything for tax on the fee (section 44,
+   point 6)?
+2. "The card payment company, Stripe, has a payment processing fee of 2.9% plus 30 cents."
+   The rate is the one Connect states from Stripe's price list. Stripe passes the whole fee
+   to Connect, Connect pays Stripe's bill, and a small difference either way is Connect's
+   (section 44, point 5). Is it fair to call the stated rate Stripe's fee, or must the
+   sentence say that it is the rate Connect charges for Stripe's cost?
+3. Must the Host Agreement use the same two names as the screens, and if so, can that wait
+   for the next version that is written for another reason?
+
+## 106. "Remind me to check in": a host's reminder about a customer (new, plan 158 part 1, 21 December 2026; asked for by the founder; the website is built, the phone apps follow)
 
 A host can set a reminder about a past customer. Maya opens Sam's box on "People you have
 talked to", presses a bell and picks "Next week" or "Next month". From that day her home
