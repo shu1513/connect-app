@@ -28,7 +28,7 @@ import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { refundLineWords, type GiveBackWords } from "@/lib/call-page/refund-words";
 import { gatherResults, type ResultsReceipt } from "@/lib/call-page/results";
 import { END_WORDS } from "@/lib/call-page/end-words";
-import { callNowRuns, moneyLine, receiptWords, RESULTS_WORDS } from "@/lib/call-page/results-words";
+import { callNowRuns, moneyLine, receiptSaysTogether, receiptWords, RESULTS_WORDS } from "@/lib/call-page/results-words";
 import { CALL_WORDS } from "@/lib/call-page/words";
 import { hasBlocked } from "@/lib/follows/follows";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
@@ -89,6 +89,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
           ? `Unknown (${identity})`
           : "—";
 
+  const forTwo = RESULTS_WORDS.recordForTwo(result, receipts.some((receipt) => receiptSaysTogether(receipt.payment)));
   const status = { ...RESULTS_WORDS.record(result), tone: { complete: "text-green-700", in_progress: "text-amber-700", needs_review: "text-red-700" }[result.status] };
 
   // The one page after a call (plans/153-after-a-call-less-to-read.md; the founder, 20 December 2026: "too much
@@ -353,10 +354,27 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
           <Receipt key={receipt.payment.id} {...receipt} role={role} callId={call.id} billing={call.billing} memberCall={payment?.kind === "member_call"} giveBack={refund.giveBack.get(receipt.payment.id)?.form ?? null} />
         ))}
 
+      {/* For the two people, only what they need (the founder, 21 December 2026): a record that is not final or needs
+          review says so, and the time together stands here where no receipt says it. Mostly that is nothing. */}
+      {!founder && (forTwo.label || forTwo.together || result.reasons.length > 0) && (
+        <section className="mt-6 rounded border border-neutral-400 p-4" data-record-for-two>
+          {forTwo.label && <p className={`text-lg font-semibold ${status.tone}`}>{forTwo.label}</p>}
+          {forTwo.note && <p className="text-sm opacity-80">{forTwo.note}</p>}
+          {result.reasons.length > 0 && <p className="mt-2 text-sm">{RESULTS_WORDS.byHand}</p>}
+          {forTwo.together && (
+            <p className="text-sm">
+              <span className="opacity-70">{RESULTS_WORDS.timeTogether}</span> <span className="font-medium">{forTwo.together}</span>
+            </p>
+          )}
+        </section>
+      )}
+
+      {/* The whole record, for the founder: each one's time, and when each was connected. */}
+      {founder && (
+      <>
       <section className="mt-6 rounded border border-neutral-400 p-4">
         <p className={`text-lg font-semibold ${status.tone}`}>{status.label}</p>
         <p className="text-sm opacity-80">{status.note}</p>
-        {result.reasons.length > 0 && !founder && <p className="mt-2 text-sm">{RESULTS_WORDS.byHand}</p>}
         {result.reasons.length > 0 && founder && (
           <ul className="mt-2 list-disc pl-5 text-sm">
             {result.reasons.map((reason) => (
@@ -381,6 +399,8 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         <Periods title={RESULTS_WORDS.periodsCustomer} intervals={result.customerIntervals} />
         <Periods title={RESULTS_WORDS.periodsTogether} intervals={result.togetherIntervals} />
       </div>
+      </>
+      )}
       </details>
 
       {/* The raw record, with connection codes: for the founder only. The two people see the totals and the periods above. */}

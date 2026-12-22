@@ -143,6 +143,17 @@ export const RESULTS_WORDS = {
               : `The call is still running or has only just ended. ${inApp ? "Pull this page down to update." : "Refresh this page to update."}`,
           }
         : { label: "Needs review", note: "The record is incomplete or contradicts itself, so no totals are shown." },
+  /**
+   * What the two people on a call see of its record under "Details" (the founder, 21 December 2026: "imagine
+   * yourself from the user's perspective"): nothing while it is complete, but the time together where no receipt
+   * already says it. Each one's own time and when each was connected are the founder's to read, on the website.
+   * A record that is not final, or needs review, still says so.
+   */
+  recordForTwo: (result: { status: "complete" | "in_progress" | "needs_review"; stillConnected: boolean; totals?: { togetherSeconds: number } | null }, onReceipt: boolean, inApp = false): { label: string | null; note: string | null; together: string | null } => {
+    const status = RESULTS_WORDS.record(result, inApp);
+    const complete = result.status === "complete";
+    return { label: complete ? null : status.label, note: complete ? null : status.note, together: onReceipt || !result.totals ? null : formatDuration(result.totals.togetherSeconds) };
+  },
   byHand: `A person at ${APP_NAME} looks at records like this one by hand.`,
   hostTime: "Host time",
   customerTime: "Customer time",
@@ -291,6 +302,10 @@ export type ReceiptWords = {
  * What was paid and why, for one payment: the call's own, or the one for more time added during
  * the call. The customer sees the charge; the host also sees the split and her payout.
  */
+/** Whether this payment's receipt already says the time together (then the record under it does not say it again). */
+export const receiptSaysTogether = (payment: { status: string; frozenHostSeconds: number | null; frozenTogetherSeconds: number | null }): boolean =>
+  payment.status === "charged" && payment.frozenHostSeconds !== null && payment.frozenTogetherSeconds !== null;
+
 export function receiptWords(input: ReceiptInput): ReceiptWords {
   const { payment, role, split } = input;
   const paid = paidCents(payment);
@@ -370,11 +385,13 @@ export function receiptWords(input: ReceiptInput): ReceiptWords {
     );
     if (frozenHost !== null && frozenTogether !== null) {
       row("Time together", formatDuration(frozenTogether));
-      row("Time the host waited", formatDuration(Math.max(0, frozenHost - frozenTogether)));
+      // (Only when she did wait: "0:00" tells nobody anything. The founder, 21 December 2026.)
+      if (frozenHost > frozenTogether || role === "admin") row("Time the host waited", formatDuration(Math.max(0, frozenHost - frozenTogether)));
     }
     if (fromMembership && cameBack > 0) row("Not used", `${formatMoney(cameBack)}: it ${whereBack}`);
     if (payment.refundedCents > 0) row(fromMembership ? "Given back afterwards" : "Refunded", formatMoney(payment.refundedCents));
-    row(fromMembership ? "Paid from the membership" : "Paid by the customer", formatMoney(paid));
+    // ("Paid by the customer" read like a ledger to the two people: the founder, 21 December 2026. And not "You paid": the founder, the same day.)
+    row(fromMembership ? "Paid from the membership" : role === "admin" ? "Paid by the customer" : "Total", formatMoney(paid));
     // The fee in its two parts (plans/78, part 1), the host's share and whether it has been paid out: the host's (and the founder's) to see, never the customer's.
     // A member call of a month that was charged in the host's name (plans/78, part 5): the month is ONE earning, and
     // its fee was taken once, on the month. This call has no fee, no share and no payout of its own, so none is shown.

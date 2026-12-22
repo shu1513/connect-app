@@ -82,10 +82,12 @@ export function isResults(data: unknown): data is AppResults {
   // ways. Neither is offered for someone whose details have been removed (plans/61-walk-findings.md).
   if ((afterEnd !== null && report !== null) || (report !== null) !== (block !== null)) return false;
   if (!Array.isArray(data.receipts) || !data.receipts.every(isReceipt) || !saidOrNull(data.free)) return false;
-  if (!isThing(record) || !said(record.label) || !said(record.note) || !saidOrNull(record.byHand) || !said(record.small)) return false;
+  if (!isThing(record) || !saidOrNull(record.label) || !saidOrNull(record.note) || !saidOrNull(record.byHand) || !saidOrNull(record.small)) return false;
   if (!Array.isArray(record.totals) || !record.totals.every((total) => isThing(total) && said(total.label) && said(total.value))) return false;
-  if (!isThing(periods) || !said(periods.title) || !said(periods.none) || !Array.isArray(periods.groups)) return false;
   if (!isSummary(data.summary)) return false;
+  // (When each was connected is no longer sent: null. A server from before still sends it.)
+  if (periods === null) return true;
+  if (!isThing(periods) || !said(periods.title) || !said(periods.none) || !Array.isArray(periods.groups)) return false;
   return periods.groups.every((group) => isThing(group) && said(group.title) && Array.isArray(group.stretches) && group.stretches.every(isSentence));
 }
 

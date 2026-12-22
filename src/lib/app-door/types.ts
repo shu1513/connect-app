@@ -1905,10 +1905,14 @@ export type AppResults = {
   /** One for each payment of the call. Empty for a free call: then `free` says so. */
   receipts: AppReceipt[];
   free: string | null;
-  /** Where the call's record stands, and the three totals of connected time. */
-  record: { label: string; note: string; byHand: string | null; totals: Array<{ label: string; value: string }>; small: string };
-  /** When each was connected, inside the booked time. */
-  periods: { title: string; none: string; groups: Array<{ title: string; stretches: AppPart[][] }> };
+  /**
+   * Where the call's record stands, for the two people (the founder, 21 December 2026): `label` and `note` only
+   * while it is not final or needs review; in `totals` the time together, where no receipt already says it.
+   * Nothing small under it any more.
+   */
+  record: { label: string | null; note: string | null; byHand: string | null; totals: Array<{ label: string; value: string }>; small: string | null };
+  /** When each was connected: no longer sent (null). The founder reads it on the website. */
+  periods: { title: string; none: string; groups: Array<{ title: string; stretches: AppPart[][] }> } | null;
   /**
    * The one page after a call, with less to read (plans/153-after-a-call-less-to-read.md). Left out by a server from
    * before it: the app then draws "Report" and "Block" from `afterEnd`, `report` and `block`, as it did.
