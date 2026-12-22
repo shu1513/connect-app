@@ -197,7 +197,7 @@ async function main() {
         JSON.stringify(appSummary).slice(0, 200),
       );
       const appNow = await nowFor(anna, null, t);
-      check("the app's \"Available now\" screen tells her beforehand that she carries the loss, and about the fee on every payment", appNow.payAfter?.length === 2 && appNow.payAfter[0].includes("you are not paid for the part of the call") && appNow.payAfter[1].includes("fixed card fee"));
+      check("the app's \"Available now\" screen tells her beforehand that she carries the loss, and about the fee on every payment", appNow.payAfter?.length === 2 && appNow.payAfter[0].includes("you are not paid for up to about an hour and a quarter of it") && appNow.payAfter[1].includes("fixed card fee"));
       const { booking, clientSecret } = await B.askNow({ customer: ben, hostId: anna.id, lengthMinutes: 30, requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: PRICE, cardTermsVersion: PAY_AFTER_CARD_VERSION }, now: t });
       check("the request is made without a length (one that is sent anyway is ignored), and first needs a card", booking.stage === "card" && Boolean(clientSecret) && booking.payAfter && booking.lengthMinutes === PAY_AFTER.firstMinutes && booking.totalCents === PRICE, `${booking.stage} ${booking.lengthMinutes} ${booking.totalCents}`);
       check("it carries the words that stood beside its own card box, and the 2 minutes everyone is kept free in place of her break", booking.cardConsentVersion === PAY_AFTER_CARD_VERSION && booking.breakMinutes === 2);
