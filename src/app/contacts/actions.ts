@@ -8,6 +8,7 @@ import { MembershipError } from "@/lib/membership/rules";
 import { withNotice } from "@/lib/notice";
 import { checkInsAbout, removeCheckIn, setCheckIn } from "@/lib/people/check-ins";
 import { NoteChangedError, NoteError, saveHostNote } from "@/lib/people/contacts";
+import { hideNotLately } from "@/lib/people/not-lately";
 import { removeDatedNote } from "@/lib/people/dated-notes";
 import { DATED_NOTE_WORDS, NOTE_PAGE_WORDS } from "@/lib/people/note-rules";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
@@ -95,6 +96,16 @@ export async function removeCheckInNow(input: { hostId: string; customerId: stri
 export async function doneCheckInAction(formData: FormData) {
   const user = await requireUser();
   await removeCheckIn({ hostId: user.id, id: String(formData.get("id") ?? "") });
+  revalidatePath("/");
+}
+
+/**
+ * "×" on the row "Haven't called lately" (plans/158, rule 5): she takes this person off the row until he has had
+ * another call with her. She stays on her home page. Someone who was never her customer changes nothing.
+ */
+export async function hideNotLatelyAction(formData: FormData) {
+  const user = await requireUser();
+  await hideNotLately(user.id, String(formData.get("customerId") ?? ""), new Date());
   revalidatePath("/");
 }
 

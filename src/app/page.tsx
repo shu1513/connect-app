@@ -52,7 +52,9 @@ import { openRequestPath } from "@/lib/booking/request-onward";
 import { REQUEST_WORDS } from "@/lib/booking/request-words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { CHECK_IN_WORDS } from "@/lib/home/check-in";
-import { doneCheckInAction } from "./contacts/actions";
+import { NOT_LATELY_WORDS } from "@/lib/home/not-lately";
+import { doneCheckInAction, hideNotLatelyAction } from "./contacts/actions";
+import { openConversationAction } from "./conversations/actions";
 import { WAIT_WORDS } from "@/lib/home/wait-hours";
 
 /**
@@ -160,7 +162,7 @@ export default async function HomePage(props: PageProps<"/">) {
   const query = await props.searchParams;
   const notice = readNotice("/", query);
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/home/gather.ts).
-  const { drawn, day, cut, earnedAllTimeCents, followerCount, waitingCount, checkIns, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, weeks, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
+  const { drawn, day, cut, earnedAllTimeCents, followerCount, waitingCount, checkIns, lately, today, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, weeks, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
   // The card of the next call is only on the page while that call is urgent (plans/69, decision 1).
   const card = urgent && next && nextListed ? { call: next, listed: nextListed } : null;
   // The price of the next call is not held on the customer's card yet: nobody can enter, and the card says who waits for what.
@@ -525,6 +527,40 @@ export default async function HomePage(props: PageProps<"/">) {
                   </p>
                   <p className="text-[#57534e]">{ended.words.charAt(0).toUpperCase() + ended.words.slice(1)}</p>
                 </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/*
+        "Haven't called lately" (plans/158-check-in.md, part B): up to three of her past customers with no call coming who
+        have not called for longer than their own rhythm. A person's box is one button that opens her conversation
+        with him; the small grey "×" takes him off the row until his next call. Never a count, never a sentence
+        about why these three, and no box at all when nobody qualifies.
+      */}
+      {lately.length > 0 && (
+        <section className={`${warm.card} mt-6`} data-not-lately>
+          <h2 className={sectionTitle}>{NOT_LATELY_WORDS.title}</h2>
+          <ul className="mt-3 grid grid-cols-3 gap-2">
+            {lately.map((one) => (
+              <li key={one.customerId} className="relative min-w-0" data-not-lately-person={one.customerId}>
+                <form action={openConversationAction}>
+                  <input type="hidden" name="customerId" value={one.customerId} />
+                  <input type="hidden" name="back" value="/" />
+                  <button type="submit" aria-label={NOT_LATELY_WORDS.message(one.name)} className="flex w-full flex-col items-center gap-1 rounded-2xl border border-[#e7e5e4] px-2 pt-11 pb-3 text-center text-sm hover:bg-[#fafaf9] sm:pt-4">
+                    <HostPhoto photoId={one.photoId} name={one.name} />
+                    <span className="max-w-full font-bold break-words">{one.name}</span>
+                    <span className="text-[#57534e]">{NOT_LATELY_WORDS.last(one.lastDay, today)}</span>
+                  </button>
+                </form>
+                {/* On a narrow screen the photo stands under the "×", never beside it: a finger on the photo cannot press it. */}
+                <form action={hideNotLatelyAction} className="absolute top-0 right-0">
+                  <input type="hidden" name="customerId" value={one.customerId} />
+                  <button type="submit" aria-label={NOT_LATELY_WORDS.hide(one.name)} className="flex size-11 items-start justify-end pt-1 pr-2 text-lg leading-none text-[#a8a29e] hover:text-[#57534e]">
+                    ×
+                  </button>
+                </form>
               </li>
             ))}
           </ul>
