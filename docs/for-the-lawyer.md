@@ -6250,7 +6250,7 @@ the agreement would have to be accepted again by every host, so its words were l
 3. Must the Host Agreement use the same two names as the screens, and if so, can that wait
    for the next version that is written for another reason?
 
-## 106. "Remind me to check in": a host's reminder about a customer (new, plan 158 part 1, 21 December 2026; asked for by the founder; the website is built, the phone apps follow)
+## 106. "Remind me to check in": a host's reminder about a customer (new, plan 158 parts 1 and 2, 21 December 2026; asked for by the founder; built for the website and the phone apps)
 
 A host can set a reminder about a past customer. Maya opens Sam's box on "People you have
 talked to", presses a bell and picks "Next week" or "Next month". From that day her home
@@ -6275,3 +6275,12 @@ two or his account is closed; deleted when either account is wiped.
    off. Is that enough for it not to count as marketing that Creator Blvd sends or takes
    part in (the UK and the EU)? The second half of this feature, in which Creator Blvd
    itself suggests whom to write to, will be asked separately when it is built.
+
+**Added with part 2 (the phone apps).** The same bell and the same yellow row are in the
+phone apps. On the reminder's day, from 9 in the morning where she is, her phone also gets
+one notification that says only "You have a reminder." It names nobody; who it is about is
+shown once she has opened the app. A column was added to what is stored: when that
+notification was written. Real phone notifications are still switched off for every kind.
+
+4. Is a notification with no name on a locked screen enough care here, given that the
+   reminder is about a named customer?

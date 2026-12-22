@@ -233,6 +233,24 @@ deleted account and leave the reminders about it. An account is wiped 29 days af
 old helper would have to run for a month beside the new website. The helper goes live together with the website,
 as with every part; that is the rule, written here so it is not forgotten.
 
+### Part 2 as built (21 December 2026)
+
+As planned above. Choices made while building, all mine:
+
+- The bell in the apps is the pencil's own round button with a bell on it, and the yellow of the rows is the
+  website's (a dark yellow in the phone's dark look).
+- A setting is marked as told even when she has no phone, so the helper looks at each setting once. If she
+  installs the app later that day, she sees the yellow row and gets no notification for that one.
+- While the reminder is hidden from her (a block, his account closed) nothing is written and the setting waits,
+  as it does while she is in a call. "In a call" means a call of hers, as host or as customer, that is under way
+  by its booked time.
+- The helper tells her from 9 in the morning on the day, and at any hour on a later day (a helper that was down
+  on the day tells her the next morning rather than never).
+- Opened from a row or a notification, the People screen goes to that person's box and opens her notes. It does
+  not open the conversation: she reads her note first, then presses "Message".
+- The sentence "A reminder can only be about someone you have had a call with." is never met in the apps: the
+  app's list holds only people she has had a call with.
+
 ## For the lawyer (written into `docs/for-the-lawyer.md` with the part it belongs to)
 
 - Part 1 (section 106): a reminder is one more thing a host keeps about a named customer without his knowing (like
@@ -249,7 +267,7 @@ as with every part; that is the rule, written here so it is not forgotten.
 
 ## What is not built, and why (kept up to date)
 
-- **Real phone notifications.** Part 1 writes no notification at all; part 2 writes and checks it. Even then no real phone gets it until
+- **Real phone notifications.** Part 2 writes the notification and checks it with a stand-in for the outside service. No real phone gets it until
   phone notifications are switched on for all kinds, which waits for the founder's Apple and Google accounts
   (`enableRemoteNotifications` in `mobile/app.json`, `PHONE_NOTICES=on` on the server). Until then a reminder
   reaches her only through the yellow row when she opens Creator Blvd.
