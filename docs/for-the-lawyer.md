@@ -6511,7 +6511,7 @@ section 93 stops: when he books a call with her, or presses "Stop".
    the line under it say so?
 
 
-## 110. Post results: a host sees how her posts did (new, plan 161, 21 December 2026; asked for by the founder; a plan only, nothing built)
+## 110. Post results: a host sees how her posts did (new, plan 161, 21 December 2026; asked for by the founder; the chart is built, the counting is not yet)
 
 A host's posts (her videos, section 56, and her short text posts, section 90) are shown to
 her followers on their home pages. The founder wants a host to learn which posts bring
@@ -6530,8 +6530,17 @@ posts he pressed last, and when. The helper's clean-up deletes it once it is old
 minutes. No list of who saw which post is kept, there is no cookie and no other company's tool.
 Only people who are signed in see posts at all, so every view and press is by an account
 holder. A host with fewer than 5 followers gets no numbers per post, because with so few
-she could tell who pressed. The counting would have its own switch for the founder, born
-off.
+she could tell who pressed.
+
+**Changed on 22 December 2026 (the founder's decisions).** The counting gets its own switch
+for the founder, and it is **switched on from the start** (the plan had said "born off"
+until a lawyer has looked; the founder: "leave it on by default"). And the line under a post
+also says how many of its requests came from people who had never sent her a request
+before: "3 requests · 2 from new people". That is a fourth number per post, again with no
+names and no days.
+
+**Built so far (22 December 2026):** only the chart and the page it stands on. It stores
+nothing and counts nothing new. The counting itself is the next part.
 
 **Questions:**
 
@@ -6545,5 +6554,9 @@ off.
    acceptable without telling the customer?
 4. Is 5 followers a sound floor for showing numbers per post, or should it be higher, or
    should small numbers be hidden in another way (for example nothing below 5 views)?
-5. May the counting be switched on before these answers, as the visit count of section 39
-   may not?
+5. The founder has decided that the counting is on from the start, before these answers
+   (the visit count of section 39 still waits). Is there a country customers are in where
+   it must be switched off until then?
+6. "2 from new people" beside a post's requests: with the request itself in front of her,
+   a host can tell which of the senders were new to her anyway. Does saying it per post
+   change anything in questions 3 and 4?

@@ -23703,3 +23703,15 @@ The same light green row on top of the app's home screen, one touch to her page
 `app-home-check` against a running website, and a look on both phones. Phone notifications are still switched
 off in the apps, so no real one was sent.
 
+## Plan 161, part 1: the page "Post results" with its chart (22 December 2026)
+
+The founder's idea of 21 December, and "you know the build flow, do it carefully" on 22 December
+(`plans/161-post-results.md`, "What part 1 built"). A host has a new page, "Post results", with a chart of the
+requests sent to her in the last 28 days and a dot on each day she posted, and her newest posts under it. The
+link stands in the line "Hosting" on her home page, for a host who has a post people can see. Nothing is stored
+or counted: no database change and no switch. The founder's answers of the same day are in the plan: the
+counting of part 2 is switched on from the start, and "2 from new people" stays on the line. Lawyer file
+section 110.
+
+Checked: type and style checks, all tests, and real pictures at a computer's and a phone's width on a private
+database. The numbers per post (part 2) and the phone apps (part 3) are not built yet.

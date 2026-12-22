@@ -112,6 +112,25 @@ export const TEXT_WORDS = {
 } as const;
 
 /**
+ * The words of a host's page "Post results" (plans/161-post-results.md). Only she ever reads them.
+ */
+export const RESULT_WORDS = {
+  /** The page's title, and the link to it in the line "Hosting" on her home page. */
+  title: "Post results",
+  chartTitle: (days: number) => `Requests · last ${days} days`,
+  /** Under the chart: every request sent to her in those days. */
+  requests: (count: number) => `${count} ${count === 1 ? "request" : "requests"}`,
+  /** Beside a dot under the chart: a day she posted. */
+  dot: "Post",
+  none: "No posts yet.",
+  /** One day of the chart, under the pointer. */
+  daySaid: (day: string, requests: number, posts: number) => `${day}: ${requests} ${requests === 1 ? "request" : "requests"}${posts > 0 ? `, ${posts} ${posts === 1 ? "post" : "posts"}` : ""}`,
+  /** The whole chart in words, for someone who cannot see it. */
+  chartSaid: (days: number, requests: number, postDays: readonly string[]) =>
+    `Requests per day in the last ${days} days: ${requests} ${requests === 1 ? "request" : "requests"}.${postDays.length > 0 ? ` Posts on ${postDays.join(", ")}.` : ""}`,
+} as const;
+
+/**
  * The count beside "Post": nothing while nothing is written, then how many characters are left ("482 left"), red
  * from 20 left down, and past the end how many are too many ("3 over"). `has` is the length by the server's reading.
  */

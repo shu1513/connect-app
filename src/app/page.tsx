@@ -28,8 +28,10 @@ import { INVITE_WORDS } from "@/lib/booking/proposal-words";
 import { HOME_LIST_WORDS, noCallWords } from "@/lib/home/words";
 import { timeWords } from "@/lib/membership/rules";
 import { FOLLOWERS_WORDS } from "@/lib/people/people-words";
+import { hasShownPosts } from "@/lib/posts/results";
 import { writeLineOnHome } from "@/lib/posts/text";
 import { homeFeedFor } from "@/lib/posts/views";
+import { RESULT_WORDS } from "@/lib/posts/words";
 import { readNotice } from "@/lib/notice";
 import { BECOME_PATH } from "@/lib/profiles/become-words";
 import { hostPageAddress } from "@/lib/profiles/host-page";
@@ -177,6 +179,8 @@ export default async function HomePage(props: PageProps<"/">) {
   // The visits to her page (plans/72-page-visits.md): for the same hosts as "Share your link", and nothing while the founder's switch is off.
   const ownPageOpen = ownProfile?.status === "approved" && !ownProfile.hidden;
   const visits = ownPageOpen ? await visitLinesFor(user.id, drawn) : null;
+  // The link "Post results" in the line "Hosting" (plans/161-post-results.md): for a host with a post people can see.
+  const postResults = ownPageOpen ? await hasShownPosts(user.id) : false;
   // A request for a call right now is answered in the box that pops out wherever she is (plans/89-available-now-everywhere.md),
   // with its countdown: the list of requests below does not show it a second time. The box is there for a host who
   // has the slide in the top bar and can switch it on; for anyone else the request stays on the list.
@@ -266,6 +270,12 @@ export default async function HomePage(props: PageProps<"/">) {
             {waitingCount > 0 && (
               <Link href="/host/calendar" className={plainLink} data-waiting-count={waitingCount}>
                 {WAIT_WORDS.waiting(waitingCount)}
+              </Link>
+            )}
+            {/* Which of her posts bring requests (plans/161-post-results.md): only for a host who has a post people can see. */}
+            {postResults && (
+              <Link href="/host/posts" className={plainLink} data-post-results>
+                {RESULT_WORDS.title}
               </Link>
             )}
           </p>

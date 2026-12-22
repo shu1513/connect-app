@@ -385,6 +385,22 @@ export async function textPostsForFeed(viewerId: string, now: Date, ids?: readon
 }
 
 /**
+ * A host's own text posts that everyone who may see her page sees, the newest first, for her page "Post results"
+ * (plans/161-post-results.md): with the founder's switch on and her account neither paused nor closed, as her
+ * videos are read (`postsOfHost`). Whether her page is open to everyone is the caller's to ask.
+ */
+export async function shownTextPostsOf(hostUserId: string, most: number): Promise<Array<{ id: string; words: string; createdAt: Date }>> {
+  if (!(await switches()).textPosts) return [];
+  return db
+    .select({ id: posts.id, words: posts.words, createdAt: posts.createdAt })
+    .from(posts)
+    .innerJoin(schema.user, eq(schema.user.id, posts.userId))
+    .where(and(eq(posts.userId, hostUserId), inArray(posts.state, SEEN), isNull(schema.user.pausedAt), isNull(schema.user.closedAt)))
+    .orderBy(desc(posts.createdAt), desc(posts.id))
+    .limit(most);
+}
+
+/**
  * The line a host writes in on her own home page (part 3): only for a host who may write right now. The founder's
  * switch on, her page open to everyone, her account not paused, the ID check passed, her posting not stopped: what
  * "Post" itself asks (`writeTextPost`), which still decides afresh at every press. Null for everyone else: the
