@@ -204,7 +204,7 @@ async function main() {
     const people = (await list(maria)).people;
     const keyOf = (name: string) => people.find((one) => one.name === name)?.key ?? "";
     const first = await home(maria);
-    check("a host's home answer has the row: its title and three people in the row's order", first.lately?.title === NOT_LATELY_WORDS.title && JSON.stringify(names(first)) === JSON.stringify([cal.name, eve.name, ann.name]), first.lately);
+    check("a host's home answer has the row: its title, the word \"Message\" for the small button, and three people in the row's order", first.lately?.title === NOT_LATELY_WORDS.title && first.lately?.button === "Message" && JSON.stringify(names(first)) === JSON.stringify([cal.name, eve.name, ann.name]), first.lately);
     const calRow = first.lately?.people[0];
     const lastWords = (daysAgo: number) => NOT_LATELY_WORDS.last(checkInToday(ZONE, new Date(now.getTime() - daysAgo * DAY)), today);
     check(

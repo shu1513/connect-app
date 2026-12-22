@@ -546,7 +546,7 @@ export type AppHome = {
    * Null when nobody is on it, and while the apps' messages are switched off (a touch opens the conversation). Left
    * out by a server from before it.
    */
-  lately?: { title: string; people: AppNotLately[] } | null;
+  lately?: { title: string; /** "Message", drawn as a small button in each person's box; a server of before it sends none. */ button?: string; people: AppNotLately[] } | null;
   takeCalls: boolean;
   /** How often the app asks again while the page is in front. */
   refreshSeconds: number;

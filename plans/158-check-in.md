@@ -379,6 +379,14 @@ Three not taken, and why:
 - The name of someone who was both her customer and her host: the row is about him as her customer, and a
   customer is named to a host by his account name everywhere.
 
+### A "Message" button in each box (the founder, 21 December 2026)
+
+The founder looked at the row and asked whether each box should have a "Message" button. It has one now, under
+"Last call Nov 23", on the website and in the apps, looking like the "Message" button of the People list. The
+whole box is still the button, so a touch anywhere on it opens the conversation; the word says what the touch
+does. In a narrow box the button takes the box's width and its word stays on one line. The apps are sent the word
+with the row (`lately.button`); a server of before it sends none, and the app then draws the box without it.
+
 ## For the lawyer (written into `docs/for-the-lawyer.md` with the part it belongs to)
 
 - Part 1 (section 106): a reminder is one more thing a host keeps about a named customer without his knowing (like

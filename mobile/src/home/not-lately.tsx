@@ -84,6 +84,14 @@ export function NotLately({ row, onChanged, refused }: { row: AppHome["lately"];
               <Photo photoId={one.photoId} name={one.name} />
               <Text style={[styles.name, { color: colors.text }]}>{one.name}</Text>
               <Text style={[styles.last, { color: colors.soft }]}>{one.last}</Text>
+              {/* Says what a touch on the box does; the whole box is the button. */}
+              {row.button ? (
+                <View style={[styles.button, { borderColor: colors.soft }]}>
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.buttonWords, { color: colors.text }]}>
+                    {row.button}
+                  </Text>
+                </View>
+              ) : null}
             </Pressable>
             {/* Over the photo's row, never on the photo: a finger on the photo cannot press it. */}
             <Pressable accessibilityRole="button" accessibilityLabel={one.hide} accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => void hide(one)} style={styles.hide}>
@@ -103,6 +111,8 @@ export function NotLately({ row, onChanged, refused }: { row: AppHome["lately"];
 const styles = StyleSheet.create({
   people: { flexDirection: "row", gap: 8 },
   person: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: shape.field },
+  button: { marginTop: 4, maxWidth: "100%", borderWidth: 1, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 10 },
+  buttonWords: { fontSize: type.small, lineHeight: 20 },
   empty: { flex: 1 },
   face: { alignItems: "center", gap: 4, paddingTop: shape.touch, paddingBottom: 12, paddingHorizontal: 6 },
   pressed: { opacity: 0.6 },
