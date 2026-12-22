@@ -176,7 +176,7 @@ export default function HomePlace() {
       <UpcomingCalls upcoming={home.upcoming} />
       <YourRequests requests={home.ownRequests} onChanged={reload} refused={refused} />
       {/* "Haven't called lately" (plans/158-check-in.md, part 4): up to three past customers, over the calendar as on the website. An older server sends none. */}
-      <NotLately row={home.lately} onChanged={() => void reload()} refused={refused} />
+      <NotLately row={home.lately} onChanged={reload} refused={refused} />
 
       {home.calendar.shown ? (
         <Card>

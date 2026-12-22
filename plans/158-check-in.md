@@ -335,10 +335,26 @@ through the address "Message" in his box uses; the small "×" takes him off, and
   every step there it is only for someone who was her customer, and refused as "not found" otherwise.
 - The day in "Last call Nov 23" is now held together, on the website too: in a narrow box the line breaks before
   the day ("Last call" / "Nov 23"), never inside it. Found on the simulator.
-- With two people left, the two boxes share the width in the app; on the website the third place stays empty.
+- With fewer than three people, the other places stay empty, in the app as on the website: a box keeps its width.
 
 Checked with a new real check, `scripts/not-lately-app-check.ts` (14 checks), and looked at on the iPhone
 simulator: the row, a touch that opened the conversation, and "×". Not on the Android phone.
+
+### Astra's read of part 4's code
+
+Four points, all in the app's row, all taken:
+
+1. A refusal that says she may no longer be here (signed out, say) was looked at only if she was still on the home
+   screen. Now it counts wherever she is by then.
+2. The screen was read again for the calendar day it had when she pressed. If Maya pressed "×" and moved the
+   calendar on before the answer came, the calendar jumped back. Now the newest reading is used.
+3. The buttons came back before the new row was in, so Sam could be touched once more while he was leaving. Now
+   they wait for the reading.
+4. A sentence about one person (he can no longer be written to, say) stayed over the row after he had left it.
+   Now it goes with him.
+
+Astra found nothing wrong in what an app user can learn or change, in older and newer apps and servers together,
+in what a screen reader says, or in anything reaching the customer.
 
 ## For the lawyer (written into `docs/for-the-lawyer.md` with the part it belongs to)
 

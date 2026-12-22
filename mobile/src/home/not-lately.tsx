@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppConversationOpened, AppHome, AppNotLately } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
@@ -20,13 +20,21 @@ const SHOWN = 3;
  * him off the row until his next call with her. Who is on the row, their words and their marks are the server's.
  * Nothing else is said: no count, and no reason why these people.
  */
-export function NotLately({ row, onChanged, refused }: { row: AppHome["lately"]; onChanged: () => void; /** True when the answer says this person may not be here any more: the home screen then takes itself off. */ refused: (answer: Answer<unknown>) => boolean }) {
+export function NotLately({ row, onChanged, refused }: { row: AppHome["lately"]; onChanged: () => Promise<void>; /** True when the answer says this person may not be here any more: the home screen then takes itself off. */ refused: (answer: Answer<unknown>) => boolean }) {
   const colors = useColors();
   const watch = useWatch();
   const working = useRef(false);
   const [busy, setBusy] = useState(false);
-  const [said, setSaid] = useState<string | null>(null);
+  // What the server said about a touch, with the person it was about: it goes when that person leaves the row.
+  const [said, setSaid] = useState<{ key: string; words: string } | null>(null);
+  // The newest way to read the screen again: by the time an answer is in, the calendar may be on another day.
+  const changed = useRef(onChanged);
+  useEffect(() => {
+    changed.current = onChanged;
+  }, [onChanged]);
   if (!row || row.people.length === 0) return null;
+  const shown = row.people.slice(0, SHOWN);
+  const words = said && shown.some((one) => one.key === said.key) ? said.words : null;
 
   async function open(one: AppNotLately) {
     if (working.current) return;
@@ -36,16 +44,17 @@ export function NotLately({ row, onChanged, refused }: { row: AppHome["lately"];
     setBusy(true);
     setSaid(null);
     const answer = await ask<AppConversationOpened>("/api/app/conversations", { body: { contact: one.key } });
+    // A refusal that says she may not be here counts wherever she is by now; the rest only on this screen.
+    const out = refused(answer);
+    if (!out && still() && answer.ok && isConversationOpened(answer.data)) {
+      router.push({ pathname: "/conversations/[id]", params: { id: answer.data.id } });
+    } else if (!out && still()) {
+      setSaid({ key: one.key, words: answer.ok ? UNREACHABLE : answer.message });
+      // He may not be someone to write to any more: the row is read again, and the buttons wait for it.
+      await changed.current();
+    }
     working.current = false;
     setBusy(false);
-    if (!still() || refused(answer)) return;
-    if (answer.ok && isConversationOpened(answer.data)) {
-      router.push({ pathname: "/conversations/[id]", params: { id: answer.data.id } });
-      return;
-    }
-    setSaid(answer.ok ? UNREACHABLE : answer.message);
-    // He may not be someone to write to any more: the row is read again.
-    onChanged();
   }
 
   async function hide(one: AppNotLately) {
@@ -54,8 +63,8 @@ export function NotLately({ row, onChanged, refused }: { row: AppHome["lately"];
     setBusy(true);
     setSaid(null);
     const answer = await ask<unknown>(`/api/app/contacts/${one.key}/not-lately-hide`, { body: {} });
-    // Whatever came of it, the screen is read again: it shows the row there is.
-    if (!refused(answer)) onChanged();
+    // Whatever came of it, the screen is read again: it shows the row there is. The buttons wait for that reading.
+    if (!refused(answer)) await changed.current();
     working.current = false;
     setBusy(false);
   }
@@ -63,9 +72,9 @@ export function NotLately({ row, onChanged, refused }: { row: AppHome["lately"];
   return (
     <Card>
       <Heading>{row.title}</Heading>
-      {said ? <Notice>{said}</Notice> : null}
+      {words ? <Notice>{words}</Notice> : null}
       <View style={styles.people}>
-        {row.people.slice(0, SHOWN).map((one) => (
+        {shown.map((one) => (
           <View key={one.key} style={[styles.person, { borderColor: colors.line }]}>
             <Pressable accessibilityRole="button" accessibilityLabel={`${one.says}. ${one.last}`} accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => void open(one)} style={({ pressed }) => [styles.face, pressed ? styles.pressed : null]}>
               <Photo photoId={one.photoId} name={one.name} />
@@ -78,6 +87,10 @@ export function NotLately({ row, onChanged, refused }: { row: AppHome["lately"];
             </Pressable>
           </View>
         ))}
+        {/* With fewer than three, the other places stay empty, as on the website: a box keeps its width. */}
+        {Array.from({ length: SHOWN - shown.length }, (_, place) => (
+          <View key={place} style={styles.empty} />
+        ))}
       </View>
     </Card>
   );
@@ -86,6 +99,7 @@ export function NotLately({ row, onChanged, refused }: { row: AppHome["lately"];
 const styles = StyleSheet.create({
   people: { flexDirection: "row", gap: 8 },
   person: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: shape.field },
+  empty: { flex: 1 },
   face: { alignItems: "center", gap: 4, paddingTop: shape.touch, paddingBottom: 12, paddingHorizontal: 6 },
   pressed: { opacity: 0.6 },
   name: { fontSize: type.small, lineHeight: 20, fontWeight: "700", textAlign: "center" },

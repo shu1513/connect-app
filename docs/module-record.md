@@ -23490,6 +23490,11 @@ conversation, "×"; not on the Android phone). The older `not-lately-check` and
 `app-home-check` were run again (the last still has its one failure about a test address,
 which is not from this change); it lists the app's fields exactly and was given the new one.
 
+Astra read the code and named four points, all in the app's row and all taken (a sign-out met
+after she left the screen, a reading for an older calendar day, buttons that came back before
+the new row, a sentence that stayed after its person had left): `plans/158-check-in.md`,
+"Astra's read of part 4's code". The app's checks and both real checks were run again after.
+
 One unit test (`src/lib/projects/copy.test.ts`, a large picture made smaller) sometimes runs
 out of its five seconds when this Mac is busy with the simulator; it passes alone and in the
 checks at GitHub. It is not from this feature.
