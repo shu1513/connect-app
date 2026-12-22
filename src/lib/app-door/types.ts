@@ -561,6 +561,12 @@ export type AppHome = {
    * only `checkIns`, which holds just the reminders it can show (one person, no words).
    */
   reminders?: AppReminder[];
+  /**
+   * "Haven't called lately" (plans/158-check-in.md, part 4): up to three of her past customers, in the row's order.
+   * Null when nobody is on it, and while the apps' messages are switched off (a touch opens the conversation). Left
+   * out by a server from before it.
+   */
+  lately?: { title: string; people: AppNotLately[] } | null;
   takeCalls: boolean;
   /** How often the app asks again while the page is in front. */
   refreshSeconds: number;
@@ -2761,6 +2767,15 @@ export type AppCheckInSet = { id: string; words: string };
 export type AppCheckInSaved = { set: AppCheckInSet | null };
 /** A reminder whose day has come, on her home screen: "Check in with Sam" and "Done". `key`: the person's mark, for the People screen and for the step. */
 export type AppCheckInDue = { id: string; key: string; words: string; done: string };
+/**
+ * One person on the row "Haven't called lately" (plans/158-check-in.md, part 4). `key`: the person's mark, as on her
+ * People list; the app hands it to POST /api/app/conversations to open the conversation, and to
+ * POST /api/app/contacts/[key]/not-lately-hide for the "×". `last`: "Last call Nov 2". `says` and `hide`: what a
+ * screen reader hears for the person and for the "×".
+ */
+export type AppNotLately = { key: string; name: string; photoId: string | null; last: string; says: string; hide: string };
+/** What the app is answered after "×": whether the person was taken off. The app reads its home screen again either way. */
+export type AppNotLatelyHidden = { hidden: boolean };
 
 /**
  * A reminder of her own, whole (plans/159-reminders-on-the-calendar.md, part 3): its day, her words (empty for

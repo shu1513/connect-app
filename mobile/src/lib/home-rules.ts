@@ -23,6 +23,9 @@ const isTextOrNull = (value: unknown): value is string | null => value === null 
 const isSentence = (value: unknown): boolean => Array.isArray(value) && value.length > 0 && value.every((part) => isText(part) || (isThing(part) && ("bold" in part ? isText(part.bold) : isMoment(part.time))));
 const isListOf = (value: unknown, each: (item: Record<string, unknown>) => boolean): boolean => Array.isArray(value) && value.every((item) => isThing(item) && each(item));
 
+/** One person on the row "Haven't called lately": the mark the server names them by, a photo or none, and four words. */
+const isNotLately = (one: Record<string, unknown>): boolean => isText(one.key) && /^[A-Za-z0-9_-]{20,100}$/.test(one.key) && isTextOrNull(one.photoId) && [one.name, one.last, one.says, one.hide].every((word) => isText(word) && word !== "");
+
 /**
  * The box of a host who is not taking calls after missed calls (plans/99-host-misses-calls.md, part 2): absent
  * from a server from before it, null for everyone it is not for. A box that is there has a title, at least one
@@ -75,6 +78,9 @@ export function isHome(data: unknown): data is AppHome {
   if (data.checkIns !== undefined && !isListOf(data.checkIns, (one) => isText(one.id) && /^[0-9a-f-]{36}$/i.test(one.id) && [one.key, one.words, one.done].every((word) => isText(word) && word !== ""))) return false;
   // Her reminders whole (plans/159, part 3): each on a real day, with her words and the people by their marks. Left out by a server from before it.
   if (data.reminders !== undefined && !isListOf(data.reminders, isReminder)) return false;
+  // "Haven't called lately" (plans/158, part 4; an older server sends none, and null means nobody): a title and at
+  // least one person, each with their mark and all their words.
+  if (data.lately !== undefined && data.lately !== null && !(isThing(data.lately) && isText(data.lately.title) && data.lately.title !== "" && Array.isArray(data.lately.people) && data.lately.people.length > 0 && isListOf(data.lately.people, isNotLately))) return false;
   const calendar = data.calendar;
   if (!isThing(calendar) || typeof calendar.shown !== "boolean" || typeof calendar.cut !== "boolean" || typeof calendar.most !== "number") return false;
   // "All time" in the line over the calendar (plans/95). A server from before that plan does not send it: the line then leaves it out.

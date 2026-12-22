@@ -38,6 +38,7 @@ import { callsPauseFor } from "./calls-pause";
 import { waitingDisputeFor } from "./disputes";
 import { contactKey, named } from "./people";
 import { CHECK_IN_WORDS, isBellKind, type Reminder } from "@/lib/home/check-in";
+import { NOT_LATELY_WORDS } from "@/lib/home/not-lately";
 import { requestGroups } from "./requests";
 import { mayInApp } from "./rules";
 import type { AppCall, AppHome, AppReminder, AppSwitches } from "./types";
@@ -297,6 +298,18 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
     // Every reminder whose day has come, whole, for an app that knows them (plans/159, part 3).
     reminders: home.checkIns.map(reminderFor(person.id)),
     checkIns: home.checkIns.filter(isBellKind).map((one) => ({ id: one.id, key: contactKey(person.id, one.people[0].id), words: CHECK_IN_WORDS.due(named(one.people[0].name, "customer").inWords), done: CHECK_IN_WORDS.done })),
+    // "Haven't called lately" (plans/158-check-in.md, part 4): each person by their mark. Only while the apps'
+    // messages are on: a touch opens the conversation.
+    lately:
+      switches.messages && home.lately.length > 0
+        ? {
+            title: NOT_LATELY_WORDS.title,
+            people: home.lately.map((one) => {
+              const shown = named(one.name, "customer");
+              return { key: contactKey(person.id, one.customerId), name: shown.name, photoId: one.photoId, last: NOT_LATELY_WORDS.last(one.lastDay, home.today), says: NOT_LATELY_WORDS.message(shown.inWords), hide: NOT_LATELY_WORDS.hide(shown.inWords) };
+            }),
+          }
+        : null,
     takeCalls: home.soonest.length === 0,
     // While the card of the next call waits for the hold on the customer's card, the app asks again every few seconds
     // (only for an urgent call: no card is on the screen for any other).
