@@ -235,7 +235,15 @@ The apps show nothing of their own: every word is the server's.
   and grey; "Message" stands beside "Follow". The founder, on the picture of the three dots
   pressed: what they hold ("Ask for a refund", "Report", "Block") opens **below the stars**,
   not above them. (On the website the three dots open a small menu that floats over the
-  page and moves nothing.)
+  page and moves nothing.) "Block …" among them is a plain line like the other two, not a
+  button of its own (the founder).
+- **"Don't follow …" is gone from the page after a call**, website and apps (the founder,
+  21 December 2026: "it doesn't make sense for it to be here. You can just have 'Unfollow' in
+  the host's profile page"). While the follow that a call brings is still to come, nothing
+  about following is drawn, and the apps are sent none. The Privacy Policy named "Don't
+  follow" as the way out, so a new draft (21 December) names "Unfollow" on her page instead.
+  The boxes for after the follow ("You follow …", "Unfollow") and the plain "Follow" button
+  after a call that brings no follow are unchanged: not asked for.
 
 ### Astra's read of part 2 (eight points)
 

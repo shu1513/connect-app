@@ -147,14 +147,15 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
             ? null
             : { kind: "invite", button: CONTACTS_WORDS.invite(named(otherName, "customer").inWords) }
         : null,
+    // (Nothing while the follow that comes by itself is still to come: "Unfollow" on her page is the way out. The founder, 21 December 2026.)
     follow:
-      follow && hostProfile
+      follow && follow.box !== "to-come" && hostProfile
         ? {
             handle: hostProfile.handle,
             box: follow.box,
             words: follow.box === "following" ? RESULTS_WORDS.following(otherName) : null,
             standing: follow.box === "following" ? RESULTS_WORDS.followingNow : null,
-            button: follow.box === "following" ? RESULTS_WORDS.unfollow : follow.box === "to-come" ? RESULTS_WORDS.dontFollow(otherName) : RESULTS_WORDS.follow,
+            button: follow.box === "following" ? RESULTS_WORDS.unfollow : RESULTS_WORDS.follow,
             online: follow.askEmail ? { label: RESULTS_WORDS.emailWhenOnline(otherName), small: RESULTS_WORDS.emailWhenOnlineSmall } : null,
           }
         : null,

@@ -350,7 +350,7 @@ describe("which version is in effect", () => {
   });
 
   it("the newest Privacy Policy says what is kept for someone who asks to be told when a host has a time open (plans/149)", () => {
-    expect(DOCUMENTS["privacy-policy"].versions.at(-1)!.version).toBe("2026-12-19");
+    expect(DOCUMENTS["privacy-policy"].versions.at(-2)!.version).toBe("2026-12-19");
     const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
     const privacy = flat("2026-12-19");
     expect(privacy).toContain('If you press "Notify me when a time opens" on a host\'s page, we keep which host it is, the hours of the week you marked,');
@@ -361,8 +361,15 @@ describe("which version is in effect", () => {
     expect(flat("2026-12-17")).not.toContain("Notify me when a time opens");
   });
 
+  it("the newest Privacy Policy names \"Unfollow\" on the host's page as the way out of the follow a call brings: the page after a call has no \"Don't follow\" (plans/157)", () => {
+    expect(DOCUMENTS["privacy-policy"].versions.at(-1)!.version).toBe("2026-12-21");
+    const privacy = textOf("privacy-policy", "2026-12-21")!.replace(/\s+/g, " ");
+    expect(privacy).toContain("A call with a host that took place also makes you follow that host. You can unfollow at any time on the host's page, and a host you unfollowed is not followed again for you.");
+    expect(privacy).not.toContain("Don't follow");
+  });
+
   it("the Privacy Policy of 17 December says that the hosts a person asks for a call, and the hosts they follow, see the accounts they connected (plans/132)", () => {
-    expect(DOCUMENTS["privacy-policy"].versions.at(-2)!.version).toBe("2026-12-17");
+    expect(DOCUMENTS["privacy-policy"].versions.at(-3)!.version).toBe("2026-12-17");
     const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
     const privacy = flat("2026-12-17");
     expect(privacy).toContain("**A host you ask for a call sees** your name, your photo if you have one, the social accounts you connected,");

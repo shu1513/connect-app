@@ -6162,3 +6162,21 @@ change of what a person is shown, not of any rule.
 The phone apps get the same from the server (no follow paragraph, no "You paid" line, no
 "Book another call", the money paragraph folded); "Ask for a refund" behind the three dots
 in the apps comes with the apps' part of plan 157.
+
+## 103. After a call, "Don't follow" is gone: the way out of the follow is "Unfollow" on her page (new, plan 157, 21 December 2026; asked for by the founder)
+
+A call that took place makes the customer follow the host, a few minutes after it (section
+on following, plan 30). Until now the page after the call had a small link "Don't follow
+…" to say no before it happened. The founder took it off ("You can just have 'Unfollow' in
+the host's profile page and that would be sufficient"). Now nothing about following is on
+that page while the follow is still to come; he follows her, and "Unfollow" on her page
+ends it at any time. A host he unfollowed is not followed again for him. Emails to
+followers are switched off.
+
+The Privacy Policy named "Don't follow" on the page after the call, so a new draft (21
+December 2026) says instead: "A call with a host that took place also makes you follow that
+host. You can unfollow at any time on the host's page."
+
+**Question:** a follow shows the host that he follows her (his name, photo, and since
+when). Is it enough that it starts by itself after a call, with the Privacy Policy saying so
+and "Unfollow" always in reach, or must he be asked, or told on a screen, before it starts?

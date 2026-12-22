@@ -23336,4 +23336,7 @@ stars saved at a press, "Ask for a refund" behind the three dots and its box, "M
 "Follow" opening the conversation, and the line about a call already booked. The Android test
 phone was not walked. After the founder's look and Astra's read (four of eight points taken, see
 the plan): the three dots open below the stars, her page opens on the length that has times, and
-the swipe back from "Next call" leads to the stars (tried on the simulator).
+the swipe back from "Next call" leads to the stars (tried on the simulator). Then, from the founder on the
+pictures: "Don't follow …" is gone from the page after a call, website and apps (a new Privacy
+Policy draft of 21 December names "Unfollow" on her page; lawyer file section 103), and
+"Block …" behind the three dots is a plain line.

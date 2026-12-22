@@ -367,7 +367,8 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
             />
           ) : null}
           <TextLink label={actions.report} onPress={toReport} />
-          <Button label={actions.block.label} kind="danger" busy={busy === "block"} disabled={busy !== null} onPress={() => askBlock(actions.block)} />
+          {/* (A plain line like the two above it, not a button of its own: the founder, 21 December 2026. It still asks before it blocks.) */}
+          <TextLink label={actions.block.label} onPress={() => (busy === null ? askBlock(actions.block) : undefined)} />
         </Card>
       ) : null}
 
@@ -391,13 +392,8 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
       {/* Her notes about this customer, open: a touch writes this call's day on a new line to type under (plans/139, rule 7). */}
       {page.note ? <NotePage path={path} note={page.note} callAt={page.callAt} onRefused={afterNote} /> : null}
 
-      {follow?.box === "to-come" ? (
-        // Before the follow that comes by itself: no box and no paragraph, only the small way out of it (plans/157, part 3).
-        <>
-          {saying("follow")}
-          <TextLink label={follow.button} soft onPress={() => void step<AppFollowDone>("follow", "follow", `/api/app/hosts/${follow.handle}/unfollow`, {}, followWords)} />
-        </>
-      ) : follow ? (
+      {/* (Nothing before the follow that comes by itself: "Unfollow" on her page is the way out. The founder, 21 December 2026.) */}
+      {follow && follow.box !== "to-come" ? (
         <Card>
           {follow.words ? <Words>{follow.words}</Words> : null}
           {saying("follow")}
