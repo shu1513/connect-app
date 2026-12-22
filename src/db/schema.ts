@@ -1435,6 +1435,30 @@ export const hostDatedNotes = pgTable(
 );
 
 /**
+ * "Remind me to check in" (plans/158-check-in.md): a host's reminder about a customer. From its day on her home
+ * page says "Check in with Sam" until she presses "Done". One for each pair, with no text of its own (her note is
+ * the text), and only she ever sees it. The day is a plain calendar day: the day where she was when she set it.
+ * Each setting gets a new `id`, which "Done" and "Remove" name, so a page left open cannot take away a later one.
+ * Who may keep one about whom is the notepad's own check (src/lib/people/check-ins.ts).
+ */
+export const checkIns = pgTable(
+  "check_ins",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    hostId: text("host_id")
+      .notNull()
+      .references(() => user.id),
+    customerId: text("customer_id")
+      .notNull()
+      .references(() => user.id),
+    /** "2026-12-28". */
+    dueDay: text("due_day").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("check_ins_pair_uq").on(t.hostId, t.customerId), index("check_ins_customer_idx").on(t.customerId), check("check_ins_two_people", sql`${t.hostId} <> ${t.customerId}`)],
+);
+
+/**
  * One person follows a host (plans/30). One line per pair, for good: unfollowing fills
  * `unfollowedAt`, following again empties it. A line that is ended also means "never follow this
  * host for me by yourself": the automatic follow after a call only ever writes a new line.

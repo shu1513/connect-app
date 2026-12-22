@@ -38,10 +38,13 @@ note is the text.
   gives 28 February). "Today" is the day in her own saved time zone.
 - The bell is there for the same people the pencil is there for on that page: someone who was her customer in a
   call that happened.
+- Each setting has a number of its own, and "Done" and "Remove" name that number. So a page she left open cannot
+  take away a reminder she has set afresh since (Astra's read, point 1).
 
 **2. On the day.** From the start of that day (her time zone) her home page has a yellow row on top, over
-everything else of the day: "Check in with Sam" and, at its right, "Done". A press on the words opens Sam's box on
-"People you have talked to". A press on "Done" takes the reminder away. The row stays, day after day, until she
+everything else of the day but the card of a call that is about to start: "Check in with Sam" and, at its right,
+"Done". A press on the words opens Sam's box on "People you have talked to" with her notes about him open, and
+"Message" beside them. A press on "Done" takes the reminder away and leaves her where she was. The row stays, day after day, until she
 presses "Done" or "Remove": a reminder she has not looked at is not lost. Several due reminders are several rows,
 the oldest day first.
 
@@ -51,10 +54,12 @@ in the app. It is sent only once phone notifications are switched on, which they
 built"). If she is in a call at that moment, it waits until the call is over (the founder, 19 December 2026).
 There is no email for a reminder, ever (the founder, 19 December 2026).
 
-**4. Who a reminder can be about, and when it is shown.** Only someone who was her customer in a call that
-happened, whose account is open, with no block between the two. The reminder is checked again whenever it would be
-shown or sent: if Sam has closed his account or one of them has blocked the other since, the row and the
-notification do not come, and she is not told why. A reminder is hers alone: Sam never learns of it.
+**4. Who a reminder can be about, and when it is shown.** The same people she can keep a note about (the notepad's
+own rule): someone who really asked her for a call, whose account is open, with no block between the two. The
+reminder is checked again whenever it would be shown or sent: if Sam has closed his account or one of them has
+blocked the other since, the row, the line in his box and the notification do not come, and she is not told why.
+It is kept meanwhile, and is back when the block is gone. A reminder is hers alone: Sam never learns of it, and
+it is on no page of the founder's.
 
 ### B. The row "Haven't called lately"
 
@@ -152,31 +157,69 @@ its limit), merged when the checks are green.
 
 ## How it is built
 
-- **Tables.** `check_ins` (part 1): host, customer (the two are the key), `due_day` as a plain day
-  ("2026-12-28", the day in her time zone when she set it), `created_at`. A row is deleted by "Done", by "Remove",
-  and when either account is wiped. `not_lately_hidden` (part 3): host, customer (the key), `hidden_at`; the person
-  is shown again once his last call with her is later than `hidden_at`. Not `host_dated_notes`: apps already
-  installed draw whatever is in that list as a dated note.
-- **Rules without a database** (`src/lib/people/check-in-rules.ts`, tested on their own): the day for "Next week"
-  and "Next month", today's day in a time zone, the words. `src/lib/people/rhythm.ts`: the rhythm rule, with the
-  examples above as its tests.
+- **Tables.** `check_ins` (part 1, migration 0143): its own `id` (new at every setting), host, customer (one row
+  for each pair), `due_day` as a plain day ("2026-12-28", the day in her time zone when she set it), `created_at`.
+  A row is deleted by "Done", by "Remove", by a new setting, and when either account is wiped.
+  `not_lately_hidden` (part 3): host, customer (the key), `hidden_at`; the person is shown again once his last
+  call with her is later than `hidden_at`; deleted when either account is wiped. Not `host_dated_notes`: apps
+  already installed draw whatever is in that list as a dated note.
+- **Rules without a database** (`src/lib/home/check-in.ts`, tested on their own, in a folder the phone apps read
+  too): the day for "Next week" and "Next month", today's day in a time zone (the world's clock when she has none
+  saved), the words. `src/lib/people/rhythm.ts`: the rhythm rule, with the examples above as its tests.
 - **With the database** (`src/lib/people/check-ins.ts`): set, remove, the due ones for the home page, the ones for
   the people page. Setting goes through the step notes go through (`holdForNote`: she may keep a note about him,
-  both accounts open, no block, held until the step is over), and asks besides that he was her customer in a call
-  that happened. `src/lib/people/not-lately.ts` (part 3): the people of the row.
+  both accounts open, no block, held until the step is over); every read asks the same rule again
+  (`haveAskedHost`). `src/lib/people/not-lately.ts` (part 3): the people of the row.
 - **Home page.** `gatherHome` hands on the due reminders (part 1) and the row's people (part 3), so the website
   and the apps cannot come to differ; the apps get them through `src/lib/app-door/home.ts`.
-- **Notification** (part 2): a new kind `check_in` in `phone-words.ts`, written by the helper's job at 9 in the
-  morning of the day, checked again before sending and when touched (`stillSo`), leading to the app's People
-  screen at that person. Old installed apps are handed only a notice's id and ask the server where it leads, so a
-  new kind does not break them.
+- **Notification** (part 2): a new kind `check_in` in `phone-words.ts`, written by the helper's job from 9 in the
+  morning of the day (her time zone as saved then; the world's clock when none), once for each setting, and not
+  while she is in a call: the job simply leaves it for a later round. It is about the reminder's own number, never
+  the customer's. Checked again before sending and when touched (`stillSo`), leading to the app's People screen
+  at that person. An app installed before part 2 does not know that screen and says the notification "is no
+  longer open"; real notifications are switched off, so nobody has such an app with notifications yet.
 - **No explaining text** on any of these screens: no sentence about what a reminder is or why someone is on the
   row.
 
+### Astra's read of the plan (21 December 2026, before any code)
+
+Ten points; "sound enough to build part 1" with points 1, 3 and 4 folded in. What I took, and what not:
+
+1. **Taken (part 1).** A "Done" or "Remove" from a page left open could delete a reminder set afresh since: each
+   setting now has its own number.
+2. **Taken in part (part 3).** The row can give away that a customer reported or muted her (he is the only one
+   missing). A report that matters already makes a block, and a block already stops her messages, so "reported"
+   is no rule of its own any more. "He switched her messages off" stays: showing him would lead her to a message
+   that is refused, which gives away the same thing. That someone can be worked out by elimination is said to the
+   lawyer.
+3. **Taken (parts 1 and 3).** A wipe of either account deletes reminders and hidden marks, in both directions; a
+   notification is about the reminder's number, not the customer's.
+4. **Taken (part 1).** The home row opens his box with her notes open, not only scrolled to.
+5. **Taken (part 3).** The row gets a fixed, small number of questions to the database, over the calls she
+   hosted only, with its own look for a coming call; it never loads notes or whole histories.
+6. **Taken (part 3).** "She cannot write to him right now" is the rule of opening a conversation (`mayWrite`),
+   not the limits on how many messages; the apps show the row only while their messages are switched on.
+7. **Taken (part 2).** A notification during a call is left for a later round, not dropped; the time zone is the
+   one saved when the job runs.
+8. **Taken (part 2).** What the plan said about apps already installed was wrong, and is put right above.
+9. **Taken in part (part 3).** The rhythm rule is written so that two builders code it the same (below), with real
+   gaps for every example. Not taken: dropping my addition to the 45 days. The founder read it in my report with
+   "say so if you want plain 45 days" and went on; it stays, marked as mine.
+10. **Taken (part 3).** A request he gave up at the card step was never sent to her and is no reason to leave
+    him out. A bank dispute about a membership month cannot be tied to one call: for the first version only a
+    refund request or a dispute about the last call's own payment counts.
+
+**The rhythm rule, exact (for part 3).** Take his calls with her that happened, oldest first, each by its start
+day in her time zone. A gap is the number of calendar days from one call to the next; gaps of 0 or 1 day are left
+out (so calls on three days running are one call day). "Call days" are the kept gaps plus one. The limit is a
+whole number of days, rounded up. He is overdue when the calendar days since his last call are MORE than the
+limit: with 45 he is first shown on day 46.
+
 ## For the lawyer (written into `docs/for-the-lawyer.md` with the part it belongs to)
 
-- Part 1: a reminder is one more thing a host keeps about a named customer without his knowing (like her note).
-  Does it need a line in the Privacy Policy, and must it be handed over or deleted when he asks for his data?
+- Part 1 (section 105): a reminder is one more thing a host keeps about a named customer without his knowing (like
+  her note). Does it need a line in the Privacy Policy, and must it be handed over or deleted when he asks for his
+  data?
 - Part 3: Creator Blvd now suggests to a host whom to write to. Does that make her message, or the suggestion
   itself, advertising that Creator Blvd takes part in (the UK and the EU are strict about marketing messages to
   people who did not ask for them)? Does it matter that the message is written and sent by her, to a past

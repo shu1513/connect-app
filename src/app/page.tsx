@@ -51,6 +51,8 @@ import { detailsWithheld } from "@/lib/booking/details-withheld";
 import { openRequestPath } from "@/lib/booking/request-onward";
 import { REQUEST_WORDS } from "@/lib/booking/request-words";
 import { APP_NAME } from "@/lib/home/app-name";
+import { CHECK_IN_WORDS } from "@/lib/home/check-in";
+import { doneCheckInAction } from "./contacts/actions";
 import { WAIT_WORDS } from "@/lib/home/wait-hours";
 
 /**
@@ -158,7 +160,7 @@ export default async function HomePage(props: PageProps<"/">) {
   const query = await props.searchParams;
   const notice = readNotice("/", query);
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/home/gather.ts).
-  const { drawn, day, cut, earnedAllTimeCents, followerCount, waitingCount, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, weeks, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
+  const { drawn, day, cut, earnedAllTimeCents, followerCount, waitingCount, checkIns, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, weeks, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
   // The card of the next call is only on the page while that call is urgent (plans/69, decision 1).
   const card = urgent && next && nextListed ? { call: next, listed: nextListed } : null;
   // The price of the next call is not held on the customer's card yet: nobody can enter, and the card says who waits for what.
@@ -336,6 +338,29 @@ export default async function HomePage(props: PageProps<"/">) {
             notHeld={notHeld}
           />
         </section>
+      )}
+
+      {/*
+        "Check in with Sam" (plans/158-check-in.md): her reminders whose day has come, the oldest first, over everything
+        of the day but the card of a call that is about to start. The words open Sam's box with her notes; "Done" takes
+        the reminder away. A row stays until then. No sentence about what a reminder is.
+      */}
+      {checkIns.length > 0 && (
+        <ul className="mt-6 space-y-2" data-check-ins>
+          {checkIns.map((one) => (
+            <li key={one.id} className="flex items-center gap-3 rounded-2xl border border-[#fde047] bg-[#fef9c3] px-4 text-sm" data-check-in-due={one.id}>
+              <Link href={`/contacts?note=${encodeURIComponent(one.customerId)}#person-${encodeURIComponent(one.customerId)}`} className="inline-flex min-h-11 min-w-0 flex-1 items-center font-bold underline-offset-2 hover:underline">
+                <span className="break-words">{CHECK_IN_WORDS.due(one.name)}</span>
+              </Link>
+              <form action={doneCheckInAction} className="shrink-0">
+                <input type="hidden" name="id" value={one.id} />
+                <button type="submit" className={plainLink}>
+                  {CHECK_IN_WORDS.done}
+                </button>
+              </form>
+            </li>
+          ))}
+        </ul>
       )}
 
       {/* Someone with no call coming, no request alive either way and nobody followed gets the search box (plans/69, choice C). Everyone else finds search in the top bar. */}
