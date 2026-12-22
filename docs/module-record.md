@@ -23581,6 +23581,17 @@ A display change: checked with types, style, all unit tests, the app's bundle, b
 of the row (47 and 14 checks, each now expecting the word), and looked at on the test website
 at computer and phone size and on the iPhone simulator.
 
+## Less to read, a second pass: receipts, the cancel box, a move (21 December 2026)
+
+The founder, looking at a member's page: "maybe this can be tucked away a bit", and yes to folding
+the move text. The monthly receipts sit behind their title (website: `data-receipts-fold`; apps:
+a line with an arrow). The apps' "Cancel membership" box and "I have moved to another country"
+do the same, as the website already did. Two lines of `scripts/app-booking-check.ts` had failed
+on main since plans 143 and 156 added `opened` and `screen` to two answers on purpose: the
+script was out of date, the app right; its lists of parts are brought up to date. Looked at on
+the Android test phone and on the website with the project diary switched on. Lawyer file,
+section 107, last paragraph.
+
 ## Plan 159, part 2: reminders on the website's calendar (21 December 2026)
 
 Plan: `plans/159-reminders-on-the-calendar.md`. A host can now put a reminder on any day of
