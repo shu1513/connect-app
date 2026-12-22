@@ -66,6 +66,8 @@ export function isHome(data: unknown): data is AppHome {
   if (data.noCall !== null && !isText(data.noCall)) return false;
   // The line about a bank dispute that waits for her choice: its sentence, and the dispute's number to open its screen.
   if (data.dispute !== null && !(isThing(data.dispute) && isDisputeId(data.dispute.id) && isSentence(data.dispute.words))) return false;
+  // Her reminders to check in whose day has come (plans/158, part 2; an older server sends none): each with its number, the person's mark and its two words.
+  if (data.checkIns !== undefined && !isListOf(data.checkIns, (one) => isText(one.id) && /^[0-9a-f-]{36}$/i.test(one.id) && [one.key, one.words, one.done].every((word) => isText(word) && word !== ""))) return false;
   const calendar = data.calendar;
   if (!isThing(calendar) || typeof calendar.shown !== "boolean" || typeof calendar.cut !== "boolean" || typeof calendar.most !== "number") return false;
   // "All time" in the line over the calendar (plans/95). A server from before that plan does not send it: the line then leaves it out.

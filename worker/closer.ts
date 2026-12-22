@@ -40,6 +40,7 @@ async function main() {
   const { closeLeftAccounts } = await import("../src/lib/profiles/country-change");
   const { lookAtMoves } = await import("../src/lib/profiles/move");
   const { writeCallReminders, writeRequestReminders } = await import("../src/lib/notifications/reminders");
+  const { writeCheckInNotices } = await import("../src/lib/notifications/check-in-notices");
   const { writeMembershipReminders } = await import("../src/lib/notifications/membership-reminders");
   const { deliverEmails } = await import("../src/lib/notifications/delivery");
   const { deliverPhoneNotices, checkPhoneReceipts } = await import("../src/lib/notifications/phone-notices");
@@ -234,6 +235,8 @@ async function main() {
     const now = new Date();
     await writeCallReminders(now).catch((error) => console.error("[reminders] failed; will retry", error));
     await writeRequestReminders(now).catch((error) => console.error("[reminders] failed; will retry", error));
+    // To a host's phone, once: a reminder to check in with someone has come due (plans/158). No email.
+    await writeCheckInNotices(now).catch((error) => console.error(`[reminders] check-in notices failed (${error instanceof Error ? error.name : "unknown error"}); will retry`));
     // To a host with a refund request waiting, once, halfway through their time to answer.
     await writeAnswerReminders(now).catch((error) => console.error("[reminders] failed; will retry", error));
     // To a member, once, three days before their paid month ends: what is left, and what comes then.

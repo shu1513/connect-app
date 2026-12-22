@@ -10,6 +10,7 @@ import { lengthWords } from "@/lib/booking/rules";
 import { invitingFor } from "@/lib/membership/access";
 import { hostMembersByPerson, type HostMember } from "@/lib/membership/host-page";
 import { readNotice } from "@/lib/notice";
+import { checkInsAbout } from "@/lib/people/check-ins";
 import { contactsOf, NOTE_MAX } from "@/lib/people/contacts";
 import { CONTACTS_WORDS, membershipStanding, personPlace } from "@/lib/people/people-words";
 import { accountsForHost, openPhotosOf, photosForHost } from "@/lib/profiles/photo";
@@ -48,11 +49,16 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
   // Whose photo and connected accounts she is handed (plans/139, rule 1). A customer's: by the rule of the photo's own
   // address, asked afresh here. Someone who was her host: the photo of their page while it is open to everyone.
   const customerIds = contacts.filter((contact) => contact.wasMyCustomer).map((contact) => contact.userId);
-  const [customerPhotos, accounts, hostPhotos] = await Promise.all([
+  const [customerPhotos, accounts, hostPhotos, checkIns] = await Promise.all([
     photosForHost(user.id, customerIds),
     accountsForHost(user.id, customerIds),
     openPhotosOf(contacts.filter((contact) => contact.hostHandle !== null).map((contact) => contact.userId)),
+    // Her reminders to check in (plans/158-check-in.md): the line and the dot on the bell in each box.
+    checkInsAbout(user.id, customerIds),
   ]);
+  // From "Check in with Sam" on her home page: his box comes with her notes open (plans/158). The address only names
+  // the person; anyone who was not her customer is ignored.
+  const noteOpenFor = typeof params.note === "string" && customerIds.includes(params.note) ? params.note : null;
   // A host can write to someone who was her customer (plans/49), while messages are switched on.
   const canWrite = contacts.some((contact) => contact.wasMyCustomer) && (await conversationsOn());
 
@@ -89,9 +95,9 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
                   </Link>
                 </p>
               )}
-              {/* "Message", and the pencil that opens her notes about this person inside the box (plans/139, part 2). */}
+              {/* "Message", the pencil that opens her notes about this person inside the box (plans/139, part 2), and the bell of "Remind me to check in" (plans/158). */}
               {contact.wasMyCustomer && (
-                <NoteBehindPencil key={user.id} hostId={user.id} customerId={contact.userId} name={contact.name} text={contact.note} max={NOTE_MAX}>
+                <NoteBehindPencil key={user.id} hostId={user.id} customerId={contact.userId} name={contact.name} text={contact.note} max={NOTE_MAX} checkIn={checkIns.get(contact.userId) ?? null} startOpen={noteOpenFor === contact.userId}>
                   {canWrite && <WriteTo customerId={contact.userId} name={contact.name} back="/contacts" short />}
                 </NoteBehindPencil>
               )}

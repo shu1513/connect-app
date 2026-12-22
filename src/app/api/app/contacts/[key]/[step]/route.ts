@@ -1,12 +1,14 @@
 import { removeDatedNoteFor, writeDatedNoteFor } from "@/lib/app-door/dated-notes";
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
-import { contactByKey, contactKey, contactsFor, openInvitationByMark } from "@/lib/app-door/people";
+import { checkInSet, contactByKey, contactKey, contactsFor, openInvitationByMark } from "@/lib/app-door/people";
 import { mayInApp } from "@/lib/app-door/rules";
 import { switchesForApps } from "@/lib/app-door/start";
-import type { AppNoteSaved } from "@/lib/app-door/types";
+import type { AppCheckInSaved, AppNoteSaved } from "@/lib/app-door/types";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { invite, takeBackInvitation } from "@/lib/membership/join";
 import { MembershipError } from "@/lib/membership/rules";
+import { CHECK_IN_WORDS, checkInToday, isCheckInWhen } from "@/lib/home/check-in";
+import { checkInsAbout, removeCheckIn, setCheckIn } from "@/lib/people/check-ins";
 import { NoteError, saveHostNote } from "@/lib/people/contacts";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
 
@@ -19,6 +21,9 @@ import { CONTACTS_WORDS } from "@/lib/people/people-words";
  *   POST /api/app/contacts/[key]/dated-note         { day, text }  a note with a date about them
  *   POST /api/app/contacts/[key]/dated-note-remove  { id }         remove one of her dated notes about them
  *                                                                  (plans/69-home-page-in-order.md, part 6)
+ *   POST /api/app/contacts/[key]/check-in         { when }     "Next week" or "Next month": her reminder to check in
+ *   POST /api/app/contacts/[key]/check-in-remove  { id }       "Remove" and "Done": that one reminder of hers
+ *                                                              (plans/158-check-in.md, part 2)
  *   POST /api/app/contacts/[key]/invite     {}                 invite them to her membership
  *   POST /api/app/contacts/[key]/take-back  { invitation }     take the invitation back
  *
@@ -37,15 +42,17 @@ import { CONTACTS_WORDS } from "@/lib/people/people-words";
  * call's own screen has the form), who is not on this list. So that step names the note by its
  * id, and only checks that it is one of hers about the person the mark stands for.
  *
- * A note answers with the note as it is now stored. The other two answer with the list read
- * again and the website's sentence for what was done.
+ * A note answers with the note as it is now stored; a step with a reminder, with the reminder she
+ * has about that person now. The other two answer with the list read again and the website's
+ * sentence for what was done.
  */
 export async function POST(request: Request, context: { params: Promise<{ key: string; step: string }> }) {
   const { key, step } = await context.params;
   const inviting = step === "invite" || step === "take-back";
   const asked = await appRequest(request, inviting ? "active" : "member");
   if (asked instanceof Response) return asked;
-  if (!inviting && step !== "note" && step !== "dated-note" && step !== "dated-note-remove") return refuse("not_found");
+  const reminding = step === "check-in" || step === "check-in-remove";
+  if (!inviting && !reminding && step !== "note" && step !== "dated-note" && step !== "dated-note-remove") return refuse("not_found");
   const me = asked.person!;
   if (step === "dated-note-remove") return removeDatedNoteFor(me.id, await request.json().catch(() => null), (about) => contactKey(me.id, about) === key);
   // The apps' switch as the founder's own memberships switch leaves it, and THE rule, before anyone is looked up.
@@ -58,6 +65,24 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
 
   // Whether she may keep a note about this person, the day and the limits are decided in the function the website's form calls.
   if (step === "dated-note") return writeDatedNoteFor(me.id, contact.userId, sent);
+
+  // "Remind me to check in": who may have a reminder about whom is decided in the functions the website's bell calls.
+  if (reminding) {
+    const given = (sent !== null && typeof sent === "object" ? sent : {}) as { when?: unknown; id?: unknown };
+    if (step === "check-in" ? !isCheckInWhen(given.when) : typeof given.id !== "string") return refuse("not_valid");
+    try {
+      if (step === "check-in") await setCheckIn({ hostId: me.id, customerId: contact.userId, when: given.when as "week" | "month", today: checkInToday(me.timeZone, now), now });
+      // Only the reminder about the person the mark stands for: a number of another of her reminders removes nothing here.
+      else if ((await checkInsAbout(me.id, [contact.userId])).get(contact.userId)?.id === given.id) await removeCheckIn({ hostId: me.id, id: given.id as string });
+      // What she has about this person now: after "Remove" on a screen that was out of date, the newer one, which was not removed.
+      const body: AppCheckInSaved = { set: checkInSet((await checkInsAbout(me.id, [contact.userId])).get(contact.userId)) };
+      return answer(body);
+    } catch (error) {
+      if (error instanceof NoteError) return refuse("not_valid", CHECK_IN_WORDS.notAllowed);
+      console.error(`[contacts] a reminder step failed for the app (${error instanceof Error ? error.name : "unknown error"})`);
+      return refuse("not_valid", CHECK_IN_WORDS.wentWrong);
+    }
+  }
 
   if (step === "note") {
     const given = (sent !== null && typeof sent === "object" ? sent : {}) as { text?: unknown; shown?: unknown };

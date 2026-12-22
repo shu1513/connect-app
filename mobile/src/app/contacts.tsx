@@ -1,13 +1,13 @@
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { AppState, StyleSheet, View } from "react-native";
-import type { AppContacts } from "../../../src/lib/app-door/types";
+import type { AppCheckInSaved, AppContacts } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, whereNext, type Answer } from "@/lib/api-rules";
 import { useWatch } from "@/lib/here";
 import { dateOnly } from "@/lib/home-rules";
 import { useOpening } from "@/lib/opening";
-import { isContacts } from "@/lib/people-rules";
+import { isCheckInSaved, isContacts } from "@/lib/people-rules";
 import { MemberRow } from "@/memberships/member-row";
 import { useMemberSteps } from "@/memberships/member-steps";
 import { WriteTo } from "@/messages/write-to";
@@ -26,7 +26,12 @@ const NOT_KNOWN = "We could not tell whether that was done. Look at what the scr
  * to book again. A host has more under someone who was her customer: "Message" while messages are in the app,
  * and beside it the pencil that opens her private notes in place, a page that saves by itself; how the person
  * stands with her membership, with "Invite" or "Take the invitation back" where the server offers one, and
- * "Manage membership" for a member, which opens their row in place (plans/138, part 2).
+ * "Manage membership" for a member, which opens their row in place (plans/138, part 2). Beside the pencil, the bell
+ * of "Remind me to check in" (plans/158-check-in.md, part 2): it opens "Next week" and "Next month", and while a
+ * reminder is set the box says "Reminder: Dec 28" with a small grey "Remove".
+ *
+ * Opened for one person (from "Check in with Sam" on the home screen, or from that reminder's notification): the
+ * page goes to that person's box, with her notes about them open.
  *
  * Who is on the list, what may be done with each person and every sentence are the server's. A
  * person is named back to the server by the mark the list sent for them; the app is never sent
@@ -47,6 +52,13 @@ export default function ContactsScreen() {
   const [noted, setNoted] = useState<Record<string, boolean>>({});
   /** The people whose "Past calls" are open. */
   const [calls, setCalls] = useState<string[]>([]);
+  /** Whose "Next week" and "Next month" are open under the bell. */
+  const [choosing, setChoosing] = useState<string | null>(null);
+  /** The person this screen was opened for, by their mark; and where their box begins on the page, once it is known. */
+  const { person } = useLocalSearchParams<{ person?: string }>();
+  const [place, setPlace] = useState<{ y: number } | undefined>(undefined);
+  const shownPerson = useRef(false);
+  const openedPerson = useRef(false);
   /** The people whose "Manage membership" is open. */
   const [managing, setManaging] = useState<string[]>([]);
   /** Whose box the sentence about a step with a member stands in; null for a sentence that stands at the top. */
@@ -94,6 +106,12 @@ export default function ContactsScreen() {
       setPage(answer.data);
       setProblem(null);
       setUnsure(false);
+      // Opened for one person: her notes about them open once, when a list that names them is in.
+      if (typeof person === "string" && !openedPerson.current && answer.data.people.some((one) => one.key === person && one.note)) {
+        openedPerson.current = true;
+        setMade((was) => (was.includes(person) ? was : [...was, person]));
+        setNotes((was) => (was.includes(person) ? was : [...was, person]));
+      }
     } else if (!answer.ok && answer.code !== "unreachable") {
       // The server no longer takes this person for who they were: nothing of the list stays on the screen.
       refusals.current++;
@@ -104,7 +122,7 @@ export default function ContactsScreen() {
       // Connect could not be reached. What is on the screen stays (a note may be half typed), with a line saying so.
       setProblem(UNREACHABLE);
     }
-  }, [askOpening]);
+  }, [askOpening, person]);
 
   useFocusEffect(
     useCallback(() => {
@@ -118,6 +136,44 @@ export default function ContactsScreen() {
       return () => listener.remove();
     }, [read]),
   );
+
+  /**
+   * "Next week", "Next month" and "Remove" for one person's reminder (plans/158, part 2). The server answers with the
+   * reminder she has about that person now, which is put into their box as it is. A refusal is the server's own
+   * sentence, said in that box; no answer is "not known", and the list is read again.
+   */
+  async function remind(key: string, name: "check-in" | "check-in-remove", body: { when?: "week" | "month"; id?: string }) {
+    if (working.current) return;
+    working.current = true;
+    const still = watch();
+    setBusy(`${name}:${body.when ?? ""}:${key}`);
+    setSaid(null);
+    setSaidAt(null);
+    const refusalsBefore = refusals.current;
+    // A reading that is under way now is older than this step: it no longer counts. One begun while the step is on
+    // its way does (she left and came back): the list it brings is the newest there is.
+    const begun = ++newest.current;
+    const answer = await ask<AppCheckInSaved>(`/api/app/contacts/${key}/${name}`, { body });
+    if (refusals.current !== refusalsBefore) {
+      // The list was taken off the screen meanwhile: this answer does not put anything back.
+    } else if (answer.ok && isCheckInSaved(answer.data)) {
+      const set = answer.data.set;
+      setPage((was) => (was ? { ...was, people: was.people.map((one) => (one.key === key && one.checkIn ? { ...one, checkIn: { ...one.checkIn, set } } : one)) } : was));
+      setChoosing(null);
+      // A reading begun meanwhile may have asked before the step was done: the list is read once more.
+      if (newest.current !== begun) void read();
+    } else if (!shutOut(answer)) {
+      const refused = !answer.ok && answer.code !== "unreachable";
+      if (refused && answer.code !== "not_valid") void askOpening();
+      await read();
+      if (still()) {
+        setSaidAt(key);
+        setSaid(refused ? answer.message : NOT_KNOWN);
+      }
+    }
+    working.current = false;
+    setBusy(null);
+  }
 
   /** "Invite" or "Take the invitation back" for one person: the server's answer is the list read again, with its sentence. */
   async function step(key: string, name: "invite" | "take-back", body: unknown) {
@@ -197,6 +253,7 @@ export default function ContactsScreen() {
   return (
     <Page
       said={saidAt === null ? said : null}
+      place={place}
       refreshing={pulling}
       onRefresh={() => {
         if (working.current) return;
@@ -223,7 +280,19 @@ export default function ContactsScreen() {
               setNotes((was) => (was.includes(one.key) ? was : [...was, one.key]));
             };
             return (
-              <Card key={one.key}>
+              <Card
+                key={one.key}
+                // The person this screen was opened for: the page goes to their box, once.
+                onLayout={
+                  one.key === person
+                    ? (event) => {
+                        if (shownPerson.current) return;
+                        shownPerson.current = true;
+                        setPlace({ y: event.nativeEvent.layout.y });
+                      }
+                    : undefined
+                }
+              >
                 <Asker name={one.name} photoId={one.photoId ?? null} accounts={one.accounts} rating={null} ratingWords={null} idConfirmed={false} />
                 {/* A server from before plans/139 sends no past calls: its one line about them stays. */}
                 {one.pastCalls ? null : <Sentence parts={one.calls} soft />}
@@ -237,6 +306,21 @@ export default function ContactsScreen() {
                       </View>
                     ) : null}
                     {one.note ? <NotePencil label={one.note.title} open={noteOpen} hasNote={noted[one.key] ?? Boolean(one.note.text)} onPress={() => (noteOpen ? setNotes(notes.filter((key) => key !== one.key)) : openNotes())} /> : null}
+                    {/* The bell of "Remind me to check in", with the pencil's dot while a reminder is set. Only where the server sends one. */}
+                    {one.note && one.checkIn ? <NotePencil bell label={one.checkIn.says} open={choosing === one.key} hasNote={one.checkIn.set !== null} onPress={() => setChoosing(choosing === one.key ? null : one.key)} /> : null}
+                  </View>
+                ) : null}
+                {one.checkIn && choosing === one.key ? (
+                  <View style={styles.choices}>
+                    <Button label={one.checkIn.week} kind="plain" busy={busy === `check-in:week:${one.key}`} disabled={busy !== null} onPress={() => void remind(one.key, "check-in", { when: "week" })} />
+                    <Button label={one.checkIn.month} kind="plain" busy={busy === `check-in:month:${one.key}`} disabled={busy !== null} onPress={() => void remind(one.key, "check-in", { when: "month" })} />
+                  </View>
+                ) : null}
+                {one.checkIn?.set ? (
+                  <View style={styles.set}>
+                    <Words>{one.checkIn.set.words}</Words>
+                    {/* Small grey text, not a button: taking something away is never the loud thing in a box (plans/137). */}
+                    <TextLink soft label={one.checkIn.remove} name={`${one.checkIn.remove}: ${one.checkIn.set.words}`} onPress={() => void remind(one.key, "check-in-remove", { id: one.checkIn!.set!.id })} />
                   </View>
                 ) : null}
                 {/* Her private notes about this person, in place. Made on the first opening and then only folded shut, so what she typed stays. */}
@@ -305,4 +389,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   grow: { flex: 1, gap: 8 },
   away: { display: "none" },
+  choices: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  set: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 16 },
 });

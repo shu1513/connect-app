@@ -113,6 +113,13 @@ describe("a touched notification", () => {
     for (const broken of [{ screen: "kept", handle: "maya" }, { screen: "kept", handle: "../x", id: ID }, { screen: "host" }, { screen: "host", handle: "a b" }]) expect(isNoticeOpened(broken)).toBe(false);
   });
 
+  it("her reminder to check in leads to the People screen at that person, by their mark (plans/158)", () => {
+    const key = "Zk3v9_-AbCdEfGhIjKlMnOpQrStUvWxYz0123456789";
+    expect(isNoticeOpened({ screen: "people", key })).toBe(true);
+    expect(leadsTo({ screen: "people", key })).toEqual({ to: "/contacts", person: key });
+    for (const broken of [{ screen: "people" }, { screen: "people", key: "" }, { screen: "people", key: "../x" }, { screen: "people", key: 7 }, { screen: "people", id: ID }]) expect(isNoticeOpened(broken)).toBe(false);
+  });
+
   it("an answer that is not whole leads nowhere", () => {
     for (const whole of [{ screen: "now" }, { screen: "requests" }, { screen: "call", id: ID }, { screen: "wrote", words: "x" }]) expect(isNoticeOpened(whole)).toBe(true);
     for (const broken of [null, {}, { screen: "call" }, { screen: "call", id: "../x" }, { screen: "wrote" }, { screen: "wrote", words: "" }, { screen: "tips", id: ID }, { error: { code: "not_found" } }]) expect(isNoticeOpened(broken)).toBe(false);

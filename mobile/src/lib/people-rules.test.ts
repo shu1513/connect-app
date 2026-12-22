@@ -1,5 +1,5 @@
 import type { AppContact, AppContacts, AppFollowedHost, AppFollower, AppFollowers, AppFollowing, AppHostMember } from "../../../src/lib/app-door/types";
-import { choicesBody, hourWords, isContacts, isFollowers, isFollowing, seeAllWords } from "./people-rules";
+import { choicesBody, hourWords, isCheckInSaved, isContacts, isFollowers, isFollowing, seeAllWords } from "./people-rules";
 
 const note = { title: "About Ben", hint: "Your private notes. Only you can see them.", text: "Likes mornings.", max: 5000, save: "Save", notSaved: "Nothing was saved. What you typed is still in the box." };
 const datedNotes = { title: "Notes with a date", hint: "A note shows on your calendar on its day. Only you can see it.", day: "Day", text: "Note about Ben for that day", add: "Add note", remove: "Remove", list: [{ id: "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a71", day: "2026-12-12", dayWords: "Sat, Dec 12, 2026", text: "Exam today." }] };
@@ -47,6 +47,27 @@ const following = (over: Partial<AppFollowing> = {}): AppFollowing => ({
   emails: null,
   hosts: [host()],
   ...over,
+});
+
+describe('the bell of "Remind me to check in" (plans/158, part 2)', () => {
+  const bell = { says: "Remind me to check in with Ben", week: "Next week", month: "Next month", remove: "Remove", set: null };
+  const set = { id: "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a72", words: "Reminder: Dec 28" };
+  it("is taken with none set, with one set, as null, and left out by an older server", () => {
+    expect(isContacts(contacts({ people: [person({ checkIn: bell })] }))).toBe(true);
+    expect(isContacts(contacts({ people: [person({ checkIn: { ...bell, set } })] }))).toBe(true);
+    expect(isContacts(contacts({ people: [person({ checkIn: null })] }))).toBe(true);
+    expect(isContacts(contacts())).toBe(true);
+  });
+  it("is not taken with a word missing, a reminder with no number or no words, or beside someone with no notepad", () => {
+    for (const broken of [{ ...bell, week: "" }, { ...bell, remove: undefined }, { ...bell, set: { id: "7", words: "Reminder: Dec 28" } }, { ...bell, set: { ...set, words: "" } }, { ...bell, set: undefined }, "bell"])
+      expect(isContacts(contacts({ people: [person({ checkIn: broken as never })] }))).toBe(false);
+    expect(isContacts(contacts({ people: [person({ note: null, datedNotes: null, checkIn: bell })] }))).toBe(false);
+  });
+  it("the answer to a step: the reminder she has now, or none", () => {
+    expect(isCheckInSaved({ set })).toBe(true);
+    expect(isCheckInSaved({ set: null })).toBe(true);
+    for (const broken of [null, {}, { set: { id: "../x", words: "x" } }, { set: "Dec 28" }, { error: { code: "not_valid" } }]) expect(isCheckInSaved(broken)).toBe(false);
+  });
 });
 
 describe("people you have talked to, in the app", () => {

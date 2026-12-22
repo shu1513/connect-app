@@ -23367,6 +23367,71 @@ for hosting"), the yearly statement, and the answer on "Become a host". No amoun
 version would have to be accepted again by every host); lawyer file section 105 asks. The
 names inside the code (`feeParts`, comments) stay. A text change: no CodeRabbit and no Astra.
 
+## Plan 158, part 1: "Remind me to check in", the website (21 December 2026)
+
+A host can set a reminder about a past customer. In a person's box on "People you have talked
+to" a bell stands beside the pencil; it opens "Next week" and "Next month". While one is set the
+box says "Reminder: Dec 28" with a small grey "Remove", and the bell has the pencil's dot. From
+that day (her own time zone) her home page has a yellow row "Check in with Sam" with "Done"; the
+words open his box with her notes open. One reminder for each person, no text of its own, no
+email, and no sentence anywhere about what a reminder is. A new table, `check_ins` (migration
+0143). The plan (`plans/158-check-in.md`) also holds the second half, the row "Haven't called
+lately" with each person's own rhythm, and the research behind its numbers; that half and the
+phone apps are parts 2 to 4.
+
+Astra read the plan before any code (ten points; see the plan for what was taken): each
+setting has its own number so an old page cannot take away a newer reminder, a wipe of either
+account deletes it, and the home row opens his notes straight away. Astra then read the code
+(five points, all taken): "Remove" in a box that is out of date answers with the reminder she
+really has, the Back button cannot bring an old row back, a reminder hidden by a block cannot be
+removed from a page left open, and one can only be set about someone she has had a call with.
+
+Checked: type and style checks; the new tests of the day rules; a new check,
+`check-in-check` (41 checks on a private database: who may set one, the day by her time zone,
+the customer's pages, a block and a closed account, the real buttons in a hidden browser at
+computer and phone width, no email or message or phone alert, the wipe); the older
+`home-check`, `app-home-check` and `dated-notes-check` on the same database (two checks fail
+there that are not from this change: in `app-home-check` the one about the web address of her
+shared page, on a test address; in `dated-notes-check` the founder's pages, because that
+database has no test admin). Looked at in pictures at both widths. Lawyer file section 106.
+
+## Plan 158, part 2: "Remind me to check in" in the phone apps, and its notification (21 December 2026)
+
+The same reminder in the apps. On the People screen the bell stands beside the pencil (the same
+round button, with the pencil's dot while a reminder is set); it opens "Next week" and "Next
+month", and a set reminder reads "Reminder: Dec 28" with a small grey "Remove". On the home
+screen her due reminders are yellow rows, "Check in with Sam" with "Done"; a touch on the words
+opens the People screen at Sam's box with her notes open. On the day, from 9 in the morning
+where she is, the helper writes one notification for her phone: "You have a reminder.", with
+no name. A touch on it leads to the same place. It is written once for each setting, not while
+she is in a call and not while the reminder is hidden from her (both wait for a later round),
+and it is about the reminder's own number, never the customer's. No email.
+
+What the app is sent: `checkIn` in each person's box and `checkIns` on the home screen (both
+left out by an older server and ignored by an older app), two new steps
+(`POST /api/app/contacts/[key]/check-in` and `/check-in-remove`), a new notification kind
+`check_in` and a new place a touch can lead (`people`). An app installed before this part says
+of such a notification that it is no longer open; real notifications are switched off, so
+nobody has one. A notification that could not be sent within a day ends by itself, so
+nothing arrives in a pile on the day notifications are switched on. Migration 0144 adds
+`told_at` to `check_ins`. The helper must be deployed with
+the website, as always.
+
+Checked: the type and style checks of both sides, all unit tests of both sides (new ones for
+the 9 o'clock rule and for the app's three checkers), the app's bundle (`expo export`), and a
+new real check, `scripts/check-in-app-check.ts`, on a private database with the running site
+(37 checks: the bell's steps through the app's addresses, the home rows, the helper's job at
+chosen hours, during a call, across a block and with no phone, what the phone is handed, where
+a touch leads for her and for anyone else, and that nothing reaches the customer or becomes an
+email), and looked at on the iPhone simulator (the row, the opened box with her note, the bell,
+"Next week", "Remove", "Done"; not on the Android phone, and no real notification: those are
+switched off). The older `check-in-check`, `app-people-check`, `app-notices-check` and
+`app-home-check` were run again (the last still has its one failure about a test address,
+which is not from this change); two of them list the app's fields exactly and were given the
+new ones.
+
+Read by Astra (six points, five taken; the plan lists them) and checked again after the fixes.
+
 ## Less to read: the whole app (21 December 2026)
 
 The founder asked for a walk through every screen, as a customer and as a host, for a list of
@@ -23392,4 +23457,4 @@ the report form, every past call that is not an ordinary one, and a short "Your 
 home (the only way there from home). **Not done:** the empty Following page does not explain
 that a call makes you follow (the founder cut that kind of paragraph himself); the block box,
 the delete-account page, the request box and the agreements were left alone. Lawyer file
-section 106 lists every money, safety and privacy line with what it says now.
+section 107 lists every money, safety and privacy line with what it says now.

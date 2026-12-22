@@ -21,6 +21,7 @@ import { NAMED_KINDS } from "@/lib/app-door/earnings-shown";
 import { isAvailableNow } from "@/lib/booking/now-rules";
 import { canChoose } from "@/lib/disputes/rules";
 import { ownPaymentOf } from "@/lib/payments/own";
+import { dueCheckInAbout } from "@/lib/people/check-ins";
 import { owedPaymentOf } from "@/lib/payments/owing";
 import { isAnswered, moneyAtStake } from "@/lib/refunds/requests";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
@@ -138,6 +139,20 @@ export async function queueNotice(
     )
     .onConflictDoNothing();
 }
+
+/** Whether a call of this person's, as host or as customer, is under way by its booked time. */
+export async function inACall(userId: string, now: Date): Promise<boolean> {
+  const calls = schema.calls;
+  const found = await db
+    .select({ id: calls.id })
+    .from(calls)
+    .where(and(or(eq(calls.hostId, userId), eq(calls.customerId, userId)), lte(calls.startsAt, now), gt(calls.endsAt, now), isNull(calls.cancelledAt), isNull(calls.safetyEndedAt)))
+    .limit(1);
+  return found.length > 0;
+}
+
+/** How long a reminder's notification is put back for while she is in a call. */
+const IN_CALL_WAIT_MS = 2 * 60_000;
 
 /** Is the phone still that person's, and does the sign-in it was registered in still stand? */
 async function phoneStands(row: PhoneNotice, now: Date): Promise<AppPhone | null> {
@@ -309,6 +324,9 @@ async function stillSo(row: Pick<PhoneNotice, "kind" | "userId" | "aboutId" | "v
     case "new_message":
       // The look before a new message's alert is handed over. (A touched one asks less: `mayOpenConversation`.)
       return messageStillNew(row);
+    case "check_in":
+      // Her reminder to check in (plans/158): still hers, its day has come, and she may still read it.
+      return (await dueCheckInAbout(row.userId, row.aboutId, now)) !== null;
   }
 }
 
@@ -529,6 +547,12 @@ export async function deliverPhoneNotices(now: Date, transport?: Transport, only
       continue;
     }
     const phone = await phoneStands(row, at);
+    // Her reminder to check in waits while she is in a call (plans/158; the founder, 19 December 2026): it was not
+    // written during one, and one that is sent late (the service was busy) is put back, not given up.
+    if (phone && row.kind === "check_in" && (await inACall(row.userId, at))) {
+      await settle(row, { status: "queued", nextAttemptAt: new Date(at.getTime() + IN_CALL_WAIT_MS) });
+      continue;
+    }
     if (!phone || !isNoticeKind(row.kind) || !(await stillSo(row, at))) {
       await settle(row, { status: "not_wanted", lastError: phone ? "no longer so at the moment of sending" : "the phone or its sign-in no longer stands" });
       continue;
@@ -653,7 +677,9 @@ export type NoticeTarget =
   /** A new message: the conversation's own screen. */
   | { screen: "conversation"; id: string }
   /** Times that were proposed (plans/131): the proposal's own screen. */
-  | { screen: "proposal"; id: string };
+  | { screen: "proposal"; id: string }
+  /** "People you have talked to", at one person, with her notes about them open (plans/158): by that person's mark. */
+  | { screen: "people"; key: string };
 
 /**
  * A notification that was touched: where it leads, for the signed-in person on the phone it was
@@ -730,5 +756,12 @@ export async function noticeFor(person: { id: string; sessionId: string }, phone
     case "new_message":
       // Answered above, by its own look.
       return null;
+    case "check_in": {
+      // Her reminder to check in (plans/158): that person's box on "People you have talked to", by their mark.
+      const customerId = await dueCheckInAbout(person.id, found.notice.aboutId!, now);
+      if (!customerId) return null;
+      const { contactKey } = await import("@/lib/app-door/people");
+      return { screen: "people", key: contactKey(person.id, customerId) };
+    }
   }
 }

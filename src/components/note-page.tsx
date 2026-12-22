@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { saveNoteNow, type NoteSaved } from "@/app/contacts/actions";
+import type { CheckIn } from "@/lib/home/check-in";
 import { NOTE_PAGE_WORDS, noteDayLine, noteToSave, tidyNote, withDayLine } from "@/lib/people/note-rules";
+import { useCheckInBell } from "./check-in-bell";
 
 /** How long after the last key a change is saved. */
 const WAIT_MS = 800;
@@ -246,9 +248,10 @@ export function NotePage({ hostId, customerId, name, text, max, callAt, onStored
  * The page is made on the first opening and then only hidden, so that what she typed and a save under way are kept
  * while it is folded shut.
  */
-export function NoteBehindPencil({ children, hostId, customerId, name, text, max }: { children?: ReactNode; hostId: string; customerId: string; name: string; text: string | null; max: number }) {
-  const [open, setOpen] = useState(false);
-  const [made, setMade] = useState(false);
+export function NoteBehindPencil({ children, hostId, customerId, name, text, max, checkIn, startOpen = false }: { children?: ReactNode; hostId: string; customerId: string; name: string; text: string | null; max: number; checkIn?: CheckIn | null; startOpen?: boolean }) {
+  const [open, setOpen] = useState(startOpen);
+  const [made, setMade] = useState(startOpen);
+  const reminder = useCheckInBell({ hostId, customerId, name, checkIn });
   const [hasNote, setHasNote] = useState(Boolean(text));
   const showIt = useCallback(() => setOpen(true), []);
   return (
@@ -272,7 +275,9 @@ export function NoteBehindPencil({ children, hostId, customerId, name, text, max
           </svg>
           {hasNote && <span className="absolute -top-0.5 -right-0.5 size-3 rounded-full border-2 border-white bg-[#c2410c]" />}
         </button>
+        {reminder.bell}
       </div>
+      {reminder.under}
       {made && (
         <div hidden={!open}>
           <NotePage hostId={hostId} customerId={customerId} name={name} text={text} max={max} onStored={setHasNote} onProblem={showIt} />
