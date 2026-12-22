@@ -787,7 +787,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
       <h2 className="mt-10 text-lg font-semibold">Visits to host pages</h2>
       <p className="mt-1 text-sm opacity-70">
         On: a visit to a host&apos;s page is counted (one browser once a day, without a cookie), and each host reads &quot;Last 7 days: 42 visits to your
-        page · 3 call requests&quot; on her home page. Off: nothing is counted, no signal is sent, and no host sees the line; the totals counted so far are
+        page · 3 call requests&quot; on her page &quot;Insights&quot;. Off: nothing is counted, no signal is sent, and no host sees the line; the totals counted so far are
         kept. Keep this off for real visitors until the lawyer has answered (docs/for-the-lawyer.md, section 39).
         {current.pageVisitsOnAt && ` On since ${current.pageVisitsOnAt.toISOString().slice(0, 16).replace("T", " ")} UTC.`}
       </p>

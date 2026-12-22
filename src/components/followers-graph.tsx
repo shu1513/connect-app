@@ -5,7 +5,8 @@ import { endSide, followerLine, GRAPH, GRAPH_WORDS, graphPoints, graphSaid, type
  * each of the last 28 days, between her lowest and her highest number, with the first and the last number written
  * at its ends, the first and the last day under it, and one line of words ("128 followers · 10 more than 28 days
  * ago"). A plain drawing: no chart library. Each day stands right over the same day of the chart of requests under
- * it, and says its number under the pointer.
+ * it, and says its number under the pointer. Someone who cannot see it is told the first and the last number, the
+ * lowest and the highest, and each day on which the number changed.
  */
 export function FollowersGraph({ graph }: { graph: FollowerGraph }) {
   const { days } = graph;

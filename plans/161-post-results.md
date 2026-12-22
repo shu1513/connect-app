@@ -238,9 +238,11 @@ after review edits.
   "Requests · last 28 days" with the chart of part 1, then her posts with the lines of part 2.
 - **The graph** (`src/components/followers-graph.tsx`): a line between her lowest and her highest number of
   those days, a plain drawing. Each day's point stands right over the same day's bar in the chart of requests
-  under it (F3). The first and the last number are written at the line's ends, over the end or under it,
-  whichever keeps the number off the line. Each day says its number under the pointer, and the whole graph is
-  said in words for someone who cannot see it. Under it: "134 followers · 10 more than 28 days ago".
+  under it (F3). The first and the last number are written at the line's ends, over the end or under it, by
+  which way the line goes next (a line that goes both up and down in its first days can still touch a long
+  number on a narrow screen). Each day says its number under the pointer; someone who cannot see the graph is
+  told the first and the last number, the lowest and the highest, and each day the number changed. Under it:
+  "134 followers · 10 more than 28 days ago".
 - **The rule** (`src/lib/follows/graph-rules.ts`, with tests; not in `result-rules.ts` as planned, because it is
   about followers): someone counts on a day when his follow had begun by the end of that day on her own clock
   and had not ended by then.
@@ -349,6 +351,20 @@ happen: only a signed-in person sees posts). Not taken: only first requests and 
 founder decided R4 and R5); leaving suggested posts out; keeping daily totals for 90 days; a sort control.
 One caution of Astra's is kept as a known limit: a weak post on a day she is available can beat a strong post
 on a day her calendar is full, and the numbers cannot show that.
+
+## Astra's read of part 3's code (GPT-6.3 Astra, high, 22 December 2026): "ready with changes", seven points
+
+Found sound: only the signed-in person's own numbers are read, and nothing about a follower leaves the server.
+Six taken. (1) The two readings of her follows could see a follow before and after it ended and count it twice:
+both now read one snapshot. (3) A day was worked out with a new formatter for every follow, a second for a host
+who gained 20,000 followers: one formatter now. (4) The number at an end of the line can still touch a line that
+goes both ways: the promise here is worded as it is. (5) Someone who cannot see the graph was told only its ends
+and its range: now also each day the number changed. (6) The check's days were counted in periods of 24 hours,
+which fails late at night in a week the clocks change: now by calendar days. (7) The admin page still said a host
+reads her visits on her home page. **Not taken:** (2) a host whose profile went back to "pending", with
+followers and no call or request, has no "Hosting" line at all on her home page, so no "Insights" link. That is
+the line's own rule from before this plan, and her "followers" link goes the same way; changing when the line
+shows is not this plan's to do.
 
 ## Astra's read of part 2's code (GPT-6.3 Astra, high, 22 December 2026): "not ready", ten points, all taken
 

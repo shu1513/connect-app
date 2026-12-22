@@ -87,16 +87,24 @@ export async function followSpansOf(hostId: string, since: Date): Promise<{ stea
   const blockedAt = sql`(select min(${blocks.createdAt}) from ${blocks} where (${blocks.blockerId} = ${hostId} and ${blocks.blockedId} = ${follows.followerId}) or (${blocks.blockedId} = ${hostId} and ${blocks.blockerId} = ${follows.followerId}))`;
   // (`least` passes over what is empty, and is empty only when all four are.)
   const until = sql<Date | null>`least(${follows.unfollowedAt}, ${user.pausedAt}, ${user.closedAt}, ${blockedAt})`.mapWith(follows.createdAt);
-  const hers = () => db.select({ from: follows.createdAt, until }).from(follows).innerJoin(user, eq(user.id, follows.followerId));
-  const [[steady], moving] = await Promise.all([
-    db
-      .select({ n: count() })
-      .from(follows)
-      .innerJoin(user, eq(user.id, follows.followerId))
-      .where(and(eq(follows.hostId, hostId), lt(follows.createdAt, since), sql`${until} is null`)),
-    hers().where(and(eq(follows.hostId, hostId), or(and(gte(follows.createdAt, since), sql`${until} is null`), sql`${until} >= ${since.toISOString()}::timestamptz`))),
-  ]);
-  return { steady: steady?.n ?? 0, moving };
+  // Both readings in one look at the database (one snapshot): a follow that ends between two looks would be counted
+  // by both, as steady and as moving.
+  return db.transaction(
+    async (tx) => {
+      const [steady] = await tx
+        .select({ n: count() })
+        .from(follows)
+        .innerJoin(user, eq(user.id, follows.followerId))
+        .where(and(eq(follows.hostId, hostId), lt(follows.createdAt, since), sql`${until} is null`));
+      const moving = await tx
+        .select({ from: follows.createdAt, until })
+        .from(follows)
+        .innerJoin(user, eq(user.id, follows.followerId))
+        .where(and(eq(follows.hostId, hostId), or(and(gte(follows.createdAt, since), sql`${until} is null`), sql`${until} >= ${since.toISOString()}::timestamptz`)));
+      return { steady: steady?.n ?? 0, moving };
+    },
+    { isolationLevel: "repeatable read", accessMode: "read only" },
+  );
 }
 
 /** What a host sees of one follower: the card is "the profile" (Connect has no profile page for a customer). */

@@ -370,7 +370,7 @@ async function main() {
     }
 
     // ------------------------------------------------------------------------------------------------------------
-    console.log("\n6. The words on Mia's home page");
+    console.log("\n6. The words on Mia's page \"Insights\"");
     {
       const turnedOn = (at: Date) => db.update(schema.siteSwitches).set({ pageVisitsOnAt: at }).where(eq(schema.siteSwitches.id, 1));
       const total = (day: string, visits: number) => db.insert(days).values({ hostId: mia.id, day, visits }).onConflictDoUpdate({ target: [days.hostId, days.day], set: { visits } });
@@ -476,7 +476,7 @@ async function main() {
       check("with her page hidden there is no \"Share your link\" and no line, on her home page and on \"Insights\"", hidden.status === 200 && !hidden.html.includes("Share your link") && hiddenInsights.status === 200 && !hiddenInsights.html.includes("Share your link") && linesOn(hiddenInsights.html) === null);
       const hiddenInApp = await appLines();
       check("nor in the app's home answer", hiddenInApp === null, JSON.stringify(hiddenInApp));
-      check("every time, the app's home answer carried the very lines of the website's home page", appDiffered.length === 0, appDiffered[0] ?? "");
+      check("every time, the app's home answer carried the very lines of the website's page \"Insights\"", appDiffered.length === 0, appDiffered[0] ?? "");
       await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, mia.id));
       await db.delete(days).where(eq(days.hostId, mia.id));
     }

@@ -270,7 +270,9 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n11. The followers graph (part 3): her number day by day, from what is kept already");
     const gina = await host("gina");
-    const ago = (days: number) => new Date(Date.now() - days * DAY);
+    // The middle of the day so many calendar days ago in Los Angeles, whatever the hour this runs at, also in a week the clocks change.
+    const midday = new Date(`${new Intl.DateTimeFormat("en-CA", { timeZone: LA }).format(new Date())}T20:00:00.000Z`).getTime();
+    const ago = (days: number) => new Date(midday - days * DAY);
     const fan = async (name: string, began: number, ended: number | null = null) => {
       const one = await person(name);
       await db.insert(schema.follows).values({ followerId: one.id, hostId: gina.id, how: "self", createdAt: ago(began), unfollowedAt: ended === null ? null : ago(ended) });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { dayOf } from "@/lib/home/rules";
 import { endSide, followerGraph, followerLine, graphPoints, graphSaid, GRAPH, hasFollowerGraph, type FollowSpan } from "./graph-rules";
 
 const LA = "America/Los_Angeles";
@@ -33,6 +34,15 @@ describe("the followers graph, day by day", () => {
     expect(on(graph, "2026-12-21")).toBe(119);
     expect(on(graph, "2026-12-01")).toBe(119);
     expect(on(graph, "2026-11-30")).toBe(118);
+  });
+
+  it("writes a day as the rest of the app does (`dayOf`), in zones far from each other", () => {
+    for (const zone of ["Pacific/Kiritimati", "Pacific/Pago_Pago", "Asia/Kolkata", LA]) {
+      const moment = new Date("2026-12-12T10:30:00.000Z");
+      const graph = followerGraph(now, zone, 0, [{ from: moment, until: null }]);
+      expect(graph.days.find((one) => one.day === dayOf(moment, zone))?.followers).toBe(1);
+      expect(graph.days.filter((one) => one.followers === 0).every((one) => one.day < dayOf(moment, zone))).toBe(true);
+    }
   });
 
   it("puts a follow on the day of her own clock", () => {
@@ -115,6 +125,7 @@ describe("the drawing", () => {
   });
   it("is said in words for someone who cannot see it", () => {
     const graph = numbers(118, [...Array.from({ length: 10 }, () => span("2026-12-05")), span("2026-11-01", "2026-11-27")]);
-    expect(graphSaid(graph.days)).toBe("Followers, last 28 days: from 119 on Nov 25 to 128 on Dec 22. Lowest 118, highest 128.");
+    expect(graphSaid(graph.days)).toBe("Followers, last 28 days: from 119 on Nov 25 to 128 on Dec 22. Lowest 118, highest 128. Nov 27: 118. Dec 5: 128.");
+    expect(graphSaid(numbers(50, []).days)).toBe("Followers, last 28 days: from 50 on Nov 25 to 50 on Dec 22. Lowest 50, highest 50.");
   });
 });

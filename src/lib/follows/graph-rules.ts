@@ -6,7 +6,6 @@
  * keeps the moment it began, and what ended it has its own moment (his unfollow, a block between the two, his
  * account being paused or closed).
  */
-import { dayOf } from "@/lib/home/rules";
 import { chartDays } from "@/lib/posts/result-rules";
 import { FOLLOWERS_WORDS } from "@/lib/people/people-words";
 
@@ -34,7 +33,15 @@ export type FollowerGraph = {
  */
 export function followerGraph(now: Date, timeZone: string, steady: number, moving: readonly FollowSpan[]): FollowerGraph {
   const days = chartDays(now, timeZone, [], []);
-  const spans = moving.map((span) => ({ from: dayOf(span.from, timeZone), until: span.until ? dayOf(span.until, timeZone) : null }));
+  // The calendar day of a moment on her clock, "2026-12-12", as `dayOf` (src/lib/home/rules.ts) writes it, with one
+  // formatter for all her follows: making one for each takes a second for a host who gained 20,000 followers.
+  const format = new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+  const dayOf = (moment: Date) => {
+    const parts = format.formatToParts(moment);
+    const part = (type: string) => parts.find((one) => one.type === type)?.value ?? "";
+    return `${part("year")}-${part("month")}-${part("day")}`;
+  };
+  const spans = moving.map((span) => ({ from: dayOf(span.from), until: span.until ? dayOf(span.until) : null }));
   // Day keys ("2026-12-12") sort as the days do.
   const at = (day: string) => steady + spans.filter((span) => span.from <= day && (span.until === null || span.until > day)).length;
   const first = days[0].day;
@@ -89,7 +96,8 @@ export function graphPoints(days: readonly FollowerDay[]): Array<{ x: number; y:
 
 /**
  * Whether the number at an end of the line is written over that end or under it: over, unless the line is higher
- * on one of the three days beside it, where the number would lie on the line.
+ * on one of the three days beside it, where the number would lie on the line. (A line that goes both up and down
+ * in those three days can still touch a long number on a narrow screen.)
  */
 export function endSide(points: ReadonlyArray<{ y: number }>, end: "first" | "last"): "over" | "under" {
   const at = end === "first" ? points[0] : points[points.length - 1];
@@ -97,9 +105,13 @@ export function endSide(points: ReadonlyArray<{ y: number }>, end: "first" | "la
   return beside.some((point) => point.y < at.y) ? "under" : "over";
 }
 
-/** For someone who cannot see the graph: "Followers, last 28 days: from 118 on Nov 25 to 128 on Dec 22. Lowest 117, highest 128." */
+/**
+ * For someone who cannot see the graph: "Followers, last 28 days: from 118 on Nov 25 to 128 on Dec 22. Lowest 117,
+ * highest 128." and then each day on which the number changed, with its number: " Nov 27: 117. Dec 5: 128."
+ */
 export function graphSaid(days: readonly FollowerDay[]): string {
   const numbers = days.map((day) => day.followers);
   const [first, last] = [days[0], days[days.length - 1]];
-  return `Followers, last ${days.length} days: from ${first.followers} on ${first.label} to ${last.followers} on ${last.label}. Lowest ${Math.min(...numbers)}, highest ${Math.max(...numbers)}.`;
+  const changes = days.filter((day, index) => index > 0 && day.followers !== days[index - 1].followers).map((day) => ` ${day.label}: ${day.followers}.`);
+  return `Followers, last ${days.length} days: from ${first.followers} on ${first.label} to ${last.followers} on ${last.label}. Lowest ${Math.min(...numbers)}, highest ${Math.max(...numbers)}.${changes.join("")}`;
 }
