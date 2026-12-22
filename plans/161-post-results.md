@@ -124,7 +124,7 @@ after review edits.
 - **The chart** (`src/lib/posts/results.ts`): requests per day from `bookings.requestedAt` with `sentToHost()`
   (`src/lib/people/contacts.ts`, the count plan 72's line already uses), her posts' days from `network_posts`
   and `text_posts`. Drawn with plain boxes like `src/components/week-bars.tsx`; no chart library.
-- **The page**: `src/app/host/posts/page.tsx`. The home line beside "Copy your link" in `src/app/page.tsx`.
+- **The page**: `src/app/host/posts/page.tsx`. The home link under "Copy your link" in `src/app/page.tsx`.
 - **Database** (part 2, `src/db/schema.ts`): three numbers (views, opens, requests) on `network_posts` and on
   `text_posts`, read only for the post's owner, so they go when the post goes; one new table `post_presses`
   (customer, host, post kind, post, pressed at; one line per customer and host). The switch is a column on
@@ -149,9 +149,8 @@ after review edits.
 - **Apps**: `mobile/src/posts/home-feed.tsx` (the feed is a plain scrolling view with no report of its own
   on which cards are on screen: measure the cards the way `mobile/src/home/sections.tsx` does, with the one
   second, and stop while Home is covered), `post-top.tsx` (the press), a new screen, new addresses under
-  `/api/app` named in
-  `src/lib/app-door/addresses.ts` and `scripts/app-sweep-check.ts`. A copy of the app from before part 3 sends
-  no signals: its views are not counted.
+  `/api/app` named in `src/lib/app-door/addresses.ts` and `scripts/app-sweep-check.ts`. A copy of the app
+  from before part 3 sends no signals: its views are not counted.
 
 ## What is not built, and why (kept up to date)
 
