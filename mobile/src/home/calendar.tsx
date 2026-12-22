@@ -1,7 +1,8 @@
 import { router } from "expo-router";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Pressable, Share, StyleSheet, Text, View, type DimensionValue } from "react-native";
-import type { AppAsk, AppCall, AppDatedNoteDone, AppDayNote, AppKeptBlock, AppOwnAsk } from "../../../src/lib/app-door/types";
+import type { AppAsk, AppCall, AppDatedNoteDone, AppDayNote, AppKeptBlock, AppOwnAsk, AppReminder, AppReminderDone } from "../../../src/lib/app-door/types";
+import { CHECK_IN_WORDS, reminderMark } from "../../../src/lib/home/check-in";
 import { CALENDAR, EMPTY_GRID, dayToMoveTo, lineIn, linesIn, totalWords } from "../../../src/lib/home/calendar";
 import { dayAfter, dayOf } from "../../../src/lib/home/rules";
 import { ask } from "@/lib/api";
@@ -12,6 +13,7 @@ import { Button } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 import { CalendarBox, RequestsAt } from "./calendar-box";
 import { CallRow } from "./call-row";
+import { ReminderBell, ReminderForm, ReminderShown } from "./reminder-box";
 
 /** The look of a call's block: hosted, booked, finished. The same in light and dark, as on the website: light blocks, dark words. */
 const LOOK = {
@@ -34,6 +36,10 @@ const NOTE = { fill: "#fafaf9", ink: "#44403c", line: "#a8a29e" } as const;
  * exactly one line of them high. The row under the grid, and the list view, grow all the way.
  */
 const GRID_TEXT = 1.3;
+/** A reminder of her own (plans/159): a thin yellow mark at the top of its day, as on the website. */
+const REMINDER_LOOK = { fill: "#fef9c3", ink: "#713f12", line: "#fde047" } as const;
+/** Two touches on one day this close together make a new reminder for it, as on the website. */
+const QUICK_TOUCHES_MS = 450;
 /** How tall one line of a block's words usually is (`styles.blockWords`): a block says its words over as many lines as it is tall. */
 const BLOCK_LINE = 14;
 /**
@@ -103,6 +109,8 @@ export function Calendar({
   asks,
   own,
   notes,
+  reminders,
+  remind,
   kept,
   serverNow,
   day,
@@ -122,6 +130,10 @@ export function Calendar({
   asks: AppAsk[];
   own: AppOwnAsk[];
   notes: AppDayNote[];
+  /** Her reminders of the days around the day in view (plans/159, part 3); none from a server from before it. */
+  reminders: AppReminder[];
+  /** She can make a reminder here: a host. Then there is a "+" beside the arrows, and two quick touches on a day make one for it. */
+  remind: boolean;
   kept: AppKeptBlock[];
   serverNow: string;
   day: string | null;
@@ -151,7 +163,7 @@ export function Calendar({
   const [removing, setRemoving] = useState(false);
   const [noteSaid, setNoteSaid] = useState<string | null>(null);
   const zone = phoneZone();
-  const { days, today, hours: usualHours, pieces, notesInView, empty, inView, firstDayOf, ownInView, firstDayOfOwn, total } = calendarView({ calls, asks, own, notes, kept, day, serverNow, zone });
+  const { days, today, hours: usualHours, pieces, notesInView, remindersInView, empty, inView, firstDayOf, ownInView, firstDayOfOwn, total } = calendarView({ calls, asks, own, notes, reminders, kept, day, serverNow, zone });
   const shown = day ?? today;
   // The line over the calendar, in the website's own words (plans/95): never an amount that is nothing.
   const line = totalWords(total, { days: days.length, holdsToday: days.includes(today) }, allTimeCents);
@@ -165,7 +177,25 @@ export function Calendar({
   // The block whose box is open: a requested time and a kept time are named with a word in front, so no two kinds share a name.
   const chosenAsk = asks.find((one) => `ask:${one.startsAt}` === chosen) ?? null;
   const chosenKept = kept.find((one) => `kept:${one.id}` === chosen) ?? null;
+  // A reminder of hers that is open, and the day a new one is being made for.
+  const chosenReminder = remindersInView.find((one) => `reminder:${one.id}` === chosen) ?? null;
+  const newFor = remind && chosen?.startsWith("new:") ? chosen.slice(4) : null;
   const close = () => setChosen(null);
+  // Two quick touches on a day, today or later, that are on no block: a new reminder for that day. (A touch on a
+  // call or any other block is that block's own.)
+  const lastTouch = useRef<{ day: string; at: number } | null>(null);
+  const dayTouch = (one: string) => () => {
+    if (!remind || one < today) return;
+    const was = lastTouch.current;
+    const at = Date.now();
+    if (was && was.day === one && at - was.at < QUICK_TOUCHES_MS) {
+      lastTouch.current = null;
+      setNoteSaid(null);
+      setChosen(`new:${one}`);
+    } else lastTouch.current = { day: one, at };
+  };
+  // The "+": for today when today is in view, else for the first day in view that has not passed, else for today.
+  const dayForNew = days.includes(today) ? today : (days.find((one) => one > today) ?? today);
   /** An answer given in a requested time's box is on its way: the box stays until the server has said what happened. */
   const [answering, setAnswering] = useState(false);
   /** A press in a box that leads to another screen: the box is put away first, or that screen would open underneath it. */
@@ -215,12 +245,72 @@ export function Calendar({
     </Pressable>
   );
   const noteShown = (note: AppDayNote) => <NoteShown note={note} busy={removing} onRemove={() => void removeNote(note)} />;
+  /** She removes one of her reminders, whole. Whatever came of it, the box closes and the screen is read again: it shows what there is. */
+  async function removeReminder(reminder: AppReminder) {
+    if (removing) return;
+    setRemoving(true);
+    setNoteSaid(null);
+    const answer = await ask<AppReminderDone>("/api/app/reminders/remove", { body: { id: reminder.id } });
+    setRemoving(false);
+    if (refused(answer)) return;
+    if (answer.ok) setChosen(null);
+    else setNoteSaid(answer.message);
+    onChanged();
+  }
+  /** A reminder, folded: the bell and whom it is about, never her words. A touch opens its box. */
+  const reminderButton = (reminder: AppReminder, inGrid: boolean) => {
+    const mark = reminderMark(reminder.people.map((person) => ({ id: person.key, name: person.name })));
+    return (
+      <Pressable
+        key={reminder.id}
+        accessibilityRole="button"
+        accessibilityLabel={`${CHECK_IN_WORDS.reminder}${mark ? `: ${mark}` : ""}, ${dayName(reminder.day, true)}`}
+        onPress={() => {
+          setNoteSaid(null);
+          setChosen(`reminder:${reminder.id}`);
+        }}
+        hitSlop={6}
+        style={inGrid ? [styles.note, styles.reminder, { backgroundColor: REMINDER_LOOK.fill, borderColor: REMINDER_LOOK.line }] : [styles.noteInList, styles.reminderInList]}
+      >
+        <ReminderBell size={inGrid ? 11 : 16} color={inGrid ? REMINDER_LOOK.ink : colors.accent} />
+        {inGrid ? (
+          mark ? (
+            <Text numberOfLines={1} allowFontScaling={false} style={[styles.blockWords, styles.reminderWords, { color: REMINDER_LOOK.ink }]}>
+              {mark}
+            </Text>
+          ) : null
+        ) : (
+          <Text style={[styles.small, { color: colors.accent, textDecorationLine: "underline" }]}>{mark || CHECK_IN_WORDS.reminder}</Text>
+        )}
+      </Pressable>
+    );
+  };
   // A call's row leads on, as the website's does: to the call's own page (paying, cancelling, the room), or to the results of one that is over.
   const open = (call: AppCall) => () => (call.finished ? router.push({ pathname: "/results", params: { call: call.id } }) : router.push({ pathname: "/calls/[id]", params: { id: call.id } }));
   const said = (call: AppCall) =>
     [`${dayName(dayOf(new Date(call.startsAt), zone), true)}, ${clock(call.startsAt)}`, lengthOf(call), call.name, call.hosting ? "you host" : "you booked", ...(call.finished ? ["finished"] : []), ...(call.earned ? [`earned ${call.earned.text}${call.earned.soFar ? " so far" : ""}`] : [])].join(", ");
   // What the box holds: the block that was tapped, as the server sent it last. Once it is no longer sent, nothing, and the box is closed.
-  const inBox: { title: string; body: ReactNode } | null = chosenAsk
+  const inBox: { title: string; body: ReactNode } | null = newFor
+    ? {
+        title: CHECK_IN_WORDS.reminder,
+        body: (
+          <ReminderForm
+            key={newFor}
+            day={newFor}
+            refused={refused}
+            onSaved={() => {
+              close();
+              onChanged();
+            }}
+          />
+        ),
+      }
+    : chosenReminder
+      ? {
+          title: CHECK_IN_WORDS.reminder,
+          body: <ReminderShown reminder={chosenReminder} busy={removing} onPerson={(key) => leave(() => router.push({ pathname: "/contacts", params: { person: key } }))()} onRemove={() => void removeReminder(chosenReminder)} />,
+        }
+      : chosenAsk
     ? {
         title: `${requestsWords(chosenAsk.count)} waiting for your answer`,
         body: (
@@ -306,6 +396,20 @@ export function Calendar({
           <Pressable accessibilityRole="button" accessibilityLabel="The three days after" style={round} onPress={() => onDay(dayToMoveTo(shown, 3, 1))}>
             <Text style={[styles.arrow, { color: colors.text }]}>›</Text>
           </Pressable>
+          {/* A new reminder of her own (plans/159): for a host only. */}
+          {remind ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={CHECK_IN_WORDS.add}
+              style={round}
+              onPress={() => {
+                setNoteSaid(null);
+                setChosen(`new:${dayForNew}`);
+              }}
+            >
+              <Text style={[styles.arrow, { color: colors.text }]}>+</Text>
+            </Pressable>
+          ) : null}
         </View>
       </View>
       {moving ? <Text style={[styles.small, { color: colors.accentDeep }]}>Loading other days…</Text> : null}
@@ -357,19 +461,20 @@ export function Calendar({
           <View style={styles.heads}>
             <View style={styles.gutter} />
             {days.map((one) => (
-              <Text key={one} numberOfLines={1} maxFontSizeMultiplier={GRID_TEXT} style={[styles.head, { borderBottomColor: colors.edge, color: one === today ? colors.accentDeep : colors.soft }, one === today ? styles.bold : null]}>
+              <Text key={one} numberOfLines={1} maxFontSizeMultiplier={GRID_TEXT} onPress={remind ? dayTouch(one) : undefined} suppressHighlighting style={[styles.head, { borderBottomColor: colors.edge, color: one === today ? colors.accentDeep : colors.soft }, one === today ? styles.bold : null]}>
                 {dayName(one)}
               </Text>
             ))}
           </View>
-          {/* Her notes for these days: a thin row over the hours, only when there is one. */}
-          {notesInView.length > 0 ? (
+          {/* Her reminders and notes for these days: a thin row over the hours, only when there is one. */}
+          {notesInView.length > 0 || remindersInView.length > 0 ? (
             <View style={styles.heads}>
               <View style={styles.gutter} />
               {days.map((one) => (
-                <View key={one} style={[styles.notes, { borderLeftColor: colors.line }]}>
+                <Pressable key={one} accessible={false} onPress={dayTouch(one)} style={[styles.notes, { borderLeftColor: colors.line }]}>
+                  {remindersInView.filter((reminder) => reminder.day === one).map((reminder) => reminderButton(reminder, true))}
                   {notesInView.filter((note) => note.day === one).map((note) => noteButton(note, true))}
-                </View>
+                </Pressable>
               ))}
             </View>
           ) : null}
@@ -387,7 +492,8 @@ export function Calendar({
             </View>
             {days.map((one) => (
               // In the short grid today's column is lightly shaded: it says which day is today.
-              <View key={one} style={[styles.column, { height, borderLeftColor: colors.line }, empty && one === today ? { backgroundColor: colors.notice } : null]}>
+              // (The column itself takes the two quick touches for a new reminder; it is not a button to a screen reader, which has the "+".)
+              <Pressable key={one} accessible={false} onPress={dayTouch(one)} style={[styles.column, { height, borderLeftColor: colors.line }, empty && one === today ? { backgroundColor: colors.notice } : null]}>
                 {Array.from({ length: hours.to - hours.from }, (_, index) => (
                   <View key={index} style={[styles.hourLine, { top: index * hourPixels, backgroundColor: colors.line }]} />
                 ))}
@@ -483,11 +589,12 @@ export function Calendar({
                       </Pressable>
                     );
                   })}
-              </View>
+              </Pressable>
             ))}
             {/* The box in the middle of the short grid, over the hours and beside their names. */}
             {empty && !callComing ? (
-              <View style={styles.emptyOver}>
+              // (Touches beside the box go through to the days under it.)
+              <View style={styles.emptyOver} pointerEvents="box-none">
                 <View style={[styles.emptyBox, { backgroundColor: colors.surface, borderColor: colors.edge }]}>
                   <Text maxFontSizeMultiplier={1.5} style={[styles.small, styles.bold, styles.emptyWords, { color: colors.text }]}>
                     {EMPTY_GRID.words}
@@ -517,18 +624,21 @@ export function Calendar({
       )}
       {view === "list" ? (
         <View>
-          {inView.length === 0 && ownInView.length === 0 && notesInView.length === 0 ? <Text style={[styles.small, { color: colors.soft }]}>No calls in these days.</Text> : null}
+          {inView.length === 0 && ownInView.length === 0 && notesInView.length === 0 && remindersInView.length === 0 ? <Text style={[styles.small, { color: colors.soft }]}>No calls in these days.</Text> : null}
           {days.map((one) => {
             // A call that began the day before the first day in view is listed under that first day, with its own date.
             const starting = inView.filter((call) => firstDayOf.get(call.id) === one);
             const asked = ownInView.filter((ask) => firstDayOfOwn.get(ask.id) === one);
             const noted = notesInView.filter((note) => note.day === one);
-            if (starting.length === 0 && asked.length === 0 && noted.length === 0) return null;
+            const reminded = remindersInView.filter((reminder) => reminder.day === one);
+            if (starting.length === 0 && asked.length === 0 && noted.length === 0 && reminded.length === 0) return null;
             return (
               <View key={one} style={styles.listDay}>
                 <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.small, styles.bold, { color: colors.accentDeep }]}>
                   {one === today ? "Today" : one === dayAfter(today) ? "Tomorrow" : dayName(one, true)}
                 </Text>
+                {/* Her reminders for the day: the bell and whom each is about. A touch opens its box. */}
+                {reminded.length > 0 ? <View style={styles.notesInList}>{reminded.map((reminder) => reminderButton(reminder, false))}</View> : null}
                 {/* Her notes for the day, folded as in the calendar: the text appears when she taps one. */}
                 {noted.length > 0 ? <View style={styles.notesInList}>{noted.map((note) => noteButton(note, false))}</View> : null}
                 {chosenNote && chosenNote.day === one ? noteShown(chosenNote) : null}
@@ -629,6 +739,9 @@ const styles = StyleSheet.create({
   note: { borderWidth: 1, borderRadius: 6, paddingHorizontal: 3 },
   notesInList: { flexDirection: "row", flexWrap: "wrap", columnGap: 16 },
   noteInList: { minHeight: 44, justifyContent: "center" },
+  reminder: { flexDirection: "row", alignItems: "center", gap: 2, overflow: "hidden" },
+  reminderWords: { flexShrink: 1 },
+  reminderInList: { flexDirection: "row", alignItems: "center", justifyContent: "flex-start", gap: 4 },
   noteShown: { paddingVertical: 8, gap: 6 },
   blockWords: { fontSize: 11, lineHeight: BLOCK_LINE },
   keys: { flexDirection: "row", flexWrap: "wrap", gap: 12 },

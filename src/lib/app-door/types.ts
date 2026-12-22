@@ -502,7 +502,21 @@ export type AppHome = {
    * `allTimeCents`: everything she has earned as a host, "All time" in the line over the calendar
    * (plans/95-calendar-week-line.md); nothing for someone who never hosted. One sum: what any part of it came from is not said.
    */
-  calendar: { shown: boolean; day: string | null; asks: AppAsk[]; own: AppOwnAsk[]; notes: AppDayNote[]; kept: AppKeptBlock[]; cut: boolean; most: number; allTimeCents: number };
+  calendar: {
+    shown: boolean;
+    day: string | null;
+    asks: AppAsk[];
+    own: AppOwnAsk[];
+    notes: AppDayNote[];
+    kept: AppKeptBlock[];
+    cut: boolean;
+    most: number;
+    allTimeCents: number;
+    /** Her reminders of the days around the day in view (plans/159, part 3). Left out by a server from before it; not read by an app from before it. */
+    reminders?: AppReminder[];
+    /** She can make a reminder on this calendar: a host. Left out, or false, for everybody else. */
+    remind?: boolean;
+  };
   /**
    * "Upcoming calls": the next few calls of this person, soonest first, each with the way to its page (plans/141).
    * `more`: the line under them when there are more than are listed. A server from before the plan sends none.
@@ -541,6 +555,12 @@ export type AppHome = {
   /** The last line of the page. */
   /** Her reminders to check in whose day has come, the oldest first (plans/158-check-in.md, part 2): the yellow rows on top. Left out by a server from before it. */
   checkIns?: AppCheckInDue[];
+  /**
+   * Her reminders whose day has come, whole, the oldest first (plans/159, part 3): every one, also the ones
+   * `checkIns` carries. An app that knows this list draws it in place of `checkIns`; an app from before it reads
+   * only `checkIns`, which holds just the reminders it can show (one person, no words).
+   */
+  reminders?: AppReminder[];
   takeCalls: boolean;
   /** How often the app asks again while the page is in front. */
   refreshSeconds: number;
@@ -2378,7 +2398,9 @@ export type AppNoticeOpened =
   /** Times that were proposed (plans/131): the proposal's own screen, which says how it stands. */
   | { screen: "proposal"; id: string }
   /** "People you have talked to", at the person this mark stands for, with her notes about them open (plans/158, part 2). An app from before it says the notification is no longer open. */
-  | { screen: "people"; key: string };
+  | { screen: "people"; key: string }
+  /** The home screen: for a reminder about nobody or about several people (plans/159, part 3), whose row is there. An app from before it says the notification is no longer open. */
+  | { screen: "home" };
 
 /**
  * Hosting, from the phone app (plans/45-phone-apps/14-becoming-a-host.md): applying to host, the
@@ -2739,6 +2761,22 @@ export type AppCheckInSet = { id: string; words: string };
 export type AppCheckInSaved = { set: AppCheckInSet | null };
 /** A reminder whose day has come, on her home screen: "Check in with Sam" and "Done". `key`: the person's mark, for the People screen and for the step. */
 export type AppCheckInDue = { id: string; key: string; words: string; done: string };
+
+/**
+ * A reminder of her own, whole (plans/159-reminders-on-the-calendar.md, part 3): its day, her words (empty for
+ * none) and the people it is about (none, one or several), each named by their mark on her list and their name.
+ * Only its own host is ever sent one. What it says on a row and as a mark is put together by the app from the
+ * words both sides share (src/lib/home/check-in.ts).
+ *
+ * The steps, all for the signed-in person as the host:
+ *   GET  /api/app/reminders/people              the people a reminder of hers can be about (`AppReminderPeople`)
+ *   POST /api/app/reminders/add     { day, text, people: [marks] }   answers `AppReminderDone`
+ *   POST /api/app/reminders/remove  { id }                           "Remove" and "Done": answers `AppReminderDone`
+ */
+export type AppReminderPerson = { key: string; name: string };
+export type AppReminder = { id: string; day: string; text: string; people: AppReminderPerson[] };
+export type AppReminderPeople = { people: AppReminderPerson[] };
+export type AppReminderDone = { done: true };
 
 /**
  * The answer of GET /api/app/contacts, and of the steps "invite" and "take-back" (the list read

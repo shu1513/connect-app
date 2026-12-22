@@ -37,10 +37,10 @@ import { detailsWithheld } from "./booking";
 import { callsPauseFor } from "./calls-pause";
 import { waitingDisputeFor } from "./disputes";
 import { contactKey, named } from "./people";
-import { CHECK_IN_WORDS, isBellKind } from "@/lib/home/check-in";
+import { CHECK_IN_WORDS, isBellKind, type Reminder } from "@/lib/home/check-in";
 import { requestGroups } from "./requests";
 import { mayInApp } from "./rules";
-import type { AppCall, AppHome, AppSwitches } from "./types";
+import type { AppCall, AppHome, AppReminder, AppSwitches } from "./types";
 
 /** Whether a list holds calls this person hosts and calls this person booked: only then does a row say which it is. */
 export const bothSides = (calls: Array<{ hosting: boolean }>): boolean => calls.some((call) => call.hosting) && calls.some((call) => !call.hosting);
@@ -72,6 +72,11 @@ export function callFor(call: ListedCall, /** Whether "You host this call" is sa
 }
 
 /** `texts`: this copy of the app knows a host's text posts (plans/144, part 4): its feed holds them, and a host gets her line over it. */
+/** A reminder as the app is handed it: each person by their mark on her list, never an account id. */
+const reminderFor =
+  (hostId: string) =>
+  (one: Reminder): AppReminder => ({ id: one.id, day: one.day, text: one.text, people: one.people.map((who) => ({ key: contactKey(hostId, who.id), name: named(who.name, "customer").name })) });
+
 export async function homeFor(person: { id: string; name: string; paused: boolean; timeZone?: string | null }, dayAsked: unknown, switches: AppSwitches, texts = false): Promise<AppHome> {
   // The line a host writes a post in: only for someone who may post right now, as on the website's home page.
   const writeLine = texts ? await writeLineOnHome(person.id) : null;
@@ -136,7 +141,10 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
     noCall: !home.next && home.followed.length === 0 && home.ownAsks.length === 0 && home.toAnswer.length === 0 && home.requestChoices.length === 0 ? noCallWords(home.requests.length === 0, person.paused) : null,
     calendar: {
       // Drawn for whoever has something on it, as on the website: also a request of her own, a dated note or a kept time alone (choice F2).
-      shown: home.hasCalls || home.toAnswer.length > 0 || home.ownAsks.length > 0 || home.hasNotes || home.keptTimes.length > 0,
+      shown: home.hasCalls || home.toAnswer.length > 0 || home.ownAsks.length > 0 || home.hasNotes || home.hasReminders || home.keptTimes.length > 0,
+      // Her reminders of the days around the day in view (plans/159, part 3), and whether she can make one here: a host.
+      reminders: home.reminders.map(reminderFor(person.id)),
+      remind: home.ownProfile !== null,
       day: home.day,
       asks: home.asks.map((ask) => ({ startsAt: ask.startsAt, endsAt: ask.endsAt, count: ask.count })),
       // Her own requests that are still alive, as the website's calendar is handed them (choice F).
@@ -286,6 +294,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
     dispute: await waitingDisputeFor(person.id, home.drawn),
     // "Check in with Sam" (plans/158-check-in.md, part 2): her reminders whose day has come, each with the person's
     // mark. Only the bell's kind, one person and no words: that is what an app of before plan 159 knows a reminder as.
+    // Every reminder whose day has come, whole, for an app that knows them (plans/159, part 3).
+    reminders: home.checkIns.map(reminderFor(person.id)),
     checkIns: home.checkIns.filter(isBellKind).map((one) => ({ id: one.id, key: contactKey(person.id, one.people[0].id), words: CHECK_IN_WORDS.due(named(one.people[0].name, "customer").inWords), done: CHECK_IN_WORDS.done })),
     takeCalls: home.soonest.length === 0,
     // While the card of the next call waits for the hold on the customer's card, the app asks again every few seconds

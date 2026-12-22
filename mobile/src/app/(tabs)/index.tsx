@@ -161,7 +161,7 @@ export default function HomePlace() {
       {home.hosting?.waiting ? <TextLink label={home.hosting.waiting} onPress={() => router.push("/hosting/calendar")} /> : null}
       {card && home.next ? <NextCall call={card} next={home.next} serverNow={home.serverNow} onDue={() => void reload()} /> : null}
       {/* "Check in with Sam": her own reminders whose day has come (plans/158-check-in.md, part 2). An older server sends none. */}
-      <CheckInRows rows={home.checkIns} onChanged={() => void reload()} refused={refused} />
+      <CheckInRows reminders={home.reminders} rows={home.checkIns} onChanged={() => void reload()} refused={refused} />
       {/* Someone with no call coming and nothing else on the page gets the website's line, unless they are new: the server then sends none. Search is its own place in the bar below. */}
       {home.noCall ? (
         <Card>
@@ -183,6 +183,9 @@ export default function HomePlace() {
             asks={home.calendar.asks}
             own={home.calendar.own}
             notes={home.calendar.notes}
+            // (A server from before plans/159 sends neither: no mark, no "+".)
+            reminders={home.calendar.reminders ?? []}
+            remind={home.calendar.remind === true}
             kept={home.calendar.kept}
             serverNow={home.serverNow}
             // The days shown are the days this answer is for. Other days asked for appear when their answer is in.
