@@ -23351,3 +23351,19 @@ checks, all tests of website and apps, `app-results-check` on a private database
 the iPhone simulator. The same day, on the picture of the trimmed box: "Why this amount" is gone
 for an ordinary call and stands only when the charge is not the ordinary one (tests and
 `app-results-check` on a fresh private database; not looked at on a phone again).
+
+## The fee named by what it is for (21 December 2026)
+
+The founder, on the pictures of the Hosting page: he remembered the wording he gave for
+"Become a host" on 9 December and asked for it on every screen, with the company's kind before
+its name, and with the reason for the 2% ("because we provide hosting"). Before: "Stripe's part
+is 2.9% plus 30 cents and Creator Blvd's part is 2%". Now: "Creator Blvd's fee for hosting is
+2%, and the card payment company, Stripe, has a payment processing fee of 2.9% plus 30 cents".
+Changed in one go, website and apps (they read the same words): the paragraph under "Getting
+paid", the line under the price and on the sign-up form, the note for the six countries, the
+two rows under "Details" for a host ("Stripe's payment processing fee", "Creator Blvd's fee
+for hosting"), the yearly statement, and the answer on "Become a host". No amount changed.
+**Not changed:** the Host Agreement still says "Stripe's part" and "Connect's part" (a new
+version would have to be accepted again by every host); lawyer file section 105 asks. The
+names inside the code (`feeParts`, comments) stay. A text change: no CodeRabbit and no Astra.
+

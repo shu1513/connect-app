@@ -77,8 +77,9 @@ export function feeRuleWords(view: FeeWordsView = CONNECT_WAY_VIEW): string {
   // Kept short on purpose (the founder, 6 December 2026): the whole fee first, then its two parts in one sentence.
   return (
     `The fee is ${rateWords(terms.percentBps, terms.fixedCents)} per paid call${dearer.length === 0 ? ", whatever card the customer pays with" : ""}: ` +
-    `Stripe's part is ${rateWords(terms.percentBps - CONNECT_PART_BPS, terms.fixedCents)} and ${APP_NAME}'s part is ${percentOf(CONNECT_PART_BPS)}%.` +
-    `${view.exchangeIncluded ? " Stripe's part includes its 2% for turning dollars into your own money." : ""}` +
+    // The founder, 21 December 2026: say what each fee is for, in his words of the "Become a host" page.
+    `${APP_NAME}'s fee for hosting is ${percentOf(CONNECT_PART_BPS)}%, and the card payment company, Stripe, has a payment processing fee of ${rateWords(terms.percentBps - CONNECT_PART_BPS, terms.fixedCents)}.` +
+    `${view.exchangeIncluded ? " Stripe's fee includes its 2% for turning dollars into your own money." : ""}` +
     cards +
     // The founder, 7 December 2026: say whose charge the 25 cents is (Stripe takes it from Connect for each payout).
     ` Each collection costs ${PAYOUT_FEE_CENTS} cents, which is Stripe's charge.`
@@ -99,11 +100,11 @@ export function feeExampleWords(pricePer15Cents: number, options: { example?: bo
   const others = dearerCards(view).map((card) => {
     const split = splitCharge(pricePer15Cents, { ...terms, foreignCardBps: card.bps }, true);
     const stripeCents = feeParts({ paidCents: pricePer15Cents, feeCents: split.feeCents, percentBps: terms.percentBps }).stripeCents;
-    return ` With a card ${card.from}, Stripe's part is ${moneyText(stripeCents)} (another ${percentOf(card.bps)}% of the payment), so ${percentText(split.feeCents, pricePer15Cents)} in total, and you get ${moneyText(split.hostShareCents)}.`;
+    return ` With a card ${card.from}, Stripe's fee is ${moneyText(stripeCents)} (another ${percentOf(card.bps)}% of the payment), so ${percentText(split.feeCents, pricePer15Cents)} in total, and you get ${moneyText(split.hostShareCents)}.`;
   });
   return (
     `${options.example ? "For example, of" : "Of"} a 15-minute call at ${moneyText(pricePer15Cents)}${view.exchangeIncluded ? `, paid with a card from ${view.home},` : ""} you get ${moneyText(home.hostShareCents)} (${percentText(home.hostShareCents, pricePer15Cents)}). ` +
-    `Stripe's part is ${moneyText(parts.stripeCents)} (${rateWords(terms.percentBps - CONNECT_PART_BPS, terms.fixedCents)}) and ${APP_NAME}'s part is ${moneyText(parts.connectCents)} (${percentOf(CONNECT_PART_BPS)}%): ` +
+    `${APP_NAME}'s fee for hosting is ${moneyText(parts.connectCents)} (${percentOf(CONNECT_PART_BPS)}%), and the card payment company, Stripe, has a payment processing fee of ${moneyText(parts.stripeCents)} (${rateWords(terms.percentBps - CONNECT_PART_BPS, terms.fixedCents)}): ` +
     `${percentText(home.feeCents, pricePer15Cents)} in total.` +
     others.join("")
   );

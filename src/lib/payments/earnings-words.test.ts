@@ -12,7 +12,7 @@ describe("a host's earnings, as the website and the app both say them", () => {
   it("the sentences the website's earnings box has always shown, to the letter", () => {
     expect(EARNINGS_WORDS.title).toBe("Your earnings");
     expect(EARNINGS_WORDS.rules).toBe(
-      `Collect your earnings with the button below, once every 24 hours. The money for a call is ready 24 hours after the call ends, or later if the customer has not paid yet or asks for a refund. The fee is 4.9% plus 30 cents per paid call: Stripe's part is 2.9% plus 30 cents and ${APP_NAME}'s part is 2%. A card from outside the United States costs another 1.5%. Each collection costs 25 cents, which is Stripe's charge.`,
+      `Collect your earnings with the button below, once every 24 hours. The money for a call is ready 24 hours after the call ends, or later if the customer has not paid yet or asks for a refund. The fee is 4.9% plus 30 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the card payment company, Stripe, has a payment processing fee of 2.9% plus 30 cents. A card from outside the United States costs another 1.5%. Each collection costs 25 cents, which is Stripe's charge.`,
     );
     expect(EARNINGS_WORDS.rulesAbroad).toBe("Your earnings are counted in US dollars. When you collect, Stripe turns them into your own money at its exchange rate of that moment, and pays your bank. What that exchange costs is in Stripe's rate.");
     expect(EARNINGS_WORDS.tooLittle).toBe("That is not more than the 25-cent collection charge, so there is nothing to collect yet.");
@@ -134,7 +134,7 @@ describe("a host's earnings, as the website and the app both say them", () => {
       "Nothing went to your bank this time: A$84.55 of these earnings covered money that had been taken back from your Stripe account, after the $0.25 collection charge. That is $55.91.",
     );
     expect(COLLECT_REFUSALS.notAvailable).toBe("Stripe has not made all of this money available yet. Please try again in a few hours.");
-    expect(earningsRules(feeWordsViewFor("AU"))).toContain(`on the month's payment. The fee is 5.65% plus 20 cents per paid call: Stripe's part is 3.65% plus 20 cents and ${APP_NAME}'s part is 2%.`);
+    expect(earningsRules(feeWordsViewFor("AU"))).toContain(`on the month's payment. The fee is 5.65% plus 20 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the card payment company, Stripe, has a payment processing fee of 3.65% plus 20 cents.`);
     const actions = readFileSync("src/app/host/actions.ts", "utf8");
     for (const key of ["accepted", "nothingSent", "notConfirmed"]) expect(actions, key).toContain(`EARNINGS_WORDS.${key}`);
     const collect = readFileSync("src/lib/payments/collect.ts", "utf8");
