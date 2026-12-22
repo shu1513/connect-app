@@ -541,11 +541,25 @@ export default async function HomePage(props: PageProps<"/">) {
         </section>
       )}
 
+      {/* The calendar (plans/43): the calls of the days in view, also the ones that are over. Not for someone who has nothing on it. */}
+      {/* Also for a host whose first requests wait before she has had any call, and for someone who has only sent a request or has only a dated note, on whatever day (plans/69, choice F2). */}
+      {hasCalendar && (
+        <section className={`${warm.card} mt-6`} data-calendar>
+          <h2 className={sectionTitle}>Your calendar</h2>
+          <div className="mt-2">
+            {/* Told which call is next only while its card is shown: without the card, that call's row keeps the customer's details (choice F4). */}
+            {/* Her page's address, for the same hosts as "Share your link" above: the button in the box of days that hold nothing (plans/76-empty-week-grid.md, choice E). */}
+            <CallsCalendar calls={listed.map((call) => ({ ...call, sayHosting: bothSides }))} asks={asks} askBoxes={askBoxes} notice={saidInCalendar ? notice : null} noticeKey={typeof query.n === "string" ? query.n : null} own={ownAsks} notes={datedNotes} reminders={reminders} remind={ownProfile ? { hostId: user.id } : null} kept={keptTimes} serverNow={drawn.toISOString()} day={day} nextId={card?.call.id ?? null} callComing={next !== null} cut={cut} allTimeCents={earnedAllTimeCents} shareAddress={ownProfile && ownPageOpen ? hostPageAddress(ownProfile.handle) : null} />
+          </div>
+        </section>
+      )}
+
       {/*
         "Haven't called lately" (plans/158-check-in.md, part B): up to three of her past customers with no call coming who
         have not called for longer than their own rhythm. A person's box is one button that opens her conversation
         with him; the small grey "×" takes him off the row until his next call. Never a count, never a sentence
-        about why these three, and no box at all when nobody qualifies.
+        about why these three, and no box at all when nobody qualifies. It stands directly under the calendar (the
+        founder, 21 December 2026): her calls come first, a hint after.
       */}
       {lately.length > 0 && (
         <section className={`${warm.card} mt-6`} data-not-lately>
@@ -576,19 +590,6 @@ export default async function HomePage(props: PageProps<"/">) {
               </li>
             ))}
           </ul>
-        </section>
-      )}
-
-      {/* The calendar (plans/43): the calls of the days in view, also the ones that are over. Not for someone who has nothing on it. */}
-      {/* Also for a host whose first requests wait before she has had any call, and for someone who has only sent a request or has only a dated note, on whatever day (plans/69, choice F2). */}
-      {hasCalendar && (
-        <section className={`${warm.card} mt-6`} data-calendar>
-          <h2 className={sectionTitle}>Your calendar</h2>
-          <div className="mt-2">
-            {/* Told which call is next only while its card is shown: without the card, that call's row keeps the customer's details (choice F4). */}
-            {/* Her page's address, for the same hosts as "Share your link" above: the button in the box of days that hold nothing (plans/76-empty-week-grid.md, choice E). */}
-            <CallsCalendar calls={listed.map((call) => ({ ...call, sayHosting: bothSides }))} asks={asks} askBoxes={askBoxes} notice={saidInCalendar ? notice : null} noticeKey={typeof query.n === "string" ? query.n : null} own={ownAsks} notes={datedNotes} reminders={reminders} remind={ownProfile ? { hostId: user.id } : null} kept={keptTimes} serverNow={drawn.toISOString()} day={day} nextId={card?.call.id ?? null} callComing={next !== null} cut={cut} allTimeCents={earnedAllTimeCents} shareAddress={ownProfile && ownPageOpen ? hostPageAddress(ownProfile.handle) : null} />
-          </div>
         </section>
       )}
 

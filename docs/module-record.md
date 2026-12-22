@@ -23637,3 +23637,9 @@ paragraph. A text change: checked with types, style, all unit tests, the app's b
 real checks of conversations (website and apps), and looked at on the iPhone simulator.
 An older check, `scripts/app-conversations-check.ts`, listed a contact's fields without the
 reminder's (`checkIn`, plan 158 part 2) and failed on it; its list is brought up to date.
+
+## "Haven't called lately" moved under the calendar (21 December 2026)
+
+The founder: the box "should go below the calendar, not above it". It now stands directly under
+"Your calendar" on the home page, on the website and in the apps (`plans/158-check-in.md`,
+"Under the calendar"). Nothing else changed.
