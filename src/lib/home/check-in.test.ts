@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHECK_IN_WORDS, checkInDay, checkInDayWords, checkInHour, checkInTellNow, checkInToday, isCheckInWhen } from "./check-in";
+import { CHECK_IN_WORDS, checkInDay, checkInDayWords, checkInHour, checkInTellNow, checkInToday, isBellKind, isCheckInWhen, nameJoin, namesInWords } from "./check-in";
 
 describe("the day of a reminder (plans/158)", () => {
   it('"Next week" is seven days on, across the end of a month and of a year', () => {
@@ -73,5 +73,22 @@ describe("the words", () => {
   it("the row on the home page names the person", () => {
     expect(CHECK_IN_WORDS.due("Sam Rivera")).toBe("Check in with Sam Rivera");
     expect(CHECK_IN_WORDS.bell("Sam Rivera")).toBe("Remind me to check in with Sam Rivera");
+  });
+  it("several people are named as a list is said (plans/159)", () => {
+    expect(namesInWords([])).toBe("");
+    expect(namesInWords(["Sam"])).toBe("Sam");
+    expect(namesInWords(["Sam", "Priya"])).toBe("Sam and Priya");
+    expect(namesInWords(["Sam", "Priya", "Leo"])).toBe("Sam, Priya and Leo");
+    expect(namesInWords(["Sam", "Priya", "Leo", "Ana"])).toBe("Sam, Priya, Leo and Ana");
+    expect([0, 1, 2].map((index) => nameJoin(index, 3))).toEqual(["", ", ", " and "]);
+    // The row's first words and the one-person sentence are the same words.
+    expect(`${CHECK_IN_WORDS.dueLead} ${namesInWords(["Sam"])}`).toBe(CHECK_IN_WORDS.due("Sam"));
+  });
+  it("the bell's kind is one person and no words; anything else is not", () => {
+    expect(isBellKind({ text: "", people: ["sam"] })).toBe(true);
+    expect(isBellKind({ text: "Send the recipe", people: ["sam"] })).toBe(false);
+    expect(isBellKind({ text: "", people: ["sam", "priya"] })).toBe(false);
+    expect(isBellKind({ text: "Order paper", people: [] })).toBe(false);
+    expect(isBellKind({ text: "", people: [] })).toBe(false);
   });
 });

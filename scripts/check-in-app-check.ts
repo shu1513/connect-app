@@ -17,6 +17,9 @@
  *     People screen, and leads anyone else, and her after "Done", nowhere; one that waits when she presses "Done"
  *     is not handed over; one that is sent late waits while she is in a call; one that could not be sent for a
  *     day ends by itself;
+ *   - a reminder with words of her own or with several people (plans/159-reminders-on-the-calendar.md, part 1) is
+ *     not in the home screen's list an app of before that plan reads; each person's box carries it, and "Remove"
+ *     there takes only that person off it; it is told to her phone once like any other;
  *   - none of it writes an email or a message "From Connect".
  *
  * It makes its own people (two sign up for real, to sign in the app's way), needs no Stripe, and removes what it
@@ -207,6 +210,7 @@ async function main() {
     const before = await queues();
     const today = checkInToday(ZONE, now);
     const rowsOf = (hostId: string) => db.select().from(checkIns).where(eq(checkIns.hostId, hostId)).orderBy(checkIns.createdAt);
+    const peopleOn = async (id: string) => (await db.select().from(schema.checkInPeople).where(eq(schema.checkInPeople.checkInId, id))).map((one) => one.customerId).sort();
     const noticesOf = (userId: string) => db.select().from(notices).where(and(eq(notices.userId, userId), eq(notices.kind, "check_in"))).orderBy(notices.createdAt);
     const list = async (who: Person) => (await asApp("/api/app/contacts", { who })).json as AppContacts;
     const home = async (who: Person) => (await asApp("/api/app/home", { who })).json as AppHome;
@@ -231,7 +235,7 @@ async function main() {
     const first = saved(week);
     const weekDay = checkInDay("week", today);
     check('"Next week" answers with the reminder: its number and "Reminder: …" for seven days on, by her own day', week.status === 200 && first !== null && first.words === `Reminder: ${checkInDayWords(weekDay)}`, week.text);
-    check("it is stored for that day, once", JSON.stringify((await rowsOf(maria.id)).map((row) => [row.customerId, row.dueDay, row.toldAt])) === JSON.stringify([[sam.id, weekDay, null]]));
+    check("it is stored for that day, once, about Sam", JSON.stringify(await Promise.all((await rowsOf(maria.id)).map(async (row) => [await peopleOn(row.id), row.dueDay, row.text, row.toldAt]))) === JSON.stringify([[[sam.id], weekDay, "", null]]));
     const month = await step(maria, samBox.key, "check-in", { when: "month" });
     const second = saved(month);
     check('"Next month" takes its place, with a number of its own', month.status === 200 && second !== null && second.id !== first?.id && second.words === `Reminder: ${checkInDayWords(checkInDay("month", today))}` && (await rowsOf(maria.id)).length === 1, month.text);
@@ -333,7 +337,8 @@ async function main() {
     check("nothing was written for Sam's phone", (await noticesOf(sam.id)).length === 0);
 
     // A host with no phone: her setting is marked, and nothing waits anywhere.
-    const [norasRow] = await db.insert(checkIns).values({ hostId: nora.id, customerId: sam.id, dueDay: today }).returning();
+    const [norasRow] = await db.insert(checkIns).values({ hostId: nora.id, dueDay: today }).returning();
+    await db.insert(schema.checkInPeople).values({ checkInId: norasRow.id, customerId: sam.id });
     const forNora = await writeCheckInNotices(nine);
     check("a host with no phone: her setting is marked once, and no notification is written", forNora === 1 && (await rowsOf(nora.id))[0].toldAt !== null && (await noticesOf(nora.id)).length === 0 && (await writeCheckInNotices(nine)) === 0, forNora);
     await db.delete(checkIns).where(eq(checkIns.id, norasRow.id));
@@ -405,9 +410,38 @@ async function main() {
     await step(maria, samBox.key, "check-in-remove", { id: samsId });
 
     // ----------------------------------------------------------------------
-    console.log("\n5. Nobody else, and nothing else");
+    console.log("\n5. Words of her own and several people (plans/159, part 1): what the apps are handed");
+    const recipe = `Send the recipe ${RUN}`;
+    const [shared] = await db.insert(checkIns).values({ hostId: maria.id, dueDay: today, text: recipe }).returning();
+    await db.insert(schema.checkInPeople).values([sam.id, tess.id].map((customerId) => ({ checkInId: shared.id, customerId })));
+    const sharedHome = await asApp("/api/app/home", { who: maria });
+    check("the home screen's list of reminders, which an app of before plan 159 reads, does not carry it, and her words are nowhere in the answer", JSON.stringify((sharedHome.json as AppHome).checkIns) === "[]" && !sharedHome.text.includes(recipe), (sharedHome.json as AppHome).checkIns);
+    const sharedList = await asApp("/api/app/contacts", { who: maria });
+    check("nor do Sam's box and Tess's box in the list such an app reads: it could not show the words", JSON.stringify((sharedList.json as AppContacts).people.map((one) => one.checkIn?.set ?? null)) === "[null,null]" && !sharedList.text.includes(recipe), sharedList.text.slice(0, 300));
+    // Sam opens his app while it exists.
+    await home(sam);
+    await list(sam);
+    const sharedTold = await writeCheckInNotices(nine);
+    const sharedNotice = (await noticesOf(maria.id)).find((row) => row.aboutId === shared.id);
+    const sharedSent = await deliver();
+    check(
+      "it is told to her phone once, like any other, and what the phone is handed has none of her words and nobody's name",
+      sharedTold === 1 && sharedNotice !== undefined && (await writeCheckInNotices(nine)) === 0 && sharedSent.length === 1 && sharedSent[0].to === address("maria") && sharedSent[0].body === "You have a reminder." && !JSON.stringify(sharedSent).includes(recipe) && !JSON.stringify(sharedSent).includes("Sam") && !JSON.stringify(sharedSent).includes("Tess"),
+      { sharedTold, sharedSent },
+    );
+    const sharedTouch = await touch(maria, sharedNotice!.id, mariasPhone);
+    check("touched: it has no one box to open, and leads nowhere until the apps have a place for it (part 3)", refusal(sharedTouch) === "not_found", sharedTouch.text);
+    const samOff = await step(maria, samBox.key, "check-in-remove", { id: shared.id });
+    check('"Remove" in Sam\'s box takes only Sam off it: it stays for Tess', samOff.status === 200 && saved(samOff) === null && JSON.stringify(await peopleOn(shared.id)) === JSON.stringify([tess.id]) && (await rowsOf(maria.id)).length === 1, samOff.text);
+    const samAgain = await step(maria, samBox.key, "check-in-remove", { id: shared.id });
+    check("the same press again, from a screen that is out of date, changes nothing", samAgain.status === 200 && JSON.stringify(await peopleOn(shared.id)) === JSON.stringify([tess.id]), samAgain.text);
+    const tessOff = await step(maria, tessBox.key, "check-in-remove", { id: shared.id });
+    check('"Remove" in the box of the last person on it removes it', tessOff.status === 200 && saved(tessOff) === null && (await rowsOf(maria.id)).length === 0, tessOff.text);
+
+    // ----------------------------------------------------------------------
+    console.log("\n6. Nobody else, and nothing else");
     const samRead = answered.filter((one) => one.who === sam.id);
-    check("nothing the door answered Sam contains a word of a reminder", samRead.length >= 3 && samRead.every((one) => !one.text.includes("Check in with") && !one.text.includes("Reminder:") && !one.text.includes('"set"')), samRead.map((one) => one.path));
+    check("nothing the door answered Sam contains a word of a reminder, or her words", samRead.length >= 5 && samRead.every((one) => !one.text.includes("Check in with") && !one.text.includes("Reminder:") && !one.text.includes('"set"') && !one.text.includes(recipe)), samRead.map((one) => one.path));
     const mariaRead = answered.filter((one) => one.who === maria.id);
     check("nothing the door answered Maria contains Sam's or Tess's account number", mariaRead.every((one) => !one.text.includes(sam.id) && !one.text.includes(tess.id)));
     const end = await queues();
@@ -417,7 +451,8 @@ async function main() {
     const quietly = (work: PromiseLike<unknown>) => Promise.resolve(work).then(() => undefined, (error: Error) => console.log(`  (clean-up: ${error.message.slice(0, 160)})`));
     await quietly(db.delete(notices).where(inArray(notices.userId, ids)));
     await quietly(db.delete(schema.appPhones).where(inArray(schema.appPhones.userId, ids)));
-    await quietly(db.delete(checkIns).where(or(inArray(checkIns.hostId, ids), inArray(checkIns.customerId, ids))));
+    // The people on a reminder go with it.
+    await quietly(db.delete(checkIns).where(or(inArray(checkIns.hostId, ids), inArray(checkIns.customerId, ids), inArray(checkIns.id, db.select({ id: schema.checkInPeople.checkInId }).from(schema.checkInPeople).where(inArray(schema.checkInPeople.customerId, ids))))));
     await quietly(db.delete(schema.blocks).where(or(inArray(schema.blocks.blockerId, ids), inArray(schema.blocks.blockedId, ids))));
     await quietly(db.delete(schema.bookings).where(or(inArray(schema.bookings.hostId, ids), inArray(schema.bookings.customerId, ids))));
     if (callIds.length) await quietly(db.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, callIds)));

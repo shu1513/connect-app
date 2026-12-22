@@ -56,8 +56,9 @@ nobody linked the row is her words and "Done".
 way: a reminder on "Next week" or "Next month" with Sam linked and no words. A person can now be on several
 reminders (an exam on the 12th, a birthday on the 20th). Sam's box shows the nearest reminder he is on ("Reminder:
 Dec 28" and "Remove"). There, "Remove" removes the reminder when Sam is the only person on it, and takes Sam off it
-when others are on it too. Picking "Next week" or "Next month" again changes the reminder the box is showing, when
-that one is Sam alone with no words; otherwise it makes a new one.
+when others are on it too. Picking "Next week" or "Next month" again takes the place of her nearest reminder that
+is Sam alone with no words (the bell's kind, whether the bell or the calendar made it); when she has none, it makes
+a new one. A reminder with words, or with other people on it, is never changed by the bell.
 
 **6. On her phone.** The notification plan 158 part 2 adds, with the same words: "You have a reminder.", no name
 and none of her words, at 9 in the morning of the day, once for each reminder, and not while she is in a call. A
@@ -108,7 +109,7 @@ block and deleted in a wipe (Astra's points, taken); that old dated notes stay a
 Each part is its own pull request: built, read by Astra, read by CodeRabbit (or by me in its place when it is at
 its limit), merged when the checks are green.
 
-1. **One shape, nothing new to see.** The table grows her words and a list of people; plan 158's reminders are
+1. **One shape, nothing new to see** (built). The table grows her words and a list of people; plan 158's reminders are
    carried over; the bell, the line in the box, the yellow row, "Done", "Remove" and the wipe work on the new
    shape, and the row can already say several names and her words. Starts when plan 158 part 2 is merged, because
    that part is being built on the same table and the same doors.
@@ -141,9 +142,10 @@ its limit), merged when the checks are green.
     goes through the notepad's step (`holdForNote`) and "was her customer in a call that happened"
     (`wasCustomerOf`), the locks taken in the order the bookings code uses. At most 50 reminders: counted under
     that lock, and only here. The bell has no such limit today and gets none.
-  - *The bell:* as today, and it names the reminder it replaces by its number (replaced only when that one is this
-    person alone with no words, and visible). Its answer is the nearest visible reminder this person is on, which
-    may be an earlier one than the one just made.
+  - *The bell:* as today. It takes the place of her nearest visible reminder that is this person alone with no
+    words, found on the server under her calendar's lock, so that pressing it again and again never piles
+    reminders up; nothing is named by the browser. Its answer is the nearest visible reminder this person is on,
+    which may be an earlier one than the one just made.
   - *Remove / Done:* by the reminder's number; refused while any linked person is hidden.
   - *Take one person off* (the "Remove" in his box), a step of its own, named by the reminder's number and the
     person: under the locks the people on it are read again; if he is not on it any more nothing happens; if he is
@@ -172,6 +174,16 @@ its limit), merged when the checks are green.
 
 ## What is not built, and why (kept up to date)
 
+- **Dropping the old `customer_id` column of `check_ins`** (after part 1). It stays, so that code of before part 1
+  keeps working while a new version goes out. A row such code writes in those minutes (`customer_id` set, nobody
+  in `check_in_people`) is read as what it is, a reminder about that one person: shown, hidden by a block,
+  replaced by the bell and wiped like any other. The migration that drops the column must first carry such rows
+  over. Part 2, where a reminder's people can be changed, must empty the old column of a reminder it changes. It
+  goes with a later part.
+- **Where a touch leads for a reminder about nobody or about several people** (after part 1). The apps know only
+  one place for a reminder's notification, the one person's box. Until part 3 gives them another, a touch on such
+  a notification says it is no longer open. Real notifications are switched off, so nobody gets one.
+
 - **A time of day**, "15 minutes before", **repeating reminders.** The founder chose day only.
 - **Changing a reminder in place** (another day, other people, other words). She removes it and adds it again. Kept
   small for the first version; easy to add to the box later.
@@ -185,6 +197,18 @@ its limit), merged when the checks are green.
 - **Turning old dated notes into reminders** (see "The old dated notes").
 - **Real phone notifications**: as in plan 158, they wait for the founder's Apple and Google accounts.
 
+## Astra's read of part 1's code (21 December 2026): seven points, all taken
+
+1. A reminder and its people were read in two questions: an account wiped in between could leave her words shown
+   with the person gone. Now one question reads both.
+2. and 3. A row written by code of before this part, while the new version goes out, was not replaced by the bell
+   and could be removed across a block. Such a row is now read as a reminder about its one person, everywhere.
+4. Apps already installed were handed shared and worded reminders in the person's box ("Reminder: Dec 28", with no
+   way to show the words). They are now handed only the bell's kind there too.
+5. to 7. Three checks that could not fail: the shared reminder's notification is now really handed over in the
+   check, Sam's app now reads while a worded reminder exists and her words are looked for, and a press on a name
+   must open the person's note.
+
 ## Astra's read of the design (gpt-6.3-astra, medium, read-only, 21 December 2026, before this plan was written)
 
 Eight points; "not sound enough yet" until these were taken:
@@ -196,7 +220,10 @@ Eight points; "not sound enough yet" until these were taken:
 4. **Taken.** A reminder with nobody linked still checks that her own account is open and takes her calendar's
    lock; with several people the locks are taken in the bookings code's order.
 5. **Taken (a fact I had wrong).** Old dated notes can still be written through the apps' doors; that code stays.
-6. **Taken.** The bell names the reminder it changes by its number.
+6. **Taken in another way.** Astra: the bell should name the reminder it changes by its number. Built: the server
+   finds it (her nearest reminder that is this person alone with no words). A number from the browser would let a
+   box that shows a shared reminder make a new one at every press; and a reminder of that kind made on the calendar
+   is the same thing as the bell's, so replacing it is what "set it to next week" means.
 7. **Taken.** Whether the calendar is drawn counts reminders, on the website and in the apps' door.
 8. **Taken (part 3).** How the app's calendar opens things is decided when part 3 is built. (Astra first said the
    app's calendar has no pop-up; its second read corrected that: calls and requests open in one,

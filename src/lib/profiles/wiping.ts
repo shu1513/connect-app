@@ -467,8 +467,16 @@ async function removeInStep(tx: Tx, file: PersonFile, cases: OpenCase[], needed:
   // person made (one made against them is another person's wish, and stays); request keys.
   await tx.delete(s.hostNotes).where(or(eq(s.hostNotes.hostId, me), eq(s.hostNotes.customerId, me)));
   await tx.delete(s.hostDatedNotes).where(or(eq(s.hostDatedNotes.hostId, me), eq(s.hostDatedNotes.customerId, me)));
-  // Reminders to check in (plans/158): the ones she set, and the ones other hosts set about her.
-  await tx.delete(s.checkIns).where(or(eq(s.checkIns.hostId, me), eq(s.checkIns.customerId, me)));
+  // Reminders (plans/158, plans/159): the ones she set, and every one another host set that she is on, whole, also
+  // when other people are on it too (its words may name her). The people on a deleted reminder go with it. The old
+  // column is asked too, for a row written by code of before plan 159 part 1 while that part went out.
+  await tx.delete(s.checkIns).where(
+    or(
+      eq(s.checkIns.hostId, me),
+      eq(s.checkIns.customerId, me),
+      inArray(s.checkIns.id, tx.select({ id: s.checkInPeople.checkInId }).from(s.checkInPeople).where(eq(s.checkInPeople.customerId, me))),
+    ),
+  );
   // Whom she took off the row "Haven't called lately" (plans/158), and who took her off theirs.
   await tx.delete(s.notLatelyHidden).where(or(eq(s.notLatelyHidden.hostId, me), eq(s.notLatelyHidden.customerId, me)));
   await tx.delete(s.follows).where(or(eq(s.follows.followerId, me), eq(s.follows.hostId, me)));

@@ -13,7 +13,7 @@
 import { and, eq, isNull, lte } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { checkInTellNow, checkInToday } from "@/lib/home/check-in";
-import { hasAskedHost } from "@/lib/people/contacts";
+import { dueCheckInAbout } from "@/lib/people/check-ins";
 import { inACall, queueNotice } from "./phone-notices";
 
 const checkIns = schema.checkIns;
@@ -28,14 +28,15 @@ export async function writeCheckInNotices(now: Date): Promise<number> {
   // The day that is furthest ahead anywhere in the world: no reminder for a later day is due for anyone.
   const latestToday = checkInToday("Pacific/Kiritimati", now);
   const waiting = await db
-    .select({ id: checkIns.id, hostId: checkIns.hostId, customerId: checkIns.customerId, day: checkIns.dueDay, timeZone: schema.user.timeZone })
+    .select({ id: checkIns.id, hostId: checkIns.hostId, day: checkIns.dueDay, timeZone: schema.user.timeZone })
     .from(checkIns)
     .innerJoin(schema.user, eq(schema.user.id, checkIns.hostId))
     .where(and(isNull(checkIns.toldAt), lte(checkIns.dueDay, latestToday), isNull(schema.user.closedAt)));
   let written = 0;
   for (const row of waiting) {
     if (!checkInTellNow(row.day, row.timeZone, now)) continue;
-    if (!(await hasAskedHost(row.hostId, row.customerId))) continue;
+    // Hidden from her right now (someone on it has blocked her, say): left for a later round.
+    if ((await dueCheckInAbout(row.hostId, row.id, null)) === null) continue;
     if (await inACall(row.hostId, now)) continue;
     await db.transaction(async (tx) => {
       // Marked and written in one step, and only by the helper that marks it: two helpers never write it twice.

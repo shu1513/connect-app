@@ -758,10 +758,12 @@ export async function noticeFor(person: { id: string; sessionId: string }, phone
       return null;
     case "check_in": {
       // Her reminder to check in (plans/158): that person's box on "People you have talked to", by their mark.
-      const customerId = await dueCheckInAbout(person.id, found.notice.aboutId!, now);
-      if (!customerId) return null;
+      // (Plans/159: a reminder about nobody or about several people has no one box to open; the apps get a place
+      // for it with that plan's part 3.)
+      const people = await dueCheckInAbout(person.id, found.notice.aboutId!, now);
+      if (!people || people.length !== 1) return null;
       const { contactKey } = await import("@/lib/app-door/people");
-      return { screen: "people", key: contactKey(person.id, customerId) };
+      return { screen: "people", key: contactKey(person.id, people[0]) };
     }
   }
 }
