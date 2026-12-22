@@ -121,22 +121,35 @@ its limit), merged when the checks are green.
 
 - **Tables** (part 1, one migration, the next free number after plan 158 part 2). `check_ins` stays the reminder
   itself: its own `id`, host, `due_day` (a plain day), and a new `text` (her words, empty for none). The customer
-  moves out into `check_in_people` (reminder, customer; the pair is the key; deleted with its reminder). The rule
-  "one row for each host and customer" goes. Existing rows are carried over one to one in the same migration.
+  moves out into `check_in_people` (reminder, customer; the pair is the key; deleted with its reminder). Existing
+  rows are carried over one to one in the same migration, each keeping its number. The rule "one row for each host
+  and customer" goes. The old `customer_id` column is NOT dropped in part 1: it only stops being required, and new
+  code neither reads nor writes it. Render runs the migration before the new website starts, and the helper is
+  deployed after the website, so for some minutes old code runs on the new tables; with the column still there it
+  keeps working. A later part drops the column.
 - **Rules without a database** (`src/lib/home/check-in.ts`, read by the apps too, tested on their own): the limits
   (80, 10, 50); tidying her words; the words of a row and of a mark for none, one or several people; which day a
   reminder may be set for.
 - **With the database** (`src/lib/people/check-ins.ts`):
-  - *Add from the calendar:* in one step, her own account is checked to be open and her calendar's lock taken
-    (also with nobody linked); each linked person goes through the notepad's step (`holdForNote`) and "was her
-    customer in a call that happened" (`wasCustomerOf`), the locks taken in the order the bookings code uses; the
-    count of her reminders is taken under that lock.
-  - *The bell:* as today, and it names the reminder it replaces by its number.
+  - *Reading, one way for all:* her reminders are read whole, each with all its people, and everyone on them is
+    checked together by the notepad's rule; a reminder with a hidden person is dropped whole. Every list is made
+    from that result: the due ones for the home page, the ones of the days in view for the calendar, the nearest
+    one for each person on the people page, whether she has any at all (for drawing the calendar). Never a question
+    about one person alone: Sam's box must not show a reminder that Priya's block has hidden.
+  - *Add from the calendar* (part 2): only for someone with a host profile, checked on the server. In one step her
+    own account is checked to be open and her calendar's lock taken (also with nobody linked); each linked person
+    goes through the notepad's step (`holdForNote`) and "was her customer in a call that happened"
+    (`wasCustomerOf`), the locks taken in the order the bookings code uses. At most 50 reminders: counted under
+    that lock, and only here. The bell has no such limit today and gets none.
+  - *The bell:* as today, and it names the reminder it replaces by its number (replaced only when that one is this
+    person alone with no words, and visible). Its answer is the nearest visible reminder this person is on, which
+    may be an earlier one than the one just made.
   - *Remove / Done:* by the reminder's number; refused while any linked person is hidden.
-  - *Take one person off* (the "Remove" in his box).
-  - *Reads:* the due ones for the home page; the ones of the days in view for the calendar; the nearest one for
-    each person on the people page; whether she has any at all (for drawing the calendar); the people she can
-    link. Every read drops a reminder with a hidden person, whole.
+  - *Take one person off* (the "Remove" in his box), a step of its own, named by the reminder's number and the
+    person: under the locks the people on it are read again; if he is not on it any more nothing happens; if he is
+    alone the reminder is removed; otherwise only he is taken off. So a second press from a box left open cannot
+    remove what is left for Priya.
+  - *The people she can link* (part 2), for "Add a person".
 - **Home page.** `gatherHome` hands on the due reminders and the reminders of the days in view, as lists of their
   own beside `datedNotes`, so the website and the apps cannot come to differ.
 - **Calendar** (`src/components/calls-calendar.tsx`): two presses within a short time on the same day count as the
@@ -144,8 +157,8 @@ its limit), merged when the checks are green.
   is switched off on the calendar). A press on a call or any other block never counts.
 - **Apps already installed** (after plan 158 part 2) know a reminder as one person with no words. Their fields
   keep that meaning: they are handed only the reminders of that shape. The new lists are new fields an old app
-  does not read. So an old app draws nothing wrongly; it does not see a reminder made on the calendar until it is
-  updated.
+  does not read. So an old app draws nothing wrongly. It shows a reminder made on the calendar when that one is one
+  person with no words (the same thing as a bell's), and no other until it is updated.
 - **Wipe** (`src/lib/profiles/wiping.ts`): both directions, as above.
 
 ## For the lawyer (written into `docs/for-the-lawyer.md` with part 2)
@@ -185,5 +198,22 @@ Eight points; "not sound enough yet" until these were taken:
 5. **Taken (a fact I had wrong).** Old dated notes can still be written through the apps' doors; that code stays.
 6. **Taken.** The bell names the reminder it changes by its number.
 7. **Taken.** Whether the calendar is drawn counts reminders, on the website and in the apps' door.
-8. **Taken (part 3).** The app's calendar has no pop-up; a note unfolds under its row. The app's reminder form is
-   its own screen or unfolds the same way, decided when part 3 is built.
+8. **Taken (part 3).** How the app's calendar opens things is decided when part 3 is built. (Astra first said the
+   app's calendar has no pop-up; its second read corrected that: calls and requests open in one,
+   `mobile/src/home/calendar-box.tsx`, and the reminder uses it too.)
+
+## Astra's read of this plan (gpt-6.3-astra, high, read-only, 21 December 2026, before any code)
+
+Eight points; "not sound enough to build part 1 yet" until these were taken:
+
+1. **Taken.** The change of tables must not break code that is still running the old shape while the new one is
+   being deployed: the old column stays for now (see "Tables").
+2. **Taken.** A shared reminder is read whole before anything is picked for one person.
+3. **Taken.** Taking Sam off is a guarded step of its own.
+4. **Taken.** Adding from the calendar checks on the server that she is a host.
+5. **Taken.** After the bell, the box shows the nearest reminder, not always the one just made.
+6. **Taken.** The limit of 50 is for adding from the calendar only; part 1 changes nothing a host can do today.
+7. **Not taken.** A calendar page she left open could still open the words of a reminder that has been hidden
+   since. Those words were written by her and are already on that page; the home row shows them outright by the
+   founder's choice. A page shows what was true when it was loaded, as with her notes.
+8. **Taken.** Two statements about the apps were inexact; both are put right above.
