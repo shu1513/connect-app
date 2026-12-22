@@ -125,9 +125,8 @@ export const RESULT_WORDS = {
   none: "No posts yet.",
   /** One day of the chart, under the pointer. */
   daySaid: (day: string, requests: number, posts: number) => `${day}: ${requests} ${requests === 1 ? "request" : "requests"}${posts > 0 ? `, ${posts} ${posts === 1 ? "post" : "posts"}` : ""}`,
-  /** The whole chart in words, for someone who cannot see it. */
-  chartSaid: (days: number, requests: number, postDays: readonly string[]) =>
-    `Requests per day in the last ${days} days: ${requests} ${requests === 1 ? "request" : "requests"}.${postDays.length > 0 ? ` Posts on ${postDays.join(", ")}.` : ""}`,
+  /** The whole chart in words, for someone who cannot see it: the total, then each day that has a request or a post (`daySaid`). */
+  chartSaid: (days: number, requests: number, daysSaid: readonly string[]) => `Last ${days} days: ${requests} ${requests === 1 ? "request" : "requests"}.${daysSaid.map((day) => ` ${day}.`).join("")}`,
 } as const;
 
 /**

@@ -129,13 +129,16 @@ after review edits.
 - The page `/host/posts`, "Post results": the chart of the last 28 days on her own clock, one bar a day with
   the day's number over it, a dot under each day she posted, the first and the last day named under the line,
   and under it "25 requests" (never "0 requests") and what a dot means ("● Post"). Each day says its numbers
-  under the pointer, and the whole chart is said in one sentence to someone who cannot see it.
+  under the pointer, over its bar and its dot alike, and someone who cannot see the chart is told the total and
+  each day that has a request or a post.
 - Under the chart, her 30 newest posts that people can see, both kinds, each as its title (a text post: its
   first 80 characters) and its day. A video she hid, and a text post that is hidden or taken down, has no dot
-  and no line. The day of a video is the day it was published, the day its own card shows. (Mine: the 30.)
+  and no line. The day of a video is the day it was published, on her own clock (the clock of her account; a
+  post's own card writes its day by the clock of the device it is read on, so the two can differ by a day when
+  she travels). (Mine: the 30.)
 - The link "Post results" in the line "Hosting" on her home page, only for a host whose page is open to
   everyone and who has at least one post people can see. Anyone signed in can open the page; someone with no
-  posts reads "No posts yet." under an empty chart.
+  posts reads "No posts yet." under the chart, which still shows the requests sent to her (R7).
 - Nothing is stored and nothing is counted: the chart reads the requests that were sent to her (`sentToHost`,
   the rule the visits line uses) and her own posts. No database change, no switch.
 - Files: `src/lib/posts/result-rules.ts` (the rules, with tests), `src/lib/posts/results.ts` (the reading),
@@ -151,7 +154,7 @@ after review edits.
 - **The chart** (`src/lib/posts/results.ts`): requests per day from `bookings.requestedAt` with `sentToHost()`
   (`src/lib/people/contacts.ts`, the count plan 72's line already uses), her posts' days from `network_posts`
   and `text_posts`. Drawn with plain boxes like `src/components/week-bars.tsx`; no chart library.
-- **The page**: `src/app/host/posts/page.tsx`. The home link under "Copy your link" in `src/app/page.tsx`.
+- **The page**: `src/app/host/posts/page.tsx`. The home link in the line "Hosting" in `src/app/page.tsx`.
 - **Database** (part 2, `src/db/schema.ts`): three numbers (views, opens, requests) on `network_posts` and on
   `text_posts`, read only for the post's owner, so they go when the post goes; one new table `post_presses`
   (customer, host, post kind, post, pressed at; one line per customer and host). The switch is a column on

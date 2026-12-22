@@ -89,7 +89,8 @@ describe("the words of the page", () => {
   it("say a day and the whole chart for someone who cannot see it", () => {
     expect(RESULT_WORDS.daySaid("Dec 12", 3, 1)).toBe("Dec 12: 3 requests, 1 post");
     expect(RESULT_WORDS.daySaid("Dec 13", 0, 0)).toBe("Dec 13: 0 requests");
-    expect(RESULT_WORDS.chartSaid(28, 11, ["Dec 8", "Dec 12"])).toBe("Requests per day in the last 28 days: 11 requests. Posts on Dec 8, Dec 12.");
-    expect(RESULT_WORDS.chartSaid(28, 0, [])).toBe("Requests per day in the last 28 days: 0 requests.");
+    // Each day with a request or a post is named, so two charts with the same total do not sound alike.
+    expect(RESULT_WORDS.chartSaid(28, 4, [RESULT_WORDS.daySaid("Dec 8", 1, 1), RESULT_WORDS.daySaid("Dec 12", 3, 0), RESULT_WORDS.daySaid("Dec 14", 0, 2)])).toBe("Last 28 days: 4 requests. Dec 8: 1 request, 1 post. Dec 12: 3 requests. Dec 14: 0 requests, 2 posts.");
+    expect(RESULT_WORDS.chartSaid(28, 0, [])).toBe("Last 28 days: 0 requests.");
   });
 });
