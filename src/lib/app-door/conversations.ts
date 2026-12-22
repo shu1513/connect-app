@@ -137,7 +137,7 @@ export async function conversationPageFor(person: { id: string }, id: string, sw
     latest: view.hasLater ? CONVERSATION_WORDS.backToLatest : null,
     none: messages.length > 0 ? null : conversation.lastNumber > 0 ? CONVERSATION_WORDS.noneRemain : CONVERSATION_WORDS.noMessagesYet,
     // The line beside the box names no rules page: the website's speaks about things the apps do not have (decision 6).
-    box: verdict.ok ? { label: CONVERSATION_WORDS.write(name), max: CONVERSATION.maxChars, send: CONVERSATION_WORDS.send, sending: CONVERSATION_WORDS.sending, line: CONVERSATION_WORDS.staysOnConnect } : null,
+    box: verdict.ok ? { label: CONVERSATION_WORDS.write(name), max: CONVERSATION.maxChars, send: CONVERSATION_WORDS.send, sending: CONVERSATION_WORDS.sending, line: "" } : null,
     closed: verdict.ok ? null : inSentences(appRefusalWords(verdict.why, name, book !== null, facts.stopped), other),
     book: book ? { label: CONVERSATION_WORDS.bookATime(name), handle: book.handle } : null,
     mute: showSwitch

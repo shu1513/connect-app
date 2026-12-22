@@ -23626,6 +23626,18 @@ days and on a mark, the list view, a phone-sized screen, and a customer's calend
 Read by Astra (eight points, seven taken; the plan lists them) and checked again after the
 fixes.
 
+## The line under the message box is gone (21 December 2026)
+
+The founder, looking at the app's message screen: the line "Calls and payments for them stay on
+Creator Blvd." is "so confusing and most likely unnecessary". It was the builder's own addition
+(plan 49, decision 25), not one of his rules. It is taken away on the website (with its link
+"Read the rules") and in the apps (the app's answer keeps the field, empty, and the screen draws
+nothing for an empty one). The rule itself is unchanged. Lawyer file, section 107, last
+paragraph. A text change: checked with types, style, all unit tests, the app's bundle, the two
+real checks of conversations (website and apps), and looked at on the iPhone simulator.
+An older check, `scripts/app-conversations-check.ts`, listed a contact's fields without the
+reminder's (`checkIn`, plan 158 part 2) and failed on it; its list is brought up to date.
+
 ## Plan 159, part 3: reminders on the calendar in the phone apps (21 December 2026)
 
 Plan: `plans/159-reminders-on-the-calendar.md`. The phone apps now have what part 2 gave the

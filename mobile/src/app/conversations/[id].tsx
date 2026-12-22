@@ -436,7 +436,7 @@ function Conversation({ id }: { id: string }) {
             {look.notConfirmed ? <Notice>{page.offline.notConfirmed}</Notice> : null}
             {draft.refused ? <Notice>{draft.refused}</Notice> : null}
             {look.button && box ? <Button label={draft.sending ? box.sending : box.send} busy={draft.sending} disabled={pressing || draft.words === ""} onPress={() => void send()} /> : null}
-            {page.box ? <Text style={[styles.small, { color: colors.soft }]}>{page.box.line}</Text> : null}
+            {page.box?.line ? <Text style={[styles.small, { color: colors.soft }]}>{page.box.line}</Text> : null}
           </View>
         ) : null}
       </KeyboardAvoidingView>

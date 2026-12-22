@@ -115,15 +115,8 @@ export default async function ConversationPage(props: PageProps<"/conversations/
       {/* Always drawn, open or not: what someone typed stays when the conversation closes under them (composer.tsx). */}
       <Composer conversationId={conversation.id} name={other.name} max={CONVERSATION.maxChars} open={verdict.ok} />
 
-      {verdict.ok ? (
-        <p className="mt-2 text-sm opacity-70">
-          {CONVERSATION_WORDS.staysOnConnect}{" "}
-          <Link href="/rules" className="underline underline-offset-2">
-            {CONVERSATION_WORDS.readTheRules}
-          </Link>
-          .
-        </p>
-      ) : bookToWrite ? (
+      {/* Nothing stands under the box while it is open (the founder, 21 December 2026: the line about calls and payments staying here was taken away). */}
+      {verdict.ok ? null : bookToWrite ? (
         <p className="mt-6 text-sm" data-closed="book_again">
           <Link href={bookHref} className="inline-flex min-h-11 items-center rounded bg-blue-600 px-4 font-medium text-white" data-book-to-write>
             {CONVERSATION_WORDS.bookToWrite(other.name)}
