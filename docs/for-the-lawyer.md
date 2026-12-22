@@ -6561,7 +6561,7 @@ each post. The counting is switched on. What it does, as built:
   counting and hides the lines. Nothing is deleted by it.
 - There is no limit on how many views one account can send. Views could be made up by a
   follower; they would mislead only that host, since nobody else sees them.
-- The phone apps do not send these signals yet (a later part).
+- The phone apps send the same two signals since 22 December 2026 (question 9 below).
 
 The Privacy Policy draft of 22 December 2026 says this in sections 2.2 (what is counted), 3
 (legitimate interest, with the right to object), 4.1 (what a host sees, and that she may be
@@ -6595,3 +6595,7 @@ able to tell which post a request came from) and 7 (the 30 minutes).
    out who left. She could do the same before, by comparing her list on two days. The Privacy
    Policy already says a host sees who follows her and since when (section 4.1). Does the
    graph need a sentence of its own?
+9. Since 22 December 2026 the phone apps count the same two things from their home feed (a
+   post that was on the screen, a press on the host's name), under the same rules, and show
+   the host the same page. Nothing more is kept than on the website. The Privacy Policy
+   draft speaks of "your home feed" without naming the website, so it was not changed.

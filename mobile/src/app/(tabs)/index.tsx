@@ -155,10 +155,11 @@ export default function HomePlace() {
       {/* No line "You are a host. Your page: …" above it any more (the founder, 17 December 2026): a host knows that. */}
       {/* Her page's full address, into the phone's own share sheet (plans/70-open-times-calendar.md, choice R). */}
       {home.hosting?.shareUrl ? <Button label="Share your link" kind="plain" onPress={() => void Share.share({ message: home.hosting!.shareUrl! }).catch(() => {})} /> : null}
-      {/* The visits to her page (plans/72-page-visits.md, part 2): the server's own lines, shown as they are. */}
-      {home.hosting?.visits?.length ? <Words soft>{home.hosting.visits.join("\n")}</Words> : null}
+      {/* (The lines about visits to her page stood here until plans/161, part 4: they are on "Insights" now.) */}
       {/* "5 followers": the way to her list (plans/98-your-followers.md, part 2). Nothing while nobody follows her. */}
       {home.hosting?.followers ? <TextLink label={home.hosting.followers} onPress={() => router.push("/hosting/followers")} /> : null}
+      {/* "Insights": the way to her numbers (plans/161-post-results.md, part 4). For a host with followers or a post people can see; an older server sends none. */}
+      {home.hosting?.insights ? <TextLink label={home.hosting.insights} onPress={() => router.push("/hosting/insights")} /> : null}
       {/* "3 people are waiting for a time": the way to her hours, where the numbers stand (plans/149, part 3). Nothing while nobody waits. */}
       {home.hosting?.waiting ? <TextLink label={home.hosting.waiting} onPress={() => router.push("/hosting/calendar")} /> : null}
       {card && home.next ? <NextCall call={card} next={home.next} serverNow={home.serverNow} onDue={() => void reload()} /> : null}

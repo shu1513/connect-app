@@ -29,6 +29,7 @@ import { HOME_LIST_WORDS, noCallWords } from "@/lib/home/words";
 import { timeWords } from "@/lib/membership/rules";
 import { FOLLOWERS_WORDS } from "@/lib/people/people-words";
 import { hasShownPosts } from "@/lib/posts/results";
+import { visitLinesFor } from "@/lib/visits/line";
 import { writeLineOnHome } from "@/lib/posts/text";
 import { homeFeedFor } from "@/lib/posts/views";
 import { RESULT_WORDS } from "@/lib/posts/words";
@@ -178,8 +179,9 @@ export default async function HomePage(props: PageProps<"/">) {
   // "Share your link" is for a host whose page is open to everyone. (The lines about visits to her page, plans/72,
   // stood under it until 22 December 2026: they are on her page "Insights" now, with her other numbers.)
   const ownPageOpen = ownProfile?.status === "approved" && !ownProfile.hidden;
-  // The link "Insights" in the line "Hosting" (plans/161-post-results.md, F8): for a host who has followers, or a post people can see.
-  const insights = followerCount > 0 || (ownPageOpen ? await hasShownPosts(user.id) : false);
+  // The link "Insights" in the line "Hosting" (plans/161-post-results.md, F8): for a host who has followers, or a post people can
+  // see, or lines about visits to her page: those stand on "Insights" and nowhere else, so they bring the link with them.
+  const insights = followerCount > 0 || (ownPageOpen ? (await hasShownPosts(user.id)) || Boolean((await visitLinesFor(user.id, drawn))?.length) : false);
   // A request for a call right now is answered in the box that pops out wherever she is (plans/89-available-now-everywhere.md),
   // with its countdown: the list of requests below does not show it a second time. The box is there for a host who
   // has the slide in the top bar and can switch it on; for anyone else the request stays on the list.

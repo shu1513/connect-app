@@ -573,6 +573,7 @@ async function main() {
       get("reminders/[step]", "reminders/people", "whom a reminder can be about"),
       get("following", "following"),
       get("hosting/followers", "hosting/followers"),
+      get("hosting/insights", "hosting/insights"),
       // The next cards of the home feed, asked for a video nobody has: an empty list, whoever asks.
       get("feed", `feed?ids=${randomUUID()}`, "the feed's next cards"),
       get("conversations", "conversations"),

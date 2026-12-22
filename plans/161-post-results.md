@@ -2,7 +2,8 @@
 
 **Part 1 is built (22 December 2026): the chart and the page "Post results" on the website. Part 2 is built too:
 the counting and the numbers under each post, switched on. Part 3 too: the followers graph, and the page is now
-called "Insights" (the founder, 22 December 2026). Part 4, the phone apps, is not built yet.** Written 21 December 2026 from the code on `main` after pull request 559.
+called "Insights" (the founder, 22 December 2026). And part 4: the phone apps have "Insights", the numbers under
+her own posts, and send the two signals.** Written 21 December 2026 from the code on `main` after pull request 559.
 The founder asked for the plan ("do plan flow") after talking the idea through the same day, and said "you know
 the build flow, do it carefully" on 22 December 2026. Astra was asked
 for its own proposal first, without seeing mine; what was taken from it is at the end.
@@ -231,6 +232,47 @@ after review edits.
   a phone's width, with a made-up host on a private database (25 requests on 12 days, 6 posts; every bar, dot
   and day read against what was put in).
 
+## What part 4 built (22 December 2026): the phone apps
+
+- **The screen "Insights"** (`mobile/src/app/hosting/insights.tsx`), the website's page on a phone, from the
+  top: her followers as a line over the last 28 days with the first and the last number at its ends and "134
+  followers · 10 more than 28 days ago" under it; "Share your link" (the phone's own share sheet); the lines
+  about visits while their switch is on; the requests of the same 28 days as bars with a dot on each day she
+  posted; her newest posts with how each did. Every number and sentence comes from the server
+  (`GET /api/app/hosting/insights`, built by `src/lib/app-door/insights.ts` from the website's own functions).
+  The answer names nobody and carries no post number.
+- **The drawing**: the phones have no tool for drawing a line, and none was added. The line is thin boxes,
+  one from each day to the next, each turned the way the line goes (`mobile/src/hosting/followers-graph.tsx`,
+  the arithmetic with tests in `mobile/src/lib/insights-rules.ts`). The bars are plain boxes
+  (`requests-chart.tsx`). A screen reader is told each drawing as one sentence, the server's.
+- **Home**: a link "Insights" under "134 followers", for a host with followers, a post people can see, or lines about visits (the
+  server's word; an older server sends none). The lines about visits are off the apps' home screen (F10). The
+  server still sends them with Home for a copy of the app from before this part.
+- **Her own page**: under each of her posts its line, "320 views · 32 opened your page (10%) · 3 requests"
+  (`results` in her page's answer, only ever to her). The line breaks between two parts and never starts with
+  a dot (`mobile/src/posts/result-line.tsx`), as on the website.
+- **The two signals** from the app's home feed, on the functions the website's signals call, so every rule
+  is the same (her first 7 days, only a post he can have in his feed, the founder's switch, never her own):
+  - a view (`POST /api/app/posts/seen`): the page says when it has come to rest; a card that is then at least
+    half in sight gets its one second, is looked at once more, and is told. No second runs while a finger
+    moves the page or it glides on; a second that runs goes on when the next cards arrive under it. Once per
+    post for as long as the feed stands; not while another screen is on top or the app is in the background;
+    a few posts in one signal, sent once (`mobile/src/posts/seen-posts.ts`).
+  - a press on her name (`POST /api/app/posts/[id]/pressed`), every press; her page opens either way.
+  Both always answer the same empty answer, counted or not, and a paused person's are not counted.
+- **Checked**: the apps' tests (the answer's shape, the line's and the bars' arithmetic, "half in sight");
+  `scripts/app-posts-check.ts` on a private database, a new section that plays both signals and reads
+  "Insights", her page and Home the way a phone does (who counts, who does not, the 5 followers, the switch,
+  that nobody is named); `scripts/app-sweep-check.ts` asks the new read. And a real walk on the iPhone
+  simulator and on the Android test phone, as a host and as her follower: the screen, the link on Home, the
+  lines under her own posts, a view counted once (and not for a post behind the bottom bar, nor twice, nor for
+  a post older than 7 days), a press counted with its note, and no numbers on her page for her follower.
+- **Not done in part 4:** a view inside the list of a host's own page is not counted (as on the website: R1
+  is the home feed). The kept feed shown for a moment while the app opens sends nothing. A box that comes up
+  over Home (someone asking for a call right now, an invitation to a membership) does not stop a second that
+  is running, and neither does a pop-up on the website: the post was in sight when the box came, and counts
+  once at most.
+
 ## What part 3 built (22 December 2026)
 
 - **The page is "Insights"** at `/host/insights` (`src/app/host/insights/page.tsx`), from the top: "Followers ·
@@ -257,8 +299,8 @@ after review edits.
   today's number against the home page's); `scripts/visits-check.ts`, brought up to date, 72 checks; real
   pictures at both widths of a host whose number grew, one whose number did not change, and one nobody follows,
   every day's number read against what was put in.
-- **Not done in part 3:** the phone apps still show the lines about visits on their home screen and have no
-  "Insights" (part 4). No sort control (choice C: asked twice, not answered).
+- **Not done in part 3:** the phone apps (they came with part 4). No sort control (choice C: asked twice, not
+  answered).
 
 ## What part 2 built (22 December 2026)
 
@@ -332,8 +374,8 @@ after review edits.
 
 ## What is not built, and why (kept up to date)
 
-- **Part 4** (the phone apps): next. Nothing blocks it. Until then a view or a press inside a phone app is not
-  counted, the apps have no "Insights", and their home screen still carries the lines about visits.
+- **A copy of the app from before part 4** sends no signals and has no "Insights": its views are not counted,
+  and it still shows the lines about visits on its home screen.
 - **A sort control**: waits for the founder's answer to choice C.
 - **Left out on purpose:** credit for a request days after a view (nobody can know which post did it; the
   chart covers it); splitting one request between posts; YouTube's own play counts; money earned per post;
@@ -351,6 +393,36 @@ happen: only a signed-in person sees posts). Not taken: only first requests and 
 founder decided R4 and R5); leaving suggested posts out; keeping daily totals for 90 days; a sort control.
 One caution of Astra's is kept as a known limit: a weak post on a day she is available can beat a strong post
 on a day her calendar is full, and the numbers cannot show that.
+
+## CodeRabbit's read of part 4 (pull request 565, 22 December 2026): four points
+
+Two taken. (1) When the feed went away while a few viewed posts waited to be told together (half a second),
+they were never told: they are told at once now, as on the website. (2) A host with visits to her page but no
+follower and no post had no way to her lines about visits, on the website (since part 3) and in the apps: lines
+about visits now bring the link "Insights" with them, in both. Nobody was touched by it: the counting of visits
+is still switched off. **Not taken:** two presses on two posts of one host reaching the server in the wrong
+order (he would have to open her page, come back and press again while the first signal is still on its way;
+the website's signal is the same); and a point about the number over a bar that CodeRabbit itself marked as not
+verified and gave no example for (the number was looked at on the iPhone after the change).
+
+## Astra's read of part 4's code (GPT-6.3 Astra, high, 22 December 2026): "not ready", seven points
+
+Found sound: only the host herself is handed her numbers, nobody is named, and the signals follow the website's
+rules. Six taken. (1) A finger could pull a post out of sight and back within its second, and it counted: the
+page now says when it is on the move, and every second stops then. (2) The next cards arriving under a post
+stopped its second (the website's point 7 of part 2 again): a second now goes on for a card that is still in
+sight. (4) A signal with no answer was sent again later and could count twice: a signal is now sent once.
+(5) A day with a hundred requests could not show its number over a narrow bar: the number may now be wider
+than its bar. (6) The apps offered "Insights" to someone whose only hosting matter is the box about missed
+calls, where the website has no "Hosting" line: now the same. (7) The lawyer file still said the apps send no
+signals, and the apps had a rule of their own for a post taller than two screens: the sentence is corrected and
+the rule is gone. **Not taken:** (3) a box over Home (a call request, a membership invitation) does not stop a
+running second. The website's signal has the same limit under a pop-up, the post was in sight when the box
+came, and it counts once at most; watching every box that can cover Home is more than this is worth.
+
+Tried again on both phones after these changes: a post held in sight under a finger for seven seconds did not
+count until one second after the finger let go (iPhone), and a post that came to rest after two fast scrolls
+counted once (Android).
 
 ## Astra's read of part 3's code (GPT-6.3 Astra, high, 22 December 2026): "ready with changes", seven points
 

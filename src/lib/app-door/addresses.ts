@@ -138,6 +138,11 @@ export const APP_OPERATIONS: AppOperation[] = [
   change("cards/[id]/[step]", "app-booking-check"),
   change("following/[key]/[step]", "app-people-check"),
   read("hosting/followers", "people-rules:isFollowers"),
+  // "Insights" (plans/161-post-results.md, part 4): her followers day by day, her requests, and how each post did.
+  read("hosting/insights", "insights-rules:isInsights"),
+  // The two small signals of the home feed (plans/161, R1 and R2): posts that were on the screen, and a press on a host's name.
+  change("posts/seen", "app-posts-check"),
+  change("posts/[id]/pressed", "app-posts-check"),
   // A host's new videos (plans/103-new-videos-as-posts.md, part 3). The videos themselves come with a host's page and with home.
   read("feed", "post-rules:isFeedMore"),
   change("posts/[id]/hidden", "app-posts-check"),

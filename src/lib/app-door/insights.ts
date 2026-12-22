@@ -1,0 +1,57 @@
+/**
+ * "Insights", for the phone app (plans/161-post-results.md, part 4): what the website's page /host/insights shows
+ * a host, from the very same functions. Her followers day by day, "Share your link", the lines about visits, the
+ * requests of the same 28 days, and her newest posts with how each did.
+ *
+ * The answer is built field by field, and holds only numbers, days and her own posts' words: nobody is named.
+ */
+import "server-only";
+import { followSpansOf } from "@/lib/follows/followers";
+import { followerGraph, followerLine, graphSaid, GRAPH_WORDS, hasFollowerGraph } from "@/lib/follows/graph-rules";
+import { chartFrom, RESULTS } from "@/lib/posts/result-rules";
+import { postResultsFor } from "@/lib/posts/results";
+import { RESULT_WORDS } from "@/lib/posts/words";
+import { hostPageAddress } from "@/lib/profiles/host-page";
+import { visitLinesFor } from "@/lib/visits/line";
+import type { AppInsights, AppSwitches } from "./types";
+
+/**
+ * This person's own "Insights" at this moment. Every day is worked out here, on the clock saved on her account, as
+ * on the website. No members are named in the lines about visits while memberships are off for the apps, as on the
+ * apps' home screen before.
+ */
+export async function insightsFor(person: { id: string; timeZone: string | null }, switches: AppSwitches, now: Date): Promise<AppInsights> {
+  const zone = person.timeZone ?? "UTC";
+  const [{ days, posts, handle }, spans] = await Promise.all([postResultsFor(person.id, zone, now), followSpansOf(person.id, chartFrom(now))]);
+  const graph = followerGraph(now, zone, spans.steady, spans.moving);
+  const drawn = hasFollowerGraph(graph);
+  const total = days.reduce((sum, day) => sum + day.requests, 0);
+  return {
+    title: RESULT_WORDS.title,
+    followers: {
+      title: GRAPH_WORDS.title(RESULTS.chartDays),
+      days: drawn ? graph.days.map((day) => ({ label: day.label, followers: day.followers })) : null,
+      line: drawn ? followerLine(graph) : null,
+      said: drawn ? graphSaid(graph.days) : null,
+      none: drawn ? null : GRAPH_WORDS.none,
+    },
+    // Right under her number, and only while her page is open to everyone: the address the website's button gives.
+    share: handle ? { label: RESULT_WORDS.share, url: hostPageAddress(handle) } : null,
+    visits: handle ? await visitLinesFor(person.id, now, { membersNamed: switches.memberships !== "off" }) : null,
+    requests: {
+      title: RESULT_WORDS.chartTitle(RESULTS.chartDays),
+      days: days.map((day) => ({ label: day.label, requests: day.requests, posts: day.posts })),
+      // Never "0 requests".
+      total: total > 0 ? RESULT_WORDS.requests(total) : null,
+      dot: days.some((day) => day.posts > 0) ? RESULT_WORDS.dot : null,
+      said: RESULT_WORDS.chartSaid(
+        days.length,
+        total,
+        days.filter((day) => day.requests > 0 || day.posts > 0).map((day) => RESULT_WORDS.daySaid(day.label, day.requests, day.posts)),
+      ),
+    },
+    // The place in the list is a post's only name here: the app is sent no post number it could ask anything with.
+    posts: posts.map((post) => ({ words: post.words, day: post.day, line: post.line })),
+    noPosts: posts.length === 0 ? RESULT_WORDS.none : null,
+  };
+}

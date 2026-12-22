@@ -10,6 +10,22 @@ export type AnyCard = AppFeedCard | AppFeedTextCard;
 /** The number of the post a card shows. */
 export const cardId = (card: AnyCard): string => ("text" in card ? card.text.id : card.video.id);
 
+/**
+ * When a post of the home feed counts as seen (plans/161-post-results.md, R1), as on the website: at least half of
+ * it in sight for one second. `atOnce`: how many posts one signal names at most. `gatherMs`: how long posts are
+ * gathered before a signal goes.
+ */
+export const SEEN = { part: 0.5, ms: 1000, atOnce: 10, gatherMs: 500 } as const;
+/**
+ * Whether at least half of a card is inside the page's own window on the screen. (A card taller than twice the
+ * window can never be: it never counts, as on the website. No post is that tall.)
+ */
+export function halfInSight(card: { y: number; height: number }, view: { top: number; bottom: number }): boolean {
+  if (!(card.height > 0) || !(view.bottom > view.top)) return false;
+  const inSight = Math.min(card.y + card.height, view.bottom) - Math.max(card.y, view.top);
+  return inSight >= card.height * SEEN.part;
+}
+
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === "string";
 const isTextOrNull = (value: unknown): value is string | null => value === null || typeof value === "string";
@@ -106,6 +122,9 @@ export function isPosts(value: unknown): value is AppPosts {
   if (!(remove === null || (isThing(remove) && isText(remove.label) && isText(remove.title) && isText(remove.words) && isText(remove.yes) && isText(remove.no)))) return false;
   if (!(value.write === null || isWriteBox(value.write))) return false;
   if (value.own !== true && (remove !== null || value.write !== null)) return false;
+  // How each of her own posts did (plans/161, part 4): only ever on her own page; a server from before it sends none.
+  const results = value.results;
+  if (results !== undefined && !(value.own === true && isThing(results) && Object.values(results).every(isText))) return false;
   // Where "Show more" goes on from: a moment and a post's number, as the server wrote it.
   if (value.next !== null && !/^\d{1,15}_[0-9a-f-]{36}$/i.test(value.next as string)) return false;
   return (
