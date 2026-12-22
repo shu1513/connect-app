@@ -21,6 +21,11 @@ decided, in his words:
 The research, the two algorithms and the try-out on made-up call histories are written up under "The rhythm rule"
 below, with what is proven and what is only judgement.
 
+> **Changed since by plan 159** (`plans/159-reminders-on-the-calendar.md`, part 1): a reminder can carry words of
+> her own and be about none, one or several people, so "one reminder for each person, with no text of its own" no
+> longer holds. The bell still makes one about that person with no words, and takes the place of her nearest one of
+> that kind. The person moved out of `check_ins` into `check_in_people`.
+
 ## What is built
 
 Maya is a host. Sam, Priya and Leo have been her customers.

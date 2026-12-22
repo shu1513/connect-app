@@ -1,7 +1,8 @@
 /**
- * "Remind me to check in" (plans/158-check-in.md): the words and the day rules of a host's reminder about a
- * customer. Plain logic with no database, in a file the phone apps read too, so the website and the apps can never
- * say or count it differently. Who may set one, and saving it, is in src/lib/people/check-ins.ts.
+ * A host's reminders (plans/158-check-in.md, "Remind me to check in"; plans/159-reminders-on-the-calendar.md, a
+ * reminder with words of her own about none, one or several people): the words and the day rules. Plain logic with
+ * no database, in a file the phone apps read too, so the website and the apps can never say or count it
+ * differently. Who may set one, and saving it, is in src/lib/people/check-ins.ts.
  */
 import { dayOf } from "./rules";
 
@@ -11,6 +12,21 @@ export const isCheckInWhen = (value: unknown): value is CheckInWhen => value ===
 
 /** A reminder as its host's pages are handed it: the number "Remove" and "Done" name, and its plain day ("2026-12-28"). */
 export type CheckIn = { id: string; day: string };
+
+/** Someone a reminder is about: the customer, by their own name, as beside their calls. */
+export type ReminderPerson = { id: string; name: string };
+
+/** A reminder whole (plans/159): her own words (empty: none) and the people it is about (none, one or several). */
+export type Reminder = CheckIn & { text: string; people: ReminderPerson[] };
+
+/** The bell's kind (plans/158): one person and no words. What apps of before plan 159 know a reminder as. */
+export const isBellKind = (reminder: { text: string; people: unknown[] }): boolean => reminder.text === "" && reminder.people.length === 1;
+
+/** What stands before a name in a list of names: nothing before the first, " and " before the last, ", " between. */
+export const nameJoin = (index: number, count: number): string => (index === 0 ? "" : index === count - 1 ? " and " : ", ");
+
+/** "Sam", "Sam and Priya", "Sam, Priya and Leo". */
+export const namesInWords = (names: string[]): string => names.map((name, index) => `${nameJoin(index, names.length)}${name}`).join("");
 
 /** Today's day where she is: the day of her saved time zone, or of the world's clock when none is saved (or it is not a real one). */
 export function checkInToday(timeZone: string | null | undefined, now: Date): string {
@@ -66,7 +82,8 @@ export const CHECK_IN_WORDS = {
   /** The line in a person's box while a reminder is set. */
   set: (day: string) => `Reminder: ${checkInDayWords(day)}`,
   remove: "Remove",
-  /** The row on her home page from that day on. */
+  /** The row on her home page from that day on, for a reminder with no words of hers: "Check in with Sam and Priya". */
+  dueLead: "Check in with",
   due: (name: string) => `Check in with ${name}`,
   done: "Done",
   notAllowed: "A reminder can only be about someone you have had a call with.",

@@ -1435,11 +1435,17 @@ export const hostDatedNotes = pgTable(
 );
 
 /**
- * "Remind me to check in" (plans/158-check-in.md): a host's reminder about a customer. From its day on her home
- * page says "Check in with Sam" until she presses "Done". One for each pair, with no text of its own (her note is
- * the text), and only she ever sees it. The day is a plain calendar day: the day where she was when she set it.
- * Each setting gets a new `id`, which "Done" and "Remove" name, so a page left open cannot take away a later one.
- * Who may keep one about whom is the notepad's own check (src/lib/people/check-ins.ts).
+ * A host's reminder (plans/158-check-in.md, plans/159-reminders-on-the-calendar.md). From its day on her home page
+ * has a yellow row for it until she presses "Done". It has a day, words of her own (`text`, empty for none) and the
+ * people it is about (`check_in_people`: none, one or several). The bell in a person's box makes one with that
+ * person and no words; her calendar makes any. Only she ever sees it. The day is a plain calendar day: the day
+ * where she was when she set it. Each setting gets a new `id`, which "Done" and "Remove" name, so a page left open
+ * cannot take away a later one. Who may keep one about whom is the notepad's own check
+ * (src/lib/people/check-ins.ts).
+ *
+ * `customer_id` is the old place of the one person (plan 158). Since plan 159 part 1 nothing here reads or writes
+ * it; it stays, no longer required, with its "one for each pair" index, so that code of before that part, still
+ * running while a new version goes out, keeps working. A later part drops it.
  */
 export const checkIns = pgTable(
   "check_ins",
@@ -1448,16 +1454,31 @@ export const checkIns = pgTable(
     hostId: text("host_id")
       .notNull()
       .references(() => user.id),
-    customerId: text("customer_id")
-      .notNull()
-      .references(() => user.id),
+    /** Old, unused: see above. */
+    customerId: text("customer_id").references(() => user.id),
     /** "2026-12-28". */
     dueDay: text("due_day").notNull(),
-    /** When the helper wrote this setting's phone notification (part 2): once for each setting, whether or not she has a phone. */
+    /** Her own words, "Send the recipe". Empty: none (then it reads "Check in with …"). */
+    text: text("text").notNull().default(""),
+    /** When the helper wrote this setting's phone notification (plan 158 part 2): once for each setting, whether or not she has a phone. */
     toldAt: timestamp("told_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("check_ins_pair_uq").on(t.hostId, t.customerId), index("check_ins_customer_idx").on(t.customerId), check("check_ins_two_people", sql`${t.hostId} <> ${t.customerId}`)],
+);
+
+/** The people a reminder is about (plans/159-reminders-on-the-calendar.md): none, one or several. Gone with their reminder. */
+export const checkInPeople = pgTable(
+  "check_in_people",
+  {
+    checkInId: uuid("check_in_id")
+      .notNull()
+      .references(() => checkIns.id, { onDelete: "cascade" }),
+    customerId: text("customer_id")
+      .notNull()
+      .references(() => user.id),
+  },
+  (t) => [primaryKey({ columns: [t.checkInId, t.customerId] }), index("check_in_people_customer_idx").on(t.customerId)],
 );
 
 /**

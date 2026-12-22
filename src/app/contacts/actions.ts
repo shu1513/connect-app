@@ -6,7 +6,7 @@ import { CHECK_IN_WORDS, type CheckIn, checkInToday, isCheckInWhen } from "@/lib
 import { invite, takeBackInvitation } from "@/lib/membership/join";
 import { MembershipError } from "@/lib/membership/rules";
 import { withNotice } from "@/lib/notice";
-import { checkInsAbout, removeCheckIn, setCheckIn } from "@/lib/people/check-ins";
+import { checkInsAbout, removeCheckIn, setCheckIn, takeOffCheckIn } from "@/lib/people/check-ins";
 import { NoteChangedError, NoteError, saveHostNote } from "@/lib/people/contacts";
 import { removeDatedNote } from "@/lib/people/dated-notes";
 import { DATED_NOTE_WORDS, NOTE_PAGE_WORDS } from "@/lib/people/note-rules";
@@ -47,8 +47,9 @@ export async function saveNoteNow(input: { hostId: string; customerId: string; t
 
 /**
  * "Next week" or "Next month" behind the bell in a person's box (plans/158-check-in.md): the reminder is saved in
- * place of the one she had about that person, and the box is answered in place with the new one. Who may have one
- * about whom is decided in `setCheckIn`, with the logged-in person as the host.
+ * place of the one she had about that person alone, and the box is answered in place with the nearest reminder
+ * that person is on now (plans/159: an earlier one, when she has one). Who may have one about whom is decided in
+ * `setCheckIn`, with the logged-in person as the host.
  *
  * Everything in `input` comes from the browser. `hostId` is who the box was drawn for: when someone else is signed
  * in by now, nothing is saved, as for a note.
@@ -72,9 +73,10 @@ export async function setCheckInNow(input: { hostId: string; customerId: string;
 }
 
 /**
- * "Remove" beside "Reminder: Dec 28" in a person's box: that one reminder of hers, by its number. The box is
- * answered with the reminder she has about that person now: none, or, when the box was an old one and she has set
- * one afresh since, that newer one, which was not removed.
+ * "Remove" beside "Reminder: Dec 28" in a person's box: that person is taken off that one reminder of hers, by its
+ * number; it goes when they were the only one on it, and stays for the others otherwise (plans/159). The box is
+ * answered with the nearest reminder that person is on now: none, or the next one, or, when the box was an old one
+ * and she has set one afresh since, that newer one, which was not removed.
  */
 export async function removeCheckInNow(input: { hostId: string; customerId: string; id: string }): Promise<{ ok: true; checkIn: CheckIn | null } | { ok: false; error: string }> {
   const given = (input ?? {}) as Record<string, unknown>;
@@ -82,7 +84,7 @@ export async function removeCheckInNow(input: { hostId: string; customerId: stri
   const user = await getUser();
   if (!user || user.id !== given.hostId) return { ok: false, error: CHECK_IN_WORDS.signedOut };
   try {
-    await removeCheckIn({ hostId: user.id, id: given.id });
+    await takeOffCheckIn({ hostId: user.id, id: given.id, customerId: given.customerId });
     revalidatePath("/");
     return { ok: true, checkIn: (await checkInsAbout(user.id, [given.customerId])).get(given.customerId) ?? null };
   } catch (error) {

@@ -23431,3 +23431,42 @@ which is not from this change); two of them list the app's fields exactly and we
 new ones.
 
 Read by Astra (six points, five taken; the plan lists them) and checked again after the fixes.
+
+## Plan 159, part 1: one shape for reminders, nothing new to see (21 December 2026)
+
+The founder, 21 December 2026: "maybe on her big calendar she can do it. and she can link a
+reminder with a customer or customers?" The plan (`plans/159-reminders-on-the-calendar.md`,
+merged on its own as #546) has what he decided: two quick presses on a day and one small "+"
+at the top of the calendar, day only, her own words shown on the home page row, no email,
+hosts only. This part builds the ground under it and changes nothing a host can do.
+
+A reminder is now a day, words of her own (or none) and the people it is about (none, one or
+several). Migration 0145 adds `text` to `check_ins` and the table `check_in_people`, and
+carries every reminder of plan 158 over with its number and its one person. The old
+`customer_id` column stays for now, unused and no longer required, so that code of before
+this part keeps working while the new version goes out; a later part drops it.
+
+What changed in the code: every read goes one way (`visibleReminders` in
+`src/lib/people/check-ins.ts`): her reminders are read whole, everyone on them is checked
+together by the notepad's rule, and a reminder with one hidden person is dropped whole. The
+bell takes the place of her nearest reminder that is that person alone with no words, and
+leaves any other alone. "Remove" in a person's box is a step of its own (`takeOffCheckIn`):
+it takes only that person off a shared reminder and removes one he is alone on. "Done" and
+the wipe of an account remove a reminder whole, also when other people are on it. The yellow
+row on the home page can say her words and several names, each name leading to that person's
+box (`src/components/reminder-words.tsx`). Apps already installed are handed only reminders
+of the bell's kind in the list they read. The helper's notification job and the look before
+sending use the same read.
+
+Not built here, and written into the plan: dropping the old column; where a touch on a
+notification leads for a reminder about nobody or several people (part 3).
+
+Checked: the type and style checks, all unit tests (new ones for the names in a row and the
+bell's kind), and the two real checks on a private database with the running site, both
+extended: `scripts/check-in-check.ts` (now also: a row with words and two people, with no
+words and two people, with words and nobody; a press on a name; the bell replacing only its
+own kind; taking one person off; a block by one person hiding the whole reminder from
+everyone's box; the wipe of one of two people) and `scripts/check-in-app-check.ts` (what an
+app of before this plan is handed, and "Remove" through the app's address). The carry-over
+step of the migration was tried by hand on a row in the old shape. `app-home-check`,
+`app-people-check` and `home-check` were run again.

@@ -303,6 +303,22 @@ export async function holdForNote(tx: Parameters<typeof lockCalendars>[0], hostI
   if (!open || !(await mayNote(hostId, customerId, tx))) throw new NoteError("You can keep a note only about someone who has asked you for a call.");
 }
 
+/**
+ * `holdForNote` for a reminder of hers (plans/159-reminders-on-the-calendar.md), which is about none, one or
+ * several people: it refuses (NoteError) unless her own account is open and she may keep a note about every one of
+ * them right now. All the calendars' locks are taken in one go, in the order every other step takes them, so two
+ * steps over the same people cannot wait on each other. With nobody it still holds her own account and calendar.
+ */
+export async function holdForNotes(tx: Parameters<typeof lockCalendars>[0], hostId: string, customerIds: string[]): Promise<void> {
+  const everyone = [...new Set([hostId, ...customerIds])];
+  await lockCalendars(tx, everyone);
+  const found = await tx.select({ id: schema.user.id, closedAt: schema.user.closedAt }).from(schema.user).where(inArray(schema.user.id, everyone)).for("share");
+  const open = found.length === everyone.length && found.every((person) => person.closedAt === null);
+  // `haveAskedHost` leaves her own id out, so a reminder "about herself" is refused here too.
+  const others = everyone.length - 1;
+  if (!open || customerIds.includes(hostId) || (others > 0 && (await haveAskedHost(hostId, customerIds, tx)).size !== others)) throw new NoteError("You can keep a note only about someone who has asked you for a call.");
+}
+
 /** The writing itself: only if the stored note is still the one the page was showing. */
 async function writeNote(db: Writer, input: { hostId: string; customerId: string; text: string; shown: string | null; now: Date }): Promise<string | null> {
   const { text, shown } = input;
