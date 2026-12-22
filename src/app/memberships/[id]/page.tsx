@@ -223,18 +223,19 @@ export default async function MembershipPage(props: PageProps<"/memberships/[id]
         </section>
       )}
 
-      <section className="mt-8 text-sm">
-        <h2 className="text-lg font-semibold">{MEMBER_WORDS.receiptsTitle}</h2>
+      {/* Folded (the founder, 21 December 2026): the receipts repeat what the top of the page says about this month. */}
+      <details className="mt-6" data-receipts-fold>
+        <summary className="cursor-pointer underline underline-offset-2">{MEMBER_WORDS.receiptsTitle}</summary>
         {months.length === 0 ? (
-          <p className="mt-2 opacity-70">{MEMBER_WORDS.noReceipts}</p>
+          <p className="mt-2 text-sm opacity-70">{MEMBER_WORDS.noReceipts}</p>
         ) : (
-          <ul className="mt-2 space-y-3">
+          <ul className="mt-2 space-y-3 text-sm">
             {months.map((month) => (
               <Receipt key={month.id} month={month} payBacks={payBacks.filter((line) => line.monthId === month.id)} />
             ))}
           </ul>
         )}
-      </section>
+      </details>
     </SitePage>
   );
 }

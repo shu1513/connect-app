@@ -304,6 +304,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
       switches.messages && home.lately.length > 0
         ? {
             title: NOT_LATELY_WORDS.title,
+            button: NOT_LATELY_WORDS.button,
             people: home.lately.map((one) => {
               const shown = named(one.name, "customer");
               return { key: contactKey(person.id, one.customerId), name: shown.name, photoId: one.photoId, last: NOT_LATELY_WORDS.last(one.lastDay, home.today), says: NOT_LATELY_WORDS.message(shown.inWords), hide: NOT_LATELY_WORDS.hide(shown.inWords) };

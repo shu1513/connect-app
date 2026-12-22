@@ -12,7 +12,7 @@ import { localTime } from "@/lib/home-rules";
 import { agreedFor, isMembership, isMembershipAsk, isMembershipPay, keyAfter, keyToSend, saidAfter, type PressKey, type Said } from "@/lib/membership-rules";
 import { useOpening } from "@/lib/opening";
 import { Slots } from "@/hosts/slots";
-import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, Tick, Words } from "@/ui/pieces";
+import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 import { type, useColors } from "@/ui/theme";
 
@@ -66,6 +66,9 @@ function OneMembership({ id }: { id: string }) {
   /** Stripe's sheet finished and the server has not yet said that the month is held: the screen offers to ask again, without the card being entered a second time. */
   const [unchecked, setUnchecked] = useState<string | null>(null);
   const [pulling, setPulling] = useState(false);
+  // The monthly receipts wait behind their title (the founder, 21 December 2026): they repeat what the top of the screen says.
+  const [receiptsOpen, setReceiptsOpen] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
   // What the agreement's box was ticked for (membership-rules.ts): the tick holds only while exactly that is on the screen.
   const [agreedTo, setAgreedTo] = useState<string | null>(null);
   /** Only the answer to the newest question is used; a step takes a number as it begins. */
@@ -436,9 +439,10 @@ function OneMembership({ id }: { id: string }) {
         </Card>
       ) : null}
 
-      {cancel ? (
+      {/* Cancelling waits behind its one line, as on the website (the founder, 21 December 2026). A 14-day request on record keeps it open. */}
+      {cancel ? <TextLink label={`${cancelOpen || cancel.fourteen?.inView ? "▾" : "▸"} ${cancel.title}`} onPress={() => setCancelOpen(!cancelOpen)} /> : null}
+      {cancel && (cancelOpen || cancel.fourteen?.inView) ? (
         <Card>
-          <Heading>{cancel.title}</Heading>
           {cancel.intro ? <Words>{cancel.intro}</Words> : null}
           {cancel.atEnd ? (
             <>
@@ -469,8 +473,9 @@ function OneMembership({ id }: { id: string }) {
         </Card>
       ) : null}
 
+      <TextLink label={`${receiptsOpen ? "▾" : "▸"} ${page.receipts.title}`} onPress={() => setReceiptsOpen(!receiptsOpen)} />
+      {receiptsOpen ? (
       <Card>
-        <Heading>{page.receipts.title}</Heading>
         {page.receipts.none ? <Words soft>{page.receipts.none}</Words> : null}
         {page.receipts.months.map((month, index) => (
           <Card key={index}>
@@ -485,6 +490,7 @@ function OneMembership({ id }: { id: string }) {
           </Card>
         ))}
       </Card>
+      ) : null}
     </Page>
   );
 }

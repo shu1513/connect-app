@@ -377,8 +377,8 @@ async function main() {
     const lastWords = (daysAgo: number) => NOT_LATELY_WORDS.last(checkInToday(ZONE, new Date(now.getTime() - daysAgo * DAY)), today);
     const boxWords = (await inPage<string>(`document.querySelector("[data-not-lately]").innerText`)).split("\n").map((line) => line.trim()).filter(Boolean);
     // (With no photo, a person's first letter stands in its place.)
-    const expected = [NOT_LATELY_WORDS.title, "C", cal.name, lastWords(28), "×", "E", eve.name, lastWords(70), "×", "A", ann.name, lastWords(50), "×"];
-    check('the box says "Haven\'t called lately" and, for each of the three, the name, "Last call …" and a "×": nothing else', same(boxWords, expected), boxWords);
+    const expected = [NOT_LATELY_WORDS.title, "C", cal.name, lastWords(28), "Message", "×", "E", eve.name, lastWords(70), "Message", "×", "A", ann.name, lastWords(50), "Message", "×"];
+    check('the box says "Haven\'t called lately" and, for each of the three, the name, "Last call …", "Message" and a "×": nothing else', same(boxWords, expected), boxWords);
     check("in the row's order", same(await peopleShown(), [cal.id, eve.id, ann.id]), await peopleShown());
     const sideBySide = `(() => { const tops = [...document.querySelectorAll("[data-not-lately-person]")].map((li) => Math.round(li.getBoundingClientRect().top)); return tops.length === 3 && tops.every((top) => top === tops[0]); })()`;
     check("the three stand side by side, over the calendar", (await inPage<boolean>(sideBySide)) === true && (await inPage<boolean>(`document.querySelector("[data-not-lately]").getBoundingClientRect().top < document.querySelector("[data-calendar]").getBoundingClientRect().top`)) === true);

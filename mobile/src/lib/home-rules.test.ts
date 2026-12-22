@@ -175,6 +175,9 @@ describe("the server's answer for the home page", () => {
     for (const broken of [{ ...one, key: "short" }, { ...one, name: "" }, { ...one, last: undefined }, { ...one, photoId: 7 }, { ...one, hide: "" }, "Sam"]) expect(isHome({ ...home, lately: { title: "Haven't called lately", people: [broken] } })).toBe(false);
     expect(isHome({ ...home, lately: { title: "Haven't called lately", people: [] } })).toBe(false);
     expect(isHome({ ...home, lately: { title: "", people: [one] } })).toBe(false);
+    // The small button's word: there or not (a server of before it), never something else.
+    expect(isHome({ ...home, lately: { title: "Haven't called lately", button: "Message", people: [one] } })).toBe(true);
+    expect(isHome({ ...home, lately: { title: "Haven't called lately", button: 7, people: [one] } })).toBe(false);
     expect(isHome({ ...home, lately: "nobody" })).toBe(false);
   });
 
