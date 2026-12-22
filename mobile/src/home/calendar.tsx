@@ -253,7 +253,8 @@ export function Calendar({
     const answer = await ask<AppReminderDone>("/api/app/reminders/remove", { body: { id: reminder.id } });
     setRemoving(false);
     if (refused(answer)) return;
-    if (answer.ok) setChosen(null);
+    // Its own box is closed; a box she opened meanwhile (a new reminder, say) stays.
+    if (answer.ok) setChosen((now) => (now === `reminder:${reminder.id}` ? null : now));
     else setNoteSaid(answer.message);
     onChanged();
   }
@@ -297,6 +298,7 @@ export function Calendar({
           <ReminderForm
             key={newFor}
             day={newFor}
+            today={today}
             refused={refused}
             onSaved={() => {
               close();

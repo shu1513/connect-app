@@ -193,7 +193,8 @@ website unfolds it in the list; one way is less to build and looks the same to h
 is the calendar's own box, not a screen of its own (it is one short form, like the box of "Decline", and it moves
 up over the keyboard); the day is chosen with the phone's own wheels, as for a note with a date; a touch on the
 notification of a reminder about nobody or about several people opens the home screen, where its row is; an app
-of today draws the new whole list and ignores the old one, so the two never show a reminder twice.
+of today draws the new whole list and ignores the old one, so the two never show a reminder twice; a person's box on the
+app's People screen shows the nearest reminder of any kind, as the website does.
 
 ## What is not built, and why (kept up to date)
 
@@ -252,6 +253,26 @@ of today draws the new whole list and ignores the old one, so the two never show
 7. and 8. **Taken.** Two checks: the one about two different days no longer depends on the day of the week, a
    week that has passed is opened for the past-day check, and the host whose only entry is a reminder now really
    opens her home page.
+
+## Astra's read of part 3's code (21 December 2026): six points, four taken
+
+Nothing found on who may see a reminder, a customer's privacy, the marks, email, where a notification leads,
+drawing twice, or an older app or server.
+
+1. **Taken.** A "Remove" that came back late closed whatever box she had opened since; it now closes only its own.
+2. **Not taken.** "Save" pressed again after an answer that got lost on the way keeps a second reminder. A cure
+   needs a number for each save that the server stores; the cost is one more press on "Remove", and the home
+   screen behind the box reads the server again by itself.
+3. **Taken.** Her words, the day and the people could be changed while "Save" was on its way, and the earlier
+   version was kept: nothing in the box changes until the answer is in.
+4. **Taken.** A person's box on the app's People screen showed only a reminder from the bell. An app of today is
+   now handed the nearest reminder of any kind for the box (a new field, `any`), as the website shows it; "Remove"
+   there takes only that person off. An app of before is handed what it was.
+5. **Not taken.** If the only thing on her calendar is a request that runs out while she types, the calendar and
+   her draft go at the next reading. One line of text, in a case that needs both at the same second.
+6. **Taken.** The phone's wheels can be turned to any day: a day before today is now stopped in the box with "Pick
+   today or a later day." (The server still lets yesterday through, for a phone a little behind her saved time
+   zone.)
 
 ## Astra's read of the design (gpt-6.3-astra, medium, read-only, 21 December 2026, before this plan was written)
 

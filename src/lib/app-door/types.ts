@@ -2761,10 +2761,22 @@ export type AppContact = {
  * number "Remove" names; null for none. The two steps go to POST /api/app/contacts/[key]/check-in { when } and
  * /check-in-remove { id }, and answer with `AppCheckInSaved`.
  */
-export type AppCheckIn = { says: string; week: string; month: string; remove: string; set: AppCheckInSet | null };
+export type AppCheckIn = {
+  says: string;
+  week: string;
+  month: string;
+  remove: string;
+  set: AppCheckInSet | null;
+  /**
+   * The nearest reminder of ANY kind this person is on (plans/159, part 3): also one with her words or with other
+   * people, which `set` leaves out for an app from before that part. An app that knows this field draws it in place
+   * of `set`; "Remove" takes only this person off it. Left out by a server from before it.
+   */
+  any?: AppCheckInSet | null;
+};
 export type AppCheckInSet = { id: string; words: string };
 /** After a step with the bell: the reminder she has about that person now (after "Remove" in a box that was out of date, the newer one, which was not removed). */
-export type AppCheckInSaved = { set: AppCheckInSet | null };
+export type AppCheckInSaved = { set: AppCheckInSet | null; /** As `any` of `AppCheckIn`. */ any?: AppCheckInSet | null };
 /** A reminder whose day has come, on her home screen: "Check in with Sam" and "Done". `key`: the person's mark, for the People screen and for the step. */
 export type AppCheckInDue = { id: string; key: string; words: string; done: string };
 /**

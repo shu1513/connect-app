@@ -23637,3 +23637,8 @@ on an iPhone simulator with a test host: the "+", two quick touches on Tuesday, 
 wheels, two people added and taken as chips, the mark, every kind of row, the box from the
 calendar and from the list, a name leading to the person, and "Remove". Pictures kept.
 
+Read by Astra (six points, four taken; the plan lists them): a late "Remove" closes only its
+own box, nothing in the box changes while "Save" is on its way, a past day is stopped in the
+box, and a person's box on the app's People screen now shows the nearest reminder of any
+kind (a new field `any`; an app of before is handed what it was). Checked again after the
+fixes.

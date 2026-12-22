@@ -230,7 +230,7 @@ async function main() {
     if (!samBox || !tessBox) throw new Error("Maria's list does not name Sam and Tess.");
     check(
       "Maria's box for Sam carries the bell: what a screen reader hears, the two choices, \"Remove\", and no reminder yet",
-      JSON.stringify(samBox.checkIn) === JSON.stringify({ says: CHECK_IN_WORDS.bell(samBox.name), week: "Next week", month: "Next month", remove: "Remove", set: null }),
+      JSON.stringify(samBox.checkIn) === JSON.stringify({ says: CHECK_IN_WORDS.bell(samBox.name), week: "Next week", month: "Next month", remove: "Remove", set: null, any: null }),
       samBox.checkIn,
     );
     const samsList = await list(sam);
@@ -428,6 +428,11 @@ async function main() {
     );
     const sharedList = await asApp("/api/app/contacts", { who: maria });
     check("nor do Sam's box and Tess's box in the list such an app reads: it could not show the words", JSON.stringify((sharedList.json as AppContacts).people.map((one) => one.checkIn?.set ?? null)) === "[null,null]" && !sharedList.text.includes(recipe), sharedList.text.slice(0, 300));
+    check(
+      'an app of today (part 3) is handed it for both boxes as "Reminder: …" with its number, never her words',
+      JSON.stringify((sharedList.json as AppContacts).people.map((one) => one.checkIn?.any ?? null)) === JSON.stringify([shared.id, shared.id].map((id) => ({ id, words: CHECK_IN_WORDS.set(today) }))),
+      (sharedList.json as AppContacts).people.map((one) => one.checkIn?.any),
+    );
     // Sam opens his app while it exists.
     await home(sam);
     await list(sam);
@@ -444,7 +449,7 @@ async function main() {
     const sharedNotHis = await touch(sam, sharedNotice!.id, samsPhone);
     check("touched from Sam's sign-in: it leads nowhere", refusal(sharedNotHis) === "not_found", sharedNotHis.text);
     const samOff = await step(maria, samBox.key, "check-in-remove", { id: shared.id });
-    check('"Remove" in Sam\'s box takes only Sam off it: it stays for Tess', samOff.status === 200 && saved(samOff) === null && JSON.stringify(await peopleOn(shared.id)) === JSON.stringify([tess.id]) && (await rowsOf(maria.id)).length === 1, samOff.text);
+    check('"Remove" in Sam\'s box takes only Sam off it: it stays for Tess', samOff.status === 200 && saved(samOff) === null && (samOff.json as AppCheckInSaved).any === null && JSON.stringify(await peopleOn(shared.id)) === JSON.stringify([tess.id]) && (await rowsOf(maria.id)).length === 1, samOff.text);
     const samAgain = await step(maria, samBox.key, "check-in-remove", { id: shared.id });
     check("the same press again, from a screen that is out of date, changes nothing", samAgain.status === 200 && JSON.stringify(await peopleOn(shared.id)) === JSON.stringify([tess.id]), samAgain.text);
     const tessOff = await step(maria, tessBox.key, "check-in-remove", { id: shared.id });

@@ -1,5 +1,5 @@
 import type { AppContact, AppContacts, AppFollowedHost, AppFollower, AppFollowers, AppFollowing, AppHostMember } from "../../../src/lib/app-door/types";
-import { choicesBody, hourWords, isCheckInSaved, isContacts, isFollowers, isFollowing, seeAllWords } from "./people-rules";
+import { choicesBody, hourWords, isCheckInSaved, isContacts, isFollowers, isFollowing, reminderShown, seeAllWords } from "./people-rules";
 
 const note = { title: "About Ben", hint: "Your private notes. Only you can see them.", text: "Likes mornings.", max: 5000, save: "Save", notSaved: "Nothing was saved. What you typed is still in the box." };
 const datedNotes = { title: "Notes with a date", hint: "A note shows on your calendar on its day. Only you can see it.", day: "Day", text: "Note about Ben for that day", add: "Add note", remove: "Remove", list: [{ id: "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a71", day: "2026-12-12", dayWords: "Sat, Dec 12, 2026", text: "Exam today." }] };
@@ -66,6 +66,16 @@ describe('the bell of "Remind me to check in" (plans/158, part 2)', () => {
   it("the answer to a step: the reminder she has now, or none", () => {
     expect(isCheckInSaved({ set })).toBe(true);
     expect(isCheckInSaved({ set: null })).toBe(true);
+    // The nearest reminder of any kind (plans/159, part 3): drawn in place of the bell's own, where the server sends it.
+    const shared = { id: "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a79", words: "Reminder: Dec 24" };
+    expect(isCheckInSaved({ set, any: shared })).toBe(true);
+    expect(isCheckInSaved({ set: null, any: null })).toBe(true);
+    expect(isCheckInSaved({ set, any: "Dec 24" })).toBe(false);
+    const bell = { says: "Remind me to check in with Sam", week: "Next week", month: "Next month", remove: "Remove", set };
+    expect(reminderShown({ ...bell, any: shared })).toEqual(shared);
+    expect(reminderShown({ ...bell, any: null })).toBeNull();
+    expect(reminderShown(bell)).toEqual(set);
+    expect(reminderShown(null)).toBeNull();
     for (const broken of [null, {}, { set: { id: "../x", words: "x" } }, { set: "Dec 28" }, { error: { code: "not_valid" } }]) expect(isCheckInSaved(broken)).toBe(false);
   });
 });
