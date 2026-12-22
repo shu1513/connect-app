@@ -22,6 +22,8 @@ export function lastCallDayWords(day: string, today: string): string {
 export const NOT_LATELY_WORDS = {
   title: "Haven't called lately",
   last: (day: string, today: string) => `Last call ${lastCallDayWords(day, today)}`,
+  /** The small button in each person's box: it says what a touch on the box does. */
+  button: "Message",
   /** What a screen reader hears for a person's box, and for the "×" at its corner. */
   message: (name: string) => `Message ${name}`,
   hide: (name: string) => `Take ${name} off this list`,
