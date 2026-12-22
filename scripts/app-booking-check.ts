@@ -756,7 +756,7 @@ async function main() {
       };
       check("nobody signed in, and a browser, get nothing", refusal((await read()).reply) === "not_signed_in" && refusal(await asBrowser("/api/app/identity", { jar: fresh.jar })) === "not_the_app" && refusal(await asBrowser("/api/app/identity/start", { jar: fresh.jar, body: {} })) === "not_the_app");
       const before = await read(fresh.jar);
-      check("someone who never did it: what it is, the button, the tries", before.body?.passed === false && before.body.pending === false && before.body.title === "Confirm who you are" && before.body.words.length === 1 && before.body.words[0].startsWith("This confirms that you are a real adult.") && before.body.button === "I agree, continue to Stripe" && before.body.tries === "3 of 3 tries left", JSON.stringify(before.body).slice(0, 200));
+      check("someone who never did it: what it is, the button, the tries", before.body?.passed === false && before.body.pending === false && before.body.title === "Confirm who you are" && before.body.words.length === 1 && before.body.words[0] === "Stripe checks your photo ID and a selfie to confirm that you are 18 or older." && before.body.button === "I agree, continue to Stripe" && before.body.tries === "3 of 3 tries left", JSON.stringify(before.body).slice(0, 200));
       // The Identity Check Notice in effect, in full, above the button (plans/46-agreements-live.md, decision 9).
       const { currentVersion, linkFor, textOf, versionHref } = await import("../src/legal/registry");
       const { parse } = await import("../src/legal/parse");

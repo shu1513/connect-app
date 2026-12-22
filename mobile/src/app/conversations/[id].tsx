@@ -14,6 +14,7 @@ import { takeMessagesCount } from "@/lib/messages-count";
 import { useOpening } from "@/lib/opening";
 import { askForNotices } from "@/lib/phone-notices";
 import { blockSent } from "@/lib/requests-fresh";
+import { MoreMenu } from "@/results/more-menu";
 import { BackLink, Button, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
 import { shape, type, useColors } from "@/ui/theme";
 
@@ -299,7 +300,44 @@ function Conversation({ id }: { id: string }) {
       <KeyboardAvoidingView style={styles.fill} behavior="padding">
         <View style={styles.head}>
           <BackLink onBack={back} />
-          <Heading>{page.name}</Heading>
+          <View style={styles.titleRow}>
+            <View style={styles.titleName}>
+              <Heading>{page.name}</Heading>
+            </View>
+            {/* "Stop messages" and "Block" behind three dots beside the name, as after a call (the founder, 21 December 2026: less to read). */}
+            {mute || block ? (
+              <MoreMenu
+                label="More"
+                entries={[
+                  // The press sends the position the server named, never "the other one": sent twice, it ends in the same place.
+                  ...(mute ? [{ label: mute.button, onPress: () => (pressing ? undefined : void press("mute", { on: mute.set })) }] : []),
+                  ...(block
+                    ? [
+                        {
+                          label: block.label,
+                          onPress: () => {
+                            if (pressing) return;
+                            // Blocking ends what is between the two: it is asked once more, in the server's words. A "yes" only
+                            // counts while this conversation is still the screen in front.
+                            const still = watch();
+                            Alert.alert(block.label, block.sure, [
+                              { text: block.no, style: "cancel" },
+                              {
+                                text: block.yes,
+                                style: "destructive",
+                                onPress: () => {
+                                  if (still()) void press("block", {});
+                                },
+                              },
+                            ]);
+                          },
+                        },
+                      ]
+                    : []),
+                ]}
+              />
+            ) : null}
+          </View>
           {old ? <Text style={[styles.small, { color: colors.soft }]}>{page.offline.old}</Text> : null}
         </View>
         <ScrollView
@@ -366,36 +404,6 @@ function Conversation({ id }: { id: string }) {
           {page.closed ? <Notice>{page.closed}</Notice> : null}
           {/* The ordinary way to book her: it opens her page in the app, and promises no more than that. */}
           {book ? <Button label={book.label} kind="plain" onPress={() => router.push({ pathname: "/h/[handle]", params: { handle: book.handle } })} /> : null}
-          {mute ? (
-            <View style={styles.group}>
-              {/* The press sends the position the server named, never "the other one": sent twice, it ends in the same place. */}
-              <Button label={mute.button} kind="plain" busy={busy === "mute"} disabled={pressing} onPress={() => void press("mute", { on: mute.set })} />
-              {mute.explanation ? <Words soft>{mute.explanation}</Words> : null}
-            </View>
-          ) : null}
-          {block ? (
-            <Button
-              label={block.label}
-              kind="danger"
-              busy={busy === "block"}
-              disabled={pressing}
-              onPress={() => {
-                // Blocking ends what is between the two: it is asked once more, in the server's words. A "yes" only
-                // counts while this conversation is still the screen in front.
-                const still = watch();
-                Alert.alert(block.label, block.sure, [
-                  { text: block.no, style: "cancel" },
-                  {
-                    text: block.yes,
-                    style: "destructive",
-                    onPress: () => {
-                      if (still()) void press("block", {});
-                    },
-                  },
-                ]);
-              }}
-            />
-          ) : null}
         </ScrollView>
 
         {/* The box. Always here while this person may write; after that only while it still holds something. */}
@@ -450,7 +458,8 @@ const styles = StyleSheet.create({
   words: { fontSize: type.body, lineHeight: 24 },
   small: { fontSize: type.small, lineHeight: 20 },
   bold: { fontWeight: "700" },
-  group: { gap: 6 },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  titleName: { flex: 1, minWidth: 0 },
   box: { borderTopWidth: 1, paddingHorizontal: shape.gap, paddingTop: 10, paddingBottom: 10, gap: 8 },
   label: { fontSize: type.body, fontWeight: "600" },
   input: { minHeight: 72, maxHeight: 160, borderWidth: 1, borderRadius: shape.field, paddingVertical: 10, paddingHorizontal: 14, fontSize: type.body },

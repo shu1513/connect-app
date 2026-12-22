@@ -36,6 +36,16 @@ export default async function PastCallsPage(props: PageProps<"/calls">) {
   const ratingOf = await ownRatingsOf(user.id, calls, now);
   const pageLink = (n: number) => (n === 1 ? "/calls" : `/calls?page=${n}`);
   const plainLink = "inline-flex min-h-11 items-center underline underline-offset-2";
+  // Less to read (the founder, 21 December 2026): a row says only what is not ordinary. Which side the person was on
+  // stands only in a list that holds both sides; "Finished" and a plain "Charged $50.00" are not said (the amount is
+  // under "Details"); a cancelled call, a refund, a hold, money not paid and "needs review" keep their words.
+  const bothSides = calls.some((call) => call.hostId === user.id) && calls.some((call) => call.hostId !== user.id);
+  const moneyOf = (call: (typeof calls)[number]) => {
+    const line = rowOf.get(call.id)?.payment ?? "";
+    return !call.cancelledAt && /^Charged \$[\d,.]+$/.test(line) ? "" : line;
+  };
+  const anyStatus = calls.some((call) => call.cancelledAt);
+  const anyMoney = calls.some((call) => moneyOf(call) !== "");
 
   return (
     <SitePage className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-12">
@@ -56,9 +66,9 @@ export default async function PastCallsPage(props: PageProps<"/calls">) {
               <tr>
                 <th className="py-2 pr-4 font-medium">Started</th>
                 <th className="py-2 pr-4 font-medium">With</th>
-                <th className="py-2 pr-4 font-medium">You were</th>
-                <th className="py-2 pr-4 font-medium">Status</th>
-                <th className="py-2 pr-4 font-medium">Payment</th>
+                {bothSides ? <th className="py-2 pr-4 font-medium">You were</th> : null}
+                {anyStatus ? <th className="py-2 pr-4 font-medium">Status</th> : null}
+                {anyMoney ? <th className="py-2 pr-4 font-medium">Payment</th> : null}
                 <th className="py-2 pr-4 font-medium">Your rating</th>
                 <th className="py-2 font-medium"></th>
               </tr>
@@ -72,9 +82,9 @@ export default async function PastCallsPage(props: PageProps<"/calls">) {
                     <LocalTime iso={call.startsAt.toISOString()} year />
                   </td>
                   <td className="py-2 pr-4" data-cell="with">{rowOf.get(call.id)?.name ?? "Unknown"}</td>
-                  <td className="py-2 pr-4" data-cell="role">{call.hostId === user.id ? "Host" : "Customer"}</td>
-                  <td className="py-2 pr-4" data-cell="status">{call.cancelledAt ? CALL_WORDS.statusCancelled : CALL_WORDS.statusEnded}</td>
-                  <td className="py-2 pr-4" data-cell="payment">{rowOf.get(call.id)?.payment}</td>
+                  {bothSides ? <td className="py-2 pr-4" data-cell="role">{call.hostId === user.id ? "Host" : "Customer"}</td> : null}
+                  {anyStatus ? <td className="py-2 pr-4" data-cell="status">{call.cancelledAt ? CALL_WORDS.statusCancelled : null}</td> : null}
+                  {anyMoney ? <td className="py-2 pr-4" data-cell="payment">{moneyOf(call) || null}</td> : null}
                   <td className="pr-4 whitespace-nowrap" data-cell="rating" data-own-rating={rating === "open" ? "open" : (rating?.stars ?? "")}>
                     {rating === "open" ? (
                       <Link href={`/calls/${call.id}/results`} className={plainLink}>

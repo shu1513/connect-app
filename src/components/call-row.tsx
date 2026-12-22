@@ -24,6 +24,8 @@ export type ListedCall = {
   accounts?: Array<{ label: string; name: string; url: string }>;
   /** This person hosts the call. */
   hosting: boolean;
+  /** False: the row does not say "You host this call" (said only in a list of both kinds: the founder, 21 December 2026). */
+  sayHosting?: boolean;
   /** "Open now", or nothing while the room is not open yet. */
   open: boolean;
   /** The call is over: its booked end has passed, or it was ended with a report. */
@@ -67,7 +69,7 @@ export function CallWords({ call, timeOnly }: { call: ListedCall; timeOnly: bool
       <CustomerAccounts accounts={call.accounts} />
       <p className="text-[#57534e]">
         {call.noLength ?? `${call.minutes} minutes`} · {call.payment}
-        {call.hosting && (
+        {call.hosting && call.sayHosting !== false && (
           <>
             {" "}
             · <span data-hosting>You host this call</span>

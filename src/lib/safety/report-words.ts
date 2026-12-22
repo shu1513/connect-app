@@ -58,7 +58,8 @@ export const REPORT_WORDS = {
    */
   stopping: "The call is being ended for both of you.",
   aboutPost: "Tell us what is wrong with this post. Only our team reads this.",
-  aboutPerson: `Tell us what happened. Only our team reads this. Reporting someone also blocks them: they cannot contact you through ${APP_NAME} again.`,
+  /** Short (the founder, 21 December 2026: less to read), with what stays for safety: who reads it, and that a report also blocks. */
+  aboutPerson: "Only our team reads this. Reporting also blocks this person: they cannot contact you again.",
   readThe: "Read the",
   rules: "rules",
   what: "What happened?",

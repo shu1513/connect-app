@@ -350,7 +350,7 @@ function OneCall({ id }: { id: string }) {
         <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.text }]}>
           {page.title}
         </Text>
-        <Text style={[styles.small, { color: colors.soft }]}>{page.roleWords}</Text>
+        {page.roleWords ? <Text style={[styles.small, { color: colors.soft }]}>{page.roleWords}</Text> : null}
       </View>
       {problem ? <Notice>{problem}</Notice> : null}
 
@@ -529,8 +529,8 @@ function Countdown({ page, room, onDue, onEnter }: { page: AppCallPage; room: No
         <Words soft>Checking…</Words>
       ) : (
         <>
-          <Heading>{words ? (words.everySecond ? `The room opens in ${words.text}` : `The room opens ${words.text}`) : "The room opens soon"}</Heading>
-          <Words soft>The room opens at {localTime(room.opensAt)}, a few minutes before the call.</Words>
+          {/* One line (the founder, 21 December 2026): the moment it opens, and the count only when it is near. */}
+          <Heading>{words?.everySecond ? `The room opens in ${words.text}` : `Opens ${localTime(room.opensAt)}`}</Heading>
         </>
       )}
     </View>

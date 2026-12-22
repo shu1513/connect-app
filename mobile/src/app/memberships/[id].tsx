@@ -442,7 +442,8 @@ function OneMembership({ id }: { id: string }) {
           {cancel.intro ? <Words>{cancel.intro}</Words> : null}
           {cancel.atEnd ? (
             <>
-              <Sentence parts={cancel.atEnd.words} soft />
+              {/* Less to read (the founder, 21 December 2026): a button that asks once more says its paragraph in that question, not here too. Only a button that acts at one press keeps it in view. */}
+              {cancel.atEnd.sure ? null : <Sentence parts={cancel.atEnd.words} soft />}
               <Button
                 label={cancel.atEnd.button}
                 kind="plain"
@@ -454,14 +455,14 @@ function OneMembership({ id }: { id: string }) {
           ) : null}
           {cancel.now ? (
             <>
-              <Sentence parts={cancel.now.words} soft />
               <Button label={cancel.now.button} kind="plain" busy={busy === "cancel-now"} disabled={!idle} onPress={() => confirm(cancel.now!.sure, () => void act("cancel-now", { month: cancel.now!.month }, true))} />
             </>
           ) : null}
           {/* "Cancel within 14 days": there whenever the server sends it, with the month it is for. The app counts no days. */}
           {cancel.fourteen ? (
             <>
-              <Sentence parts={cancel.fourteen.words} soft />
+              {/* A request that is on record and not finished stays in view: it is what has happened, not only what the button does. */}
+              {cancel.fourteen.inView ? <Sentence parts={cancel.fourteen.words} soft /> : null}
               <Button label={cancel.fourteen.button} kind="plain" busy={busy === "cancel-14-days"} disabled={!idle} onPress={() => confirm(cancel.fourteen!.sure, () => void act("cancel-14-days", { month: cancel.fourteen!.month }, true))} />
             </>
           ) : null}

@@ -8,7 +8,8 @@ import { APP_NAME } from "@/lib/home/app-name";
 export const IDENTITY_WORDS = {
   title: "Confirm who you are",
   passed: "Done. Your identity is confirmed.",
-  what: "This confirms that you are a real adult. Hosts need it, and some hosts only take calls from people who have done it. You take a photo of your ID and a selfie on Stripe's own pages. We never keep the photos. Stripe tells us that you are a real person, your date of birth, the name on the ID and the ID's number. We use your date of birth only to check whether you are 18 or older. We do not keep it. We do not keep the ID's number either: we keep only a scrambled mark made from it, so that one ID can be linked to one account only. If you host and a customer reports that someone else took one of your calls, our team may look at your ID picture at Stripe, and until we have looked you are asked for a quick face check before each call, which compares you with that picture.",
+  /** One line (the founder, 21 December 2026: less to read). The Identity Check Notice under it says the rest, before the tick. */
+  what: "Stripe checks your photo ID and a selfie to confirm that you are 18 or older.",
   pending: "Your last check is still being looked at. This usually takes a minute or two.",
   noTries: `You have used all ${IDENTITY_TRIES} tries. Please write to us.`,
   /** Above the button, under the Identity Check Notice (plans/46-agreements-live.md, decision 9): pressing the button is the agreement. */

@@ -35,7 +35,6 @@ export const HOSTING_WORDS = {
   handleHint: "3 to 30 letters, numbers and underscores. Choose carefully: only support can change it later.",
   countryHint:
     "For now, hosts can only be paid in these countries. Choose carefully: your payout account is opened for this country. Until your first request or booking you can change it at once; after that a change needs a new payout account at Stripe. Outside the United States: your price and your earnings are in US dollars, and Stripe pays you in your own money at its exchange rate of that moment.",
-  displayNameHint: "Your name on calls. On your page it is shown below your confirmed account.",
   languagesNone: "You have not chosen your languages yet. Tick the ones you can hold a call in, so people know they can talk with you.",
   priceLabel: `Price per 15 minutes, in US dollars (at least ${LOWEST})`,
   freeNoMore: `You can no longer set a price of zero. Saving this form sets your price for new requests to at least ${LOWEST} per 15 minutes. Requests and calls already made keep their price.`,
@@ -65,14 +64,13 @@ export const HOSTING_WORDS = {
   wentWrong: "Something went wrong. Nothing was changed. Please try again.",
 
   // The two rules a host sets.
-  cancelTitle: "Your cancelling rule",
-  cancelIntro:
-    "How long before the start can a customer cancel for free? After that, cancelling costs them the full booked price, and you can still choose to refund them. You can always cancel your own calls for free before they start.",
+  // Short (the founder, 21 December 2026). What a late cancelling costs the customer stays: she chooses a money rule here.
+  cancelTitle: "Customers can cancel for free",
+  cancelIntro: "After that they pay the full booked price. You can refund them.",
   cancelSave: "Save rule",
   verifiedTitle: "Who can ask you for a call",
   verifiedLabel: "Only people who have confirmed their ID can ask me for a call.",
-  verifiedHint:
-    "We check a photo ID and a matching selfie through Stripe. You see only that the check was passed (\"ID confirmed\" next to the person's name), never the ID or the name on it. Fewer people may ask you for calls. Requests already waiting stay; you can decline them.",
+  verifiedHint: "Stripe checks a photo ID and a selfie. You see only the result. Requests already waiting stay.",
   verifiedFree: " Your calls are free, so everyone who asks already has to confirm their ID.",
   paused: "Your account is paused, so nobody can ask you for a call at the moment, whatever is set up below.",
 
@@ -276,8 +274,6 @@ export function gettingStarted(facts: StartFacts): StartStep[] {
  */
 export const ACCOUNT_WORDS = {
   title: "Your social media accounts",
-  intro:
-    "People find you by these names, and each one shows that you run that account. You connect an account by signing in at Instagram, TikTok or YouTube with a button below: there is nothing to type and nothing to paste, and we never see your password. Your page needs at least one connected account before it can go live. Connected accounts are shown on your page.",
   /** Said in place of the buttons while none of the three sign-ins is set up. */
   none: "Connecting an account is not possible at the moment. Please try again later, or write to us.",
   /**
@@ -306,7 +302,7 @@ export const ACCOUNT_WORDS = {
   asHeading: "Use as my heading",
   isHeading: "This account is your heading: it stands under your name wherever people find or book you, and first on your page.",
   headingChanged: "Done. That account is now your heading.",
-  onePer: "One account per network. Connecting a different account of the same network replaces the old one.",
+  onePer: "Connecting another account of the same network replaces the old one.",
   removed: "That account is no longer on your profile.",
   /** The website's three buttons, and the lines under each. */
   connectYouTube: "Connect your YouTube",

@@ -40,13 +40,13 @@ export const LEGAL_LINKS = [
  * the styles show the row or the folded list (warm-ui.css). A visitor's "Find a host" is left out there: "Connect"
  * leads to the front page, which is the search.
  *
- * Everyone who is signed in is greeted in the bar, on every page; a host has the "Available now" slide beside the
- * greeting (plans/89-available-now-everywhere.md). On a phone both stand in a second line under the bar.
+ * Everyone who is signed in is greeted in the bar, on the home page only (21 December 2026); a host has the "Available now" slide there on
+ * every page, beside the greeting (plans/89-available-now-everywhere.md). On a phone both stand in a second line under the bar.
  */
-export async function SitePage({ bare = false, className, children }: { bare?: boolean; className: string; children: React.ReactNode }) {
+export async function SitePage({ bare = false, home = false, className, children }: { bare?: boolean; /** The home page: the only one that greets by name (the founder, 21 December 2026: less to read). */ home?: boolean; className: string; children: React.ReactNode }) {
   return (
     <div className={`${warm.root} ${warm.page}`}>
-      <SiteHeader bare={bare} />
+      <SiteHeader bare={bare} home={home} />
       <main className={className}>{children}</main>
       <footer className={warm.footer}>
         <p className={warm.footerLinks}>
@@ -61,7 +61,7 @@ export async function SitePage({ bare = false, className, children }: { bare?: b
   );
 }
 
-async function SiteHeader({ bare }: { bare: boolean }) {
+async function SiteHeader({ bare, home }: { bare: boolean; home: boolean }) {
   // The same look-up the page itself makes; it is done once per page view.
   const user = bare ? null : await getUser();
   const admin = user ? await isAdmin(user.id) : false;
@@ -69,7 +69,7 @@ async function SiteHeader({ bare }: { bare: boolean }) {
   // the other person wrote something they have not been shown (plans/49). Counted per page view, like the rest of the bar.
   const unread = user ? await topBarCount(user.id) : 0;
   const firstName = user?.name.trim().split(/\s+/)[0] ?? "";
-  const greeting = firstName ? `Hello, ${firstName}` : "Hello";
+  const greeting = !home ? "" : firstName ? `Hello, ${firstName}` : "Hello";
   // The slide for "Available now": only for a host whose profile is approved and whose account is not paused.
   const slide = user ? await nowSlideOf(user.id, user.paused) : null;
   return (
@@ -139,7 +139,7 @@ async function SiteHeader({ bare }: { bare: boolean }) {
           />
         ) : (
           <>
-            {user && (
+            {user && greeting && (
               <p className={warm.greet}>
                 <span className={warm.hello}>{greeting}</span>
               </p>

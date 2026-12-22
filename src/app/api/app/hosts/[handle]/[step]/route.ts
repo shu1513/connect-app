@@ -49,8 +49,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
 
   if (step === "follow") {
     try {
-      const host = await follow({ followerId: me.id, handle, now });
-      const body: AppFollowDone = { words: `You follow ${host.displayName}. When they are available now, you see it on your home page.`, follow: "following" };
+      await follow({ followerId: me.id, handle, now });
+      // No sentence (the founder, 21 December 2026): the button that changes says it. The key stays for apps from before.
+      const body: AppFollowDone = { words: "", follow: "following" };
       return answer(body);
     } catch (error) {
       if (!(error instanceof FollowError)) console.error("[follows] could not follow", error);
@@ -84,7 +85,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
     }
     // The very same answer whether or not there is such a host, and whatever the state of her page: the app
     // names hosts by their page's name, and an answer that differed would tell which names exist, hidden ones too.
-    const body: AppFollowDone = { words: FOLLOWING_WORDS.unfollowed, follow: "ended" };
+    const body: AppFollowDone = { words: "", follow: "ended" };
     return answer(body);
   }
 

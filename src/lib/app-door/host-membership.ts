@@ -146,7 +146,6 @@ export function hostMembershipAnswer(page: HostMembershipPage, input: { position
 
   const { open, offer, room, form, members } = page;
   const lines: AppHostMembership["lines"] = [];
-  if (sells) lines.push({ words: [HOST_WORDS.intro], soft: true });
   // The founder's switch is off while she has a membership or members: said in every position, since her list and its buttons stay.
   if (!open) lines.push({ words: [HOST_WORDS.notOpenNow], alert: true });
   if (sells) {
@@ -177,7 +176,7 @@ export function hostMembershipAnswer(page: HostMembershipPage, input: { position
             time: { label: HOST_WORDS.formTime, value: form.minutes, choices: MEMBERSHIP_TIMES.map((minutes) => ({ minutes, words: timeWords(minutes) })) },
             regularPricePer15Cents: input.regularPricePer15Cents,
             button: HOST_WORDS.formButton,
-            small: HOST_WORDS.formSmall,
+            small: "",
           }
         : null,
     // As the website's button under the two fields. Only where the app's calendar lets her change hours for members

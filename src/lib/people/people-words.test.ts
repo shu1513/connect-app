@@ -9,7 +9,7 @@ describe("the two lists of people, as the website and the app both say them", ()
     expect("intro" in CONTACTS_WORDS).toBe(false);
     expect(CONTACTS_WORDS.none).toBe("Nobody yet. People appear here after a call you were both in.");
     expect([CONTACTS_WORDS.calls(1), CONTACTS_WORDS.calls(2), CONTACTS_WORDS.calls(11)]).toEqual(["1 call, the last on", "2 calls, the last on", "11 calls, the last on"]);
-    expect(CONTACTS_WORDS.theirPage).toBe("Their page: book another call");
+    expect(CONTACTS_WORDS.theirPage).toBe("View their page");
     expect(`${CONTACTS_WORDS.invitedBefore} [the moment]${CONTACTS_WORDS.invitedAfter}`).toBe("Invited to your membership. The invitation is open until [the moment].");
     expect(CONTACTS_WORDS.takeBack).toBe("Take the invitation back");
     expect(CONTACTS_WORDS.joining).toBe("Joining");
@@ -24,14 +24,15 @@ describe("the two lists of people, as the website and the app both say them", ()
 
   it("the sentences the website's Following page has always shown, to the letter", () => {
     expect(FOLLOWING_WORDS.title).toBe("Hosts you follow");
-    expect(FOLLOWING_WORDS.none).toBe('You do not follow anyone yet. Press "Follow" on a host\'s page, or have a call with them: after a call you follow the host.');
+    expect(FOLLOWING_WORDS.none).toBe("You do not follow anyone yet.");
     expect([FOLLOWING_WORDS.findHost, FOLLOWING_WORDS.available, FOLLOWING_WORDS.callNow, FOLLOWING_WORDS.notTaking]).toEqual(["Find a host", "Available now", "Call now", "Not taking calls at the moment."]);
     expect([FOLLOWING_WORDS.nextCall, FOLLOWING_WORDS.goToCall]).toEqual(["Your next call:", "Go to the call"]);
     expect(FOLLOWING_WORDS.emailsAbout("Maya")).toBe("Emails about Maya");
     expect([FOLLOWING_WORDS.whenAvailable, FOLLOWING_WORDS.onlyBetween, FOLLOWING_WORDS.and, FOLLOWING_WORDS.anyTime, FOLLOWING_WORDS.save, FOLLOWING_WORDS.unfollow]).toEqual(["When they are available now", "only between", "and", "any time", "Save", "Unfollow"]);
     expect(`${FOLLOWING_WORDS.accountOff}${FOLLOWING_WORDS.accountOffAfter} ${FOLLOWING_WORDS.switchOn}`).toBe("Emails about hosts are switched off for your account, so none are sent whatever is ticked. Switch them on");
     expect(FOLLOWING_WORDS.toContacts).toBe("People you have talked to");
-    expect(FOLLOWING_WORDS.unfollowed).toBe("Done. You do not follow them, and a call will not change that. You can follow them again from their page.");
+    // "Follow" and "Unfollow" answer with no sentence since 21 December 2026: the button that changes says it.
+    expect(Object.keys(FOLLOWING_WORDS)).not.toContain("unfollowed");
     expect(FOLLOWING_WORDS.choicesSaved).toBe("Your choice of emails was saved.");
     expect(FOLLOWING_WORDS.hoursWrong).toBe('Choose both hours, and two different ones, or leave both on "any time". Nothing was changed.');
     expect(FOLLOWING_WORDS.wentWrong).toBe("Something went wrong. Nothing was changed. Please try again.");
@@ -90,11 +91,11 @@ describe("the two lists of people, as the website and the app both say them", ()
     // "Available now" at the right of a row is one piece for this page and the home page.
     expect(readFileSync("src/components/week-bars.tsx", "utf8")).toContain("FOLLOWING_WORDS.available");
     const followingActions = readFileSync("src/app/following/actions.ts", "utf8");
-    for (const key of ["unfollowed", "choicesSaved", "hoursWrong", "wentWrong"]) expect(followingActions, key).toContain(`FOLLOWING_WORDS.${key}`);
+    for (const key of ["choicesSaved", "hoursWrong", "wentWrong"]) expect(followingActions, key).toContain(`FOLLOWING_WORDS.${key}`);
     expect(readFileSync("src/app/host/membership.tsx", "utf8")).toContain("CONTACTS_WORDS.seeInvitations");
     // The app's address on a host's page (part 05) says the same three answers.
     const hostsAddress = readFileSync("src/app/api/app/hosts/[handle]/[step]/route.ts", "utf8");
-    for (const key of ["unfollowed", "choicesSaved", "wentWrong"]) expect(hostsAddress, key).toContain(`FOLLOWING_WORDS.${key}`);
+    for (const key of ["choicesSaved", "wentWrong"]) expect(hostsAddress, key).toContain(`FOLLOWING_WORDS.${key}`);
   });
 
   it("the sentence for an invitation that is no longer open is the one the taking back itself refuses with", () => {

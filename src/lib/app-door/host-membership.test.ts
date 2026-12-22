@@ -48,8 +48,8 @@ describe("a host's membership for the phone app, in 'on'", () => {
   it("is the website's Membership part: the introduction, how her offer stands with its price, the room, the invitations, and the form", () => {
     expect(answer.title).toBe("Membership");
     expect(answer.closed).toBeNull();
+    // No paragraph in front since 21 December 2026 (less to read).
     expect(linesOf(answer)).toEqual([
-      HOST_WORDS.intro,
       "Your membership is on. Members pay $60.00 a month for 2 hours ($7.50 per 15 minutes). Your regular price for 2 hours is $80.00.",
       "Your weekly hours offer 10 hours a month. Your members and invitations use 4 hours. Room for 3 more members.",
       "2 open invitations.",
@@ -60,7 +60,7 @@ describe("a host's membership for the phone app, in 'on'", () => {
       time: { label: "Time included each month", value: 120, choices: [{ minutes: 30, words: "30 minutes" }, { minutes: 60, words: "1 hour" }, { minutes: 90, words: "1 hour 30 minutes" }, { minutes: 120, words: "2 hours" }] },
       regularPricePer15Cents: 1000,
       button: "See what this changes",
-      small: HOST_WORDS.formSmall,
+      small: "",
     });
   });
 
@@ -116,7 +116,7 @@ describe("a host's membership for the phone app, in 'on'", () => {
 
   it("says a payout account that is not ready as what was last known", () => {
     const notReady = answerIn("on", page([], { offer: null, monthlyCents: null, regularMonthCents: null, room: null, cannotOffer: "payouts", form: null, invitations: 0, members: null }));
-    expect(linesOf(notReady)).toEqual([HOST_WORDS.intro, HOST_APP_WORDS.payoutsLastKnown]);
+    expect(linesOf(notReady)).toEqual([HOST_APP_WORDS.payoutsLastKnown]);
     expect(notReady.change).toBeNull();
     expect(notReady.members).toBeNull();
   });

@@ -61,7 +61,7 @@ export const YOUR_CARDS = {
   title: "Your cards",
   /** One line: what the list is for, and how a card gets into it. */
   intro: "The first card is used when you ask for a call. A card is added when you type it for a call.",
-  none: "You have no saved card. A card is saved when you type it for a call.",
+  none: "No saved card.",
   usedFirst: "used first",
   useFirst: "Use first",
   remove: "Remove",

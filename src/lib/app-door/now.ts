@@ -53,6 +53,7 @@ export async function nowFor(host: { id: string }, place: string | null, now: Da
     idNeeded,
     slide: NOW_WORDS.slide,
     on: live.on ? { period: live.period, mine: live.mine, heading: NOW_WORDS.onHeading, line: live.mine ? NOW_WORDS.keepOpen : NOW_WORDS.elsewhere("app") } : null,
+    // (The apps no longer draw `words` while she is off: the founder, 21 December 2026. They are still sent: the app's own check asks for them.)
     off: { heading: NOW_WORDS.offHeading, words: NOW_WORDS.offWords },
     // Always on this screen for a host whose calls now are paid for afterwards, as on the website's page (plans/85, decisions 11 and 18).
     ...(offer && payAfterFor(offer) ? { payAfter: [NOW_WORDS.payAfterHost, NOW_WORDS.payAfterHostFee] } : {}),

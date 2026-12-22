@@ -52,7 +52,6 @@ export async function MembershipPart(props: { hostId: string; regularPricePer15C
   return (
     <section id="membership" className="mt-10 scroll-mt-4">
       {heading}
-      <p className="mt-1 text-sm opacity-70">{HOST_WORDS.intro}</p>
 
       {!open && <p className="mt-3 rounded border border-neutral-400 p-3 text-sm">{HOST_WORDS.notOpenNow}</p>}
 
@@ -110,7 +109,6 @@ export async function MembershipPart(props: { hostId: string; regularPricePer15C
             <button type="submit" className={smallButton}>
               {HOST_WORDS.formButton}
             </button>
-            <p className="basis-full opacity-70">{HOST_WORDS.formSmall}</p>
             </fieldset>
           </form>
           </>

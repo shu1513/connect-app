@@ -185,8 +185,8 @@ async function main() {
       await open(width, "/host", "[data-jump-links]");
       const jumps = await inPage<Array<{ href: string; words: string; height: number }>>(`[...document.querySelectorAll("[data-jump-links] a")].map((a) => ({ href: a.getAttribute("href"), words: a.textContent.trim(), height: a.getBoundingClientRect().height }))`);
       const sections = await inPage<string[]>(`[...document.querySelectorAll("section[id]")].map((s) => "#" + s.id)`);
-      check("there is one link for each section that is drawn, in the order the sections stand, and none that leads nowhere", jumps.length >= 8 && jumps.map((one) => one.href).join() === sections.join(), `${jumps.map((one) => one.href).join()} / ${sections.join()}`);
-      check("the links say what their sections are, and each is high enough for a finger", ["Who you are", "Profile", "Social accounts", "Photo", "Getting paid", "Membership", "Cancelling rule", "Who can ask"].every((words) => jumps.some((one) => one.words === words)) && jumps.every((one) => one.height >= 44), jumps.map((one) => `${one.words}:${one.height}`).join());
+      check("there is one link for each section that is drawn, in the order the sections stand, and none that leads nowhere", jumps.length >= 7 && jumps.map((one) => one.href).join() === sections.join(), `${jumps.map((one) => one.href).join()} / ${sections.join()}`);
+      check("the links say what their sections are, and each is high enough for a finger", ["Profile", "Social accounts", "Photo", "Getting paid", "Membership", "Cancelling rule", "Who can ask"].every((words) => jumps.some((one) => one.words === words)) && jumps.every((one) => one.height >= 44), jumps.map((one) => `${one.words}:${one.height}`).join());
       check("the row does not make the page wider than the window", await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth"));
       const missed: string[] = [];
       for (const jump of jumps) {

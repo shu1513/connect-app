@@ -13,6 +13,7 @@ import { ACCEPT_CLOSES_SECONDS, ASK_CLOSES_SECONDS, ASK_OPENS_SECONDS, choicesTh
 import { canBeAsked, MORE_TIME_WORDS, priceWords, shownFor, type Shown } from "@/lib/extend/words";
 import { JOINING_EVENT } from "@/components/connection-test";
 import { formatDuration } from "@/lib/format";
+import { LocalTime } from "@/components/local-time";
 import { justStarted, stillFromRing, takeStraightIn } from "@/lib/call-page/straight-in";
 import { FACE_WORDS, faceCheckPage } from "@/lib/safety/face-words";
 import { EndCallSure } from "./end-call-sure";
@@ -597,8 +598,16 @@ export function CallRoom(props: Props) {
   if (now < opensAt) {
     return (
       <section className="mt-10">
-        <p className="text-lg">The room opens in {formatDuration((opensAt - now) / 1000)}.</p>
-        <p className="mt-2 text-sm opacity-70">It opens 5 minutes before the booked start. This page will update by itself.</p>
+        {/* One line (the founder, 21 December 2026): the moment it opens, and the count only in the last hour. */}
+        <p className="text-lg" data-opens>
+          {opensAt - now > 3_600_000 ? (
+            <>
+              Opens <LocalTime iso={new Date(opensAt).toISOString()} />
+            </>
+          ) : (
+            <>The room opens in {formatDuration((opensAt - now) / 1000)}.</>
+          )}
+        </p>
         {heldLine}
         {props.whileWaiting}
       </section>
