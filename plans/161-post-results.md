@@ -149,32 +149,46 @@ suggested). Maya opens the page and reads, from the top:
   would all look alike. The line runs between her lowest and her highest number of those days, and the first
   and the last number are written at its ends.
 - F5 (mine). **One line of words under it**: "128 followers · 10 more than 28 days ago", or "3 fewer than 28
-  days ago", or only "128 followers" when nothing changed.
-- F6 (mine). **Nothing new is stored.** Each follow already keeps the day it began and the day it ended. The
-  number of a past day is: the follows that had begun by the end of that day and had not ended by then.
-  Today's number is the one her home page says ("128 followers"): the same people count (not someone whose
-  account is paused or closed today, and nobody on either side of a block), on every day of the graph.
-- F7 (mine). **A host nobody has followed in those days gets no graph**: the sentence her "Your followers" page
-  has ("Nobody follows you yet. …") and the button.
+  days ago", or only "128 followers" when nothing changed. The number it compares with is the one at the end of
+  the day before the graph's first day, so someone who followed on the first day counts as gained.
+- F6 (mine). **Nothing new is stored.** Each follow already keeps the moment it began and the moment it ended.
+  Someone counts as her follower on a day when his follow had begun by the end of that day and nothing had put
+  an end to it by then: his unfollow, a block between the two, or his account being paused or closed. Each of
+  those has its own moment already (the block's, the pause's, the closing's). Today's number is then exactly
+  the one her home page says ("128 followers"), and a past day does not change when she blocks someone today.
+- F7 (mine). **A host whose number was zero on every one of those days gets no graph**: the sentence her "Your
+  followers" page has ("Nobody follows you yet. …") and the button. A host with 50 followers and no change gets
+  a flat line at 50; one who lost her last follower yesterday sees the line go down to zero.
 - F8 (mine). **The button only for a host whose page is open to everyone**, as on her home page. The graph is for
-  every host who has followers.
+  every host who has followers. So the link in the line "Hosting" on her home page is then there for a host who
+  has followers or a post people can see (today: only for one with a post).
+- F10 (mine, my reading of "all analytics in one place"). **The lines about visits to her page move here too**
+  (plan 72: "Last 7 days: 42 visits to your page · 3 call requests", today under "Share your link" on her home
+  page; switched off until the lawyer has looked, so nobody sees them yet). They stand under the followers
+  graph and are taken off the home page, on the website with part 3 and in the apps with part 4.
 - F9 (mine). **The page is then called "Insights"**, on the page and in the line "Hosting": "Post results" no
   longer says what is on it, and it is the word hosts know from Instagram and YouTube for their own numbers.
   Its address becomes `/host/insights`. Waits for the founder's word; until then it stays "Post results".
 
-Two known limits, both small. Someone who unfollowed and later followed again is kept as one follow that began
-at the second time, so the days between his first follow and his leaving are lost: the past can be a person or
-two too low. And someone whose account is paused today is taken out of every day, also the days before the
-pause.
+Known limits. The past is worked out from what is kept today, so it is an estimate:
+
+- Someone who unfollowed and later followed again is kept as one follow that began the second time. The days of
+  his first follow are lost, and his return looks like a new follower. With many such people the earlier days
+  read too low.
+- A pause or a closing that was lifted again, and a block that was taken back, leave no moment behind: those
+  days count as followed.
+- An account that is wiped takes its follow with it. A wipe starts 29 days after the account was deleted, which
+  is outside the graph's 28 days.
 
 One thing for the lawyer (section 110): she can see on which day her number went down. With her list of
 followers, which shows since when each follows, she could work out who left. Today she could do the same by
 comparing the list on two days.
 
 **How it would be built.** The rule as plain logic with tests in `src/lib/posts/result-rules.ts` (the number of
-each day from the follows' two moments, the words of the line). The reading in `src/lib/follows/followers.ts`
-beside `followerCountOf`, with its one condition (`followerOf`) without the "has not ended" part: the begin
-and the end of each follow of hers, nothing else. The line is a plain drawing (SVG) in a new small component;
+each day from a follow's begin and its end, the number of the day before the first, the flat line when the
+lowest and the highest are the same, the words of the line). The reading in `src/lib/follows/followers.ts`
+beside `followerCountOf`: for each follow of hers its begin and its end, where the end is the earliest of the
+unfollow, a block between the two, and his account's pause or closing; nothing else leaves the server. The line is a plain drawing (SVG) in a new small component;
 no chart library. The button is `ShareLink` (`src/components/copy-link.tsx`). The phone apps get it with part 4.
 
 ## Parts
@@ -184,7 +198,7 @@ no chart library. The button is `ShareLink` (`src/components/copy-link.tsx`). Th
 2. **Counting and the numbers per post, website.** One database change (three numbers on each post, one small
    table, one switch column), the signals, the lines under her posts and on the results page, the 5 followers
    rule, the clean-up, a check script on a private database, the Privacy Policy draft's sentence.
-3. **The followers graph, website** (above). No database change.
+3. **The followers graph, website** (above), with the visits lines moved under it. No database change.
 4. **Phone apps.** The page, both charts, the lines and the signals in both apps, walked on the iPhone
    simulator and the Android test phone. (It was part 3 until the followers graph came in between.)
 
@@ -271,6 +285,17 @@ happen: only a signed-in person sees posts). Not taken: only first requests and 
 founder decided R4 and R5); leaving suggested posts out; keeping daily totals for 90 days; a sort control.
 One caution of Astra's is kept as a known limit: a weak post on a day she is available can beat a strong post
 on a day her calendar is full, and the numbers cannot show that.
+
+## Astra's check of the followers graph (GPT-6.3 Astra, high, 22 December 2026): "ready with changes", seven points
+
+Six taken, written in above. (1) "A person or two too low" had no basis: someone who follows again loses his
+first days, however many do it. (2) and (3) Taking out everyone who is blocked, paused or closed today from
+every past day would change the past whenever a block changes, and blocking a former caller would show that he
+had followed her: each of these now ends the follow at its own moment. (4) "28 days ago" was one day off. (5) A
+host with followers and no post could not reach the page. (6) "Nobody followed in those days" is not "no
+followers". (7) The visits lines of plan 72 would have stayed on the home page: moved (F10). Found sound: today's
+number equals the home page's; a follow that comes by itself after a call, and "Don't follow", count rightly;
+`ShareLink` can be used on the page as it is; the apps can be handed daily totals.
 
 ## Astra's check of this plan (GPT-6.3 Astra, high, 21 December 2026): "ready with changes", ten points
 
