@@ -174,10 +174,12 @@ its limit), merged when the checks are green.
 
 ## What is not built, and why (kept up to date)
 
-- **Dropping the old `customer_id` column of `check_ins`** (after part 1). It stays, unused, so that code of
-  before part 1 keeps working while a new version goes out. The migration that drops it must first carry over any
-  row such code wrote in those minutes (`customer_id` set, nobody in `check_in_people`); until then such a row is
-  not shown. It goes with a later part.
+- **Dropping the old `customer_id` column of `check_ins`** (after part 1). It stays, so that code of before part 1
+  keeps working while a new version goes out. A row such code writes in those minutes (`customer_id` set, nobody
+  in `check_in_people`) is read as what it is, a reminder about that one person: shown, hidden by a block,
+  replaced by the bell and wiped like any other. The migration that drops the column must first carry such rows
+  over. Part 2, where a reminder's people can be changed, must empty the old column of a reminder it changes. It
+  goes with a later part.
 - **Where a touch leads for a reminder about nobody or about several people** (after part 1). The apps know only
   one place for a reminder's notification, the one person's box. Until part 3 gives them another, a touch on such
   a notification says it is no longer open. Real notifications are switched off, so nobody gets one.
@@ -194,6 +196,18 @@ its limit), merged when the checks are green.
   Creator Blvd.
 - **Turning old dated notes into reminders** (see "The old dated notes").
 - **Real phone notifications**: as in plan 158, they wait for the founder's Apple and Google accounts.
+
+## Astra's read of part 1's code (21 December 2026): seven points, all taken
+
+1. A reminder and its people were read in two questions: an account wiped in between could leave her words shown
+   with the person gone. Now one question reads both.
+2. and 3. A row written by code of before this part, while the new version goes out, was not replaced by the bell
+   and could be removed across a block. Such a row is now read as a reminder about its one person, everywhere.
+4. Apps already installed were handed shared and worded reminders in the person's box ("Reminder: Dec 28", with no
+   way to show the words). They are now handed only the bell's kind there too.
+5. to 7. Three checks that could not fail: the shared reminder's notification is now really handed over in the
+   check, Sam's app now reads while a worded reminder exists and her words are looked for, and a press on a name
+   must open the person's note.
 
 ## Astra's read of the design (gpt-6.3-astra, medium, read-only, 21 December 2026, before this plan was written)
 

@@ -23458,6 +23458,10 @@ box (`src/components/reminder-words.tsx`). Apps already installed are handed onl
 of the bell's kind in the list they read. The helper's notification job and the look before
 sending use the same read.
 
+A row that code of before this part writes while the new version goes out (the old column,
+nobody linked) is read as what it is, a reminder about that one person. Apps already
+installed are handed only the bell's kind in a person's box too.
+
 Not built here, and written into the plan: dropping the old column; where a touch on a
 notification leads for a reminder about nobody or several people (part 3).
 
@@ -23470,3 +23474,6 @@ everyone's box; the wipe of one of two people) and `scripts/check-in-app-check.t
 app of before this plan is handed, and "Remove" through the app's address). The carry-over
 step of the migration was tried by hand on a row in the old shape. `app-home-check`,
 `app-people-check` and `home-check` were run again.
+
+Read by Astra (seven points, all taken; the plan lists them) and checked again after the
+fixes.

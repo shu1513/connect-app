@@ -384,15 +384,20 @@ async function main() {
     const sharedId = await remind(maria.id, today, recipe, [sam.id, priya.id]);
     const plainId = await remind(maria.id, today, "", [sam.id, priya.id]);
     const aloneId = await remind(maria.id, today, paper, []);
-    // A row as code of before this part would have written it while the part went out: the old column, nobody linked.
+    // A row as code of before this part writes it while the part goes out: the old column, nobody linked. And one with nothing at all.
     const [oldShape] = await db.insert(checkIns).values({ hostId: maria.id, customerId: sam.id, dueDay: today }).returning();
+    const [blank] = await db.insert(checkIns).values({ hostId: maria.id, dueDay: today }).returning();
     const dueNow = await C.dueCheckIns(maria.id, today);
     check(
-      "her home page is handed the three, each whole: her words, and the people by their own names; a row with neither words nor people is not one",
-      dueNow.length === 3 && JSON.stringify(dueNow[0]) === JSON.stringify({ id: sharedId, day: today, text: recipe, people: [{ id: priya.id, name: priya.name }, { id: sam.id, name: sam.name }] }) && dueNow[2].id === aloneId && dueNow[2].people.length === 0,
+      "her home page is handed each whole: her words, and the people by their own names; a row with neither words nor people is not one",
+      dueNow.length === 4 && JSON.stringify(dueNow[0]) === JSON.stringify({ id: sharedId, day: today, text: recipe, people: [{ id: priya.id, name: priya.name }, { id: sam.id, name: sam.name }] }) && dueNow[2].id === aloneId && dueNow[2].people.length === 0,
       dueNow,
     );
-    await db.delete(checkIns).where(eq(checkIns.id, oldShape.id));
+    check("a row in the old shape is read as what it is: a reminder about Sam alone", JSON.stringify(dueNow[3]) === JSON.stringify({ id: oldShape.id, day: today, text: "", people: [{ id: sam.id, name: sam.name }] }), dueNow[3]);
+    await db.delete(checkIns).where(eq(checkIns.id, blank.id));
+    await block({ blockerId: sam.id, blockedId: maria.id, now: new Date() });
+    check("and it is held by Sam's block like any other: hidden, and not removable by its number", !(await C.dueCheckIns(maria.id, today)).some((one) => one.id === oldShape.id) && (await C.removeCheckIn({ hostId: maria.id, id: oldShape.id })) === false && (await rowsOf(maria.id)).some((one) => one.id === oldShape.id));
+    await unblock(sam.id, maria.id);
     const rowWords = async (id: string) => (await textOf(`[data-check-in-due="${id}"]`)).replace(/\s+/g, " ").trim();
     await open(1280, "/", `[data-check-in-due="${sharedId}"]`);
     check("with her words and two people, the row says her words, then the names, then Done", (await rowWords(sharedId)) === `${recipe} ${priya.name}, ${sam.name} ${CHECK_IN_WORDS.done}`, await rowWords(sharedId));
@@ -401,14 +406,15 @@ async function main() {
     await open(390, "/", `[data-check-in-due="${sharedId}"]`);
     check("phone-sized: the rows are there, and nothing is wider than the screen", (await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth")) === true);
     await inPage(`[...document.querySelectorAll('[data-check-in-due="${sharedId}"] a')].find((a) => a.textContent.trim() === ${JSON.stringify(priya.name)}).click()`);
-    check("a press on a name opens that person's box", await until(`location.pathname === "/contacts" && location.hash === ${JSON.stringify(`#person-${priya.id}`)}`), await inPage<string>("location.href"));
+    check("a press on a name opens that person's box, with her note about them open", await until(`location.pathname === "/contacts" && new URLSearchParams(location.search).get("note") === ${JSON.stringify(priya.id)} && location.hash === ${JSON.stringify(`#person-${priya.id}`)}`), await inPage<string>("location.href"));
     const samSees = await Promise.all(["/", "/contacts", "/calls"].map((path) => page(path, sam)));
     check("Sam's pages contain none of it", samSees.every((one) => one.status === 200 && lacks(one.text) && !one.text.includes(recipe)), samSees.map((one) => one.status));
 
     const nearest = await C.checkInsAbout(maria.id, [sam.id, priya.id, tess.id]);
     check("each person's box shows the nearest reminder they are on; someone on none has none", nearest.size === 2 && nearest.get(sam.id)?.id === sharedId && nearest.get(priya.id)?.id === sharedId, [...nearest]);
     const belled = await set(maria.id, sam.id, "week");
-    check('the bell, "Next week", for Sam: a new reminder of its own; his box still shows the nearer one', belled.id === sharedId && (await rowsOf(maria.id)).length === 4 && JSON.stringify(await peopleOn(sharedId)) === JSON.stringify([priya.id, sam.id].sort()), belled);
+    const rowsAfterWeek = await rowsOf(maria.id);
+    check('the bell, "Next week", for Sam: it takes the place of the row in the old shape, and of no other; his box still shows the nearer one', belled.id === sharedId && rowsAfterWeek.length === 4 && !rowsAfterWeek.some((one) => one.id === oldShape.id) && JSON.stringify(await peopleOn(sharedId)) === JSON.stringify([priya.id, sam.id].sort()), belled);
     await set(maria.id, sam.id, "month");
     const afterMonth = await rowsOf(maria.id);
     const bellRow = afterMonth.find((one) => ![sharedId, plainId, aloneId].includes(one.id));

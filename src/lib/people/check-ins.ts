@@ -18,7 +18,7 @@
  * Each setting has a number of its own, and "Done" and "Remove" name that number: a page she left open cannot take
  * away a reminder she has set afresh since.
  */
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { CHECK_IN_WORDS, type CheckIn, checkInDay, checkInToday, type CheckInWhen, isBellKind, type Reminder } from "@/lib/home/check-in";
 import { haveAskedHost, holdForNotes, NoteError, wasCustomerOf } from "./contacts";
@@ -28,40 +28,39 @@ const linked = schema.checkInPeople;
 const IS_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Reader = Pick<typeof db, "select">;
 
+/** Who a reminder is about: the people linked to it, or, for a row of before plan 159 part 1, the one in its old column. */
+const whoOn = () => sql<string | null>`coalesce(${linked.customerId}, ${checkIns.customerId})`;
+
 /**
  * Her reminders that she may read right now (all of them, or the one named), each whole, the earliest day first.
- * Three short questions for someone with a reminder, one for someone with none, which is nearly everyone.
+ * One question reads the reminders with everyone on them, so they are of one moment: an account wiped in between
+ * cannot leave a reminder's words behind with its people gone. Then the notepad's check, for everyone at once.
  */
 async function visibleReminders(hostId: string, options: { id?: string; reader?: Reader } = {}): Promise<Reminder[]> {
   const reader = options.reader ?? db;
-  const rows = await reader
-    .select({ id: checkIns.id, day: checkIns.dueDay, text: checkIns.text })
-    .from(checkIns)
-    .where(and(eq(checkIns.hostId, hostId), options.id ? eq(checkIns.id, options.id) : undefined))
-    .orderBy(asc(checkIns.dueDay), asc(checkIns.createdAt), asc(checkIns.id));
-  if (rows.length === 0) return [];
+  const personId = whoOn();
   // A customer is known to her host by their own name, as beside their calls.
-  const links = await reader
-    .select({ checkInId: linked.checkInId, customerId: linked.customerId, name: schema.user.name })
-    .from(linked)
-    .innerJoin(schema.user, eq(schema.user.id, linked.customerId))
-    .where(
-      inArray(
-        linked.checkInId,
-        rows.map((row) => row.id),
-      ),
-    )
-    .orderBy(asc(schema.user.name), asc(linked.customerId));
+  const rows = await reader
+    .select({ id: checkIns.id, day: checkIns.dueDay, text: checkIns.text, personId, name: schema.user.name })
+    .from(checkIns)
+    .leftJoin(linked, eq(linked.checkInId, checkIns.id))
+    .leftJoin(schema.user, sql`${schema.user.id} = ${personId}`)
+    .where(and(eq(checkIns.hostId, hostId), options.id ? eq(checkIns.id, options.id) : undefined))
+    .orderBy(asc(checkIns.dueDay), asc(checkIns.createdAt), asc(checkIns.id), asc(schema.user.name), asc(personId));
+  if (rows.length === 0) return [];
+  const reminders: Reminder[] = [];
+  for (const row of rows) {
+    const last = reminders[reminders.length - 1];
+    const reminder = last?.id === row.id ? last : { id: row.id, day: row.day, text: row.text, people: [] };
+    if (reminder !== last) reminders.push(reminder);
+    if (row.personId !== null) reminder.people.push({ id: row.personId, name: row.name ?? "Unknown" });
+  }
   const allowed = await haveAskedHost(
     hostId,
-    links.map((link) => link.customerId),
+    reminders.flatMap((reminder) => reminder.people.map((person) => person.id)),
     reader,
   );
-  const peopleOf = new Map<string, Reminder["people"]>();
-  for (const link of links) peopleOf.set(link.checkInId, [...(peopleOf.get(link.checkInId) ?? []), { id: link.customerId, name: link.name }]);
-  return rows
-    .map((row) => ({ ...row, people: peopleOf.get(row.id) ?? [] }))
-    .filter((reminder) => (reminder.text !== "" || reminder.people.length > 0) && reminder.people.every((person) => allowed.has(person.id)));
+  return reminders.filter((reminder) => (reminder.text !== "" || reminder.people.length > 0) && reminder.people.every((person) => allowed.has(person.id)));
 }
 
 /** Of these reminders (the earliest first), the nearest one this person is on. */
@@ -95,14 +94,15 @@ export async function setCheckIn(input: { hostId: string; customerId: string; wh
   });
 }
 
-/** One reminder of hers with everyone on it, as stored: for a step that changes it, before the notepad's check. */
+/** One reminder of hers with everyone on it, as stored: for a step that changes it, before the notepad's check. Null: she has none with this number. */
 async function stored(tx: Reader, hostId: string, id: string): Promise<string[] | null> {
-  const [row] = await tx
-    .select({ id: checkIns.id })
+  const rows = await tx
+    .select({ personId: whoOn() })
     .from(checkIns)
+    .leftJoin(linked, eq(linked.checkInId, checkIns.id))
     .where(and(eq(checkIns.id, id), eq(checkIns.hostId, hostId)));
-  if (!row) return null;
-  return (await tx.select({ customerId: linked.customerId }).from(linked).where(eq(linked.checkInId, id))).map((link) => link.customerId);
+  if (rows.length === 0) return null;
+  return rows.flatMap((row) => (row.personId === null ? [] : [row.personId]));
 }
 
 /** The notepad's check for everyone on a reminder, held until the step is over. False: she may not, right now. */
@@ -157,11 +157,14 @@ export async function takeOffCheckIn(input: { hostId: string; id: string; custom
  * For "People you have talked to": for each of these people, the nearest reminder of hers they are on, when she
  * may read it. Read from her reminders whole, never from one person's alone: a reminder Sam and Priya are on is
  * not in Sam's box while Priya's block hides it.
+ *
+ * `only: "bell"`: only reminders of the bell's kind (the person alone, no words), for the fields an app of before
+ * plan 159 reads: such an app must not show "Reminder: Dec 28" for a reminder whose words it cannot show.
  */
-export async function checkInsAbout(hostId: string, customerIds: string[]): Promise<Map<string, CheckIn>> {
+export async function checkInsAbout(hostId: string, customerIds: string[], only?: "bell"): Promise<Map<string, CheckIn>> {
   const about = new Map<string, CheckIn>();
   if (customerIds.length === 0) return about;
-  const reminders = await visibleReminders(hostId);
+  const reminders = (await visibleReminders(hostId)).filter((reminder) => only !== "bell" || isBellKind(reminder));
   for (const customerId of new Set(customerIds)) {
     const nearest = nearestWith(reminders, customerId);
     if (nearest) about.set(customerId, nearest);

@@ -95,8 +95,9 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
     photosForHost(person.id, customerIds),
     accountsForHost(person.id, customerIds),
     openPhotosOf(contacts.filter((contact) => contact.hostHandle !== null).map((contact) => contact.userId)),
-    // Her reminders to check in (plans/158-check-in.md, part 2), as on the website's page.
-    checkInsAbout(person.id, customerIds),
+    // Her reminders to check in (plans/158-check-in.md, part 2). Of the bell's kind only (plans/159): an app of
+    // before that plan cannot show a reminder's words or its other people, so it is handed none of those.
+    checkInsAbout(person.id, customerIds, "bell"),
   ]);
   // Her notes with a date that are not yet past, about the people who were her customers: an app from before plans/139 still has the small form for them.
   const datedNotes = await comingDatedNotes(person.id, contacts.filter((contact) => contact.wasMyCustomer).map((contact) => contact.userId), now);

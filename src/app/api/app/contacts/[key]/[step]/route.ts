@@ -76,7 +76,8 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
       // here. They are taken off it; it goes when they were alone on it (plans/159).
       else await takeOffCheckIn({ hostId: me.id, id: given.id as string, customerId: contact.userId });
       // What she has about this person now: after "Remove" on a screen that was out of date, the newer one, which was not removed.
-      const body: AppCheckInSaved = { set: checkInSet((await checkInsAbout(me.id, [contact.userId])).get(contact.userId)) };
+      // (Of the bell's kind only, as in the list: what an app of before plan 159 can show.)
+      const body: AppCheckInSaved = { set: checkInSet((await checkInsAbout(me.id, [contact.userId], "bell")).get(contact.userId)) };
       return answer(body);
     } catch (error) {
       if (error instanceof NoteError) return refuse("not_valid", CHECK_IN_WORDS.notAllowed);

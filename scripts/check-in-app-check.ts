@@ -416,10 +416,19 @@ async function main() {
     await db.insert(schema.checkInPeople).values([sam.id, tess.id].map((customerId) => ({ checkInId: shared.id, customerId })));
     const sharedHome = await asApp("/api/app/home", { who: maria });
     check("the home screen's list of reminders, which an app of before plan 159 reads, does not carry it, and her words are nowhere in the answer", JSON.stringify((sharedHome.json as AppHome).checkIns) === "[]" && !sharedHome.text.includes(recipe), (sharedHome.json as AppHome).checkIns);
-    check("Sam's box and Tess's box both carry it: the nearest reminder each is on", JSON.stringify((await list(maria)).people.map((one) => one.checkIn?.set?.id ?? null)) === JSON.stringify([shared.id, shared.id]));
+    const sharedList = await asApp("/api/app/contacts", { who: maria });
+    check("nor do Sam's box and Tess's box in the list such an app reads: it could not show the words", JSON.stringify((sharedList.json as AppContacts).people.map((one) => one.checkIn?.set ?? null)) === "[null,null]" && !sharedList.text.includes(recipe), sharedList.text.slice(0, 300));
+    // Sam opens his app while it exists.
+    await home(sam);
+    await list(sam);
     const sharedTold = await writeCheckInNotices(nine);
     const sharedNotice = (await noticesOf(maria.id)).find((row) => row.aboutId === shared.id);
-    check("it is told to her phone once, like any other", sharedTold === 1 && sharedNotice !== undefined && (await writeCheckInNotices(nine)) === 0, sharedTold);
+    const sharedSent = await deliver();
+    check(
+      "it is told to her phone once, like any other, and what the phone is handed has none of her words and nobody's name",
+      sharedTold === 1 && sharedNotice !== undefined && (await writeCheckInNotices(nine)) === 0 && sharedSent.length === 1 && sharedSent[0].to === address("maria") && sharedSent[0].body === "You have a reminder." && !JSON.stringify(sharedSent).includes(recipe) && !JSON.stringify(sharedSent).includes("Sam") && !JSON.stringify(sharedSent).includes("Tess"),
+      { sharedTold, sharedSent },
+    );
     const sharedTouch = await touch(maria, sharedNotice!.id, mariasPhone);
     check("touched: it has no one box to open, and leads nowhere until the apps have a place for it (part 3)", refusal(sharedTouch) === "not_found", sharedTouch.text);
     const samOff = await step(maria, samBox.key, "check-in-remove", { id: shared.id });
@@ -432,7 +441,7 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n6. Nobody else, and nothing else");
     const samRead = answered.filter((one) => one.who === sam.id);
-    check("nothing the door answered Sam contains a word of a reminder", samRead.length >= 3 && samRead.every((one) => !one.text.includes("Check in with") && !one.text.includes("Reminder:") && !one.text.includes('"set"')), samRead.map((one) => one.path));
+    check("nothing the door answered Sam contains a word of a reminder, or her words", samRead.length >= 5 && samRead.every((one) => !one.text.includes("Check in with") && !one.text.includes("Reminder:") && !one.text.includes('"set"') && !one.text.includes(recipe)), samRead.map((one) => one.path));
     const mariaRead = answered.filter((one) => one.who === maria.id);
     check("nothing the door answered Maria contains Sam's or Tess's account number", mariaRead.every((one) => !one.text.includes(sam.id) && !one.text.includes(tess.id)));
     const end = await queues();
