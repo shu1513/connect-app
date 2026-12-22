@@ -23493,3 +23493,14 @@ home (the only way there from home). **Not done:** the empty Following page does
 that a call makes you follow (the founder cut that kind of paragraph himself); the block box,
 the delete-account page, the request box and the agreements were left alone. Lawyer file
 section 107 lists every money, safety and privacy line with what it says now.
+
+## Less to read, a second pass: receipts, the cancel box, a move (21 December 2026)
+
+The founder, looking at a member's page: "maybe this can be tucked away a bit", and yes to folding
+the move text. The monthly receipts sit behind their title (website: `data-receipts-fold`; apps:
+a line with an arrow). The apps' "Cancel membership" box and "I have moved to another country"
+do the same, as the website already did. Two lines of `scripts/app-booking-check.ts` had failed
+on main since plans 143 and 156 added `opened` and `screen` to two answers on purpose: the
+script was out of date, the app right; its lists of parts are brought up to date. Looked at on
+the Android test phone and on the website with the project diary switched on. Lawyer file,
+section 107, last paragraph.

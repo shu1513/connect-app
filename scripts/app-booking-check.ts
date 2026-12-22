@@ -562,7 +562,7 @@ async function main() {
       const { reply, body } = await requestPage(freeId, cust.jar);
       const made1 = await row(freeId);
       check("the customer reads their request", reply.status === 200 && body?.id === freeId && body.title === `Call request to ${maya.displayName}` && body.stage === "waiting" && body.stageWords === "Sent. Waiting for the host's answer.", reply.text.slice(0, 160));
-      check("it has exactly the parts the app knows", keys(body) === "block,call,card,countdown,finish,hearBy,host,hostCard,hostHandle,id,minutes,notice,price,reason,refreshSeconds,report,role,stage,stageWords,startsAt,takeBack,takeBackSure,title,waitingWords,write" && body?.role === "customer" && body.host === null, keys(body));
+      check("it has exactly the parts the app knows", keys(body) === "block,call,card,countdown,finish,hearBy,host,hostCard,hostHandle,id,minutes,notice,opened,price,reason,refreshSeconds,report,role,stage,stageWords,startsAt,takeBack,takeBackSure,title,waitingWords,write" && body?.role === "customer" && body.host === null, keys(body));
       check("a customer whose request waits reads neither \"Report\" nor \"Block\" on it: both are on the host's page", body?.report === null && body.block === null, JSON.stringify([body?.report, body?.block]));
       check("with when, the price, and by when the answer comes", body?.startsAt === made1.startsAt.toISOString() && body.minutes === 30 && body.price.label === "Price" && body.price.words === "Free" && body.hearBy?.at === made1.respondBy?.toISOString() && body.hearBy?.label === "You will hear by");
       check("taking it back is asked about once more, in words that promise only what is true", body?.takeBackSure?.words === "The host will no longer be able to accept it. This cannot be undone." && body.takeBackSure.yes === "Cancel request" && body.takeBackSure.no === "Keep it");
@@ -1258,7 +1258,8 @@ async function main() {
         "the calendar of \"Propose another time\", for the request's host: her calendar's time zone and today's date in it, the taken times and the first and last start a proposal is itself held to, the length he asked for, and both waiting requests as times asked for; nothing else",
         picker !== null &&
           // (`times`: the form with every time that works, plans/131 part 3; its own script is app-proposals-check.ts.)
-          Object.keys(picker).sort().join() === "asked,askedFor,askedKey,lengthWords,minutes,times,week" &&
+          // (`screen`: the words of the screen of its own, plans/156.)
+          Object.keys(picker).sort().join() === "asked,askedFor,askedKey,lengthWords,minutes,screen,times,week" &&
           picker.week.timeZone === ZONE &&
           picker.week.today === todayThere &&
           JSON.stringify(picker.week.taken) === JSON.stringify(rule.taken) &&
