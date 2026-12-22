@@ -23,7 +23,7 @@ export function paidHowWords(input: { kind: string | null; role: "host" | "custo
   if (input.kind === null) return "Free call";
   // No "up to": such a call has no length (plans/85-call-now-pay-after.md, decisions 1 and 2).
   if (input.perMinute) return `${input.pricePer15} per 15 minutes (${input.perMinute} a minute), for the time you are both in the call`;
-  return input.kind === "member_call" ? `paid from ${input.role === "customer" ? "your" : "the customer's"} membership, up to ${input.upTo}` : `${input.pricePer15} per 15 minutes, up to ${input.upTo}`;
+  return input.kind === "member_call" ? `paid from ${input.role === "customer" ? "your" : "the customer's"} membership, up to ${input.upTo}` : `up to ${input.upTo}`;
 }
 
 /** The points of the confirm-and-pay step: what it costs, that it is only held, what is paid for, and the cancelling rule. */

@@ -90,7 +90,7 @@ export function membershipLinkWords(status: "joining" | "unpaid" | "paused" | "a
       : status === "paused"
         ? "See your membership, or resume it"
         : status === "active"
-          ? "Your receipts, your next payment, and cancelling"
+          ? "Manage membership"
           : "See your membership";
 }
 

@@ -491,6 +491,8 @@ export default function AccountPlace() {
             </Card>
           ) : null}
 
+          {/* Only when somebody is blocked (the founder, 21 December 2026: less to read). */}
+          {account.blocked.list.length > 0 || account.blocked.none ? (
           <Card>
             <Heading>{account.blocked.title}</Heading>
             {account.blocked.none ? <Words soft>{account.blocked.none}</Words> : null}
@@ -501,6 +503,7 @@ export default function AccountPlace() {
               </Fragment>
             ))}
           </Card>
+          ) : null}
         </>
       ) : null}
 

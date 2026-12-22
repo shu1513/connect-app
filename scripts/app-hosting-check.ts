@@ -288,7 +288,7 @@ async function main() {
     // plans/62-stand-in-hosts.md, decision 26: an edit never changes where a page stands.
     await step(hana, "profile", { ...change, displayName: `Hana Renamed ${RUN}` });
     check("a new display name changes nothing: an approved profile stays approved, and its page stays named", (await profileOf(hana)).status === "approved" && (await profileOf(hana)).displayName === `Hana Renamed ${RUN}` && (await read(hana)).profile?.page === `/h/${handle.toLowerCase()}`);
-    check("the name's hint no longer says that a rename is sent for approval", (await read(hana)).form.name.hint === HOSTING_WORDS.displayNameHint && !/approv/i.test(HOSTING_WORDS.displayNameHint));
+    check("the name's hint no longer says that a rename is sent for approval", (await read(hana)).form.name.hint === "");
     const TYPED = `typed-by-the-team-${RUN}`;
     await db.update(schema.hostProfiles).set({ status: "declined", decidedReason: TYPED }).where(eq(schema.hostProfiles.userId, hana.id));
     const declined = await asApp("/api/app/hosting", { jar: hana.jar });

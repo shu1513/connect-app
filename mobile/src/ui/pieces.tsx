@@ -196,6 +196,8 @@ export function Heading({ children }: { children: ReactNode }) {
 /** Ordinary words. `soft` for hints and captions. */
 export function Words({ children, soft = false }: { children: ReactNode; soft?: boolean }) {
   const colors = useColors();
+  // A sentence the server sends empty is not drawn at all: no blank line stands in its place.
+  if (children === "" || children === null || children === undefined || children === false) return null;
   return <Text style={[styles.words, { color: soft ? colors.soft : colors.text }]}>{children}</Text>;
 }
 

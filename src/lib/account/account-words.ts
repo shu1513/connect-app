@@ -20,7 +20,7 @@ export const ACCOUNT_WORDS = {
   /** How an email address is changed: with the address to write to (`supportEmail`). */
   emailChange: (supportEmail: string) => `To change your email address, write to ${supportEmail}.`,
   name: "Your name",
-  zone: "Your time zone (used for the times in your emails)",
+  zone: "Time zone",
   save: "Save",
   saved: "Your details were saved.",
   nameWrong: "Your name must be 2 to 50 characters long.",
@@ -28,8 +28,8 @@ export const ACCOUNT_WORDS = {
 
   // Your ratings.
   ratingsTitle: "Your ratings",
-  ratings:
-    "After a call, each person rates the other. You never see what one particular person gave you, only your averages. A rating starts to count a week after the call. Each person counts once, with their first rating of you. An average appears once five people's ratings count, and then moves three people at a time. It is worked out from the most recent people who rated you, up to about fifty, so it says how your calls are now.",
+  // One line (the founder, 21 December 2026: less to read). It stays because the average is from recent ratings only.
+  ratings: "From recent ratings of up to about 50 people.",
   asHost: "As a host:",
   asCustomer: "As a customer:",
   notEnough: "not enough ratings yet",
@@ -38,9 +38,8 @@ export const ACCOUNT_WORDS = {
   idTitle: "Your ID",
   idConfirmed: "Confirmed.",
   idNot: "Not confirmed.",
-  idButton: "Confirm who you are",
-  idWhy: "with a photo of your ID and a selfie. Hosts need it, and some hosts only take calls from people who have done it.",
-  idSmall: "Hosts you ask for a call can see that your ID is confirmed. They never see your ID or the name on it.",
+  // Nothing more here (the founder, 21 December 2026): the page behind the button says what the check is and what hosts see.
+  idButton: "Confirm your ID",
 
   // Password.
   passwordTitle: "Password",
@@ -54,11 +53,10 @@ export const ACCOUNT_WORDS = {
 
   // Notifications.
   noticesTitle: "Notifications",
-  notices: "Emails about things that happen (a request for a later time that was accepted, a cancellation, money, a report) are always sent. Reminders are up to you.",
   reminders: "Email me a reminder before my calls",
   remindersSaved: "Your notification choice was saved.",
-  // Said by the phone app only: the same switch rules the reminders sent to a person's phones.
-  remindersAlso: "This also controls call and request reminders on your phones.",
+  // The phone app's label for the same switch: there it also rules the reminders sent to a person's phones.
+  remindersApp: "Reminders for calls and requests, by email and on my phone",
   // The second switch (plans/145-calls-in-your-own-calendar, part 1): on for everybody from the first day. While it
   // is on, a person's emails about a booked call carry a small calendar file, which puts the call into their own calendar.
   calendar: "Email me calendar invitations for my calls",
@@ -100,7 +98,6 @@ export const ACCOUNT_WORDS = {
 
   // People you have blocked.
   blockedTitle: "People you have blocked",
-  blockedNone: "Nobody. You can block someone from a request or a call's page.",
   unblock: "Unblock",
   // Said to a host about a customer and to a customer about a host alike: it does not say who asks whom.
   unblocked: "Unblocked. You can have calls with each other again.",

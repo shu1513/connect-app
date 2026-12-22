@@ -50,7 +50,7 @@ const joined = (who: typeof schema.calls.hostId | typeof schema.calls.customerId
  * count a host sees beside a booked call (plans/38) can never disagree. For a query over calls
  * joined with their bookings.
  */
-const talked = (now: Date) =>
+export const talked = (now: Date) =>
   and(ne(schema.bookings.source, "admin"), isNull(schema.calls.cancelledAt), lte(schema.calls.endsAt, now), joined(schema.calls.hostId), joined(schema.calls.customerId));
 
 /**

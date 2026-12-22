@@ -5,7 +5,7 @@ import { LocalTime } from "@/components/local-time";
 import { SitePage } from "@/components/site-page";
 import type { MembershipMonth, MembershipRefund } from "@/db/schema";
 import type { Part } from "@/lib/booking/book-words";
-import { gatherMembership, lastFreeMoment, pausingAfterMonth, type RunningFacts } from "@/lib/membership/member-page";
+import { gatherMembership, pausingAfterMonth, type RunningFacts } from "@/lib/membership/member-page";
 import { MEMBER_WORDS, payBackState } from "@/lib/membership/member-words";
 import { isFrozen, monthTotalCents } from "@/lib/membership/rules";
 import { readNotice } from "@/lib/notice";
@@ -390,7 +390,7 @@ function Receipt({ month, payBacks }: { month: MembershipMonth; payBacks: Member
         <Parts parts={MEMBER_WORDS.receiptHead(month)} />
       </p>
       <p className="mt-1">
-        <Parts parts={MEMBER_WORDS.receipt(month, lastFreeMoment(month))} />
+        <Parts parts={MEMBER_WORDS.receipt(month)} />
       </p>
       {paid > 0 && <p className="mt-1 opacity-80">{MEMBER_WORDS.receiptPlaces(month, payBacks)}</p>}
       {isFrozen(month) && <p className="mt-1">{MEMBER_WORDS.receiptFrozen}</p>}

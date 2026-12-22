@@ -42,9 +42,13 @@ import { requestGroups } from "./requests";
 import { mayInApp } from "./rules";
 import type { AppCall, AppHome, AppSwitches } from "./types";
 
+/** Whether a list holds calls this person hosts and calls this person booked: only then does a row say which it is. */
+export const bothSides = (calls: Array<{ hosting: boolean }>): boolean => calls.some((call) => call.hosting) && calls.some((call) => !call.hosting);
+
 /** One call, field by field. `about` is only ever there when the gathering attached it: for a call this person hosts that is not over. */
-export function callFor(call: ListedCall): AppCall {
+export function callFor(call: ListedCall, /** Whether "You host this call" is said: only in a list of both kinds (21 December 2026). */ sayHosting = call.hosting): AppCall {
   return {
+    sayHosting: call.hosting && sayHosting,
     id: call.id,
     startsAt: call.startsAt,
     endsAt: call.endsAt,
@@ -125,7 +129,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
           callsPause,
         }
       : null,
-    calls: home.listed.map(callFor),
+    calls: home.listed.map((call) => callFor(call, bothSides(home.listed))),
     // Whether the next call is urgent is the server's yes or no, by its own clock: the card is on the screen only then (plans/69, decision 1).
     next: home.next ? { id: home.next.id, opensAt: roomOpensAt(home.next).toISOString(), notPaid: notPaidYet(home.paymentsOf.get(home.next.id) ?? []), urgent: home.urgent } : null,
     // The website's welcome line, for the same people: no call coming, no request alive either way, nobody followed (choice C).
@@ -163,7 +167,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
         photoId: call.photoId,
         startsAt: call.startsAt,
         minutes: call.openEnded ? null : call.minutes,
-        hosting: call.hosting,
+        // (Only what is said under the name rests on it: said in a list of both kinds only, 21 December 2026.)
+        hosting: call.hosting && bothSides(home.listed),
         // The sentence itself is the link to the times (the founder, 17 December 2026).
         move: call.move ? { id: call.move.id, words: `${call.move.name}${HOME_LIST_WORDS.asksToMove}` } : null,
       })),
@@ -205,7 +210,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
       // The first few times as her list of requests has them, each request with Accept, Decline and "Propose another
       // time" (plans/143, rule B); and the way to the whole list when there are more times than these.
       groups: await requestGroups(person.id, listed, aboutListed),
-      all: times.length > HOME.requestTimesShown ? HOME_LIST_WORDS.seeAllRequests(home.toAnswer.length) : HOME_LIST_WORDS.requestsPage,
+      // Only when there are more than are shown (21 December 2026: less to read); an app draws no link for an empty label.
+      all: times.length > HOME.requestTimesShown ? HOME_LIST_WORDS.seeAllRequests(home.toAnswer.length) : "",
       // What an app built before plans/143 draws: the same requests, with no buttons.
       shown: listed
         .flatMap(([, rows]) => rows)

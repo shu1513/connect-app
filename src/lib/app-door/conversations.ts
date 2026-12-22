@@ -141,7 +141,7 @@ export async function conversationPageFor(person: { id: string }, id: string, sw
     closed: verdict.ok ? null : inSentences(appRefusalWords(verdict.why, name, book !== null, facts.stopped), other),
     book: book ? { label: CONVERSATION_WORDS.bookATime(name), handle: book.handle } : null,
     mute: showSwitch
-      ? { button: facts.muted ? CONVERSATION_WORDS.unmute(name) : CONVERSATION_WORDS.mute(name), explanation: facts.muted ? null : CONVERSATION_WORDS.muteExplained(name), set: !facts.muted }
+      ? { button: facts.muted ? CONVERSATION_WORDS.unmute(name) : CONVERSATION_WORDS.mute(name), explanation: null, set: !facts.muted }
       : null,
     // The question before blocking is the app's own sentence about what blocking ends: it says that writing stops,
     // names a membership only while memberships are in the apps, and never names anything else that ends.

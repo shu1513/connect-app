@@ -21,7 +21,7 @@ export function checkWords(where: "website" | "app"): { start: string; startSmal
     start: "Test your connection",
     startSmall: app
       ? `About 12 seconds. The check sends your camera's picture to the video service. Nobody sees it, and ${APP_NAME} does not keep it. Your microphone is not used.`
-      : "(about 12 seconds; it does not use your camera or microphone)",
+      : "",
     testing: app ? `${TESTING} Your camera's picture is being sent to the video service for this check. Nobody sees it, and ${APP_NAME} does not keep it.` : TESTING,
     again: "Test again",
   };

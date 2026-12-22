@@ -63,7 +63,8 @@ export const CONVERSATION_WORDS = {
   messageTo: (name: string) => `Message ${name}`,
   mute: (name: string) => `Stop messages from ${name} between calls`,
   unmute: (name: string) => `Allow messages from ${name} again`,
-  muteExplained: (name: string) => `With this on, ${name} can write to you only around a call you booked with them.`,
+  /** What a screen reader hears for the three dots the switch and "Block" stand behind (21 December 2026). */
+  more: "More",
   bookATime: (name: string) => `Book a time with ${name}`,
   bookToWrite: (name: string) => `Book a call to write to ${name} again`,
   /** On the conversation's page. */

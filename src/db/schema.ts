@@ -1482,6 +1482,25 @@ export const checkInPeople = pgTable(
 );
 
 /**
+ * "×" on the row "Haven't called lately" (plans/158-check-in.md, rule 5): a host took this past customer off that
+ * row. He stays off until he has had another call with her: the row compares `hiddenAt` with his last call. One row
+ * for each pair, written afresh at a new press. Only she ever sees its effect; deleted with either account.
+ */
+export const notLatelyHidden = pgTable(
+  "not_lately_hidden",
+  {
+    hostId: text("host_id")
+      .notNull()
+      .references(() => user.id),
+    customerId: text("customer_id")
+      .notNull()
+      .references(() => user.id),
+    hiddenAt: timestamp("hidden_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.hostId, t.customerId] }), index("not_lately_hidden_customer_idx").on(t.customerId), check("not_lately_hidden_two_people", sql`${t.hostId} <> ${t.customerId}`)],
+);
+
+/**
  * One person follows a host (plans/30). One line per pair, for good: unfollowing fills
  * `unfollowedAt`, following again empties it. A line that is ended also means "never follow this
  * host for me by yourself": the automatic follow after a call only ever writes a new line.

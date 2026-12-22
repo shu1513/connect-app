@@ -53,7 +53,9 @@ import { REQUEST_WORDS } from "@/lib/booking/request-words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { CHECK_IN_WORDS } from "@/lib/home/check-in";
 import { ReminderWords } from "@/components/reminder-words";
-import { doneCheckInAction } from "./contacts/actions";
+import { NOT_LATELY_WORDS } from "@/lib/home/not-lately";
+import { doneCheckInAction, hideNotLatelyAction } from "./contacts/actions";
+import { openConversationAction } from "./conversations/actions";
 import { WAIT_WORDS } from "@/lib/home/wait-hours";
 
 /**
@@ -98,12 +100,13 @@ async function FrontPage() {
           min={SEARCH.min}
           max={SEARCH.max}
           label="Who would you like to talk to?"
-          placeholder="Who would you like to talk to?"
+          placeholder="Name or @handle"
           className="mx-auto mt-9 max-w-[560px]"
           inputClassName={focus}
           describedBy="front-search-hint"
         />
-        <p id="front-search-hint" className="mt-3.5 text-sm text-[#78716c]">Type a name or their @handle from Instagram, TikTok or YouTube.</p>
+        {/* Not drawn any more (the founder, 21 December 2026: less to read): the grey words in the box say it. A screen reader still hears it. */}
+        <p id="front-search-hint" className="sr-only">Type a name or their @handle from Instagram, TikTok or YouTube.</p>
         {explore.length > 0 && (
           <section className="mt-10 text-left" aria-labelledby="hosts-to-explore" data-hosts-to-explore>
             <h2 id="hosts-to-explore" className="text-lg font-bold">
@@ -161,9 +164,12 @@ export default async function HomePage(props: PageProps<"/">) {
   const query = await props.searchParams;
   const notice = readNotice("/", query);
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/home/gather.ts).
-  const { drawn, day, cut, earnedAllTimeCents, followerCount, waitingCount, checkIns, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, weeks, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
+  const { drawn, day, cut, earnedAllTimeCents, followerCount, waitingCount, checkIns, lately, today, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, weeks, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
   // The card of the next call is only on the page while that call is urgent (plans/69, decision 1).
   const card = urgent && next && nextListed ? { call: next, listed: nextListed } : null;
+  // "You host this call" is said only to someone whose coming calls are of both kinds (the founder, 21 December 2026:
+  // less to read): a host who never books needs no reminder that she hosts.
+  const bothSides = listed.some((call) => call.hosting) && listed.some((call) => !call.hosting);
   // The price of the next call is not held on the customer's card yet: nobody can enter, and the card says who waits for what.
   const notHeld = card && notPaidYet(paymentsOf.get(card.call.id) ?? []) ? notHeldWords(card.listed.hosting, card.listed.name) : null;
   // The room is open and the price is held: the box turns a light green, the colour of "go" (the founder, 6 December 2026).
@@ -213,7 +219,7 @@ export default async function HomePage(props: PageProps<"/">) {
 
   return (
     // Up to 896 pixels wide on a computer (plans/75-easier-to-use.md, choice N): seven days of the calendar side by side need the room.
-    <SitePage className={`mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-12 ${twoColumns ? "xl:max-w-[1248px]" : ""}`}>
+    <SitePage home className={`mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-12 ${twoColumns ? "xl:max-w-[1248px]" : ""}`}>
       {/*
         Who is available, which room is open, a call that has become urgent and a follow that comes by itself after
         a call all appear without a reload: the page asks the server again every minute while it is in front (and
@@ -265,9 +271,9 @@ export default async function HomePage(props: PageProps<"/">) {
           </p>
           {ownProfile && ownPageOpen && (
             <p className="text-[#57534e]">
-              Your page:{" "}
+              {/* The address itself is not written out any more (the founder, 21 December 2026: less to read): the words are the way to her page. */}
               <Link href={`/h/${ownProfile.handle}`} className={plainLink}>
-                /h/{ownProfile.handle}
+                Your page
               </Link>{" "}
               {/* The line stays short; the button shares or copies the full address (plans/70, choices L and M; plans/74-share-your-link.md). */}
               {/* No line about bios under it any more (the founder, 7 December 2026): the menu's own lines say where to paste (plans/87-share-menu.md). */}
@@ -319,7 +325,7 @@ export default async function HomePage(props: PageProps<"/">) {
                 </p>
                 <p className="text-sm text-[#57534e]">
                   {card.listed.payment}
-                  {card.listed.hosting && " · You host this call"}
+                  {card.listed.hosting && bothSides && " · You host this call"}
                 </p>
               </div>
             </div>
@@ -382,11 +388,14 @@ export default async function HomePage(props: PageProps<"/">) {
           <div className="mt-3">
             <RequestList hostId={user.id} waiting={toList} everyone={toAnswer} from="home" times={HOME.requestTimesShown} />
           </div>
-          <p>
-            <Link href="/host/requests" className={plainLink}>
-              {requestTimes > HOME.requestTimesShown ? `See all ${toList.length} requests` : "The requests page"}
-            </Link>
-          </p>
+          {/* Only when there are more than are shown here (the founder, 21 December 2026: less to read). The whole list is also reached from Hosting. */}
+          {requestTimes > HOME.requestTimesShown && (
+            <p>
+              <Link href="/host/requests" className={plainLink}>
+                {`See all ${toList.length} requests`}
+              </Link>
+            </p>
+          )}
         </section>
       )}
 
@@ -405,7 +414,7 @@ export default async function HomePage(props: PageProps<"/">) {
                     {/* A call now that is paid for afterwards has no booked end (plans/85): only its start. */}
                     <LocalTime iso={call.startsAt} minutes={call.openEnded ? undefined : call.minutes} />
                   </p>
-                  {call.hosting && <p className="text-[#57534e]">{HOME_LIST_WORDS.hosting}</p>}
+                  {call.hosting && bothSides && <p className="text-[#57534e]">{HOME_LIST_WORDS.hosting}</p>}
                   {call.move && (
                     // The sentence itself is the link to the times (the founder, 17 December 2026): no "See the times" beside it.
                     <p data-call-move={call.move.id}>
@@ -532,6 +541,40 @@ export default async function HomePage(props: PageProps<"/">) {
         </section>
       )}
 
+      {/*
+        "Haven't called lately" (plans/158-check-in.md, part B): up to three of her past customers with no call coming who
+        have not called for longer than their own rhythm. A person's box is one button that opens her conversation
+        with him; the small grey "×" takes him off the row until his next call. Never a count, never a sentence
+        about why these three, and no box at all when nobody qualifies.
+      */}
+      {lately.length > 0 && (
+        <section className={`${warm.card} mt-6`} data-not-lately>
+          <h2 className={sectionTitle}>{NOT_LATELY_WORDS.title}</h2>
+          <ul className="mt-3 grid grid-cols-3 gap-2">
+            {lately.map((one) => (
+              <li key={one.customerId} className="relative min-w-0" data-not-lately-person={one.customerId}>
+                <form action={openConversationAction}>
+                  <input type="hidden" name="customerId" value={one.customerId} />
+                  <input type="hidden" name="back" value="/" />
+                  <button type="submit" aria-label={NOT_LATELY_WORDS.message(one.name)} className="flex w-full flex-col items-center gap-1 rounded-2xl border border-[#e7e5e4] px-2 pt-11 pb-3 text-center text-sm hover:bg-[#fafaf9] sm:pt-4">
+                    <HostPhoto photoId={one.photoId} name={one.name} />
+                    <span className="max-w-full font-bold break-words">{one.name}</span>
+                    <span className="text-[#57534e]">{NOT_LATELY_WORDS.last(one.lastDay, today)}</span>
+                  </button>
+                </form>
+                {/* On a narrow screen the photo stands under the "×", never beside it: a finger on the photo cannot press it. */}
+                <form action={hideNotLatelyAction} className="absolute top-0 right-0">
+                  <input type="hidden" name="customerId" value={one.customerId} />
+                  <button type="submit" aria-label={NOT_LATELY_WORDS.hide(one.name)} className="flex size-11 items-start justify-end pt-1 pr-2 text-lg leading-none text-[#a8a29e] hover:text-[#57534e]">
+                    ×
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {/* The calendar (plans/43): the calls of the days in view, also the ones that are over. Not for someone who has nothing on it. */}
       {/* Also for a host whose first requests wait before she has had any call, and for someone who has only sent a request or has only a dated note, on whatever day (plans/69, choice F2). */}
       {hasCalendar && (
@@ -540,7 +583,7 @@ export default async function HomePage(props: PageProps<"/">) {
           <div className="mt-2">
             {/* Told which call is next only while its card is shown: without the card, that call's row keeps the customer's details (choice F4). */}
             {/* Her page's address, for the same hosts as "Share your link" above: the button in the box of days that hold nothing (plans/76-empty-week-grid.md, choice E). */}
-            <CallsCalendar calls={listed} asks={asks} askBoxes={askBoxes} notice={saidInCalendar ? notice : null} noticeKey={typeof query.n === "string" ? query.n : null} own={ownAsks} notes={datedNotes} kept={keptTimes} serverNow={drawn.toISOString()} day={day} nextId={card?.call.id ?? null} callComing={next !== null} cut={cut} allTimeCents={earnedAllTimeCents} shareAddress={ownProfile && ownPageOpen ? hostPageAddress(ownProfile.handle) : null} />
+            <CallsCalendar calls={listed.map((call) => ({ ...call, sayHosting: bothSides }))} asks={asks} askBoxes={askBoxes} notice={saidInCalendar ? notice : null} noticeKey={typeof query.n === "string" ? query.n : null} own={ownAsks} notes={datedNotes} kept={keptTimes} serverNow={drawn.toISOString()} day={day} nextId={card?.call.id ?? null} callComing={next !== null} cut={cut} allTimeCents={earnedAllTimeCents} shareAddress={ownProfile && ownPageOpen ? hostPageAddress(ownProfile.handle) : null} />
           </div>
         </section>
       )}

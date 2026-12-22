@@ -120,7 +120,7 @@ describe("what the customer reads once the hold is in place", () => {
 describe("a call now that is paid for afterwards (plans/85-call-now-pay-after.md)", () => {
   it("the line under the title names the price by the minute, and no \"up to\"", () => {
     expect(paidHowWords({ kind: "card", role: "customer", pricePer15: "$20.00", upTo: "$20.00", perMinute: "$1.33" })).toBe("$20.00 per 15 minutes ($1.33 a minute), for the time you are both in the call");
-    expect(paidHowWords({ kind: "card", role: "customer", pricePer15: "$20.00", upTo: "$40.00" })).toBe("$20.00 per 15 minutes, up to $40.00");
+    expect(paidHowWords({ kind: "card", role: "customer", pricePer15: "$20.00", upTo: "$40.00" })).toBe("up to $40.00");
   });
 
   it("what is owed: the customer reads the amount, what stops until it is paid and that it lifts by itself; the host that Connect does not pay it", () => {

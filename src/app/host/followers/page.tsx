@@ -47,7 +47,6 @@ export default async function HostFollowersPage(props: PageProps<"/host/follower
           {FOLLOWERS_WORDS.count(followers)}
         </p>
       )}
-      <p className="mt-2 text-sm opacity-70">{FOLLOWERS_WORDS.intro}</p>
 
       {cards.length === 0 ? (
         // An empty later page (the last follower of it left meanwhile) says nothing untrue: the way back is under it.

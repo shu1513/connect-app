@@ -14,7 +14,7 @@ export const CONTACTS_WORDS = {
   none: "Nobody yet. People appear here after a call you were both in.",
   /** "2 calls, the last on": the moment of the last call follows. Only the phone apps still say it; the website has "Past calls" (plans/139). */
   calls: (calls: number) => `${calls} ${calls === 1 ? "call" : "calls"}, the last on`,
-  theirPage: "Their page: book another call",
+  theirPage: "View their page",
   /** The fold-out of a person's calls, with their count: "Past calls (3)" (plans/139, rule 4). Each line: the day, " · ", the length. */
   pastCalls: (calls: number) => `Past calls (${calls})`,
   /** An open invitation: the moment it runs out stands between the two. ("Open until", as the invited person reads it too.) */
@@ -69,7 +69,7 @@ export function membershipStanding(link: Link | null, canInvite: boolean, now: D
 
 export const FOLLOWING_WORDS = {
   title: "Hosts you follow",
-  none: 'You do not follow anyone yet. Press "Follow" on a host\'s page, or have a call with them: after a call you follow the host.',
+  none: "You do not follow anyone yet.",
   findHost: "Find a host",
   available: "Available now",
   callNow: "Call now",
@@ -90,8 +90,7 @@ export const FOLLOWING_WORDS = {
   switchOn: "Switch them on",
   /** The way from this list to the other one. */
   toContacts: CONTACTS_WORDS.title,
-  /** What the buttons answer. */
-  unfollowed: "Done. You do not follow them, and a call will not change that. You can follow them again from their page.",
+  // "Follow" and "Unfollow" answer with no sentence (the founder, 21 December 2026): the button that changes says it.
   choicesSaved: "Your choice of emails was saved.",
   hoursWrong: 'Choose both hours, and two different ones, or leave both on "any time". Nothing was changed.',
   wentWrong: "Something went wrong. Nothing was changed. Please try again.",
@@ -105,7 +104,6 @@ export const FOLLOWERS_WORDS = {
   title: "Your followers",
   /** The link in the line "Hosting", and the page's own count: "1 follower", "128 followers". */
   count: (followers: number) => `${followers} ${followers === 1 ? "follower" : "followers"}`,
-  intro: "The people who follow you. They see on their home page when you are available now. You see a follower's name, photo and connected accounts, never whom else they follow.",
   none: "Nobody follows you yet. People follow you from your page, and a customer follows you after a call.",
   /** A follower whose name may not be shown: none, or one that holds an email address. */
   nameless: "A follower",

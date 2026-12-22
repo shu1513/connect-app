@@ -498,7 +498,7 @@ async function main() {
       check("...with the ordinary way to book her: the button, and her page in the app", a.page.book?.label === `Book a time with ${ava.displayName}` && a.page.book.handle === ava.handle);
       check("...and no switch yet: the two have not talked", a.page.mute === null);
       const b = await asOnTheWebsite(cory, cInside);
-      check("she wrote 3 days ago: he may answer, and has his switch", b.same && b.page.box !== null && b.page.mute?.button === `Stop messages from ${ines.displayName} between calls` && b.page.mute.explanation === `With this on, ${ines.displayName} can write to you only around a call you booked with them.` && b.page.mute.set === true, b.detail);
+      check("she wrote 3 days ago: he may answer, and has his switch", b.same && b.page.box !== null && b.page.mute?.button === `Stop messages from ${ines.displayName} between calls` && b.page.mute.explanation === null && b.page.mute.set === true, b.detail);
       const c = await asOnTheWebsite(cory, cOver);
       const websiteSays = (await viewFor(cory.id, cOver, new Date()))?.shownRefusal;
       check("his 7 days are over: where the website says \"Book a call to write to … again\", the app says its own neutral sentence, with the ordinary button", c.same && websiteSays === "book_again" && c.page.closed === `You can write to ${dora.displayName} again around your next call.` && c.page.box === null && c.page.book?.label === `Book a time with ${dora.displayName}` && !JSON.stringify(c.page).includes("Book a call to write"), c.detail);

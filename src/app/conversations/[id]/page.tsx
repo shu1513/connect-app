@@ -144,21 +144,35 @@ export default async function ConversationPage(props: PageProps<"/conversations/
         </p>
       )}
 
-      {showSwitch && (
-        <form action={muteAction} className="mt-8 text-sm" data-mute={view.facts.muted ? "on" : "off"}>
-          <input type="hidden" name="conversationId" value={conversation.id} />
-          <input type="hidden" name="on" value={view.facts.muted ? "0" : "1"} />
-          <button type="submit" className="rounded border border-neutral-500 px-3 py-1.5">
-            {view.facts.muted ? CONVERSATION_WORDS.unmute(other.name) : CONVERSATION_WORDS.mute(other.name)}
-          </button>
-          {!view.facts.muted && <p className="mt-1 opacity-70">{CONVERSATION_WORDS.muteExplained(other.name)}</p>}
-        </form>
-      )}
-
-      {!view.facts.blockedByMe && (
-        <div className="mt-8 text-sm opacity-70">
-          <BlockButton userId={other.id} name={other.name} back={here} other={role === "host" ? "customer" : "host"} />
-        </div>
+      {/* "Stop messages" and "Block" behind three dots, as on the page after a call (the founder, 21 December 2026: less to
+          read). No sentence under the switch: its own words say what it stops ("between calls"), and the block's box says
+          what a block ends before anything is ended. */}
+      {(showSwitch || !view.facts.blockedByMe) && (
+        <details className="mt-6 text-sm" data-conversation-more>
+          <summary
+            aria-label={CONVERSATION_WORDS.more}
+            title={CONVERSATION_WORDS.more}
+            className="inline-flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center rounded-full border border-neutral-400 text-xl leading-none [&::-webkit-details-marker]:hidden"
+          >
+            <span aria-hidden>⋯</span>
+          </summary>
+          <div className="mt-2 flex flex-col items-start gap-2">
+            {showSwitch && (
+              <form action={muteAction} data-mute={view.facts.muted ? "on" : "off"}>
+                <input type="hidden" name="conversationId" value={conversation.id} />
+                <input type="hidden" name="on" value={view.facts.muted ? "0" : "1"} />
+                <button type="submit" className="rounded border border-neutral-500 px-3 py-1.5">
+                  {view.facts.muted ? CONVERSATION_WORDS.unmute(other.name) : CONVERSATION_WORDS.mute(other.name)}
+                </button>
+              </form>
+            )}
+            {!view.facts.blockedByMe && (
+              <div className="opacity-70">
+                <BlockButton userId={other.id} name={other.name} back={here} other={role === "host" ? "customer" : "host"} />
+              </div>
+            )}
+          </div>
+        </details>
       )}
     </SitePage>
   );

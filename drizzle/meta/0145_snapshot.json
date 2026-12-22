@@ -1,5 +1,5 @@
 {
-  "id": "26916998-3501-46f8-9dae-9b1cc32e3013",
+  "id": "ff6b4f24-27be-468a-a8d9-67812279abc1",
   "prevId": "84928095-ffd1-468c-b77a-6205c5b2bf7e",
   "version": "7",
   "dialect": "postgresql",
@@ -2193,82 +2193,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.check_in_people": {
-      "name": "check_in_people",
-      "schema": "",
-      "columns": {
-        "check_in_id": {
-          "name": "check_in_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "customer_id": {
-          "name": "customer_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "check_in_people_customer_idx": {
-          "name": "check_in_people_customer_idx",
-          "columns": [
-            {
-              "expression": "customer_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "check_in_people_check_in_id_check_ins_id_fk": {
-          "name": "check_in_people_check_in_id_check_ins_id_fk",
-          "tableFrom": "check_in_people",
-          "tableTo": "check_ins",
-          "columnsFrom": [
-            "check_in_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "check_in_people_customer_id_user_id_fk": {
-          "name": "check_in_people_customer_id_user_id_fk",
-          "tableFrom": "check_in_people",
-          "tableTo": "user",
-          "columnsFrom": [
-            "customer_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "check_in_people_check_in_id_customer_id_pk": {
-          "name": "check_in_people_check_in_id_customer_id_pk",
-          "columns": [
-            "check_in_id",
-            "customer_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.check_ins": {
       "name": "check_ins",
       "schema": "",
@@ -2290,20 +2214,13 @@
           "name": "customer_id",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "due_day": {
           "name": "due_day",
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "text": {
-          "name": "text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
         },
         "told_at": {
           "name": "told_at",
@@ -9528,6 +9445,93 @@
         "network_posts_state": {
           "name": "network_posts_state",
           "value": "\"network_posts\".\"state\" in ('shown', 'hidden', 'held')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.not_lately_hidden": {
+      "name": "not_lately_hidden",
+      "schema": "",
+      "columns": {
+        "host_id": {
+          "name": "host_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hidden_at": {
+          "name": "hidden_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "not_lately_hidden_customer_idx": {
+          "name": "not_lately_hidden_customer_idx",
+          "columns": [
+            {
+              "expression": "customer_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "not_lately_hidden_host_id_user_id_fk": {
+          "name": "not_lately_hidden_host_id_user_id_fk",
+          "tableFrom": "not_lately_hidden",
+          "tableTo": "user",
+          "columnsFrom": [
+            "host_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "not_lately_hidden_customer_id_user_id_fk": {
+          "name": "not_lately_hidden_customer_id_user_id_fk",
+          "tableFrom": "not_lately_hidden",
+          "tableTo": "user",
+          "columnsFrom": [
+            "customer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "not_lately_hidden_host_id_customer_id_pk": {
+          "name": "not_lately_hidden_host_id_customer_id_pk",
+          "columns": [
+            "host_id",
+            "customer_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "not_lately_hidden_two_people": {
+          "name": "not_lately_hidden_two_people",
+          "value": "\"not_lately_hidden\".\"host_id\" <> \"not_lately_hidden\".\"customer_id\""
         }
       },
       "isRLSEnabled": false

@@ -60,9 +60,10 @@ export async function accountFor(person: { id: string; name: string; email: stri
     identity: {
       title: ACCOUNT_WORDS.idTitle,
       confirmed: identity.passed,
-      words: identity.passed ? ACCOUNT_WORDS.idConfirmed : `${ACCOUNT_WORDS.idNot} ${ACCOUNT_WORDS.idButton} ${ACCOUNT_WORDS.idWhy}`,
+      words: identity.passed ? ACCOUNT_WORDS.idConfirmed : ACCOUNT_WORDS.idNot,
       button: identity.passed ? null : ACCOUNT_WORDS.idButton,
-      small: ACCOUNT_WORDS.idSmall,
+      // Empty since 21 December 2026 (less to read): an app draws no empty sentence. The key stays for apps from before.
+      small: "",
     },
     password: {
       title: ACCOUNT_WORDS.passwordTitle,
@@ -77,15 +78,15 @@ export async function accountFor(person: { id: string; name: string; email: stri
     },
     notifications: {
       title: ACCOUNT_WORDS.noticesTitle,
-      words: ACCOUNT_WORDS.notices,
-      reminders: { label: ACCOUNT_WORDS.reminders, also: ACCOUNT_WORDS.remindersAlso, on: Boolean(row?.reminders) },
+      words: "",
+      reminders: { label: ACCOUNT_WORDS.remindersApp, also: "", on: Boolean(row?.reminders) },
       // "Email me calendar invitations for my calls" (plans/145, part 1): the website's second line.
       calendar: { label: ACCOUNT_WORDS.calendar, on: Boolean(row?.calendar) },
       save: ACCOUNT_WORDS.save,
     },
     blocked: {
       title: ACCOUNT_WORDS.blockedTitle,
-      none: blocked.length === 0 ? ACCOUNT_WORDS.blockedNone : null,
+      none: null,
       // The name and the id, and nothing else of them: not when they were blocked.
       list: blocked.map(({ id, name }) => ({ id, name })),
       unblock: ACCOUNT_WORDS.unblock,
