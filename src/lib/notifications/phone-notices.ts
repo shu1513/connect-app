@@ -21,6 +21,7 @@ import { NAMED_KINDS } from "@/lib/app-door/earnings-shown";
 import { isAvailableNow } from "@/lib/booking/now-rules";
 import { canChoose } from "@/lib/disputes/rules";
 import { ownPaymentOf } from "@/lib/payments/own";
+import { dueCheckInAbout } from "@/lib/people/check-ins";
 import { owedPaymentOf } from "@/lib/payments/owing";
 import { isAnswered, moneyAtStake } from "@/lib/refunds/requests";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
@@ -309,6 +310,9 @@ async function stillSo(row: Pick<PhoneNotice, "kind" | "userId" | "aboutId" | "v
     case "new_message":
       // The look before a new message's alert is handed over. (A touched one asks less: `mayOpenConversation`.)
       return messageStillNew(row);
+    case "check_in":
+      // Her reminder to check in (plans/158): still hers, its day has come, and she may still read it.
+      return (await dueCheckInAbout(row.userId, row.aboutId, now)) !== null;
   }
 }
 
@@ -653,7 +657,9 @@ export type NoticeTarget =
   /** A new message: the conversation's own screen. */
   | { screen: "conversation"; id: string }
   /** Times that were proposed (plans/131): the proposal's own screen. */
-  | { screen: "proposal"; id: string };
+  | { screen: "proposal"; id: string }
+  /** "People you have talked to", at one person, with her notes about them open (plans/158): by that person's mark. */
+  | { screen: "people"; key: string };
 
 /**
  * A notification that was touched: where it leads, for the signed-in person on the phone it was
@@ -730,5 +736,12 @@ export async function noticeFor(person: { id: string; sessionId: string }, phone
     case "new_message":
       // Answered above, by its own look.
       return null;
+    case "check_in": {
+      // Her reminder to check in (plans/158): that person's box on "People you have talked to", by their mark.
+      const customerId = await dueCheckInAbout(person.id, found.notice.aboutId!, now);
+      if (!customerId) return null;
+      const { contactKey } = await import("@/lib/app-door/people");
+      return { screen: "people", key: contactKey(person.id, customerId) };
+    }
   }
 }

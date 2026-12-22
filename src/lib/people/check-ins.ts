@@ -16,7 +16,7 @@
  */
 import { and, asc, eq, inArray, lte } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { CHECK_IN_WORDS, type CheckIn, checkInDay, type CheckInWhen } from "@/lib/home/check-in";
+import { CHECK_IN_WORDS, type CheckIn, checkInDay, checkInToday, type CheckInWhen } from "@/lib/home/check-in";
 import { haveAskedHost, holdForNote, NoteError, wasCustomerOf } from "./contacts";
 
 const checkIns = schema.checkIns;
@@ -101,4 +101,20 @@ export async function dueCheckIns(hostId: string, today: string): Promise<DueChe
   const people = await db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, shown.map((row) => row.customerId)));
   const nameOf = new Map(people.map((person) => [person.id, person.name]));
   return shown.map((row) => ({ id: row.id, day: row.day, customerId: row.customerId, name: nameOf.get(row.customerId) ?? "Unknown" }));
+}
+
+/**
+ * For this reminder's phone notification (part 2), before it is sent and when it is touched: whom the reminder is
+ * about, while it is still hers, its day has come where she is, and she may read it. Null otherwise: she pressed
+ * "Done", set it afresh (a new number), or it is hidden.
+ */
+export async function dueCheckInAbout(hostId: string, id: string, now: Date): Promise<string | null> {
+  if (!IS_ID.test(id)) return null;
+  const [row] = await db
+    .select({ customerId: checkIns.customerId, day: checkIns.dueDay, timeZone: schema.user.timeZone })
+    .from(checkIns)
+    .innerJoin(schema.user, eq(schema.user.id, checkIns.hostId))
+    .where(and(eq(checkIns.id, id), eq(checkIns.hostId, hostId)));
+  if (!row || row.day > checkInToday(row.timeZone, now)) return null;
+  return (await haveAskedHost(hostId, [row.customerId])).has(row.customerId) ? row.customerId : null;
 }

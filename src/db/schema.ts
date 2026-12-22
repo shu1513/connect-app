@@ -1453,6 +1453,8 @@ export const checkIns = pgTable(
       .references(() => user.id),
     /** "2026-12-28". */
     dueDay: text("due_day").notNull(),
+    /** When the helper wrote this setting's phone notification (part 2): once for each setting, whether or not she has a phone. */
+    toldAt: timestamp("told_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("check_ins_pair_uq").on(t.hostId, t.customerId), index("check_ins_customer_idx").on(t.customerId), check("check_ins_two_people", sql`${t.hostId} <> ${t.customerId}`)],

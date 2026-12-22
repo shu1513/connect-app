@@ -278,7 +278,7 @@ export function NotePage({
  * The round button with a pencil on paper that opens a person's notes on "People you have talked to", beside
  * "Message". A dot on it says a note is already there.
  */
-export function NotePencil({ label, open, hasNote, onPress }: { /** What a screen reader hears: "My notes with Sam". */ label: string; open: boolean; hasNote: boolean; onPress: () => void }) {
+export function NotePencil({ label, open, hasNote, onPress, bell = false }: { /** What a screen reader hears: "My notes with Sam". */ label: string; open: boolean; hasNote: boolean; onPress: () => void; /** The same round button with a bell on it: "Remind me to check in" (plans/158), with the dot while a reminder is set. */ bell?: boolean }) {
   const colors = useColors();
   return (
     <Pressable
@@ -294,7 +294,7 @@ export function NotePencil({ label, open, hasNote, onPress }: { /** What a scree
         },
       ]}
     >
-      <Ionicons name="create-outline" size={22} color={colors.text} />
+      <Ionicons name={bell ? "notifications-outline" : "create-outline"} size={22} color={colors.text} />
       {hasNote ? <View style={[styles.dot, { backgroundColor: colors.accent, borderColor: colors.surface }]} /> : null}
     </Pressable>
   );

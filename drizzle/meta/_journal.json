@@ -1009,6 +1009,13 @@
       "when": 1797909882087,
       "tag": "0143_check_ins",
       "breakpoints": true
+    },
+    {
+      "idx": 144,
+      "version": "7",
+      "when": 1797910879868,
+      "tag": "0144_check_ins_told",
+      "breakpoints": true
     }
   ]
 }

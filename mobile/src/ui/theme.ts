@@ -26,6 +26,9 @@ export type Colors = {
   /** A notice's background and line. */
   notice: string;
   noticeLine: string;
+  /** A reminder of her own whose day has come ("Check in with Sam"): the website's yellow. Its background and line. */
+  remind: string;
+  remindLine: string;
   /** The box of a call whose room can be entered now: a light green, the colour of "go". Its background, line and heading. */
   go: string;
   goLine: string;
@@ -51,6 +54,8 @@ const light: Colors = {
   onAccent: "#ffffff",
   notice: "#fff7ed",
   noticeLine: "#fed7aa",
+  remind: "#fef9c3",
+  remindLine: "#fde047",
   go: "#dcfce7",
   goLine: "#16a34a",
   goDeep: "#166534",
@@ -72,6 +77,8 @@ const dark: Colors = {
   onAccent: "#1c1917",
   notice: "#431407",
   noticeLine: "#9a3412",
+  remind: "#422006",
+  remindLine: "#a16207",
   go: "#052e16",
   goLine: "#15803d",
   goDeep: "#86efac",
