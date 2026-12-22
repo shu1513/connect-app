@@ -21,7 +21,7 @@ import { comingCallRows, listCalls, pastCallRows } from "@/lib/home/list-calls";
 import { payOpensAt } from "@/lib/payments/rules";
 import { ownRatingsOf } from "@/lib/ratings/ratings";
 import { mayStillAct } from "@/lib/safety/may-act";
-import { callFor } from "./home";
+import { bothSides, callFor } from "./home";
 import type { AppCallPage, AppCalls } from "./types";
 
 /** How often the app asks again while a hold may land any second, and while a page can otherwise change by itself. */
@@ -177,7 +177,7 @@ export async function callsFor(person: { id: string }, kind: "coming" | "past", 
   if (kind === "coming") {
     const { calls, later } = await comingCallRows(person.id, page, now);
     const listed = await listCalls(person.id, calls, now);
-    return { kind, serverNow: new Date().toISOString(), title: CALL_WORDS.comingTitle, calls: listed.map((call) => ({ ...callFor(call), status: null, ownRating: null })), page, more: later, empty: calls.length === 0 ? (page === 1 ? CALL_WORDS.noComing : CALL_WORDS.noMore) : null };
+    return { kind, serverNow: new Date().toISOString(), title: CALL_WORDS.comingTitle, calls: listed.map((call) => ({ ...callFor(call, bothSides(listed)), status: null, ownRating: null })), page, more: later, empty: calls.length === 0 ? (page === 1 ? CALL_WORDS.noComing : CALL_WORDS.noMore) : null };
   }
   const { calls, older } = await pastCallRows(person.id, page, now);
   const listed = await listCalls(person.id, calls, now);
@@ -194,7 +194,7 @@ export async function callsFor(person: { id: string }, kind: "coming" | "past", 
     serverNow: new Date().toISOString(),
     title: CALL_WORDS.pastTitle,
     // A past call is never open and is always over, also one that was cancelled before its time.
-    calls: listed.map((call) => ({ ...callFor(call), open: false, finished: true, status: cancelled.has(call.id) ? CALL_WORDS.statusCancelled : CALL_WORDS.statusEnded, ownRating: ownRating(call.id) })),
+    calls: listed.map((call) => ({ ...callFor(call, bothSides(listed)), open: false, finished: true, status: cancelled.has(call.id) ? CALL_WORDS.statusCancelled : CALL_WORDS.statusEnded, ownRating: ownRating(call.id) })),
     page,
     more: older,
     empty: calls.length === 0 ? (page === 1 ? CALL_WORDS.noPast : CALL_WORDS.noMore) : null,

@@ -111,13 +111,13 @@ describe("the sentences of a member's own membership, word for word as the websi
 
   it("a month's receipt in each state", () => {
     expect(plain(MEMBER_WORDS.receiptHead(month({})))).toBe(`Month 2: ${T} to ${L}`);
-    expect(plain(MEMBER_WORDS.receipt(month({}), null))).toBe(`2 hours at $7.50 per 15 minutes: $60.00. $60.00 paid on ${T}.`);
-    expect(plain(MEMBER_WORDS.receipt(month({ status: "held", takenCents: null, takenAt: null }), at))).toBe(`2 hours at $7.50 per 15 minutes: $60.00. Held on your card, not yet taken (taken at your first booking, or on ${T}).`);
-    expect(plain(MEMBER_WORDS.receipt(month({ status: "to_pay", takenCents: null }), null))).toBe("2 hours at $7.50 per 15 minutes: $60.00. Not paid yet.");
-    expect(plain(MEMBER_WORDS.receipt(month({ status: "given_up", endedHow: "cancel_now", takenCents: null }), null))).toBe("2 hours at $7.50 per 15 minutes: $60.00. Nothing was charged, because you chose \"Cancel now\".");
-    expect(plain(MEMBER_WORDS.receipt(month({ status: "given_up", endedHow: "account_paused", takenCents: null }), null))).toContain("because the membership was paused with one of the two accounts.");
-    expect(plain(MEMBER_WORDS.receipt(month({ status: "given_up", endedHow: "something new", takenCents: null }), null))).toBe("2 hours at $7.50 per 15 minutes: $60.00. Nothing was charged.");
-    expect(plain(MEMBER_WORDS.receipt(month({ problem: "x", takenCents: 100 }), null))).toBe("2 hours at $7.50 per 15 minutes: $60.00. This month's payment has a problem that we are looking into; $1.00 was taken so far.");
+    expect(plain(MEMBER_WORDS.receipt(month({})))).toBe(`2 hours at $7.50 per 15 minutes: $60.00. $60.00 paid on ${T}.`);
+    expect(plain(MEMBER_WORDS.receipt(month({ status: "held", takenCents: null, takenAt: null })))).toBe(`2 hours at $7.50 per 15 minutes: $60.00. Held on your card, not yet taken.`);
+    expect(plain(MEMBER_WORDS.receipt(month({ status: "to_pay", takenCents: null })))).toBe("2 hours at $7.50 per 15 minutes: $60.00. Not paid yet.");
+    expect(plain(MEMBER_WORDS.receipt(month({ status: "given_up", endedHow: "cancel_now", takenCents: null })))).toBe("2 hours at $7.50 per 15 minutes: $60.00. Nothing was charged, because you chose \"Cancel now\".");
+    expect(plain(MEMBER_WORDS.receipt(month({ status: "given_up", endedHow: "account_paused", takenCents: null })))).toContain("because the membership was paused with one of the two accounts.");
+    expect(plain(MEMBER_WORDS.receipt(month({ status: "given_up", endedHow: "something new", takenCents: null })))).toBe("2 hours at $7.50 per 15 minutes: $60.00. Nothing was charged.");
+    expect(plain(MEMBER_WORDS.receipt(month({ problem: "x", takenCents: 100 })))).toBe("2 hours at $7.50 per 15 minutes: $60.00. This month's payment has a problem that we are looking into; $1.00 was taken so far.");
     expect(MEMBER_WORDS.receiptPlaces(month({}))).toBe("Used on calls: $15.00. Set aside for booked calls: $7.50. Not used yet: $30.00. Expired: $0.00. Paid back: $5.00, and $2.50 is still to be paid back.");
     expect(MEMBER_WORDS.receiptPlaces(month({ toPayBackCents: 0 }))).toBe("Used on calls: $15.00. Set aside for booked calls: $7.50. Not used yet: $30.00. Expired: $0.00. Paid back: $5.00.");
   });
@@ -159,8 +159,8 @@ describe("\"Cancel within 14 days\", word for word as the website's page had it"
   });
 
   it("with no request on record: until the end of which day (UTC), for a month that is only held and for one that was taken", () => {
-    expect(whole("2026-12-09", null, true)).toBe(`"Cancel within 14 days" is for a new membership, until the end of 2026-12-09 (UTC). ${WHAT_HELD}`);
-    expect(whole("2026-12-09", null, false)).toBe(`"Cancel within 14 days" is for a new membership, until the end of 2026-12-09 (UTC). ${WHAT_TAKEN}`);
+    expect(whole("2026-12-09", null, true)).toBe(`"Cancel within 14 days" is for a new membership, until the end of Dec 9, 2026 (UTC). ${WHAT_HELD}`);
+    expect(whole("2026-12-09", null, false)).toBe(`"Cancel within 14 days" is for a new membership, until the end of Dec 9, 2026 (UTC). ${WHAT_TAKEN}`);
   });
 
   it("with the member's own press on record: the day it counts from, never the last day", () => {

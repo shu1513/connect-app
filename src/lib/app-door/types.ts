@@ -186,6 +186,8 @@ export type AppCall = {
   accounts?: AppShownAccount[];
   /** This person hosts the call. */
   hosting: boolean;
+  /** Whether a row says "You host this call": only in a list of both kinds (21 December 2026). A server from before sends none: the row then goes by `hosting`. */
+  sayHosting?: boolean;
   /** The room is open now. */
   open: boolean;
   /** The call is over. */
@@ -2141,7 +2143,7 @@ export type AppMembership = {
     intro: string | null;
     atEnd: { button: string; words: AppPart[]; sure: AppSure | null } | null;
     now: { button: string; words: AppPart[]; month: string; sure: AppSure } | null;
-    fourteen: { button: string; words: AppPart[]; month: string; sure: AppSure } | null;
+    fourteen: { button: string; words: AppPart[]; month: string; sure: AppSure; /** A request to cancel is on record and not finished: the words then stay in view over the button (21 December 2026). Otherwise they stand in the question only. */ inView?: boolean } | null;
   } | null;
   /** A host's offer of less time. `offerId` goes back with the answer. A button the switch does not allow is null. */
   offer: { title: string; words: AppPart[]; small: string; offerId: string; accept: { button: string; sure: AppSure } | null; decline: { button: string; sure: AppSure } | null } | null;

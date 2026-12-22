@@ -52,7 +52,6 @@ export const NOW_WORDS = {
   /** In the explanation, while this tab keeps her on and the server has not answered for a while. */
   stale: `${APP_NAME} has not heard from this tab for a while. Check your internet connection: you may no longer be shown as available.`,
   offHeading: "You are not available right now",
-  offWords: 'Slide this on when you can take a call right away. Your page then shows "Available now".',
   /**
    * Said when this place's own period has ended without the host sliding it off here (plans/84-available-now-slide.md,
    * decision 4): one sentence that names the ways it happens.
@@ -63,7 +62,6 @@ export const NOW_WORDS = {
       : "Available now has switched off. That happens when a request is not answered in time, when a call of yours starts, when the connection drops, when this tab stays hidden for a few minutes, and when you switch it off somewhere else. You can slide it on again.",
   requestsHeading: (count: number) => `Asking for a call now (${count})`,
   nobodyYet: "Nobody yet. This page updates by itself.",
-  switchOnFirst: "Switch on availability to receive requests.",
   /** The countdown of one request: the clock ("1:05") stands between the two. */
   answerWithinBefore: "Answer within ",
   answerWithinAfter: ". ",

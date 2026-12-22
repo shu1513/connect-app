@@ -72,7 +72,7 @@ export default async function HostProjectPage(props: PageProps<"/host/project">)
       </p>
       <h1 className="mt-2 text-2xl font-semibold">Your project</h1>
       <p className="mt-2 text-sm opacity-70">
-        A project is anything you are working on. You tell its story in a diary, and anyone can read it on your page. You can have one project at a time.
+        Anyone can read your project diary when your page is public.
       </p>
 
       {notice && (

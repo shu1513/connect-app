@@ -287,12 +287,12 @@ async function main() {
     const hosted = await call({ hostId: hostess.id, customerId: cust.id, startsInMinutes: 300 });
     {
       const hers = await page("/", hostess.jar);
-      check("a host with a call five hours away has no card: the call is in her calendar's list, with its label", !hers.html.includes("data-next-call") && listed(hers.html, hosted.id) && hers.words.includes("You host this call"));
+      check("a host with a call five hours away has no card: the call is in her calendar's list, with no label while she only hosts", !hers.html.includes("data-next-call") && listed(hers.html, hosted.id) && !hers.words.includes("You host this call"));
       check("and the customer by their account name", hers.words.includes(cust.name));
       const hostedSoon = await call({ hostId: hostess.id, customerId: cust.id, startsInMinutes: 12 });
       const cardOf = (html: string) => html.match(/<section[^>]*data-next-call[\s\S]*?<\/section>/)?.[0] ?? "";
       const soonHers = await page("/", hostess.jar);
-      check("a call she hosts that starts in 12 minutes brings the card, with its label", soonHers.html.includes(`data-next-call="${hostedSoon.id}"`) && words(cardOf(soonHers.html)).includes("You host this call") && words(cardOf(soonHers.html)).includes(cust.name));
+      check("a call she hosts that starts in 12 minutes brings the card, with no label while she only hosts", soonHers.html.includes(`data-next-call="${hostedSoon.id}"`) && !words(cardOf(soonHers.html)).includes("You host this call") && words(cardOf(soonHers.html)).includes(cust.name));
       // The price of that call is not held on the customer's card yet: she can only wait, and is told for whom.
       await db.insert(schema.payments).values({ callId: hostedSoon.id, coversFrom: hostedSoon.startsAt, coversUntil: hostedSoon.endsAt, pricePer15Cents: 2000, bookedCents: 4000, feePercentBps: 490, feeFixedCents: 30, feeForeignCardBps: 150 });
       const waitsHers = words(cardOf((await page("/", hostess.jar)).html));
@@ -304,7 +304,7 @@ async function main() {
       await db.delete(schema.payments).where(eq(schema.payments.callId, hostedSoon.id));
       const bookedSooner = await call({ hostId: anna.id, customerId: hostess.id, startsInMinutes: 8 });
       const both = await page("/", hostess.jar);
-      check("someone with both, a call she hosts and a call she booked, sees one card: the sooner call", both.html.includes(`data-next-call="${bookedSooner.id}"`) && count(both.html, "data-next-call=") === 1 && words(cardOf(both.html)).includes(anna.displayName) && !words(cardOf(both.html)).includes("You host this call"));
+      check("someone with both, a call she hosts and a call she booked, sees one card: the sooner call", both.html.includes(`data-next-call="${bookedSooner.id}"`) && count(both.html, "data-next-call=") === 1 && words(cardOf(both.html)).includes(anna.displayName) && !words(cardOf(both.html)).includes("You host this call") && both.words.includes("You host this call"));
       await remove(hostedSoon.id);
       await remove(bookedSooner.id);
       const his = await page("/", cust.jar);

@@ -65,7 +65,8 @@ export default function AvailableNowScreen() {
   const asking = now.requests.list.length > 0;
   const askers = (
     <Fragment key="askers">
-      <Heading>{now.requests.heading}</Heading>
+      {/* While she is off and nobody asks, nothing stands here (the founder, 21 December 2026: less to read). */}
+      {asking || now.on ? <Heading>{now.requests.heading}</Heading> : null}
       {asking ? null : <Words soft>{now.requests.empty}</Words>}
       {/* Accepting leads to the call's page, if this screen is still the one in front. */}
       <NowRequests watch={watch} />

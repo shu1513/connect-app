@@ -334,9 +334,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
             </p>
           ) : (
             <>
-              <p className="mt-2">
-                A call you book with your membership is booked at once: {profile.displayName} does not need to accept it. It must end before your month ends.
-              </p>
+              {/* No sentence here (the founder, 21 December 2026: less to read): the box that books says both points before the booking. */}
               <CallLengths href={(minutes) => `/h/${profile.handle}?mlength=${minutes}#member`} section="member" lengths={memberView.lengths} chosen={memberChosen} price={null} />
               {memberTimes.length === 0 ? (
                 <p className="mt-4 text-sm opacity-70">There are no open times for this length before your month ends. Please look again later.</p>

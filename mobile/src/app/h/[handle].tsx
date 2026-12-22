@@ -457,7 +457,6 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
               <Words>The time you have left does not cover a call with {page.name}. You can still ask for one the ordinary way below, at the regular price.</Words>
             ) : (
               <>
-                <Words>A call you book with your membership is booked at once: {page.name} does not need to accept it. It must end before your month ends.</Words>
                 <Lengths lengths={member.lengths} chosen={member.chosen} onChoose={setMemberLength} />
                 {member.times.length === 0 ? (
                   <Words soft>There are no open times for this length before your month ends. Please look again later.</Words>

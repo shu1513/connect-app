@@ -22,7 +22,7 @@ import { CARD_CONSENT_VERSION } from "@/lib/booking/rules";
 import { invitationFor, membershipsOf } from "@/lib/membership/access";
 import { invitationToShow } from "@/lib/membership/after-call";
 import { openTimesForInvited } from "@/lib/membership/book";
-import { cardStepOver, gatherMembership, gatherMemberBook, lastFreeMoment, monthToPay, pausingAfterMonth, payingIsOver, resumeView, type MembershipPage } from "@/lib/membership/member-page";
+import { cardStepOver, gatherMembership, gatherMemberBook, monthToPay, pausingAfterMonth, payingIsOver, resumeView, type MembershipPage } from "@/lib/membership/member-page";
 import { MEMBER_BOOK_WORDS, MEMBER_WORDS, payBackState, standingWords } from "@/lib/membership/member-words";
 import { ACCOUNT_PAUSE, isFrozen, monthTotalCents } from "@/lib/membership/rules";
 import { agreementBox, agreementSentences, MEMBERSHIP_WORDING_VERSION } from "@/lib/membership/wording";
@@ -245,7 +245,7 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
         atEnd: membership.memberStoppedAt ? null : { button: MEMBER_WORDS.cancelAtEnd, words: MEMBER_WORDS.cancelAtEndWhat(endsAt, running.held), sure: sureFor(page, "cancel") },
         now: running.canCancelNow && running.cancelNowUntil ? { button: MEMBER_WORDS.cancelNow, words: MEMBER_WORDS.cancelNowWhat(running.cancelNowUntil), month: month.id, sure: sureFor(page, "cancel-now")! } : null,
         // For the month the screen shows, the first month of a new membership: its id goes back with the press.
-        fourteen: fourteen ? { button: MEMBER_WORDS.fourteenButton, words: fourteen, month: month.id, sure: sureFor(page, "cancel-14-days")! } : null,
+        fourteen: fourteen ? { button: MEMBER_WORDS.fourteenButton, words: fourteen, month: month.id, sure: sureFor(page, "cancel-14-days")!, inView: Boolean(page.fourteen?.asked) } : null,
       };
     }
     // A request to cancel within 14 days that is on record and that nothing stops: the helper finishes it by itself,
@@ -361,7 +361,7 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
       none: months.length === 0 ? MEMBER_WORDS.noReceipts : null,
       months: months.map((month) => ({
         head: MEMBER_WORDS.receiptHead(month),
-        lines: [MEMBER_WORDS.receipt(month, lastFreeMoment(month)), ...((month.takenCents ?? 0) > 0 ? [[MEMBER_WORDS.receiptPlaces(month, page.payBacks.filter((line) => line.monthId === month.id))]] : []), ...(isFrozen(month) ? [[MEMBER_WORDS.receiptFrozen]] : [])],
+        lines: [MEMBER_WORDS.receipt(month), ...((month.takenCents ?? 0) > 0 ? [[MEMBER_WORDS.receiptPlaces(month, page.payBacks.filter((line) => line.monthId === month.id))]] : []), ...(isFrozen(month) ? [[MEMBER_WORDS.receiptFrozen]] : [])],
         // Line by line, each with the state the books give it: nothing is added up here, and nothing is "paid" before the bank said so.
         payBacks: page.payBacks.filter((line) => line.monthId === month.id).map((line) => ({ state: payBackState(line, month), words: MEMBER_WORDS.payBack(line, payBackState(line, month)) })),
       })),

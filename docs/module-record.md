@@ -23367,3 +23367,29 @@ for hosting"), the yearly statement, and the answer on "Become a host". No amoun
 version would have to be accepted again by every host); lawyer file section 105 asks. The
 names inside the code (`feeParts`, comments) stay. A text change: no CodeRabbit and no Astra.
 
+## Less to read: the whole app (21 December 2026)
+
+The founder asked for a walk through every screen, as a customer and as a host, for a list of
+everything that only adds reading, and then: "Yes, cut all", "cut safely". The list had eleven
+groups; Astra read it before anything was cut and named the words that must stay. Built in
+four parts on one branch, website and apps together (the apps read most sentences from the
+server; a cut sentence is sent as an empty text, which the apps do not draw).
+**Part 1:** the Account page, a booked call, "Propose another time", the lists (people,
+following, followers, past calls). **Part 2:** the Hosting page: fees folded under "Fees and how
+you are paid", one line under the price, no paragraphs under "Social accounts" and
+"Membership", the ID check once. **Part 3:** a member's page (the hold said once, the cancel
+paragraphs in the question of each button), a conversation ("Stop messages" and "Block" behind
+three dots), the host's home ("You host this call" only for someone who also books, "Your
+page" in place of the address, no link to the requests page while all are shown), the apps'
+"Available now" screen with nothing under the switch while it is off. **Part 4:** the greeting
+on the home page only, the connection test, the report form, saved cards, the ID page, the
+project page, the yearly statement's notes folded.
+**Kept on purpose:** "You are not available right now" on the website (only a screen reader
+hears it), "Your card is saved for your next calls." (part of the card consent), the price
+example naming the card's country, the late-cancelling line, the rating line, the hold's
+deadline, "(UTC)" on the 14-day date, "Only our team reads this." and the emergency line on
+the report form, every past call that is not an ordinary one, and a short "Your page" link on
+home (the only way there from home). **Not done:** the empty Following page does not explain
+that a call makes you follow (the founder cut that kind of paragraph himself); the block box,
+the delete-account page, the request box and the agreements were left alone. Lawyer file
+section 106 lists every money, safety and privacy line with what it says now.

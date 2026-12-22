@@ -36,7 +36,7 @@ export function NowSlide(props: { userId: string; greeting: string; payAfter: bo
   return (
     <>
       <div className={warm.greet} data-site-now={locked ? "locked" : on ? "on" : "off"}>
-        <span className={warm.hello}>{props.greeting}</span>
+        {props.greeting ? <span className={warm.hello}>{props.greeting}</span> : null}
         <span className="inline-flex items-center gap-1">
           <span className={`inline-flex items-center gap-2 text-sm font-semibold ${locked ? "opacity-50" : ""}`}>
             {on && <span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full bg-green-600" />}
