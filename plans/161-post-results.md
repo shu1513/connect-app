@@ -1,6 +1,6 @@
 # Plan 161: post results (which of her posts bring requests)
 
-**Part 1 is built (22 December 2026): the chart and the page "Post results" on the website. Parts 2 and 3 are
+**Part 1 is built (22 December 2026): the chart and the page "Post results" on the website. Parts 2 to 4 are
 not built yet.** Written 21 December 2026 from the code on `main` after pull request 559.
 The founder asked for the plan ("do plan flow") after talking the idea through the same day, and said "you know
 the build flow, do it carefully" on 22 December 2026. Astra was asked
@@ -111,6 +111,72 @@ post goes from "2 requests" to "3 requests" as Ben's request arrives, she can te
 - **C. Sorting.** Her posts stand newest first. The founder asked "should we have some kind of sorting?"; I
   offered one small choice, "Newest" or "Most requests", with part 2, when the numbers exist. Not answered yet.
 
+## The followers graph (the founder, 22 December 2026): a plan, not built
+
+The founder:
+
+> "to motivate/help hosts get more followers, how about we have followers number track with graph, with shared
+> link button right below the graph so after the host seeing how her follower grew or shrank over the past few
+> days, the host can feel motivated to share her one-pager link in her social media so she would have more
+> exposure - also our app would have more exposure"
+
+> "I want all analytics in one place"
+
+So it stands on the same page as the requests chart and her posts, not on "Your followers" (which I had
+suggested). Maya opens the page and reads, from the top:
+
+```
+ Followers · last 28 days
+                          ___/‾‾ 128
+   118 ____/‾‾‾\___/‾‾‾
+ Nov 25                      Dec 22
+ 128 followers · 10 more than 28 days ago
+ [ Share your link ]
+
+ Requests · last 28 days
+ (the chart of part 1)
+
+ (her posts, with their numbers from part 2)
+```
+
+- **F1 (the founder). A graph of how many people follow her, day by day**, and right under it the button
+  "Share your link", the one her home page has, which shares or copies the address of her page.
+- **F2 (the founder). On the one page with her other numbers.**
+- F3 (mine). **The same 28 days as the requests chart**, on her own clock, so the two charts stand on the same
+  days, one under the other. (The founder asked whether 7 days would do for the requests chart; I recommended
+  28, because most hosts post about once a week, and it stayed.)
+- F4 (mine). **A line, not bars.** A follower number moves a little on a large base (118 to 128); bars from zero
+  would all look alike. The line runs between her lowest and her highest number of those days, and the first
+  and the last number are written at its ends.
+- F5 (mine). **One line of words under it**: "128 followers · 10 more than 28 days ago", or "3 fewer than 28
+  days ago", or only "128 followers" when nothing changed.
+- F6 (mine). **Nothing new is stored.** Each follow already keeps the day it began and the day it ended. The
+  number of a past day is: the follows that had begun by the end of that day and had not ended by then.
+  Today's number is the one her home page says ("128 followers"): the same people count (not someone whose
+  account is paused or closed today, and nobody on either side of a block), on every day of the graph.
+- F7 (mine). **A host nobody has followed in those days gets no graph**: the sentence her "Your followers" page
+  has ("Nobody follows you yet. …") and the button.
+- F8 (mine). **The button only for a host whose page is open to everyone**, as on her home page. The graph is for
+  every host who has followers.
+- F9 (mine). **The page is then called "Insights"**, on the page and in the line "Hosting": "Post results" no
+  longer says what is on it, and it is the word hosts know from Instagram and YouTube for their own numbers.
+  Its address becomes `/host/insights`. Waits for the founder's word; until then it stays "Post results".
+
+Two known limits, both small. Someone who unfollowed and later followed again is kept as one follow that began
+at the second time, so the days between his first follow and his leaving are lost: the past can be a person or
+two too low. And someone whose account is paused today is taken out of every day, also the days before the
+pause.
+
+One thing for the lawyer (section 110): she can see on which day her number went down. With her list of
+followers, which shows since when each follows, she could work out who left. Today she could do the same by
+comparing the list on two days.
+
+**How it would be built.** The rule as plain logic with tests in `src/lib/posts/result-rules.ts` (the number of
+each day from the follows' two moments, the words of the line). The reading in `src/lib/follows/followers.ts`
+beside `followerCountOf`, with its one condition (`followerOf`) without the "has not ended" part: the begin
+and the end of each follow of hers, nothing else. The line is a plain drawing (SVG) in a new small component;
+no chart library. The button is `ShareLink` (`src/components/copy-link.tsx`). The phone apps get it with part 4.
+
 ## Parts
 
 1. **The chart and the page "Post results", website.** No tracking, no database change, no switch. The link on
@@ -118,8 +184,9 @@ post goes from "2 requests" to "3 requests" as Ben's request arrives, she can te
 2. **Counting and the numbers per post, website.** One database change (three numbers on each post, one small
    table, one switch column), the signals, the lines under her posts and on the results page, the 5 followers
    rule, the clean-up, a check script on a private database, the Privacy Policy draft's sentence.
-3. **Phone apps.** The page, the chart, the lines and the signals in both apps, walked on the iPhone simulator
-   and the Android test phone.
+3. **The followers graph, website** (above). No database change.
+4. **Phone apps.** The page, both charts, the lines and the signals in both apps, walked on the iPhone
+   simulator and the Android test phone. (It was part 3 until the followers graph came in between.)
 
 Each part: build, Astra reads the code, fix, pull request, CodeRabbit, merge when green, real check again
 after review edits.
@@ -180,12 +247,13 @@ after review edits.
   on which cards are on screen: measure the cards the way `mobile/src/home/sections.tsx` does, with the one
   second, and stop while Home is covered), `post-top.tsx` (the press), a new screen, new addresses under
   `/api/app` named in `src/lib/app-door/addresses.ts` and `scripts/app-sweep-check.ts`. A copy of the app
-  from before part 3 sends no signals: its views are not counted.
+  from before part 4 sends no signals: its views are not counted.
 
 ## What is not built, and why (kept up to date)
 
-- **Part 2** (counting and the numbers per post, with "from new people" and the switch, born on) and **part 3**
-  (the phone apps): next, in this order. Nothing blocks them.
+- **Part 2** (counting and the numbers per post, with "from new people" and the switch, born on), **part 3**
+  (the followers graph) and **part 4** (the phone apps): next, in this order. Nothing blocks them.
+- **The name "Insights"** for the page (F9): waits for the founder's word.
 - **A sort control**: waits for the founder's answer to choice C.
 - **Left out on purpose:** credit for a request days after a view (nobody can know which post did it; the
   chart covers it); splitting one request between posts; YouTube's own play counts; money earned per post;
