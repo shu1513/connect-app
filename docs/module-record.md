@@ -23394,3 +23394,40 @@ computer and phone width, no email or message or phone alert, the wipe); the old
 there that are not from this change: in `app-home-check` the one about the web address of her
 shared page, on a test address; in `dated-notes-check` the founder's pages, because that
 database has no test admin). Looked at in pictures at both widths. Lawyer file section 106.
+
+## Plan 158, part 2: "Remind me to check in" in the phone apps, and its notification (21 December 2026)
+
+The same reminder in the apps. On the People screen the bell stands beside the pencil (the same
+round button, with the pencil's dot while a reminder is set); it opens "Next week" and "Next
+month", and a set reminder reads "Reminder: Dec 28" with a small grey "Remove". On the home
+screen her due reminders are yellow rows, "Check in with Sam" with "Done"; a touch on the words
+opens the People screen at Sam's box with her notes open. On the day, from 9 in the morning
+where she is, the helper writes one notification for her phone: "You have a reminder.", with
+no name. A touch on it leads to the same place. It is written once for each setting, not while
+she is in a call and not while the reminder is hidden from her (both wait for a later round),
+and it is about the reminder's own number, never the customer's. No email.
+
+What the app is sent: `checkIn` in each person's box and `checkIns` on the home screen (both
+left out by an older server and ignored by an older app), two new steps
+(`POST /api/app/contacts/[key]/check-in` and `/check-in-remove`), a new notification kind
+`check_in` and a new place a touch can lead (`people`). An app installed before this part says
+of such a notification that it is no longer open; real notifications are switched off, so
+nobody has one. A notification that could not be sent within a day ends by itself, so
+nothing arrives in a pile on the day notifications are switched on. Migration 0144 adds
+`told_at` to `check_ins`. The helper must be deployed with
+the website, as always.
+
+Checked: the type and style checks of both sides, all unit tests of both sides (new ones for
+the 9 o'clock rule and for the app's three checkers), the app's bundle (`expo export`), and a
+new real check, `scripts/check-in-app-check.ts`, on a private database with the running site
+(37 checks: the bell's steps through the app's addresses, the home rows, the helper's job at
+chosen hours, during a call, across a block and with no phone, what the phone is handed, where
+a touch leads for her and for anyone else, and that nothing reaches the customer or becomes an
+email), and looked at on the iPhone simulator (the row, the opened box with her note, the bell,
+"Next week", "Remove", "Done"; not on the Android phone, and no real notification: those are
+switched off). The older `check-in-check`, `app-people-check`, `app-notices-check` and
+`app-home-check` were run again (the last still has its one failure about a test address,
+which is not from this change); two of them list the app's fields exactly and were given the
+new ones.
+
+Read by Astra (six points, five taken; the plan lists them) and checked again after the fixes.

@@ -21,6 +21,25 @@ export function checkInToday(timeZone: string | null | undefined, now: Date): st
   }
 }
 
+/** From this hour of the reminder's day, where she is, her phone is told (plans/158, rule 3). */
+export const CHECK_IN_TELL_HOUR = 9;
+
+/** The hour of the day where she is, 0 to 23, by the same time zone `checkInToday` counts the day in. */
+export function checkInHour(timeZone: string | null | undefined, now: Date): number {
+  const hourIn = (zone: string) => Number(new Intl.DateTimeFormat("en-US", { timeZone: zone, hour: "numeric", hourCycle: "h23" }).format(now));
+  try {
+    return hourIn(timeZone || "UTC");
+  } catch {
+    return hourIn("UTC");
+  }
+}
+
+/** Whether a reminder for this day is to be told to her phone by now: on a later day, or on its day from 9 in the morning. */
+export function checkInTellNow(day: string, timeZone: string | null | undefined, now: Date): boolean {
+  const today = checkInToday(timeZone, now);
+  return day < today || (day === today && checkInHour(timeZone, now) >= CHECK_IN_TELL_HOUR);
+}
+
 /**
  * The day a reminder set today falls on. "Next week": seven days on. "Next month": the same day number in the next
  * month, or that month's last day when it is shorter (31 January gives 28 February). Days are counted on the

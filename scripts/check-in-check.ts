@@ -218,9 +218,13 @@ async function main() {
     const samPages = await Promise.all(["/", "/contacts", "/calls"].map((path) => page(path, sam)));
     check("Sam, whom two hosts have a reminder about: none of his pages contains a word of one", samPages.every((one) => one.status === 200 && lacks(one.text)), samPages.map((one) => one.status));
     const naming = (word: string) => filesUnder("src").filter((file) => readFileSync(file, "utf8").includes(word)).sort();
-    check("the table is touched only by its own file and by the wipe of an account", JSON.stringify(naming("schema.checkIns").concat(naming("s.checkIns"))) === JSON.stringify(["src/lib/people/check-ins.ts", "src/lib/profiles/wiping.ts"]), naming("checkIns"));
+    check("the table is touched only by its own file, by the helper's job that tells her phone (part 2) and by the wipe of an account", JSON.stringify(naming("schema.checkIns").concat(naming("s.checkIns"))) === JSON.stringify(["src/lib/notifications/check-in-notices.ts", "src/lib/people/check-ins.ts", "src/lib/profiles/wiping.ts"]), naming("checkIns"));
     const readers = naming('from "@/lib/people/check-ins"');
-    check("its file is read by the people page, its actions and the home page's gathering: no admin page, no email, no notification", JSON.stringify(readers) === JSON.stringify(["src/app/contacts/actions.ts", "src/app/contacts/page.tsx", "src/lib/home/gather.ts"]), readers);
+    check(
+      "its file is read by the people page, its actions and the home page's gathering, and for the apps by the people list, its steps and the look at her own notification (part 2): no admin page, no email",
+      JSON.stringify(readers) === JSON.stringify(["src/app/api/app/contacts/[key]/[step]/route.ts", "src/app/contacts/actions.ts", "src/app/contacts/page.tsx", "src/lib/app-door/people.ts", "src/lib/home/gather.ts", "src/lib/notifications/phone-notices.ts"]),
+      readers,
+    );
 
     // ----------------------------------------------------------------------
     console.log("\n4. Across a block, and with the account closed");

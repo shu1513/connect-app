@@ -29,6 +29,11 @@ describe("what a notification on a phone says", () => {
     for (const word of ["project", "contribution", "contribute", "diary", " tip", "donat"]) expect(all).not.toContain(word);
   });
 
+  it("a reminder to check in says only that there is one: with whom is said in the app (plans/158)", () => {
+    expect(noticeWords("check_in").body).toBe("You have a reminder.");
+    expect(noticeWords("check_in").channel).toBeUndefined();
+  });
+
   it("only someone asking for a call now is urgent", () => {
     expect(NOTICE_KINDS.filter((kind) => noticeWords(kind).urgent)).toEqual(["now_request"]);
   });

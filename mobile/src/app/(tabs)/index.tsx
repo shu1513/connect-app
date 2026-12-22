@@ -4,6 +4,7 @@ import { Pressable, Share } from "react-native";
 import { dayOf } from "../../../../src/lib/home/rules";
 import type { AppHostingDone } from "../../../../src/lib/app-door/types";
 import { Calendar } from "@/home/calendar";
+import { CheckInRows } from "@/home/check-ins";
 import { NextCall } from "@/home/next-call";
 import { UpcomingCalls, YourRequests } from "@/home/own-requests";
 import { GreetingWithNow } from "@/home/now-row";
@@ -159,6 +160,8 @@ export default function HomePlace() {
       {/* "3 people are waiting for a time": the way to her hours, where the numbers stand (plans/149, part 3). Nothing while nobody waits. */}
       {home.hosting?.waiting ? <TextLink label={home.hosting.waiting} onPress={() => router.push("/hosting/calendar")} /> : null}
       {card && home.next ? <NextCall call={card} next={home.next} serverNow={home.serverNow} onDue={() => void reload()} /> : null}
+      {/* "Check in with Sam": her own reminders whose day has come (plans/158-check-in.md, part 2). An older server sends none. */}
+      <CheckInRows rows={home.checkIns} onChanged={() => void reload()} refused={refused} />
       {/* Someone with no call coming and nothing else on the page gets the website's line, unless they are new: the server then sends none. Search is its own place in the bar below. */}
       {home.noCall ? (
         <Card>

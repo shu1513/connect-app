@@ -36,7 +36,8 @@ import { visitLinesFor } from "@/lib/visits/line";
 import { detailsWithheld } from "./booking";
 import { callsPauseFor } from "./calls-pause";
 import { waitingDisputeFor } from "./disputes";
-import { contactKey } from "./people";
+import { contactKey, named } from "./people";
+import { CHECK_IN_WORDS } from "@/lib/home/check-in";
 import { requestGroups } from "./requests";
 import { mayInApp } from "./rules";
 import type { AppCall, AppHome, AppSwitches } from "./types";
@@ -277,6 +278,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
       : null,
     // A bank dispute that waits for her choice (part 16c): the apps show no messages "From Connect", so this line stands in for the one that has a deadline.
     dispute: await waitingDisputeFor(person.id, home.drawn),
+    // "Check in with Sam" (plans/158-check-in.md, part 2): her reminders whose day has come, each with the person's mark.
+    checkIns: home.checkIns.map((one) => ({ id: one.id, key: contactKey(person.id, one.customerId), words: CHECK_IN_WORDS.due(named(one.name, "customer").inWords), done: CHECK_IN_WORDS.done })),
     takeCalls: home.soonest.length === 0,
     // While the card of the next call waits for the hold on the customer's card, the app asks again every few seconds
     // (only for an urgent call: no card is on the screen for any other).

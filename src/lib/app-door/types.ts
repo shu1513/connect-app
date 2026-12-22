@@ -537,6 +537,8 @@ export type AppHome = {
   /** The line a host writes a post in, over the feed (plans/144, part 4). Only sent to a copy that knows text posts; null for anyone who may not post right now. */
   write?: AppWriteBox | null;
   /** The last line of the page. */
+  /** Her reminders to check in whose day has come, the oldest first (plans/158-check-in.md, part 2): the yellow rows on top. Left out by a server from before it. */
+  checkIns?: AppCheckInDue[];
   takeCalls: boolean;
   /** How often the app asks again while the page is in front. */
   refreshSeconds: number;
@@ -2372,7 +2374,9 @@ export type AppNoticeOpened =
   /** A new message: the conversation's own screen, which asks the server itself. */
   | { screen: "conversation"; id: string }
   /** Times that were proposed (plans/131): the proposal's own screen, which says how it stands. */
-  | { screen: "proposal"; id: string };
+  | { screen: "proposal"; id: string }
+  /** "People you have talked to", at the person this mark stands for, with her notes about them open (plans/158, part 2). An app from before it says the notification is no longer open. */
+  | { screen: "people"; key: string };
 
 /**
  * Hosting, from the phone app (plans/45-phone-apps/14-becoming-a-host.md): applying to host, the
@@ -2715,7 +2719,22 @@ export type AppContact = {
   note: { title: string; hint: string; text: string | null; max: number; save: string; notSaved: string } | null;
   /** Beside the notepad: her notes with a date about this person. Null wherever `note` is null. */
   datedNotes: AppDatedNotes | null;
+  /** "Remind me to check in" (plans/158-check-in.md, part 2): the bell beside the pencil. Null wherever `note` is null; left out by a server from before it. */
+  checkIn?: AppCheckIn | null;
 };
+
+/**
+ * The bell of "Remind me to check in" in a person's box. `says`: what a screen reader hears for the bell. `week`,
+ * `month`: the two choices it opens. `set`: the reminder she has about this person, as "Reminder: Dec 28" with the
+ * number "Remove" names; null for none. The two steps go to POST /api/app/contacts/[key]/check-in { when } and
+ * /check-in-remove { id }, and answer with `AppCheckInSaved`.
+ */
+export type AppCheckIn = { says: string; week: string; month: string; remove: string; set: AppCheckInSet | null };
+export type AppCheckInSet = { id: string; words: string };
+/** After a step with the bell: the reminder she has about that person now (after "Remove" in a box that was out of date, the newer one, which was not removed). */
+export type AppCheckInSaved = { set: AppCheckInSet | null };
+/** A reminder whose day has come, on her home screen: "Check in with Sam" and "Done". `key`: the person's mark, for the People screen and for the step. */
+export type AppCheckInDue = { id: string; key: string; words: string; done: string };
 
 /**
  * The answer of GET /api/app/contacts, and of the steps "invite" and "take-back" (the list read

@@ -7,7 +7,7 @@
  * No rule is here: who is on a list, who may be invited, who is available, and every sentence are
  * the server's.
  */
-import type { AppContacts, AppFollowers, AppFollowing, AppPart } from "../../../src/lib/app-door/types";
+import type { AppCheckIn, AppCheckInSaved, AppContacts, AppFollowers, AppFollowing, AppPart } from "../../../src/lib/app-door/types";
 import { isDatedNotes } from "./book-rules";
 import { isMemberRow } from "./host-membership-rules";
 
@@ -22,6 +22,13 @@ const isPart = (value: unknown): value is AppPart => isText(value) || (isThing(v
 const isSentence = (value: unknown): value is AppPart[] => Array.isArray(value) && value.length > 0 && value.every(isPart);
 /** Minutes of the day that are a whole hour, or null for "any time". */
 const isHourOrNull = (value: unknown): value is number | null => value === null || (typeof value === "number" && Number.isInteger(value) && value >= 0 && value < 1440 && value % 60 === 0);
+
+/** A reminder she has set: its number, which "Remove" hands back, and "Reminder: Dec 28". Or none. */
+const isCheckInSet = (value: unknown): boolean => value === null || (isThing(value) && isText(value.id) && /^[0-9a-f-]{36}$/i.test(value.id) && isLabel(value.words));
+/** The bell of "Remind me to check in" (plans/158, part 2): never without all its words. */
+export const isCheckIn = (value: unknown): value is AppCheckIn => hasLabels(value, ["says", "week", "month", "remove"]) && isCheckInSet(value.set);
+/** The answer to a step with the bell: the reminder she has about that person now. */
+export const isCheckInSaved = (value: unknown): value is AppCheckInSaved => isThing(value) && "set" in value && isCheckInSet(value.set);
 
 /** Whether the server's answer really is the list "People you have talked to", with the parts the screen reads. Anything else is treated as not reached. */
 export function isContacts(value: unknown): value is AppContacts {
@@ -42,6 +49,9 @@ export function isContacts(value: unknown): value is AppContacts {
     // "Manage membership" (an older server sends none): never without its two words and a whole row.
     const { manage } = one;
     if (manage !== undefined && manage !== null && !(hasLabels(manage, ["button", "close"]) && isMemberRow(manage.row))) return false;
+    // The bell stands beside the pencil (an older server sends none): whole, and never without the notepad.
+    const { checkIn } = one;
+    if (checkIn !== undefined && checkIn !== null && (note === null || !isCheckIn(checkIn))) return false;
     // Her notes with a date stand beside the notepad: with it, or not at all.
     if (note === null ? one.datedNotes !== null : !isDatedNotes(one.datedNotes)) return false;
     // The note box is only drawn with everything it needs.

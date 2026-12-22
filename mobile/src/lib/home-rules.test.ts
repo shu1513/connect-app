@@ -139,6 +139,14 @@ describe("the server's answer for the home page", () => {
     expect(isHome({ ...home, hosting: { page: "ada", shareUrl: "https://connect.example/h/ada" } })).toBe(true);
   });
 
+  it('"Check in with Sam": her reminders whose day has come, each whole; a server from before them is still taken', () => {
+    const row = { id: "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a72", key: "mark-of-maya-and-sam", words: "Check in with Sam", done: "Done" };
+    expect(isHome({ ...home, checkIns: [row] })).toBe(true);
+    expect(isHome({ ...home, checkIns: [] })).toBe(true);
+    for (const broken of [{ ...row, id: "7" }, { ...row, key: "" }, { ...row, words: "" }, { ...row, done: undefined }, "Sam"]) expect(isHome({ ...home, checkIns: [broken] })).toBe(false);
+    expect(isHome({ ...home, checkIns: "none" })).toBe(false);
+  });
+
   it("a host with a bank dispute that waits for her choice: the line with its moment, and the dispute's number", () => {
     expect(isHome({ ...home, dispute: { id: "du_1TomsDispute", words: ["A bank dispute waits for your answer until ", { time: "2026-12-21T19:20:00.000Z" }, "."] } })).toBe(true);
   });

@@ -117,6 +117,8 @@ export function isNoticeOpened(value: unknown): value is AppNoticeOpened {
   if (opened.screen === "kept") return isHandle(opened.handle) && isUuid(opened.id);
   // A bank dispute that waits for her choice: the dispute's own number.
   if (opened.screen === "dispute") return isDisputeId(opened.id);
+  // Her reminder to check in (plans/158): the person's mark, as the People screen is sent it.
+  if (opened.screen === "people") return typeof opened.key === "string" && /^[A-Za-z0-9_-]{20,100}$/.test(opened.key);
   return typeof opened.screen === "string" && WITH_ID.includes(opened.screen) && isUuid(opened.id);
 }
 
@@ -127,6 +129,7 @@ export type Leads =
   | { to: "/results"; call: string }
   | { to: "/h/[handle]"; handle: string }
   | { to: "/book/[handle]"; handle: string; kept: string }
+  | { to: "/contacts"; person: string }
   | { words: string };
 
 export function leadsTo(opened: AppNoticeOpened): Leads {
@@ -161,6 +164,9 @@ export function leadsTo(opened: AppNoticeOpened): Leads {
     case "proposal":
       // Times that were proposed (plans/131): the proposal's own screen, which says how it stands.
       return { to: "/proposals/[id]", id: opened.id };
+    case "people":
+      // Her reminder to check in (plans/158): "People you have talked to", at that person, with her notes open.
+      return { to: "/contacts", person: opened.key };
   }
 }
 
