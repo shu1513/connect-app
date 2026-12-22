@@ -143,6 +143,8 @@ Each part: build, Astra reads the code, fix, pull request, merge when green, rea
   parts, the same row on the website, none while the apps' switch is off, none when she blocked him, gone when
   she switches off), and a look on the iPhone simulator and the Android test phone.
 - A real phone notification was not sent: they are still switched off in the apps (choice C).
+- Read by Astra (two points, both taken): the app takes a row only with a handle its host screen can open, and
+  the check removes its test ID check even when a step before it fails.
 
 ## Astra's read of part 1 (GPT-6.3 Astra, 21 December 2026; eight points)
 

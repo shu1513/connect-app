@@ -1297,12 +1297,12 @@ async function main() {
       const vic = await newPerson("nowvic");
       const maya = await asHost(await person("nowmaya"), "nowmaya", `Maya Now ${RUN}`);
       // A call that is not paid for needs his passed ID check; he marked every hour of the week on her page.
-      const [idCheck] = await db.insert(schema.identityChecks).values({ userId: vic.id, stripeSessionId: `vs_check_${RUN}_nowvic`, status: "verified", adult: true, checkedAt: now }).returning();
-      await db.insert(schema.timeWaits).values({ customerId: vic.id, hostId: maya.id, hours: Array.from({ length: 168 }, (_, mark) => mark), timeZone: "America/New_York", lengthMinutes: 30, lookedUntil: now });
       const rows = async () => (await home(vic.jar)).body?.nowForYou;
       const here = () => db.update(schema.hostCalendars).set({ availableUntil: new Date(Date.now() + 60 * MINUTE), availableSeenAt: new Date() }).where(eq(schema.hostCalendars.userId, maya.id));
       const switchBefore160 = await switches();
       try {
+        await db.insert(schema.identityChecks).values({ userId: vic.id, stripeSessionId: `vs_check_${RUN}_nowvic`, status: "verified", adult: true, checkedAt: now });
+        await db.insert(schema.timeWaits).values({ customerId: vic.id, hostId: maya.id, hours: Array.from({ length: 168 }, (_, mark) => mark), timeZone: "America/New_York", lengthMinutes: 30, lookedUntil: now });
         await setSwitches({ appAvailableNow: true, timeWaitsOff: false, requestsOff: false });
         check("she is not available: the app is sent no row", JSON.stringify(await rows()) === "[]");
         await goOnline(maya.id);
@@ -1325,8 +1325,9 @@ async function main() {
         await db.update(schema.hostCalendars).set({ availableUntil: null, availableSeenAt: null }).where(eq(schema.hostCalendars.userId, maya.id));
         check("she switches off: the row is gone", JSON.stringify(await rows()) === "[]");
       } finally {
+        // (His ID check goes first: it would hold his account back when the people of this run are removed.)
+        await db.delete(schema.identityChecks).where(eq(schema.identityChecks.userId, vic.id));
         await setSwitches({ appAvailableNow: switchBefore160.appAvailableNow, timeWaitsOff: switchBefore160.timeWaitsOff, requestsOff: switchBefore160.requestsOff });
-        await db.delete(schema.identityChecks).where(eq(schema.identityChecks.id, idCheck.id));
       }
     }
   } finally {

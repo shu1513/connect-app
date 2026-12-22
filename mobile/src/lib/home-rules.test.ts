@@ -144,7 +144,7 @@ describe("the server's answer for the home page", () => {
     expect(isHome({ ...home, nowForYou: [row] })).toBe(true);
     expect(isHome({ ...home, nowForYou: [{ ...row, photoId: "photo-1" }] })).toBe(true);
     expect(isHome({ ...home, nowForYou: [] })).toBe(true);
-    for (const broken of [{ ...row, handle: "" }, { ...row, handle: null }, { ...row, words: "" }, { ...row, photoId: 7 }, { ...row, name: undefined }, "Maya"]) expect(isHome({ ...home, nowForYou: [broken] })).toBe(false);
+    for (const broken of [{ ...row, handle: "" }, { ...row, handle: "maya chen" }, { ...row, handle: null }, { ...row, words: "" }, { ...row, photoId: 7 }, { ...row, name: undefined }, "Maya"]) expect(isHome({ ...home, nowForYou: [broken] })).toBe(false);
     expect(isHome({ ...home, nowForYou: "none" })).toBe(false);
   });
 
