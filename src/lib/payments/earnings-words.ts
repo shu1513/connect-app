@@ -26,6 +26,8 @@ export const EARNINGS_WORDS = {
   title: "Your earnings",
   /** The words the rules are folded under, on the Hosting page and in the apps (the founder, 21 December 2026: less to read). */
   feesFold: "Fees and how you are paid",
+  /** The fold under the price field: the same fee, worked out for her price. Named differently, so the page does not have two folds of one name. */
+  feeExampleFold: "How the fee is worked out",
   // Above the box on the website's Hosting page, for a host whose payout account is ready.
   rules: RULES_HEAD + feeRuleWords(),
   rulesAbroad:

@@ -65,9 +65,9 @@ export default function AvailableNowScreen() {
   const asking = now.requests.list.length > 0;
   const askers = (
     <Fragment key="askers">
-      {/* While she is off and nobody asks, nothing stands here (the founder, 21 December 2026: less to read). */}
+      {/* While she is off and nobody asks, nothing stands here (the founder, 21 December 2026: less to read); the server's words for it are not drawn. */}
       {asking || now.on ? <Heading>{now.requests.heading}</Heading> : null}
-      {asking ? null : <Words soft>{now.requests.empty}</Words>}
+      {asking || !now.on ? null : <Words soft>{now.requests.empty}</Words>}
       {/* Accepting leads to the call's page, if this screen is still the one in front. */}
       <NowRequests watch={watch} />
     </Fragment>
@@ -93,7 +93,8 @@ export default function AvailableNowScreen() {
           {/* This phone's own period has ended without her sliding it off here: said, with the slide to switch on again just above. */}
           {!now.on && lapsed ? <Notice>{now.lapsed}</Notice> : null}
           {/* While this phone keeps it on, the heading and the slide say it all (plans/153, part 5). Switched on somewhere else: only that place keeps it going. */}
-          {now.on ? now.on.mine ? null : <Words>{now.on.line}</Words> : <Words soft>{now.off.words}</Words>}
+          {/* Off: the heading and the slide say it, with no line under them (the founder, 21 December 2026). */}
+          {now.on && !now.on.mine ? <Words>{now.on.line}</Words> : null}
           {!now.on && now.idNeeded ? <IdNeeded needed={now.idNeeded} /> : null}
         </View>
       )}

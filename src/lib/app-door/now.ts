@@ -53,15 +53,15 @@ export async function nowFor(host: { id: string }, place: string | null, now: Da
     idNeeded,
     slide: NOW_WORDS.slide,
     on: live.on ? { period: live.period, mine: live.mine, heading: NOW_WORDS.onHeading, line: live.mine ? NOW_WORDS.keepOpen : NOW_WORDS.elsewhere("app") } : null,
-    // Nothing under the switch while it is off (the founder, 21 December 2026: less to read): the heading says it.
-    off: { heading: NOW_WORDS.offHeading, words: "" },
+    // (The apps no longer draw `words` while she is off: the founder, 21 December 2026. They are still sent: the app's own check asks for them.)
+    off: { heading: NOW_WORDS.offHeading, words: NOW_WORDS.offWords },
     // Always on this screen for a host whose calls now are paid for afterwards, as on the website's page (plans/85, decisions 11 and 18).
     ...(offer && payAfterFor(offer) ? { payAfter: [NOW_WORDS.payAfterHost, NOW_WORDS.payAfterHostFee] } : {}),
     ...(live.again ? { again: true as const } : {}),
     lapsed: NOW_WORDS.lapsed("app"),
     requests: {
       heading: NOW_WORDS.requestsHeading(live.requests.length),
-      empty: live.on ? NOW_WORDS.nobodyYet : "",
+      empty: live.on ? NOW_WORDS.nobodyYet : NOW_WORDS.switchOnFirst,
       // `liveForHost` has already left out every request whose two people may no longer act (decision 5a).
       list: live.requests.map((request) => ({
         id: request.id,

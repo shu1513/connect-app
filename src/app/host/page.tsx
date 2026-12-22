@@ -515,7 +515,7 @@ export default async function HostPage(props: PageProps<"/host">) {
               </label>
               {/* Outside the label, so that a press on it opens the fold and nothing else. */}
               <details className="-mt-2 text-sm opacity-70" data-fee-fold>
-                <summary className="cursor-pointer underline underline-offset-2">{EARNINGS_WORDS.feesFold}</summary>
+                <summary className="cursor-pointer underline underline-offset-2">{EARNINGS_WORDS.feeExampleFold}</summary>
                 <span className="mt-1 block" data-fee-example>
                   {feeExampleWords(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), { example: profile.pricePer15Cents === 0, view: feeWordsViewFor(profile.country) })}
                 </span>
