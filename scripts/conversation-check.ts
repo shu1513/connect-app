@@ -321,7 +321,7 @@ async function main() {
       check("the customer's page shows it under her host name, never her account name", customerPage.status === 200 && customerPage.words.includes(hana.displayName) && !customerPage.words.includes(hana.name));
       check("the customer has the Book a time button, to her page", customerPage.html.includes("data-book-a-time") && customerPage.html.includes(`href="/h/${hana.handle}"`));
       check("the host has no such button, and no switch", !hostPage.html.includes("data-book-a-time") && !hostPage.html.includes("data-mute"));
-      check("the line about staying on Connect is beside the box", customerPage.words.includes(`Calls and payments for them stay on ${APP_NAME}.`));
+      check("nothing about calls and payments stands under the box", !customerPage.words.includes("Calls and payments") && !hostPage.words.includes("Calls and payments"));
       check("a web address in a message is plain text, not a link", (await say(talk, hana.id, "see https://example.test/x")).ok && !(await page(`/conversations/${talk}`, cory.jar)).html.includes('href="https://example.test/x"'));
       const strangers = await page(`/conversations/${talk}`, olga.jar);
       const missing = await page(`/conversations/${randomUUID()}`, olga.jar);

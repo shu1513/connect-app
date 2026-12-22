@@ -55,8 +55,6 @@ export const CONVERSATION_WORDS = {
   notAllowed: `Your message was not sent. It has words that ${APP_NAME} does not allow. Please take them out and send it again.`,
   notFound: "This conversation is not there.",
   wrong: "Something went wrong. Your message was not sent. Please try again.",
-  /** The line beside the box (decision 25). */
-  staysOnConnect: `Calls and payments for them stay on ${APP_NAME}.`,
   write: (name: string) => `Write to ${name}`,
   /** The same button where the person's name stands right above it ("People you have talked to"; the founder, 16 December 2026), and what a screen reader hears for it. */
   message: "Message",
@@ -74,7 +72,6 @@ export const CONVERSATION_WORDS = {
   noneRemain: "No messages remain. Messages are deleted 12 months after they were sent.",
   /** Above one's own message. */
   you: "You",
-  readTheRules: "Read the rules",
   /** The box for writing. */
   send: "Send",
   sending: "Sending…",

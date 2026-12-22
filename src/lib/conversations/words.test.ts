@@ -14,7 +14,6 @@ describe("the sentences of a conversation, as the website and the app both say t
     expect(CONVERSATION_WORDS.noMessagesYet).toBe("No messages yet.");
     expect(CONVERSATION_WORDS.noneRemain).toBe("No messages remain. Messages are deleted 12 months after they were sent.");
     expect(CONVERSATION_WORDS.you).toBe("You");
-    expect(CONVERSATION_WORDS.readTheRules).toBe("Read the rules");
     // The box.
     expect([CONVERSATION_WORDS.send, CONVERSATION_WORDS.sending]).toEqual(["Send", "Sending…"]);
     expect(CONVERSATION_WORDS.notConfirmed).toBe("We could not confirm that this was sent. Press Send again: it will not be sent twice.");
@@ -31,7 +30,8 @@ describe("the sentences of a conversation, as the website and the app both say t
   });
 
   it("the sentences that were here before are as they were", () => {
-    expect(CONVERSATION_WORDS.staysOnConnect).toBe(`Calls and payments for them stay on ${APP_NAME}.`);
+    // (The line beside the box, "Calls and payments for them stay on …", was taken away: the founder, 21 December 2026.)
+    expect("staysOnConnect" in CONVERSATION_WORDS).toBe(false);
     expect(CONVERSATION_WORDS.bookATime("Hana")).toBe("Book a time with Hana");
     expect(CONVERSATION_WORDS.bookToWrite("Hana")).toBe("Book a call to write to Hana again");
     expect(CONVERSATION_WORDS.mute("Hana")).toBe("Stop messages from Hana between calls");
@@ -46,11 +46,11 @@ describe("the sentences of a conversation, as the website and the app both say t
     const box = source("../../app/conversations/composer.tsx");
     const actions = source("../../app/conversations/actions.ts");
     const list = source("../../app/messages/page.tsx");
-    for (const name of ["showEarlier", "backToLatest", "noMessagesYet", "noneRemain", "you", "readTheRules"]) expect(page).toContain(`CONVERSATION_WORDS.${name}`);
+    for (const name of ["showEarlier", "backToLatest", "noMessagesYet", "noneRemain", "you"]) expect(page).toContain(`CONVERSATION_WORDS.${name}`);
     for (const name of ["send", "sending", "notConfirmed", "notSentCopy", "write("]) expect(box).toContain(`CONVERSATION_WORDS.${name}`);
     for (const name of ["muted", "unmuted", "cannotWrite"]) expect(actions).toContain(`CONVERSATION_WORDS.${name}`);
     for (const name of ["messagesTitle", "conversationsTitle", "isNew"]) expect(list).toContain(`CONVERSATION_WORDS.${name}`);
-    for (const sentence of [CONVERSATION_WORDS.showEarlier, CONVERSATION_WORDS.backToLatest, CONVERSATION_WORDS.noMessagesYet, CONVERSATION_WORDS.noneRemain, CONVERSATION_WORDS.readTheRules]) expect(page).not.toContain(sentence);
+    for (const sentence of [CONVERSATION_WORDS.showEarlier, CONVERSATION_WORDS.backToLatest, CONVERSATION_WORDS.noMessagesYet, CONVERSATION_WORDS.noneRemain]) expect(page).not.toContain(sentence);
     for (const sentence of [CONVERSATION_WORDS.notConfirmed, CONVERSATION_WORDS.notSentCopy, CONVERSATION_WORDS.sending]) expect(box).not.toContain(sentence);
     for (const sentence of [CONVERSATION_WORDS.muted, CONVERSATION_WORDS.unmuted, CONVERSATION_WORDS.cannotWrite]) expect(actions).not.toContain(sentence);
   });

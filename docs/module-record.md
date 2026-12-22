@@ -23591,3 +23591,15 @@ on main since plans 143 and 156 added `opened` and `screen` to two answers on pu
 script was out of date, the app right; its lists of parts are brought up to date. Looked at on
 the Android test phone and on the website with the project diary switched on. Lawyer file,
 section 107, last paragraph.
+
+## The line under the message box is gone (21 December 2026)
+
+The founder, looking at the app's message screen: the line "Calls and payments for them stay on
+Creator Blvd." is "so confusing and most likely unnecessary". It was the builder's own addition
+(plan 49, decision 25), not one of his rules. It is taken away on the website (with its link
+"Read the rules") and in the apps (the app's answer keeps the field, empty, and the screen draws
+nothing for an empty one). The rule itself is unchanged. Lawyer file, section 107, last
+paragraph. A text change: checked with types, style, all unit tests, the app's bundle, the two
+real checks of conversations (website and apps), and looked at on the iPhone simulator.
+An older check, `scripts/app-conversations-check.ts`, listed a contact's fields without the
+reminder's (`checkIn`, plan 158 part 2) and failed on it; its list is brought up to date.

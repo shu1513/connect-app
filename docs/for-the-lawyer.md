@@ -6435,3 +6435,10 @@ that is on record keeps it open. (3) In the apps, "I have moved to another count
 line on a host's profile screen, and its paragraph, list and button open at a press, as on the
 website. Question: is it enough that the ways to cancel a membership are one press away, on a
 page the member reaches from "Your memberships"?
+
+**Also taken away that day (the founder).** Under the box where a host or a customer writes a
+message stood one line: "Calls and payments for them stay on Creator Blvd.", with a link to the
+rules. The founder found it confusing, and it is gone, on the website and in the apps. No rule
+changed: the Rules and the Host Agreement still say that calls and payments stay on the app, and
+the Rules are linked at the foot of every page. Question: does it matter, for holding someone to
+that rule, that the message screen no longer reminds them of it?

@@ -254,6 +254,9 @@ Three plain terms, each about *this host and this customer, in these roles*:
     "Calls and payments for them stay on Connect", with a link to the rules. No message is held
     back, searched or recorded for it. (The first draft had the page look for phone numbers and
     payment names and ask before sending. A standing line does the same job with no code.)
+    **Taken away on 21 December 2026, on the founder's word** ("so confusing and most likely
+    unnecessary"): nothing stands under the box now, on the website or in the apps. The rule
+    itself is unchanged and stands in the Rules and the Host Agreement.
 
 ### What is kept, and for how long
 

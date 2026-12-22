@@ -494,7 +494,7 @@ async function main() {
     await raw(cStopped, stop.id, 1, 11 * DAY);
     {
       const a = await asOnTheWebsite(cory, cAround);
-      check("around a call: the box is open, with its label, the longest length, and the line about calls and payments", a.same && a.page.box?.label === `Write to ${ava.displayName}` && a.page.box.max === 2000 && a.page.box.send === "Send" && a.page.box.sending === "Sending…" && a.page.box.line === `Calls and payments for them stay on ${APP_NAME}.` && a.page.closed === null, a.detail);
+      check("around a call: the box is open, with its label and the longest length, and nothing written under it", a.same && a.page.box?.label === `Write to ${ava.displayName}` && a.page.box.max === 2000 && a.page.box.send === "Send" && a.page.box.sending === "Sending…" && a.page.box.line === "" && a.page.closed === null, a.detail);
       check("...with the ordinary way to book her: the button, and her page in the app", a.page.book?.label === `Book a time with ${ava.displayName}` && a.page.book.handle === ava.handle);
       check("...and no switch yet: the two have not talked", a.page.mute === null);
       const b = await asOnTheWebsite(cory, cInside);
@@ -893,7 +893,7 @@ async function main() {
       const contactsReply = await asApp("/api/app/contacts", { jar: hana.jar });
       const contacts = contactsReply.json as AppContacts;
       const entry = (name: string) => contacts.people.find((one) => one.name === name);
-      check("her Contacts list offers \"Write to\" beside each past customer, and not beside someone who was only her host", contactsReply.status === 200 && isContacts(contacts) && entry(kit.name)?.write === `Write to ${kit.name}` && entry(carl.name)?.write === `Write to ${carl.name}` && entry("A customer")?.write === "Write to this customer" && entry(ava.displayName)?.write === null && contacts.people.every((one) => keysOf(one) === "accounts,calls,datedNotes,invite,key,manage,membership,message,name,note,page,pastCalls,photoId,write"));
+      check("her Contacts list offers \"Write to\" beside each past customer, and not beside someone who was only her host", contactsReply.status === 200 && isContacts(contacts) && entry(kit.name)?.write === `Write to ${kit.name}` && entry(carl.name)?.write === `Write to ${carl.name}` && entry("A customer")?.write === "Write to this customer" && entry(ava.displayName)?.write === null && contacts.people.every((one) => keysOf(one) === "accounts,calls,checkIn,datedNotes,invite,key,manage,membership,message,name,note,page,pastCalls,photoId,write"));
       check("a customer's own list has none", ((await asApp("/api/app/contacts", { jar: cory.jar })).json as AppContacts).people.every((one) => one.write === null));
       const between = async (hostId: string, customerId: string) => db.select({ id: conversations.id }).from(conversations).where(and(eq(conversations.hostId, hostId), eq(conversations.customerId, customerId)));
       const fromContact = await post(hana, "", { contact: entry(kit.name)?.key });

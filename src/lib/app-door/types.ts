@@ -3294,7 +3294,7 @@ export type AppConversation = {
   /** Said when the stretch holds no message. */
   none: string | null;
   /** The box for writing, while this person may write: its label, the longest message, the button's two states, and the line beside it. */
-  box: { label: string; max: number; send: string; sending: string; line: string } | null;
+  box: { label: string; max: number; send: string; sending: string; /** Small words under the button. Empty since 21 December 2026 (the founder took the line away); an app draws nothing for an empty one. */ line: string } | null;
   /** Why this person cannot write, when they cannot. One of `box` and `closed` is always there. */
   closed: string | null;
   /** For the customer, while the app has a way for him to book this host: the button, and her page in the app. */
