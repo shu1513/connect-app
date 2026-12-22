@@ -521,7 +521,7 @@ export default async function HomePage(props: PageProps<"/">) {
           <div className="mt-2">
             {/* Told which call is next only while its card is shown: without the card, that call's row keeps the customer's details (choice F4). */}
             {/* Her page's address, for the same hosts as "Share your link" above: the button in the box of days that hold nothing (plans/76-empty-week-grid.md, choice E). */}
-            <CallsCalendar calls={listed} asks={asks} askBoxes={askBoxes} notice={saidInCalendar ? notice : null} noticeKey={typeof query.n === "string" ? query.n : null} own={ownAsks} notes={datedNotes} kept={keptTimes} serverNow={drawn.toISOString()} day={day} nextId={card?.call.id ?? null} callComing={next !== null} cut={cut} allTimeCents={earnedAllTimeCents} shareAddress={ownProfile && ownPageOpen ? hostPageAddress(ownProfile.handle) : null} />
+            <CallsCalendar calls={listed.map((call) => ({ ...call, sayHosting: bothSides }))} asks={asks} askBoxes={askBoxes} notice={saidInCalendar ? notice : null} noticeKey={typeof query.n === "string" ? query.n : null} own={ownAsks} notes={datedNotes} kept={keptTimes} serverNow={drawn.toISOString()} day={day} nextId={card?.call.id ?? null} callComing={next !== null} cut={cut} allTimeCents={earnedAllTimeCents} shareAddress={ownProfile && ownPageOpen ? hostPageAddress(ownProfile.handle) : null} />
           </div>
         </section>
       )}

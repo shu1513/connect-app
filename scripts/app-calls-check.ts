@@ -258,10 +258,11 @@ async function main() {
       check("the customer's coming calls, the soonest first, each once", reply.status === 200 && body?.kind === "coming" && body.title === "Coming calls" && body.calls.length === 5 && body.calls[0].id === soon.call.id && body.calls.map((c) => c.startsAt).join() === [...body.calls.map((c) => c.startsAt)].sort().join() && body.more === false && body.empty === null, `${reply.status} ${body?.calls.length}`);
       check("a call far ahead is among them", body?.calls.at(-1)?.id === farAhead.call.id);
       const home = (await asApp("/api/app/home", { jar: cust.jar })).json as AppHome;
-      check("which the home page does not load", !home.calls.some((c) => c.id === farAhead.call.id));
+      // (The home page loads it too since "Upcoming calls" lists the soonest five, wherever in time: plans/141.)
+      check("which the home page loads too, for \"Upcoming calls\"", home.calls.some((c) => c.id === farAhead.call.id));
       const one = body?.calls[0];
       check("a call says who with (the host by the name on her page), and nothing of an account", one?.name === hostName && one.hosting === false && one.status === null && one.finished === false && !reply.text.includes(host.id) && !reply.text.includes(cust.id) && !reply.text.includes("@example.test"));
-      check("each call has exactly the parts the app knows", keys(one) === "endsAt,finished,hosting,id,minutes,name,open,ownRating,payment,photoId,startsAt,status" && one?.ownRating === null, keys(one));
+      check("each call has exactly the parts the app knows", keys(one) === "endsAt,finished,hosting,id,minutes,name,open,ownRating,payment,photoId,sayHosting,startsAt,status" && one?.ownRating === null, keys(one));
       check("it has exactly the parts the app knows, and is not kept on the way", keys(body) === "calls,empty,kind,more,page,serverNow,title" && String(reply.headers["cache-control"]).includes("no-store"));
       const hosted = await calls("coming", host.jar);
       check("the host sees the same calls from her side, by the customer's name", hosted.body?.calls.length === 5 && hosted.body.calls[0].name === cust.name && hosted.body.calls[0].hosting === true);

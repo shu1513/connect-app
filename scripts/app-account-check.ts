@@ -351,7 +351,7 @@ async function main() {
     check("\"Unblock\": the website's sentence, and the block is gone", said(await post(hana, "unblock", { id: maya.id })) === "Unblocked. You can have calls with each other again." && (await blocksOf(hana)).length === 0);
     blockStands = false;
     const unblocked = await read(hana);
-    check("then nobody is blocked, which is said", unblocked.blocked.none === "Nobody. You can block someone from a request or a call's page." && unblocked.blocked.list.length === 0);
+    check("then nobody is blocked, and no sentence says so (the part is not drawn)", unblocked.blocked.none === null && unblocked.blocked.list.length === 0);
 
     // ----------------------------------------------------------------------
     console.log("\n6. Her photo");

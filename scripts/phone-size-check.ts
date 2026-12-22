@@ -431,7 +431,7 @@ async function main() {
     check('the front page\'s own bar is one line: "Connect", "Sign in", "Create an account" (no "Sign up")', named(frontBar) === `${APP_NAME} | Sign in | Create an account` && oneLine(frontBar) && !(await said("Sign up")) && (await notWider()), `${named(frontBar)}; ${Math.round(await barHeight())} pixels tall`);
     check('"Create an account" leads to the sign-up page, and every piece of the bar is at least 44 pixels tall', (await inPage<string>(`[...document.querySelectorAll("[data-site-header] a")].at(-1).getAttribute("href")`)) === "/signup" && frontBar.every((piece) => piece.bottom - piece.top >= 44));
     const frontHint = await hint();
-    check('the front page keeps its hint, "Who would you like to talk to?", and it is not cut', frontHint?.words === "Who would you like to talk to?" && fits(frontHint), JSON.stringify(frontHint));
+    check('the front page\'s box holds the hint that stood under it, "Name or @handle", and it is not cut', frontHint?.words === "Name or @handle" && fits(frontHint), JSON.stringify(frontHint));
     await open(page(mia.handle), times("ask"));
     const visitorBar = await bar();
     check('the shared bar on a host\'s page is one line with the same three; "Find a host" is left out', named(visitorBar) === `${APP_NAME} | Sign in | Create an account` && oneLine(visitorBar) && (await notWider()), `${named(visitorBar)}; ${Math.round(await barHeight())} pixels tall`);
@@ -454,17 +454,22 @@ async function main() {
     await open("/calls", "[data-site-menu]");
     const closedBar = await bar();
     check('the bar is one line: "Connect" and "Menu (1)", which counts her unread notice', named(closedBar) === `${APP_NAME} | Menu (1)` && oneLine(closedBar) && closedBar.every((piece) => piece.bottom - piece.top >= 44) && (await notWider()), `${named(closedBar)}; ${Math.round(await barHeight())} pixels tall`);
-    // She is greeted in a second line under the bar, on every page, with "Menu" closed (plans/89-available-now-everywhere.md).
+    // She is greeted on the home page only (the founder, 21 December 2026: less to read): this page has no second line under the bar.
     const hello = await drawnIn("[data-site-header] .warm-hello");
-    check('her greeting is drawn in a line of its own under "Connect" and "Menu", with "Menu" closed', hello.length === 1 && hello[0].words === `Hello, ${anna.name.split(" ")[0]}` && hello[0].top >= Math.max(...closedBar.map((piece) => piece.bottom)) - 1, JSON.stringify(hello));
+    check("she is not greeted here: only the home page greets", hello.length === 0, JSON.stringify(hello));
     await press("[data-site-menu] summary");
     const openBar = await bar();
     const inMenu = openBar.slice(2);
     check('"Menu" opens: the six links, then "Sign out"', (await menuOpen()) && named(inMenu) === [...LINKS.map((link) => link.words), "Sign out"].join(" | ") && (await textOf("[data-site-header] nav + p")).replace(/\s+/g, " ") === "Sign out", named(inMenu));
-    check("and her greeting is there with the menu open too, outside it", (await textOf("[data-site-header] .warm-hello")) === `Hello, ${anna.name.split(" ")[0]}`, await textOf("[data-site-header] .warm-hello"));
+    check("nor with the menu open", (await drawnIn("[data-site-header] .warm-hello")).length === 0);
     check("they stand one under the other, each at least 44 pixels tall and as wide as the bar, and nothing is wider than the screen", inMenu.every((piece, at) => piece.bottom - piece.top >= 44 && (at === 0 || piece.top >= inMenu[at - 1].bottom - 1)) && inMenu.slice(0, LINKS.length).every((piece) => piece.right - piece.left >= PHONE.width - 40) && (await notWider()));
     await press("[data-site-menu] summary");
     check('a second press on "Menu" folds them away again', !(await menuOpen()) && named(await bar()) === `${APP_NAME} | Menu (1)`);
+    // On the home page she is greeted in a second line under the bar, with "Menu" closed (plans/89-available-now-everywhere.md).
+    await open("/", "[data-site-menu]");
+    const homeBar = await bar();
+    const homeHello = await drawnIn("[data-site-header] .warm-hello");
+    check('on the home page her greeting is drawn in a line of its own under "Connect" and "Menu"', homeHello.length === 1 && homeHello[0].words === `Hello, ${anna.name.split(" ")[0]}` && homeHello[0].top >= Math.max(...homeBar.map((piece) => piece.bottom)) - 1, JSON.stringify(homeHello));
     // Every link is pressed from "Past calls". ("Messages" comes last but one: its page shows the notice, and the count is gone.)
     const led: string[] = [];
     for (const link of LINKS) {

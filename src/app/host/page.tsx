@@ -495,12 +495,6 @@ export default async function HostPage(props: PageProps<"/host">) {
                 <span className="mt-1 block opacity-70" data-fee-short>
                   {feeShortWords(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), feeWordsViewFor(profile.country))}
                 </span>
-                <details className="mt-1 opacity-70" data-fee-fold>
-                  <summary className="cursor-pointer underline underline-offset-2">{EARNINGS_WORDS.feesFold}</summary>
-                  <span className="mt-1 block" data-fee-example>
-                    {feeExampleWords(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), { example: profile.pricePer15Cents === 0, view: feeWordsViewFor(profile.country) })}
-                  </span>
-                </details>
                 {/* A host abroad types dollars but is paid in her own currency, named here (the founder's words of 4 December 2026). */}
                 {ownCurrencyWords(profile.country) && (
                   <span className="mt-1 block opacity-70" data-own-currency>
@@ -519,6 +513,13 @@ export default async function HostPage(props: PageProps<"/host">) {
                   </span>
                 )}
               </label>
+              {/* Outside the label, so that a press on it opens the fold and nothing else. */}
+              <details className="-mt-2 text-sm opacity-70" data-fee-fold>
+                <summary className="cursor-pointer underline underline-offset-2">{EARNINGS_WORDS.feesFold}</summary>
+                <span className="mt-1 block" data-fee-example>
+                  {feeExampleWords(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), { example: profile.pricePer15Cents === 0, view: feeWordsViewFor(profile.country) })}
+                </span>
+              </details>
               <button type="submit" className={smallButton}>
                 Save profile
               </button>

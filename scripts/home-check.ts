@@ -249,7 +249,7 @@ async function main() {
       check("and none that is cancelled, ended with a report, or over", !listed(home.html, cancelledSoon.id) && !listed(home.html, reported.id) && !listed(home.html, over.id));
       const past = await page("/calls", cust.jar);
       check("past calls hold exactly the others", listed(past.html, cancelledSoon.id) && listed(past.html, reported.id) && listed(past.html, over.id) && !listed(past.html, twoHours.id) && !listed(past.html, threeDays.id));
-      check("with what became of each", past.words.includes("Cancelled") && past.words.includes("Finished") && past.words.includes(anna.displayName));
+      check("with what became of each: \"Cancelled\" is said, an ordinary finished call says nothing", past.words.includes("Cancelled") && !past.words.includes("Finished") && past.words.includes(anna.displayName));
 
       const near = await call({ hostId: anna.id, customerId: cust.id, startsInMinutes: 16 });
       check("16 minutes before a call there is no card", !(await page("/", cust.jar)).html.includes("data-next-call"));
@@ -547,7 +547,7 @@ async function main() {
       // (She has set up no calendar yet, so she cannot switch it on: the slide is drawn greyed, and the reason is behind the "i".)
       check('"Available now" is a slide beside her greeting in the top bar, greyed while she has no calendar, with the "i" for what it is, and no link to a page of its own', hers.html.includes('data-site-now="locked"') && hers.html.includes('role="switch"') && hers.html.includes('aria-label="What is Available now?"') && hers.html.includes('class="warm-hello"') && !hers.html.includes('href="/host/now"'));
       const herAccount = await page("/account", bri.jar);
-      check("and it is in the top bar of another page too", herAccount.status === 200 && herAccount.html.includes('data-site-now="locked"') && herAccount.html.includes('class="warm-hello"'));
+      check("and it is in the top bar of another page too, without the greeting (only the home page greets)", herAccount.status === 200 && herAccount.html.includes('data-site-now="locked"') && !herAccount.html.includes('class="warm-hello"'));
       // The top bar says whom it is showing with every question. A tab left open while someone else signed in in the same
       // browser names the person before, and is told "please sign in": it is shown nothing of the other person, and changes nothing.
       const place = randomUUID();
