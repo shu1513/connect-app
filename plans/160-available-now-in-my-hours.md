@@ -1,0 +1,140 @@
+# Plan 160: told when she is "Available now", in the hours I marked
+
+**A plan only. Nothing is built until the founder says "go".**
+
+The founder, 21 December 2026, from a line of the brainstorm behind plan 157 ("a bell on her page: a follower
+chooses to get a phone notice when she is available now"):
+
+> "that could apply to people who say notify me when the host is available between these hours? so if the host is
+> ever 'online now' during those hours, the customer can get a notification (but no email, just phone or web)
+> during that time. maybe a pop on the customer's screen just like the reminder pop up on top of the host's
+> screen."
+
+## What it does
+
+Sam is a customer. Maya is a host. On Maya's page Sam has pressed "Notify me" and marked weekday evenings, 6 PM
+to 9 PM (plans 149 and 150). Today that tells him one thing: when a time he could **book** opens inside those
+hours. It says nothing when Maya switches on "Available now" (plan 149 left that out on purpose).
+
+This plan adds the second thing. One Tuesday at 7 PM Maya switches on "Available now". About a minute later:
+
+1. **On Sam's home page**, website and apps, a row stands on top: Maya's photo and "Maya Chen is available now".
+   A press opens her page, where "Call now" is. No other word, no button of its own.
+2. **On Sam's phone**, a notification. Touching it opens her page in the app.
+3. **No email, and no message "From Creator Blvd"** in his messages. (The founder: no email. No message is my
+   choice: a message would still stand there tomorrow, when it is no longer true.)
+
+If Maya switches on at 2 PM, outside his hours, Sam hears nothing. If she is still on at 6 PM, when his hours
+begin, he is told then.
+
+## The rules
+
+1. **Who is told.** Only someone who marked hours for that host himself, and only while "now" is inside one of
+   his hours, on the clock his marks are in. Following her is not enough, and plan 31's switched-off "available
+   now" emails to followers stay off and are not touched.
+2. **Only when "Call now" would really be there for him.** She is offered as available now by the one rule the
+   Following list already asks (`instantOffer`: her page is open, she is not paused, not in a call, nothing booked
+   in the next minutes, her line of callers is not full), and he is someone "Notify me" would tell at all: the
+   looks plan 149 already makes (his account is not paused, no block between the two, he owes nothing for a
+   call, no request of his waits for her answer, her ID rule). And the looks a request for a call now makes of
+   him: he has no other request for a call now waiting, she did not just say no to him (the 15 minutes after a
+   "no"), no call of his own is under way or about to start. So the row never leads to a refusal.
+3. **The phone notification waits a minute**, the row does not. The row is drawn from what is true at that
+   moment, so it comes and goes with her switch. The notification is written at the look (every minute, and only
+   for hosts who are available now, who are few) and held for one minute; before it goes it is looked at again,
+   and it goes only if she is still on in the same stretch. A host who switched on by mistake and off again
+   notifies nobody. An hour of his that begins while she is already on is found by the same look.
+4. **How often.** At most one phone notification about one host in 24 hours. A host who switches on and off all
+   evening does not pester him. This count is apart from the one message a day about bookable times.
+5. **The row is not counted.** It stands whenever rule 1 and rule 2 hold, also on the second evening running, and
+   goes by itself when she switches off, is taken by a call, or his hour ends. It has no "Done" and no "×":
+   nothing waits for him.
+6. **A notification that is no longer true is not sent**: it is looked at again before it goes (she is still
+   available for him, now is still inside one of his hours), and it runs out at the end of his marked hours. One
+   that was delivered and is touched late still opens her page as it is then, the way a touched "new message"
+   still opens its conversation; the looks at his account, a block and whether he may open her page stay.
+7. **It ends as "Notify me" ends**: when he books a call with her, or stops it. Nothing new to switch off.
+8. **Nothing for Maya changes.** She is not told who was told, and her calendar's numbers stay as they are.
+9. **The switches.** Nothing of this happens while "Notify me" is switched off (`timeWaitsOff`) or requests for
+   calls are switched off (`requestsOff`); in the apps, row and notification also follow the apps' own
+   "Available now" switch (`appAvailableNow`).
+
+## The founder's choices (each with what I would do)
+
+- **A. What the phone says.** Every notification of ours names nobody on a locked screen (plan 45 part 12,
+  decision 4): it would read "A host you asked about is available now." I would keep that rule here. The other
+  way is "Maya Chen is available now", which is more useful and shows on a locked phone whom he calls.
+- **B. The website when it is closed.** The website cannot alert a closed browser today. That is a piece of its
+  own (the browser asks "Allow notifications?", and iPhones only allow it for a site saved to the home screen).
+  I would leave it out: on the website he sees the row when he has Creator Blvd open.
+- **C. Phone notifications are still switched off** in the apps (`enableRemoteNotifications` is `false`). Until
+  they are switched on, the row is all he gets. This plan does not switch them on.
+- **D. Once a day per host** (rule 4), and **the one-minute wait** (rule 3).
+- **E. The row on the home page only**, not as a pop-up over whatever screen he is on.
+
+## Parts
+
+1. **Server and website.** The rule as plain logic with tests; the look every minute; the new kind of phone
+   notification with its two looks; the row on the website's home page; a check script on a private database;
+   the lawyer file; pictures for the founder.
+2. **Phone apps.** The row on the home screen and the touched notification, walked on the iPhone simulator and
+   the Android test phone. The apps show it only while their own "Available now" switch is on.
+
+Each part: build, Astra reads the code, fix, pull request, merge when green, real check again after review edits.
+
+## How it would be built
+
+- **No new table.** `time_waits` gets one column: when he was last notified that she is available now.
+- **The rule** in `src/lib/waits/rules.ts` beside `lookAt`: from "is she available now for him", "is now inside a
+  mark" (`markAt`), "when was he last notified" and "is he in a call", whether to notify.
+- **The look** in `src/lib/waits/waits.ts`: a round of its own over the waits of hosts who are available now,
+  using `openFor`'s looks at the person (not its open times), `instantOffer` once for each host, and the looks
+  of a request for a call now (`src/lib/booking/bookings.ts`); it writes the notification with `queueNotice`
+  under a key of the wait and her availability period, with `notBefore` a minute on and `expiresAt` at the end
+  of his run of marked hours, so one period never makes two.
+- **The notification**: a new kind in `src/lib/notifications/phone-words.ts`, a `stillSo` look and a touched
+  look in `phone-notices.ts` (she is still available now for him; leads to `/h/{handle}`).
+- **The row**: `gatherHome` in `src/lib/home/gather.ts` hands the home page the hosts for whom rules 1 and 2
+  hold now; drawn in `src/app/page.tsx` and sent to the apps through `src/lib/app-door/home.ts`. The home page
+  already refreshes itself.
+- **Words** in one place, shared by website and apps: "{name} is available now".
+
+## Astra's check of the plan (GPT-6.3 Astra, 21 December 2026; eight points)
+
+Taken, and written into the rules above:
+
+1. "Available now" is asked of `instantOffer`, as the Following list does, not of the bare switch (rule 2).
+2. The one-minute wait had nothing reliable to count from (the follower emails' time is empty while they are
+   off): it is the notification's own `notBefore`, with a second look at her availability period (rule 3).
+3. The switches are asked by name (rule 9).
+4. Someone who could not call her anyway is not told: another request of his waiting, the 15 minutes after her
+   "no", a call of his own about to start (rule 2).
+5. A touched notification would have been refused once it was stale: it gets the way of "new message" (rule 6).
+7. The hour is looked at again when the notification goes, and it runs out with his marked hours (rule 6).
+   Time zones and daylight saving are fine with `markAt` on the clock his marks are in.
+
+Known and left as it is:
+
+6. Stopping "Notify me" and asking again starts the 24 hours afresh, as in plan 149. And someone with no phone
+   registered gets no notification written at all: the row is what he has.
+8. What a locked screen, a block and other waiting people could give away: fine with choice A.
+
+## For the lawyer (written into `docs/for-the-lawyer.md` with part 1)
+
+- He asked for it himself, per host and per hour, and it stops when he books or presses "Stop". It is not an
+  email. Is a phone notification "she is available now" still an advertisement that needs its own consent or its
+  own way to stop, in the countries hosts and customers are in?
+- The Privacy Policy says what the marked hours are used for (section 93). Does "and to tell you when she is
+  available now in those hours" need its own sentence there?
+
+## What is not built, and why (kept up to date)
+
+- **An email.** The founder's decision.
+- **A message "From Creator Blvd".** It would outlive the moment (my choice).
+- **A browser alert for the closed website.** Choice B.
+- **Switching phone notifications on.** A step of its own, with the app stores' set-up.
+- **Telling followers who marked no hours.** That is plan 31, which the founder keeps switched off.
+- **A second set of hours "only for available now".** He marks once; both kinds of news use the same hours.
+- **Telling Maya how many people will be told when she switches on.** It could nudge her to switch on in those
+  hours. Left out of a first version; say if it is wanted.
+- **A pop-up over every screen.** Choice E.
