@@ -5,6 +5,7 @@ import { dayOf } from "../../../../src/lib/home/rules";
 import type { AppHostingDone } from "../../../../src/lib/app-door/types";
 import { Calendar } from "@/home/calendar";
 import { CheckInRows } from "@/home/check-ins";
+import { NotLately } from "@/home/not-lately";
 import { NextCall } from "@/home/next-call";
 import { UpcomingCalls, YourRequests } from "@/home/own-requests";
 import { GreetingWithNow } from "@/home/now-row";
@@ -174,6 +175,8 @@ export default function HomePlace() {
       {/* The calls that are coming, and the requests this person sent, each with what can be done with it (plans/141, part 3). */}
       <UpcomingCalls upcoming={home.upcoming} />
       <YourRequests requests={home.ownRequests} onChanged={reload} refused={refused} />
+      {/* "Haven't called lately" (plans/158-check-in.md, part 4): up to three past customers, over the calendar as on the website. An older server sends none. */}
+      <NotLately row={home.lately} onChanged={reload} refused={refused} />
 
       {home.calendar.shown ? (
         <Card>
