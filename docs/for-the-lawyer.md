@@ -6510,3 +6510,40 @@ section 93 stops: when he books a call with her, or presses "Stop".
    that he is also told when she is available for a call right now, or must the button or
    the line under it say so?
 
+
+## 110. Post results: a host sees how her posts did (new, plan 161, 21 December 2026; asked for by the founder; a plan only, nothing built)
+
+A host's posts (her videos, section 56, and her short text posts, section 90) are shown to
+her followers on their home pages. The founder wants a host to learn which posts bring
+requests for a call. The plan (`plans/161-post-results.md`):
+
+- Under each of her own posts, only she sees one line: "320 views · 32 opened your page
+  (10%) · 3 requests". A view is the post being on a signed-in person's screen in the home
+  feed. "Opened your page" is a press on her name on that post. A request counts for a post
+  when that person sent her a request for a call within 30 minutes of the press.
+- A chart of all requests she got, day by day, with a mark on each day she posted. It is
+  drawn from what is stored already and counts nothing new.
+
+What would be stored: three numbers per post, with no names and no days. And, for at most
+30 minutes and about one clean-up round more, one note per person and host: which of her
+posts he pressed last, and when. It is deleted when his request uses it or when it is too
+old. No list of who saw which post is kept, there is no cookie and no other company's tool.
+Only people who are signed in see posts at all, so every view and press is by an account
+holder. A host with fewer than 5 followers gets no numbers per post, because with so few
+she could tell who pressed. The counting would have its own switch for the founder, born
+off.
+
+**Questions:**
+
+1. Counting what signed-in people look at and press, to show a host totals: must the
+   Privacy Policy say so in its own sentence, and is a legitimate interest enough in the
+   countries customers are in, or is a consent needed?
+2. The note "this person pressed this post" lives for about 30 minutes. Is that short
+   enough that nothing more is owed (a copy of his data, a deletion on request)?
+3. A host sees who sent each request. When a post's line goes from "2 requests" to "3
+   requests" as his request arrives, she can tell that he came from that post. Is that
+   acceptable without telling the customer?
+4. Is 5 followers a sound floor for showing numbers per post, or should it be higher, or
+   should small numbers be hidden in another way (for example nothing below 5 views)?
+5. May the counting be switched on before these answers, as the visit count of section 39
+   may not?
