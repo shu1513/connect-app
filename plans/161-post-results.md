@@ -1,7 +1,9 @@
 # Plan 161: post results (which of her posts bring requests)
 
-**A plan only. Nothing is built.** Written 21 December 2026 from the code on `main` after pull request 559.
-The founder asked for the plan ("do plan flow") after talking the idea through the same day. Astra was asked
+**Part 1 is built (22 December 2026): the chart and the page "Post results" on the website. Parts 2 and 3 are
+not built yet.** Written 21 December 2026 from the code on `main` after pull request 559.
+The founder asked for the plan ("do plan flow") after talking the idea through the same day, and said "you know
+the build flow, do it carefully" on 22 December 2026. Astra was asked
 for its own proposal first, without seeing mine; what was taken from it is at the end.
 
 The founder, 21 December 2026:
@@ -46,7 +48,9 @@ After this plan Maya has two things. Only she ever sees them.
  410 views · 21 opened your page (5%) · 1 request
 ```
 
-One link on her home page, under "Copy your link" ("Share your link" in the apps), opens it: "Post results".
+One link on her home page opens it: "Post results", in the line "Hosting" beside "Earnings" and "Hosting
+settings" (first planned under "Share your link"; that button writes a sentence beside itself when pressed, so
+the link stands in the line of links instead).
 
 ## The rules (R1 to R9 are the founder's, the rest are marked)
 
@@ -73,17 +77,21 @@ One link on her home page, under "Copy your link" ("Share your link" in the apps
 - **R9. Only she sees her numbers.** Not followers, not other hosts. Nothing changes on a post for anyone else,
   and posts stay free of prices and call words.
 - R10 (mine). **Counting for a post stops 7 days after it went up on Creator Blvd.** Posts are seen in their
-  first days; this way an old post does not look better only because it has had more time, and three numbers
+  first days; this way an old post does not look better only because it has had more time, and four numbers
   per post are all that is kept. A press on an older post still becomes his last press (R3): it earns nothing
   itself, and the post he pressed before it earns nothing either.
 - R11 (mine). **Her own views and presses do not count.** Views of a suggested post (shown to someone who does
   not follow her) do count: a request from there is as good as any.
 - R12 (mine). **No line under a post while all three numbers are zero.** No "0 views".
 - R13 (mine). **Both kinds of post**: her videos (plan 103) and her text posts (plan 144, switched off today).
+- **R14 (the founder, 22 December 2026). The line also says how many of a post's requests came from new
+  people**: "3 requests · 2 from new people". Someone is new when he had never sent her a request before this
+  one. The part is left out while it is zero. This is a fourth number on each post.
 
 ## What is kept, and what is not
 
-- **Per post, three numbers**: views, opened your page, requests. No days, no names. Deleted with the post.
+- **Per post, four numbers**: views, opened your page, requests, and requests from new people (R14). No days,
+  no names. Deleted with the post.
 - **A short note of the last press**: "Ben, Maya, post B, 6:02 PM". One per person and host; a new press
   replaces it. The helper's clean-up deletes it once it is older than 30 minutes. This is the one place where
   a person and a post stand together, and only for that long.
@@ -93,22 +101,22 @@ One link on her home page, under "Copy your link" ("Share your link" in the apps
 Still, one thing shows through and is named for the lawyer: a request always shows Maya who sent it. When a
 post goes from "2 requests" to "3 requests" as Ben's request arrives, she can tell he came from that post.
 
-## The founder's choices (each with what I would do)
+## The founder's choices (answered 22 December 2026)
 
-- **A. Switched off at first.** The numbers per post are new tracking of signed-in people, like the visit
-  count of plan 72, which waits for the lawyer. I would give the founder a switch "Count post results", born
-  off, on the admin page "Reports and safety". The chart needs no switch: it uses nothing new. The other way
-  is to have it on from the start.
-- **B. "2 from new people".** The line could also say how many requests came from people who never asked her
-  before ("3 requests · 2 from new people"). Offered, not answered; left out.
-- **C. No sorting.** Her posts stand newest first. A host has at most 15 video posts; she can see the best one
-  without a "Sort by" control.
+- **A. A switch, switched ON from the start** (the founder: "yes but leave it on by default"; I had recommended
+  born off until the lawyer has looked, as the visit count of plan 72 is). The founder gets a switch "Count post
+  results" on the admin page "Reports and safety" and can switch the counting off there. The chart needs no
+  switch: it uses nothing new.
+- **B. "2 from new people" is on the line** (the founder: "you can keep that in since that is useful
+  information"). It is rule R14 above.
+- **C. Sorting.** Her posts stand newest first. The founder asked "should we have some kind of sorting?"; I
+  offered one small choice, "Newest" or "Most requests", with part 2, when the numbers exist. Not answered yet.
 
 ## Parts
 
 1. **The chart and the page "Post results", website.** No tracking, no database change, no switch. The link on
    her home page. Pictures for the founder.
-2. **Counting and the numbers per post, website.** One database change (three numbers on each post, one small
+2. **Counting and the numbers per post, website.** One database change (four numbers on each post, one small
    table, one switch column), the signals, the lines under her posts and on the results page, the 5 followers
    rule, the clean-up, a check script on a private database, the Privacy Policy draft's sentence.
 3. **Phone apps.** The page, the chart, the lines and the signals in both apps, walked on the iPhone simulator
@@ -117,6 +125,29 @@ post goes from "2 requests" to "3 requests" as Ben's request arrives, she can te
 Each part: build, Astra reads the code, fix, pull request, CodeRabbit, merge when green, real check again
 after review edits.
 
+## What part 1 built (22 December 2026)
+
+- The page `/host/posts`, "Post results": the chart of the last 28 days on her own clock, one bar a day with
+  the day's number over it, a dot under each day she posted, the first and the last day named under the line,
+  and under it "25 requests" (never "0 requests") and what a dot means ("● Post"). Each day says its numbers
+  under the pointer, over its bar and its dot alike, and someone who cannot see the chart is told the total and
+  each day that has a request or a post.
+- Under the chart, her 30 newest posts that people can see, both kinds, each as its title (a text post: its
+  first 80 characters) and its day. A video she hid, and a text post that is hidden or taken down, has no dot
+  and no line. The day of a video is the day it was published, on her own clock (the clock of her account; a
+  post's own card writes its day by the clock of the device it is read on, so the two can differ by a day when
+  she travels). (Mine: the 30.)
+- The link "Post results" in the line "Hosting" on her home page, only for a host whose page is open to
+  everyone and who has at least one post people can see. Anyone signed in can open the page; someone with no
+  posts reads "No posts yet." under the chart, which still shows the requests sent to her (R7).
+- Nothing is stored and nothing is counted: the chart reads the requests that were sent to her (`sentToHost`,
+  the rule the visits line uses) and her own posts. No database change, no switch.
+- Files: `src/lib/posts/result-rules.ts` (the rules, with tests), `src/lib/posts/results.ts` (the reading),
+  `src/components/results-chart.tsx`, `src/app/host/posts/page.tsx`, the words in `src/lib/posts/words.ts`.
+- Checked: type and style checks, all tests, and real pictures of the page and the home line at a computer's and
+  a phone's width, with a made-up host on a private database (25 requests on 12 days, 6 posts; every bar, dot
+  and day read against what was put in).
+
 ## How it would be built
 
 - **Rules** as plain logic with tests in a new `src/lib/posts/result-rules.ts`: the 30 minutes, the 7 days,
@@ -124,8 +155,8 @@ after review edits.
 - **The chart** (`src/lib/posts/results.ts`): requests per day from `bookings.requestedAt` with `sentToHost()`
   (`src/lib/people/contacts.ts`, the count plan 72's line already uses), her posts' days from `network_posts`
   and `text_posts`. Drawn with plain boxes like `src/components/week-bars.tsx`; no chart library.
-- **The page**: `src/app/host/posts/page.tsx`. The home link under "Copy your link" in `src/app/page.tsx`.
-- **Database** (part 2, `src/db/schema.ts`): three numbers (views, opens, requests) on `network_posts` and on
+- **The page**: `src/app/host/posts/page.tsx`. The home link in the line "Hosting" in `src/app/page.tsx`.
+- **Database** (part 2, `src/db/schema.ts`): four numbers (views, opens, requests, requests from new people) on `network_posts` and on
   `text_posts`, read only for the post's owner, so they go when the post goes; one new table `post_presses`
   (customer, host, post kind, post, pressed at; one line per customer and host). The switch is a column on
   `site_switches`, read through `src/lib/safety/switches.ts`.
@@ -154,7 +185,9 @@ after review edits.
 
 ## What is not built, and why (kept up to date)
 
-- Everything: this is a plan. It waits for the founder's "go" and the answers to A to C.
+- **Part 2** (counting and the numbers per post, with "from new people" and the switch, born on) and **part 3**
+  (the phone apps): next, in this order. Nothing blocks them.
+- **A sort control**: waits for the founder's answer to choice C.
 - **Left out on purpose:** credit for a request days after a view (nobody can know which post did it; the
   chart covers it); splitting one request between posts; YouTube's own play counts; money earned per post;
   any email or notification about results; charts longer than 28 days; views of posts on her own page (a
