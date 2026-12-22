@@ -7,7 +7,7 @@
  * The server does not know the phone's time zone. It sends moments on the world's clock, and
  * everything here turns them into days and hours in the phone's own zone.
  */
-import type { AppAsk, AppCall, AppDayNote, AppHome, AppKeptBlock, AppOwnAsk } from "../../../src/lib/app-door/types";
+import type { AppAsk, AppCall, AppDayNote, AppHome, AppKeptBlock, AppOwnAsk, AppReminder, AppReminderPeople } from "../../../src/lib/app-door/types";
 import { CALENDAR, daysInView, hostedTotal, hoursToDraw, inLanes, parseDay, segmentsOf, type HostedTotal } from "../../../src/lib/home/calendar";
 import { agoWords, dayOf } from "../../../src/lib/home/rules";
 import { isHeading } from "./host-rules";
@@ -62,6 +62,16 @@ function isCall(value: unknown): value is AppCall {
  * Whether an answer really is the home page, with the parts the screen reads. Half an answer, or
  * another site's page, is treated as not reaching Connect.
  */
+/** The answer of "Add a person" in the box of a new reminder (plans/159, part 3): the people it can be about, each with their mark and a name. */
+export function isReminderPeople(data: unknown): data is AppReminderPeople {
+  return isThing(data) && isListOf(data.people, (one) => isText(one.key) && one.key !== "" && isText(one.name));
+}
+
+/** A reminder as the server sends it whole: a number, a real day, her words (or none), and people with a mark and a name. */
+function isReminder(one: Record<string, unknown>): boolean {
+  return isText(one.id) && /^[0-9a-f-]{36}$/i.test(one.id) && isText(one.day) && parseDay(one.day) === one.day && typeof one.text === "string" && isListOf(one.people, (who) => isText(who.key) && who.key !== "" && isText(who.name));
+}
+
 export function isHome(data: unknown): data is AppHome {
   if (!isThing(data) || !isMoment(data.serverNow) || !isText(data.firstName) || typeof data.takeCalls !== "boolean" || typeof data.refreshSeconds !== "number") return false;
   if (!Array.isArray(data.calls) || !data.calls.every(isCall)) return false;
@@ -71,6 +81,8 @@ export function isHome(data: unknown): data is AppHome {
   if (data.dispute !== null && !(isThing(data.dispute) && isDisputeId(data.dispute.id) && isSentence(data.dispute.words))) return false;
   // Her reminders to check in whose day has come (plans/158, part 2; an older server sends none): each with its number, the person's mark and its two words.
   if (data.checkIns !== undefined && !isListOf(data.checkIns, (one) => isText(one.id) && /^[0-9a-f-]{36}$/i.test(one.id) && [one.key, one.words, one.done].every((word) => isText(word) && word !== ""))) return false;
+  // Her reminders whole (plans/159, part 3): each on a real day, with her words and the people by their marks. Left out by a server from before it.
+  if (data.reminders !== undefined && !isListOf(data.reminders, isReminder)) return false;
   // "Haven't called lately" (plans/158, part 4; an older server sends none, and null means nobody): a title and at
   // least one person, each with their mark and all their words.
   if (data.lately !== undefined && data.lately !== null && !(isThing(data.lately) && isText(data.lately.title) && data.lately.title !== "" && (data.lately.button === undefined || isText(data.lately.button)) && Array.isArray(data.lately.people) && data.lately.people.length > 0 && isListOf(data.lately.people, isNotLately))) return false;
@@ -85,6 +97,8 @@ export function isHome(data: unknown): data is AppHome {
   if (!isListOf(calendar.own, (ask) => isText(ask.id) && isText(ask.name) && isMoment(ask.startsAt) && isMoment(ask.endsAt) && isText(ask.words))) return false;
   // A host's dated notes, each on a real calendar day, and the times she is keeping for one person (plans/69, part 6).
   if (!isListOf(calendar.notes, (note) => isText(note.id) && isText(note.day) && parseDay(note.day) === note.day && isText(note.name) && isText(note.text) && isText(note.key) && note.key !== "")) return false;
+  if (calendar.reminders !== undefined && !isListOf(calendar.reminders, isReminder)) return false;
+  if (calendar.remind !== undefined && typeof calendar.remind !== "boolean") return false;
   if (!isListOf(calendar.kept, (kept) => isText(kept.id) && isText(kept.name) && isMoment(kept.startsAt) && isMoment(kept.endsAt))) return false;
   const toAnswer = data.toAnswer;
   if (!isThing(toAnswer) || typeof toAnswer.count !== "number" || typeof toAnswer.times !== "number") return false;
@@ -130,6 +144,8 @@ export type CalendarView = {
   pieces: Piece[];
   /** Her dated notes of the days in view. A note's day is a plain day: it is matched as it is, never through a time zone. */
   notesInView: AppDayNote[];
+  /** Her reminders of the days in view (plans/159), plain days too. */
+  remindersInView: AppReminder[];
   /** Nothing of anything the calendar shows is in these days (no call, no request either way, no kept time, no note): then the screen draws the short grid (plans/76-empty-week-grid.md). */
   empty: boolean;
   /** The calls with a part in these days, and the first of the days each has a part in (where the list puts it). */
@@ -144,7 +160,7 @@ export type CalendarView = {
 };
 
 /** The calendar of three days from `day` (today when null), in the phone's time zone. */
-export function calendarView(input: { calls: AppCall[]; asks: AppAsk[]; own: AppOwnAsk[]; notes?: AppDayNote[]; kept?: AppKeptBlock[]; day: string | null; serverNow: string; zone: string }): CalendarView {
+export function calendarView(input: { calls: AppCall[]; asks: AppAsk[]; own: AppOwnAsk[]; notes?: AppDayNote[]; reminders?: AppReminder[]; kept?: AppKeptBlock[]; day: string | null; serverNow: string; zone: string }): CalendarView {
   const now = new Date(input.serverNow);
   const today = dayOf(now, input.zone);
   const days = daysInView(input.day ?? today, 3, 0);
@@ -187,13 +203,15 @@ export function calendarView(input: { calls: AppCall[]; asks: AppAsk[]; own: App
   const firstDayOfOwn = new Map<string, string>();
   for (const segment of [...ownSegments].sort(byDay)) if (!firstDayOfOwn.has(segment.call.ask.id)) firstDayOfOwn.set(segment.call.ask.id, segment.day);
   const notesInView = (input.notes ?? []).filter((note) => days.includes(note.day));
+  const remindersInView = (input.reminders ?? []).filter((reminder) => days.includes(reminder.day));
   return {
     days,
     today,
     hours,
     pieces,
     notesInView,
-    empty: pieces.length === 0 && notesInView.length === 0,
+    remindersInView,
+    empty: pieces.length === 0 && notesInView.length === 0 && remindersInView.length === 0,
     inView,
     firstDayOf,
     ownInView: input.own.filter((ask) => firstDayOfOwn.has(ask.id)),

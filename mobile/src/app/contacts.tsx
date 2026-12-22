@@ -7,7 +7,7 @@ import { UNREACHABLE, whereNext, type Answer } from "@/lib/api-rules";
 import { useWatch } from "@/lib/here";
 import { dateOnly } from "@/lib/home-rules";
 import { useOpening } from "@/lib/opening";
-import { isCheckInSaved, isContacts } from "@/lib/people-rules";
+import { isCheckInSaved, isContacts, reminderShown } from "@/lib/people-rules";
 import { MemberRow } from "@/memberships/member-row";
 import { useMemberSteps } from "@/memberships/member-steps";
 import { WriteTo } from "@/messages/write-to";
@@ -157,8 +157,8 @@ export default function ContactsScreen() {
     if (refusals.current !== refusalsBefore) {
       // The list was taken off the screen meanwhile: this answer does not put anything back.
     } else if (answer.ok && isCheckInSaved(answer.data)) {
-      const set = answer.data.set;
-      setPage((was) => (was ? { ...was, people: was.people.map((one) => (one.key === key && one.checkIn ? { ...one, checkIn: { ...one.checkIn, set } } : one)) } : was));
+      const { set, any } = answer.data;
+      setPage((was) => (was ? { ...was, people: was.people.map((one) => (one.key === key && one.checkIn ? { ...one, checkIn: { ...one.checkIn, set, any } } : one)) } : was));
       setChoosing(null);
       // A reading begun meanwhile may have asked before the step was done: the list is read once more.
       if (newest.current !== begun) void read();
@@ -270,6 +270,8 @@ export default function ContactsScreen() {
           {problem ? <Notice>{problem}</Notice> : null}
           {page.none ? <Words soft>{page.none}</Words> : null}
           {page.people.map((one) => {
+            // Her nearest reminder this person is on: of any kind, where the server sends that (plans/159, part 3).
+            const set = reminderShown(one.checkIn);
             const noteOpen = notes.includes(one.key);
             const manageOpen = managing.includes(one.key);
             const callsOpen = calls.includes(one.key);
@@ -307,7 +309,7 @@ export default function ContactsScreen() {
                     ) : null}
                     {one.note ? <NotePencil label={one.note.title} open={noteOpen} hasNote={noted[one.key] ?? Boolean(one.note.text)} onPress={() => (noteOpen ? setNotes(notes.filter((key) => key !== one.key)) : openNotes())} /> : null}
                     {/* The bell of "Remind me to check in", with the pencil's dot while a reminder is set. Only where the server sends one. */}
-                    {one.note && one.checkIn ? <NotePencil bell label={one.checkIn.says} open={choosing === one.key} hasNote={one.checkIn.set !== null} onPress={() => setChoosing(choosing === one.key ? null : one.key)} /> : null}
+                    {one.note && one.checkIn ? <NotePencil bell label={one.checkIn.says} open={choosing === one.key} hasNote={reminderShown(one.checkIn) !== null} onPress={() => setChoosing(choosing === one.key ? null : one.key)} /> : null}
                   </View>
                 ) : null}
                 {one.checkIn && choosing === one.key ? (
@@ -316,11 +318,11 @@ export default function ContactsScreen() {
                     <Button label={one.checkIn.month} kind="plain" busy={busy === `check-in:month:${one.key}`} disabled={busy !== null} onPress={() => void remind(one.key, "check-in", { when: "month" })} />
                   </View>
                 ) : null}
-                {one.checkIn?.set ? (
+                {one.checkIn && set ? (
                   <View style={styles.set}>
-                    <Words>{one.checkIn.set.words}</Words>
+                    <Words>{set.words}</Words>
                     {/* Small grey text, not a button: taking something away is never the loud thing in a box (plans/137). */}
-                    <TextLink soft label={one.checkIn.remove} name={`${one.checkIn.remove}: ${one.checkIn.set.words}`} onPress={() => void remind(one.key, "check-in-remove", { id: one.checkIn!.set!.id })} />
+                    <TextLink soft label={one.checkIn.remove} name={`${one.checkIn.remove}: ${set.words}`} onPress={() => void remind(one.key, "check-in-remove", { id: set.id })} />
                   </View>
                 ) : null}
                 {/* Her private notes about this person, in place. Made on the first opening and then only folded shut, so what she typed stays. */}

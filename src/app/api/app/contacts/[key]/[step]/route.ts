@@ -86,7 +86,8 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
       else await takeOffCheckIn({ hostId: me.id, id: given.id as string, customerId: contact.userId });
       // What she has about this person now: after "Remove" on a screen that was out of date, the newer one, which was not removed.
       // (Of the bell's kind only, as in the list: what an app of before plan 159 can show.)
-      const body: AppCheckInSaved = { set: checkInSet((await checkInsAbout(me.id, [contact.userId], "bell")).get(contact.userId)) };
+      // And the nearest of any kind, for an app that knows the calendar's reminders (plans/159, part 3).
+      const body: AppCheckInSaved = { set: checkInSet((await checkInsAbout(me.id, [contact.userId], "bell")).get(contact.userId)), any: checkInSet((await checkInsAbout(me.id, [contact.userId])).get(contact.userId)) };
       return answer(body);
     } catch (error) {
       if (error instanceof NoteError) return refuse("not_valid", CHECK_IN_WORDS.notAllowed);

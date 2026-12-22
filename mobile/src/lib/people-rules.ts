@@ -7,7 +7,7 @@
  * No rule is here: who is on a list, who may be invited, who is available, and every sentence are
  * the server's.
  */
-import type { AppCheckIn, AppCheckInSaved, AppContacts, AppFollowers, AppFollowing, AppPart } from "../../../src/lib/app-door/types";
+import type { AppCheckIn, AppCheckInSet, AppCheckInSaved, AppContacts, AppFollowers, AppFollowing, AppPart } from "../../../src/lib/app-door/types";
 import { isDatedNotes } from "./book-rules";
 import { isMemberRow } from "./host-membership-rules";
 
@@ -26,9 +26,12 @@ const isHourOrNull = (value: unknown): value is number | null => value === null 
 /** A reminder she has set: its number, which "Remove" hands back, and "Reminder: Dec 28". Or none. */
 const isCheckInSet = (value: unknown): boolean => value === null || (isThing(value) && isText(value.id) && /^[0-9a-f-]{36}$/i.test(value.id) && isLabel(value.words));
 /** The bell of "Remind me to check in" (plans/158, part 2): never without all its words. */
-export const isCheckIn = (value: unknown): value is AppCheckIn => hasLabels(value, ["says", "week", "month", "remove"]) && isCheckInSet(value.set);
+export const isCheckIn = (value: unknown): value is AppCheckIn => hasLabels(value, ["says", "week", "month", "remove"]) && isCheckInSet(value.set) && (value.any === undefined || isCheckInSet(value.any));
 /** The answer to a step with the bell: the reminder she has about that person now. */
-export const isCheckInSaved = (value: unknown): value is AppCheckInSaved => isThing(value) && "set" in value && isCheckInSet(value.set);
+export const isCheckInSaved = (value: unknown): value is AppCheckInSaved => isThing(value) && "set" in value && isCheckInSet(value.set) && (value.any === undefined || isCheckInSet(value.any));
+
+/** The reminder a person's box shows: the nearest of any kind from a server that sends it (plans/159, part 3), else the bell's own. */
+export const reminderShown = (checkIn: AppCheckIn | null | undefined): AppCheckInSet | null => (checkIn ? (checkIn.any !== undefined ? checkIn.any : checkIn.set) : null);
 
 /** Whether the server's answer really is the list "People you have talked to", with the parts the screen reads. Anything else is treated as not reached. */
 export function isContacts(value: unknown): value is AppContacts {

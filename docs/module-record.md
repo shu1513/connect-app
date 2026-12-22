@@ -23638,6 +23638,43 @@ real checks of conversations (website and apps), and looked at on the iPhone sim
 An older check, `scripts/app-conversations-check.ts`, listed a contact's fields without the
 reminder's (`checkIn`, plan 158 part 2) and failed on it; its list is brought up to date.
 
+## Plan 159, part 3: reminders on the calendar in the phone apps (21 December 2026)
+
+Plan: `plans/159-reminders-on-the-calendar.md`. The phone apps now have what part 2 gave the
+website. On a host's calendar there is a small "+" beside the arrows, and two quick touches
+on a day (its name or anywhere in its column that is not a block) open the box "Reminder":
+the day (the phone's own wheels), one line for her words, the people as chips, "Add a
+person" and "Save". A reminder is a thin yellow mark with a bell at the top of its day
+("Sam", "Priya +1", or the bell alone), in the list view a line under its day; a touch opens
+its box with the day, her words, the names (each to that person on "People you have talked
+to") and a small grey "Remove". On its day it is a yellow row on top of the home screen:
+"Check in with Sam Lee", her words with the names under them, "Check in with Priya Shah and
+Sam Lee", or her words alone; "Done" takes it away. Nothing explains anything.
+
+The server hands the apps each reminder whole in two new lists (`reminders`,
+`calendar.reminders`) and says whether she can make one (`calendar.remind`); people are
+named by their marks, never an account number. Three new steps under
+`/api/app/reminders/`: `people`, `add`, `remove`, on the website's own functions. An app
+from before this part reads none of it and is still handed only what it can show. A touch
+on the notification of a reminder about nobody or several people now opens the home screen.
+No table, no migration, no email.
+
+Checked: types, style and all unit tests of the website and of the app (new ones for the new
+fields and the notification); the app's code bundles for an iPhone; and
+`scripts/check-in-app-check.ts`, which grew a part for the calendar (18 new checks: what a
+host and a customer are handed, "Save" with words and people, each refusal with its words,
+"Remove" from someone else's sign-in, the old and the new list side by side) on a private
+database with the running site. `scripts/app-sweep-check.ts` knows the new read. Looked at
+on an iPhone simulator with a test host: the "+", two quick touches on Tuesday, the day
+wheels, two people added and taken as chips, the mark, every kind of row, the box from the
+calendar and from the list, a name leading to the person, and "Remove". Pictures kept.
+
+Read by Astra (six points, four taken; the plan lists them): a late "Remove" closes only its
+own box, nothing in the box changes while "Save" is on its way, a past day is stopped in the
+box, and a person's box on the app's People screen now shows the nearest reminder of any
+kind (a new field `any`; an app of before is handed what it was). Checked again after the
+fixes.
+
 ## "Haven't called lately" moved under the calendar (21 December 2026)
 
 The founder: the box "should go below the calendar, not above it". It now stands directly under

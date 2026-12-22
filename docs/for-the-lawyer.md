@@ -6443,7 +6443,7 @@ changed: the Rules and the Host Agreement still say that calls and payments stay
 the Rules are linked at the foot of every page. Question: does it matter, for holding someone to
 that rule, that the message screen no longer reminds them of it?
 
-## 108. Reminders on a host's calendar, with her own words and several customers (new, plan 159 parts 1 and 2, 21 December 2026; asked for by the founder; built for the website, the phone apps follow)
+## 108. Reminders on a host's calendar, with her own words and several customers (new, plan 159, 21 December 2026; asked for by the founder; built for the website and the phone apps)
 
 Section 106 describes a host's reminder about one past customer, with no text. It is now
 wider. Maya can put a reminder on any day of the calendar on her home page: two quick
@@ -6461,6 +6461,11 @@ someone who asked her for a call and had a call with her; if any one linked pers
 her, is blocked by her, or closes his account, the whole reminder is hidden from her (her
 words may name him); if her account or any linked person's account is wiped, the whole
 reminder is deleted.
+
+The phone apps show the same (part 3): the server sends her app her reminders with her
+words and the names of the linked customers each time her home screen is read; the app
+shows them and keeps none of it on the phone. A phone notification, once those are switched
+on, says only "You have a reminder." and names nobody.
 
 **Questions:**
 
