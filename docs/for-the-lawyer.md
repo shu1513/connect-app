@@ -6250,7 +6250,7 @@ the agreement would have to be accepted again by every host, so its words were l
 3. Must the Host Agreement use the same two names as the screens, and if so, can that wait
    for the next version that is written for another reason?
 
-## 106. "Remind me to check in" and "Haven't called lately": a host's reminder about a customer, and a suggestion whom to write to (new, plan 158 parts 1 to 3, 21 December 2026; asked for by the founder; the reminder is built for the website and the phone apps, the suggestion for the website so far)
+## 106. "Remind me to check in" and "Haven't called lately": a host's reminder about a customer, and a suggestion whom to write to (new, plan 158 parts 1 to 4, 21 December 2026; asked for by the founder; built for the website and the phone apps)
 
 A host can set a reminder about a past customer. Maya opens Sam's box on "People you have
 talked to", presses a bell and picks "Next week" or "Next month". From that day her home
@@ -6314,6 +6314,10 @@ deleted when either account is wiped. The customer is never told that he was sug
 8. She is never told why someone is missing, but she could sometimes work it out: a regular
    who is not on her row has done one of a short list of things (blocked or reported her,
    unfollowed her, switched her messages off, asked for a refund). Is that a problem?
+
+**Added with part 4 (the phone apps).** The same box "Haven't called lately" is on the home
+screen of the phone apps, with the same people, the same press and the same "×". Nothing
+new is stored and nothing is sent. Questions 5 to 8 are the same for the apps.
 
 ## 107. Less to read on every screen: what was shortened or folded (new, 21 December 2026; asked for by the founder)
 

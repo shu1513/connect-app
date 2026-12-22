@@ -3,13 +3,14 @@ import { answer, appRequest, refuse } from "@/lib/app-door/gate";
 import { checkInSet, contactByKey, contactKey, contactsFor, openInvitationByMark } from "@/lib/app-door/people";
 import { mayInApp } from "@/lib/app-door/rules";
 import { switchesForApps } from "@/lib/app-door/start";
-import type { AppCheckInSaved, AppNoteSaved } from "@/lib/app-door/types";
+import type { AppCheckInSaved, AppNotLatelyHidden, AppNoteSaved } from "@/lib/app-door/types";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { invite, takeBackInvitation } from "@/lib/membership/join";
 import { MembershipError } from "@/lib/membership/rules";
 import { CHECK_IN_WORDS, checkInToday, isCheckInWhen } from "@/lib/home/check-in";
-import { checkInsAbout, removeCheckIn, setCheckIn } from "@/lib/people/check-ins";
+import { checkInsAbout, setCheckIn, takeOffCheckIn } from "@/lib/people/check-ins";
 import { NoteError, saveHostNote } from "@/lib/people/contacts";
+import { hideNotLately } from "@/lib/people/not-lately";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
 
 /**
@@ -24,6 +25,8 @@ import { CONTACTS_WORDS } from "@/lib/people/people-words";
  *   POST /api/app/contacts/[key]/check-in         { when }     "Next week" or "Next month": her reminder to check in
  *   POST /api/app/contacts/[key]/check-in-remove  { id }       "Remove" and "Done": that one reminder of hers
  *                                                              (plans/158-check-in.md, part 2)
+ *   POST /api/app/contacts/[key]/not-lately-hide  {}           "×" on the row "Haven't called lately": off the row
+ *                                                              until their next call with her (plans/158, part 4)
  *   POST /api/app/contacts/[key]/invite     {}                 invite them to her membership
  *   POST /api/app/contacts/[key]/take-back  { invitation }     take the invitation back
  *
@@ -43,7 +46,7 @@ import { CONTACTS_WORDS } from "@/lib/people/people-words";
  * id, and only checks that it is one of hers about the person the mark stands for.
  *
  * A note answers with the note as it is now stored; a step with a reminder, with the reminder she
- * has about that person now. The other two answer with the list read again and the website's
+ * has about that person now; "×" with whether the person was taken off. The other two answer with the list read again and the website's
  * sentence for what was done.
  */
 export async function POST(request: Request, context: { params: Promise<{ key: string; step: string }> }) {
@@ -52,7 +55,7 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
   const asked = await appRequest(request, inviting ? "active" : "member");
   if (asked instanceof Response) return asked;
   const reminding = step === "check-in" || step === "check-in-remove";
-  if (!inviting && !reminding && step !== "note" && step !== "dated-note" && step !== "dated-note-remove") return refuse("not_found");
+  if (!inviting && !reminding && step !== "note" && step !== "dated-note" && step !== "dated-note-remove" && step !== "not-lately-hide") return refuse("not_found");
   const me = asked.person!;
   if (step === "dated-note-remove") return removeDatedNoteFor(me.id, await request.json().catch(() => null), (about) => contactKey(me.id, about) === key);
   // The apps' switch as the founder's own memberships switch leaves it, and THE rule, before anyone is looked up.
@@ -66,16 +69,24 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
   // Whether she may keep a note about this person, the day and the limits are decided in the function the website's form calls.
   if (step === "dated-note") return writeDatedNoteFor(me.id, contact.userId, sent);
 
+  // "×" on the row "Haven't called lately": the function the website's "×" calls decides whether anything is written.
+  if (step === "not-lately-hide") {
+    const body: AppNotLatelyHidden = { hidden: await hideNotLately(me.id, contact.userId, now) };
+    return answer(body);
+  }
+
   // "Remind me to check in": who may have a reminder about whom is decided in the functions the website's bell calls.
   if (reminding) {
     const given = (sent !== null && typeof sent === "object" ? sent : {}) as { when?: unknown; id?: unknown };
     if (step === "check-in" ? !isCheckInWhen(given.when) : typeof given.id !== "string") return refuse("not_valid");
     try {
       if (step === "check-in") await setCheckIn({ hostId: me.id, customerId: contact.userId, when: given.when as "week" | "month", today: checkInToday(me.timeZone, now), now });
-      // Only the reminder about the person the mark stands for: a number of another of her reminders removes nothing here.
-      else if ((await checkInsAbout(me.id, [contact.userId])).get(contact.userId)?.id === given.id) await removeCheckIn({ hostId: me.id, id: given.id as string });
+      // Only a reminder the person the mark stands for is on: a number of another of her reminders removes nothing
+      // here. They are taken off it; it goes when they were alone on it (plans/159).
+      else await takeOffCheckIn({ hostId: me.id, id: given.id as string, customerId: contact.userId });
       // What she has about this person now: after "Remove" on a screen that was out of date, the newer one, which was not removed.
-      const body: AppCheckInSaved = { set: checkInSet((await checkInsAbout(me.id, [contact.userId])).get(contact.userId)) };
+      // (Of the bell's kind only, as in the list: what an app of before plan 159 can show.)
+      const body: AppCheckInSaved = { set: checkInSet((await checkInsAbout(me.id, [contact.userId], "bell")).get(contact.userId)) };
       return answer(body);
     } catch (error) {
       if (error instanceof NoteError) return refuse("not_valid", CHECK_IN_WORDS.notAllowed);

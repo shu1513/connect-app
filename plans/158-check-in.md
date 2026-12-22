@@ -21,6 +21,11 @@ decided, in his words:
 The research, the two algorithms and the try-out on made-up call histories are written up under "The rhythm rule"
 below, with what is proven and what is only judgement.
 
+> **Changed since by plan 159** (`plans/159-reminders-on-the-calendar.md`, part 1): a reminder can carry words of
+> her own and be about none, one or several people, so "one reminder for each person, with no text of its own" no
+> longer holds. The bell still makes one about that person with no words, and takes the place of her nearest one of
+> that kind. The person moved out of `check_ins` into `check_in_people`.
+
 ## What is built
 
 Maya is a host. Sam, Priya and Leo have been her customers.
@@ -316,6 +321,63 @@ Six points, all taken:
 
 Astra found the rhythm rule, the days, the order, blocks, reports, muting, unfollowing, refunds, disputes,
 reminders and the screen reader's names right, and nothing that reaches the customer or the founder.
+
+### CodeRabbit on parts 2 and 3
+
+CodeRabbit was at its limit of reviews for both pull requests (#545, #547). By the standing rule I read each
+change myself in its place, after Astra's read and the fixes, and merged when the checks were green.
+
+### Part 4 as built (21 December 2026)
+
+The same row is on the app's home screen, over the calendar as on the website: the heading and up to three people
+side by side, each with photo (or initials), name and "Last call Nov 23". A touch opens her conversation with him
+through the address "Message" in his box uses; the small "×" takes him off, and the screen is read again.
+
+- The app is sent `lately` in its home answer: the title and the people, each named by the mark her People list
+  names them by, never an account number. It is null when nobody is on the row and while the apps' messages are
+  switched off (a touch would open a conversation); an older server sends none and an older app ignores it.
+- One new step: `POST /api/app/contacts/[key]/not-lately-hide`, on the function the website's "×" calls. Like
+  every step there it is only for someone who was her customer, and refused as "not found" otherwise.
+- The day in "Last call Nov 23" is now held together, on the website too: in a narrow box the line breaks before
+  the day ("Last call" / "Nov 23"), never inside it. Found on the simulator.
+- With fewer than three people, the other places stay empty, in the app as on the website: a box keeps its width.
+
+Checked with a new real check, `scripts/not-lately-app-check.ts` (14 checks), and looked at on the iPhone
+simulator: the row, a touch that opened the conversation, and "×". Not on the Android phone.
+
+### Astra's read of part 4's code
+
+Four points, all in the app's row, all taken:
+
+1. A refusal that says she may no longer be here (signed out, say) was looked at only if she was still on the home
+   screen. Now it counts wherever she is by then.
+2. The screen was read again for the calendar day it had when she pressed. If Maya pressed "×" and moved the
+   calendar on before the answer came, the calendar jumped back. Now the newest reading is used.
+3. The buttons came back before the new row was in, so Sam could be touched once more while he was leaving. Now
+   they wait for the reading.
+4. A sentence about one person (he can no longer be written to, say) stayed over the row after he had left it.
+   Now it goes with him.
+
+Astra found nothing wrong in what an app user can learn or change, in older and newer apps and servers together,
+in what a screen reader says, or in anything reaching the customer.
+
+### CodeRabbit on part 4
+
+Six small points. Three taken:
+
+- If the "×" did not go through (no connection, say) and the screen could still be read, Sam stayed on the row
+  with nothing said. Now the server's sentence stands over the row while he is on it.
+- The real check now also removes someone who signed up and then met an error before the check had noted them.
+- A clean-up step of the real check that fails now makes the run fail.
+
+Three not taken, and why:
+
+- Buttons that come back a moment early when she changes the calendar day while a "×" is on its way: the worst
+  that happens is a touch on a past customer that opens her conversation with him.
+- A check that the website under test uses the same database as the script: no page says which database a
+  website uses, and the script already stops with that question when the two differ.
+- The name of someone who was both her customer and her host: the row is about him as her customer, and a
+  customer is named to a host by his account name everywhere.
 
 ## For the lawyer (written into `docs/for-the-lawyer.md` with the part it belongs to)
 
