@@ -118,6 +118,8 @@ export const TEXT_WORDS = {
 export const RESULT_WORDS = {
   /** The page's title, and the link to it in the line "Hosting" on her home page. */
   title: "Insights",
+  /** The button under her followers in the phone apps (the website's own button carries the same words). */
+  share: "Share your link",
   chartTitle: (days: number) => `Requests · last ${days} days`,
   /** Under the chart: every request sent to her in those days. */
   requests: (count: number) => `${count} ${count === 1 ? "request" : "requests"}`,

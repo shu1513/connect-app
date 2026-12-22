@@ -129,6 +129,8 @@ export function isHome(data: unknown): data is AppHome {
   if (!isThing(hosting) || !isTextOrNull(hosting.page) || !(hosting.shareUrl === undefined || isTextOrNull(hosting.shareUrl))) return false;
   // (`followers`, "5 followers", came with plans/98: the same. The screen then draws no link.)
   if (!(hosting.followers === undefined || isTextOrNull(hosting.followers))) return false;
+  // (`insights`, "Insights", came with plans/161: the same. The screen then draws no link.)
+  if (!(hosting.insights === undefined || isTextOrNull(hosting.insights))) return false;
   // (`callsPause`, the box of a host who is not taking calls, came with plans/99: the same. The screen then draws no box.)
   if (!isCallsPauseOrNone(hosting.callsPause)) return false;
   return hosting.visits === undefined || hosting.visits === null || (Array.isArray(hosting.visits) && hosting.visits.every(isText));

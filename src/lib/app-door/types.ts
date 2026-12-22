@@ -484,7 +484,7 @@ export type AppHome = {
    * nobody follows her. `callsPause`: the box of a host who is not taking calls after missed calls (plans/99, part 2);
    * null for everyone else, and for a paused account (its own notice stands in its place, as on the website).
    */
-  hosting: { page: string | null; shareUrl: string | null; visits: string[] | null; followers: string | null; /** "3 people are waiting for a time", the way to her hours (plans/149, part 3). Null at none; a server from before sends none. */ waiting?: string | null; callsPause?: AppCallsPause | null } | null;
+  hosting: { page: string | null; shareUrl: string | null; visits: string[] | null; followers: string | null; /** "3 people are waiting for a time", the way to her hours (plans/149, part 3). Null at none; a server from before sends none. */ waiting?: string | null; callsPause?: AppCallsPause | null; /** "Insights", the way to her numbers (plans/161-post-results.md, part 4), for a host with followers or a post people can see. Null otherwise; a server from before sends none. A copy of the app that knows it shows the lines about visits there, not on Home. */ insights?: string | null } | null;
   /** Every call the page speaks of: the soonest few that are not over, and the ones around the day in view. */
   calls: AppCall[];
   /**
@@ -1783,6 +1783,12 @@ export type AppPosts = {
   remove: { label: string; title: string; words: string; yes: string; no: string } | null;
   /** Where she writes. Null to anyone else. */
   write: AppWriteBox | null;
+  /**
+   * How each of her posts did, by the post's number: "320 views · 32 opened your page (10%) · 3 requests"
+   * (plans/161-post-results.md, part 4). Only ever sent to her, on her own page, and only for a post that has a
+   * line. A server from before it sends none.
+   */
+  results?: Record<string, string>;
 };
 /** The slide "Show my new YouTube videos on Connect" under a confirmed account. `failing`: the line for a channel that could not be read for days. */
 export type AppVideosSlide = { label: string; on: boolean; words: string; failing: string | null };
@@ -2897,6 +2903,29 @@ export type AppFollower = {
     note: { title: string; hint: string; text: string } | null;
   } | null;
 };
+/**
+ * "Insights", for a host (plans/161-post-results.md, part 4): what the website's page /host/insights shows her,
+ * every sentence and every number the server's.
+ *
+ * `followers.days`: how many people followed her at the end of each of the last 28 days, the oldest first, with
+ * the day as "Dec 12"; null when nobody followed her on any of them, and then `none` is said. `line`: "134
+ * followers · 10 more than 28 days ago". `said`: the graph in words, for a screen reader. `share`: "Share your
+ * link" right under it, with her page's full address; null while her page is not open to everyone. `visits`: the
+ * lines about visits to her page (plans/72), null while their switch is off. `requests.days`: the requests sent to
+ * her on the same 28 days, and how many posts she made that day; `total`: "12 requests", null while there is none;
+ * `dot`: "Post", the word beside the dot's key, null while no day has a post. `posts`: her newest posts, each with
+ * its first words, its day and how it did (null while there is nothing to say). Nobody is named anywhere.
+ */
+export type AppInsights = {
+  title: string;
+  followers: { title: string; days: Array<{ label: string; followers: number }> | null; line: string | null; said: string | null; none: string | null };
+  share: { label: string; url: string } | null;
+  visits: string[] | null;
+  requests: { title: string; days: Array<{ label: string; requests: number; posts: number }>; total: string | null; dot: string | null; said: string };
+  posts: Array<{ words: string; day: string; line: string | null }>;
+  noPosts: string | null;
+};
+
 /**
  * "Your followers", for a host (plans/98-your-followers.md, part 2): one page of the list, the
  * newest first. `count`: "5 followers", or null while nobody follows her. `none`: said on the

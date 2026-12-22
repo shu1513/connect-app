@@ -28,6 +28,8 @@ import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
 import { timeWords } from "@/lib/membership/rules";
 import { formatMoney } from "@/lib/payments/access";
 import { FOLLOWERS_WORDS } from "@/lib/people/people-words";
+import { hasShownPosts } from "@/lib/posts/results";
+import { RESULT_WORDS } from "@/lib/posts/words";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { hostHeading } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
@@ -133,6 +135,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
           // "3 people are waiting for a time", the way to her hours (plans/149, part 3): nothing while nobody waits.
           waiting: home.waitingCount > 0 ? WAIT_WORDS.waiting(home.waitingCount) : null,
           callsPause,
+          // "Insights", as in the website's line "Hosting" (plans/161, F8): for a host with followers or a post people can see.
+          insights: home.followerCount > 0 || (ownPage ? await hasShownPosts(person.id) : false) ? RESULT_WORDS.title : null,
         }
       : null,
     calls: home.listed.map((call) => callFor(call, bothSides(home.listed))),

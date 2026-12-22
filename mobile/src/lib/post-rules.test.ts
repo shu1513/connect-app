@@ -1,5 +1,5 @@
 import appJson from "../../app.json";
-import { APP_ID, cardId, cardsNow, firstWords, friendlyTime, isAnyCard, isFeed, isFeedCard, isFeedMore, isFeedTextCard, isPosts, isTextPost, isVideo, isVideos, isVideosSlide, isWriteBox, nextIds, PLAYER_BASE, playerMove, playerPage, postCount, postLength, withMore } from "./post-rules";
+import { APP_ID, cardId, cardsNow, firstWords, friendlyTime, halfInSight, isAnyCard, isFeed, isFeedCard, isFeedMore, isFeedTextCard, isPosts, isTextPost, isVideo, isVideos, isVideosSlide, isWriteBox, nextIds, PLAYER_BASE, playerMove, playerPage, postCount, postLength, withMore } from "./post-rules";
 import { reportPlace } from "./room-rules";
 import { firstWords as serverFirstWords, lengthOf, readWords } from "../../../src/lib/posts/text-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
@@ -244,6 +244,11 @@ describe("a host's short text posts (plans/144, part 4)", () => {
   });
   it("refuses a list that hands anyone else what only she may see or do", () => {
     expect(isPosts(posts({ list: [{ text: post(1, { waiting: true }) }] }))).toBe(false);
+    // How each of her own posts did (plans/161, part 4): lines by the post's number, only ever on her own page.
+    expect(isPosts(posts({ own: true, report: null, remove: sure, write: box(), results: { [id(1)]: "320 views · 32 opened your page (10%) · 3 requests" } }))).toBe(true);
+    expect(isPosts(posts({ own: true, report: null, remove: sure, write: box(), results: {} }))).toBe(true);
+    expect(isPosts(posts({ results: { [id(1)]: "320 views" } }))).toBe(false);
+    expect(isPosts(posts({ own: true, report: null, remove: sure, write: box(), results: { [id(1)]: 320 } }))).toBe(false);
     expect(isPosts(posts({ list: [{ text: post(1, { takenDown: "spam" }) }] }))).toBe(false);
     expect(isPosts(posts({ list: [{ video: video(1, { hidden: true }) }] }))).toBe(false);
     expect(isPosts(posts({ remove: sure }))).toBe(false);
@@ -284,5 +289,27 @@ describe("a host's short text posts (plans/144, part 4)", () => {
     expect(reportPlace({ textpost: id(1) })).toEqual({ place: "textpost", id: id(1) });
     expect(reportPlace({ textpost: "not-a-number" })).toBeNull();
     expect(reportPlace({ textpost: id(1), video: id(2) })).toBeNull();
+  });
+});
+
+describe("a post of the home feed that counts as seen (plans/161, R1)", () => {
+  const view = { top: 100, bottom: 700 };
+  it("counts once at least half of the card is inside the page's window", () => {
+    expect(halfInSight({ y: 200, height: 300 }, view)).toBe(true);
+    // Half of it under the lower edge, and half of it over the upper one: just enough.
+    expect(halfInSight({ y: 550, height: 300 }, view)).toBe(true);
+    expect(halfInSight({ y: -50, height: 300 }, view)).toBe(true);
+    expect(halfInSight({ y: 551, height: 300 }, view)).toBe(false);
+    expect(halfInSight({ y: -51, height: 300 }, view)).toBe(false);
+    // Out of sight altogether, above and below.
+    expect(halfInSight({ y: -400, height: 300 }, view)).toBe(false);
+    expect(halfInSight({ y: 900, height: 300 }, view)).toBe(false);
+  });
+
+  it("a card taller than twice the window counts while it fills the window; a card or a window with no size never counts", () => {
+    expect(halfInSight({ y: -300, height: 1500 }, view)).toBe(true);
+    expect(halfInSight({ y: 300, height: 1500 }, view)).toBe(false);
+    expect(halfInSight({ y: 200, height: 0 }, view)).toBe(false);
+    expect(halfInSight({ y: 200, height: 300 }, { top: 0, bottom: 0 })).toBe(false);
   });
 });

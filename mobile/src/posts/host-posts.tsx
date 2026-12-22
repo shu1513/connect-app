@@ -7,6 +7,7 @@ import { firstWords } from "@/lib/post-rules";
 import { Button, Card, Heading, Notice, Words } from "@/ui/pieces";
 import { useColors } from "@/ui/theme";
 import { PostTop, type PostAction } from "./post-top";
+import { ResultLine } from "./result-line";
 import { TextCard } from "./text-card";
 import { VideoCard } from "./video-card";
 import { WritePost } from "./write-post";
@@ -95,6 +96,8 @@ export function HostPosts({ posts, host, onChanged, onMore }: { posts: AppPosts;
             {"text" in one && one.text.waiting ? <Words>{posts.waiting}</Words> : null}
             {"text" in one && one.text.takenDown !== null ? <Words>{`${posts.takenDown}${one.text.takenDown} ${posts.onlyYou}`}</Words> : null}
             {!("text" in one) && one.video.hidden ? <Words>{posts.hiddenNote}</Words> : null}
+            {/* How the post did, for her alone (plans/161-post-results.md, part 4): "320 views · 32 opened your page (10%) · 3 requests". */}
+            {posts.results?.[id] ? <ResultLine line={posts.results[id]} /> : null}
             {said?.id === id ? <Notice>{said.words}</Notice> : null}
           </View>
         );

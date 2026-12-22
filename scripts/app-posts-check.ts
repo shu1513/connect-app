@@ -1,7 +1,8 @@
 /**
  * Testing tool: a host's new videos as posts, from the phone app (plans/103-new-videos-as-posts.md,
  * part 3): the videos on a host's page, the home feed and its next cards, "Hide" and "Show again",
- * the slide under a confirmed account, and a report from a video. It asks the app running on this
+ * the slide under a confirmed account, and a report from a video. And post results from the app
+ * (plans/161-post-results.md, part 4): the two signals of the feed, the line under her own posts, "Insights". It asks the app running on this
  * computer the way the phone app does.
  *
  * It checks who gets what (a guest, a follower, someone who does not follow, the host herself), that
@@ -22,7 +23,7 @@ import http from "node:http";
 import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
-import type { AppFeed, AppFeedMore, AppHome, AppHosting, AppHostingDone, AppHostPage, AppReportForm, AppReportSent, AppStart, Refusal } from "../src/lib/app-door/types";
+import type { AppFeed, AppFeedMore, AppHome, AppHosting, AppHostingDone, AppHostPage, AppInsights, AppReportForm, AppReportSent, AppStart, Refusal } from "../src/lib/app-door/types";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -429,6 +430,69 @@ async function main() {
     const pausedHide = await asApp(`/api/app/posts/${idOf(4)}/hidden`, { who: anna, body: { hidden: true } });
     check("a paused host cannot hide or show", pausedHide.status !== 200 && (await stateOf(4)) === "shown", `${pausedHide.status} ${refusal(pausedHide)}`);
     await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, anna.id));
+
+    // ---- Post results from the app (plans/161-post-results.md, part 4): the two signals, the numbers under her own posts, "Insights"
+    console.log("\nPost results from the app: views, presses, the line under her own posts, and \"Insights\"");
+    {
+      const numbersOf = async (n: number) => {
+        const [row] = await db.select({ views: posts.resultViews, opens: posts.resultOpens }).from(posts).where(eq(posts.id, idOf(n)));
+        return `${row?.views}/${row?.opens}`;
+      };
+      const pressesOf = async (who: Person) => (await db.select({ postId: schema.postPresses.postId }).from(schema.postPresses).where(eq(schema.postPresses.customerId, who.id))).map((row) => row.postId).join();
+      const seen = (who: Person | null, ids: unknown) => asApp("/api/app/posts/seen", { who, body: { ids } });
+      const pressed = (who: Person | null, id: string) => asApp(`/api/app/posts/${id}/pressed`, { who, body: {} });
+      await setSwitches({ postResults: true });
+
+      const first = await seen(sam, [idOf(1), idOf(2), idOf(2), idOf(13), "not-a-number", 7]);
+      check("a follower's signal counts one view for each post he can have in his feed, a post named twice once, and none for a hidden one", first.status === 200 && first.text.replace(/\s/g, "").endsWith("{}") && (await numbersOf(1)) === "1/0" && (await numbersOf(2)) === "1/0" && (await numbersOf(13)) === "0/0", `${first.status} ${await numbersOf(1)} ${await numbersOf(2)} ${await numbersOf(13)}`);
+      const [stranger, own, guest, noList] = [await seen(ben, [idOf(1)]), await seen(anna, [idOf(1)]), await seen(null, [idOf(1)]), await seen(sam, "all")];
+      check("someone who cannot have her post in his feed, and she herself, are answered the same and count nothing; a guest is turned away; what is no list counts nothing", stranger.status === 200 && stranger.text === first.text && own.status === 200 && own.text === first.text && guest.status === 401 && noList.status === 200 && (await numbersOf(1)) === "1/0", `${stranger.status} ${own.status} ${guest.status} ${noList.status} ${await numbersOf(1)}`);
+      await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, sam.id));
+      const [pausedSeen, pausedPress] = [await seen(sam, [idOf(1)]), await pressed(sam, idOf(1))];
+      check("a paused person's view and press are answered the same and not counted", pausedSeen.status === 200 && pausedPress.status === 200 && (await numbersOf(1)) === "1/0" && (await pressesOf(sam)) === "", `${pausedSeen.status} ${pausedPress.status} ${await numbersOf(1)}`);
+      await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, sam.id));
+
+      const press = await pressed(sam, idOf(1));
+      check("a press on her name counts one \"opened your page\" and leaves the short note of which post it was", press.status === 200 && press.text === first.text && (await numbersOf(1)) === "1/1" && (await pressesOf(sam)) === idOf(1), `${press.status} ${await numbersOf(1)} ${await pressesOf(sam)}`);
+      const [strangerPress, ownPress, oddPress, guestPress] = [await pressed(ben, idOf(1)), await pressed(anna, idOf(1)), await pressed(sam, "not-a-number"), await pressed(null, idOf(1))];
+      check("a press by someone who cannot have the post in his feed, her own, and one on no post's number count nothing and are answered the same; a guest is turned away", strangerPress.text === first.text && ownPress.text === first.text && oddPress.status === 200 && oddPress.text === first.text && guestPress.status === 401 && (await numbersOf(1)) === "1/1" && (await pressesOf(ben)) === "" && (await pressesOf(anna)) === "", `${await numbersOf(1)}`);
+
+      // The line under her own posts, and "Insights": she needs 5 followers for the lines (R8), so four more follow her.
+      const { resultLine } = await import("../src/lib/posts/result-rules");
+      const { isInsights } = await import("../mobile/src/lib/insights-rules");
+      const pageNew = async (who: Person | null) => (await asApp(`/api/app/hosts/${handle}`, { who, version: NEW })).json as AppHostPage | null;
+      const insightsOf = (who: Person | null) => asApp("/api/app/hosting/insights", { who });
+      check("with fewer than 5 followers her own page carries no line under a post", (await pageNew(anna))?.posts?.results === undefined && isHostPage(await pageNew(anna)));
+      const fans = Array.from({ length: 4 }, (_, at) => ({ id: `appposts-${RUN}-fan-${at}`, name: `Fan ${at} ${RUN}`, email: `appposts-${RUN}-fan-${at}@example.test`, emailVerified: true }));
+      await db.insert(schema.user).values(fans);
+      made.push(...fans.map((fan) => fan.id));
+      await db.insert(schema.follows).values(fans.map((fan, at) => ({ followerId: fan.id, hostId: anna.id, how: "self", createdAt: new Date(now.getTime() - (at + 2) * DAY) })));
+      const line = resultLine({ views: 1, opens: 1, requests: 0, newRequests: 0 });
+      const [hers, his] = [await pageNew(anna), await pageNew(sam)];
+      check("with 5 followers her own page carries the line under the post that has numbers, and under no other; the app's own reader takes the page", Boolean(line) && hers?.posts?.results?.[idOf(1)] === line && hers?.posts?.results?.[idOf(3)] === undefined && isHostPage(hers), JSON.stringify(hers?.posts?.results));
+      check("nobody else is handed a line: a follower's view of her page has none", his?.posts !== undefined && his?.posts?.results === undefined && isHostPage(his) && !JSON.stringify(his).includes("opened your page"));
+
+      const insights = await insightsOf(anna);
+      const read = insights.json as AppInsights | null;
+      check("\"Insights\" answers her, and the app's own reader takes it", insights.status === 200 && isInsights(read), `${insights.status}`);
+      check("her followers day by day: 28 days, today's number 5, and the line under the graph", read?.followers.days?.length === 28 && read.followers.days[27].followers === 5 && read.followers.days[0].followers === 0 && read.followers.line === "5 followers · 5 more than 28 days ago" && read.followers.none === null, JSON.stringify([read?.followers.days?.map((day) => day.followers).join(), read?.followers.line]));
+      check("\"Share your link\" carries her page's own address, and the requests chart has the same 28 days", read?.share?.label === "Share your link" && read.share.url.endsWith(`/h/${handle}`) && read.requests.days.length === 28 && read.requests.days.map((day) => day.label).join() === read.followers.days?.map((day) => day.label).join() && read.requests.total === null && read.requests.dot === "Post", JSON.stringify([read?.share, read?.requests.total, read?.requests.dot]));
+      check("her posts are listed with how each did, the newest first", read?.posts[0]?.words === `Video 1 of ${RUN}` && read.posts[0].line === line && read.posts[2]?.line === null && read.noPosts === null, JSON.stringify(read?.posts.slice(0, 3)));
+      check("nobody is named in it: no follower's name or account id, and not her own account id", ![sam, ...fans].some((one) => insights.text.includes(one.id) || insights.text.includes(one.name)) && !insights.text.includes(anna.id));
+      const [none, guestInsights] = [await insightsOf(ben), await insightsOf(null)];
+      const nobody = none.json as AppInsights | null;
+      check("someone nobody follows reads \"Nobody follows you yet.\", with no button and no posts; a guest is turned away", none.status === 200 && isInsights(nobody) && nobody.followers.days === null && nobody.followers.none === "Nobody follows you yet." && nobody.share === null && nobody.posts.length === 0 && nobody.noPosts === "No posts yet." && guestInsights.status === 401, `${none.status} ${guestInsights.status}`);
+      const [annaHome, benHome] = [await home(anna), await home(ben)];
+      check("her Home names \"Insights\", and the app's own reader takes it; someone with no hosting has no such line", annaHome?.hosting?.insights === "Insights" && isHome(annaHome) && (benHome?.hosting ?? null) === null);
+
+      await setSwitches({ postResults: false });
+      const [offSeen, offPress, offPage] = [await seen(sam, [idOf(3)]), await pressed(sam, idOf(3)), await pageNew(anna)];
+      check("with the founder's switch off nothing is counted, no line is under her posts, and both signals are answered as before", offSeen.status === 200 && offSeen.text === first.text && offPress.text === first.text && (await numbersOf(3)) === "0/0" && (await pressesOf(sam)) === idOf(1) && offPage?.posts?.results === undefined, `${await numbersOf(3)} ${await pressesOf(sam)}`);
+      await setSwitches({ postResults: true });
+      // Hers again as they were for the checks that follow.
+      await db.delete(schema.postPresses).where(inArray(schema.postPresses.hostId, [anna.id]));
+      await db.delete(schema.follows).where(inArray(schema.follows.followerId, fans.map((fan) => fan.id)));
+    }
 
     // ---- The slide under a confirmed account
     const hosting = async (who: Person) => (await asApp("/api/app/hosting", { who })).json as AppHosting | null;

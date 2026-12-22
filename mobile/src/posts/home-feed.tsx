@@ -8,6 +8,7 @@ import { type AnyCard, cardId, cardsNow, isFeedMore, nextIds, withMore } from "@
 import { Button, Card, Heading, usePageView, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 import { PostTop } from "./post-top";
+import { useSeenPosts } from "./seen-posts";
 import { TextCard } from "./text-card";
 import { VideoCard } from "./video-card";
 
@@ -71,6 +72,8 @@ export function HomeFeed({ feed, refused }: { feed: AppFeed; refused: (answer: A
 
   const cards = cardsNow(list.cards, feed);
   const available = new Set(feed.available);
+  // Which posts were really on the screen is told to the server (plans/161-post-results.md, part 4): a host sees how often each of her posts was seen.
+  const seen = useSeenPosts(cards.map(cardId));
   if (cards.length === 0 && list.rest.length === 0) return null;
   return (
     <Card>
@@ -85,7 +88,12 @@ export function HomeFeed({ feed, refused }: { feed: AppFeed; refused: (answer: A
           now={available.has(card.host.handle)}
           playing={playing === cardId(card)}
           onPlay={() => setPlaying(cardId(card))}
-          onOpen={() => router.push({ pathname: "/h/[handle]", params: { handle: card.host.handle } })}
+          onOpen={() => {
+            // A press on her name is told to the server (plans/161, R2), every press. Her page opens whether or not the telling gets through.
+            void ask(`/api/app/posts/${cardId(card)}/pressed`, { body: {} });
+            router.push({ pathname: "/h/[handle]", params: { handle: card.host.handle } });
+          }}
+          box={seen(cardId(card))}
           onReport={() => router.push({ pathname: "/report", params: "text" in card ? { textpost: card.text.id, quote: `${card.host.name}: ${card.text.words}` } : { video: card.video.id } })}
           feed={feed}
         />
@@ -102,11 +110,11 @@ export function HomeFeed({ feed, refused }: { feed: AppFeed; refused: (answer: A
  * (it leads to her page) and when; then the video or her words; after her name a green dot while she is available
  * now, and nowhere a price, a button, "Call now" or "Book a call" (the founder, 19 December 2026). A small "…" opens "Report". `now`: she is available now. `onReport`: none on a kept card, which takes no touch.
  */
-function OneCard({ card, first, now, playing, onPlay, onOpen, onReport, feed }: { card: AnyCard; first: boolean; now: boolean; playing: boolean; onPlay: () => void; onOpen: () => void; onReport: (() => void) | null; feed: Pick<AppFeed, "report" | "menu"> }) {
+function OneCard({ card, first, now, playing, onPlay, onOpen, onReport, feed, box }: { card: AnyCard; first: boolean; now: boolean; playing: boolean; onPlay: () => void; onOpen: () => void; onReport: (() => void) | null; /** Handed the card's own box, so the feed can tell whether the card is in sight. None on a kept card. */ box?: (card: ComponentRef<typeof View> | null) => void; feed: Pick<AppFeed, "report" | "menu"> }) {
   const colors = useColors();
   const isText = "text" in card;
   return (
-    <View style={[styles.one, { borderTopColor: colors.line }, first ? styles.first : null]}>
+    <View ref={box} collapsable={false} style={[styles.one, { borderTopColor: colors.line }, first ? styles.first : null]}>
       {!isText && card.suggested ? <Text style={[styles.small, styles.bold, { color: colors.soft }]}>{card.suggested}</Text> : null}
       <PostTop
         name={card.host.name}

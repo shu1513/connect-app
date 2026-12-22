@@ -23741,3 +23741,15 @@ stored: a day's number is worked out from when each follow began and ended. Lawy
 
 Checked: the tests, `scripts/post-results-check.ts` (section 11) and `scripts/visits-check.ts` on a private
 database, and real pictures at both widths. Not built yet: the phone apps (part 4).
+
+## Plan 161, part 4: "Insights" in the phone apps (22 December 2026)
+
+`plans/161-post-results.md`, "What part 4 built". The apps get what the website has: the screen "Insights" (her
+followers as a line, "Share your link", the requests chart, her posts with how each did), a link to it on Home,
+the line of numbers under each of her own posts, and the two small signals of the home feed (a post that was on
+the screen for a second, a press on her name), on the very functions the website uses. Three new addresses for
+the apps: `GET hosting/insights`, `POST posts/seen`, `POST posts/[id]/pressed`. No new package: the line is
+drawn with thin turned boxes. The lines about visits moved from the apps' home screen to "Insights".
+
+Checked: the apps' tests, `scripts/app-posts-check.ts` and `scripts/app-sweep-check.ts` on a private database,
+and a walk on the iPhone simulator and the Android test phone as a host and as her follower.

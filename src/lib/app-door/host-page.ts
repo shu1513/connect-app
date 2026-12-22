@@ -28,13 +28,14 @@ import { languageNames } from "@/lib/profiles/languages";
 import { INTRO_WORDS } from "@/lib/intro/words";
 import { hostsToExplore, searchHosts } from "@/lib/profiles/search";
 import { EXPLORE_TITLE, SEARCH, searchTerms } from "@/lib/profiles/search-rules";
+import { resultLinesOf } from "@/lib/posts/result-counting";
 import { postsFor, videosFor } from "./posts";
 import { readAfter } from "@/lib/posts/rules";
 import { textPostsOnPage } from "@/lib/posts/text";
 import { mayInApp } from "./rules";
 import { switches as siteSwitches } from "@/lib/safety/switches";
 import { waitOf } from "@/lib/waits/waits";
-import type { AppHostPage, AppSearch, AppSwitches } from "./types";
+import type { AppHostPage, AppPosts, AppSearch, AppSwitches } from "./types";
 
 /**
  * For how long the app may go on saying "available now" without asking again. A host is available
@@ -165,7 +166,7 @@ export async function hostPageFor(
     own: viewer?.id === profile.userId,
     // Her new videos as posts (plans/103, part 3): read by the page's own gathering, only for a page that is open to everyone.
     videos: videosFor(profile.displayName, page.videos, { own: viewer?.id === profile.userId, signedIn: Boolean(viewer) }),
-    ...(herTexts ? { posts: postsFor({ name: profile.displayName, photoId: profile.photoId }, page.videos, herTexts, after, { own: viewer?.id === profile.userId, signedIn: Boolean(viewer) }) } : {}),
+    ...(herTexts ? { posts: await withResults(postsFor({ name: profile.displayName, photoId: profile.photoId }, page.videos, herTexts, after, { own: viewer?.id === profile.userId, signedIn: Boolean(viewer) }), profile.userId) } : {}),
     // Her introduction video (plans/136-host-intro-video.md, part 3): read by the page's own gathering, under the rule her posts have.
     intro: page.introVideo
       ? {
@@ -268,4 +269,17 @@ export async function hostPageFor(
           }
         : null,
   };
+}
+
+/**
+ * Her posts with how each did (plans/161-post-results.md, part 4), for her alone on her own page: nobody else is
+ * ever handed these lines, and `resultLinesOf` reads only posts that are hers.
+ */
+async function withResults(posts: AppPosts | null, hostId: string): Promise<AppPosts | null> {
+  if (!posts?.own) return posts;
+  const lines = await resultLinesOf(
+    hostId,
+    posts.list.map((one) => ("text" in one ? one.text.id : one.video.id)),
+  );
+  return lines.size > 0 ? { ...posts, results: Object.fromEntries(lines) } : posts;
 }
