@@ -15,6 +15,10 @@
  *   - a reminder with her own words and several people: what her home page says, each name leading to that person's
  *     box; the bell takes the place only of a reminder that is the person alone with no words; "Remove" in a
  *     person's box takes only them off a shared one; a block by ONE person on it hides it whole, for everyone on it;
+ *   - on her calendar (plans/159, part 2): who may make a reminder, about whom, for which day and how many; the
+ *     "+" and two quick presses on a day open the box "Reminder"; "Add a person" lists her past customers; the mark
+ *     on the day says a name and never her words; its box, "Remove", the list view, a phone-sized screen; a host
+ *     whose only entry is a reminder still has a calendar; a customer has no "+";
  *   - wiping either person's account deletes it, whole, also when other people are on it;
  *   - none of it writes an email, a message "From Connect" or a phone alert.
  *
@@ -23,26 +27,31 @@
  * against a database made for checking (its name must end in "_check"), never the one other work shares. The pages
  * are read from the running app, and pressed in a hidden Chrome (CHROME=/path/to/chrome when it is not in the usual place).
  *
- * Usage: DATABASE_URL=…/something_check npx tsx scripts/check-in-check.ts [--app=http://localhost:3000]
+ * Usage: DATABASE_URL=…/something_check npx tsx scripts/check-in-check.ts [--app=http://localhost:3000] [--pictures=/a/folder]
+ * With `--pictures`, pictures of the calendar's reminder screens are written into that folder.
  */
 import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 
 import { spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { and, count as rows, desc, eq, inArray, like, or, sql } from "drizzle-orm";
-import { CHECK_IN_WORDS, checkInDay, checkInToday, namesInWords } from "../src/lib/home/check-in";
+import { CHECK_IN_WORDS, checkInDay, checkInToday, namesInWords, REMINDER } from "../src/lib/home/check-in";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
+const PICTURES = process.argv.find((arg) => arg.startsWith("--pictures="))?.slice("--pictures=".length) ?? null;
 const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const RUN = randomUUID().slice(0, 8);
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
+/** A person's name: marked with this run, or, for pictures, a name as a real person has one. */
+const FAMILY: Record<string, string> = { Maria: "Lopez", Sam: "Rivera", Priya: "Shah" };
+const called = (name: string) => (PICTURES ? `${name} ${FAMILY[name] ?? "Lee"}` : `${name} Checkin ${RUN}`);
 const PORT = 9300 + Math.floor(Math.random() * 600);
 const ZONE = "America/New_York";
 
@@ -108,7 +117,7 @@ async function main() {
     type Person = { id: string; name: string; email: string; password: string; jar: Jar };
     /** Signs up the way the form does, and opens the link in the confirmation email. */
     const signUp = async (name: string): Promise<Person> => {
-      const person: Person = { id: "", name: `${name} Checkin ${RUN}`, email: `checkin-${RUN}-${name.toLowerCase()}@example.test`, password: randomBytes(12).toString("base64url"), jar: new Map() };
+      const person: Person = { id: "", name: called(name), email: `checkin-${RUN}-${name.toLowerCase()}@example.test`, password: randomBytes(12).toString("base64url"), jar: new Map() };
       await send("/api/auth/sign-up/email", { body: { name: person.name, email: person.email, password: person.password, callbackURL: "/welcome" } });
       let link = "";
       for (let i = 0; i < 25 && !link; i++) {
@@ -126,9 +135,9 @@ async function main() {
     /** A person who never signs in here, written straight to the database. */
     const person = async (name: string) => {
       const id = `ci-${RUN}-${name.toLowerCase()}`;
-      await db.insert(schema.user).values({ id, name: `${name} Checkin ${RUN}`, email: `checkin-${RUN}-${name.toLowerCase()}@example.test`, emailVerified: true, adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone: ZONE });
+      await db.insert(schema.user).values({ id, name: called(name), email: `checkin-${RUN}-${name.toLowerCase()}@example.test`, emailVerified: true, adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone: ZONE });
       made.push(id);
-      return { id, name: `${name} Checkin ${RUN}` };
+      return { id, name: called(name) };
     };
     // A host with a real price: no call is ever free (the founder).
     const asHost = (userId: string, name: string) => db.insert(schema.hostProfiles).values({ userId, handle: `ci${RUN}${name}`, handleKey: `ci${RUN}${name}`, displayName: `${name} Display`, pricePer15Cents: 2000, status: "approved", usConfirmedAt: now });
@@ -144,6 +153,8 @@ async function main() {
     };
     const maria = await signUp("Maria");
     const sam = await signUp("Sam");
+    // Olga signs up here, with the others, before the emails are counted: a host with no call at all, for the calendar's part.
+    const olga = await signUp("Olga");
     const nora = await person("Nora");
     const tess = await person("Tess");
     // Dana asked Maria for a call, and Maria said no: the two never talked.
@@ -379,7 +390,7 @@ async function main() {
       return row.id;
     };
     const peopleOn = async (id: string) => (await db.select().from(schema.checkInPeople).where(eq(schema.checkInPeople.checkInId, id))).map((one) => one.customerId).sort();
-    const recipe = `Send the recipe ${RUN}`;
+    const recipe = PICTURES ? "Send the recipe" : `Send the recipe ${RUN}`;
     const paper = `Order paper ${RUN}`;
     const sharedId = await remind(maria.id, today, recipe, [sam.id, priya.id]);
     const plainId = await remind(maria.id, today, "", [sam.id, priya.id]);
@@ -437,13 +448,189 @@ async function main() {
     check("with the block gone they are back, and the look for her phone names the people", (await C.dueCheckIns(maria.id, today)).length === 3 && JSON.stringify(await C.dueCheckInAbout(maria.id, plainId, new Date())) === JSON.stringify([priya.id, sam.id]) && (await C.dueCheckInAbout(maria.id, plainId, null)) !== null);
     check('"Done" removes a shared reminder whole, with the people on it', (await C.removeCheckIn({ hostId: maria.id, id: plainId })) === true && (await peopleOn(plainId)).length === 0 && (await rowsOf(maria.id)).length === 2);
     await db.delete(checkIns).where(eq(checkIns.hostId, maria.id));
+
+    // ----------------------------------------------------------------------
+    console.log("\n8. On her calendar (plans/159, part 2)");
+    const add = (hostId: string, day: unknown, text: unknown, customerIds: unknown) => C.addReminder({ hostId, day, text, customerIds, today, now: new Date() });
+    /** "made", or the words a reminder was refused with. */
+    const answer = (adding: Promise<unknown>) => adding.then(() => "made").catch((error: unknown) => (error instanceof C.ReminderError ? error.message : `not a ReminderError: ${String(error)}`));
+    const refusals = {
+      nothing: await answer(add(maria.id, today, "   ", [])),
+      past: await answer(add(maria.id, dayFrom(today, -2), "x", [])),
+      noDay: await answer(add(maria.id, "2027-02-30", "x", [])),
+      tooFar: await answer(add(maria.id, "2300-01-01", "x", [])),
+      long: await answer(add(maria.id, today, "x".repeat(REMINDER.textMost + 1), [])),
+      many: await answer(add(maria.id, today, "x", Array.from({ length: REMINDER.peopleMost + 1 }, (_, index) => `nobody-${index}`))),
+      notPeople: await answer(add(maria.id, today, "x", "sam")),
+      neverTalked: await answer(add(maria.id, today, "x", [sam.id, dana.id])),
+      herself: await answer(add(maria.id, today, "x", [maria.id])),
+      notAHost: await answer(add(sam.id, today, "x", [])),
+    };
+    check(
+      "refused, each with its own words: nothing in it, a day that has passed, a day that is none, a day further than her calendar goes, words too long, too many people, someone she never talked to, herself, and anyone who is not a host",
+      JSON.stringify(refusals) ===
+        JSON.stringify({ nothing: CHECK_IN_WORDS.needsSomething, past: CHECK_IN_WORDS.notThisDay, noDay: CHECK_IN_WORDS.notThisDay, tooFar: CHECK_IN_WORDS.notThisDay, long: CHECK_IN_WORDS.wentWrong, many: CHECK_IN_WORDS.wentWrong, notPeople: CHECK_IN_WORDS.wentWrong, neverTalked: CHECK_IN_WORDS.notAllowed, herself: CHECK_IN_WORDS.notAllowed, notAHost: CHECK_IN_WORDS.hostsOnly }) && (await rowsOf(maria.id)).length === 0 && (await rowsOf(sam.id)).length === 0,
+      refusals,
+    );
+    await block({ blockerId: priya.id, blockedId: maria.id, now: new Date() });
+    check("refused while one of the people has blocked her, and nothing is kept", (await answer(add(maria.id, today, "x", [sam.id, priya.id]))) === CHECK_IN_WORDS.notAllowed && (await rowsOf(maria.id)).length === 0);
+    const toRemindBlocked = (await C.peopleToRemind(maria.id, new Date())).map((one) => one.id);
+    await unblock(priya.id, maria.id);
+    const toRemind = await C.peopleToRemind(maria.id, new Date());
+    check(
+      '"Add a person" is handed her past customers by name: Sam and Priya, not Dana who never talked to her, not Priya while she blocks her; and nobody for someone who is not a host',
+      JSON.stringify(toRemind.map((one) => one.id).sort()) === JSON.stringify([priya.id, sam.id].sort()) && toRemind.every((one) => one.name === (one.id === sam.id ? sam.name : priya.name)) && JSON.stringify(toRemindBlocked) === JSON.stringify([sam.id]) && (await C.peopleToRemind(sam.id, new Date())).length === 0,
+      toRemind,
+    );
+    const spaced = await add(maria.id, dayFrom(today, 3), `  Call   the\nprinter ${RUN} `, [priya.id, sam.id, sam.id]);
+    check("made: her words on one line, each person once, by name", spaced.text === `Call the printer ${RUN}` && spaced.day === dayFrom(today, 3) && JSON.stringify(spaced.people.map((one) => one.id)) === JSON.stringify([priya.id, sam.id]), spaced);
+    await db.insert(checkIns).values(Array.from({ length: REMINDER.most - 1 }, () => ({ hostId: maria.id, dueDay: dayFrom(today, 200), text: "filler" })));
+    const atMost = [await answer(add(maria.id, today, "one too many", [])), await refusal(set(maria.id, sam.id, "week"))];
+    check(`with ${REMINDER.most} she can make no more on her calendar; the bell still sets one`, atMost[0] === CHECK_IN_WORDS.tooMany && atMost[1] === "set" && (await rowsOf(maria.id)).length === REMINDER.most + 1, atMost);
+    await db.delete(checkIns).where(eq(checkIns.hostId, maria.id));
+
+    // A host with no call at all, and nothing else on her calendar.
+    await asHost(olga.id, "olga");
+    const drawsCalendar = async () => /<section[^>]*\sdata-calendar[=\s>]/.test((await page("/", olga)).text);
+    const calendarBefore = await drawsCalendar();
+    // (What her home page asks: the reminders that are due, the ones of the days in view, and whether she has any.)
+    const olgasHome = () => C.homeReminders(olga.id, today, dayFrom(today, -10), dayFrom(today, 10));
+    const bare = await olgasHome();
+    const farOff = await add(olga.id, dayFrom(today, 90), `Far off ${RUN}`, []);
+    const withOne = await olgasHome();
+    const near = await C.homeReminders(olga.id, today, dayFrom(today, 85), dayFrom(today, 95));
+    check("a host whose only entry is a reminder, on a day far off: her home page has no calendar before, and has one for it after, whose arrows lead to it", calendarBefore === false && (await drawsCalendar()) === true && bare.any === false && withOne.any === true && withOne.inDays.length === 0 && withOne.due.length === 0 && near.inDays[0]?.id === farOff.id, { calendarBefore, before: bare.any, after: withOne.any });
+
+    // In the browser, by the clock of the time zone she has saved.
+    await chromeDo("Emulation.setTimezoneOverride", { timezoneId: ZONE });
+    let pictures = 0;
+    const picture = async (name: string) => {
+      if (!PICTURES) return;
+      const { data } = (await chromeDo("Page.captureScreenshot", { format: "png" })) as { data: string };
+      writeFileSync(join(PICTURES, `${String(++pictures).padStart(2, "0")}-${name}.png`), Buffer.from(data, "base64"));
+    };
+    const boxOpen = () => inPage<boolean>(`document.querySelector("dialog[data-calendar-chosen]")?.open === true`);
+    const boxHas = (selector: string) => inPage<boolean>(`document.querySelector("dialog[data-calendar-chosen]")?.open === true && document.querySelectorAll(${JSON.stringify(`dialog[data-calendar-chosen] ${selector}`)}).length > 0`);
+    const closeBox = async () => {
+      await inPage(`document.querySelector("dialog[data-calendar-chosen]")?.close()`);
+      await until(`document.querySelector("dialog[data-calendar-chosen]")?.open !== true`);
+      // The page hears of the closing a moment later: a press before that would be undone by it.
+      await pause(400);
+    };
+    /** Types into a field of the page, as a person would: the page hears of it. */
+    const type = (selector: string, value: string) =>
+      inPage(`(() => { const field = document.querySelector(${JSON.stringify(selector)}); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(field, ${JSON.stringify(value)}); field.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+    const click = (selector: string) => inPage(`document.querySelector(${JSON.stringify(selector)}).click()`);
+    const valueOf = (selector: string) => inPage<string>(`document.querySelector(${JSON.stringify(selector)})?.value ?? ""`);
+    const daysShown = async () => (await inPage<string>(`document.querySelector("[data-calendar-days]")?.getAttribute("data-calendar-days") ?? ""`)).split(",");
+
+    await open(1280, "/", "[data-calendar-days]");
+    check('her calendar has one small "+", "New reminder", beside the arrows', (await count("[data-reminder-add]")) === 1 && (await inPage<string>(`document.querySelector("[data-reminder-add]").getAttribute("aria-label")`)) === CHECK_IN_WORDS.add);
+    await click("[data-reminder-add]");
+    check('a press on it opens the box "Reminder" for today: a day, one line for her words, "Add a person" and "Save", and no sentence', (await until(`document.querySelector("dialog[data-calendar-chosen]")?.open === true`)) && (await textOf("#calendar-box-heading")) === CHECK_IN_WORDS.reminder && (await valueOf("[data-reminder-day]")) === today && (await textOf("[data-reminder-form]")).replace(/\s+/g, " ").trim() === `${CHECK_IN_WORDS.addPerson} ${CHECK_IN_WORDS.save}`, await textOf("[data-reminder-form]"));
+    await click("[data-reminder-save]");
+    check("Save with nothing in it: said in the box, and nothing is made", (await until(`document.querySelector("[data-reminder-problem]")?.innerText === ${JSON.stringify(CHECK_IN_WORDS.needsSomething)}`)) && (await rowsOf(maria.id)).length === 0);
+    await type("[data-reminder-text]", recipe);
+    check("once she types, the red line goes", await until(`document.querySelectorAll("[data-reminder-problem]").length === 0`));
+    await click("[data-reminder-add-person]");
+    check('"Add a person" lists Sam and Priya', (await until(`document.querySelectorAll("[data-reminder-choice]").length === 2`)) && (await count(`[data-reminder-choice="${sam.id}"]`)) === 1 && (await count(`[data-reminder-choice="${priya.id}"]`)) === 1);
+    await type("[data-reminder-name]", "pri");
+    check("typing a name narrows the list", await until(`document.querySelectorAll("[data-reminder-choice]").length === 1 && document.querySelectorAll('[data-reminder-choice="${priya.id}"]').length === 1`));
+    await inPage(`document.querySelector("[data-reminder-name]").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }))`);
+    check("Enter in the name field adds the one person left, and saves nothing", (await until(`document.querySelectorAll("[data-reminder-people] button").length === 1`)) && (await boxHas("[data-reminder-form]")) && (await rowsOf(maria.id)).length === 0);
+    await until(`document.querySelectorAll('[data-reminder-choice="${sam.id}"]').length === 1`);
+    await click(`[data-reminder-choice="${sam.id}"]`);
+    check("each person pressed becomes a chip, and leaves the list; with nobody left to add, the list and its field go", (await until(`document.querySelectorAll("[data-reminder-people] button").length === 2 && document.querySelectorAll("[data-reminder-choice]").length === 0 && document.querySelectorAll("[data-reminder-name]").length === 0`)) && (await textOf("[data-reminder-people]")).includes(priya.name));
+    await picture("new-reminder-box");
+    await click("[data-reminder-save]");
+    const marked = await until(`document.querySelector("dialog[data-calendar-chosen]")?.open !== true && document.querySelectorAll('[data-calendar-notes="${today}"] [data-calendar-reminder]').length === 1`);
+    const savedRows = await rowsOf(maria.id);
+    check("Save: the box closes, and the mark is on today with no reload", marked && savedRows.length === 1 && savedRows[0].dueDay === today && savedRows[0].text === recipe && JSON.stringify(await peopleOn(savedRows[0].id)) === JSON.stringify([priya.id, sam.id].sort()), savedRows);
+    const firstOf = (name: string) => name.split(" ")[0];
+    const markWords = (await textOf(`[data-calendar-notes="${today}"] [data-calendar-reminder]`)).trim();
+    check('the mark says "Priya +1", and her words are nowhere on the calendar', markWords === `${firstOf(priya.name)} +1` && !(await textOf("[data-calendar-days]")).includes(recipe), markWords);
+    check("today's reminder is also the yellow row on top, with her words", (await until(`document.querySelectorAll('[data-check-in-due="${savedRows[0].id}"]').length === 1`)) && (await textOf(`[data-check-in-due="${savedRows[0].id}"]`)).includes(recipe));
+    await picture("calendar-with-mark");
+    await click(`[data-calendar-reminder="${savedRows[0].id}"]`);
+    const shownWords = (await until(`document.querySelectorAll("dialog[data-calendar-chosen] [data-reminder-shown]").length === 1`)) ? (await textOf("dialog[data-calendar-chosen] [data-reminder-shown]")).replace(/\s+/g, " ").trim() : "";
+    check('a press on the mark opens its box: the day, her words, the two names and "Remove"', shownWords.endsWith(`${recipe} ${priya.name} ${sam.name} ${CHECK_IN_WORDS.remove}`) && (await inPage<string>(`[...document.querySelectorAll("dialog[data-calendar-chosen] [data-reminder-shown] a")].map((a) => a.getAttribute("href")).join(" ")`)) === `/contacts?note=${priya.id}#person-${priya.id} /contacts?note=${sam.id}#person-${sam.id}`, shownWords);
+    await picture("reminder-opened");
+    await click("dialog[data-calendar-chosen] [data-reminder-shown] button[type=submit]");
+    check('"Remove" there takes it away: the box closes, the mark and the row are gone', (await until(`document.querySelector("dialog[data-calendar-chosen]")?.open !== true && document.querySelectorAll("[data-calendar-reminder]").length === 0 && document.querySelectorAll("[data-check-in-due]").length === 0`)) && (await rowsOf(maria.id)).length === 0);
+
+    // Two quick presses on a day.
+    const shownDays = await daysShown();
+    const lastDay = shownDays[shownDays.length - 1];
+    const column = (day: string) => `[data-calendar-column="${day}"]`;
+    // Another day in view: the one before the last. (It may have passed; then a press on it counts for nothing, and still nothing opens.)
+    const otherDay = shownDays[shownDays.length - 2];
+    await click(column(lastDay));
+    await pause(700);
+    const afterOne = await boxOpen();
+    await inPage(`(() => { document.querySelector(${JSON.stringify(column(otherDay))}).click(); document.querySelector(${JSON.stringify(column(lastDay))}).click(); })()`);
+    await pause(300);
+    check("one press on a day, and two presses on two different days, open nothing", afterOne === false && (await boxOpen()) === false);
+    // The week before: every day in it has passed.
+    await open(1280, `/?day=${dayFrom(today, -7)}`, "[data-calendar-days]");
+    const pastDays = await daysShown();
+    await inPage(`(() => { const day = document.querySelector(${JSON.stringify(column(pastDays[pastDays.length - 1]))}); day.click(); day.click(); })()`);
+    await pause(400);
+    const pastOpened = await boxOpen();
+    await click("[data-reminder-add]");
+    check('in a week that has passed, two quick presses on a day open nothing, and the "+" opens the box for today', pastDays.every((one) => one < today) && pastOpened === false && (await until(`document.querySelectorAll("dialog[data-calendar-chosen] [data-reminder-form]").length === 1`)) && (await valueOf("[data-reminder-day]")) === today, { pastDays, pastOpened });
+    await open(1280, "/", "[data-calendar-days]");
+    await inPage(`(() => { const day = document.querySelector(${JSON.stringify(column(lastDay))}); day.click(); day.click(); })()`);
+    check("two quick presses on a day open the box for that day", (await until(`document.querySelectorAll("dialog[data-calendar-chosen] [data-reminder-form]").length === 1`)) && (await valueOf("[data-reminder-day]")) === lastDay, await valueOf("[data-reminder-day]"));
+    await type("[data-reminder-text]", paper);
+    await click("[data-reminder-save]");
+    const alone = `[data-calendar-notes="${lastDay}"] [data-calendar-reminder]`;
+    check("words and nobody: the mark on that day is the bell alone", (await until(`document.querySelector("dialog[data-calendar-chosen]")?.open !== true && document.querySelectorAll(${JSON.stringify(alone)}).length === 1`)) && (await textOf(alone)).trim() === "" && (await count(`${alone} svg`)) === 1);
+    await inPage(`(() => { const day = document.querySelector('[data-calendar-day="${lastDay}"]'); day.click(); day.click(); })()`);
+    check("two quick presses on the day's name do the same", await until(`document.querySelectorAll("dialog[data-calendar-chosen] [data-reminder-form]").length === 1`));
+    await closeBox();
+    await inPage(`(() => { const mark = document.querySelector(${JSON.stringify(alone)}); mark.click(); mark.click(); })()`);
+    check("two quick presses on a mark open that reminder, not a new one", (await until(`document.querySelectorAll("dialog[data-calendar-chosen] [data-reminder-shown]").length === 1`)) && !(await boxHas("[data-reminder-form]")));
+    await closeBox();
+
+    // The list view.
+    await inPage(`[...document.querySelectorAll('[aria-label="How to show your calls"] button')].find((b) => b.textContent.trim() === "List").click()`);
+    const inList = `[data-calendar-reminders="${lastDay}"]`;
+    check("in the list the reminder stands under its day, folded: her words are not said", (await until(`document.querySelectorAll(${JSON.stringify(`${inList} [data-calendar-reminder]`)}).length === 1`)) && !(await textOf("[data-calendar-list]")).includes(paper), await textOf(inList));
+    await click(`${inList} [data-calendar-reminder]`);
+    check('a press unfolds it there: her words and "Remove"', (await until(`document.querySelectorAll(${JSON.stringify(`${inList} [data-reminder-shown]`)}).length === 1`)) && (await textOf(`${inList} [data-reminder-shown]`)).includes(paper) && (await boxOpen()) === false);
+    await click("[data-reminder-add]");
+    check('the "+" opens the box over the list too', await until(`document.querySelectorAll("dialog[data-calendar-chosen] [data-reminder-form]").length === 1`));
+    await closeBox();
+
+    // A phone-sized screen.
+    await add(maria.id, today, recipe, [sam.id, priya.id]);
+    await open(390, "/", "[data-calendar-reminder]");
+    const fits = "document.documentElement.scrollWidth <= window.innerWidth";
+    check("phone-sized: three days, the mark inside its day, nothing wider than the screen", (await daysShown()).length === 3 && (await inPage<boolean>(fits)) === true && (await inPage<boolean>(`(() => { const mark = document.querySelector('[data-calendar-notes="${today}"] [data-calendar-reminder]').getBoundingClientRect(); const day = document.querySelector('[data-calendar-notes="${today}"]').getBoundingClientRect(); return mark.left >= day.left - 1 && mark.right <= day.right + 1; })()`)) === true);
+    await picture("phone-calendar");
+    await click("[data-reminder-add]");
+    await until(`document.querySelectorAll("dialog[data-calendar-chosen] [data-reminder-form]").length === 1`);
+    await click("[data-reminder-add-person]");
+    check("and the box with its list of people fits it too", (await until(`document.querySelectorAll("[data-reminder-choice]").length === 2`)) && (await inPage<boolean>(fits)) === true);
+    await picture("phone-new-reminder-box");
+    await closeBox();
+
+    // Sam, a customer with calls and no host page: a calendar, and no way to make a reminder.
+    await chromeDo("Network.clearBrowserCookies");
+    for (const [name, value] of sam.jar) await chromeDo("Network.setCookie", { name, value, url: BASE });
+    await open(1280, "/", "[data-calendar-days]");
+    const lastOfSams = (await daysShown()).pop()!;
+    await inPage(`(() => { const day = document.querySelector('[data-calendar-column="${lastOfSams}"]'); day.click(); day.click(); })()`);
+    await pause(400);
+    check('Sam, who is no host: his calendar has no "+", two quick presses open nothing, and none of her reminders is on it', (await count("[data-reminder-add]")) === 0 && (await boxOpen()) === false && (await count("[data-calendar-reminder]")) === 0 && !(await textOf("body")).includes(recipe));
+    await db.delete(checkIns).where(inArray(checkIns.hostId, [maria.id, olga.id]));
     socket.close();
 
     const queuesAfter = await queues();
     check('none of it wrote an email, a message "From Connect" or a phone alert for anyone here', JSON.stringify(queuesAfter) === JSON.stringify(queuesBefore), { before: queuesBefore, after: queuesAfter });
 
     // ----------------------------------------------------------------------
-    console.log("\n8. Wiping an account");
+    console.log("\n9. Wiping an account");
     // Three people who never sign in: Hope hosted Wes and Vic, and has a reminder about each.
     const hope = await person("Hope");
     const wes = await person("Wes");

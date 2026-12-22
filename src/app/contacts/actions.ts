@@ -2,11 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { CHECK_IN_WORDS, type CheckIn, checkInToday, isCheckInWhen } from "@/lib/home/check-in";
+import { CHECK_IN_WORDS, type CheckIn, checkInToday, isCheckInWhen, type ReminderPerson } from "@/lib/home/check-in";
 import { invite, takeBackInvitation } from "@/lib/membership/join";
 import { MembershipError } from "@/lib/membership/rules";
 import { withNotice } from "@/lib/notice";
-import { checkInsAbout, removeCheckIn, setCheckIn, takeOffCheckIn } from "@/lib/people/check-ins";
+import { addReminder, checkInsAbout, peopleToRemind, ReminderError, removeCheckIn, setCheckIn, takeOffCheckIn } from "@/lib/people/check-ins";
 import { NoteChangedError, NoteError, saveHostNote } from "@/lib/people/contacts";
 import { hideNotLately } from "@/lib/people/not-lately";
 import { removeDatedNote } from "@/lib/people/dated-notes";
@@ -92,6 +92,39 @@ export async function removeCheckInNow(input: { hostId: string; customerId: stri
     console.error(`[contacts] could not remove a reminder (${error instanceof Error ? error.name : "unknown error"})`);
     return { ok: false, error: CHECK_IN_WORDS.wentWrong };
   }
+}
+
+/**
+ * "Save" in the box "Reminder" on her calendar (plans/159-reminders-on-the-calendar.md): a reminder for a day, with
+ * words of her own and the people she linked. Who may have one, about whom, for which day and how many is decided
+ * in `addReminder`, with the logged-in person as the host; the box is answered in place, and her home page is
+ * drawn again with the mark on its day.
+ *
+ * Everything in `input` comes from the browser. `hostId` is who the calendar was drawn for: when someone else is
+ * signed in by now, nothing is saved, as for a note.
+ */
+export async function addReminderNow(input: { hostId: string; day: string; text: string; customerIds: string[] }): Promise<{ ok: true } | { ok: false; error: string }> {
+  const given = (input ?? {}) as Record<string, unknown>;
+  const user = await getUser();
+  if (!user || typeof given.hostId !== "string" || user.id !== given.hostId) return { ok: false, error: CHECK_IN_WORDS.signedOut };
+  const now = new Date();
+  try {
+    await addReminder({ hostId: user.id, day: given.day, text: given.text, customerIds: given.customerIds, today: checkInToday(user.timeZone, now), now });
+    revalidatePath("/");
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof ReminderError) return { ok: false, error: error.message };
+    // Never the error itself: a database error carries the statement's values, which here are her words.
+    console.error(`[contacts] could not save a reminder (${error instanceof Error ? error.name : "unknown error"})`);
+    return { ok: false, error: CHECK_IN_WORDS.wentWrong };
+  }
+}
+
+/** "Add a person" in that box: the people a reminder of hers can be about (`peopleToRemind`), for the logged-in person only. Nobody for anyone else. */
+export async function reminderPeopleNow(hostId: string): Promise<ReminderPerson[]> {
+  const user = await getUser();
+  if (!user || user.id !== hostId) return [];
+  return peopleToRemind(user.id, new Date());
 }
 
 /** "Done" on the row "Check in with Sam" on her home page: that one reminder of hers is taken away, and the page is drawn again where she is. Nothing is said. */

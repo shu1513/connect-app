@@ -104,6 +104,13 @@ and that her words stay off the calendar; the words of a row with several people
 only Sam off a shared reminder; how the bell changes the reminder it shows; that the whole reminder is hidden for a
 block and deleted in a wipe (Astra's points, taken); that old dated notes stay as they are; day today or later.
 
+**Mine, in part 2 as built:** the "+" opens the box for today when today is in view, else for the first day in
+view that has not passed; a chip is one button that takes the person off (a "×" alone is too small to press); the
+list of people stays open while someone is left to add, and goes when nobody is; the field's grey hint "What to
+remember"; the day before today is let through on the server (her browser may be a little behind her saved time
+zone when she travels); the mark's yellow is the yellow of the row on top; in an empty week the days beside the
+box "Nothing booked this week" can be pressed.
+
 ## Parts
 
 Each part is its own pull request: built, read by Astra, read by CodeRabbit (or by me in its place when it is at
@@ -113,7 +120,7 @@ its limit), merged when the checks are green.
    carried over; the bell, the line in the box, the yellow row, "Done", "Remove" and the wipe work on the new
    shape, and the row can already say several names and her words. Starts when plan 158 part 2 is merged, because
    that part is being built on the same table and the same doors.
-2. **The website.** The double press, the "+", the box, "Add a person", the mark on the day, the list view, the
+2. **The website** (built). The double press, the "+", the box, "Add a person", the mark on the day, the list view, the
    calendar drawn for a host whose only entry is a reminder. The lawyer's file in the same change.
 3. **The phone apps.** The same on the app's calendar and home screen; what the app's doors hand to apps that are
    already installed; where a touch on the notification leads.
@@ -178,12 +185,16 @@ its limit), merged when the checks are green.
   keeps working while a new version goes out. A row such code writes in those minutes (`customer_id` set, nobody
   in `check_in_people`) is read as what it is, a reminder about that one person: shown, hidden by a block,
   replaced by the bell and wiped like any other. The migration that drops the column must first carry such rows
-  over. Part 2, where a reminder's people can be changed, must empty the old column of a reminder it changes. It
-  goes with a later part.
+  over. (No step changes who is on a reminder except taking one person off, and a row in the old shape has one
+  person, so taking him off removes it: the old column never comes to disagree with the list.) It goes with a
+  later part.
 - **Where a touch leads for a reminder about nobody or about several people** (after part 1). The apps know only
   one place for a reminder's notification, the one person's box. Until part 3 gives them another, a touch on such
   a notification says it is no longer open. Real notifications are switched off, so nobody gets one.
 
+- **Reminders in the phone apps' calendar** (after part 2). Part 3. Until then the app's home screen is not told
+  that a host has reminders, so its calendar is not drawn for a reminder alone, and a reminder made on the website
+  shows in the apps only as far as apps of before this plan can show it (one person, no words).
 - **A time of day**, "15 minutes before", **repeating reminders.** The founder chose day only.
 - **Changing a reminder in place** (another day, other people, other words). She removes it and adds it again. Kept
   small for the first version; easy to add to the box later.
@@ -208,6 +219,22 @@ its limit), merged when the checks are green.
 5. to 7. Three checks that could not fail: the shared reminder's notification is now really handed over in the
    check, Sam's app now reads while a worded reminder exists and her words are looked for, and a press on a name
    must open the person's note.
+
+## Astra's read of part 2's code (21 December 2026): eight points, seven taken
+
+1. **Taken.** Another host signing in through another tab could inherit the open box with its draft: the box now
+   belongs to the host it was opened for.
+2. **Taken.** A save that came back after she had closed the box closed the box she had opened since.
+3. **Taken.** Enter in the name field saved the reminder; it now adds the one person the name has narrowed to.
+4. **Taken.** The reminder was read back after it was kept; a failure there said "try again" and a second press
+   made a second one. It is read back inside the same step now.
+5. **Not taken.** A page left open over midnight still offers yesterday. The server lets the day before through
+   on purpose (see "Mine, in part 2"), and a reminder for a day that has come is simply shown at once.
+6. **Taken.** A day further than her calendar goes (after the year 2200) was accepted, with no way to go there and
+   remove it. A reminder's day must now be one the calendar can show.
+7. and 8. **Taken.** Two checks: the one about two different days no longer depends on the day of the week, a
+   week that has passed is opened for the past-day check, and the host whose only entry is a reminder now really
+   opens her home page.
 
 ## Astra's read of the design (gpt-6.3-astra, medium, read-only, 21 December 2026, before this plan was written)
 
