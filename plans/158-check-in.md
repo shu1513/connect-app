@@ -69,7 +69,7 @@ reminder is hers alone: Sam never learns of it, and it is on no page of the foun
 
 ### B. The row "Haven't called lately"
 
-**5. The row.** On her home page, under her requests and coming calls and over the calendar, a box "Haven't called
+**5. The row.** On her home page, under her requests and coming calls and over the calendar (since 21 December 2026 directly under the calendar: see "Under the calendar"), a box "Haven't called
 lately" with up to three people side by side: photo, name, and "Last call Nov 2". A press on a person opens her
 conversation with him ("Message", as in his box). A small grey "×" at the corner of each takes that person off the
 row until he has had another call with her. The box is not there when nobody qualifies, and never with a count.
@@ -386,6 +386,12 @@ The founder looked at the row and asked whether each box should have a "Message"
 whole box is still the button, so a touch anywhere on it opens the conversation; the word says what the touch
 does. In a narrow box the button takes the box's width and its word stays on one line. The apps are sent the word
 with the row (`lately.button`); a server of before it sends none, and the app then draws the box without it.
+
+### Under the calendar (the founder, 21 December 2026)
+
+The box "Haven't called lately" stood over the calendar. The founder: it "should go below the calendar, not above
+it". It now stands directly under the calendar, on the website and in the apps: her calls come first, a hint
+after. The yellow row "Check in with Sam" stays on top: that is a reminder she set for that day.
 
 ## For the lawyer (written into `docs/for-the-lawyer.md` with the part it belongs to)
 

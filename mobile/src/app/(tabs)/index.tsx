@@ -175,9 +175,6 @@ export default function HomePlace() {
       {/* The calls that are coming, and the requests this person sent, each with what can be done with it (plans/141, part 3). */}
       <UpcomingCalls upcoming={home.upcoming} />
       <YourRequests requests={home.ownRequests} onChanged={reload} refused={refused} />
-      {/* "Haven't called lately" (plans/158-check-in.md, part 4): up to three past customers, over the calendar as on the website. An older server sends none. */}
-      <NotLately row={home.lately} onChanged={reload} refused={refused} />
-
       {home.calendar.shown ? (
         <Card>
           <Heading>Your calendar</Heading>
@@ -216,6 +213,8 @@ export default function HomePlace() {
         <Notice>{answerSaid}</Notice>
       ) : null}
 
+      {/* "Haven't called lately" (plans/158-check-in.md, part 4): up to three past customers, directly under the calendar as on the website (the founder, 21 December 2026). An older server sends none. */}
+      <NotLately row={home.lately} onChanged={reload} refused={refused} />
       <MemberTime lines={home.memberTime} />
       <HostsYouFollow followed={home.followed} />
       {home.suggested ? <SuggestedHosts suggested={home.suggested} onChanged={() => void reload()} refused={refused} /> : null}

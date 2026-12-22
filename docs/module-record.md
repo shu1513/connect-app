@@ -23674,3 +23674,9 @@ own box, nothing in the box changes while "Save" is on its way, a past day is st
 box, and a person's box on the app's People screen now shows the nearest reminder of any
 kind (a new field `any`; an app of before is handed what it was). Checked again after the
 fixes.
+
+## "Haven't called lately" moved under the calendar (21 December 2026)
+
+The founder: the box "should go below the calendar, not above it". It now stands directly under
+"Your calendar" on the home page, on the website and in the apps (`plans/158-check-in.md`,
+"Under the calendar"). Nothing else changed.
