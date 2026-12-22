@@ -356,6 +356,24 @@ Four points, all in the app's row, all taken:
 Astra found nothing wrong in what an app user can learn or change, in older and newer apps and servers together,
 in what a screen reader says, or in anything reaching the customer.
 
+### CodeRabbit on part 4
+
+Six small points. Three taken:
+
+- If the "×" did not go through (no connection, say) and the screen could still be read, Sam stayed on the row
+  with nothing said. Now the server's sentence stands over the row while he is on it.
+- The real check now also removes someone who signed up and then met an error before the check had noted them.
+- A clean-up step of the real check that fails now makes the run fail.
+
+Three not taken, and why:
+
+- Buttons that come back a moment early when she changes the calendar day while a "×" is on its way: the worst
+  that happens is a touch on a past customer that opens her conversation with him.
+- A check that the website under test uses the same database as the script: no page says which database a
+  website uses, and the script already stops with that question when the two differ.
+- The name of someone who was both her customer and her host: the row is about him as her customer, and a
+  customer is named to a host by his account name everywhere.
+
 ## For the lawyer (written into `docs/for-the-lawyer.md` with the part it belongs to)
 
 - Part 1 (section 106): a reminder is one more thing a host keeps about a named customer without his knowing (like

@@ -64,7 +64,11 @@ export function NotLately({ row, onChanged, refused }: { row: AppHome["lately"];
     setSaid(null);
     const answer = await ask<unknown>(`/api/app/contacts/${one.key}/not-lately-hide`, { body: {} });
     // Whatever came of it, the screen is read again: it shows the row there is. The buttons wait for that reading.
-    if (!refused(answer)) await changed.current();
+    if (!refused(answer)) {
+      await changed.current();
+      // A step that did not go through says so, over the row, for as long as he is still on it.
+      if (!answer.ok) setSaid({ key: one.key, words: answer.message });
+    }
     working.current = false;
     setBusy(false);
   }

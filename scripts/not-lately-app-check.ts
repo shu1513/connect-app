@@ -250,8 +250,19 @@ async function main() {
     const end = await queues();
     check("no email and no message was written for any of it", JSON.stringify(end) === JSON.stringify(before), { before, end });
   } finally {
-    const ids = made.length ? made : ["-"];
-    const quietly = (work: PromiseLike<unknown>) => Promise.resolve(work).then(() => undefined, (error: Error) => console.log(`  (clean-up: ${error.message.slice(0, 160)})`));
+    // A clean-up step that fails is a failure of the run: what it left behind would be met by the next one.
+    const quietly = (work: PromiseLike<unknown>) =>
+      Promise.resolve(work).then(
+        () => undefined,
+        (error: Error) => {
+          failures++;
+          console.log(`  (clean-up FAILED: ${error.message.slice(0, 160)})`);
+        },
+      );
+    // Someone who signed up and then met an error before being noted is found by this run's email addresses.
+    const signedUp = await db.select({ id: schema.user.id }).from(schema.user).where(like(schema.user.email, `applately-${RUN}-%`)).catch(() => []);
+    const all = [...new Set([...made, ...signedUp.map((one) => one.id)])];
+    const ids = all.length ? all : ["-"];
     await quietly(setSwitches({ appConversations: switchesBefore.appConversations, conversationsOff: switchesBefore.conversationsOff }));
     await quietly(db.delete(hidden).where(or(inArray(hidden.hostId, ids), inArray(hidden.customerId, ids))));
     await quietly(db.delete(schema.conversations).where(or(inArray(schema.conversations.hostId, ids), inArray(schema.conversations.customerId, ids))));
