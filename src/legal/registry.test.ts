@@ -350,7 +350,7 @@ describe("which version is in effect", () => {
   });
 
   it("the newest Privacy Policy says what is kept for someone who asks to be told when a host has a time open (plans/149)", () => {
-    expect(DOCUMENTS["privacy-policy"].versions.at(-2)!.version).toBe("2026-12-19");
+    expect(DOCUMENTS["privacy-policy"].versions.at(-3)!.version).toBe("2026-12-19");
     const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
     const privacy = flat("2026-12-19");
     expect(privacy).toContain('If you press "Notify me when a time opens" on a host\'s page, we keep which host it is, the hours of the week you marked,');
@@ -362,14 +362,27 @@ describe("which version is in effect", () => {
   });
 
   it("the newest Privacy Policy names \"Unfollow\" on the host's page as the way out of the follow a call brings: the page after a call has no \"Don't follow\" (plans/157)", () => {
-    expect(DOCUMENTS["privacy-policy"].versions.at(-1)!.version).toBe("2026-12-21");
+    expect(DOCUMENTS["privacy-policy"].versions.at(-2)!.version).toBe("2026-12-21");
     const privacy = textOf("privacy-policy", "2026-12-21")!.replace(/\s+/g, " ");
     expect(privacy).toContain("A call with a host that took place also makes you follow that host. You can unfollow at any time on the host's page, and a host you unfollowed is not followed again for you.");
     expect(privacy).not.toContain("Don't follow");
   });
 
+  it("the newest Privacy Policy says what is counted about a host's posts, what the host sees, and that the note of a press lives 30 minutes (plans/161)", () => {
+    expect(DOCUMENTS["privacy-policy"].versions.at(-1)!.version).toBe("2026-12-22");
+    const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
+    const privacy = flat("2026-12-22");
+    expect(privacy).toContain("While you are signed in and a host's post is on your screen in your home feed, we add one to a number for that post.");
+    expect(privacy).toContain("After 30 minutes the note counts for nothing, and our clean-up, which runs about once an hour, deletes it. We add to a post's numbers only in its first 7 days. The four numbers are kept while the post is, and hold no names and no days.");
+    expect(privacy).toContain("**A host sees four numbers under each of their own posts:**");
+    expect(privacy).toContain("A host with fewer than 5 followers is shown none of these numbers.");
+    expect(privacy).toContain("may be able to tell that your request came from that post");
+    expect(privacy).toContain("| The note of which post of a host you pressed last (section 2.2) | Deleted by our clean-up, which runs about once an hour, once the note is 30 minutes old.");
+    expect(flat("2026-12-21")).not.toContain("How a host's posts do");
+  });
+
   it("the Privacy Policy of 17 December says that the hosts a person asks for a call, and the hosts they follow, see the accounts they connected (plans/132)", () => {
-    expect(DOCUMENTS["privacy-policy"].versions.at(-3)!.version).toBe("2026-12-17");
+    expect(DOCUMENTS["privacy-policy"].versions.at(-4)!.version).toBe("2026-12-17");
     const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
     const privacy = flat("2026-12-17");
     expect(privacy).toContain("**A host you ask for a call sees** your name, your photo if you have one, the social accounts you connected,");

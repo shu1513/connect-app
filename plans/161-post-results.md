@@ -1,7 +1,7 @@
 # Plan 161: post results (which of her posts bring requests)
 
-**Part 1 is built (22 December 2026): the chart and the page "Post results" on the website. Parts 2 and 3 are
-not built yet.** Written 21 December 2026 from the code on `main` after pull request 559.
+**Part 1 is built (22 December 2026): the chart and the page "Post results" on the website. Part 2 is built too:
+the counting and the numbers under each post, switched on. Parts 3 and 4 are not built yet.** Written 21 December 2026 from the code on `main` after pull request 559.
 The founder asked for the plan ("do plan flow") after talking the idea through the same day, and said "you know
 the build flow, do it carefully" on 22 December 2026. Astra was asked
 for its own proposal first, without seeing mine; what was taken from it is at the end.
@@ -112,6 +112,86 @@ post goes from "2 requests" to "3 requests" as Ben's request arrives, she can te
 - **C. Sorting.** Her posts stand newest first. The founder asked "should we have some kind of sorting?"; I
   offered one small choice, "Newest" or "Most requests", with part 2, when the numbers exist. Not answered yet.
 
+## The followers graph (the founder, 22 December 2026): a plan, not built
+
+The founder:
+
+> "to motivate/help hosts get more followers, how about we have followers number track with graph, with shared
+> link button right below the graph so after the host seeing how her follower grew or shrank over the past few
+> days, the host can feel motivated to share her one-pager link in her social media so she would have more
+> exposure - also our app would have more exposure"
+
+> "I want all analytics in one place"
+
+So it stands on the same page as the requests chart and her posts, not on "Your followers" (which I had
+suggested). Maya opens the page and reads, from the top:
+
+```
+ Followers · last 28 days
+                          ___/‾‾ 128
+   118 ____/‾‾‾\___/‾‾‾
+ Nov 25                      Dec 22
+ 128 followers · 10 more than 28 days ago
+ [ Share your link ]
+
+ Requests · last 28 days
+ (the chart of part 1)
+
+ (her posts, with their numbers from part 2)
+```
+
+- **F1 (the founder). A graph of how many people follow her, day by day**, and right under it the button
+  "Share your link", the one her home page has, which shares or copies the address of her page.
+- **F2 (the founder). On the one page with her other numbers.**
+- F3 (mine). **The same 28 days as the requests chart**, on her own clock, so the two charts stand on the same
+  days, one under the other. (The founder asked whether 7 days would do for the requests chart; I recommended
+  28, because most hosts post about once a week, and it stayed.)
+- F4 (mine). **A line, not bars.** A follower number moves a little on a large base (118 to 128); bars from zero
+  would all look alike. The line runs between her lowest and her highest number of those days, and the first
+  and the last number are written at its ends.
+- F5 (mine). **One line of words under it**: "128 followers · 10 more than 28 days ago", or "3 fewer than 28
+  days ago", or only "128 followers" when nothing changed. The number it compares with is the one at the end of
+  the day before the graph's first day, so someone who followed on the first day counts as gained.
+- F6 (mine). **Nothing new is stored.** Each follow already keeps the moment it began and the moment it ended.
+  Someone counts as her follower on a day when his follow had begun by the end of that day and nothing had put
+  an end to it by then: his unfollow, a block between the two, or his account being paused or closed. Each of
+  those has its own moment already (the block's, the pause's, the closing's). Today's number is then exactly
+  the one her home page says ("128 followers"), and a past day does not change when she blocks someone today.
+- F7 (mine). **A host whose number was zero on every one of those days gets no graph**: the sentence her "Your
+  followers" page has ("Nobody follows you yet. …") and the button. A host with 50 followers and no change gets
+  a flat line at 50; one who lost her last follower yesterday sees the line go down to zero.
+- F8 (mine). **The button only for a host whose page is open to everyone**, as on her home page. The graph is for
+  every host who has followers. So the link in the line "Hosting" on her home page is then there for a host who
+  has followers or a post people can see (today: only for one with a post).
+- F10 (mine, my reading of "all analytics in one place"). **The lines about visits to her page move here too**
+  (plan 72: "Last 7 days: 42 visits to your page · 3 call requests", today under "Share your link" on her home
+  page; switched off until the lawyer has looked, so nobody sees them yet). They stand under the followers
+  graph and are taken off the home page, on the website with part 3 and in the apps with part 4.
+- F9 (mine). **The page is then called "Insights"**, on the page and in the line "Hosting": "Post results" no
+  longer says what is on it, and it is the word hosts know from Instagram and YouTube for their own numbers.
+  Its address becomes `/host/insights`. Waits for the founder's word; until then it stays "Post results".
+
+Known limits. The past is worked out from what is kept today, so it is an estimate:
+
+- Someone who unfollowed and later followed again is kept as one follow that began the second time. The days of
+  his first follow are lost, and his return looks like a new follower. With many such people the earlier days
+  read too low.
+- A pause or a closing that was lifted again, and a block that was taken back, leave no moment behind: those
+  days count as followed.
+- An account that is wiped takes its follow with it. A wipe starts 29 days after the account was deleted, which
+  is outside the graph's 28 days.
+
+One thing for the lawyer (section 110): she can see on which day her number went down. With her list of
+followers, which shows since when each follows, she could work out who left. Today she could do the same by
+comparing the list on two days.
+
+**How it would be built.** The rule as plain logic with tests in `src/lib/posts/result-rules.ts` (the number of
+each day from a follow's begin and its end, the number of the day before the first, the flat line when the
+lowest and the highest are the same, the words of the line). The reading in `src/lib/follows/followers.ts`
+beside `followerCountOf`: for each follow of hers its begin and its end, where the end is the earliest of the
+unfollow, a block between the two, and his account's pause or closing; nothing else leaves the server. The line is a plain drawing (SVG) in a new small component;
+no chart library. The button is `ShareLink` (`src/components/copy-link.tsx`). The phone apps get it with part 4.
+
 ## Parts
 
 1. **The chart and the page "Post results", website.** No tracking, no database change, no switch. The link on
@@ -119,8 +199,9 @@ post goes from "2 requests" to "3 requests" as Ben's request arrives, she can te
 2. **Counting and the numbers per post, website.** One database change (four numbers on each post, one small
    table, one switch column), the signals, the lines under her posts and on the results page, the 5 followers
    rule, the clean-up, a check script on a private database, the Privacy Policy draft's sentence.
-3. **Phone apps.** The page, the chart, the lines and the signals in both apps, walked on the iPhone simulator
-   and the Android test phone.
+3. **The followers graph, website** (above), with the visits lines moved under it. No database change.
+4. **Phone apps.** The page, both charts, the lines and the signals in both apps, walked on the iPhone
+   simulator and the Android test phone. (It was part 3 until the followers graph came in between.)
 
 Each part: build, Astra reads the code, fix, pull request, CodeRabbit, merge when green, real check again
 after review edits.
@@ -147,6 +228,41 @@ after review edits.
 - Checked: type and style checks, all tests, and real pictures of the page and the home line at a computer's and
   a phone's width, with a made-up host on a private database (25 requests on 12 days, 6 posts; every bar, dot
   and day read against what was put in).
+
+## What part 2 built (22 December 2026)
+
+- **The database change** `drizzle/0147_post_results.sql`: four numbers on each video post and each text post
+  (views, opened your page, requests, requests from new people), the table `post_presses` (one note per person
+  and host), and the switch `post_results` on `site_switches`, born on.
+- **A view** (`src/components/seen-posts.tsx`, in the home feed): half of a post on the screen for one second,
+  once per post and page load, several posts in one call, nothing while the page is in another tab.
+- **A press** on her name on a post in the feed (`src/components/video-posts.tsx`), told by the press itself,
+  every press, also a press with the middle button.
+- **The server's side** (`src/lib/posts/result-counting.ts`): each signal asks the switch, believes only posts
+  that person may have in his feed right now (`feedPostsAmong` in `views.ts`, the feed's own looks), and counts
+  only a post in its first 7 days. A paused person's signals are not counted.
+- **A request** (`src/lib/posts/result-request.ts`): counted inside the step that sends it (`sendToHost`) and,
+  for a member, the step that books his call. It runs in a step of its own: if the count fails, the request is
+  sent all the same and the failure is only written to the log.
+- **The line** under each of her own posts on her page and on "Post results"
+  (`src/components/result-line.tsx`): it breaks only between its parts. Not shown to anyone else, not while
+  the switch is off, and not to a host with fewer than 5 followers (R8, asked on the server).
+- **The founder's switch** "Count post results" on the admin page "Reports and safety".
+- **Clean-up**: the helper's hourly clean-up deletes press notes older than 30 minutes; wiping an account
+  deletes the notes of and about that person. A closed host's posts are deleted with her numbers, as before.
+- **The Privacy Policy draft of 22 December 2026**: sections 2.2, 3, 4.1 and 7. Lawyer file section 110.
+- **Checked**: `scripts/post-results-check.ts` on a private database (37 checks: views, presses, requests, new
+  people, the 30 minutes, the 7 days, the 5 followers, the switch, a failing count, a post held by something
+  else, two tabs, more than 30 posts, the clean-up), the rules' tests, and a real try in a hidden browser: a
+  follower's feed added one view to the post on his screen and one more to the post he scrolled to, nothing
+  while the tab was behind another and one when it came back, a press on her name added one "opened your page"
+  and wrote the note, and he was shown no line on her page. Pictures of her page and "Post results" at both
+  widths. All of it run again after Astra's points were taken.
+- **Not done in part 2:** no limit on how many signals one account may send (the project has no limit to
+  reuse; made-up views would mislead only that one host). The admin switch's button was not pressed in a
+  browser (the admin pages need a second sign-in step); the switch itself is in the check script. A member's
+  booking is not in the check script (a membership needs a paid host with a payout account); it goes through
+  the same step. The phone apps send no signals yet, so a view or a press in an app is not counted (part 4).
 
 ## How it would be built
 
@@ -181,12 +297,13 @@ after review edits.
   on which cards are on screen: measure the cards the way `mobile/src/home/sections.tsx` does, with the one
   second, and stop while Home is covered), `post-top.tsx` (the press), a new screen, new addresses under
   `/api/app` named in `src/lib/app-door/addresses.ts` and `scripts/app-sweep-check.ts`. A copy of the app
-  from before part 3 sends no signals: its views are not counted.
+  from before part 4 sends no signals: its views are not counted.
 
 ## What is not built, and why (kept up to date)
 
-- **Part 2** (counting and the numbers per post, with "from new people" and the switch, born on) and **part 3**
-  (the phone apps): next, in this order. Nothing blocks them.
+- **Part 3** (the followers graph) and **part 4** (the phone apps): next, in this order. Nothing blocks them.
+  Until part 4, a view or a press inside a phone app is not counted.
+- **The name "Insights"** for the page (F9): waits for the founder's word.
 - **A sort control**: waits for the founder's answer to choice C.
 - **Left out on purpose:** credit for a request days after a view (nobody can know which post did it; the
   chart covers it); splitting one request between posts; YouTube's own play counts; money earned per post;
@@ -204,6 +321,42 @@ happen: only a signed-in person sees posts). Not taken: only first requests and 
 founder decided R4 and R5); leaving suggested posts out; keeping daily totals for 90 days; a sort control.
 One caution of Astra's is kept as a known limit: a weak post on a day she is available can beat a strong post
 on a day her calendar is full, and the numbers cannot show that.
+
+## Astra's read of part 2's code (GPT-6.3 Astra, high, 22 December 2026): "not ready", ten points, all taken
+
+Nobody but the host is handed her numbers, and nobody learns who saw or pressed: found sound. The ten points:
+
+1. Counting a request took her post's line, and the request's own step needed her account's line later (her
+   calendar, for a kept time). A host deleting her account at that moment takes the two the other way round, and
+   the two could wait for each other. Now the count takes her account's line first, the same order.
+2. The count could wait without end for a post the helper was writing to, with both calendars held. Now it
+   waits a second and a half at most and then gives up; the request goes on, uncounted.
+3. My cut to her newest 30 posts also cut the chart's dots. The cut is for the list only again.
+4. Of two presses in two tabs, the one written last won, not the one pressed last. Only a newer press replaces
+   the note now.
+5. A press made after a request was sent (in another tab, while the request waited its turn) could earn it. A
+   press must not be later than the request.
+6. Whether the page was in front was asked only when the second was over: a tab left and come back to counted,
+   and a second that ran out behind another tab was never begun again. Now a second is dropped when the page goes
+   behind, and begun anew when it comes back.
+7. Loading more posts began every unfinished second anew. One watcher now lives as long as the feed.
+8. The database change took the tables in an order in which the old helper, still running for a moment, takes
+   them the other way round. The switch's table is first now.
+9. A view whose telling failed could not be told again. The post stays watched.
+10. Words: the lawyer file said presses are believed only in a post's first 7 days (an older press is still
+    written down as his last), and the Privacy Policy draft said the note is deleted at 30 minutes (it counts
+    for nothing then, and the hourly clean-up deletes it).
+
+## Astra's check of the followers graph (GPT-6.3 Astra, high, 22 December 2026): "ready with changes", seven points
+
+Six taken, written in above. (1) "A person or two too low" had no basis: someone who follows again loses his
+first days, however many do it. (2) and (3) Taking out everyone who is blocked, paused or closed today from
+every past day would change the past whenever a block changes, and blocking a former caller would show that he
+had followed her: each of these now ends the follow at its own moment. (4) "28 days ago" was one day off. (5) A
+host with followers and no post could not reach the page. (6) "Nobody followed in those days" is not "no
+followers". (7) The visits lines of plan 72 would have stayed on the home page: moved (F10). Found sound: today's
+number equals the home page's; a follow that comes by itself after a call, and "Don't follow", count rightly;
+`ShareLink` can be used on the page as it is; the apps can be handed daily totals.
 
 ## Astra's check of this plan (GPT-6.3 Astra, high, 21 December 2026): "ready with changes", ten points
 

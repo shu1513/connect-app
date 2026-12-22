@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { barPixels, chartDays, chartFrom, dayLabel, postDay, RESULTS } from "./result-rules";
+import { barPixels, chartDays, chartFrom, COUNTING, countedSince, dayLabel, openShare, postDay, pressedSince, resultLine, RESULTS } from "./result-rules";
 import { RESULT_WORDS } from "./words";
 
 // plans/161-post-results.md, part 1: the chart and the page.
@@ -92,5 +92,56 @@ describe("the words of the page", () => {
     // Each day with a request or a post is named, so two charts with the same total do not sound alike.
     expect(RESULT_WORDS.chartSaid(28, 4, [RESULT_WORDS.daySaid("Dec 8", 1, 1), RESULT_WORDS.daySaid("Dec 12", 3, 0), RESULT_WORDS.daySaid("Dec 14", 0, 2)])).toBe("Last 28 days: 4 requests. Dec 8: 1 request, 1 post. Dec 12: 3 requests. Dec 14: 0 requests, 2 posts.");
     expect(RESULT_WORDS.chartSaid(28, 0, [])).toBe("Last 28 days: 0 requests.");
+  });
+});
+
+// Part 2: the numbers under each post.
+
+describe("the line under a post", () => {
+  it("is the plan's", () => {
+    expect(resultLine({ views: 320, opens: 32, requests: 3, newRequests: 0 })).toBe("320 views · 32 opened your page (10%) · 3 requests");
+    expect(resultLine({ views: 410, opens: 21, requests: 1, newRequests: 0 })).toBe("410 views · 21 opened your page (5%) · 1 request");
+  });
+  it("also says how many requests came from new people, while there are some (R14)", () => {
+    expect(resultLine({ views: 320, opens: 32, requests: 3, newRequests: 2 })).toBe("320 views · 32 opened your page (10%) · 3 requests · 2 from new people");
+    expect(resultLine({ views: 320, opens: 32, requests: 3, newRequests: 1 })).toBe("320 views · 32 opened your page (10%) · 3 requests · 1 from a new person");
+  });
+  it("is not there while all three numbers are zero: never \"0 views\" (R12)", () => {
+    expect(resultLine({ views: 0, opens: 0, requests: 0, newRequests: 0 })).toBeNull();
+  });
+  it("is there once one of them is counted, and writes a single one as one", () => {
+    expect(resultLine({ views: 1, opens: 0, requests: 0, newRequests: 0 })).toBe("1 view · 0 opened your page · 0 requests");
+    // A quick press can come before the one-second view.
+    expect(resultLine({ views: 0, opens: 1, requests: 0, newRequests: 0 })).toBe("0 views · 1 opened your page · 0 requests");
+    expect(resultLine({ views: 1200, opens: 3, requests: 0, newRequests: 0 })).toBe("1,200 views · 3 opened your page (under 1%) · 0 requests");
+  });
+});
+
+describe("the share of views that opened her page", () => {
+  it("is a whole percent of the views", () => {
+    expect(openShare(320, 32)).toBe("10%");
+    expect(openShare(3, 1)).toBe("33%");
+    expect(openShare(4, 4)).toBe("100%");
+  });
+  it("is left out without a view, without a press, and where presses outnumber views", () => {
+    expect(openShare(0, 0)).toBeNull();
+    expect(openShare(0, 2)).toBeNull();
+    expect(openShare(10, 0)).toBeNull();
+    expect(openShare(1, 2)).toBeNull();
+  });
+});
+
+describe("how long things count", () => {
+  const at = new Date("2026-12-22T21:00:00.000Z");
+  it("a post for its first 7 days (R10)", () => {
+    expect(COUNTING.days).toBe(7);
+    expect(countedSince(at).toISOString()).toBe("2026-12-15T21:00:00.000Z");
+  });
+  it("a press for 30 minutes (R3)", () => {
+    expect(COUNTING.pressMinutes).toBe(30);
+    expect(pressedSince(at).toISOString()).toBe("2026-12-22T20:30:00.000Z");
+  });
+  it("and a host needs 5 followers to be shown numbers per post (R8)", () => {
+    expect(COUNTING.followersNeeded).toBe(5);
   });
 });

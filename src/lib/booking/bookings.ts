@@ -37,6 +37,7 @@ import { cardToUse, keepCard, leftACardList } from "./saved-cards";
 import { hasBlockFrom, ownDaysFor, stretchesFor, isOpenStart, openStarts, todayIn, withOwnBreak, type Interval, type OwnDay } from "./slots";
 import { APP_NAME } from "@/lib/home/app-name";
 import { endWaitInStep } from "@/lib/waits/end";
+import { countRequestInStep } from "@/lib/posts/result-request";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -674,6 +675,8 @@ async function sendToHost(tx: Tx, booking: Booking, now: Date, paymentMethodId: 
     })
     .where(eq(schema.bookings.id, booking.id))
     .returning();
+  // Post results (plans/161-post-results.md, R3 and R4): a request counts for the post that brought it the moment it is sent.
+  await countRequestInStep(tx, sent, now);
   // A request for a kept time is fixed in this same step (plans/56, decision 9): the "sent" email, which says that
   // others can still ask for the time and that an answer will come, would be untrue for it.
   if (!sent.keptTimeId) await queueBookingEmails(tx, sent, "sent");

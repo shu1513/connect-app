@@ -28,8 +28,9 @@
  * These are the periods of the draft Privacy Policy (section 7) that do not depend on an account
  * being closed. What happens on closing is plans/45, parts 19 to 19c.
  */
-import { and, inArray, isNotNull, like, lt, ne, or, sql } from "drizzle-orm";
+import { and, inArray, isNotNull, like, lt, lte, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { pressedSince } from "@/lib/posts/result-rules";
 import { deleteOldReportPictures } from "@/lib/safety/report-picture";
 import { ofAMarkedRecord, ofANeededRecord, stillNeeded } from "@/lib/still-needed";
 import { dayOf } from "@/lib/visits/rules";
@@ -162,7 +163,16 @@ export async function deleteOldVisitMarks(now: Date): Promise<void> {
   await db.delete(schema.pageVisitMarks).where(lt(schema.pageVisitMarks.day, dayOf(now)));
 }
 
-/** All six, for the helper. One failing does not stop the others. */
+/**
+ * The notes of whose name a person pressed on a post (plans/161-post-results.md, R3), once they are older than 30
+ * minutes: nothing counts for them any more. Here, and not beside the counting, so that this file loads only the
+ * rule's 30 minutes.
+ */
+export async function deleteOldPresses(now: Date): Promise<void> {
+  await db.delete(schema.postPresses).where(lte(schema.postPresses.pressedAt, pressedSince(now)));
+}
+
+/** All seven, for the helper. One failing does not stop the others. */
 export async function runRetention(now: Date): Promise<void> {
   await emptyOldEmails(now).catch((error) => console.error("[retention] emptying old emails failed; will retry", error));
   await deleteOldLogins(now).catch((error) => console.error("[retention] deleting old login records failed; will retry", error));
@@ -173,4 +183,6 @@ export async function runRetention(now: Date): Promise<void> {
   await deleteOldVisitMarks(now).catch((error) => console.error(`[retention] deleting old marks of page visits failed; will retry (${error instanceof Error ? error.name : "unknown error"})`));
   // The picture a reporter added to a report, 6 months after the report was closed (plans/62-stand-in-hosts.md, decision 16; plans/80-report-picture-six-months.md).
   await deleteOldReportPictures(now).catch((error) => console.error(`[retention] deleting old report pictures failed; will retry (${error instanceof Error ? error.name : "unknown error"})`));
+  // The note of whose name a person pressed on a post, once it is older than 30 minutes (plans/161-post-results.md).
+  await deleteOldPresses(now).catch((error) => console.error(`[retention] deleting old press notes of posts failed; will retry (${error instanceof Error ? error.name : "unknown error"})`));
 }

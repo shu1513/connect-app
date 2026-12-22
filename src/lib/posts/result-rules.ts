@@ -68,3 +68,57 @@ export function postDay(at: Date, now: Date, timeZone: string): string {
   const day = dayOf(at, timeZone);
   return day.slice(0, 4) === dayOf(now, timeZone).slice(0, 4) ? dayLabel(day) : `${dayLabel(day)}, ${day.slice(0, 4)}`;
 }
+
+// ---------------------------------------------------------------------------
+// Part 2: the numbers under each post.
+// ---------------------------------------------------------------------------
+
+/** The rules of the counting (plans/161-post-results.md, R1 to R12). */
+export const COUNTING = {
+  /** A view: at least this much of the post on the screen (R1) ... */
+  viewPart: 0.5,
+  /** ... for this long, in milliseconds. */
+  viewMs: 1000,
+  /** A request counts for the post whose name he pressed within so many minutes before (R3). The press note lives as long. */
+  pressMinutes: 30,
+  /** Counting for a post stops so many days after it went up (R10). */
+  days: 7,
+  /** A host with fewer followers than this gets no numbers per post (R8, the founder: "do 5"). */
+  followersNeeded: 5,
+  /** How many posts one signal names at most: as many as the feed hands out at a time. */
+  perSignal: 10,
+} as const;
+
+/** The earliest moment a post may have gone up to still be counted now (R10). */
+export const countedSince = (now: Date): Date => new Date(now.getTime() - COUNTING.days * DAY_MS);
+
+/** The earliest moment of a press that a request sent now still counts for (R3). */
+export const pressedSince = (now: Date): Date => new Date(now.getTime() - COUNTING.pressMinutes * 60_000);
+
+export type PostNumbers = { views: number; opens: number; requests: number; newRequests: number };
+
+const some = (count: number, one: string, many: string): string => `${count.toLocaleString("en-US")} ${count === 1 ? one : many}`;
+
+/**
+ * The share of the views that led to a press on her name: "10%". None without a view, and none where more presses
+ * than views were counted (a quick press can come before the one-second view): a share above 100% would say nothing.
+ */
+export function openShare(views: number, opens: number): string | null {
+  if (views <= 0 || opens <= 0 || opens > views) return null;
+  const percent = Math.round((opens / views) * 100);
+  return percent < 1 ? "under 1%" : `${percent}%`;
+}
+
+/**
+ * The line under one of her posts: "320 views · 32 opened your page (10%) · 3 requests · 2 from new people". The
+ * last part only while it is above zero (R14). No line at all while views, presses and requests are all zero
+ * (R12): never "0 views".
+ */
+export function resultLine(numbers: PostNumbers): string | null {
+  const { views, opens, requests, newRequests } = numbers;
+  if (views <= 0 && opens <= 0 && requests <= 0) return null;
+  const share = openShare(views, opens);
+  const parts = [some(views, "view", "views"), `${opens.toLocaleString("en-US")} opened your page${share ? ` (${share})` : ""}`, some(requests, "request", "requests")];
+  if (newRequests > 0) parts.push(newRequests === 1 ? "1 from a new person" : `${newRequests.toLocaleString("en-US")} from new people`);
+  return parts.join(" · ");
+}

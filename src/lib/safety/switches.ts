@@ -73,6 +73,11 @@ export type Switches = {
    */
   textPosts: boolean;
   /**
+   * Counting post results (plans/161-post-results.md, choice A). Born on (the founder, 22 December 2026), and on
+   * also where no switch has been saved yet. Off: nothing is counted and no host is shown a number under a post.
+   */
+  postResults: boolean;
+  /**
    * Counting visits to host pages (plans/72-page-visits.md, choice A): null means off, a moment means on since
    * then. Born off, and off also where no switch has been saved yet. Set by `setPageVisits`, not by `setSwitches`.
    */
@@ -122,6 +127,7 @@ export async function switches(reader: Pick<typeof db, "select"> = db): Promise<
     // Posts from YouTube are on unless the founder unticked it: no row yet means "youtube", like the column's own default.
     postsNetworks: readNetworks(row ? row.postsNetworks : "youtube"),
     textPosts: row?.textPosts ?? false,
+    postResults: row?.postResults ?? true,
     pageVisitsOnAt: row?.pageVisitsOnAt ?? null,
   };
 }
@@ -152,6 +158,7 @@ export async function setSwitches(values: Partial<Omit<Switches, "pageVisitsOnAt
     ...(values.sixCountriesOff !== undefined ? { sixCountriesOff: values.sixCountriesOff } : {}),
     ...(values.postsNetworks !== undefined ? { postsNetworks: readNetworks(values.postsNetworks.join(",")).join(",") } : {}),
     ...(values.textPosts !== undefined ? { textPosts: values.textPosts } : {}),
+    ...(values.postResults !== undefined ? { postResults: values.postResults } : {}),
     updatedAt: new Date(),
   };
   await writer

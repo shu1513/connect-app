@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { SeenPosts } from "./seen-posts";
 import { TextCard, VideoCard } from "./video-posts";
 import { warm } from "./warm-ui";
 import { cardsStill } from "@/lib/posts/rules";
@@ -94,6 +95,8 @@ export function HomeFeed(props: { first: HomeCard[]; rest: string[]; hosts: stri
           );
         })}
       </ul>
+      {/* Which posts were really on the screen is told to the server (plans/161-post-results.md): a host sees how often each of her posts was seen. */}
+      <SeenPosts ids={shown.map((card) => card.post.id)} />
       <div ref={end} aria-hidden />
       <p className="text-sm text-[#57534e]" role="status">
         {state === "loading" && POST_WORDS.feedLoading}

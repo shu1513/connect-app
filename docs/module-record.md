@@ -23715,3 +23715,17 @@ section 110.
 
 Checked: type and style checks, all tests, and real pictures at a computer's and a phone's width on a private
 database. The numbers per post (part 2) and the phone apps (part 3) are not built yet.
+
+## Plan 161, part 2: the numbers under each post (22 December 2026)
+
+`plans/161-post-results.md`, "What part 2 built". A host now reads under each of her own posts, on her page and
+on "Post results", a line like "320 views · 32 opened your page (10%) · 3 requests · 2 from new people". A view
+is half of a post on a follower's screen in the home feed for one second; "opened your page" is a press on her
+name on the post; a request counts when it is sent within 30 minutes of such a press. Counted only in a post's
+first 7 days, never shown to a host with fewer than 5 followers, and never to anyone but her. The founder's
+decisions of the day: the counting has a switch ("Count post results", admin page "Reports and safety") and is
+on from the start; "from new people" is on the line. Database change 0147. A new Privacy Policy draft of 22
+December. Lawyer file section 110.
+
+Checked: type and style checks, the tests, `scripts/post-results-check.ts` on a private database, and a real try
+in a hidden browser with pictures. Not built yet: the followers graph (part 3) and the phone apps (part 4).
