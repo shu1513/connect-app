@@ -6526,8 +6526,8 @@ requests for a call. The plan (`plans/161-post-results.md`):
 
 What would be stored: three numbers per post, with no names and no days. And, for at most
 30 minutes and about one clean-up round more, one note per person and host: which of her
-posts he pressed last, and when. It is deleted when his request uses it or when it is too
-old. No list of who saw which post is kept, there is no cookie and no other company's tool.
+posts he pressed last, and when. The helper's clean-up deletes it once it is older than 30
+minutes. No list of who saw which post is kept, there is no cookie and no other company's tool.
 Only people who are signed in see posts at all, so every view and press is by an account
 holder. A host with fewer than 5 followers gets no numbers per post, because with so few
 she could tell who pressed. The counting would have its own switch for the founder, born
