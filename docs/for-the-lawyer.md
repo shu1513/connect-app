@@ -6482,3 +6482,31 @@ on, says only "You have a reminder." and names nobody.
 4. Her line is free text. She could write something about a customer's health or another
    sensitive matter. Is a sentence needed that tells hosts not to (as for her notes), or is
    the notes' answer enough?
+
+## 109. A customer who marked hours is also told when the host is "Available now" in them (new, plan 160 part 1, 21 December 2026; asked for by the founder)
+
+Section 93 is about a customer who presses "Notify me" on a host's page and marks hours of
+the week: he is told when a time he could book opens in those hours. The same hours now do
+a second thing. When the host switches on "Available now" inside them, he gets:
+
+- a row on top of his own home page, "Maya Chen is available now", which leads to her page
+  and goes away by itself when she switches off;
+- a notification on his phone, which reads "A host you asked about is available now." and
+  names nobody. At most one about one host in 24 hours. (Phone notifications are not
+  switched on in the apps yet, so today it is the row only.)
+
+There is no email and no message in his inbox. He is told only while he could really call
+her (no block, no pause, nothing owed, she did not just say no to him). It stops the way
+section 93 stops: when he books a call with her, or presses "Stop".
+
+**Questions:**
+
+1. He asked for it himself, for that host and those hours. Is a phone notification "she is
+   available now" still an advertisement that needs a consent of its own, or its own way to
+   switch it off apart from "Stop", in the countries hosts and customers are in?
+2. The Privacy Policy says what the marked hours are used for. Does "and to tell you when
+   she is available now in those hours" need its own sentence there? (Nothing was added.)
+3. "Notify me when a time opens" is what he pressed. Is it a fair reading of that button
+   that he is also told when she is available for a call right now, or must the button or
+   the line under it say so?
+

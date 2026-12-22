@@ -4,7 +4,7 @@
  * whether he is told now. Plain logic with no database, so it can be tested on its own.
  */
 import { Temporal } from "@js-temporal/polyfill";
-import { markAt } from "@/lib/home/wait-hours";
+import { markAt, WAIT_HOURS } from "@/lib/home/wait-hours";
 
 const HOUR = 3_600_000;
 
@@ -15,7 +15,45 @@ export const WAIT = {
   roundEveryMs: 5 * 60_000,
   /** A message names at most this many times, then "and 4 more". */
   namedTimes: 3,
+  /** "She is available now" (plans/160): one person gets at most one phone notification about one host in this long. */
+  nowEveryMs: 24 * HOUR,
+  /** Such a notification is held this long, and looked at again before it goes: a host who switched on by mistake tells nobody. */
+  nowHoldMs: 60_000,
+  /** How often the helper looks for people to tell that a host is available now. */
+  nowRoundEveryMs: 60_000,
 } as const;
+
+/** Whether this moment is inside an hour the person marked, on the clock his marks are in. */
+export function markedNow(marks: readonly number[], timeZone: string, now: number | Date): boolean {
+  const mark = markAt(now, timeZone);
+  return mark !== null && marks.includes(mark);
+}
+
+/**
+ * The end of the run of marked hours this moment is in: the start of the first hour after it that he did not mark,
+ * on the clock his marks are in. Null outside his marks. Found by asking that clock a quarter of an hour at a
+ * time (every clock on earth is set to a quarter), so a zone half an hour off, and the night a clock is moved, come
+ * out right. Someone who marked the whole week has no end: about a week from now.
+ */
+export function markedUntil(marks: readonly number[], timeZone: string, now: number | Date): number | null {
+  const QUARTER = 15 * 60_000;
+  const at = new Date(now).getTime();
+  const marked = new Set(marks);
+  const inside = (moment: number) => {
+    const mark = markAt(moment, timeZone);
+    return mark !== null && marked.has(mark);
+  };
+  if (!inside(at)) return null;
+  let moment = Math.floor(at / QUARTER) * QUARTER + QUARTER;
+  for (let step = 0; step < WAIT_HOURS.inAWeek * 4 && inside(moment); step++) moment += QUARTER;
+  return moment;
+}
+
+/** The key of the phone notification "she is available now": the host, and the stretch she is available in. One stretch never makes two. */
+export const nowKey = (hostId: string, period: string): string => `time-wait-now:${hostId}:${period}`;
+
+/** Whether a notification's state means it never reached him: it does not count against the one a day. */
+export const nowNotSent = (status: string): boolean => status === "not_wanted" || status === "expired" || status === "refused";
 
 /**
  * Where a host's calendar ends: the start of the day after its last one, on her own clock. The rule for open

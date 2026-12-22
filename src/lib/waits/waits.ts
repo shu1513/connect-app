@@ -8,18 +8,22 @@
  * - He is told three ways in one database step: a message from the app with its email (`tell`), and a
  *   notification on his phones. The email waits for a postal address (rules.ts, `waitEmailsAddress`).
  * - Nothing is kept for him, and nothing here ever says who else waits or who got a time.
+ * - The same hours also tell him when she is "Available now" inside them
+ *   (plans/160-available-now-in-my-hours.md): a row on his home page and a notification on his phones, and
+ *   nothing else. See the last part of this file.
  */
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { TimeWait } from "@/db/schema";
-import { busyOf, offerOf, slotInput, takenAsHost, type Offer } from "@/lib/booking/bookings";
+import { askNowRefusal, busyOf, instantOffer, offerOf, slotInput, takenAsHost, type Offer } from "@/lib/booking/bookings";
+import { bookedSoon, takenNow } from "@/lib/booking/now-rules";
 import { LIMITS, takenUntil } from "@/lib/booking/rules";
 import { isCalendarZone, openStarts, type Interval } from "@/lib/booking/slots";
 import { APP_NAME } from "@/lib/home/app-name";
 import { WAIT_HOURS, WAIT_WORDS } from "@/lib/home/wait-hours";
 import { memberBookingView, memberOpenTimes } from "@/lib/membership/book";
 import { appUrl, tell } from "@/lib/messages/messages";
-import { queueConnectWrote } from "@/lib/notifications/phone-notices";
+import { queueConnectWrote, queueNotice } from "@/lib/notifications/phone-notices";
 import { isUnsubscribeToken, unsubscribeTokenFor } from "@/lib/notifications/unsubscribe";
 import { whyOwes } from "@/lib/payments/owing";
 import { hostForMemberByHandle } from "@/lib/membership/access";
@@ -28,7 +32,7 @@ import { publicProfile } from "@/lib/profiles/profiles";
 import { identityState } from "@/lib/safety/identity";
 import { mayStillAct } from "@/lib/safety/may-act";
 import { switches } from "@/lib/safety/switches";
-import { calendarEnd, insideMarks, lookAt, NO_ADDRESS_YET, readWaitKey, WAIT, waitEmailsAddress, waitKey, waitMessage } from "./rules";
+import { calendarEnd, insideMarks, lookAt, markedNow, markedUntil, NO_ADDRESS_YET, nowKey, nowNotSent, readWaitKey, WAIT, waitEmailsAddress, waitKey, waitMessage } from "./rules";
 
 const MINUTE = 60_000;
 const waits = schema.timeWaits;
@@ -380,4 +384,167 @@ export async function waitEmailProblem(email: { dedupeKey: string | null; to: st
   // Only ever to his address as it is now.
   const [person] = await db.select({ email: schema.user.email }).from(waits).innerJoin(schema.user, eq(schema.user.id, waits.customerId)).where(eq(waits.id, read.waitId));
   return person && person.email.trim().toLowerCase() === email.to.trim().toLowerCase() ? null : "their address has changed";
+}
+
+// ---------------------------------------------------------------------------
+// "She is available now", inside the hours he marked (plans/160-available-now-in-my-hours.md)
+// ---------------------------------------------------------------------------
+
+/** What a host offers for a call right now (bookings.ts, `instantOffer`): the one rule her page and the Following list ask. */
+type NowOffer = NonNullable<Awaited<ReturnType<typeof instantOffer>>>;
+
+/** The kind of the phone notification, as phone-words.ts names it. */
+const NOW_KIND = "host_available";
+
+/**
+ * Rule 2, for one waiting person and a host who is offered as available now: this moment is inside an hour he
+ * marked, and "Call now" on her page would be there for him and would not refuse him. The looks of "Tell me when
+ * a time opens" at the person (`openFor`), and the ones a request for a call now makes of him (bookings.ts).
+ * Nothing here is told to anybody: "no" only means no row and no notification.
+ */
+async function mayCallNow(wait: Pick<TimeWait, "customerId" | "hostId" | "hours" | "timeZone">, open: NowOffer, now: Date): Promise<boolean> {
+  if (!markedNow(wait.hours, wait.timeZone, now)) return false;
+  if (!(await mayStillAct(wait.customerId, wait.hostId))) return false;
+  if (await whyOwes(db, wait.customerId)) return false;
+  // A request of his already waits for her answer, for a call now or for a booked time.
+  const [asking] = await db
+    .select({ id: schema.bookings.id })
+    .from(schema.bookings)
+    .where(and(eq(schema.bookings.customerId, wait.customerId), eq(schema.bookings.hostId, wait.hostId), eq(schema.bookings.stage, "waiting")))
+    .limit(1);
+  if (asking) return false;
+  if (open.offer.verifiedOnly && !(await identityState(wait.customerId)).passed) return false;
+  // He must be free himself: nothing of his own running, nothing starting in the next minutes.
+  const own = await busyOf(db, wait.customerId, now);
+  if (takenNow(own, now) || bookedSoon(own, now)) return false;
+  // Another request of his for a call now waits somewhere, or she just said no to him or did not answer him.
+  return (await askNowRefusal(db, { customerId: wait.customerId, hostId: wait.hostId }, now)) === null;
+}
+
+/**
+ * The row on a person's home page: the hosts he asked to be told about who are available now, inside an hour he
+ * marked, and whom he could call at this moment. By name. Drawn from what is true now and never counted: it comes
+ * and goes with her switch (rule 5). Only hosts whose calendar says "available" are asked the whole question.
+ */
+export async function availableNowFor(customerId: string, now: Date): Promise<Array<{ hostId: string; name: string; handle: string }>> {
+  const all = await switches();
+  if (all.timeWaitsOff || all.requestsOff) return [];
+  const mine = await db
+    .select({ wait: waits, name: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle })
+    .from(waits)
+    .innerJoin(schema.hostCalendars, eq(schema.hostCalendars.userId, waits.hostId))
+    .innerJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, waits.hostId))
+    .where(and(eq(waits.customerId, customerId), gt(schema.hostCalendars.availableUntil, now)));
+  const found: Array<{ hostId: string; name: string; handle: string }> = [];
+  for (const row of mine) {
+    if (!markedNow(row.wait.hours, row.wait.timeZone, now)) continue;
+    const open = await instantOffer(row.wait.hostId, now);
+    if (open && (await mayCallNow(row.wait, open, now))) found.push({ hostId: row.wait.hostId, name: row.name, handle: row.handle });
+  }
+  return found.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * One look for one waiting person at a host who is available now: the notification is written, or not. Not for
+ * someone with no phone signed in (the row is what he has); not when one about this host reached him, or is on
+ * its way, in the last 24 hours; and never a second one for the same stretch she is available in.
+ */
+async function tellNow(wait: TimeWait, open: NowOffer, period: string, now: Date): Promise<boolean> {
+  const until = markedUntil(wait.hours, wait.timeZone, now);
+  if (until === null) return false;
+  const [phone] = await db.select({ id: schema.appPhones.id }).from(schema.appPhones).where(and(eq(schema.appPhones.userId, wait.customerId), isNull(schema.appPhones.endedAt))).limit(1);
+  if (!phone) return false;
+  const key = nowKey(wait.hostId, period);
+  const earlier = await db
+    .select({ status: schema.phoneNotices.status, eventKey: schema.phoneNotices.eventKey })
+    .from(schema.phoneNotices)
+    .where(
+      and(
+        eq(schema.phoneNotices.userId, wait.customerId),
+        eq(schema.phoneNotices.kind, NOW_KIND),
+        eq(schema.phoneNotices.aboutId, wait.hostId),
+        // The ones of the last 24 hours, and the one for this very stretch however old it is.
+        or(gt(schema.phoneNotices.createdAt, new Date(now.getTime() - WAIT.nowEveryMs)), eq(schema.phoneNotices.eventKey, key)),
+      ),
+    );
+  if (earlier.some((notice) => notice.eventKey === key || !nowNotSent(notice.status))) return false;
+  if (!(await mayCallNow(wait, open, now))) return false;
+  return db.transaction(async (tx) => {
+    // He still waits for her (he may have stopped it, or booked a call, while this was worked out), and no block or
+    // pause has come since.
+    const [mine] = await tx.select({ id: waits.id }).from(waits).where(eq(waits.id, wait.id)).for("key share");
+    if (!mine || !(await mayStillAct(wait.customerId, wait.hostId, tx))) return false;
+    // Held for a minute and looked at again before it goes (`nowNoticeStillSo`); not worth sending once his hours end.
+    await queueNotice(tx, { to: wait.customerId, kind: NOW_KIND, key, aboutId: wait.hostId, variant: period, notBefore: new Date(now.getTime() + WAIT.nowHoldMs), expiresAt: new Date(until) });
+    return true;
+  });
+}
+
+/**
+ * The helper's round, every minute: for each host who is available now and has somebody waiting, one look for
+ * each of those people. Few hosts are available at a time, so the round is small. Only a phone notification is
+ * written here, so nothing is done while the apps show no "Available now". `only` keeps a check script's round to
+ * its own hosts. Returns how many people a notification was written for.
+ */
+export async function runNowRound(now: Date, only?: { hostIds: string[] }): Promise<number> {
+  const all = await switches();
+  if (all.timeWaitsOff || all.requestsOff || !all.appAvailableNow) return 0;
+  const waiting = await db
+    .select({ wait: waits })
+    .from(waits)
+    .innerJoin(schema.hostCalendars, eq(schema.hostCalendars.userId, waits.hostId))
+    .where(gt(schema.hostCalendars.availableUntil, now));
+  const byHost = new Map<string, TimeWait[]>();
+  for (const { wait } of waiting) {
+    if (only && !only.hostIds.includes(wait.hostId)) continue;
+    if (!markedNow(wait.hours, wait.timeZone, now)) continue;
+    byHost.set(wait.hostId, [...(byHost.get(wait.hostId) ?? []), wait]);
+  }
+  let told = 0;
+  for (const [hostId, people] of byHost) {
+    try {
+      const open = await instantOffer(hostId, now);
+      // No stretch to name: nothing to key a notification by (a host who is available always has one).
+      if (!open || !open.period) continue;
+      for (const wait of people) {
+        try {
+          if (await tellNow(wait, open, open.period, now)) told++;
+        } catch (error) {
+          console.error(`[available now] the look for one waiting person failed (${error instanceof Error ? error.name : "unknown error"}); will retry`);
+        }
+      }
+    } catch (error) {
+      console.error(`[available now] the look at one host failed (${error instanceof Error ? error.name : "unknown error"}); will retry`);
+    }
+  }
+  return told;
+}
+
+/**
+ * The look before the notification goes (phone-notices.ts, `stillSo`): he still waits for her, this moment is
+ * still inside his hours, she is still offered as available now in the very stretch it was written for, and he
+ * could still call her. A host who switched on and off again inside the minute it was held tells nobody.
+ */
+export async function nowNoticeStillSo(userId: string, hostId: string, period: string | null, now: Date): Promise<boolean> {
+  const all = await switches();
+  if (all.timeWaitsOff || all.requestsOff || !all.appAvailableNow || !period) return false;
+  const wait = await waitOf(userId, hostId);
+  if (!wait) return false;
+  const open = await instantOffer(hostId, now);
+  return open !== null && open.period === period && (await mayCallNow(wait, open, now));
+}
+
+/**
+ * Where a touched notification leads: her page, as it is then. Also once she has switched off, or he has booked
+ * and no longer waits: a notification that was delivered must still open, the way a touched "new message" does.
+ * Null when the two may no longer act with each other, or her page is no longer open to everyone.
+ */
+export async function hostHandleForNow(userId: string, hostId: string): Promise<string | null> {
+  if (!(await mayStillAct(userId, hostId))) return null;
+  const [row] = await db
+    .select({ handle: schema.hostProfiles.handle })
+    .from(schema.hostProfiles)
+    .innerJoin(schema.user, eq(schema.user.id, schema.hostProfiles.userId))
+    .where(and(eq(schema.hostProfiles.userId, hostId), eq(schema.hostProfiles.status, "approved"), eq(schema.hostProfiles.hidden, false), isNull(schema.user.closedAt)));
+  return row?.handle ?? null;
 }

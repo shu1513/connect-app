@@ -9,7 +9,7 @@
 /** The kinds of notification there are. Each is written at one fixed list of places (phone-notices.ts). */
 import { APP_NAME } from "@/lib/home/app-name";
 
-export const NOTICE_KINDS = ["now_request", "requests_waiting", "request_expiring", "request_answered", "reminder", "card_failed", "refund_asked", "refund_answered", "refund_decided", "membership_needs_you", "connect_wrote", "kept_booked", "new_message", "check_in"] as const;
+export const NOTICE_KINDS = ["now_request", "requests_waiting", "request_expiring", "request_answered", "reminder", "card_failed", "refund_asked", "refund_answered", "refund_decided", "membership_needs_you", "connect_wrote", "kept_booked", "new_message", "check_in", "host_available"] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
 export function isNoticeKind(value: unknown): value is NoticeKind {
@@ -57,6 +57,8 @@ const WORDS: Record<NoticeKind, Words> = {
   new_message: { title: APP_NAME, body: "You have a new message.", urgent: false, channel: NOTICE_CHANNELS.messages },
   // To a host: a reminder to check in with someone has come due (plans/158-check-in.md). With whom is said in the app: no name on a locked screen.
   check_in: { title: APP_NAME, body: "You have a reminder.", urgent: false },
+  // To someone who asked to be told about a host (plans/160): she is available now, inside the hours they marked. Who is said in the app: no name on a locked screen.
+  host_available: { title: APP_NAME, body: "A host you asked about is available now.", urgent: false },
 };
 
 /**

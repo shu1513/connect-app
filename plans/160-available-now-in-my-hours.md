@@ -1,6 +1,7 @@
 # Plan 160: told when she is "Available now", in the hours I marked
 
-**A plan only. Nothing is built until the founder says "go".**
+**The founder said "Go, as recommended" on 21 December 2026**: choices A to E as recommended. Part 1 (server
+and website) is built; part 2 (phone apps) follows.
 
 The founder, 21 December 2026, from a line of the brainstorm behind plan 157 ("a bell on her page: a follower
 chooses to get a phone notice when she is available now"):
@@ -84,7 +85,10 @@ Each part: build, Astra reads the code, fix, pull request, merge when green, rea
 
 ## How it would be built
 
-- **No new table.** `time_waits` gets one column: when he was last notified that she is available now.
+- **No new table and no new column** (the plan first asked for one column, "when he was last notified"). The
+  notifications themselves are the record: one that reached him, or is on its way, in the last 24 hours counts;
+  one that was dropped before it went (she switched off inside the minute) does not, so the next real stretch
+  still tells him.
 - **The rule** in `src/lib/waits/rules.ts` beside `lookAt`: from "is she available now for him", "is now inside a
   mark" (`markAt`), "when was he last notified" and "is he in a call", whether to notify.
 - **The look** in `src/lib/waits/waits.ts`: a round of its own over the waits of hosts who are available now,
@@ -98,6 +102,29 @@ Each part: build, Astra reads the code, fix, pull request, merge when green, rea
   hold now; drawn in `src/app/page.tsx` and sent to the apps through `src/lib/app-door/home.ts`. The home page
   already refreshes itself.
 - **Words** in one place, shared by website and apps: "{name} is available now".
+
+## What part 1 built (21 December 2026)
+
+- **The one question** "could he call her now, inside his hours" is `mayCallNow` in `src/lib/waits/waits.ts`:
+  his marked hour (`markedNow`), no block or pause, nothing owed, no request of his waiting for her, her ID
+  rule, nothing of his own running or starting in the next minutes, and the limits of a request for a call now.
+  Those limits were pulled out of `checkMayAskNow` into `askNowRefusal` (`src/lib/booking/bookings.ts`), so
+  the request and this feature ask the very same question; nothing about a request changed.
+- **The row**: `availableNowFor` (asked by `gatherHome`), drawn on top of the website's home page, over a
+  host's due reminders, as a light green row with her photo that is one link to her page. The page already asks
+  again every minute.
+- **The round**: `runNowRound`, every minute, from the helper (`worker/closer.ts`), only for hosts whose
+  calendar says "available". Not for someone with no phone signed in.
+- **The notification**: the kind `host_available`, "A host you asked about is available now." It is about the
+  host (`aboutId`) and the stretch she is available in (`variant`), keyed by both, held a minute
+  (`notBefore`), and runs out at the end of his run of marked hours (`markedUntil`, which asks his clock a
+  quarter of an hour at a time, so half-hour zones and the nights a clock is moved come out right). Before it
+  goes: `nowNoticeStillSo`. Touched: `hostHandleForNow`, which opens her page for as long as he may open it,
+  also after she switched off or he stopped waiting.
+- **The check**: `scripts/available-now-in-hours-check.ts` (46 looks, on a private database). Also run:
+  `time-waits-check` and `app-now-check`. Not run: `now-check`, which needs a host with a real Stripe test
+  payout account.
+- **Pictures** of the website's row were taken with a hidden browser and sent to the founder.
 
 ## Astra's check of the plan (GPT-6.3 Astra, 21 December 2026; eight points)
 

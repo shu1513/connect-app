@@ -327,6 +327,12 @@ async function stillSo(row: Pick<PhoneNotice, "kind" | "userId" | "aboutId" | "v
     case "check_in":
       // Her reminder to check in (plans/158): still hers, its day has come, and she may still read it.
       return (await dueCheckInAbout(row.userId, row.aboutId, now)) !== null;
+    case "host_available": {
+      // A host this person asked to be told about is available now (plans/160): still so, in the same stretch
+      // (`variant`), inside the hours they marked, and they could call her. `aboutId` is the host.
+      const { nowNoticeStillSo } = await import("@/lib/waits/waits");
+      return nowNoticeStillSo(row.userId, row.aboutId, row.variant, now);
+    }
   }
 }
 
@@ -705,6 +711,13 @@ export async function noticeFor(person: { id: string; sessionId: string }, phone
     const conversationId = await mayOpenConversation(found.notice);
     return conversationId ? { screen: "conversation", id: conversationId } : null;
   }
+  // So has "a host you asked about is available now" (plans/160, rule 6): touched late, it still opens her page
+  // as it is then, for as long as this person may open it.
+  if (found.notice.kind === "host_available") {
+    const { hostHandleForNow } = await import("@/lib/waits/waits");
+    const handle = found.notice.aboutId ? await hostHandleForNow(person.id, found.notice.aboutId) : null;
+    return handle ? { screen: "host", handle } : null;
+  }
   if (!(await stillSo(found.notice, now))) return null;
   switch (found.notice.kind as NoticeKind) {
     case "now_request":
@@ -756,6 +769,7 @@ export async function noticeFor(person: { id: string; sessionId: string }, phone
       return { screen: "wrote", words: WROTE_OPENED };
     }
     case "new_message":
+    case "host_available":
       // Answered above, by its own look.
       return null;
     case "check_in": {

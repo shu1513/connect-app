@@ -23680,3 +23680,18 @@ fixes.
 The founder: the box "should go below the calendar, not above it". It now stands directly under
 "Your calendar" on the home page, on the website and in the apps (`plans/158-check-in.md`,
 "Under the calendar"). Nothing else changed.
+
+## Plan 160, part 1: told when she is "Available now", in the hours he marked (21 December 2026)
+
+The founder's idea, and his "Go, as recommended" the same day (`plans/160-available-now-in-my-hours.md`).
+Someone who pressed "Notify me" on a host's page and marked hours now also gets a light green row on top of
+his home page, "Maya Chen is available now", while she is available inside those hours and he could really
+call her; and a phone notification that names nobody, at most one about one host in 24 hours, held a minute.
+No email and no message. The helper looks every minute. No new table or column: the notifications are the
+record. The limits of a request for a call now are now one shared question (`askNowRefusal`). Lawyer file
+section 109.
+
+Checked: type and style checks, all tests, the new `available-now-in-hours-check` on a private database,
+`time-waits-check` and `app-now-check`, and real pictures of the row on the website. Not run: `now-check`
+(it needs a real Stripe test payout account). Phone notifications are still switched off in the apps.
+

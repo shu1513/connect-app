@@ -611,26 +611,38 @@ async function checkMayAskNow(tx: Tx, offer: Offer, booking: { id?: string; cust
   // it was asked in. If the host has switched off and on again since, that is another period: to this request she
   // is no longer available (plans/45-phone-apps/11-available-now.md, decision 2).
   if (booking.id !== undefined && (booking.nowPeriod ?? null) !== open.period) throw new BookingError("This host is not available right now.");
+  const refusal = await askNowRefusal(tx, { customerId: booking.customerId, hostId: offer.hostId, exceptBookingId: booking.id }, now);
+  if (refusal) throw new BookingError(refusal);
+}
+
+/**
+ * The limits on one person's requests for a call now with one host, as the words of the refusal, or null: a
+ * request of theirs for a call now already waits, they have asked very often today, or this host said no to them
+ * (or did not answer them) in the last minutes. Asked when a request is sent, and by "told when she is available
+ * now" before it tells anybody (plans/160-available-now-in-my-hours.md): nobody is called to a button that refuses.
+ */
+export async function askNowRefusal(reader: Pick<typeof db, "select">, asking: { customerId: string; hostId: string; exceptBookingId?: string }, now: Date): Promise<string | null> {
   const count = async (...conditions: Parameters<typeof and>) =>
-    (await tx.select({ n: sql<number>`count(*)::int` }).from(schema.bookings).where(and(...conditions)))[0].n;
-  const mine = eq(schema.bookings.customerId, booking.customerId);
+    (await reader.select({ n: sql<number>`count(*)::int` }).from(schema.bookings).where(and(...conditions)))[0].n;
+  const mine = eq(schema.bookings.customerId, asking.customerId);
   const instant = eq(schema.bookings.source, "now");
-  const notThis = booking.id ? ne(schema.bookings.id, booking.id) : undefined;
+  const notThis = asking.exceptBookingId ? ne(schema.bookings.id, asking.exceptBookingId) : undefined;
   if ((await count(mine, instant, inArray(schema.bookings.stage, ["card", "waiting"]), notThis)) >= NOW.outstandingPerCustomer) {
-    throw new BookingError("You already have a request for a call now. Wait for the answer, or cancel it.");
+    return "You already have a request for a call now. Wait for the answer, or cancel it.";
   }
   // Every try counts, including ones that never reached the host.
   if ((await count(mine, instant, gt(schema.bookings.createdAt, new Date(now.getTime() - DAY)), notThis)) >= LIMITS.sentPerDay) {
-    throw new BookingError("You have asked for a lot of calls today. Please try again tomorrow.");
+    return "You have asked for a lot of calls today. Please try again tomorrow.";
   }
-  const toThisHost = eq(schema.bookings.hostId, offer.hostId);
+  const toThisHost = eq(schema.bookings.hostId, asking.hostId);
   const lately = gt(schema.bookings.endedAt, new Date(now.getTime() - NOW.cooldownMinutes * 60_000));
   const declined = await count(mine, instant, toThisHost, eq(schema.bookings.stage, "declined"), eq(schema.bookings.endedReason, DECLINED_BY_HOST), lately);
-  if (declined > 0) throw new BookingError(`This host cannot take your call right now. You can ask again ${NOW.cooldownMinutes} minutes after your last request ended.`);
+  if (declined > 0) return `This host cannot take your call right now. You can ask again ${NOW.cooldownMinutes} minutes after your last request ended.`;
   // The same wait after a request of theirs that she did not answer (plans/84-available-now-slide.md, decision 8).
   // Only their own unanswered request counts, not one that ended because she was slid off by someone else's.
   const unanswered = await count(mine, instant, toThisHost, eq(schema.bookings.stage, "ran_out"), eq(schema.bookings.endedReason, NOT_ANSWERED), lately);
-  if (unanswered > 0) throw new BookingError(`This host did not answer your last request. You can ask again ${NOW.cooldownMinutes} minutes after it ended.`);
+  if (unanswered > 0) return `This host did not answer your last request. You can ask again ${NOW.cooldownMinutes} minutes after it ended.`;
+  return null;
 }
 
 /** Moves a request into "waiting": the customer is now taken for that time, and the host's clock starts. */
