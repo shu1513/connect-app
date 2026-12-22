@@ -754,7 +754,12 @@ async function main() {
       const results = (await asApp(`/api/app/calls/${past.callId}/results`, { jar: ben.jar })).json as AppResults;
       const cancelled = await call({ hostId: hana.id, customerId: ben.id, startsInDays: -3, cancelled: true });
       const cancelledResults = (await asApp(`/api/app/calls/${cancelled.callId}/results`, { jar: ben.jar })).json as AppResults;
-      check("the page after a call has it too; a cancelled call has none", results.write === `Write to ${hana.displayName}` && cancelledResults.write === null);
+      const hersResults = (await asApp(`/api/app/calls/${past.callId}/results`, { jar: hana.jar })).json as AppResults;
+      // (A customer has "Message" on her page instead: plans/157, part 3.)
+      check("the page after a call has it for the host, and not for the customer; a cancelled call has none", hersResults.write === `Write to ${ben.name}` && results.write === null && cancelledResults.write === null);
+      // "Message" on her page (plans/157, part 3): the app names the host by her handle, and the asker is her customer.
+      const fromPage = await post(ben, "", { host: hana.handle });
+      check('"Message" on her page opens the conversation of a customer who has talked with her; someone who has not, and a host who names herself, are refused in the same sentence', fromPage.status === 200 && isConversationOpened(fromPage.json) && sentence(await post(olga, "", { host: hana.handle })) === CONVERSATION_WORDS.cannotWrite && sentence(await post(hana, "", { host: hana.handle })) === CONVERSATION_WORDS.cannotWrite && sentence(await post(ben, "", { host: "nobody-of-that-name" })) === CONVERSATION_WORDS.cannotWrite, `${fromPage.status}`);
       await setSwitches({ appConversations: false });
       const requestOff = (await asApp(`/api/app/bookings/${first.bookingId}`, { jar: cory.jar })).json as AppBooking;
       const resultsOff = (await asApp(`/api/app/calls/${past.callId}/results`, { jar: ben.jar })).json as AppResults;

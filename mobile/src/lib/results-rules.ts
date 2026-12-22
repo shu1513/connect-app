@@ -89,6 +89,30 @@ export function isResults(data: unknown): data is AppResults {
   return periods.groups.every((group) => isThing(group) && said(group.title) && Array.isArray(group.stretches) && group.stretches.every(isSentence));
 }
 
+/**
+ * The call a customer already has with the host, still to come (plans/157, part 3): the server's words, the start
+ * for the phone to write in its own time, and the call to open. Anything else, and nothing is shown.
+ */
+export function comingCall(value: unknown): { words: string; at: string; call: string } | null {
+  if (!isThing(value)) return null;
+  if (!said(value.words) || typeof value.at !== "string" || Number.isNaN(Date.parse(value.at)) || typeof value.call !== "string" || !/^[0-9a-f-]{36}$/i.test(value.call)) return null;
+  return { words: value.words, at: value.at, call: value.call };
+}
+
+/**
+ * "Next call with …" (plans/157-next-call-first.md), as the answer after a call says it to an app that comes from
+ * the call screen: her page to open with her calendar alone, with the screen's words; "wait" while it is not known
+ * yet; null for straight to the call's own screen. Anything that cannot be read, and a server from before it, is null:
+ * the call's own screen is always a safe place to be.
+ */
+export function nextStep(value: unknown): { handle: string; title: string; skip: string; sent: string; length?: number; mlength?: number } | "wait" | null {
+  if (!isThing(value)) return null;
+  if (value.wait === true) return "wait";
+  if (!isHandle(value.handle) || !said(value.title) || !said(value.skip) || !said(value.sent)) return null;
+  const minutes = (given: unknown) => (typeof given === "number" && Number.isInteger(given) && given > 0 ? given : undefined);
+  return { handle: value.handle, title: value.title, skip: value.skip, sent: value.sent, length: minutes(value.length), mlength: minutes(value.mlength) };
+}
+
 /** Whether an answer really says that a rating was saved. */
 /** The answer to "invite this customer to your membership": what the server said was done. */
 export function isInvitedAfterCall(data: unknown): data is AppInvitedAfterCall {

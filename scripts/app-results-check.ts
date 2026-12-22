@@ -130,7 +130,7 @@ const nothingForbidden = (text: string) => !/\btips?\b|tipped|project|contribut|
 // ("write": "Write to …", added with messages in the apps: plans/45-phone-apps/17b-messages-between-two-people.md.)
 // (`invite`: inviting the customer to a membership right after the call, plans/124; null in a customer's answer.)
 // (`summary`: the one page after a call, plans/153-after-a-call-less-to-read.md.)
-const PARTS = "afterEnd,block,bookAgain,booked,cancelled,datedNotes,ended,follow,free,id,invite,note,periods,rating,receipts,record,report,role,roleWords,summary,title,who,write";
+const PARTS = "afterEnd,block,bookAgain,booked,cancelled,coming,datedNotes,ended,follow,free,id,invite,note,periods,rating,receipts,record,report,role,roleWords,summary,title,who,write";
 /** A host's answer has one part more wherever she may keep notes about the customer: `callAt`, the call's start, the day a touch on her notes writes (plans/139, rule 7). Never in a customer's answer. */
 const HOST_PARTS = [...PARTS.split(","), "callAt"].sort().join(",");
 
@@ -341,19 +341,40 @@ async function main() {
       check("her answer has the same parts and the one for her notes, and no account id either", keys(hers.body) === HOST_PARTS && !hers.reply.text.includes(host.id) && !hers.reply.text.includes(cust.id) && !hers.reply.text.includes("@example.test"), keys(hers.body));
       check("the record: complete, with the three totals and when each was connected", body?.record.label === "Complete" && body.record.byHand === null && body.record.totals.map((total) => `${total.label} ${total.value}`).join(", ") === "Host time 30:00, Customer time 30:00, Time together 30:00" && body.record.small === RESULTS_WORDS.counted("host") && body.periods.groups.length === 3 && body.periods.groups.every((group) => group.stretches.length === 1) && said(body.periods.groups[0].stretches[0]) === `${fin.startsAt.toISOString()} → ${fin.endsAt.toISOString()} (30:00)`, JSON.stringify(body?.record.totals));
       check("both can rate it: the stars, each with the question to ask before it is sent", [body, hers.body].every((one) => one?.rating?.state === "open" && one.rating.choices.length === 5 && one.rating.send === RESULTS_WORDS.rateSend && one.rating.no === RESULTS_WORDS.rateNo) && body?.rating?.state === "open" && body.rating.title === RESULTS_WORDS.rateTitle(hostName) && body.rating.choices[3].sure === RESULTS_WORDS.rateSure(hostName, 4) && hers.body?.rating?.state === "open" && hers.body.rating.choices[0].sure === RESULTS_WORDS.rateSure(cust.name, 1));
+      // Plans/157: an app that comes from the call screen asks whether "Next call with …" is first (`?next=1`).
+      {
+        const asked = (jar: Jar) => asApp(`/api/app/calls/${fin.id}/results?next=1`, { jar });
+        const his = (await asked(cust.jar)).json as AppResults;
+        const her = (await asked(host.jar)).json as AppResults;
+        check('asked for, the customer is told that "Next call with …" is first: her page, the title, "Skip", the words for a request that was sent, and the length that has times', keys(his) === [...PARTS.split(","), "next"].sort().join(",") && (() => {
+          // (With the length that has times, so that her page opens on it: Astra's read of part 2.)
+          const { length, ...words } = (his.next ?? {}) as Record<string, unknown>;
+          return JSON.stringify(words) === JSON.stringify({ handle, title: RESULTS_WORDS.nextTitle(hostName), skip: RESULTS_WORDS.nextSkip, sent: RESULTS_WORDS.nextSent(hostName) }) && typeof length === "number" && length > 0;
+        })(), JSON.stringify(his.next));
+        check("the host is told that nothing is first; and an answer that was not asked has no such part", her.next === null && !("next" in (body ?? {})) && !("next" in (hers.body ?? {})), JSON.stringify(her.next));
+        // A call he already has with her, still to come (plans/157, part 3): nothing is first, and the answer says when it is.
+        check("with no call booked with her, nothing is said about one", his.coming === null && her.coming === null);
+        const later = new Date(Date.now() + 2 * DAY);
+        const [booked] = await db.insert(schema.calls).values({ hostId: host.id, customerId: cust.id, startsAt: later, endsAt: new Date(later.getTime() + 30 * MINUTE), roomName: `appresults-${randomUUID()}`, pricePer15Cents: 0, freeCancelMinutes: 0 }).returning();
+        const withOne = (await asked(cust.jar)).json as AppResults;
+        const herWithOne = (await asked(host.jar)).json as AppResults;
+        await db.delete(schema.calls).where(eq(schema.calls.id, booked.id));
+        check('with a call booked with her, "Next call with …" is not first, and the answer says when that call is; the host is told nothing of it', withOne.next === null && JSON.stringify(withOne.coming) === JSON.stringify({ words: RESULTS_WORDS.nextBooked(hostName), at: later.toISOString(), call: booked.id }) && herWithOne.coming === null, JSON.stringify(withOne.coming));
+        check("once it is gone, her calendar is first again", JSON.stringify(((await asked(cust.jar)).json as AppResults).next) === JSON.stringify(his.next));
+      }
       check('it took place, so "Report" and "Block" are the screen of three choices, for both', body?.afterEnd?.label === END_WORDS.reportOrBlock(hostName) && body.report === null && body.block === null && hers.body?.afterEnd?.label === END_WORDS.reportOrBlock(cust.name) && hers.body.report === null && hers.body.block === null && (await asApp(`/api/app/calls/${fin.id}/ended`, { jar: cust.jar })).status === 200);
       // (plans/153-after-a-call-less-to-read.md.) The one page after a call: when it was, one line about the money, and
       // "Report" and "Block" for the app's three dots, with the app's own sentence before a block.
       const [sum, hersSum] = [body?.summary, hers.body?.summary];
       check("the one page: the call's start and length, \"Details\" closed, and one line about the money for her: her share. He is not told again what he paid (the founder, 21 December 2026)", sum?.when.at === fin.startsAt.toISOString() && sum.when.minutes === 30 && sum.details === RESULTS_WORDS.details && sum.more === RESULTS_WORDS.more && sum.open === false && sum.money === null && hersSum?.money === "You earned $35.04" && hersSum.open === false, `${sum?.money} | ${hersSum?.money}`);
       check("\"Report\" and \"Block\" for a call that simply took place: behind the three dots, for both, with the app's own sentence before a block", sum?.actions?.front === false && sum.actions.report === REPORT_WORDS.reportPerson(hostName) && sum.actions.block.label === BLOCK_WORDS.label(hostName) && sum.actions.block.sure === END_WORDS.blockWhat(hostName, { memberships: true }, "host") && !/contribution/i.test(sum.actions.block.sure) && hersSum?.actions?.front === false && hersSum.actions.block.label === BLOCK_WORDS.label(cust.name), JSON.stringify(sum?.actions).slice(0, 200));
-      check("the customer is offered the way out of the follow that is still to come, with no paragraph about it, and no \"Book another call\" (her calendar came first); the host is offered neither", body?.bookAgain === null && body.follow?.box === "to-come" && body.follow.handle === handle && body.follow.words === null && body.follow.button === RESULTS_WORDS.dontFollow(hostName) && hers.body?.bookAgain === null && hers.body.follow === null, JSON.stringify(body?.follow));
+      check("nothing is said about the follow that is still to come (\"Unfollow\" is on her page), and there is no \"Book another call\" (her calendar came first); the same for the host", body?.bookAgain === null && body.follow === null && hers.body?.bookAgain === null && hers.body.follow === null, JSON.stringify(body?.follow));
       check("the host has her notepad about the customer, with the call's start for a line in it; the customer's answer has neither", hers.body?.note?.title === WAITING_WORDS.noteTitle(cust.name) && hers.body.note.text === null && hers.body.note.save === WAITING_WORDS.noteSave && hers.body.callAt === fin.startsAt.toISOString() && body?.note === null && body.callAt === undefined);
       check("nothing in either answer is about a project, a contribution, a diary or a tip", nothingForbidden(reply.text) && nothingForbidden(hers.reply.text));
       // The website's page of the same call, from the same reading: the same sentence, and the same split by role.
       const webHis = words(await page(fin.id, cust.jar));
       const webHers = words(await page(fin.id, host.jar));
-      check("the website's page says the same to each of them", webHis.includes("Charged $40.00 of the $40.00 booked.") && !webHis.includes("Stripe's part") && !webHis.includes("The fee in total") && !webHis.includes("$35.04") && webHers.includes("Stripe's part") && webHers.includes("The fee in total") && webHers.includes("$4.96") && webHers.includes("Your share") && webHers.includes("$35.04") && webHis.includes(RESULTS_WORDS.rateTitle(hostName)) && webHis.includes(RESULTS_WORDS.dontFollow(hostName)) && !webHis.includes("After a call you follow") && !webHis.includes("You paid") && !webHis.includes(RESULTS_WORDS.bookAgain(hostName)));
+      check("the website's page says the same to each of them", webHis.includes("Charged $40.00 of the $40.00 booked.") && !webHis.includes("Stripe's part") && !webHis.includes("The fee in total") && !webHis.includes("$35.04") && webHers.includes("Stripe's part") && webHers.includes("The fee in total") && webHers.includes("$4.96") && webHers.includes("Your share") && webHers.includes("$35.04") && webHis.includes(RESULTS_WORDS.rateTitle(hostName)) && !webHis.includes("data-follow-box") && !webHis.includes("After a call you follow") && !webHis.includes("You paid") && !webHis.includes(RESULTS_WORDS.bookAgain(hostName)));
       // The app's page of a call leads here once the call is over, and not before.
       const coming = await db.insert(schema.calls).values({ hostId: host.id, customerId: cust.id, startsAt: new Date(Date.now() + 3 * DAY), endsAt: new Date(Date.now() + 3 * DAY + 30 * MINUTE), roomName: `appresults-${randomUUID()}`, pricePer15Cents: 0, freeCancelMinutes: 0 }).returning();
       const over = (await asApp(`/api/app/calls/${fin.id}`, { jar: cust.jar })).json as AppCallPage | null;
@@ -376,12 +397,24 @@ async function main() {
       const after = await results(fin.id, cust.jar);
       const hers = await results(fin.id, host.jar);
       check("his answer now says what he gave; hers is as it was, and holds nothing of his rating", after.body?.rating?.state === "given" && after.body.rating.words === RESULTS_WORDS.rated(hostName, 4) && hers.body?.rating?.state === "open" && !hers.reply.text.includes("4 stars."));
+      // Plans/157: the stars given travel as a number too, with the question and the stars' names, and until when another can be pressed.
+      {
+        const given = after.body?.rating?.state === "given" ? after.body.rating : null;
+        const until = given?.changeUntil ? new Date(given.changeUntil).getTime() : 0;
+        check("his answer carries the 4 stars to draw, and the moment until which he can press another: five minutes from his press", given?.stars === 4 && given.title === RESULTS_WORDS.rateTitle(hostName) && given.labels?.length === 5 && given.labels[3] === RESULTS_WORDS.stars(4) && Math.abs(until - (mine.createdAt.getTime() + 5 * 60_000)) < 1000, JSON.stringify(given));
+        const next = ((await asApp(`/api/app/calls/${fin.id}/results?next=1`, { jar: cust.jar })).json as AppResults).next;
+        check('once he has rated, "Next call with …" is behind him: nothing is first', next === null, JSON.stringify(next));
+      }
       // Plans/157: for five minutes from the first press another star changes the rating; after them it stands.
       const changed = await rate(fin.id, cust.jar, 1);
       check("another star right away changes the rating: still one row", changed.status === 200 && (await ratingsOf(fin.id)).length === 1 && (await ratingsOf(fin.id))[0].stars === 1);
       check("and back to 4", (await rate(fin.id, cust.jar, 4)).status === 200 && (await ratingsOf(fin.id))[0].stars === 4);
       await db.update(schema.ratings).set({ createdAt: new Date(Date.now() - 6 * 60_000) }).where(eq(schema.ratings.id, mine.id));
       const again = await rate(fin.id, cust.jar, 1);
+      {
+        const late = (await results(fin.id, cust.jar)).body?.rating;
+        check("six minutes after the first press his answer says that the stars stand", late?.state === "given" && late.stars === 4 && late.changeUntil === null, JSON.stringify(late));
+      }
       check("six minutes after the first press a rating is refused, and the one given stands", refusal(again) === "not_valid" && sentence(again) === "You have already rated this call. A rating can no longer be changed." && (await ratingsOf(fin.id)).length === 1 && (await ratingsOf(fin.id))[0].stars === 4);
       check("the host rates too, about the customer", (await rate(fin.id, host.jar, 5)).status === 200 && (await ratingsOf(fin.id)).some((one) => one.raterId === host.id && one.ratedId === cust.id && one.ratedAs === "customer" && one.stars === 5) && (await results(fin.id, host.jar)).body?.rating?.state === "given");
       // (On the website the stars given are drawn, and the sentence is what a screen reader says of them: plans/157.)
@@ -493,9 +526,9 @@ async function main() {
       // With no word yet from him about following her (what he said in part 4 is taken away again): after a call
       // that ran to its end the follow is still to come, after one that was ended it is not.
       await db.delete(schema.follows).where(and(eq(schema.follows.followerId, cust.id), eq(schema.follows.hostId, host.id)));
-      const plainBox = (await results(fin.id, cust.jar)).body?.follow?.box;
+      const plainBox = (await results(fin.id, cust.jar)).body?.follow?.box ?? "nothing";
       const endedBox = (await results(hostEnds.id, cust.jar)).body?.follow?.box;
-      check("no follow comes by itself after it: the plain Follow button, where a call that ran to its end says \"Don't follow\"", plainBox === "to-come" && endedBox === "offer", `${plainBox} ${endedBox}`);
+      check("no follow comes by itself after it: the plain Follow button, where a call that ran to its end shows nothing", plainBox === "nothing" && endedBox === "offer", `${plainBox} ${endedBox}`);
       check("its answer has the same parts as any other, and nothing about a tip", keys(his.body) === PARTS && nothingForbidden(his.reply.text) && nothingForbidden(hers.reply.text));
       check("the website's page says the same sentence to him", words(await page(hostEnds.id, cust.jar)).includes(`${hostName} ended this call on`) && words(await page(hostEnds.id, cust.jar)).includes(END_WORDS.money("customer", "minutes", names)!));
 

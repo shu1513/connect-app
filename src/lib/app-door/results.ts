@@ -13,6 +13,7 @@ import "server-only";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { END_WORDS } from "@/lib/call-page/end-words";
 import { hasEndedScreen } from "@/lib/call-page/ended";
+import { gatherNextCall } from "@/lib/call-page/next-call";
 import { gatherResults } from "@/lib/call-page/results";
 import { callNowRuns, moneyLine, receiptWords, RESULTS_WORDS } from "@/lib/call-page/results-words";
 import { CALL_WORDS } from "@/lib/call-page/words";
@@ -38,12 +39,23 @@ import type { AppReceipt, AppResults, AppSwitches } from "./types";
  * call exists. It only reads. `switches`: what is on for the apps, for the one sentence that
  * names a membership only while memberships are (what blocking ends).
  */
-export async function resultsFor(person: { id: string; paused?: boolean }, callId: string, now: Date, switches: AppSwitches): Promise<AppResults | null> {
+export async function resultsFor(person: { id: string; paused?: boolean }, callId: string, now: Date, switches: AppSwitches, options: { /** The app comes from the call screen and asks whether "Next call with …" is first (plans/157). */ next?: boolean } = {}): Promise<AppResults | null> {
   // Never as the founder: the founder's view of a call that is not her own stays on the website.
   const results = await gatherResults(person.id, callId, now, { founder: false });
   if (!results || results.role === "admin") return null;
   const { call, role, otherName, rating, follow, hostProfile } = results;
   const { result } = results.attendance;
+  // "Next call with …" (plans/157): asked for once, by an app that comes from the call screen. The same reading
+  // as the website's screen; memberships only where they are on for the apps.
+  const found = options.next ? await gatherNextCall(person, results, {}, now, { membership: switches.memberships !== "off" }) : null;
+  const next: AppResults["next"] =
+    found === null
+      ? undefined
+      : found.stand === "show"
+        ? { handle: found.profile.handle, title: RESULTS_WORDS.nextTitle(found.profile.displayName), skip: RESULTS_WORDS.nextSkip, sent: RESULTS_WORDS.nextSent(found.profile.displayName), ...(found.ordinary ? { length: found.ordinary.chosen } : {}), ...(found.member ? { mlength: found.member.chosen } : {}) }
+        : found.stand === "wait"
+          ? { wait: true }
+          : null;
 
   const receipts: AppReceipt[] = results.receipts.map((receipt) => {
     // Connect's fee and the host's share are worked out for the host alone: a customer's receipt is written without them.
@@ -90,13 +102,21 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
       !rating
         ? null
         : rating.mine !== null
-          ? { state: "given", words: RESULTS_WORDS.rated(otherName, rating.mine) }
+          ? {
+              state: "given",
+              words: RESULTS_WORDS.rated(otherName, rating.mine),
+              // The stars as shapes, and until when another can be pressed (plans/157).
+              stars: rating.mine,
+              title: RESULTS_WORDS.rateTitle(otherName),
+              labels: [1, 2, 3, 4, 5].map((stars) => RESULTS_WORDS.stars(stars)),
+              changeUntil: rating.canChange && rating.changeUntil ? rating.changeUntil.toISOString() : null,
+            }
           : rating.state === "open"
             ? {
                 state: "open",
                 title: RESULTS_WORDS.rateTitle(otherName),
                 hint: RESULTS_WORDS.rateHint(otherName),
-                // A rating is final: each choice comes with the question the app asks once more before it is sent.
+                // (`sure`, `send` and `no` are for an app from before plans/157, which asks once more before it sends.)
                 choices: [1, 2, 3, 4, 5].map((stars) => ({ stars, label: RESULTS_WORDS.stars(stars), sure: RESULTS_WORDS.rateSure(otherName, stars) })),
                 send: RESULTS_WORDS.rateSend,
                 no: RESULTS_WORDS.rateNo,
@@ -127,14 +147,15 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
             ? null
             : { kind: "invite", button: CONTACTS_WORDS.invite(named(otherName, "customer").inWords) }
         : null,
+    // (Nothing while the follow that comes by itself is still to come: "Unfollow" on her page is the way out. The founder, 21 December 2026.)
     follow:
-      follow && hostProfile
+      follow && follow.box !== "to-come" && hostProfile
         ? {
             handle: hostProfile.handle,
             box: follow.box,
             words: follow.box === "following" ? RESULTS_WORDS.following(otherName) : null,
             standing: follow.box === "following" ? RESULTS_WORDS.followingNow : null,
-            button: follow.box === "following" ? RESULTS_WORDS.unfollow : follow.box === "to-come" ? RESULTS_WORDS.dontFollow(otherName) : RESULTS_WORDS.follow,
+            button: follow.box === "following" ? RESULTS_WORDS.unfollow : RESULTS_WORDS.follow,
             online: follow.askEmail ? { label: RESULTS_WORDS.emailWhenOnline(otherName), small: RESULTS_WORDS.emailWhenOnlineSmall } : null,
           }
         : null,
@@ -143,10 +164,13 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
     cancelled: call.cancelledAt ? RESULTS_WORDS.cancelled({ cancelledAt: call.cancelledAt, cancelledBy: call.cancelledBy, cancelledLate: call.cancelledLate }) : null,
     // Never offered any more: "Next call with …" comes before this screen (the founder, 21 December 2026). The part stays, for apps from before it.
     bookAgain: null,
+    ...(next === undefined ? {} : { next }),
+    coming: results.nextBooked ? { words: RESULTS_WORDS.nextBooked(otherName), at: results.nextBooked.startsAt.toISOString(), call: results.nextBooked.id } : null,
     // "Write to …", on the website's own condition (not after an old "End call and report", not for a cancelled
     // call, and only while messages are on), and only while messages are on for the apps
     // (plans/45-phone-apps/17b-messages-between-two-people.md, decision 10).
-    write: !gone && !blocked && !results.oldStop && !call.cancelledAt && switches.messages && (await conversationsOn()) ? CONVERSATION_WORDS.write(named(otherName, role === "host" ? "customer" : "host").inWords) : null,
+    // (Only for the host since plans/157, part 3: a customer has "Message" on her page.)
+    write: role === "host" && !gone && !blocked && !results.oldStop && !call.cancelledAt && switches.messages && (await conversationsOn()) ? CONVERSATION_WORDS.write(named(otherName, role === "host" ? "customer" : "host").inWords) : null,
     afterEnd: choices && !gone ? { label: END_WORDS.reportOrBlock(otherName) } : null,
     report: choices || gone ? null : { label: REPORT_WORDS.reportPerson(otherName) },
     // The question before blocking is the app's own sentence about what blocking ends (plans/45-phone-apps/09a, decision 2).

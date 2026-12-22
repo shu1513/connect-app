@@ -544,7 +544,7 @@ async function main() {
 
         const [callPlain, callBlocking] = [await call({ hostId: plain.id, customerId: cory.id, endedMinutesAgo: 20 }), await call({ hostId: blocking.id, customerId: cory.id, endedMinutesAgo: 70 })];
         const results = async (id: string) => box((await get(`/calls/${id}/results`)).text);
-        check("before the decision, the results page offers 'Don't follow' in both cases", (await results(callPlain.id)) === "to-come" && (await results(callBlocking.id)) === "to-come");
+        check("before the decision, the results page shows nothing about following in both cases", (await results(callPlain.id)) === "none-drawn" && (await results(callBlocking.id)) === "none-drawn");
         await decide([callPlain.id, callBlocking.id]);
         check("after it, both say 'You follow'", (await results(callPlain.id)) === "following" && (await results(callBlocking.id)) === "following");
         const stranger = await host("pagestranger");

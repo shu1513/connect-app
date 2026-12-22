@@ -679,6 +679,8 @@ export type AppHostPage = {
   tellVisit: boolean;
   /** The viewer's own following, or null when no Follow button is shown: on her own page, and for someone not signed in (who was sent "visitor" until 18 December 2026). */
   follow: "following" | "ended" | "none" | null;
+  /** "Message", beside "Follow": for someone who has talked with her as her customer, while the apps have messages (plans/157, part 3). */
+  message?: string | null;
   price: string;
   /** Always null since 13 December 2026: her page no longer says whether she is a business or a private person (the booking summary does, under "Full details"). Kept because an app built before reads the page only when this part is there. */
   seller: string | null;
@@ -1832,7 +1834,20 @@ export type AppResults = {
    * cancelled one, or one ended with the earlier button.
    */
   rating:
-    | { state: "given"; words: string }
+    | {
+        state: "given";
+        words: string;
+        /**
+         * The stars as shapes (plans/157-next-call-first.md): how many were given, the question over them and what
+         * each star is called. `changeUntil`: until when another star can still be pressed (five minutes from the
+         * first press), or null once the rating stands. Left out by a server from before it; an app from before it
+         * shows `words`.
+         */
+        stars?: number;
+        title?: string;
+        labels?: string[];
+        changeUntil?: string | null;
+      }
     | { state: "open"; title: string; hint: string; choices: Array<{ stars: number; label: string; sure: string }>; send: string; no: string }
     | { state: "not_yet"; words: string; /** The stars are seconds away (plans/125): the app reads the screen again by itself. Left out otherwise, and by a server from before it. */ soon?: boolean }
     | { state: "too_late"; words: string }
@@ -1863,6 +1878,18 @@ export type AppResults = {
   cancelled: AppPart[] | null;
   /** For the customer, while the host's page can be opened and no block stands between the two. */
   bookAgain: { label: string; handle: string } | null;
+  /**
+   * "Next call with Maya Chen" (plans/157-next-call-first.md): only in an answer that was asked for with `?next=1`,
+   * which the app does once, when it comes from the call screen. The host's page to open with her calendar alone,
+   * the screen's title, its "Skip", and what is said on this screen once a request made there has reached her.
+   * `wait`: not known yet (the call's record is a second or two away): ask again. Null: straight to this screen.
+   */
+  next?: { handle: string; title: string; skip: string; sent: string; /** The length that has times, where the one her page opens with has none: the ordinary one, and a member's. */ length?: number; mlength?: number } | { wait: true } | null;
+  /**
+   * The call this customer already has with the host, still to come (plans/157, part 3): "Your next call with
+   * Maya Chen is on", the call's start for the app to write in the phone's own time, and the call to open.
+   */
+  coming?: { words: string; at: string; call: string } | null;
   /** "Write to Maya", on the website's condition and while messages are on for the apps: the app names this call to POST /api/app/conversations. Null otherwise. */
   write: string | null;
   /** For a call that took place or was ended: the way to the screen with "Report", "Block" and "Neither". Null also when the other person's details have been removed. */

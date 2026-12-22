@@ -23315,3 +23315,29 @@ No rule about money, refunds, following or messages changed. For the lawyer: sec
 
 Checked: type checks, style checks, all tests; a real try in a hidden browser at a phone's
 width on a private database; the check scripts named in the pull request.
+
+## Plan 157, part 2: "Next call" first and stars to tap, in the phone apps (21 December 2026)
+
+The apps do what the website does after a call: her calendar first for a customer who can
+book her ("Next call with …", "Skip"), then five stars that save at a press. The cuts of part
+3 are in the apps too: "Ask for a refund" behind the three dots, "Message" under "Follow" on
+her page, one fold in the request box, and "Your next call with … is on …" over the stars.
+The apps still show nothing about tips.
+
+The words of "Next call with …" are kept in the app's memory and never in a screen's address
+(the automatic security read of the first commit).
+
+Checked: type checks, style checks, all tests of the website and the apps; the server checks
+`app-results-check`, `app-conversations-check` and `app-hosts-check` on a private database
+(one check in `app-hosts-check`, about the web address of a shared page, fails on a test
+address and is not from this change). A real look on the iPhone simulator against that
+database: "Next call with …" with a small grey "Skip", the request box with its one fold, four
+stars saved at a press, "Ask for a refund" behind the three dots and its box, "Message" beside
+"Follow" opening the conversation, and the line about a call already booked. The Android test
+phone was not walked. After the founder's look and Astra's read (four of eight points taken, see
+the plan): the three dots open below the stars, her page opens on the length that has times, and
+the swipe back from "Next call" leads to the stars (tried on the simulator). Then, from the founder on the
+pictures: "Don't follow …" is gone from the page after a call, website and apps (a new Privacy
+Policy draft of 21 December names "Unfollow" on her page; lawyer file section 103), and
+what the three dots hold is a small menu right under them, three plain lines (tried on the simulator:
+each entry, and "Block" still asks first).

@@ -103,7 +103,6 @@ export const RESULTS_WORDS = {
   following: (name: string) => `You follow ${name}.`,
   emailWhenOnline: (name: string) => `Email me when ${name} is available now`,
   emailWhenOnlineSmall: `No more than one every ${EMAILS.perHostHours} hours. You can choose hours later.`,
-  dontFollow: (name: string) => `Don't follow ${name}`,
   /** The Follow button's own words, for the phone app (the website's button is one piece for every page that has it). */
   followingNow: "Following",
   unfollow: "Unfollow",

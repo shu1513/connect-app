@@ -10,7 +10,7 @@ import { forgetKeptFeed } from "@/lib/kept-feed";
 import { isRated } from "@/lib/results-rules";
 import { isBlocked, isEndedScreen } from "@/lib/room-rules";
 import { useStarsSoon } from "@/lib/stars-soon";
-import { Stars, type OpenStars } from "@/results/stars";
+import { Stars } from "@/results/stars";
 import { Button, Card, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
 
 /**
@@ -36,7 +36,7 @@ function Ended({ id, refused }: { id: string | null; /** Opened because the call
   const [gone, setGone] = useState(id === null);
   const [blocking, setBlocking] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
-  /** The stars chosen and not yet sent, whether they are on their way, and why they were refused. */
+  /** The star just pressed, whether it is on its way, and why it was refused. */
   const [chosen, setChosen] = useState<number | null>(null);
   const [rating, setRating] = useState(false);
   const [rateSaid, setRateSaid] = useState<string | null>(null);
@@ -77,29 +77,20 @@ function Ended({ id, refused }: { id: string | null; /** Opened because the call
   // The stars come by themselves the moment the call is over (plans/125): while they are seconds away, the screen reads itself again.
   useStarsSoon(screen?.stars?.state === "soon", load);
 
-  /** Sends the stars. Saved: on to the call's results, which say so and show what comes next. Refused: said here. */
+  /** A press on a star sends it (plans/157). Saved: on to the call's results, which show what was given and what comes next. Refused: said here. */
   async function rate(stars: number) {
     if (busy.current || !id) return;
     busy.current = true;
     setRating(true);
+    setChosen(stars);
     setRateSaid(null);
     const answer = await ask<AppRated>(`/api/app/calls/${id}/rate`, { body: { stars } });
     busy.current = false;
     setRating(false);
     if (answer.ok && isRated(answer.data)) return toResults();
+    setChosen(null);
     setRateSaid(answer.ok ? UNREACHABLE : answer.message);
     void load();
-  }
-
-  /** A rating is final: the question is asked once more, in the server's words, and a "yes" only counts while this screen is still the one in front. */
-  function askRate(open: OpenStars) {
-    const choice = open.choices.find((one) => one.stars === chosen);
-    if (!choice) return;
-    const still = watch();
-    Alert.alert(open.title, choice.sure, [
-      { text: open.no, style: "cancel" },
-      { text: open.send, onPress: () => (still() ? void rate(choice.stars) : undefined) },
-    ]);
   }
 
   async function block() {
@@ -156,7 +147,7 @@ function Ended({ id, refused }: { id: string | null; /** Opened because the call
         <Card>
           {rateSaid ? <Notice>{rateSaid}</Notice> : null}
           {screen.stars?.state === "open" ? (
-            <Stars rating={screen.stars} chosen={chosen} onChoose={setChosen} busy={rating} disabled={rating || blocking} onSend={() => (screen.stars?.state === "open" ? askRate(screen.stars) : undefined)} />
+            <Stars title={screen.stars.title} labels={screen.stars.choices.map((choice) => choice.label)} given={null} sending={chosen} disabled={rating || blocking} onPress={(stars) => void rate(stars)} />
           ) : null}
         </Card>
       ) : null}

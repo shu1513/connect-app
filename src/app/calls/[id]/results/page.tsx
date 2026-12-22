@@ -10,7 +10,7 @@ import { blockAction } from "@/app/report/actions";
 import { BlockSure } from "@/components/block-sure";
 import { NotePage } from "@/components/note-page";
 import { FollowButton } from "@/components/follow-button";
-import { askOnlineAction, unfollowAction } from "@/app/following/actions";
+import { askOnlineAction } from "@/app/following/actions";
 import { readNotice } from "@/lib/notice";
 import { NOTE_MAX } from "@/lib/people/contacts";
 import { getSignedIn, isAdminSession } from "@/lib/session";
@@ -239,9 +239,10 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         </section>
       )}
 
-      {follow && hostProfile && (
-        // (Before the follow that comes by itself there is no box and no paragraph, only the small way out of it.)
-        <section className={follow.box === "to-come" ? "mt-2 text-sm" : "mt-4 rounded border border-neutral-400 p-4 text-sm"} data-follow-box={follow.box}>
+      {follow && follow.box !== "to-come" && hostProfile && (
+        // (Before the follow that comes by itself nothing is drawn: "Unfollow" on her page is the way out of it.
+        // The founder, 21 December 2026: "Don't follow" does not make sense here.)
+        <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-follow-box={follow.box}>
           {follow.box === "following" ? (
             <>
               <p>{RESULTS_WORDS.following(otherName)}</p>
@@ -259,14 +260,6 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
                 <FollowButton state="following" hostId={call.hostId} handle={hostProfile.handle} name={otherName} back={`/calls/${call.id}/results`} />
               </div>
             </>
-          ) : follow.box === "to-come" ? (
-            <form action={unfollowAction}>
-              <input type="hidden" name="hostId" value={call.hostId} />
-              <input type="hidden" name="back" value={`/calls/${call.id}/results`} />
-              <button type="submit" className="inline-flex min-h-11 items-center underline underline-offset-2 opacity-70">
-                {RESULTS_WORDS.dontFollow(otherName)}
-              </button>
-            </form>
           ) : (
             <FollowButton state={follow.state} hostId={call.hostId} handle={hostProfile.handle} name={otherName} back={`/calls/${call.id}/results`} />
           )}

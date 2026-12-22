@@ -209,6 +209,73 @@ at the call's booked end, a few minutes later (the conversation's own rule count
 
 For the lawyer: section 102.
 
+## Part 2: the phone apps (as built)
+
+The apps show nothing of their own: every word is the server's.
+
+- **"Next call with …" first.** The call screen opens the stars' screen with `fresh`; that
+  screen asks the server once (`?next=1`) whether her calendar is first. If so, her page opens
+  in its place showing only the title, the lengths, the times and "Skip". "Skip", the back
+  button and a request that reached her all lead to the stars. While the call's record is a
+  second or two away the app asks again each second, fifteen times at most.
+- **Stars to tap.** Five star shapes; a press saves, with no question and no "saved" words.
+  Another star can be pressed until the server's `changeUntil`.
+- **Nothing about tips**: the apps show none (the App Store rule), as before.
+- **The same cuts as part 3**: no "Book another call", no line about what he paid, no
+  paragraph about following, no "Write to" for a customer (the server sends none); "Ask for a
+  refund" is the first entry behind the three dots; "Message" stands under "Follow" on her
+  page (`message` in her page's answer, opened by her handle); the request box has one fold,
+  "Full details", above the button with the card terms inside; "Your next call with … is on
+  …" stands over the stars (`coming`).
+- **The security read of the first commit** found that the title, "Skip" and the "request
+  was sent" words travelled in the screen's address, where a link from outside the app could
+  set them. They are kept in memory now (`mobile/src/lib/next-call-words.ts`); the address
+  names only the call.
+- **From the look on the iPhone** (21 December 2026): "Skip" and "Don't follow …" are small
+  and grey; "Message" stands beside "Follow". The founder, on the picture of the three dots
+  pressed: what they hold ("Ask for a refund", "Report", "Block") must not open above the
+  stars. Drawn as a box under the stars it was "way too far away" from the dots (the founder
+  again, who asked for Astra's view too). It is now a **small menu right under the dots**,
+  over the page, as on the website (`mobile/src/results/more-menu.tsx`; Astra chose the same
+  of three ways, over the phone's own sheet at the bottom, which would be far away again).
+  The three are plain lines; "Block …" is no button of its own (the founder) and still asks
+  before it blocks.
+- **"Don't follow …" is gone from the page after a call**, website and apps (the founder,
+  21 December 2026: "it doesn't make sense for it to be here. You can just have 'Unfollow' in
+  the host's profile page"). While the follow that a call brings is still to come, nothing
+  about following is drawn, and the apps are sent none. The Privacy Policy named "Don't
+  follow" as the way out, so a new draft (21 December) names "Unfollow" on her page instead.
+  The boxes for after the follow ("You follow …", "Unfollow") and the plain "Follow" button
+  after a call that brings no follow are unchanged: not asked for.
+
+### Astra's read of part 2 (eight points)
+
+Taken:
+
+- **The length that has times.** The server looks through her other lengths when the first
+  has no time left, but the app opened her page on the first one and showed no times. The
+  answer now names the length (`length`, and `mlength` for a member), and her page opens on it.
+- **The phone's own back button and the swipe from the edge** passed the stars by. The
+  "Next call" screen now holds them (`usePreventRemove`, as the app's other screens do) and
+  leads to the stars. Tried on the iPhone simulator.
+- **The "asked again a second later" timer** could lead someone away from a screen he had
+  opened meanwhile. It asks only while the screen is in front.
+- **"Message" on a page that is not open to all** (a member's): the door looked only for
+  pages open to all and always refused. It reads her page as this person may open it.
+
+Not taken:
+
+- A customer whom she blocked, with no conversation yet, is refused when he presses
+  "Message", and could guess why. The website answers the same way, the refusal names no
+  reason, and an empty conversation that can never be written in would only move the same
+  refusal one step later.
+- An app from before this change has no "Message" button and gets no "Write to" any more.
+  The apps are not in the stores yet: nobody has such a copy.
+- A link from outside to the same host, opened while "Next call" is showing, leaves that
+  screen as it is until it is left. Rare, and every way off it works.
+- A phone whose clock runs fast stops the stars from being changed a little early. The
+  server decides in any case; opening the screen again shows them as they are.
+
 ## What is not built, and why (kept up to date)
 
 - **A member who books from "Next call" with his membership does not land on the stars.** That booking is made on
@@ -228,19 +295,12 @@ For the lawyer: section 102.
   only he could, and only to himself.
 - **"Notify me when a time opens" on the new screen.** The founder asked for the calendar alone. With no open times
   the screen does not come at all.
-- **"Ask for a refund" behind the three dots in the phone apps** is not in part 3: the apps'
-  screen after a call is changed in part 2, and the two would be changed in the same file.
-  It goes into part 2.
-- **"Message" on her page in the phone apps**, and "Write to" off the customer's screen after
-  a call there, are not in part 3 either, for the same reason (the same two screens as part
-  2). They go into part 2.
 - **No small picture of the day on a calendar** beside "Your next call with … is on …". The
   founder asked what I think: the line already says the day and the time, and a picture of
   one day adds something to look at and nothing to know. Left out until the founder says
   otherwise.
 - **A request that is still waiting for her answer does not count as a booked call.** Her
   calendar is still shown first then. Asked of the founder.
-- **The one fold in the phone apps' request box** comes with part 2 as well (the same file).
 - **No "seen it once" mark for the money paragraph.** Whether someone has asked before is
   read from his requests; nothing is stored about what he has read. Someone who opened the
   box once and never sent a request sees the paragraph again.

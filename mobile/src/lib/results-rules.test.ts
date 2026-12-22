@@ -1,5 +1,5 @@
 import { localSpan, localTime } from "./home-rules";
-import { isRated, isResults, whenWords } from "./results-rules";
+import { isRated, isRating, isResults, nextStep, whenWords, comingCall } from "./results-rules";
 
 const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
 const receipt = {
@@ -180,5 +180,42 @@ describe("when the call was (plans/152, part 3)", () => {
     expect(whenWords({ at, minutes: 75, noLength: "No fixed length" })).toBe(`${localTime(at)} · No fixed length`);
     // Anything that is not words is not shown.
     expect(whenWords({ at, minutes: 75, noLength: "" })).toBe(localSpan(at, 75));
+  });
+});
+
+describe('"Next call with …" and the stars as shapes (plans/157)', () => {
+  const next = { handle: "mayacooks", title: "Next call with Maya Chen", skip: "Skip", sent: "Your request was sent to Maya Chen." };
+
+  it("reads her page to open, with the screen's words", () => {
+    expect(nextStep(next)).toEqual(next);
+  });
+
+  it('reads "not known yet"', () => {
+    expect(nextStep({ wait: true })).toBe("wait");
+  });
+
+  it("is the call's own screen for null, for a server from before it, and for anything that cannot be read", () => {
+    expect(nextStep(null)).toBeNull();
+    expect(nextStep(undefined)).toBeNull();
+    expect(nextStep({ ...next, handle: "../calls" })).toBeNull();
+    expect(nextStep({ ...next, title: "" })).toBeNull();
+    expect(nextStep({ handle: "mayacooks" })).toBeNull();
+  });
+
+  it("a rating that was given may carry its stars, and still reads without them", () => {
+    expect(isRating({ state: "given", words: "You gave Maya 4 stars." })).toBe(true);
+    expect(isRating({ state: "given", words: "You gave Maya 4 stars.", stars: 4, title: "How was your call with Maya?", labels: ["1 star", "2 stars", "3 stars", "4 stars", "5 stars"], changeUntil: "2026-12-21T20:05:00.000Z" })).toBe(true);
+  });
+});
+
+describe("the call already booked with her (plans/157, part 3)", () => {
+  const coming = { words: "Your next call with Maya Chen is on", at: "2026-12-23T23:21:00.000Z", call: "41ad01c4-38a5-45b9-af81-ddcf0f84accb" };
+  it("is read whole, or not at all", () => {
+    expect(comingCall(coming)).toEqual(coming);
+    expect(comingCall(null)).toBeNull();
+    expect(comingCall(undefined)).toBeNull();
+    expect(comingCall({ ...coming, at: "soon" })).toBeNull();
+    expect(comingCall({ ...coming, call: "../x" })).toBeNull();
+    expect(comingCall({ ...coming, words: "" })).toBeNull();
   });
 });

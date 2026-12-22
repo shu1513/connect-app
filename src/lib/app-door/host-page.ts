@@ -7,6 +7,8 @@
  * id, which the website's page keeps on the server, never travels; nor does anything of a
  * project, a diary or a contribution, which is not read at all.
  */
+import { mayMessageHost } from "@/lib/conversations/send";
+import { CONVERSATION_WORDS } from "@/lib/conversations/words";
 import { hasBlocked } from "@/lib/follows/follows";
 import { END_WORDS } from "@/lib/call-page/end-words";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
@@ -189,6 +191,7 @@ export async function hostPageFor(
     // Whether the visit counts is still the server's to say when the signal comes (src/lib/visits/count.ts).
     tellVisit: visits.counted && profile.openToAll && visits.signedInId !== profile.userId,
     follow: page.follow,
+    message: viewer && switches.messages && (await mayMessageHost(viewer.id, profile.userId)) ? CONVERSATION_WORDS.message : null,
     price: priceWords(profile.pricePer15Cents),
     // Her page no longer says whether she is a business or a private person (the founder, 13 December 2026): it is said where a call is asked
     // for, under "Full details". The part stays, empty, because an app built before reads the page only when it is there.

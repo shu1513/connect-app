@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useRef, useState, type ReactNode } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Alert, StyleSheet, Text, View } from "react-native";
 import type { AppBlocked, AppFollowDone, AppInvitedAfterCall, AppRated, AppReceipt, AppRefund, AppResults } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, whereNext, type Answer } from "@/lib/api-rules";
@@ -9,9 +9,12 @@ import { useWatch } from "@/lib/here";
 import { forgetKeptFeed } from "@/lib/kept-feed";
 import { useOpening } from "@/lib/opening";
 import { isRefund } from "@/lib/refund-rules";
-import { isInvitedAfterCall, isResults, isRated, whenWords } from "@/lib/results-rules";
+import { holdNextCall, nextCallWords } from "@/lib/next-call-words";
+import { MoreMenu } from "@/results/more-menu";
+import { localTime } from "@/lib/home-rules";
+import { comingCall, isInvitedAfterCall, isResults, isRated, nextStep, whenWords } from "@/lib/results-rules";
 import { useStarsSoon } from "@/lib/stars-soon";
-import { Stars, type OpenStars } from "@/results/stars";
+import { Stars } from "@/results/stars";
 import { isBlocked } from "@/lib/room-rules";
 import { WriteTo } from "@/messages/write-to";
 import { NotePage } from "@/requests/note-page";
@@ -20,7 +23,6 @@ import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLi
 import { Sentence } from "@/ui/sentence";
 import { type, useColors } from "@/ui/theme";
 
-type Open = OpenStars;
 
 /**
  * The one screen after a call (plans/45-phone-apps/10-after-a-call.md; plans/153-after-a-call-less-to-read.md, the
@@ -32,18 +34,26 @@ type Open = OpenStars;
  * Which of the call's two people is reading, and everything they are shown, is decided on the server: every
  * sentence, figure and label here is the server's, and the app works nothing out about money or time.
  *
- * A rating cannot be changed, so it is asked once more before it is sent; so is a block. After a booked call that
+ * A press on a star saves the rating (plans/157-next-call-first.md); for a few minutes another star can be pressed.
+ * A block is asked once more before it is sent. Coming from the call screen (`fresh`), a customer whose host can be
+ * booked first sees "Next call with …", her calendar alone, and comes here after it. After a booked call that
  * one of the two ended with "End call now", "Report" and "Block" stand in front as buttons. (A server from before
  * plans/153 sends no `summary`: "Report" and "Block" are then drawn as it offers them, and the details stand open.)
  */
 export default function ResultsScreen() {
-  const { call, plain } = useLocalSearchParams<{ call?: string | string[]; plain?: string }>();
+  const { call, plain, fresh, sent } = useLocalSearchParams<{ call?: string | string[]; plain?: string; fresh?: string; sent?: string }>();
   const id = sameId(call);
   // A screen of its own for each call. (`plain`: opened from the screen that stands in for this one when it is refused; see `load`.)
-  return <Results key={id} id={id} plain={plain === "1"} />;
+  // (`fresh`: opened by the call screen as the call ended. `sent`: the words about a request made on "Next call with …".)
+  // (The words themselves are the server's, kept by the app: the address only says that it happened.)
+  return <Results key={id} id={id} plain={plain === "1"} fresh={fresh === "1"} sent={sent === "1" ? (nextCallWords(id)?.sent ?? null) : null} />;
 }
 
-function Results({ id, plain }: { id: string; plain: boolean }) {
+/** How often the screen asks again while it is not known yet whether "Next call with …" comes first, and how often at most. */
+const NEXT_EVERY_MS = 1_000;
+const NEXT_TRIES = 15;
+
+function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh: boolean; sent: string | null }) {
   const colors = useColors();
   const { refresh: askOpening } = useOpening();
   const watch = useWatch();
@@ -53,18 +63,26 @@ function Results({ id, plain }: { id: string; plain: boolean }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [gone, setGone] = useState(id === "");
   const [pulling, setPulling] = useState(false);
-  /** The stars chosen and not yet sent. */
+  /** The star just pressed, while it is being saved. */
   const [stars, setStars] = useState<number | null>(null);
+  /** Coming from the call screen: whether "Next call with …" is first is asked until it is known, and never again after. */
+  const nextAsked = useRef(!fresh);
+  const nextTries = useRef(0);
+  const [nextWait, setNextWait] = useState(0);
+  const inFront = useRef(false);
+  /** The moment of the server's whose stars can no longer be changed has come: they are only drawn from then on. */
+  const [stoodSince, setStoodSince] = useState<number | null>(null);
   const [busy, setBusy] = useState<"rate" | "invite" | "follow" | "online" | "block" | null>(null);
   /** What the server said about the last step, shown beside the part of the screen it belongs to. */
   const [said, setSaid] = useState<{ about: "rate" | "invite" | "follow" | "block"; words: string } | null>(null);
   /** The three dots, and "Details": closed until pressed. (Null: "Details" as the server says it stands.) */
-  const [moreOpen, setMoreOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState<boolean | null>(null);
   /** Every reading gets a number when it is asked for; only the answer to the newest is used. */
   const newest = useRef(0);
   const acting = useRef(false);
   /** One step about a refund at a time, across the two places its box is drawn in. */
+  /** "Ask for a refund" was pressed behind the three dots: its box opens (counted, so every press opens it). */
+  const [refundAsked, setRefundAsked] = useState(0);
   const refundActing = useRef(false);
   const [refundGuard] = useState(() => ({
     take: () => (refundActing.current ? false : (refundActing.current = true)),
@@ -77,9 +95,22 @@ function Results({ id, plain }: { id: string; plain: boolean }) {
   const load = useCallback(async () => {
     if (!id) return;
     const mine = ++newest.current;
-    const [answer, about] = await Promise.all([ask<AppResults>(`/api/app/calls/${id}/results`), ask<AppRefund>(`/api/app/calls/${id}/refund`)]);
+    const askNext = !nextAsked.current;
+    const [answer, about] = await Promise.all([ask<AppResults>(`/api/app/calls/${id}/results${askNext ? "?next=1" : ""}`), ask<AppRefund>(`/api/app/calls/${id}/refund`)]);
     if (mine !== newest.current) return;
     if (answer.ok && isResults(answer.data) && answer.data.id === id) {
+      // "Next call with …" first (plans/157): her page opens in this screen's place, with her calendar alone; "Skip"
+      // and a request that was sent lead back here. Not known yet: nothing is shown, and it is asked again each
+      // second, for fifteen seconds at most. A server from before it says nothing, and this screen stands.
+      if (askNext) {
+        const next = nextStep(answer.data.next);
+        if (next === "wait" && ++nextTries.current < NEXT_TRIES) return setNextWait((waits) => waits + 1);
+        nextAsked.current = true;
+        if (next !== "wait" && next !== null) {
+          holdNextCall(id, next);
+          return router.replace({ pathname: "/h/[handle]", params: { handle: next.handle, next: id } });
+        }
+      }
       setPage(answer.data);
       setGone(false);
       if (about.ok && isRefund(about.data) && about.data.id === id) {
@@ -123,11 +154,21 @@ function Results({ id, plain }: { id: string; plain: boolean }) {
     }
   }, [id, plain, askOpening]);
 
+  // Not known yet whether "Next call with …" is first: asked again a second later.
+  useEffect(() => {
+    if (nextWait === 0) return undefined;
+    // (Only while this screen is in front: someone who opened another screen meanwhile is not led away from it. Astra's read.)
+    const timer = setTimeout(() => (inFront.current ? void load() : undefined), NEXT_EVERY_MS);
+    return () => clearTimeout(timer);
+  }, [nextWait, load]);
+
   useFocusEffect(
     useCallback(() => {
       // Read again each time the screen is in front: coming back from the three choices or the report form, things may have changed.
+      inFront.current = true;
       void load();
       return () => {
+        inFront.current = false;
         newest.current++;
       };
     }, [load]),
@@ -180,21 +221,40 @@ function Results({ id, plain }: { id: string; plain: boolean }) {
     setBusy(null);
   }
 
-  /** A rating is final: the question is asked once more, in the server's words, and a "yes" only counts while this screen is still the one in front. */
-  function askRate(rating: Open) {
-    const choice = rating.choices.find((one) => one.stars === stars);
-    if (!choice) return;
-    const still = watch();
-    Alert.alert(rating.title, choice.sure, [
-      { text: rating.no, style: "cancel" },
-      {
-        text: rating.send,
-        onPress: () => {
-          if (still()) void step<AppRated>("rate", "rate", `${path}/rate`, { stars: choice.stars }, (data) => (isRated(data) ? data.notice : null));
-        },
-      },
-    ]);
+  /**
+   * A press on a star: saved at that press, with no question first (plans/157). Nothing is said about a rating that
+   * was saved: the filled stars say it. A refusal is said beside the stars, and the screen is read again either way.
+   */
+  async function rate(pressed: number) {
+    if (acting.current) return;
+    acting.current = true;
+    setBusy("rate");
+    setSaid(null);
+    setStars(pressed);
+    const answer = await ask<AppRated>(`${path}/rate`, { body: { stars: pressed } });
+    if (!answer.ok || !isRated(answer.data)) setSaid({ about: "rate", words: answer.ok ? UNREACHABLE : answer.message });
+    if (!answer.ok && answer.code !== "not_valid" && answer.code !== "unreachable" && answer.code !== "paused" && answer.code !== "not_found") void askOpening();
+    await load();
+    setStars(null);
+    acting.current = false;
+    setBusy(null);
   }
+
+  // The stars given can be changed until a moment the server names: at that moment the screen reads itself again,
+  // and they are only drawn.
+  const changeUntil = page?.rating?.state === "given" && typeof page.rating.changeUntil === "string" ? Date.parse(page.rating.changeUntil) : null;
+  useEffect(() => {
+    if (changeUntil === null || Number.isNaN(changeUntil)) return undefined;
+    const timer = setTimeout(
+      () => {
+        setStoodSince(changeUntil);
+        void load();
+      },
+      Math.max(changeUntil - Date.now(), 0) + 1_000,
+    );
+    return () => clearTimeout(timer);
+  }, [changeUntil, load]);
+  const canChange = changeUntil !== null && !Number.isNaN(changeUntil) && stoodSince !== changeUntil;
 
   /** Blocking is asked once more, in the server's words. */
   function askBlock(block: NonNullable<AppResults["block"]>) {
@@ -212,6 +272,7 @@ function Results({ id, plain }: { id: string; plain: boolean }) {
   }
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/calls"));
+  const coming = comingCall(page?.coming);
   if (gone) {
     return (
       <Page title="Not found">
@@ -245,19 +306,22 @@ function Results({ id, plain }: { id: string; plain: boolean }) {
           {summary ? <Text style={[styles.small, { color: colors.soft }]}>{whenWords(summary.when)}</Text> : <Sentence parts={page.booked} soft />}
         </View>
         {actions && !actions.front ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={summary?.more} accessibilityState={{ expanded: moreOpen }} hitSlop={6} onPress={() => setMoreOpen((open) => !open)} style={[styles.more, { borderColor: colors.line }]}>
-            <Text style={[styles.dots, { color: colors.text }]}>⋯</Text>
-          </Pressable>
+          // The three dots and their small menu, right under them: "Ask for a refund" (the founder, 21 December 2026:
+          // "should be tucked away somewhere"; a press opens its box below), "Report", and "Block", which asks first.
+          <MoreMenu
+            label={summary?.more}
+            entries={[
+              ...(refund?.ask ? [{ label: refund.ask.title, onPress: () => setRefundAsked((times) => times + 1) }] : []),
+              { label: actions.report, onPress: toReport },
+              { label: actions.block.label, onPress: () => (busy === null ? askBlock(actions.block) : undefined) },
+            ]}
+          />
         ) : null}
       </View>
       {actions && !actions.front ? saying("block") : null}
-      {actions && !actions.front && moreOpen ? (
-        <Card tight>
-          <TextLink label={actions.report} onPress={toReport} />
-          <Button label={actions.block.label} kind="danger" busy={busy === "block"} disabled={busy !== null} onPress={() => askBlock(actions.block)} />
-        </Card>
-      ) : null}
       {problem ? <Notice>{problem}</Notice> : null}
+      {/* A request made on "Next call with …" has reached her (plans/157): said once, in the server's words. */}
+      {sent ? <Notice>{sent}</Notice> : null}
 
       {/* After a booked call that one of the two ended with "End call now": "Report" and "Block" in front, with nothing said under them. */}
       {actions?.front ? (
@@ -268,18 +332,34 @@ function Results({ id, plain }: { id: string; plain: boolean }) {
         </>
       ) : null}
 
+      {/* The call he already has with her: said over the stars, in place of her calendar before them (plans/157, part 3). */}
+      {coming ? (
+        <Words>
+          <Text style={styles.bold}>{coming.words}</Text>{" "}
+          <Text accessibilityRole="link" style={styles.underlined} onPress={() => router.push({ pathname: "/calls/[id]", params: { id: coming.call } })}>
+            {localTime(coming.at)}
+          </Text>
+        </Words>
+      ) : null}
+
       {/* The stars, when the call can be rated; what was given, once it is. Nothing is said while it cannot be rated. */}
       {/* (For the second or two before the stars are there, "soon": no box and no words. They simply appear.) */}
       {rating?.state === "open" || rating?.state === "given" || said?.about === "rate" ? (
         <Card>
           {saying("rate")}
           {rating?.state === "open" ? (
-            <Stars rating={rating} chosen={stars} onChoose={setStars} busy={busy === "rate"} disabled={busy !== null} onSend={() => askRate(rating)} />
+            <Stars title={rating.title} labels={rating.choices.map((choice) => choice.label)} given={null} sending={stars} disabled={busy !== null} onPress={(pressed) => void rate(pressed)} />
           ) : rating?.state === "given" ? (
-            <Words>{rating.words}</Words>
+            // The stars given, as shapes; another can be pressed while the server says so. (A server from before plans/157 sends the sentence only.)
+            typeof rating.stars === "number" && typeof rating.title === "string" && Array.isArray(rating.labels) ? (
+              <Stars title={rating.title} labels={rating.labels} given={rating.stars} sending={stars} disabled={busy !== null} onPress={canChange ? (pressed) => void rate(pressed) : null} />
+            ) : (
+              <Words>{rating.words}</Words>
+            )
           ) : null}
         </Card>
       ) : null}
+
 
       {/* For the host, right after a call: inviting this customer to her membership while the call is fresh (plans/124). */}
       {page.invite || said?.about === "invite" ? (
@@ -301,7 +381,8 @@ function Results({ id, plain }: { id: string; plain: boolean }) {
       {/* Her notes about this customer, open: a touch writes this call's day on a new line to type under (plans/139, rule 7). */}
       {page.note ? <NotePage path={path} note={page.note} callAt={page.callAt} onRefused={afterNote} /> : null}
 
-      {follow ? (
+      {/* (Nothing before the follow that comes by itself: "Unfollow" on her page is the way out. The founder, 21 December 2026.) */}
+      {follow && follow.box !== "to-come" ? (
         <Card>
           {follow.words ? <Words>{follow.words}</Words> : null}
           {saying("follow")}
@@ -343,7 +424,7 @@ function Results({ id, plain }: { id: string; plain: boolean }) {
       {/* One line about the money, and under it everything the line is worked out from, closed until it is pressed. */}
       {summary?.money ? <Text style={[styles.money, { color: colors.text }]}>{summary.money}</Text> : null}
       {/* Asking for a refund (one line, closed until pressed), and a request with its answer: under the line about the money. A host's own refund of a payment is under "Details". */}
-      {refund ? <RefundBox id={page.id} refund={refund} onSettled={load} show="request" guard={refundGuard} /> : null}
+      {refund ? <RefundBox id={page.id} refund={refund} onSettled={load} show="request" guard={refundGuard} tucked={Boolean(actions && !actions.front)} asked={refundAsked} /> : null}
       {summary ? <TextLink label={`${showDetails ? "▾" : "▸"} ${summary.details}`} name={summary.details} onPress={() => setDetailsOpen(!showDetails)} /> : null}
       {/* (Her refund form stays where it is while "Details" is closed, drawing nothing: a refund sent with no clear answer yet keeps its number, so that pressing again can only count once.) */}
       <Details page={page} open={showDetails}>
@@ -457,6 +538,7 @@ const styles = StyleSheet.create({
   title: { fontSize: type.title, fontWeight: "700", lineHeight: 32, letterSpacing: -0.3 },
   small: { fontSize: type.small, lineHeight: 20 },
   bold: { fontWeight: "700" },
+  underlined: { textDecorationLine: "underline" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44 },
   dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: "center", justifyContent: "center" },
   dotIn: { width: 10, height: 10, borderRadius: 5 },
@@ -464,7 +546,5 @@ const styles = StyleSheet.create({
   followLine: { flexDirection: "row", alignItems: "center", gap: 16 },
   top: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   topWords: { flex: 1 },
-  more: { minWidth: 48, minHeight: 48, borderRadius: 24, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  dots: { fontSize: 22, lineHeight: 26, fontWeight: "700" },
   money: { fontSize: type.body, lineHeight: 24, fontWeight: "700" },
 });

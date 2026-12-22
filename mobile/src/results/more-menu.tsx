@@ -1,0 +1,57 @@
+import { useRef, useState, type ComponentRef } from "react";
+import { Modal, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { type, useColors } from "@/ui/theme";
+
+/** A moment for the menu to be gone before an entry acts: on an iPhone a question box asked while the menu is still closing is never shown. */
+const AFTER_CLOSE_MS = Platform.OS === "ios" ? 350 : 0;
+
+/**
+ * The three dots beside a call's title, and the small menu they open: right under the dots and over the page, as
+ * on the website (plans/157-next-call-first.md; the founder, 21 December 2026: drawn as a box of its own under the
+ * stars, the entries were "way too far away" from the dots; Astra chose the same). Plain lines, nothing else. A
+ * tap beside the menu and Android's back button close it; a screen reader finds "Close" beside the entries.
+ */
+export function MoreMenu({ label, entries }: { /** What a screen reader says for the dots. */ label?: string; entries: { label: string; onPress: () => void }[] }) {
+  const colors = useColors();
+  const dots = useRef<ComponentRef<typeof View>>(null);
+  const { width } = useWindowDimensions();
+  // Where the menu stands: under the dots, its right edge on theirs.
+  const [at, setAt] = useState<{ top: number; right: number } | null>(null);
+  const open = () => dots.current?.measureInWindow((x, y, wide, high) => setAt({ top: y + high + 6, right: Math.max(width - (x + wide), 8) }));
+  const close = () => setAt(null);
+  return (
+    <>
+      <Pressable ref={dots} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: at !== null }} hitSlop={6} onPress={open} style={[styles.more, { borderColor: colors.line }]}>
+        <Text style={[styles.dots, { color: colors.text }]}>⋯</Text>
+      </Pressable>
+      <Modal visible={at !== null} transparent animationType="none" statusBarTranslucent onRequestClose={close}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityRole="button" accessibilityLabel="Close" />
+        {at ? (
+          <View accessibilityRole="menu" style={[styles.menu, { top: at.top, right: at.right, backgroundColor: colors.surface, borderColor: colors.line }]}>
+            {entries.map((entry) => (
+              <Pressable
+                key={entry.label}
+                accessibilityRole="menuitem"
+                onPress={() => {
+                  close();
+                  setTimeout(entry.onPress, AFTER_CLOSE_MS);
+                }}
+                style={({ pressed }) => [styles.entry, { backgroundColor: pressed ? colors.notice : "transparent" }]}
+              >
+                <Text style={[styles.entryWords, { color: colors.text }]}>{entry.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+      </Modal>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  more: { minWidth: 48, minHeight: 48, borderRadius: 24, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  dots: { fontSize: 22, lineHeight: 26, fontWeight: "700" },
+  menu: { position: "absolute", minWidth: 200, maxWidth: "90%", borderWidth: 1, borderRadius: 16, paddingVertical: 6, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 8 },
+  entry: { minHeight: 48, justifyContent: "center", paddingHorizontal: 18 },
+  entryWords: { fontSize: type.body },
+});

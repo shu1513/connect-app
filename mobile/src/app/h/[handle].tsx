@@ -1,7 +1,9 @@
-import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams, usePreventRemove } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { Alert, AppState, Linking, Pressable, Share, StyleSheet, Text, View } from "react-native";
 import type { AppFollowDone, AppHostPage } from "../../../../src/lib/app-door/types";
+import { nextCallWords } from "@/lib/next-call-words";
+import { WriteTo } from "@/messages/write-to";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { WAY_WORDS, chosenWhole } from "../../../../src/lib/home/on-the-way";
@@ -35,20 +37,31 @@ import { shape, type, useColors } from "@/ui/theme";
  * its times to its screens (part 13), "report" to its own.
  */
 export default function HostPage() {
-  const { handle: given, start, length } = useLocalSearchParams<{ handle?: string | string[]; start?: string | string[]; length?: string | string[] }>();
+  const { handle: given, start, length, next: nextCall } = useLocalSearchParams<{ handle?: string | string[]; start?: string | string[]; length?: string | string[]; next?: string }>();
   const handle = typeof given === "string" ? given : "";
+  // "Next call with …" (plans/157-next-call-first.md): opened by the screen after a call, in its place. Her calendar
+  // alone, under the server's title, with "Skip"; both ways on lead to that call's own screen, where the stars are.
+  // (The address names only the call. The words come from what the app itself kept of the server's answer: a link
+  // from outside can put none on this screen.)
+  const [next] = useState<NextCall | null>(() => {
+    const words = nextCallWords(nextCall);
+    return typeof nextCall === "string" && words !== null && words.handle === handle ? { call: nextCall, title: words.title, skip: words.skip, length: words.length, mlength: words.mlength } : null;
+  });
   // The time someone chose here before signing up or signing in: the page opens with it chosen again
   // (plans/147-sign-up-to-book.md). Only a whole time counts; her calendar says whether it is still open.
   const [first] = useState(() => chosenWhole(start, length, new Date()));
   // A screen of its own for each host: when another host's page is opened in this place, nothing of the first
   // one's page, price or buttons is left standing.
-  return <OneHostPage key={handle} handle={handle} first={first} />;
+  return <OneHostPage key={handle} handle={handle} first={first} next={next} />;
 }
+
+/** "Next call with …": the call it comes after, and the screen's words, all the server's (through the screen after a call). */
+type NextCall = { call: string; title: string; skip: string; length?: number; mlength?: number };
 
 /** Said at the top of a host's page to a paused person, who may look but not follow or ask. */
 const PAUSED_HERE = "Your account is paused. You can look at this page, but you cannot follow a host or ask for a call.";
 
-function OneHostPage({ handle, first }: { handle: string; first: { start: string; minutes: number } | null }) {
+function OneHostPage({ handle, first, next }: { handle: string; first: { start: string; minutes: number } | null; next: NextCall | null }) {
   const colors = useColors();
   const { opening, refresh: askOpening } = useOpening();
   const signedIn = opening.kind === "ready" && opening.start.me !== null;
@@ -59,8 +72,9 @@ function OneHostPage({ handle, first }: { handle: string; first: { start: string
   const [holding, setHolding] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
-  const [length, setLength] = useState<number | null>(first?.minutes ?? null);
-  const [memberLength, setMemberLength] = useState<number | null>(null);
+  // (After a call the server names the length that has times, where the first one has none: Astra's read of plans/157.)
+  const [length, setLength] = useState<number | null>(first?.minutes ?? next?.length ?? null);
+  const [memberLength, setMemberLength] = useState<number | null>(next?.mlength ?? null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pulling, setPulling] = useState(false);
   const [following, setFollowing] = useState(false);
@@ -232,6 +246,17 @@ function OneHostPage({ handle, first }: { handle: string; first: { start: string
     router.push({ pathname: "/book/[handle]", params: minutes === null ? { handle, now: "1" } : { handle, now: "1", length: String(minutes) } });
   }
 
+  /** On from "Next call with …" to the call's own screen, where the stars are: in this screen's place, so "back" never leads here again. */
+  // Every way off "Next call with …" leads to the stars: "Skip", a request that reached her, and also the phone's
+  // own back button and the swipe from the edge, which would otherwise pass the stars by (Astra's read). The
+  // screen is held until one of them is taken; then the call's own screen takes its place.
+  const [leaving, setLeaving] = useState<{ sent: boolean } | null>(null);
+  usePreventRemove(next !== null && leaving === null, () => setLeaving({ sent: false }));
+  useEffect(() => {
+    if (next && leaving) router.replace({ pathname: "/results", params: leaving.sent ? { call: next.call, sent: "1" } : { call: next.call } });
+  }, [next, leaving]);
+  const toStars = (_after: NextCall, sent = false) => setLeaving({ sent });
+
   /**
    * A time was chosen on her calendar: the request stands right there, under the times, with no other screen
    * (plans/122-book-on-the-calendar.md). Someone only looking signs up or signs in first, and comes back to this page and this time.
@@ -252,7 +277,7 @@ function OneHostPage({ handle, first }: { handle: string; first: { start: string
     return (
       <IntoSight key={`${start} ${minutes}`} on={first?.start === start}>
         <ShownZone.Provider value={pickedZone}>
-          <RequestBox handle={handle} time={{ start, length: minutes }} kept={null} />
+          <RequestBox handle={handle} time={{ start, length: minutes }} kept={null} onSent={next ? () => toStars(next, true) : undefined} />
         </ShownZone.Provider>
       </IntoSight>
     );
@@ -279,7 +304,8 @@ function OneHostPage({ handle, first }: { handle: string; first: { start: string
       />
     ) : null;
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
+  // (From "Next call with …" the way back is the way on: the call's own screen.)
+  const back = () => (next ? toStars(next) : router.canGoBack() ? router.back() : router.replace("/"));
   if (gone) {
     return (
       <Page title="Not found">
@@ -298,6 +324,41 @@ function OneHostPage({ handle, first }: { handle: string; first: { start: string
   const payAfter = availableNow ? nowPayAfter(availableNow) : null;
   // The heading over the ordinary way of asking goes with what is shown above it.
   const askHeading = page.now !== null && !availableNow ? page.ask.titleNotNow : page.ask.title;
+  // "Next call with …" (plans/157; the founder, 21 December 2026: "just the host's calendar/availability with no
+  // other distraction"): the lengths, the calendar, the request under a chosen time, and a small "Skip". A member
+  // who can book with his membership gets those times; everybody else the ordinary ones.
+  if (next) {
+    const memberTimes = member && member.canBook && !member.tooLittle && member.times.length > 0 ? member : null;
+    return (
+      <Page title={next.title} refreshing={pulling} onRefresh={() => void pull()}>
+        {problem ? <Notice>{problem}</Notice> : null}
+        {memberTimes ? (
+          <>
+            <Lengths lengths={memberTimes.lengths} chosen={memberTimes.chosen} onChoose={setMemberLength} />
+            <OpenTimes
+              starts={memberTimes.times.map((time) => time.startsAt)}
+              zone={shownZone}
+              onZone={pickZone}
+              now={clock}
+              marked={memberTimes.times.filter((time) => time.membersOnly).map((time) => time.startsAt)}
+              markedLabel="A time for members only"
+              goOn={RESERVE}
+              goOnWith="with your membership"
+              onChoose={(start) => (memberTimes.chosen ? router.push({ pathname: "/member-book/[handle]", params: { handle, start, length: String(memberTimes.chosen) } }) : undefined)}
+            />
+          </>
+        ) : page.ask.closed ? (
+          <Words soft>{page.ask.closed}</Words>
+        ) : (
+          <>
+            <Lengths lengths={page.ask.lengths} chosen={page.ask.chosen} onChoose={setLength} />
+            {page.ask.noTimes ? <Words soft>{page.ask.noTimes}</Words> : <OpenTimes starts={page.ask.starts} zone={shownZone} onZone={pickZone} now={clock} under={page.own ? undefined : (start) => requestBox(start, page.ask.chosen)} />}
+          </>
+        )}
+        <TextLink label={next.skip} soft onPress={() => toStars(next)} />
+      </Page>
+    );
+  }
   return (
       <Page refreshing={pulling} onRefresh={() => void pull()} still={holding}>
         <BackLink onBack={back} />
@@ -351,15 +412,19 @@ function OneHostPage({ handle, first }: { handle: string; first: { start: string
 
         {/* Her own words first, then her accounts, then "Follow" (the founder, 14 December 2026; plans/120). The price is
             beside each length in her calendar; there is no price box and no "See open times". */}
-        {page.follow === "following" ? (
-          <View style={styles.followLine}>
-            <Text style={[styles.small, styles.bold, { color: colors.text }]}>Following</Text>
-            <TextLink label="Unfollow" onPress={() => void setFollow("unfollow")} />
-          </View>
-        ) : page.follow === "none" || page.follow === "ended" ? (
-          // Nothing for someone who is not signed in (the founder, 18 December 2026); a server from before that day still says "visitor" for them.
-          <QuietButton label="Follow" busy={following} onPress={() => void setFollow("follow")} />
-        ) : null}
+        {/* Beside it, "Message", for someone who has had a call with her (the founder, 21 December 2026: "just like facebook"). */}
+        <View style={styles.followRow}>
+          {page.follow === "following" ? (
+            <View style={styles.followLine}>
+              <Text style={[styles.small, styles.bold, { color: colors.text }]}>Following</Text>
+              <TextLink label="Unfollow" onPress={() => void setFollow("unfollow")} />
+            </View>
+          ) : page.follow === "none" || page.follow === "ended" ? (
+            // Nothing for someone who is not signed in (the founder, 18 December 2026); a server from before that day still says "visitor" for them.
+            <QuietButton label="Follow" busy={following} onPress={() => void setFollow("follow")} />
+          ) : null}
+          {typeof page.message === "string" && page.message !== "" ? <WriteTo label={page.message} says={`${page.message} ${page.name}`} host={handle} quiet /> : null}
+        </View>
 
         {page.shareUrl ? <TextLink label="Share this page" onPress={() => void Share.share({ message: page.shareUrl! }).catch(() => {})} /> : null}
 
@@ -585,6 +650,7 @@ const styles = StyleSheet.create({
   small: { fontSize: type.small, lineHeight: 20 },
   bold: { fontWeight: "700" },
   followLine: { flexDirection: "row", alignItems: "center", gap: 16 },
+  followRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12 },
   quiet: { minHeight: shape.touch, minWidth: shape.touch, alignSelf: "flex-start", borderWidth: 1, borderRadius: shape.pill, paddingVertical: 10, paddingHorizontal: 20, alignItems: "center", justifyContent: "center" },
   quietLabel: { fontSize: type.body, fontWeight: "600" },
   gap: { gap: 6 },

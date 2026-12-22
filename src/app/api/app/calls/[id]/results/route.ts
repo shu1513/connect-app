@@ -15,6 +15,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/app/calls/[i
   const asked = await appRequest(request, "member");
   if (asked instanceof Response) return asked;
   const { id } = await ctx.params;
-  const body = await resultsFor(asked.person!, id, new Date(), switchesForApps(asked.switches));
+  // (`?next=1`: the app comes from the call screen and asks whether "Next call with …" is first, plans/157.)
+  const body = await resultsFor(asked.person!, id, new Date(), switchesForApps(asked.switches), { next: new URL(request.url).searchParams.get("next") === "1" });
   return body ? answer(body) : refuse("not_found");
 }

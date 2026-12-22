@@ -301,7 +301,7 @@ async function main() {
       check(
         // ("intro": her intro video, plans/136-host-intro-video.md. She has set none, so it is empty here; scripts/app-intro-video-check.ts checks one that is set.)
         "it has exactly the parts the app knows, no time kept for anyone (nobody is signed in), and no account id",
-        Object.keys(p ?? {}).sort().join(",") === "about,ask,block,callWords,confirmId,follow,handle,heading,intro,kept,languages,membership,name,now,own,photoId,price,rating,report,seller,shareUrl,socials,tellVisit,verifiedOnly,videos,wait" && p?.kept === null && p.intro === null && !guest.reply.text.includes(maya.id),
+        Object.keys(p ?? {}).sort().join(",") === "about,ask,block,callWords,confirmId,follow,handle,heading,intro,kept,languages,membership,message,name,now,own,photoId,price,rating,report,seller,shareUrl,socials,tellVisit,verifiedOnly,videos,wait" && p?.kept === null && p.intro === null && !guest.reply.text.includes(maya.id),
         Object.keys(p ?? {}).sort().join(","),
       );
       check("with her confirmed social account as a link, and not the one she only claimed", p?.socials.length === 1 && p.socials[0].label === "Instagram" && p.socials[0].url.startsWith("https://") && !guest.reply.text.includes(`unproven${RUN}`), JSON.stringify(p?.socials));
