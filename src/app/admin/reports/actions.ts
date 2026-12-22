@@ -161,7 +161,7 @@ export async function pageVisitsAction(formData: FormData) {
   const on = formData.get("pageVisits") === "on";
   await setPageVisits(on);
   await recordAdminAction({ adminId: admin.id, action: "page visits switch set", detail: on ? "on" : "off" });
-  back(on ? "Visits to host pages are counted, and each host sees her numbers on her home page." : "Visits to host pages are not counted, and no host sees the line. The totals counted so far are kept.");
+  back(on ? "Visits to host pages are counted, and each host sees her numbers on her page \"Insights\"." : "Visits to host pages are not counted, and no host sees the line. The totals counted so far are kept.");
 }
 
 /**

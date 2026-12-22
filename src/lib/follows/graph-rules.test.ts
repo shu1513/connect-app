@@ -1,0 +1,131 @@
+import { describe, expect, it } from "vitest";
+import { dayOf } from "@/lib/home/rules";
+import { endSide, followerGraph, followerLine, graphPoints, graphSaid, GRAPH, hasFollowerGraph, type FollowSpan } from "./graph-rules";
+
+const LA = "America/Los_Angeles";
+// Tuesday 22 December 2026, 1 PM in Los Angeles: the graph runs from 25 November to 22 December.
+const now = new Date("2026-12-22T21:00:00.000Z");
+// An hour of a December day in Los Angeles (8 hours behind UTC).
+const la = (day: string, hour = 12) => new Date(new Date(`${day}T00:00:00.000Z`).getTime() + (hour + 8) * 3_600_000);
+const span = (from: string, until: string | null = null): FollowSpan => ({ from: la(from), until: until ? la(until) : null });
+const numbers = (steady: number, moving: FollowSpan[]) => followerGraph(now, LA, steady, moving);
+const on = (graph: ReturnType<typeof followerGraph>, day: string) => graph.days.find((one) => one.day === day)?.followers;
+
+describe("the followers graph, day by day", () => {
+  it("holds the 28 days of the requests chart, the oldest first", () => {
+    const graph = numbers(0, []);
+    expect(graph.days).toHaveLength(28);
+    expect(graph.days[0]).toEqual({ day: "2026-11-25", label: "Nov 25", followers: 0 });
+    expect(graph.days.at(-1)?.day).toBe("2026-12-22");
+  });
+
+  it("counts a follow from the day it began, and up to the day before it ended (F6)", () => {
+    const graph = numbers(0, [span("2026-12-12", "2026-12-15")]);
+    expect(on(graph, "2026-12-11")).toBe(0);
+    expect(on(graph, "2026-12-12")).toBe(1);
+    expect(on(graph, "2026-12-14")).toBe(1);
+    expect(on(graph, "2026-12-15")).toBe(0);
+  });
+
+  it("says for today the number of people who follow her right now", () => {
+    // 118 from long ago, one who followed this morning, one who unfollowed this morning.
+    const graph = numbers(118, [span("2026-12-22"), span("2026-12-01", "2026-12-22")]);
+    expect(graph.days.at(-1)?.followers).toBe(119);
+    expect(on(graph, "2026-12-21")).toBe(119);
+    expect(on(graph, "2026-12-01")).toBe(119);
+    expect(on(graph, "2026-11-30")).toBe(118);
+  });
+
+  it("writes a day as the rest of the app does (`dayOf`), in zones far from each other", () => {
+    for (const zone of ["Pacific/Kiritimati", "Pacific/Pago_Pago", "Asia/Kolkata", LA]) {
+      const moment = new Date("2026-12-12T10:30:00.000Z");
+      const graph = followerGraph(now, zone, 0, [{ from: moment, until: null }]);
+      expect(graph.days.find((one) => one.day === dayOf(moment, zone))?.followers).toBe(1);
+      expect(graph.days.filter((one) => one.followers === 0).every((one) => one.day < dayOf(moment, zone))).toBe(true);
+    }
+  });
+
+  it("puts a follow on the day of her own clock", () => {
+    // 11 PM on 11 December in Los Angeles is already the 12th in UTC.
+    const graph = numbers(0, [{ from: new Date("2026-12-12T07:00:00.000Z"), until: null }]);
+    expect(on(graph, "2026-12-11")).toBe(1);
+    expect(on(graph, "2026-12-10")).toBe(0);
+  });
+
+  it("leaves out a follow that began and ended in the same moment (\"Don't follow\" after a call) or on the same day", () => {
+    const moment = la("2026-12-10");
+    const graph = numbers(5, [{ from: moment, until: moment }, { from: la("2026-12-11", 9), until: la("2026-12-11", 17) }]);
+    expect(graph.days.every((day) => day.followers === 5)).toBe(true);
+    expect(graph.before).toBe(5);
+  });
+
+  it("counts for the day before the first day whoever followed by then and had not left (F5)", () => {
+    const graph = numbers(100, [
+      span("2026-11-20"), // followed before the graph: counts before and on every day
+      span("2026-11-24", "2026-12-01"), // there before, left inside
+      span("2026-11-25"), // followed on the first day: gained
+      span("2026-11-10", "2026-11-24"), // left the day before the first day: neither
+      span("2026-11-10", "2026-11-25"), // left on the first day: there before, not on the first day
+    ]);
+    expect(graph.before).toBe(103);
+    expect(on(graph, "2026-11-25")).toBe(103);
+    expect(on(graph, "2026-12-01")).toBe(102);
+  });
+});
+
+describe("the line under the graph", () => {
+  it("says how many more than 28 days ago", () => {
+    expect(followerLine(numbers(118, [...Array.from({ length: 10 }, () => span("2026-12-05"))]))).toBe("128 followers · 10 more than 28 days ago");
+  });
+  it("says how many fewer", () => {
+    expect(followerLine(numbers(125, [span("2026-11-01", "2026-12-03"), span("2026-11-01", "2026-12-04"), span("2026-11-01", "2026-12-20")]))).toBe("125 followers · 3 fewer than 28 days ago");
+  });
+  it("says only the number when it is the one it was, also after ups and downs", () => {
+    expect(followerLine(numbers(128, []))).toBe("128 followers");
+    expect(followerLine(numbers(127, [span("2026-12-05"), span("2026-11-01", "2026-12-10")]))).toBe("128 followers");
+  });
+  it("writes one follower as one", () => {
+    expect(followerLine(numbers(0, [span("2026-12-05")]))).toBe("1 follower · 1 more than 28 days ago");
+  });
+});
+
+describe("whether there is a graph at all (F7)", () => {
+  it("none for a host whose number was zero on every day", () => {
+    expect(hasFollowerGraph(numbers(0, []))).toBe(false);
+    expect(hasFollowerGraph(numbers(0, [span("2026-10-01", "2026-11-01")]))).toBe(false);
+  });
+  it("one for a host with followers and no change, and for one who lost her last follower yesterday", () => {
+    expect(hasFollowerGraph(numbers(50, []))).toBe(true);
+    const lost = numbers(0, [span("2026-11-01", "2026-12-21")]);
+    expect(hasFollowerGraph(lost)).toBe(true);
+    expect(lost.days.at(-1)?.followers).toBe(0);
+  });
+});
+
+describe("the drawing", () => {
+  it("runs from left to right between her lowest and her highest number", () => {
+    const graph = numbers(118, [...Array.from({ length: 10 }, () => span("2026-12-22"))]);
+    const points = graphPoints(graph.days);
+    expect(points).toHaveLength(28);
+    // Each day in the middle of its 28th of the width, as the bars of the requests chart are.
+    expect(points[0]).toEqual({ x: GRAPH.width / 56, y: GRAPH.height - GRAPH.pad });
+    expect(points.at(-1)).toEqual({ x: GRAPH.width - GRAPH.width / 56, y: GRAPH.pad });
+  });
+  it("writes the number at an end over the line, or under it where the line beside it is higher", () => {
+    const rising = graphPoints(numbers(118, [span("2026-11-26"), span("2026-12-21")]).days);
+    expect(endSide(rising, "first")).toBe("under");
+    expect(endSide(rising, "last")).toBe("over");
+    const falling = graphPoints(numbers(118, [span("2026-11-01", "2026-11-26"), span("2026-11-01", "2026-12-21")]).days);
+    expect(endSide(falling, "first")).toBe("over");
+    expect(endSide(falling, "last")).toBe("under");
+    expect(endSide(graphPoints(numbers(50, []).days), "first")).toBe("over");
+  });
+  it("is a flat line in the middle when nothing changed", () => {
+    expect(graphPoints(numbers(50, []).days).every((point) => point.y === GRAPH.height / 2)).toBe(true);
+  });
+  it("is said in words for someone who cannot see it", () => {
+    const graph = numbers(118, [...Array.from({ length: 10 }, () => span("2026-12-05")), span("2026-11-01", "2026-11-27")]);
+    expect(graphSaid(graph.days)).toBe("Followers, last 28 days: from 119 on Nov 25 to 128 on Dec 22. Lowest 118, highest 128. Nov 27: 118. Dec 5: 128.");
+    expect(graphSaid(numbers(50, []).days)).toBe("Followers, last 28 days: from 50 on Nov 25 to 50 on Dec 22. Lowest 50, highest 50.");
+  });
+});

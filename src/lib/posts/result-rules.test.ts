@@ -81,7 +81,7 @@ describe("the day of a post in the list", () => {
 
 describe("the words of the page", () => {
   it("are the plan's", () => {
-    expect(RESULT_WORDS.title).toBe("Post results");
+    expect(RESULT_WORDS.title).toBe("Insights");
     expect(RESULT_WORDS.chartTitle(28)).toBe("Requests · last 28 days");
     expect(RESULT_WORDS.requests(1)).toBe("1 request");
     expect(RESULT_WORDS.requests(11)).toBe("11 requests");

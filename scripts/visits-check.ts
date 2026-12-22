@@ -147,7 +147,7 @@ async function appSignal(handle: string, options: { jar?: Jar; address?: string;
   return `${reply.status}|${reply.text}`;
 }
 
-/** The lines under "Share your link" as the home page's HTML holds them, or null when they are not there. */
+/** The lines about visits as her page "Insights" holds them in its HTML (until plan 161 they stood on her home page), or null when they are not there. */
 function linesOn(html: string): string[] | null {
   const block = html.match(/<div[^>]*data-visit-lines[^>]*>([\s\S]*?)<\/div>/);
   return block ? [...block[1].matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map((line) => line[1].replace(/<!--.*?-->/g, "").replace(/&amp;/g, "&").trim()) : null;
@@ -244,6 +244,11 @@ async function main() {
       const reply = await send("/", { jar: miaLogin.jar });
       return { status: reply.status, html: await reply.text() };
     };
+    /** Her page "Insights": the lines about visits stand there, under her followers and "Share your link" (plans/161-post-results.md, F10). */
+    const insightsOf = async () => {
+      const reply = await send("/host/insights", { jar: miaLogin.jar });
+      return { status: reply.status, html: await reply.text() };
+    };
     /** The lines about visits in the app's home answer for Mia: null when there are none, "no answer" when the home answer did not come. */
     const appLines = async (): Promise<string[] | null | "no answer"> => {
       const reply = await asApp("/api/app/home", { jar: miaLogin.jar });
@@ -265,7 +270,8 @@ async function main() {
       answers.push(await signal(ben.handle));
       check("a signal writes nothing", (await rowsIn("page_visit_days")) === daysBefore && (await rowsIn("page_visit_marks")) === marksCount && (await visitsOf(ben.id)) === 0);
       const home = await homeOf();
-      check('her home page has "Share your link" and no line about visits', home.status === 200 && home.html.includes("Share your link") && home.html.includes(`/h/${mia.handle}`) && linesOn(home.html) === null, `status ${home.status}`);
+      const insights = await insightsOf();
+      check('her home page has "Share your link", and neither it nor her page "Insights" has a line about visits', home.status === 200 && home.html.includes("Share your link") && home.html.includes(`/h/${mia.handle}`) && linesOn(home.html) === null && insights.status === 200 && insights.html.includes("Share your link") && linesOn(insights.html) === null, `status ${home.status} / ${insights.status}`);
       // The phone apps (part 2).
       const appAnswer = await appSignal(nia.handle);
       check("the app's signal writes nothing either, and is answered with an empty answer", (await rowsIn("page_visit_days")) === daysBefore && (await rowsIn("page_visit_marks")) === marksCount && appAnswer === "200|{}", appAnswer);
@@ -364,7 +370,7 @@ async function main() {
     }
 
     // ------------------------------------------------------------------------------------------------------------
-    console.log("\n6. The words on Mia's home page");
+    console.log("\n6. The words on Mia's page \"Insights\"");
     {
       const turnedOn = (at: Date) => db.update(schema.siteSwitches).set({ pageVisitsOnAt: at }).where(eq(schema.siteSwitches.id, 1));
       const total = (day: string, visits: number) => db.insert(days).values({ hostId: mia.id, day, visits }).onConflictDoUpdate({ target: [days.hostId, days.day], set: { visits } });
@@ -378,7 +384,7 @@ async function main() {
       await setSwitches({ appMemberships: "on" });
       const appDiffered: string[] = [];
       const linesNow = async () => {
-        const [web, app] = [linesOn((await homeOf()).html), await appLines()];
+        const [web, app] = [linesOn((await insightsOf()).html), await appLines()];
         if (JSON.stringify(web) !== JSON.stringify(app)) appDiffered.push(`website ${JSON.stringify(web)}, app ${JSON.stringify(app)}`);
         return web;
       };
@@ -444,7 +450,8 @@ async function main() {
       check("one membership whose first month began in the last 7 days is \"1 new member\"; one from long ago, and an invitation, are not new", same(lines, ["Last 7 days: 28 visits to your page · 4 call requests · 1 new member", "The 7 days before: 77 visits · 2 call requests · 0 new members", "Visits are an estimate."]), JSON.stringify(lines));
       // The apps' own memberships switch off: the app's lines name no members, though the website's do (choice K).
       await setSwitches({ appMemberships: "off" });
-      const [webWith, appWithout] = [linesOn((await homeOf()).html), await appLines()];
+      const [webWith, appWithout] = [linesOn((await insightsOf()).html), await appLines()];
+      check("the lines stand on her page \"Insights\" only, not on her home page any more", linesOn((await homeOf()).html) === null && webWith !== null);
       check("with memberships switched off for the apps, the app's lines name no members, and the website's still do", same(appWithout === "no answer" ? null : appWithout, ["Last 7 days: 28 visits to your page · 4 call requests", "The 7 days before: 77 visits · 2 call requests", "Visits are an estimate."]) && webWith?.[0].endsWith("· 1 new member") === true, JSON.stringify(appWithout));
       await setSwitches({ appMemberships: "use_only" });
       const appUseOnly = await appLines();
@@ -465,11 +472,11 @@ async function main() {
 
       // Her page hidden: no "Share your link", and no line.
       await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, mia.id));
-      const hidden = await homeOf();
-      check("with her page hidden there is no \"Share your link\" and no line", hidden.status === 200 && !hidden.html.includes("Share your link") && linesOn(hidden.html) === null);
+      const [hidden, hiddenInsights] = [await homeOf(), await insightsOf()];
+      check("with her page hidden there is no \"Share your link\" and no line, on her home page and on \"Insights\"", hidden.status === 200 && !hidden.html.includes("Share your link") && hiddenInsights.status === 200 && !hiddenInsights.html.includes("Share your link") && linesOn(hiddenInsights.html) === null);
       const hiddenInApp = await appLines();
       check("nor in the app's home answer", hiddenInApp === null, JSON.stringify(hiddenInApp));
-      check("every time, the app's home answer carried the very lines of the website's home page", appDiffered.length === 0, appDiffered[0] ?? "");
+      check("every time, the app's home answer carried the very lines of the website's page \"Insights\"", appDiffered.length === 0, appDiffered[0] ?? "");
       await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, mia.id));
       await db.delete(days).where(eq(days.hostId, mia.id));
     }

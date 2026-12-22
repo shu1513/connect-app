@@ -2,7 +2,7 @@
  * Testing tool: post results (plans/161-post-results.md, part 2), against a local database. It makes its own
  * people, its own free host and her posts, so no money and no Stripe are involved, and plays the counting through:
  * a view, a press on her name, a request within 30 minutes, the line she reads, the 5 followers, the founder's
- * switch, and the clean-up of the press notes.
+ * switch, and the clean-up of the press notes. And the followers graph of part 3: her number day by day.
  *
  * It moves the founder's switches and puts them back, so it only runs on a database whose name ends in "_check".
  *
@@ -40,6 +40,9 @@ async function main() {
   const C = await import("../src/lib/posts/result-counting");
   const { postResultsFor } = await import("../src/lib/posts/results");
   const { deleteOldPresses } = await import("../src/lib/retention");
+  const { followSpansOf, followerCountOf } = await import("../src/lib/follows/followers");
+  const { followerGraph, followerLine, hasFollowerGraph } = await import("../src/lib/follows/graph-rules");
+  const { chartFrom } = await import("../src/lib/posts/result-rules");
   const videos = schema.networkPosts;
   const texts = schema.textPosts;
   const presses = schema.postPresses;
@@ -263,6 +266,43 @@ async function main() {
 
     await db.delete(texts).where(eq(texts.id, textPost));
     check("a post's numbers go with the post", (await numbersOf(textPost, true)) === "gone");
+
+    // ----------------------------------------------------------------------
+    console.log("\n11. The followers graph (part 3): her number day by day, from what is kept already");
+    const gina = await host("gina");
+    // The middle of the day so many calendar days ago in Los Angeles, whatever the hour this runs at, also in a week the clocks change.
+    const midday = new Date(`${new Intl.DateTimeFormat("en-CA", { timeZone: LA }).format(new Date())}T20:00:00.000Z`).getTime();
+    const ago = (days: number) => new Date(midday - days * DAY);
+    const fan = async (name: string, began: number, ended: number | null = null) => {
+      const one = await person(name);
+      await db.insert(schema.follows).values({ followerId: one.id, hostId: gina.id, how: "self", createdAt: ago(began), unfollowedAt: ended === null ? null : ago(ended) });
+      return one;
+    };
+    await fan("ga", 40); // follows her all along
+    await fan("gb", 10); // came 10 days ago
+    await fan("gc", 40, 5); // unfollowed 5 days ago
+    const gd = await fan("gd", 40); // she blocked him 3 days ago
+    await db.insert(schema.blocks).values({ blockerId: gina.id, blockedId: gd.id, createdAt: ago(3) });
+    const ge = await fan("ge", 40); // he blocked her 8 days ago
+    await db.insert(schema.blocks).values({ blockerId: ge.id, blockedId: gina.id, createdAt: ago(8) });
+    const gf = await fan("gf", 40); // his account was paused 2 days ago
+    await db.update(schema.user).set({ pausedAt: ago(2) }).where(eq(schema.user.id, gf.id));
+    const gg = await fan("gg", 40); // his account was closed 6 days ago
+    await db.update(schema.user).set({ closedAt: ago(6) }).where(eq(schema.user.id, gg.id));
+    await fan("gh", 40, 35); // left before the graph's days
+    await fan("gi", 4, 4); // "Don't follow" after a call: began and ended in one moment
+    const spans = await followSpansOf(gina.id, chartFrom(new Date()));
+    const graph = followerGraph(new Date(), LA, spans.steady, spans.moving);
+    const byDaysAgo = (days: number) => graph.days[graph.days.length - 1 - days]?.followers;
+    check("one follow is steady, and only the ones that began or ended near these days are read one by one", spans.steady === 1 && spans.moving.length === 7, `${spans.steady} steady, ${spans.moving.length} moving`);
+    check("28 days ago she had the six who followed her then", graph.before === 6 && byDaysAgo(27) === 6 && byDaysAgo(11) === 6, `${graph.before} / ${byDaysAgo(27)} / ${byDaysAgo(11)}`);
+    check("a new follower counts from his day on", byDaysAgo(10) === 7 && byDaysAgo(9) === 7, `${byDaysAgo(10)} / ${byDaysAgo(9)}`);
+    check("a block ends a follow on the day of the block, whoever blocked", byDaysAgo(8) === 6 && byDaysAgo(4) === 4 && byDaysAgo(3) === 3, `${byDaysAgo(8)} / ${byDaysAgo(4)} / ${byDaysAgo(3)}`);
+    check("a closed account, an unfollow and a paused account each end it on their own day", byDaysAgo(7) === 6 && byDaysAgo(6) === 5 && byDaysAgo(5) === 4 && byDaysAgo(2) === 2, `${byDaysAgo(7)} / ${byDaysAgo(6)} / ${byDaysAgo(5)} / ${byDaysAgo(2)}`);
+    check("today's number is the one her home page says", byDaysAgo(0) === 2 && (await followerCountOf(gina.id)) === 2, `${byDaysAgo(0)} / ${await followerCountOf(gina.id)}`);
+    check("the line under the graph", followerLine(graph) === "2 followers · 4 fewer than 28 days ago" && hasFollowerGraph(graph), followerLine(graph));
+    const nobody = await followSpansOf(other.id, chartFrom(new Date()));
+    check("a host nobody ever followed has no graph", !hasFollowerGraph(followerGraph(new Date(), LA, nobody.steady, nobody.moving)));
   } finally {
     // What this run made is removed, so the next run starts clean. (People are left as test data, like the other booking scripts do.)
     if (made.length) {

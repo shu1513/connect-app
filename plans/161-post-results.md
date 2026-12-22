@@ -1,7 +1,8 @@
 # Plan 161: post results (which of her posts bring requests)
 
 **Part 1 is built (22 December 2026): the chart and the page "Post results" on the website. Part 2 is built too:
-the counting and the numbers under each post, switched on. Parts 3 and 4 are not built yet.** Written 21 December 2026 from the code on `main` after pull request 559.
+the counting and the numbers under each post, switched on. Part 3 too: the followers graph, and the page is now
+called "Insights" (the founder, 22 December 2026). Part 4, the phone apps, is not built yet.** Written 21 December 2026 from the code on `main` after pull request 559.
 The founder asked for the plan ("do plan flow") after talking the idea through the same day, and said "you know
 the build flow, do it carefully" on 22 December 2026. Astra was asked
 for its own proposal first, without seeing mine; what was taken from it is at the end.
@@ -112,7 +113,7 @@ post goes from "2 requests" to "3 requests" as Ben's request arrives, she can te
 - **C. Sorting.** Her posts stand newest first. The founder asked "should we have some kind of sorting?"; I
   offered one small choice, "Newest" or "Most requests", with part 2, when the numbers exist. Not answered yet.
 
-## The followers graph (the founder, 22 December 2026): a plan, not built
+## The followers graph (the founder, 22 December 2026): built on the website (part 3)
 
 The founder:
 
@@ -157,8 +158,8 @@ suggested). Maya opens the page and reads, from the top:
   an end to it by then: his unfollow, a block between the two, or his account being paused or closed. Each of
   those has its own moment already (the block's, the pause's, the closing's). Today's number is then exactly
   the one her home page says ("128 followers"), and a past day does not change when she blocks someone today.
-- F7 (mine). **A host whose number was zero on every one of those days gets no graph**: the sentence her "Your
-  followers" page has ("Nobody follows you yet. …") and the button. A host with 50 followers and no change gets
+- F7 (mine). **A host whose number was zero on every one of those days gets no graph**: "Nobody follows you
+  yet." and the button. (Only the first sentence of her "Your followers" page: no explaining text on a screen.) A host with 50 followers and no change gets
   a flat line at 50; one who lost her last follower yesterday sees the line go down to zero.
 - F8 (mine). **The button only for a host whose page is open to everyone**, as on her home page. The graph is for
   every host who has followers. So the link in the line "Hosting" on her home page is then there for a host who
@@ -167,9 +168,10 @@ suggested). Maya opens the page and reads, from the top:
   (plan 72: "Last 7 days: 42 visits to your page · 3 call requests", today under "Share your link" on her home
   page; switched off until the lawyer has looked, so nobody sees them yet). They stand under the followers
   graph and are taken off the home page, on the website with part 3 and in the apps with part 4.
-- F9 (mine). **The page is then called "Insights"**, on the page and in the line "Hosting": "Post results" no
-  longer says what is on it, and it is the word hosts know from Instagram and YouTube for their own numbers.
-  Its address becomes `/host/insights`. Waits for the founder's word; until then it stays "Post results".
+- **F9 (the founder, 22 December 2026: "Rename to Insights"). The page is called "Insights"**, on the page and
+  in the line "Hosting" (my suggestion: "Post results" no longer says what is on it, and it is the word hosts
+  know from Instagram and YouTube for their own numbers). Its address is `/host/insights`. The old address
+  `/host/posts` is gone without a way on from it: it was never put online.
 
 Known limits. The past is worked out from what is kept today, so it is an estimate:
 
@@ -228,6 +230,35 @@ after review edits.
 - Checked: type and style checks, all tests, and real pictures of the page and the home line at a computer's and
   a phone's width, with a made-up host on a private database (25 requests on 12 days, 6 posts; every bar, dot
   and day read against what was put in).
+
+## What part 3 built (22 December 2026)
+
+- **The page is "Insights"** at `/host/insights` (`src/app/host/insights/page.tsx`), from the top: "Followers ·
+  last 28 days" with the graph, "Share your link", the lines about visits (while their own switch is on), then
+  "Requests · last 28 days" with the chart of part 1, then her posts with the lines of part 2.
+- **The graph** (`src/components/followers-graph.tsx`): a line between her lowest and her highest number of
+  those days, a plain drawing. Each day's point stands right over the same day's bar in the chart of requests
+  under it (F3). The first and the last number are written at the line's ends, over the end or under it, by
+  which way the line goes next (a line that goes both up and down in its first days can still touch a long
+  number on a narrow screen). Each day says its number under the pointer; someone who cannot see the graph is
+  told the first and the last number, the lowest and the highest, and each day the number changed. Under it:
+  "134 followers · 10 more than 28 days ago".
+- **The rule** (`src/lib/follows/graph-rules.ts`, with tests; not in `result-rules.ts` as planned, because it is
+  about followers): someone counts on a day when his follow had begun by the end of that day on her own clock
+  and had not ended by then.
+- **The reading** (`followSpansOf` in `src/lib/follows/followers.ts`): for each of her follows its begin and its
+  end, the end being the earliest of his unfollow, a block between the two, and his account's pause or closing.
+  Follows that began long ago and never ended are handed over as one number, so a host with many followers
+  does not have each one read. Only moments leave the database, no person. Nothing new is stored.
+- **The home page**: the link in the line "Hosting" reads "Insights" and is there for a host who has followers
+  or a post people can see (F8). The lines about visits are off the home page (F10).
+- **Checked**: the rule's tests; `scripts/post-results-check.ts`, section 11, on a private database (a new
+  follower, an unfollow, a block by her, a block by him, a paused account, a closed account, "Don't follow",
+  today's number against the home page's); `scripts/visits-check.ts`, brought up to date, 72 checks; real
+  pictures at both widths of a host whose number grew, one whose number did not change, and one nobody follows,
+  every day's number read against what was put in.
+- **Not done in part 3:** the phone apps still show the lines about visits on their home screen and have no
+  "Insights" (part 4). No sort control (choice C: asked twice, not answered).
 
 ## What part 2 built (22 December 2026)
 
@@ -301,9 +332,8 @@ after review edits.
 
 ## What is not built, and why (kept up to date)
 
-- **Part 3** (the followers graph) and **part 4** (the phone apps): next, in this order. Nothing blocks them.
-  Until part 4, a view or a press inside a phone app is not counted.
-- **The name "Insights"** for the page (F9): waits for the founder's word.
+- **Part 4** (the phone apps): next. Nothing blocks it. Until then a view or a press inside a phone app is not
+  counted, the apps have no "Insights", and their home screen still carries the lines about visits.
 - **A sort control**: waits for the founder's answer to choice C.
 - **Left out on purpose:** credit for a request days after a view (nobody can know which post did it; the
   chart covers it); splitting one request between posts; YouTube's own play counts; money earned per post;
@@ -321,6 +351,20 @@ happen: only a signed-in person sees posts). Not taken: only first requests and 
 founder decided R4 and R5); leaving suggested posts out; keeping daily totals for 90 days; a sort control.
 One caution of Astra's is kept as a known limit: a weak post on a day she is available can beat a strong post
 on a day her calendar is full, and the numbers cannot show that.
+
+## Astra's read of part 3's code (GPT-6.3 Astra, high, 22 December 2026): "ready with changes", seven points
+
+Found sound: only the signed-in person's own numbers are read, and nothing about a follower leaves the server.
+Six taken. (1) The two readings of her follows could see a follow before and after it ended and count it twice:
+both now read one snapshot. (3) A day was worked out with a new formatter for every follow, a second for a host
+who gained 20,000 followers: one formatter now. (4) The number at an end of the line can still touch a line that
+goes both ways: the promise here is worded as it is. (5) Someone who cannot see the graph was told only its ends
+and its range: now also each day the number changed. (6) The check's days were counted in periods of 24 hours,
+which fails late at night in a week the clocks change: now by calendar days. (7) The admin page still said a host
+reads her visits on her home page. **Not taken:** (2) a host whose profile went back to "pending", with
+followers and no call or request, has no "Hosting" line at all on her home page, so no "Insights" link. That is
+the line's own rule from before this plan, and her "followers" link goes the same way; changing when the line
+shows is not this plan's to do.
 
 ## Astra's read of part 2's code (GPT-6.3 Astra, high, 22 December 2026): "not ready", ten points, all taken
 

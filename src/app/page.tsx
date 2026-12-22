@@ -39,7 +39,6 @@ import { firstLines } from "@/lib/projects/rules";
 import { switches } from "@/lib/safety/switches";
 import { getSignedIn, requireUser } from "@/lib/session";
 import { CallsPauseBox } from "@/components/calls-pause-box";
-import { visitLinesFor } from "@/lib/visits/line";
 import { RequestList, requestBoxes, timesAskedFor } from "./host/requests/request-list";
 import { moreFeedAction } from "./posts/actions";
 import { WritePost } from "./h/[handle]/write-post";
@@ -176,11 +175,11 @@ export default async function HomePage(props: PageProps<"/">) {
   const notHeld = card && notPaidYet(paymentsOf.get(card.call.id) ?? []) ? notHeldWords(card.listed.hosting, card.listed.name) : null;
   // The room is open and the price is held: the box turns a light green, the colour of "go" (the founder, 6 December 2026).
   const canEnter = Boolean(card) && !notHeld && roomState(card!.call, drawn) === "open";
-  // The visits to her page (plans/72-page-visits.md): for the same hosts as "Share your link", and nothing while the founder's switch is off.
+  // "Share your link" is for a host whose page is open to everyone. (The lines about visits to her page, plans/72,
+  // stood under it until 22 December 2026: they are on her page "Insights" now, with her other numbers.)
   const ownPageOpen = ownProfile?.status === "approved" && !ownProfile.hidden;
-  const visits = ownPageOpen ? await visitLinesFor(user.id, drawn) : null;
-  // The link "Post results" in the line "Hosting" (plans/161-post-results.md): for a host with a post people can see.
-  const postResults = ownPageOpen ? await hasShownPosts(user.id) : false;
+  // The link "Insights" in the line "Hosting" (plans/161-post-results.md, F8): for a host who has followers, or a post people can see.
+  const insights = followerCount > 0 || (ownPageOpen ? await hasShownPosts(user.id) : false);
   // A request for a call right now is answered in the box that pops out wherever she is (plans/89-available-now-everywhere.md),
   // with its countdown: the list of requests below does not show it a second time. The box is there for a host who
   // has the slide in the top bar and can switch it on; for anyone else the request stays on the list.
@@ -272,9 +271,9 @@ export default async function HomePage(props: PageProps<"/">) {
                 {WAIT_WORDS.waiting(waitingCount)}
               </Link>
             )}
-            {/* Which of her posts bring requests (plans/161-post-results.md): only for a host who has a post people can see. */}
-            {postResults && (
-              <Link href="/host/posts" className={plainLink} data-post-results>
+            {/* Her numbers in one place (plans/161-post-results.md): her followers day by day, her requests, how each post did. */}
+            {insights && (
+              <Link href="/host/insights" className={plainLink} data-insights>
                 {RESULT_WORDS.title}
               </Link>
             )}
@@ -289,13 +288,6 @@ export default async function HomePage(props: PageProps<"/">) {
               {/* No line about bios under it any more (the founder, 7 December 2026): the menu's own lines say where to paste (plans/87-share-menu.md). */}
               <ShareLink address={hostPageAddress(ownProfile.handle)} />
             </p>
-          )}
-          {visits && (
-            <div className="text-[#57534e]" data-visit-lines>
-              {visits.map((line) => (
-                <p key={line}>{line}</p>
-              ))}
-            </div>
           )}
         </nav>
       )}

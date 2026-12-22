@@ -17,7 +17,7 @@
  * Never said about a follower: whom else they follow, how many hosts they follow, that they are
  * a host when their page is not open to everyone, their email, their account's id.
  */
-import { and, asc, count, desc, eq, inArray, isNull, notExists, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull, lt, notExists, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { haveAskedHost, hostNotesAbout, talkedBefore } from "@/lib/people/contacts";
 import { shownName } from "@/lib/people/people-words";
@@ -25,6 +25,7 @@ import { accountsForHost, photosForHost, type HandedAccount } from "@/lib/profil
 import { averagesFor } from "@/lib/ratings/ratings";
 import type { ShownAverage } from "@/lib/ratings/rules";
 import { verifiedAmong } from "@/lib/safety/identity";
+import type { FollowSpan } from "./graph-rules";
 
 export const FOLLOWERS = {
   /** How many followers one page of the list holds. */
@@ -70,6 +71,40 @@ export async function followerCountOf(hostId: string): Promise<number> {
     .innerJoin(schema.user, eq(schema.user.id, schema.follows.followerId))
     .where(followerOf(hostId));
   return row?.n ?? 0;
+}
+
+/**
+ * Her follows as the followers graph needs them (plans/161-post-results.md, F6): for each, when it began and when
+ * it ended. A follow ends at the earliest of his unfollow, a block between the two in either direction, and his
+ * account being paused or closed: the very things `followerOf` asks, each at its own moment, so a past day does not
+ * change when she blocks someone today, and today's number is `followerCountOf`.
+ *
+ * `steady` counts the follows that began before `since` and have not ended; `moving` are the ones that began, or
+ * ended, from `since` on. A follow that ended before `since` is not read. Only moments leave here: no person.
+ */
+export async function followSpansOf(hostId: string, since: Date): Promise<{ steady: number; moving: FollowSpan[] }> {
+  const { follows, user, blocks } = schema;
+  const blockedAt = sql`(select min(${blocks.createdAt}) from ${blocks} where (${blocks.blockerId} = ${hostId} and ${blocks.blockedId} = ${follows.followerId}) or (${blocks.blockedId} = ${hostId} and ${blocks.blockerId} = ${follows.followerId}))`;
+  // (`least` passes over what is empty, and is empty only when all four are.)
+  const until = sql<Date | null>`least(${follows.unfollowedAt}, ${user.pausedAt}, ${user.closedAt}, ${blockedAt})`.mapWith(follows.createdAt);
+  // Both readings in one look at the database (one snapshot): a follow that ends between two looks would be counted
+  // by both, as steady and as moving.
+  return db.transaction(
+    async (tx) => {
+      const [steady] = await tx
+        .select({ n: count() })
+        .from(follows)
+        .innerJoin(user, eq(user.id, follows.followerId))
+        .where(and(eq(follows.hostId, hostId), lt(follows.createdAt, since), sql`${until} is null`));
+      const moving = await tx
+        .select({ from: follows.createdAt, until })
+        .from(follows)
+        .innerJoin(user, eq(user.id, follows.followerId))
+        .where(and(eq(follows.hostId, hostId), or(and(gte(follows.createdAt, since), sql`${until} is null`), sql`${until} >= ${since.toISOString()}::timestamptz`)));
+      return { steady: steady?.n ?? 0, moving };
+    },
+    { isolationLevel: "repeatable read", accessMode: "read only" },
+  );
 }
 
 /** What a host sees of one follower: the card is "the profile" (Connect has no profile page for a customer). */

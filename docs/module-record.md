@@ -23729,3 +23729,15 @@ December. Lawyer file section 110.
 
 Checked: type and style checks, the tests, `scripts/post-results-check.ts` on a private database, and a real try
 in a hidden browser with pictures. Not built yet: the followers graph (part 3) and the phone apps (part 4).
+
+## Plan 161, part 3: the followers graph, and the page is "Insights" (22 December 2026)
+
+`plans/161-post-results.md`, "What part 3 built". The founder's idea of the day: a host sees whether her number of
+followers is growing, with "Share your link" right under it, on the one page with her other numbers ("I want all
+analytics in one place"), and "Rename to Insights". The page `/host/insights` now holds, from the top: a line of
+her followers day by day for the last 28 days, the button, the lines about visits (moved here from the home page;
+still switched off), the chart of requests on the same days, and her posts with how each did. Nothing new is
+stored: a day's number is worked out from when each follow began and ended. Lawyer file section 110, question 8.
+
+Checked: the tests, `scripts/post-results-check.ts` (section 11) and `scripts/visits-check.ts` on a private
+database, and real pictures at both widths. Not built yet: the phone apps (part 4).
