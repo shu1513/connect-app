@@ -292,7 +292,11 @@ Not taken:
   is complete; "Time together" then stands on the receipt only (it stands under the receipts
   where no receipt says it, as after a member's call); "Time the host waited" is said only
   when she did wait. A record that is not final, or needs review, still says so.
-- **Kept:** "Charged … of the … booked", "Price", "Why this amount". They are what the
+- **"Why this amount: The time the host was in the call" is gone** for an ordinary call
+  (the founder, the same day, on the picture of the trimmed box). The line still stands
+  when the charge is not the ordinary one: a late cancelling, a review, a call the customer
+  ended.
+- **Kept:** "Charged … of the … booked" and "Price". They are what the
   charge rests on. The founder's view on the website keeps the whole record: each one's
   time, when each was connected, and the messages from the video service.
 

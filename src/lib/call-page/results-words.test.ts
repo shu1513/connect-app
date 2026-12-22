@@ -56,7 +56,7 @@ describe("a receipt, by who reads it", () => {
     const words = receiptWords(input());
     expect(words.title).toBe("Payment");
     expect(words.headline).toBe("Charged $40.00 of the $40.00 booked.");
-    expect(labels(words)).toEqual(["Price", "Why this amount", "Time together", "Time the host waited", "Total", "Stripe's part", `${APP_NAME}'s part`, "The fee in total", "Your share", "Payout"]);
+    expect(labels(words)).toEqual(["Price", "Time together", "Time the host waited", "Total", "Stripe's part", `${APP_NAME}'s part`, "The fee in total", "Your share", "Payout"]);
     // The fee of $1.96 in its two parts (plans/78, part 1): Connect's 2% of the $40.00, and the rest is Stripe's.
     expect(words.rows.find((row) => row.label === "Stripe's part")?.value).toEqual(["$1.16 (2.9% of the payment)"]);
     expect(words.rows.find((row) => row.label === `${APP_NAME}'s part`)?.value).toEqual(["$0.80 (2%)"]);
@@ -69,8 +69,11 @@ describe("a receipt, by who reads it", () => {
     expect(labels(receiptWords(input({ role: "customer" })))).toContain("Total");
     expect(labels(receiptWords(input({ role: "admin" })))).toContain("Paid by the customer");
     const noWait = { frozenHostSeconds: 600, frozenTogetherSeconds: 600 } as Partial<Payment>;
-    expect(labels(receiptWords(input({ role: "customer" }, noWait)))).toEqual(["Price", "Why this amount", "Time together", "Total"]);
+    expect(labels(receiptWords(input({ role: "customer" }, noWait)))).toEqual(["Price", "Time together", "Total"]);
     expect(labels(receiptWords(input({ role: "admin" }, noWait)))).toContain("Time the host waited");
+    // "Why this amount" for an ordinary call is the founder's to read; the two people read it when the charge is not the ordinary one.
+    expect(labels(receiptWords(input({ role: "admin" }, noWait)))).toContain("Why this amount");
+    expect(receiptWords(input({ role: "customer" }, { chargeReason: "late_cancel" })).rows.find((row) => row.label === "Why this amount")?.value).toEqual(["Cancelled after the free period: the booked price"]);
     // The record under the receipts: nothing while it is complete and a receipt says the time together.
     expect(RESULTS_WORDS.recordForTwo({ status: "complete", stillConnected: false, totals: { togetherSeconds: 600 } }, true)).toEqual({ label: null, note: null, together: null });
     expect(RESULTS_WORDS.recordForTwo({ status: "complete", stillConnected: false, totals: { togetherSeconds: 600 } }, false)).toEqual({ label: null, note: null, together: "10:00" });
@@ -79,7 +82,7 @@ describe("a receipt, by who reads it", () => {
 
   it("the customer reads the same charge, and nothing of the fee, the share or the payout", () => {
     const words = receiptWords(input({ role: "customer" }));
-    expect(labels(words)).toEqual(["Price", "Why this amount", "Time together", "Time the host waited", "Total"]);
+    expect(labels(words)).toEqual(["Price", "Time together", "Time the host waited", "Total"]);
     const all = JSON.stringify(words);
     expect(all).not.toContain("1.96");
     expect(all).not.toContain("1.16");
@@ -232,12 +235,12 @@ describe("a payment made in the host's name (plans/78, piece 2a)", () => {
     // The call's payment carries the month's percentages and the member's card, and no money of its own (plans/78, part 5).
     const call = { kind: "member_call", feePercentBps: 565, feeFixedCents: 0, feeForeignCardBps: 185, cardCountry: "US", bookedCents: 1500, chargedCents: 1500, originalFeeCents: 0, originalHostShareCents: 0, transferStatus: "not_owed" } as Partial<Payment>;
     const words = receiptWords(input({ split: { feeCents: 0, hostShareCents: 0 } }, call));
-    expect(labels(words)).toEqual(["Price", "Why this amount", "Time together", "Time the host waited", "Paid from the membership", "Your share"]);
+    expect(labels(words)).toEqual(["Price", "Time together", "Time the host waited", "Paid from the membership", "Your share"]);
     expect(words.rows.find((row) => row.label === "Your share")?.value).toEqual([RESULTS_WORDS.partOfOwnMonth]);
     // Also once all of its time was given back afterwards: it never gets a fee, a share or a payout of its own.
-    expect(labels(receiptWords(input({ split: { feeCents: 0, hostShareCents: 0 } }, { ...call, refundedCents: 1500 })))).toEqual(["Price", "Why this amount", "Time together", "Time the host waited", "Given back afterwards", "Paid from the membership", "Your share"]);
+    expect(labels(receiptWords(input({ split: { feeCents: 0, hostShareCents: 0 } }, { ...call, refundedCents: 1500 })))).toEqual(["Price", "Time together", "Time the host waited", "Given back afterwards", "Paid from the membership", "Your share"]);
     // The member reads what she always reads.
-    expect(labels(receiptWords(input({ role: "customer", split: { feeCents: 0, hostShareCents: 0 } }, call)))).toEqual(["Price", "Why this amount", "Time together", "Time the host waited", "Paid from the membership"]);
+    expect(labels(receiptWords(input({ role: "customer", split: { feeCents: 0, hostShareCents: 0 } }, call)))).toEqual(["Price", "Time together", "Time the host waited", "Paid from the membership"]);
   });
 
   it("a card from the United States is the dearer one, and the label says from outside where", () => {
@@ -257,7 +260,7 @@ describe("the receipts of a call now that is paid for afterwards (plans/85-call-
   const first = { payAfter: true, bookedCents: 2000, chargedCents: 1333, coversFrom: new Date("2026-12-06T10:00:00.000Z"), coversUntil: new Date("2026-12-06T10:15:00.000Z"), unpaidAt: null } as Partial<Payment>;
 
   it("each part of the call has a payment of its own, named by its place in the call", () => {
-    const own = receiptWords(input({ billing: "together" }, first));
+    const own = receiptWords(input({ billing: "together", role: "admin" }, first));
     expect(own.title).toBe("Payment for the first part of the call");
     expect(own.headline).toBe("Charged $13.33 of the $20.00 held.");
     expect(own.rows.find((row) => row.label === "Why this amount")?.value).toEqual(["The time both people were in the call, during this part of the call"]);

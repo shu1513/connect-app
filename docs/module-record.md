@@ -23348,4 +23348,6 @@ each entry, and "Block" still asks first).
 the box "Complete …" is not drawn while the record is complete, and "Time the host waited" only
 when she waited (my cuts in the same spirit). Lawyer file section 104. Checked: type and style
 checks, all tests of website and apps, `app-results-check` on a private database, and a look on
-the iPhone simulator.
+the iPhone simulator. The same day, on the picture of the trimmed box: "Why this amount" is gone
+for an ordinary call and stands only when the charge is not the ordinary one (tests and
+`app-results-check` on a fresh private database; not looked at on a phone again).
