@@ -164,7 +164,7 @@ export default async function HomePage(props: PageProps<"/">) {
   const query = await props.searchParams;
   const notice = readNotice("/", query);
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/home/gather.ts).
-  const { drawn, day, cut, earnedAllTimeCents, followerCount, waitingCount, checkIns, reminders, hasReminders, lately, today, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, weeks, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
+  const { drawn, day, cut, earnedAllTimeCents, followerCount, waitingCount, checkIns, reminders, hasReminders, lately, today, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, nowForYou, followed, shownHosts, weeks, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
   // The card of the next call is only on the page while that call is urgent (plans/69, decision 1).
   const card = urgent && next && nextListed ? { call: next, listed: nextListed } : null;
   // "You host this call" is said only to someone whose coming calls are of both kinds (the founder, 21 December 2026:
@@ -354,6 +354,24 @@ export default async function HomePage(props: PageProps<"/">) {
         words of her own and several people (plans/159-reminders-on-the-calendar.md): what the row then says is in
         `ReminderWords`.
       */}
+      {/*
+        "Maya Chen is available now" (plans/160-available-now-in-my-hours.md): a host this person marked hours for
+        with "Notify me" is available now, inside those hours, and he could call her at this moment. The whole row
+        leads to her page, where "Call now" is. It comes and goes with her switch; nothing to press away.
+      */}
+      {nowForYou.length > 0 && (
+        <ul className="mt-6 space-y-2" data-available-for-you>
+          {nowForYou.map((host) => (
+            <li key={host.hostId}>
+              <Link href={`/h/${host.handle}`} className="flex min-h-11 items-center gap-3 rounded-2xl border border-[#86efac] bg-[#dcfce7] px-4 py-2 text-sm font-bold" data-available-for-you-host={host.handle}>
+                <HostPhoto photoId={photos.get(host.hostId) ?? null} name={host.name} small />
+                <span className="min-w-0 flex-1">{WAIT_WORDS.availableNow(host.name)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+
       {checkIns.length > 0 && (
         <ul className="mt-6 space-y-2" data-check-ins>
           {checkIns.map((one) => (

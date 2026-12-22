@@ -1,6 +1,7 @@
 # Plan 160: told when she is "Available now", in the hours I marked
 
-**A plan only. Nothing is built until the founder says "go".**
+**The founder said "Go, as recommended" on 21 December 2026**: choices A to E as recommended. Part 1 (server
+and website) is built; part 2 (phone apps) follows.
 
 The founder, 21 December 2026, from a line of the brainstorm behind plan 157 ("a bell on her page: a follower
 chooses to get a phone notice when she is available now"):
@@ -38,7 +39,9 @@ begin, he is told then.
    looks plan 149 already makes (his account is not paused, no block between the two, he owes nothing for a
    call, no request of his waits for her answer, her ID rule). And the looks a request for a call now makes of
    him: he has no other request for a call now waiting, she did not just say no to him (the 15 minutes after a
-   "no"), no call of his own is under way or about to start. So the row never leads to a refusal.
+   "no"), no call of his own is under way or about to start; and he may make a new payment (no bank dispute of
+   his is open). So the row does not lead to a refusal, but for the rare limits listed under "Astra's read of
+   part 1".
 3. **The phone notification waits a minute**, the row does not. The row is drawn from what is true at that
    moment, so it comes and goes with her switch. The notification is written at the look (every minute, and only
    for hosts who are available now, who are few) and held for one minute; before it goes it is looked at again,
@@ -84,7 +87,10 @@ Each part: build, Astra reads the code, fix, pull request, merge when green, rea
 
 ## How it would be built
 
-- **No new table.** `time_waits` gets one column: when he was last notified that she is available now.
+- **No new table and no new column** (the plan first asked for one column, "when he was last notified"). The
+  notifications themselves are the record: one that reached him, or is on its way, in the last 24 hours counts;
+  one that was dropped before it went (she switched off inside the minute) does not, so the next real stretch
+  still tells him.
 - **The rule** in `src/lib/waits/rules.ts` beside `lookAt`: from "is she available now for him", "is now inside a
   mark" (`markAt`), "when was he last notified" and "is he in a call", whether to notify.
 - **The look** in `src/lib/waits/waits.ts`: a round of its own over the waits of hosts who are available now,
@@ -98,6 +104,56 @@ Each part: build, Astra reads the code, fix, pull request, merge when green, rea
   hold now; drawn in `src/app/page.tsx` and sent to the apps through `src/lib/app-door/home.ts`. The home page
   already refreshes itself.
 - **Words** in one place, shared by website and apps: "{name} is available now".
+
+## What part 1 built (21 December 2026)
+
+- **The one question** "could he call her now, inside his hours" is `mayCallNow` in `src/lib/waits/waits.ts`:
+  his marked hour (`markedNow`), no block or pause, nothing owed, no request of his waiting for her, her ID
+  rule, nothing of his own running or starting in the next minutes, and the limits of a request for a call now.
+  Those limits were pulled out of `checkMayAskNow` into `askNowRefusal` (`src/lib/booking/bookings.ts`), so
+  the request and this feature ask the very same question; nothing about a request changed.
+- **The row**: `availableNowFor` (asked by `gatherHome`), drawn on top of the website's home page, over a
+  host's due reminders, as a light green row with her photo that is one link to her page. The page already asks
+  again every minute.
+- **The round**: `runNowRound`, every minute, from the helper (`worker/closer.ts`), only for hosts whose
+  calendar says "available". Not for someone with no phone signed in.
+- **The notification**: the kind `host_available`, "A host you asked about is available now." It is about the
+  host (`aboutId`) and the stretch she is available in (`variant`), keyed by both, held a minute
+  (`notBefore`), and runs out at the end of his run of marked hours (`markedUntil`, which asks his clock a
+  quarter of an hour at a time, so half-hour zones and the nights a clock is moved come out right). Before it
+  goes: `nowNoticeStillSo`. Touched: `hostHandleForNow`, which opens her page for as long as he may open it,
+  also after she switched off or he stopped waiting.
+- **The check**: `scripts/available-now-in-hours-check.ts` (45 looks, on a private database). Also run:
+  `time-waits-check` and `app-now-check`. Not run: `now-check`, which needs a host with a real Stripe test
+  payout account.
+- **Pictures** of the website's row were taken with a hidden browser and sent to the founder.
+
+## Astra's read of part 1 (GPT-6.3 Astra, 21 December 2026; eight points)
+
+Taken:
+
+1. Someone who may make no new payment (an open bank dispute) is not told about a call that is paid for, and
+   someone without a passed ID check not about one that is not: both requests would have been refused.
+5. A notification that was dropped before it went (she switched off inside the minute, he was in a call just
+   then, his hour ended) no longer silences the whole stretch: it is written again once it is true again, under
+   a key of its own, at most three times in one stretch.
+6. The minute it is held is counted from the moment it is written, not from the start of the round, and it is
+   not written when his hours end before the minute is over.
+8. The home page asks the whole question only about a host whose page said "still here" in the last seconds
+   (the helper's round does the same).
+
+Not taken, and why:
+
+2. The ordinary limits on requests (ten waiting in all, a daily number with one host, a host with a hundred
+   waiting): someone at one of those still gets the row, and the button then says why. They are limits against
+   misuse that an ordinary customer never meets, and sharing them would mean taking apart the check every
+   booked request goes through.
+3. A call that is not paid for and whose every length is too long for his next call: no real host is without a
+   price, so this path exists for tests only.
+4. The 24 hours are counted from when a notification was written, not from when it reached the phone: the two
+   can be minutes apart.
+7. Two helpers at once would both count one notification; only one is written. The count is a number for the
+   check script.
 
 ## Astra's check of the plan (GPT-6.3 Astra, 21 December 2026; eight points)
 

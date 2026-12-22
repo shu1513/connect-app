@@ -240,6 +240,8 @@ export const WAIT_WORDS = {
   title: (name: string) => `Notify me when ${name} is available at these times`,
   save: "Notify me",
   saved: "You'll be notified when a time opens.",
+  /** The row on top of his home page while a host he marked hours for is available now, inside them (plans/160). It leads to her page. */
+  availableNow: (name: string) => `${name} is available now`,
   change: "Change",
   stop: "Stop",
   /** Closes the small week without saving. */

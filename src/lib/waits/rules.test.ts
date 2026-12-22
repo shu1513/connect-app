@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { blockPulled, blocksOf, blockTimes, countMarks, dayShort, hourName, markAt, markOf, marksInZone, partsOfMark, readMarks, sameMarks, WAIT_WORDS, weekdaysFrom, wholeDayNeeded, withBlockPulled, withoutBlock, withStretch } from "@/lib/home/wait-hours";
-import { calendarEnd, insideMarks, lookAt, readWaitKey, WAIT, waitEmailsAddress, waitKey, waitMessage, type Look } from "./rules";
+import { calendarEnd, insideMarks, lookAt, markedNow, markedUntil, nowKey, nowNotSent, readWaitKey, WAIT, waitEmailsAddress, waitKey, waitMessage, type Look } from "./rules";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -328,5 +328,50 @@ describe("the email's postal address", () => {
     process.env.TIME_OPENS_EMAILS_ADDRESS = "1 Main Street";
     expect(followEmailsOn()).toBe(false);
     if (follow !== undefined) process.env.FOLLOW_EMAILS_ADDRESS = follow;
+  });
+});
+
+describe("she is available now, inside the hours he marked (plans/160)", () => {
+  // NOW is Monday 9:00 AM in Los Angeles.
+  const mondayMorning = [markOf(1, 9), markOf(1, 10), markOf(1, 11)];
+
+  it("this moment is inside his hours only on the clock his marks are in", () => {
+    expect(markedNow(mondayMorning, LA, NOW)).toBe(true);
+    expect(markedNow(mondayMorning, LA, NOW + 59 * 60_000)).toBe(true);
+    // 8:59 AM, a minute before his first hour.
+    expect(markedNow(mondayMorning, LA, NOW - 60_000)).toBe(false);
+    // The same moment is noon in New York, which he did not mark.
+    expect(markedNow(mondayMorning, "America/New_York", NOW)).toBe(false);
+    expect(markedNow(mondayMorning, "Not/AZone", NOW)).toBe(false);
+    expect(markedNow([], LA, NOW)).toBe(false);
+  });
+
+  it("his hours end at the first hour he did not mark", () => {
+    // 9:20 AM, in a run of three hours: until noon.
+    expect(markedUntil(mondayMorning, LA, NOW + 20 * 60_000)).toBe(NOW + 3 * HOUR);
+    expect(markedUntil([markOf(1, 9)], LA, NOW)).toBe(NOW + HOUR);
+    expect(markedUntil(mondayMorning, LA, NOW - 60_000)).toBeNull();
+    // A run goes on over midnight, and from Sunday night into Monday morning.
+    const sundayNight = Date.parse("2027-01-04T07:30:00Z");
+    expect(markedUntil([markOf(7, 23), markOf(1, 0), markOf(1, 1)], LA, sundayNight)).toBe(Date.parse("2027-01-04T07:00:00Z") + 3 * HOUR);
+    // The whole week marked: no end to find, so a week on.
+    expect(markedUntil(Array.from({ length: 168 }, (_, mark) => mark), LA, NOW)).toBeGreaterThanOrEqual(NOW + 168 * HOUR);
+    // A clock half an hour off the world's: 2 PM in Kolkata begins at 08:30 UTC, and that hour ends at 09:30 UTC.
+    expect(markedUntil([markOf(1, 14)], "Asia/Kolkata", Date.parse("2027-01-04T08:40:00Z"))).toBe(Date.parse("2027-01-04T09:30:00Z"));
+    // The night the clocks go forward in Los Angeles (14 March 2027): 1 AM to 4 AM marked is two real hours, not three.
+    expect(markedUntil([markOf(7, 1), markOf(7, 2), markOf(7, 3)], LA, Date.parse("2027-03-14T09:10:00Z"))).toBe(Date.parse("2027-03-14T11:00:00Z"));
+  });
+
+  it("one stretch she is available in makes one notification, and one that never reached him does not count", () => {
+    expect(nowKey("host-1", "p-1")).toBe(nowKey("host-1", "p-1"));
+    expect(nowKey("host-1", "p-1")).not.toBe(nowKey("host-1", "p-2"));
+    expect(nowKey("host-1", "p-1")).not.toBe(nowKey("host-2", "p-1"));
+    // A try after one that was dropped unsent has a key of its own.
+    expect(nowKey("host-1", "p-1", 0)).toBe(nowKey("host-1", "p-1"));
+    expect(nowKey("host-1", "p-1", 1)).not.toBe(nowKey("host-1", "p-1"));
+    expect(WAIT.nowTries).toBe(3);
+    expect(["not_wanted", "expired", "refused"].every(nowNotSent)).toBe(true);
+    expect(["queued", "sending", "taken", "accepted", "unknown"].some(nowNotSent)).toBe(false);
+    expect(WAIT.nowEveryMs).toBe(24 * HOUR);
   });
 });

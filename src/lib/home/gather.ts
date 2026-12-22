@@ -25,6 +25,7 @@ import { keptTimeOver, keptTimesOfHost } from "@/lib/booking/kept-times";
 import { choicesWaitingFor } from "@/lib/booking/waiting-choices";
 import { followerCountOf } from "@/lib/follows/followers";
 import { waitingCountOf } from "@/lib/waits/numbers";
+import { availableNowFor } from "@/lib/waits/waits";
 import { diaryNews, followedHosts } from "@/lib/follows/follows";
 import { weeksOf } from "@/lib/follows/week";
 import type { WeekDay } from "@/lib/follows/week-rules";
@@ -146,7 +147,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   // A customer knows their host by the display name on the host's page, never by the host's account name.
   const myHostIds = [...new Set(every.filter((c) => c.customerId === user.id).map((c) => c.hostId))];
   const callIds = every.map((c) => c.id);
-  const [people, hostProfiles, payments, toAnswer, followed, aboutOf, ownProfiles, memberTime, notesRead, openKept, earnedAllTimeCents, followerCount, waitingCount, reminders, lately] = await Promise.all([
+  const [people, hostProfiles, payments, toAnswer, followed, aboutOf, ownProfiles, memberTime, notesRead, openKept, earnedAllTimeCents, followerCount, waitingCount, reminders, lately, nowForYou] = await Promise.all([
     otherIds.length > 0 ? db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, otherIds)) : [],
     myHostIds.length > 0 ? db.select({ userId: schema.hostProfiles.userId, displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, myHostIds)) : [],
     callIds.length > 0 ? db.select().from(schema.payments).where(inArray(schema.payments.callId, callIds)) : [],
@@ -182,6 +183,13 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
       console.error("The row \"Haven't called lately\" could not be read:", error instanceof Error ? error.name : "unknown error");
       return [] as NotLately[];
     }),
+    // "Maya Chen is available now" (plans/160): the hosts this person marked hours for who are available now, inside
+    // those hours, and whom he could call at this moment. Nothing for someone who marked no hours: one short question.
+    // A hint only: if reading it fails, the home page is drawn without it, never not at all.
+    availableNowFor(user.id, now).catch((error: unknown) => {
+      console.error('The row "is available now" could not be read:', error instanceof Error ? error.name : "unknown error");
+      return [] as Awaited<ReturnType<typeof availableNowFor>>;
+    }),
   ]);
   const keptTimes: KeptBlock[] = openKept.map((kept) => ({ id: kept.id, name: kept.name, startsAt: kept.startsAt.toISOString(), endsAt: new Date(kept.startsAt.getTime() + kept.lengthMinutes * 60_000).toISOString() }));
   // A host with nothing else on her calendar whose only note is on a day far from these still gets the calendar: its
@@ -210,7 +218,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   const [photos, pictures, suggested, weeks] = await Promise.all([
     // A photo is fetched from its own address, which decides afresh who may see it; a followed host whose page is not open is shown by name only.
     // (Only of hosts whose page anyone may see now: a host of one's own calls is named whatever has become of her page.)
-    openPhotosOf([...new Set([...myHostIds, ...shownHosts.filter((host) => host.handle).map((host) => host.hostId), ...news.map((post) => post.hostId)])]),
+    openPhotosOf([...new Set([...myHostIds, ...shownHosts.filter((host) => host.handle).map((host) => host.hostId), ...news.map((post) => post.hostId), ...nowForYou.map((host) => host.hostId)])]),
     // Only the pictures everyone may see. With no news (always so for the phone app) there is nothing to ask for, and nothing is read.
     picturesOf(news.map((post) => post.postId)),
     // "Suggested hosts" (plans/37): only read here. A paused person gets none; and nobody does while they are switched off.
@@ -303,6 +311,8 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     paymentsOf,
     requests,
     toAnswer,
+    /** The hosts this person marked hours for who are available now inside those hours (plans/160): the rows on top of the page. */
+    nowForYou,
     followed,
     shownHosts,
     /** For a shown host who is not available now and has a time to book in the next seven days: those days (plans/154). */

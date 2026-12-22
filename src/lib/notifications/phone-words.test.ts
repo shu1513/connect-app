@@ -32,6 +32,9 @@ describe("what a notification on a phone says", () => {
   it("a reminder to check in says only that there is one: with whom is said in the app (plans/158)", () => {
     expect(noticeWords("check_in").body).toBe("You have a reminder.");
     expect(noticeWords("check_in").channel).toBeUndefined();
+    // "She is available now" for someone who marked hours (plans/160): no name on a locked screen, and not urgent.
+    expect(noticeWords("host_available").body).toBe("A host you asked about is available now.");
+    expect(noticeWords("host_available").urgent).toBe(false);
   });
 
   it("only someone asking for a call now is urgent", () => {
