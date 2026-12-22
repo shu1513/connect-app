@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHECK_IN_WORDS, checkInDay, checkInDayWords, checkInHour, checkInTellNow, checkInToday, isBellKind, isCheckInWhen, nameJoin, namesInWords } from "./check-in";
+import { CHECK_IN_WORDS, checkInDay, checkInDayWords, checkInHour, checkInTellNow, checkInToday, isBellKind, isCheckInWhen, isPlainDay, mayRemindOn, nameJoin, namesInWords, reminderMark, tidyReminderText } from "./check-in";
 
 describe("the day of a reminder (plans/158)", () => {
   it('"Next week" is seven days on, across the end of a month and of a year', () => {
@@ -90,5 +90,37 @@ describe("the words", () => {
     expect(isBellKind({ text: "", people: ["sam", "priya"] })).toBe(false);
     expect(isBellKind({ text: "Order paper", people: [] })).toBe(false);
     expect(isBellKind({ text: "", people: [] })).toBe(false);
+  });
+});
+
+describe("a reminder made on her calendar (plans/159)", () => {
+  it("her words are kept on one line, with no room at either end", () => {
+    expect(tidyReminderText("  Send   the\nrecipe \t")).toBe("Send the recipe");
+    expect(tidyReminderText(" \n ")).toBe("");
+  });
+  it("a day is a real day of the calendar, written plainly", () => {
+    expect(isPlainDay("2026-12-28")).toBe(true);
+    expect(isPlainDay("2028-02-29")).toBe(true);
+    expect(isPlainDay("2027-02-29")).toBe(false);
+    expect(isPlainDay("2026-13-01")).toBe(false);
+    expect(isPlainDay("2026-12-28T10:00")).toBe(false);
+    expect(isPlainDay("28.12.2026")).toBe(false);
+    expect(isPlainDay(20261228)).toBe(false);
+    expect(isPlainDay(null)).toBe(false);
+  });
+  it("today or later, and the day before for a browser that is behind her saved time zone", () => {
+    expect(mayRemindOn("2026-12-28", "2026-12-28")).toBe(true);
+    expect(mayRemindOn("2027-06-01", "2026-12-28")).toBe(true);
+    expect(mayRemindOn("2026-12-27", "2026-12-28")).toBe(true);
+    expect(mayRemindOn("2026-12-26", "2026-12-28")).toBe(false);
+    // Over the turn of a year.
+    expect(mayRemindOn("2026-12-31", "2027-01-01")).toBe(true);
+    expect(mayRemindOn("2026-12-30", "2027-01-01")).toBe(false);
+  });
+  it("the mark on the calendar: a first name and how many more, never her words", () => {
+    expect(reminderMark([])).toBe("");
+    expect(reminderMark([{ id: "a", name: "Sam Rivera" }])).toBe("Sam");
+    expect(reminderMark([{ id: "a", name: "  Priya  Shah " }, { id: "b", name: "Sam Rivera" }])).toBe("Priya +1");
+    expect(reminderMark([{ id: "a", name: "Sam" }, { id: "b", name: "Priya" }, { id: "c", name: "Leo" }])).toBe("Sam +2");
   });
 });

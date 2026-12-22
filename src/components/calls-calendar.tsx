@@ -11,7 +11,9 @@ import { type Ask, CALENDAR, EMPTY_GRID, type KeptBlock, type OwnAsk, daysInView
 import { weekStart } from "./week-start";
 import { dayAfter, dayOf } from "@/lib/home/rules";
 import { removeDatedNoteAction } from "@/app/contacts/actions";
+import { CHECK_IN_WORDS, type Reminder, reminderMark } from "@/lib/home/check-in";
 import type { DayNote } from "@/lib/people/note-rules";
+import { ReminderBell, ReminderForm, ReminderShown } from "./reminder-box";
 import { warm } from "./warm-ui";
 
 const never = () => () => {};
@@ -38,6 +40,8 @@ const HOURS_IN_SIGHT = 8;
 const WINDOW_AT_MOST = `max(${HOURS_IN_SIGHT * CALENDAR.hourPixels}px, calc(100dvh - 14rem))`;
 /** Every block in the hours: a call, a time asked for, her own request, a kept time. */
 const BLOCKS = "[data-calendar-call],[data-calendar-ask],[data-calendar-own],[data-calendar-kept]";
+/** Two presses on the same day within this long are the "two quick presses" that open a new reminder (plans/159). */
+const QUICK_PRESSES_MS = 450;
 /** A block is out of sight while less than this many pixels of it, one line of its words, are inside the window. */
 const IN_SIGHT = 12;
 
@@ -93,6 +97,12 @@ function outOfSight(box: HTMLElement): { earlier: HTMLElement[]; later: HTMLElem
  * top of its day and says only "Note: Sam": creators often show their screen. Its text, and "Remove", are in its
  * box (in the list view, under its day). A note's day is a plain day, so it is under that day in every time zone.
  *
+ * A reminder of her own (plans/159-reminders-on-the-calendar.md) is a thin yellow mark with a bell in that same row:
+ * "Sam", "Sam +1", or the bell alone when it is about nobody. Never her words, for the same reason. Its box has the
+ * day, her words, the names and a small grey "Remove". A host makes one with two quick presses on a day that is
+ * today or later (its name, or anywhere in its column that is not a block), or with the small "+" beside the
+ * arrows: both open the box "Reminder" (`remind`; nobody else has either).
+ *
  * A time she is keeping for one person, a time she proposed in place of a request included (plans/69, choice H), is
  * a dotted block, "Kept: Ben", so a slot she is holding never looks free. Its box leads to her calendar page, where
  * she can remove it.
@@ -123,6 +133,8 @@ export function CallsCalendar({
   askBoxes,
   own,
   notes,
+  reminders,
+  remind,
   kept,
   serverNow,
   day,
@@ -142,6 +154,10 @@ export function CallsCalendar({
   askBoxes: Record<string, ReactNode>;
   own: OwnAsk[];
   notes: DayNote[];
+  /** Her reminders of the days around the day in view (plans/159). */
+  reminders: Reminder[];
+  /** She can make a reminder here, and for whom the calendar was drawn: a host. Null for everybody else. */
+  remind: { hostId: string } | null;
   kept: KeptBlock[];
   serverNow: string;
   day: string | null;
@@ -180,6 +196,8 @@ export function CallsCalendar({
     choose(id);
   };
   const [view, setView] = useState<"calendar" | "list">("calendar");
+  // The last press on a day that was on no block: a second one on the same day, soon after, opens a new reminder.
+  const lastPress = useRef<{ day: string; at: number } | null>(null);
   // An answer given from the box came back while the page had moved to its top: the sentence over the days is brought
   // into view, so she is where she was. (Not when the page is first drawn: a reload leaves the page where the browser puts it.)
   // And where the box is still open and says the answer itself, that sentence is brought into view inside the box: in
@@ -255,8 +273,10 @@ export function CallsCalendar({
   ];
   // Her dated notes of the days in view. A note's day is a plain day: it is matched as it is, never through a time zone.
   const notesInView = notes.filter((note) => days.includes(note.day));
+  // Her reminders of the days in view, plain days too.
+  const remindersInView = reminders.filter((reminder) => days.includes(reminder.day));
   // Nothing of anything the calendar shows is in these days: then the short grid is drawn (plans/76-empty-week-grid.md).
-  const empty = pieces.length === 0 && notesInView.length === 0;
+  const empty = pieces.length === 0 && notesInView.length === 0 && remindersInView.length === 0;
   const hours = empty ? EMPTY_GRID.hours : hoursToDraw(pieces);
   const hourPixels = empty ? EMPTY_GRID.hourPixels : CALENDAR.hourPixels;
   const height = (hours.to - hours.from) * hourPixels;
@@ -281,6 +301,22 @@ export function CallsCalendar({
   const ownInView = own.filter((ask) => firstDayOfOwn.has(ask.id));
   const chosenOwn = ownInView.find((ask) => ask.id === chosen) ?? null;
   const chosenNote = notesInView.find((note) => note.id === chosen) ?? null;
+  const chosenReminder = remindersInView.find((reminder) => `reminder:${reminder.id}` === chosen) ?? null;
+  // The day a new reminder is being made for: the box "Reminder" is open (only ever for a host).
+  const newFor = remind && chosen?.startsWith("new:") ? chosen.slice(4) : null;
+  // Two quick presses on a day, today or later, that are on no block: a new reminder for that day. (A press on a
+  // call or any other block is that block's own. Counted here, not by the browser's double click: on a phone two
+  // quick taps would zoom, which the calendar switches off.)
+  const dayPress = (one: string) => (event: MouseEvent<HTMLElement>) => {
+    if (!remind || one < today || (event.target as HTMLElement).closest("button, a")) return;
+    const was = lastPress.current;
+    if (was && was.day === one && event.timeStamp - was.at < QUICK_PRESSES_MS) {
+      lastPress.current = null;
+      choose(`new:${one}`);
+    } else lastPress.current = { day: one, at: event.timeStamp };
+  };
+  // The "+": for today when today is in view, else for the first day in view that has not passed, else for today.
+  const dayForNew = days.includes(today) ? today : (days.find((one) => one > today) ?? today);
   // The key names a kind of call only when one is in view.
   const looks = new Set(inView.map(lookOf));
   // "Remove" comes back to the days that are in view now.
@@ -330,8 +366,13 @@ export function CallsCalendar({
   // the box closes. (Only over the calendar: in the list a note unfolds under its day.)
   const onward = `${warm.button} inline-flex items-center`;
   const inBox: { title: string; body: ReactNode } | null =
-    view !== "calendar"
+    // A new reminder: over the calendar and over the list alike.
+    newFor && remind
+      ? { title: CHECK_IN_WORDS.reminder, body: <ReminderForm key={newFor} hostId={remind.hostId} day={newFor} today={today} onSaved={() => choose(null)} /> }
+      : view !== "calendar"
       ? null
+      : chosenReminder
+      ? { title: CHECK_IN_WORDS.reminder, body: <ReminderShown reminder={chosenReminder} dayWords={dayName(chosenReminder.day, true)} /> }
       : chosenAsk
         ? {
             title: `${requestsWords(chosenAsk.count)} waiting for your answer`,
@@ -436,6 +477,31 @@ export function CallsCalendar({
       Note: {firstName(note.name)}
     </button>
   );
+  // A reminder of hers: the bell and whom it is about, never her words. In the calendar a thin yellow mark that opens
+  // its box; in the list it unfolds under its day, as a note does.
+  const reminderButton = (reminder: Reminder, small: boolean) => {
+    const mark = reminderMark(reminder.people);
+    const id = `reminder:${reminder.id}`;
+    return (
+      <button
+        key={reminder.id}
+        type="button"
+        {...(small ? { "aria-haspopup": "dialog" as const } : { "aria-pressed": chosen === id })}
+        aria-label={`${CHECK_IN_WORDS.reminder}${mark ? `: ${mark}` : ""}, ${dayName(reminder.day, true)}`}
+        onClick={small ? press(id) : () => choose(chosen === id ? null : id)}
+        data-calendar-reminder={reminder.id}
+        className={
+          small
+            ? "flex w-full items-center gap-0.5 overflow-hidden rounded-md border border-[#fde047] bg-[#fef9c3] px-1 text-left text-[11px] leading-[14px] whitespace-nowrap text-[#713f12] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]"
+            : `inline-flex min-h-11 items-center gap-1 underline underline-offset-2 ${chosen === id ? "font-bold" : ""}`
+        }
+        style={small ? { minHeight: 0, minWidth: 0 } : undefined}
+      >
+        <ReminderBell size={small ? 11 : 16} />
+        <span className="overflow-hidden text-ellipsis">{mark || (small ? "" : CHECK_IN_WORDS.reminder)}</span>
+      </button>
+    );
+  };
 
   return (
     <div data-calendar-days={days.join(",")} data-calendar-columns={columns}>
@@ -454,6 +520,12 @@ export function CallsCalendar({
           <Link href={`/?day=${dayToMoveTo(shown, columns, 1)}`} scroll={false} className={arrow} aria-label={columns === 7 ? "The week after" : "The three days after"}>
             ›
           </Link>
+          {/* A new reminder, for a host (plans/159): the same box two quick presses on a day open. */}
+          {remind && (
+            <button type="button" onClick={() => choose(`new:${dayForNew}`)} className={arrow} aria-label={CHECK_IN_WORDS.add} aria-haspopup="dialog" data-reminder-add>
+              +
+            </button>
+          )}
         </div>
       </div>
       {line && (
@@ -502,22 +574,24 @@ export function CallsCalendar({
 
       {view === "calendar" && (
         <>
-          <div className="mt-3 text-xs" data-calendar-grid>
+          {/* (For a host, two quick taps on a day make a reminder: they never zoom the page or select its words here.) */}
+          <div className={`mt-3 text-xs ${remind ? "touch-manipulation select-none" : ""}`} data-calendar-grid>
             {/* The day names, and her notes, stay where they are while the hours scroll under them. Both boxes keep the same
                 room for a scroll bar, whether one is drawn or not, so every name stands exactly over its day. */}
             <div className="grid overflow-hidden pr-1 [scrollbar-gutter:stable]" style={acrossDays}>
               <div />
               {days.map((one) => (
-                <div key={one} className={`border-b border-[#d6d3d1] px-0.5 pb-1 text-center ${one === today ? "font-bold text-[#9a3412]" : "text-[#57534e]"}`} data-calendar-day={one}>
+                <div key={one} className={`border-b border-[#d6d3d1] px-0.5 pb-1 text-center ${one === today ? "font-bold text-[#9a3412]" : "text-[#57534e]"}`} onClick={dayPress(one)} data-calendar-day={one}>
                   {dayName(one)}
                 </div>
               ))}
-              {/* Her notes for these days: a thin row over the hours, only when there is one. */}
-              {notesInView.length > 0 && (
+              {/* Her reminders and her notes for these days: a thin row over the hours, only when there is one. */}
+              {(notesInView.length > 0 || remindersInView.length > 0) && (
                 <>
                   <div />
                   {days.map((one) => (
-                    <div key={one} className="flex min-w-0 flex-col gap-0.5 border-l border-[#e7e5e4] px-px py-1" data-calendar-notes={one}>
+                    <div key={one} className="flex min-w-0 flex-col gap-0.5 border-l border-[#e7e5e4] px-px py-1" onClick={dayPress(one)} data-calendar-notes={one}>
+                      {remindersInView.filter((reminder) => reminder.day === one).map((reminder) => reminderButton(reminder, true))}
                       {notesInView.filter((note) => note.day === one).map((note) => noteButton(note, true))}
                     </div>
                   ))}
@@ -540,6 +614,7 @@ export function CallsCalendar({
                     className="relative border-l border-[#e7e5e4]"
                     // In the short grid today's column is lightly shaded: it says which day is today.
                     style={{ height, ...hourLines(hourPixels), ...(empty && one === today ? { backgroundColor: "#fff7ed" } : {}) }}
+                    onClick={dayPress(one)}
                     data-calendar-column={one}
                   >
                     {inLanes(pieces.filter((piece) => piece.day === one)).map((segment) => {
@@ -650,8 +725,9 @@ export function CallsCalendar({
                 {/* The box in the middle of the short grid, over the hours and beside their names. (Placed by itself, so it takes no cell of the grid.) */}
                 {/* Only for someone with no call coming at all (plans/141): with a call on a day that is not in view, "Nothing booked this week" would not be true, and the short grid is drawn without it. */}
                 {empty && !callComing && (
-                  <div className="absolute inset-y-0 right-0 left-11 flex items-center justify-center px-2">
-                    <div className="max-w-full rounded-lg border border-[#d6d3d1] bg-white px-4 py-3 text-center text-sm shadow-sm" data-calendar-empty>
+                  // (Only the box itself takes a press: the days beside it stay pressable, for a new reminder.)
+                  <div className="pointer-events-none absolute inset-y-0 right-0 left-11 flex items-center justify-center px-2">
+                    <div className="pointer-events-auto max-w-full rounded-lg border border-[#d6d3d1] bg-white px-4 py-3 text-center text-sm shadow-sm" data-calendar-empty>
                       <p className="font-semibold">{EMPTY_GRID.words}</p>
                       <p className="mt-2">
                         {shareAddress ? (
@@ -684,16 +760,24 @@ export function CallsCalendar({
       )}
       {view === "list" && (
         <div className="mt-3" data-calendar-list>
-          {inView.length === 0 && ownInView.length === 0 && notesInView.length === 0 && <p className="text-sm text-[#57534e]">No calls in these days.</p>}
+          {inView.length === 0 && ownInView.length === 0 && notesInView.length === 0 && remindersInView.length === 0 && <p className="text-sm text-[#57534e]">No calls in these days.</p>}
           {days.map((one) => {
             // A call that began the day before the first day in view is listed under that first day, with its own date.
             const starting = inView.filter((call) => firstDayOf.get(call.id) === one);
             const asked = ownInView.filter((ask) => firstDayOfOwn.get(ask.id) === one);
             const noted = notesInView.filter((note) => note.day === one);
-            if (starting.length === 0 && asked.length === 0 && noted.length === 0) return null;
+            const reminded = remindersInView.filter((reminder) => reminder.day === one);
+            if (starting.length === 0 && asked.length === 0 && noted.length === 0 && reminded.length === 0) return null;
             return (
               <section key={one} className="mt-4 first:mt-0">
                 <h3 className="text-sm font-bold text-[#9a3412]">{one === today ? "Today" : one === dayAfter(today) ? "Tomorrow" : dayName(one, true)}</h3>
+                {/* Her reminders for the day, folded as in the calendar: her words appear when she taps one. */}
+                {reminded.length > 0 && (
+                  <div data-calendar-reminders={one}>
+                    <p className="flex flex-wrap gap-x-4">{reminded.map((reminder) => reminderButton(reminder, false))}</p>
+                    {chosenReminder && chosenReminder.day === one && <ReminderShown reminder={chosenReminder} dayWords={dayName(one, true)} />}
+                  </div>
+                )}
                 {/* Her notes for the day, folded as in the calendar: the text appears when she taps one. */}
                 {noted.length > 0 && (
                   <div data-calendar-notes={one}>

@@ -37,7 +37,7 @@ import { paymentsByCall } from "@/lib/home/payment-line";
 import { HOME, nextCall, notOver, urgent } from "@/lib/home/rules";
 import { requestWords } from "@/lib/home/words";
 import { membershipsOf } from "@/lib/membership/access";
-import { dueCheckIns } from "@/lib/people/check-ins";
+import { homeReminders } from "@/lib/people/check-ins";
 import { datedNotesInDays, hasDatedNotes } from "@/lib/people/dated-notes";
 import type { DayNote } from "@/lib/people/note-rules";
 import { memberBookingView } from "@/lib/membership/book";
@@ -144,7 +144,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   // A customer knows their host by the display name on the host's page, never by the host's account name.
   const myHostIds = [...new Set(every.filter((c) => c.customerId === user.id).map((c) => c.hostId))];
   const callIds = every.map((c) => c.id);
-  const [people, hostProfiles, payments, toAnswer, followed, aboutOf, ownProfiles, memberTime, notesRead, openKept, earnedAllTimeCents, followerCount, waitingCount, checkIns] = await Promise.all([
+  const [people, hostProfiles, payments, toAnswer, followed, aboutOf, ownProfiles, memberTime, notesRead, openKept, earnedAllTimeCents, followerCount, waitingCount, reminders] = await Promise.all([
     otherIds.length > 0 ? db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, otherIds)) : [],
     myHostIds.length > 0 ? db.select({ userId: schema.hostProfiles.userId, displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, myHostIds)) : [],
     callIds.length > 0 ? db.select().from(schema.payments).where(inArray(schema.payments.callId, callIds)) : [],
@@ -172,7 +172,8 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     // How many people asked to be told when she has a time open (plans/149-tell-me-when-a-time-opens.md, part 2). None for someone nobody waits for.
     waitingCountOf(user.id),
     // Her reminders to check in whose day has come (plans/158-check-in.md), by the day where she is. None for nearly everyone: one short question.
-    dueCheckIns(user.id, checkInToday(user.timeZone, now)),
+    // And the ones of the days the calendar was loaded for (plans/159), plain days as the dated notes are: one reading for both.
+    homeReminders(user.id, checkInToday(user.timeZone, now), around.from.toISOString().slice(0, 10), around.to.toISOString().slice(0, 10)),
   ]);
   const keptTimes: KeptBlock[] = openKept.map((kept) => ({ id: kept.id, name: kept.name, startsAt: kept.startsAt.toISOString(), endsAt: new Date(kept.startsAt.getTime() + kept.lengthMinutes * 60_000).toISOString() }));
   // A host with nothing else on her calendar whose only note is on a day far from these still gets the calendar: its
@@ -250,7 +251,11 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     /** How many people wait for a time with this person as a host: for the link in the line "Hosting" (plans/149). */
     waitingCount,
     /** Her reminders to check in whose day has come, the oldest first: the rows "Check in with Sam" (plans/158). `customerId` is for the server only. */
-    checkIns,
+    checkIns: reminders.due,
+    /** Her reminders of the days around the day in view: for her calendar (plans/159), and for nobody but her. */
+    reminders: reminders.inDays,
+    /** She has a reminder, in these days or on any other: the calendar is drawn for that alone. */
+    hasReminders: reminders.any,
     hasCalls,
     /** This person's soonest calls that are not over (a few), as the database has them. */
     soonest,
