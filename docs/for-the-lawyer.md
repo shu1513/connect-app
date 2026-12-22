@@ -6186,13 +6186,17 @@ and "Unfollow" always in reach, or must he be asked, or told on a screen, before
 After a call, "Details" showed both people the receipt and the whole record: the host's
 connected time, the customer's, the time together, and a list of when each was connected.
 The founder cut it down ("do you really need to know this"). The two people now see the
-receipt ("Charged … of the … booked", the price, "Why this amount", "Time together", "Time
-the host waited" only when she waited, and "Total" in place of "Paid by the customer"). Each
+receipt ("Charged … of the … booked", the price, "Time together", "Time the host waited"
+only when she waited, and "Total" in place of "Paid by the customer"). The line "Why this
+amount: The time the host was in the call" is gone too for an ordinary call (the founder,
+the same day); it still stands when the charge is not the ordinary one (a late cancelling,
+a review, a call the customer ended). Each
 one's own connected time and the list of when each was connected are no longer shown to
 them, on the website or in the apps. The founder's view keeps all of it, and the record
 itself is kept as before.
 
 **Question:** a call is charged by the time the host was in it (or, for some calls, the
 time together). Must a customer be able to see the connection times the charge rests on,
-on his own screen, or is it enough that the receipt says the rule and the time together,
-and that the full record is given on request or in a refund or bank dispute?
+on his own screen, and must the receipt itself say the rule the charge follows? Or is it
+enough that the terms say the rule, the receipt says the price, the time together and the
+total, and the full record is given on request or in a refund or bank dispute?

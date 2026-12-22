@@ -371,18 +371,23 @@ export function receiptWords(input: ReceiptInput): ReceiptWords {
   const row = (label: string, ...value: Part[]) => rows.push({ label, value });
   if (payment.status === "charged") {
     row("Price", `${formatMoney(payment.pricePer15Cents)} per 15 minutes`);
-    row(
-      "Why this amount",
-      payment.chargeReason === "late_cancel"
-        ? fromMembership
-          ? "Cancelled after the free period: all the time booked"
-          : "Cancelled after the free period: the booked price"
-        : payment.chargeReason === "admin"
-          ? "Decided after a review"
-          : payment.chargeReason === "customer_ended"
-            ? `${END_WORDS.whyWhole(role)}${extra ? ", for these extra minutes" : ""}`
-            : `${input.billing === "together" ? "The time both people were in the call" : "The time the host was in the call"}${part ? ", during this part of the call" : extra ? ", during these extra minutes" : ""}`,
-    );
+    // "Why this amount" is said to the two people only when the charge is not the ordinary one by the time in the
+    // call: a late cancelling, a review, a call the customer ended. For an ordinary call the line told them nothing
+    // (the founder, 21 December 2026: "I don't think that we need" it). The founder's own view always has it.
+    const byTime = payment.chargeReason !== "late_cancel" && payment.chargeReason !== "admin" && payment.chargeReason !== "customer_ended";
+    if (!byTime || role === "admin")
+      row(
+        "Why this amount",
+        payment.chargeReason === "late_cancel"
+          ? fromMembership
+            ? "Cancelled after the free period: all the time booked"
+            : "Cancelled after the free period: the booked price"
+          : payment.chargeReason === "admin"
+            ? "Decided after a review"
+            : payment.chargeReason === "customer_ended"
+              ? `${END_WORDS.whyWhole(role)}${extra ? ", for these extra minutes" : ""}`
+              : `${input.billing === "together" ? "The time both people were in the call" : "The time the host was in the call"}${part ? ", during this part of the call" : extra ? ", during these extra minutes" : ""}`,
+      );
     if (frozenHost !== null && frozenTogether !== null) {
       row("Time together", formatDuration(frozenTogether));
       // (Only when she did wait: "0:00" tells nobody anything. The founder, 21 December 2026.)
