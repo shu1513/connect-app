@@ -7,10 +7,11 @@
  *     first, and three at most;
  *   - nobody is on it who has a call coming with her, a request to her that is alive, a time she keeps or times
  *     proposed; across a block or a report either way; who switched her messages off or unfollowed her; whose last
- *     call was ended with "End call and report" or has a refund asked for or a bank dispute; who wrote or was
+ *     call has a refund asked for or a bank dispute, or with whom a call was ever ended with "End call and report"; who wrote or was
  *     written to in the last 30 days; about whom she has a reminder; or with her page hidden, her account paused,
  *     or messages switched off;
- *   - "×" takes someone off until his next call, and writes nothing for someone who was never her customer;
+ *   - "×" takes someone off until his next call, and writes nothing for someone who was never her customer or
+ *     whose account is closed;
  *   - in a real browser: the box with its heading and three people side by side with "Last call …", nothing wider
  *     than a phone's screen, "×" (she stays on her home page), and a press that opens her conversation with him;
  *   - a customer's own home page has none of it, and none of it writes an email, a message or a phone alert;
@@ -224,7 +225,18 @@ async function main() {
       },
       () => db.delete(schema.timeProposals).where(eq(schema.timeProposals.id, madeId)),
     );
+    // Gus hosts too, and proposes times to Hope as his customer.
+    await leavesOut(
+      "times he proposed to her, as her host",
+      async () => {
+        madeId = (await db.insert(schema.timeProposals).values({ hostId: gus.id, customerId: hope.id, proposedBy: "host", bookingId: declined.id, lengthMinutes: 30, expiresAt: soon, invitation: true }).returning())[0].id;
+      },
+      () => db.delete(schema.timeProposals).where(eq(schema.timeProposals.id, madeId)),
+    );
     await db.delete(schema.bookings).where(eq(schema.bookings.id, declined.id));
+    const [lapsed] = await db.insert(schema.keptTimes).values({ hostId: hope.id, customerId: gus.id, startsAt: soon, lengthMinutes: 30, expiresAt: new Date(now.getTime() - DAY) }).returning();
+    check("a time proposed to him that is no longer open changes nothing", same(await rowOf(hope.id), alone));
+    await db.delete(schema.keptTimes).where(eq(schema.keptTimes.id, lapsed.id));
     await leavesOut("he blocked her", () => block({ blockerId: gus.id, blockedId: hope.id, now: new Date() }), () => unblock(gus.id, hope.id));
     await leavesOut("she blocked him", () => block({ blockerId: hope.id, blockedId: gus.id, now: new Date() }), () => unblock(hope.id, gus.id));
     // A block ends a follow; none was there, and none may be left behind as "unfollowed".
@@ -255,6 +267,17 @@ async function main() {
     );
     const lastCallIs = (values: Partial<typeof schema.calls.$inferInsert>) => db.update(schema.calls).set(values).where(eq(schema.calls.id, gusCall.id));
     await leavesOut('his last call was ended with the earlier button, "End call and report"', () => lastCallIs({ safetyEndedAt: gusCall.endsAt }), () => lastCallIs({ safetyEndedAt: null }));
+    // An earlier call of theirs that was ended that way, with an ordinary call after it: the rule of messages still closes their conversation.
+    const early = new Date(now.getTime() - 90 * DAY);
+    await leavesOut(
+      "an earlier call between the two was ended that way",
+      async () => {
+        const [row] = await db.insert(schema.calls).values({ hostId: hope.id, customerId: gus.id, startsAt: early, endsAt: new Date(early.getTime() + 30 * MINUTE), roomName: `lately-${randomUUID()}`, safetyEndedAt: new Date(early.getTime() + 10 * MINUTE) }).returning();
+        callIds.push(row.id);
+        madeId = row.id;
+      },
+      () => db.delete(schema.calls).where(eq(schema.calls.id, madeId)),
+    );
     await lastCallIs({ safetyEndedAt: gusCall.endsAt, safetyEndedBy: hope.id, endedNowBy: "host" });
     check('a last call finished early with "End call now" changes nothing', same(await rowOf(hope.id), alone));
     await lastCallIs({ safetyEndedAt: null, safetyEndedBy: null, endedNowBy: null });
@@ -401,6 +424,8 @@ async function main() {
     await closing.closeAccount({ userId: gus.id, by: gus.id, byOwner: true });
     await db.delete(hidden).where(eq(hidden.hostId, hope.id));
     check("someone who closed his account is on no row", same(await rowOf(hope.id), []));
+    const tooLate = await N.hideNotLately(hope.id, gus.id, new Date());
+    check('"×" from a page she left open, after he closed his account, writes nothing', !tooLate && (await hiddenBy(hope.id)).length === 0);
     const wipedWes = await deleteAndWipe(wes);
     const afterWes = await hiddenBy(rosa.id);
     check('the customer\'s account is wiped: what her "×" stored about him is deleted, and what it stored about someone else stays', wipedWes !== "not_due" && same(afterWes, [vic.id]), [wipedWes, afterWes]);

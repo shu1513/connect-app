@@ -548,12 +548,13 @@ export default async function HomePage(props: PageProps<"/">) {
                 <form action={openConversationAction}>
                   <input type="hidden" name="customerId" value={one.customerId} />
                   <input type="hidden" name="back" value="/" />
-                  <button type="submit" aria-label={NOT_LATELY_WORDS.message(one.name)} className="flex w-full flex-col items-center gap-1 rounded-2xl border border-[#e7e5e4] px-2 pt-4 pb-3 text-center text-sm hover:bg-[#fafaf9]">
+                  <button type="submit" aria-label={NOT_LATELY_WORDS.message(one.name)} className="flex w-full flex-col items-center gap-1 rounded-2xl border border-[#e7e5e4] px-2 pt-11 pb-3 text-center text-sm hover:bg-[#fafaf9] sm:pt-4">
                     <HostPhoto photoId={one.photoId} name={one.name} />
                     <span className="max-w-full font-bold break-words">{one.name}</span>
                     <span className="text-[#57534e]">{NOT_LATELY_WORDS.last(one.lastDay, today)}</span>
                   </button>
                 </form>
+                {/* On a narrow screen the photo stands under the "×", never beside it: a finger on the photo cannot press it. */}
                 <form action={hideNotLatelyAction} className="absolute top-0 right-0">
                   <input type="hidden" name="customerId" value={one.customerId} />
                   <button type="submit" aria-label={NOT_LATELY_WORDS.hide(one.name)} className="flex size-11 items-start justify-end pt-1 pr-2 text-lg leading-none text-[#a8a29e] hover:text-[#57534e]">

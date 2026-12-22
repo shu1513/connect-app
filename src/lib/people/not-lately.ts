@@ -6,28 +6,32 @@
  * It is a suggestion to write to someone, so it errs on the side of showing nobody. Left out, and she is never
  * told why: anyone with a call coming with her, a request to her that is alive, a time she keeps or times proposed
  * between the two; a closed account, a block or a report either way; someone who switched her messages off or
- * unfollowed her; a last call that was ended with the earlier button "End call and report", or has a refund asked
- * for or a bank dispute; a conversation either of them wrote in during the last 30 days; anyone she may not write
+ * unfollowed her; a call between the two that was ever ended with the earlier button "End call and report"; a last
+ * call with a refund asked for or a bank dispute; a conversation either of them wrote in during the last 30 days; anyone she may not write
  * to by the rule of messages; someone she has set a reminder about; and someone she took off the row with "×"
  * since his last call.
  *
- * What is read: only calls she hosted, and only of the people who can be on the row at all. A fixed number of
+ * What is read: only calls she hosted, of the people who can be on the row at all, and of each only his most recent. A fixed number of
  * questions, however many customers she has; one short question for someone who is not a host.
  */
-import { and, desc, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { db, schema } from "@/db";
+import { keptOpenAt } from "@/lib/booking/bookings";
 import { mayWrite } from "@/lib/conversations/rules";
 import { checkInToday } from "@/lib/home/check-in";
 import { NOT_LATELY_SHOWN, type NotLately } from "@/lib/home/not-lately";
 import { checkInsAbout } from "@/lib/people/check-ins";
 import { photosForHost } from "@/lib/profiles/photo";
 import { conversationsOn } from "@/lib/safety/switches";
-import { openAndUnblocked, sentToHost, talked, wasCustomerOf } from "./contacts";
+import { holdForNote, NoteError, openAndUnblocked, sentToHost, talked, wasCustomerOf } from "./contacts";
 import { RHYTHM, rhythmOf } from "./rhythm";
 
 const DAY_MS = 86_400_000;
 /** How many past customers are looked at: the ones with the most calls. */
 const LOOKED_AT = 40;
+/** How many of each one's most recent calls are read for his rhythm: enough for his last five gaps. */
+const CALLS_READ = 30;
 /** A conversation either of them wrote in this lately keeps him off the row. */
 const QUIET_DAYS = 30;
 
@@ -60,12 +64,14 @@ export async function notLately(hostId: string, timeZone: string | null | undefi
   if (past.length === 0) return [];
   const ids = past.map((one) => one.customerId);
 
-  // Each one's calls with her, for his rhythm: the day of each where she is.
-  const theirCalls = await db
-    .select({ id: calls.id, customerId: calls.customerId, startsAt: calls.startsAt, safetyEndedAt: calls.safetyEndedAt, endedNowBy: calls.endedNowBy })
+  // Each one's most recent calls with her, for his rhythm: the day of each where she is. Never a whole history.
+  const ranked = db
+    .select({ id: calls.id, customerId: calls.customerId, startsAt: calls.startsAt, place: sql<number>`row_number() over (partition by ${calls.customerId} order by ${calls.startsAt} desc)`.mapWith(Number).as("place") })
     .from(calls)
     .innerJoin(bookings, eq(bookings.callId, calls.id))
-    .where(and(eq(calls.hostId, hostId), inArray(calls.customerId, ids), talked(now)));
+    .where(and(eq(calls.hostId, hostId), inArray(calls.customerId, ids), talked(now)))
+    .as("ranked");
+  const theirCalls = await db.select({ id: ranked.id, customerId: ranked.customerId, startsAt: ranked.startsAt }).from(ranked).where(lte(ranked.place, CALLS_READ));
   const today = checkInToday(timeZone, now);
   const overdue: Array<{ customerId: string; lastDay: string; lastCall: (typeof theirCalls)[number] }> = [];
   for (const one of past) {
@@ -76,16 +82,18 @@ export async function notLately(hostId: string, timeZone: string | null | undefi
       mine.map((call) => checkInToday(timeZone, call.startsAt)),
       today,
     );
-    // The earlier button, "End call and report", on his last call: not someone to write to. ("End call now" is the
-    // ordinary way to finish early, plans/116; a report or a block made after it is asked about below.)
-    if (!rhythm?.overdue || (lastCall.safetyEndedAt !== null && lastCall.endedNowBy === null)) continue;
+    if (!rhythm?.overdue) continue;
     overdue.push({ customerId: one.customerId, lastDay: rhythm.lastDay, lastCall });
   }
   if (overdue.length === 0) return [];
   const left = overdue.map((one) => one.customerId);
   const lastCallIds = overdue.map((one) => one.lastCall.id);
 
-  const [open, conversations, unfollowed, coming, asks, kept, proposed, reported, refunds, disputed, reminders, hidden] = await Promise.all([
+  /** Between her and one of these people, whoever of the two is the host. */
+  const between = (host: AnyPgColumn, customer: AnyPgColumn) => or(and(eq(host, hostId), inArray(customer, left)), and(eq(customer, hostId), inArray(host, left)));
+  const otherOf = (row: { hostId: string; customerId: string }) => (row.hostId === hostId ? row.customerId : row.hostId);
+
+  const [open, conversations, unfollowed, coming, stopped, asks, kept, proposed, reported, refunds, disputed, reminders, hidden] = await Promise.all([
     // Both accounts open, and no block either way.
     openAndUnblocked(hostId, left),
     db
@@ -100,20 +108,28 @@ export async function notLately(hostId: string, timeZone: string | null | undefi
     db
       .select({ hostId: calls.hostId, customerId: calls.customerId })
       .from(calls)
-      .where(and(or(and(eq(calls.hostId, hostId), inArray(calls.customerId, left)), and(eq(calls.customerId, hostId), inArray(calls.hostId, left))), isNull(calls.cancelledAt), isNull(calls.safetyEndedAt), gt(calls.endsAt, now))),
-    // A request he really sent her that has not ended (not one given up at the card step).
+      .where(and(between(calls.hostId, calls.customerId), isNull(calls.cancelledAt), isNull(calls.safetyEndedAt), gt(calls.endsAt, now))),
+    // A call between the two that was ever ended with the earlier button, "End call and report": the rule of
+    // messages closes their conversation then, so he is not someone to suggest. ("End call now" is the ordinary
+    // way to finish early, plans/116; a report or a block made after it is asked about here too.)
     db
-      .select({ id: bookings.customerId })
+      .select({ hostId: calls.hostId, customerId: calls.customerId })
+      .from(calls)
+      .where(and(between(calls.hostId, calls.customerId), isNotNull(calls.safetyEndedAt), isNull(calls.endedNowBy))),
+    // A request really sent that has not ended (not one given up at the card step).
+    db
+      .select({ hostId: bookings.hostId, customerId: bookings.customerId })
       .from(bookings)
-      .where(and(eq(bookings.hostId, hostId), inArray(bookings.customerId, left), inArray(bookings.stage, ["waiting", "card", "paying"]), sentToHost())),
+      .where(and(between(bookings.hostId, bookings.customerId), inArray(bookings.stage, ["waiting", "card", "paying"]), sentToHost())),
+    // A kept time that is still open, by the one rule for that (an expired one does not count).
     db
-      .select({ id: schema.keptTimes.customerId })
+      .select({ hostId: schema.keptTimes.hostId, customerId: schema.keptTimes.customerId })
       .from(schema.keptTimes)
-      .where(and(eq(schema.keptTimes.hostId, hostId), inArray(schema.keptTimes.customerId, left), isNull(schema.keptTimes.endedAt), gt(schema.keptTimes.startsAt, now))),
+      .where(and(between(schema.keptTimes.hostId, schema.keptTimes.customerId), keptOpenAt(now))),
     db
-      .select({ id: schema.timeProposals.customerId })
+      .select({ hostId: schema.timeProposals.hostId, customerId: schema.timeProposals.customerId })
       .from(schema.timeProposals)
-      .where(and(eq(schema.timeProposals.hostId, hostId), inArray(schema.timeProposals.customerId, left), isNull(schema.timeProposals.endedAt), gt(schema.timeProposals.expiresAt, now))),
+      .where(and(between(schema.timeProposals.hostId, schema.timeProposals.customerId), isNull(schema.timeProposals.endedAt), gt(schema.timeProposals.expiresAt, now))),
     db
       .select({ reporterId: schema.reports.reporterId, reportedId: schema.reports.reportedId })
       .from(schema.reports)
@@ -135,10 +151,7 @@ export async function notLately(hostId: string, timeZone: string | null | undefi
 
   const out = new Set<string>([
     ...unfollowed.map((row) => row.id),
-    ...coming.map((row) => (row.hostId === hostId ? row.customerId : row.hostId)),
-    ...asks.map((row) => row.id),
-    ...kept.map((row) => row.id),
-    ...proposed.map((row) => row.id),
+    ...[...coming, ...stopped, ...asks, ...kept, ...proposed].map(otherOf),
     ...reported.map((row) => (row.reporterId === hostId ? row.reportedId : row.reporterId)),
     ...reminders.keys(),
   ]);
@@ -175,10 +188,21 @@ export async function notLately(hostId: string, timeZone: string | null | undefi
  * customer in a call that happened; anything else writes nothing.
  */
 export async function hideNotLately(hostId: string, customerId: string, now: Date): Promise<boolean> {
-  if (!customerId || customerId === hostId || !(await wasCustomerOf(hostId, customerId, now))) return false;
-  await db
-    .insert(schema.notLatelyHidden)
-    .values({ hostId, customerId, hiddenAt: now })
-    .onConflictDoUpdate({ target: [schema.notLatelyHidden.hostId, schema.notLatelyHidden.customerId], set: { hiddenAt: now } });
-  return true;
+  if (!customerId || customerId === hostId) return false;
+  try {
+    return await db.transaction(async (tx) => {
+      // The notepad's own check, held until the row is written: both accounts open, no block. So a page she left
+      // open cannot write about someone whose account has been closed or wiped since.
+      await holdForNote(tx, hostId, customerId);
+      if (!(await wasCustomerOf(hostId, customerId, now, tx))) return false;
+      await tx
+        .insert(schema.notLatelyHidden)
+        .values({ hostId, customerId, hiddenAt: now })
+        .onConflictDoUpdate({ target: [schema.notLatelyHidden.hostId, schema.notLatelyHidden.customerId], set: { hiddenAt: now } });
+      return true;
+    });
+  } catch (error) {
+    if (error instanceof NoteError) return false;
+    throw error;
+  }
 }

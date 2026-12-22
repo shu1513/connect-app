@@ -6297,8 +6297,8 @@ of silence, someone with one call after 45 days, never later than 180 days. The 
 not stored; it is worked out afresh each time she opens her home page. Never suggested:
 anyone with a call, a request or proposed times still open with her; anyone whose account
 is closed; anyone who blocked or reported her, or whom she blocked or reported; anyone who
-switched her messages off or unfollowed her; anyone whose last call with her ended with
-"End call and report" or has a refund request or a bank dispute; anyone either of them
+switched her messages off or unfollowed her; anyone with whom a call was ever ended with
+"End call and report", or whose last call has a refund request or a bank dispute; anyone either of them
 wrote to in the last 30 days. She is never told why someone is not there. A small "×"
 takes a person off her row; that press is stored (who pressed, about whom, when) and is
 deleted when either account is wiped. The customer is never told that he was suggested.

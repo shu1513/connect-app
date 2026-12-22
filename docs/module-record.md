@@ -23448,10 +23448,11 @@ on; otherwise the latest of twice his usual gap, one and a half times his longes
 five gaps, and 21 days; never more than 180). The people with the most calls come first.
 Left out (`src/lib/people/not-lately.ts`): anyone with a call, a request, a kept time or
 proposed times still open with her; a closed account, a block or a report either way; someone
-who switched her messages off or unfollowed her; a last call ended with "End call and report"
-or with a refund request or bank dispute; a conversation written in during the last 30 days;
+who switched her messages off or unfollowed her; a call ever ended with "End call and report"; a last call
+with a refund request or bank dispute; a conversation written in during the last 30 days;
 someone she has a reminder about; and anyone at all while her page is hidden, she is paused or
-messages are switched off. Only her 40 past customers with the most calls are looked at.
+messages are switched off. Only her 40 past customers with the most calls are looked at, and of
+each only the 30 most recent calls.
 
 New table `not_lately_hidden` (migration 0145) for "×", deleted when either account is wiped.
 Nothing is sent to anyone, and the customer's pages contain none of it. The phone apps follow
@@ -23459,7 +23460,9 @@ in part 4.
 
 Checked: the type and style checks, all unit tests (new ones for the rhythm rule with the
 plan's examples), and a new real check, `scripts/not-lately-check.ts`, on a private database
-with the running site and a hidden browser (43 checks: who is on the row and in which order,
+with the running site and a hidden browser (47 checks: who is on the row and in which order,
 each reason for being left out and its undoing, "×", the box on a computer and on a
 phone-sized screen, the press that opens the conversation, the customer's own page, that
 nothing is sent, and the wipe). Pictures taken and looked at.
+
+Read by Astra (six points, all taken; the plan lists them) and checked again after the fixes.

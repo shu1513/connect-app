@@ -76,8 +76,9 @@ below, and for whom none of these holds:
   proposed between the two;
 - his account is closed, or one of them has blocked the other, or one has reported the other;
 - he has switched her messages off, or he unfollowed her;
-- his last call with her was ended with the earlier button "End call and report", or has a refund asked for or a
-  bank dispute about its own payment (see "Part 3 as built" for why "End call now" alone does not count);
+- a call between the two was ever ended with the earlier button "End call and report", or his last call has a
+  refund asked for or a bank dispute about its own payment (see "Part 3 as built" for why "End call now" alone
+  does not count);
 - she or he wrote in their conversation in the last 30 days;
 - she cannot write to him right now by the rule of messages (messages switched off, her page not open to
   everyone, she is paused);
@@ -280,8 +281,8 @@ Changed against the plan, and why:
 
 - **"End call now" alone no longer keeps someone off the row.** Since plan 116 the red button's "End call now, for
   both" is the ordinary way to finish a call early, so it says nothing bad about the call. Kept off are people
-  whose last call was ended with the earlier button "End call and report"; a report or a block made after "End
-  call now" keeps him off by its own rule.
+  with whom a call was ever ended with the earlier button "End call and report" (the rule of messages closes
+  their conversation then); a report or a block made after "End call now" keeps him off by its own rule.
 - **The limit of unanswered messages is not asked.** That limit is decided when she sends; someone who wrote or
   was written to in the last 30 days is off the row anyway.
 
@@ -296,8 +297,25 @@ My choices in the building:
 - A conversation that exists but that nobody has written in changes nothing.
 - Nothing is sent to anyone by any of it, and the customer's own pages contain none of it.
 
-Checked with a new real check, `scripts/not-lately-check.ts` (43 checks), on a private database with the running
-site and a hidden browser.
+Checked with a new real check, `scripts/not-lately-check.ts`, on a private database with the running site and a
+hidden browser.
+
+### Astra's read of part 3's code (21 December 2026)
+
+Six points, all taken:
+
+1. Someone with whom an earlier call was ended with "End call and report" could be shown although their
+   conversation is closed. Now any such call between the two keeps him off, not only his last.
+2. Requests, kept times and proposed times are now asked in both directions (he may be a host too, and she his
+   customer), as a coming call already was.
+3. "×" from a page she left open could write about someone whose account had been closed or wiped since. It now
+   goes through the notepad's own check, in one step with the write.
+4. A kept time that is no longer open (expired) no longer keeps him off: the one rule `keptOpenAt` is asked.
+5. Of each person only the 30 most recent calls are read, not his whole history.
+6. On a phone-sized screen the "×" lay over the corner of the photo. The photo now stands under it.
+
+Astra found the rhythm rule, the days, the order, blocks, reports, muting, unfollowing, refunds, disputes,
+reminders and the screen reader's names right, and nothing that reaches the customer or the founder.
 
 ## For the lawyer (written into `docs/for-the-lawyer.md` with the part it belongs to)
 
