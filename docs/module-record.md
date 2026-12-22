@@ -23367,3 +23367,30 @@ for hosting"), the yearly statement, and the answer on "Become a host". No amoun
 version would have to be accepted again by every host); lawyer file section 105 asks. The
 names inside the code (`feeParts`, comments) stay. A text change: no CodeRabbit and no Astra.
 
+## Plan 158, part 1: "Remind me to check in", the website (21 December 2026)
+
+A host can set a reminder about a past customer. In a person's box on "People you have talked
+to" a bell stands beside the pencil; it opens "Next week" and "Next month". While one is set the
+box says "Reminder: Dec 28" with a small grey "Remove", and the bell has the pencil's dot. From
+that day (her own time zone) her home page has a yellow row "Check in with Sam" with "Done"; the
+words open his box with her notes open. One reminder for each person, no text of its own, no
+email, and no sentence anywhere about what a reminder is. A new table, `check_ins` (migration
+0143). The plan (`plans/158-check-in.md`) also holds the second half, the row "Haven't called
+lately" with each person's own rhythm, and the research behind its numbers; that half and the
+phone apps are parts 2 to 4.
+
+Astra read the plan before any code (ten points; see the plan for what was taken): each
+setting has its own number so an old page cannot take away a newer reminder, a wipe of either
+account deletes it, and the home row opens his notes straight away. Astra then read the code
+(five points, all taken): "Remove" in a box that is out of date answers with the reminder she
+really has, the Back button cannot bring an old row back, a reminder hidden by a block cannot be
+removed from a page left open, and one can only be set about someone she has had a call with.
+
+Checked: type and style checks; the new tests of the day rules; a new check,
+`check-in-check` (41 checks on a private database: who may set one, the day by her time zone,
+the customer's pages, a block and a closed account, the real buttons in a hidden browser at
+computer and phone width, no email or message or phone alert, the wipe); the older
+`home-check`, `app-home-check` and `dated-notes-check` on the same database (two checks fail
+there that are not from this change: in `app-home-check` the one about the web address of her
+shared page, on a test address; in `dated-notes-check` the founder's pages, because that
+database has no test admin). Looked at in pictures at both widths. Lawyer file section 106.

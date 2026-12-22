@@ -1,9 +1,12 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { CHECK_IN_WORDS, type CheckIn, checkInToday, isCheckInWhen } from "@/lib/home/check-in";
 import { invite, takeBackInvitation } from "@/lib/membership/join";
 import { MembershipError } from "@/lib/membership/rules";
 import { withNotice } from "@/lib/notice";
+import { checkInsAbout, removeCheckIn, setCheckIn } from "@/lib/people/check-ins";
 import { NoteChangedError, NoteError, saveHostNote } from "@/lib/people/contacts";
 import { removeDatedNote } from "@/lib/people/dated-notes";
 import { DATED_NOTE_WORDS, NOTE_PAGE_WORDS } from "@/lib/people/note-rules";
@@ -40,6 +43,59 @@ export async function saveNoteNow(input: { hostId: string; customerId: string; t
     console.error(`[contacts] could not save a note (${error instanceof Error ? error.name : "unknown error"}${typeof code === "string" ? `, database code ${code}` : ""})`);
     return { ok: false, error: NOTE_PAGE_WORDS.wentWrong, stop: false };
   }
+}
+
+/**
+ * "Next week" or "Next month" behind the bell in a person's box (plans/158-check-in.md): the reminder is saved in
+ * place of the one she had about that person, and the box is answered in place with the new one. Who may have one
+ * about whom is decided in `setCheckIn`, with the logged-in person as the host.
+ *
+ * Everything in `input` comes from the browser. `hostId` is who the box was drawn for: when someone else is signed
+ * in by now, nothing is saved, as for a note.
+ */
+export async function setCheckInNow(input: { hostId: string; customerId: string; when: string }): Promise<{ ok: true; checkIn: CheckIn } | { ok: false; error: string }> {
+  const given = (input ?? {}) as Record<string, unknown>;
+  if (typeof given.hostId !== "string" || typeof given.customerId !== "string" || !isCheckInWhen(given.when)) return { ok: false, error: CHECK_IN_WORDS.wentWrong };
+  const user = await getUser();
+  if (!user || user.id !== given.hostId) return { ok: false, error: CHECK_IN_WORDS.signedOut };
+  const now = new Date();
+  try {
+    const checkIn = await setCheckIn({ hostId: user.id, customerId: given.customerId, when: given.when, today: checkInToday(user.timeZone, now), now });
+    // Her home page may have shown the one this took the place of: a step back to it is drawn afresh.
+    revalidatePath("/");
+    return { ok: true, checkIn };
+  } catch (error) {
+    if (error instanceof NoteError) return { ok: false, error: CHECK_IN_WORDS.notAllowed };
+    console.error(`[contacts] could not set a reminder (${error instanceof Error ? error.name : "unknown error"})`);
+    return { ok: false, error: CHECK_IN_WORDS.wentWrong };
+  }
+}
+
+/**
+ * "Remove" beside "Reminder: Dec 28" in a person's box: that one reminder of hers, by its number. The box is
+ * answered with the reminder she has about that person now: none, or, when the box was an old one and she has set
+ * one afresh since, that newer one, which was not removed.
+ */
+export async function removeCheckInNow(input: { hostId: string; customerId: string; id: string }): Promise<{ ok: true; checkIn: CheckIn | null } | { ok: false; error: string }> {
+  const given = (input ?? {}) as Record<string, unknown>;
+  if (typeof given.hostId !== "string" || typeof given.customerId !== "string" || typeof given.id !== "string") return { ok: false, error: CHECK_IN_WORDS.wentWrong };
+  const user = await getUser();
+  if (!user || user.id !== given.hostId) return { ok: false, error: CHECK_IN_WORDS.signedOut };
+  try {
+    await removeCheckIn({ hostId: user.id, id: given.id });
+    revalidatePath("/");
+    return { ok: true, checkIn: (await checkInsAbout(user.id, [given.customerId])).get(given.customerId) ?? null };
+  } catch (error) {
+    console.error(`[contacts] could not remove a reminder (${error instanceof Error ? error.name : "unknown error"})`);
+    return { ok: false, error: CHECK_IN_WORDS.wentWrong };
+  }
+}
+
+/** "Done" on the row "Check in with Sam" on her home page: that one reminder of hers is taken away, and the page is drawn again where she is. Nothing is said. */
+export async function doneCheckInAction(formData: FormData) {
+  const user = await requireUser();
+  await removeCheckIn({ hostId: user.id, id: String(formData.get("id") ?? "") });
+  revalidatePath("/");
 }
 
 /** A host removes one of her dated notes, on her calendar (the form that wrote one went with plans/139, rule 8). Only her own, and only one she may read right now (removeDatedNote). */

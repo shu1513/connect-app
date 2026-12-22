@@ -6249,3 +6249,29 @@ the agreement would have to be accepted again by every host, so its words were l
    sentence say that it is the rate Connect charges for Stripe's cost?
 3. Must the Host Agreement use the same two names as the screens, and if so, can that wait
    for the next version that is written for another reason?
+
+## 106. "Remind me to check in": a host's reminder about a customer (new, plan 158 part 1, 21 December 2026; asked for by the founder; the website is built, the phone apps follow)
+
+A host can set a reminder about a past customer. Maya opens Sam's box on "People you have
+talked to", presses a bell and picks "Next week" or "Next month". From that day her home
+page says "Check in with Sam" until she presses "Done"; a press on the words opens Sam's
+box with her private notes about him and "Message". The reminder has no text of its own.
+What is stored: who set it, whom it is about, and the day. Only she ever sees it: not Sam,
+not another host, and it is on no page of the founder's. There is no email for it. It
+follows the rule of her private note (section 8 and the notes of plans 32 and 139): only
+about someone who asked her for a call; hidden from her while there is a block between the
+two or his account is closed; deleted when either account is wiped.
+
+**Questions:**
+
+1. Sam is never told that Maya keeps a reminder about him, as he is never told about her
+   note. Is the Privacy Policy's wording about what hosts keep about customers wide enough
+   for it, or does it need a line of its own?
+2. When Sam asks for a copy of his data, or asks for it to be deleted while his account
+   stays open, must a host's reminder about him be handed over or removed (the same
+   question as for her note)?
+3. The reminder leads her to write to a past customer. Her message is written and sent by
+   her, inside the app, to someone who asked her for a call, and he can switch her messages
+   off. Is that enough for it not to count as marketing that Creator Blvd sends or takes
+   part in (the UK and the EU)? The second half of this feature, in which Creator Blvd
+   itself suggests whom to write to, will be asked separately when it is built.
