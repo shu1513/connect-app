@@ -6545,7 +6545,9 @@ each post. The counting is switched on. What it does, as built:
 - A view is counted when at least half of a post was on a signed-in person's screen in the
   home feed for one second; a press when he presses her name on it. Both are believed only
   for a post that person may really have in his feed (she is someone he follows or was
-  suggested, nobody blocked the other), and only in the post's first 7 days.
+  suggested, nobody blocked the other). A post's numbers are added to only in its first 7
+  days. A press on an older post adds nothing, but it is still written down as his last press
+  for that host (so that an older press of his earns nothing either).
 - The note of the last press holds: his account, her account, the post, the moment. One per
   person and host. It is deleted once it is older than 30 minutes; the clean-up runs about
   once an hour, so a note can stand for up to about 90 minutes, and nothing reads it after 30.

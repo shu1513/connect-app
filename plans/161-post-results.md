@@ -251,11 +251,13 @@ after review edits.
 - **Clean-up**: the helper's hourly clean-up deletes press notes older than 30 minutes; wiping an account
   deletes the notes of and about that person. A closed host's posts are deleted with her numbers, as before.
 - **The Privacy Policy draft of 22 December 2026**: sections 2.2, 3, 4.1 and 7. Lawyer file section 110.
-- **Checked**: `scripts/post-results-check.ts` on a private database (28 checks: views, presses, requests, new
-  people, the 30 minutes, the 7 days, the 5 followers, the switch, a failing count, the clean-up), the rules'
-  tests, and a real try in a hidden browser: a follower's feed added one view to the post on his screen and one
-  more to the post he scrolled to, a press on her name added one "opened your page" and wrote the note, and he
-  was shown no line on her page. Pictures of her page and "Post results" at both widths.
+- **Checked**: `scripts/post-results-check.ts` on a private database (37 checks: views, presses, requests, new
+  people, the 30 minutes, the 7 days, the 5 followers, the switch, a failing count, a post held by something
+  else, two tabs, more than 30 posts, the clean-up), the rules' tests, and a real try in a hidden browser: a
+  follower's feed added one view to the post on his screen and one more to the post he scrolled to, nothing
+  while the tab was behind another and one when it came back, a press on her name added one "opened your page"
+  and wrote the note, and he was shown no line on her page. Pictures of her page and "Post results" at both
+  widths. All of it run again after Astra's points were taken.
 - **Not done in part 2:** no limit on how many signals one account may send (the project has no limit to
   reuse; made-up views would mislead only that one host). The admin switch's button was not pressed in a
   browser (the admin pages need a second sign-in step); the switch itself is in the check script. A member's
@@ -319,6 +321,31 @@ happen: only a signed-in person sees posts). Not taken: only first requests and 
 founder decided R4 and R5); leaving suggested posts out; keeping daily totals for 90 days; a sort control.
 One caution of Astra's is kept as a known limit: a weak post on a day she is available can beat a strong post
 on a day her calendar is full, and the numbers cannot show that.
+
+## Astra's read of part 2's code (GPT-6.3 Astra, high, 22 December 2026): "not ready", ten points, all taken
+
+Nobody but the host is handed her numbers, and nobody learns who saw or pressed: found sound. The ten points:
+
+1. Counting a request took her post's line, and the request's own step needed her account's line later (her
+   calendar, for a kept time). A host deleting her account at that moment takes the two the other way round, and
+   the two could wait for each other. Now the count takes her account's line first, the same order.
+2. The count could wait without end for a post the helper was writing to, with both calendars held. Now it
+   waits a second and a half at most and then gives up; the request goes on, uncounted.
+3. My cut to her newest 30 posts also cut the chart's dots. The cut is for the list only again.
+4. Of two presses in two tabs, the one written last won, not the one pressed last. Only a newer press replaces
+   the note now.
+5. A press made after a request was sent (in another tab, while the request waited its turn) could earn it. A
+   press must not be later than the request.
+6. Whether the page was in front was asked only when the second was over: a tab left and come back to counted,
+   and a second that ran out behind another tab was never begun again. Now a second is dropped when the page goes
+   behind, and begun anew when it comes back.
+7. Loading more posts began every unfinished second anew. One watcher now lives as long as the feed.
+8. The database change took the tables in an order in which the old helper, still running for a moment, takes
+   them the other way round. The switch's table is first now.
+9. A view whose telling failed could not be told again. The post stays watched.
+10. Words: the lawyer file said presses are believed only in a post's first 7 days (an older press is still
+    written down as his last), and the Privacy Policy draft said the note is deleted at 30 minutes (it counts
+    for nothing then, and the hourly clean-up deletes it).
 
 ## Astra's check of the followers graph (GPT-6.3 Astra, high, 22 December 2026): "ready with changes", seven points
 

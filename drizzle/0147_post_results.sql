@@ -1,3 +1,4 @@
+ALTER TABLE "site_switches" ADD COLUMN "post_results" boolean DEFAULT true NOT NULL;--> statement-breakpoint
 CREATE TABLE "post_presses" (
 	"customer_id" text NOT NULL,
 	"host_id" text NOT NULL,
@@ -11,7 +12,6 @@ ALTER TABLE "network_posts" ADD COLUMN "result_views" integer DEFAULT 0 NOT NULL
 ALTER TABLE "network_posts" ADD COLUMN "result_opens" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
 ALTER TABLE "network_posts" ADD COLUMN "result_requests" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
 ALTER TABLE "network_posts" ADD COLUMN "result_new_requests" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
-ALTER TABLE "site_switches" ADD COLUMN "post_results" boolean DEFAULT true NOT NULL;--> statement-breakpoint
 ALTER TABLE "text_posts" ADD COLUMN "result_views" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
 ALTER TABLE "text_posts" ADD COLUMN "result_opens" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
 ALTER TABLE "text_posts" ADD COLUMN "result_requests" integer DEFAULT 0 NOT NULL;--> statement-breakpoint

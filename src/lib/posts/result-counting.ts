@@ -11,7 +11,7 @@
  * and only in the post's first 7 days (R10). Nobody's own post is ever in their own feed, so her own views and
  * presses never count (R11). The request's own count is in result-request.ts, which the booking steps load.
  */
-import { and, eq, gt, inArray, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, lt, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { followerCountOf } from "@/lib/follows/followers";
 import { switches } from "@/lib/safety/switches";
@@ -48,7 +48,8 @@ export async function notePress(viewerId: string, postId: string, now: Date): Pr
   await db
     .insert(presses)
     .values({ customerId: viewerId, hostId: post.hostId, postId: post.id, text: post.text, pressedAt: now })
-    .onConflictDoUpdate({ target: [presses.customerId, presses.hostId], set: { postId: post.id, text: post.text, pressedAt: now } });
+    // Only a newer press replaces the note: of two presses in two tabs, the later one stays, whichever is written last.
+    .onConflictDoUpdate({ target: [presses.customerId, presses.hostId], set: { postId: post.id, text: post.text, pressedAt: now }, setWhere: lt(presses.pressedAt, now) });
   if (post.text) await db.update(texts).set({ resultOpens: sql`${texts.resultOpens} + 1` }).where(and(eq(texts.id, post.id), gt(texts.createdAt, countedSince(now))));
   else await db.update(videos).set({ resultOpens: sql`${videos.resultOpens} + 1` }).where(and(eq(videos.id, post.id), gt(videos.createdAt, countedSince(now))));
 }

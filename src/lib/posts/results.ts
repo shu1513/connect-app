@@ -52,10 +52,12 @@ export async function postResultsFor(hostId: string, timeZone: string, now: Date
     db.select({ at: schema.bookings.requestedAt }).from(schema.bookings).where(and(eq(schema.bookings.hostId, hostId), sentToHost(), gte(schema.bookings.requestedAt, chartFrom(now)))),
     db.select({ userId: profiles.userId }).from(profiles).where(and(eq(profiles.userId, hostId), eq(profiles.status, "approved"), eq(profiles.hidden, false))),
   ]);
-  const posts = (open ? await shownPostsOf(hostId) : []).slice(0, RESULTS.listed);
+  const posts = open ? await shownPostsOf(hostId) : [];
+  // The chart has a dot for every post of its days; only the list under it is cut to the newest 30.
+  const listed = posts.slice(0, RESULTS.listed);
   const lines = await resultLinesOf(
     hostId,
-    posts.map((post) => post.id),
+    listed.map((post) => post.id),
   );
   return {
     days: chartDays(
@@ -64,6 +66,6 @@ export async function postResultsFor(hostId: string, timeZone: string, now: Date
       sent.flatMap((request) => request.at ?? []),
       posts.map((post) => post.at),
     ),
-    posts: posts.map((post) => ({ id: post.id, words: post.words, day: postDay(post.at, now, timeZone), line: lines.get(post.id) ?? null })),
+    posts: listed.map((post) => ({ id: post.id, words: post.words, day: postDay(post.at, now, timeZone), line: lines.get(post.id) ?? null })),
   };
 }

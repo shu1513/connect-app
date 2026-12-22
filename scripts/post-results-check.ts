@@ -212,6 +212,55 @@ async function main() {
     await db.update(presses).set({ pressedAt: new Date(Date.now() - 29 * MINUTE) }).where(eq(presses.customerId, f3.id));
     await deleteOldPresses(new Date());
     check("a note older than 30 minutes is deleted, a younger one stays", (await noteOf(ben.id, maya.id)) === undefined && (await noteOf(f3.id, maya.id)) !== undefined);
+
+    // ----------------------------------------------------------------------
+    console.log("\n8. Her post's line is held by something else while he asks");
+    const f5 = followers[4];
+    await C.notePress(f5.id, postA, new Date());
+    check("his press is counted", (await numbersOf(postA)) === "2/5/2/1", await numbersOf(postA));
+    let letGo = () => {};
+    const untilLetGo = new Promise<void>((resolve) => (letGo = resolve));
+    let isHeld = () => {};
+    const untilHeld = new Promise<void>((resolve) => (isHeld = resolve));
+    const holder = db.transaction(async (tx) => {
+      await tx.select({ id: videos.id }).from(videos).where(eq(videos.id, postA)).for("update");
+      isHeld();
+      await untilLetGo;
+    });
+    await untilHeld;
+    const began = Date.now();
+    try {
+      const { booking } = await ask(f5, maya.id);
+      const took = Date.now() - began;
+      check("the request is sent after a short wait, uncounted", booking.stage === "waiting" && took < 8000, `${booking.stage} after ${took} ms`);
+    } finally {
+      letGo();
+      await holder;
+    }
+    check("nothing was added to the post", (await numbersOf(postA)) === "2/5/2/1", await numbersOf(postA));
+    await ask(f5, maya.id);
+    check("his next request waits as long as any other again, and counts (he is not new any more)", (await numbersOf(postA)) === "2/5/3/1", await numbersOf(postA));
+
+    // ----------------------------------------------------------------------
+    console.log("\n9. Two tabs");
+    // (Someone who has asked nobody today: one person may send only so many requests a day.)
+    const tab = await person("tab");
+    await follow(tab.id, maya.id);
+    const pressed = Date.now();
+    await C.notePress(tab.id, postA, new Date(pressed));
+    await C.notePress(tab.id, textPost, new Date(pressed - 5000));
+    check("an older press that is written later does not replace the newer one (R3)", (await noteOf(tab.id, maya.id))?.postId === postA && (await numbersOf(postA)) === "2/6/3/1", await numbersOf(postA));
+    await ask(tab, maya.id, new Date(pressed - MINUTE));
+    check("a request sent before the press is not counted for it", (await numbersOf(postA)) === "2/6/3/1", await numbersOf(postA));
+    await ask(tab, maya.id);
+    check("one sent after it is (and he is not new any more)", (await numbersOf(postA)) === "2/6/4/1", await numbersOf(postA));
+
+    // ----------------------------------------------------------------------
+    console.log("\n10. A host with more than 30 posts in the chart's days");
+    await db.insert(texts).values(Array.from({ length: 33 }, (_, at) => ({ userId: other.id, words: `Post ${at + 1} of many ${RUN}`, createdAt: new Date(Date.now() - (1 + Math.floor(at / 3)) * DAY - at * MINUTE) })));
+    const many = await postResultsFor(other.id, LA, new Date());
+    check("the list holds her newest 30, the chart a dot's worth for all 34 (R7)", many.posts.length === 30 && many.days.reduce((sum, day) => sum + day.posts, 0) === 34, `${many.posts.length} listed, ${many.days.reduce((sum, day) => sum + day.posts, 0)} in the chart`);
+
     await db.delete(texts).where(eq(texts.id, textPost));
     check("a post's numbers go with the post", (await numbersOf(textPost, true)) === "gone");
   } finally {

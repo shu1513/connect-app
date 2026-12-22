@@ -373,11 +373,11 @@ describe("which version is in effect", () => {
     const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
     const privacy = flat("2026-12-22");
     expect(privacy).toContain("While you are signed in and a host's post is on your screen in your home feed, we add one to a number for that post.");
-    expect(privacy).toContain("The note is deleted once it is 30 minutes old. Only these four numbers are kept for a post, for its first 7 days: no names and no days.");
+    expect(privacy).toContain("After 30 minutes the note counts for nothing, and our clean-up, which runs about once an hour, deletes it. We add to a post's numbers only in its first 7 days. The four numbers are kept while the post is, and hold no names and no days.");
     expect(privacy).toContain("**A host sees four numbers under each of their own posts:**");
     expect(privacy).toContain("A host with fewer than 5 followers is shown none of these numbers.");
     expect(privacy).toContain("may be able to tell that your request came from that post");
-    expect(privacy).toContain("| The note of which post of a host you pressed last (section 2.2) | Deleted once it is 30 minutes old");
+    expect(privacy).toContain("| The note of which post of a host you pressed last (section 2.2) | Deleted by our clean-up, which runs about once an hour, once the note is 30 minutes old.");
     expect(flat("2026-12-21")).not.toContain("How a host's posts do");
   });
 

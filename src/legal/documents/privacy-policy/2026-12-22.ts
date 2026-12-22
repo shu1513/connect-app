@@ -127,9 +127,10 @@ call and in their own notes (section 6).
   post, we add one to a second number, and we keep a note of which post of that host you
   pressed last, and when. If you send that host a request for a call within 30 minutes, we add
   one to a third number for that post, and to a fourth if you had never sent that host a
-  request before. The note is deleted once it is 30 minutes old. Only these four numbers are
-  kept for a post, for its first 7 days: no names and no days. Nothing is stored on your device
-  for this.
+  request before. After 30 minutes the note counts for nothing, and our clean-up, which runs
+  about once an hour, deletes it. We add to a post's numbers only in its first 7 days. The four
+  numbers are kept while the post is, and hold no names and no days. Nothing is stored on your
+  device for this.
 - **Sign-in records:** when you signed in, and the internet address and browser type used.
 - **If you host, the date you last used your account:** the last day you signed in, used
   Connect while signed in, joined a call or pressed "Collect". We use this date to time the
@@ -417,7 +418,7 @@ sensitive things. You can ask us what notes exist about you (section 9).
 | The texts of a refund request and its connection summary | 1 year; then the texts are removed, also from the emails that quoted them. Longer while a case is open (below this table) |
 | Which hosts were suggested to you | 90 days. Suggestions you hid: while you have an account |
 | The scrambled mark made when you open a host's page (section 2.2) | Deleted the next day. The number of visits for each host and each day is kept |
-| The note of which post of a host you pressed last (section 2.2) | Deleted once it is 30 minutes old (our clean-up runs about once an hour). The four numbers of a post are kept while the post is, and name nobody |
+| The note of which post of a host you pressed last (section 2.2) | Deleted by our clean-up, which runs about once an hour, once the note is 30 minutes old. The four numbers of a post are kept while the post is, and name nobody |
 | Emails with a login or password link | The text is removed as soon as the email is sent |
 | Other emails we sent you | 2 years after the email was sent (or written, if it never went). Then its text, its subject, the address and everything else that says who it was about are removed; that an email of that kind was sent, and when, is kept. An email about a refund request, a report or a bank dispute is kept longer while a case is open (below this table) |
 | Sign-in records | Deleted 12 months after the sign-in ran out. A sign-in that is still used keeps moving its end forward |

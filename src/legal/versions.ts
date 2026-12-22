@@ -541,7 +541,7 @@ const POST_RESULTS_PRIVACY: DocumentVersion = {
   addedOn: "2026-12-22",
   draft: true,
   summary:
-    "Sections 2.2, 3, 4.1 and 7: we count how often a host's post was seen in a home feed, how often the host's name on it was pressed, and how many requests for a call followed. The host sees these numbers for their own posts, never who it was. A note of the post you pressed last is deleted after 30 minutes.",
+    "Sections 2.2, 3, 4.1 and 7: we count how often a host's post was seen in a home feed, how often the host's name on it was pressed, and how many requests for a call followed. The host sees these numbers for their own posts, never who it was. A note of the post you pressed last counts for 30 minutes and is deleted by our hourly clean-up.",
 };
 /** The same change in the Terms of Service: section 14 names what a host you ask for a call sees. */
 const HOSTS_SEE_ACCOUNTS_TERMS: DocumentVersion = {
