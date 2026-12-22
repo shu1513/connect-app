@@ -4,6 +4,7 @@
  * no database, in a file the phone apps read too, so the website and the apps can never say or count it
  * differently. Who may set one, and saving it, is in src/lib/people/check-ins.ts.
  */
+import { parseDay } from "./calendar";
 import { dayOf } from "./rules";
 
 /** The two choices behind the bell. */
@@ -27,6 +28,35 @@ export const nameJoin = (index: number, count: number): string => (index === 0 ?
 
 /** "Sam", "Sam and Priya", "Sam, Priya and Leo". */
 export const namesInWords = (names: string[]): string => names.map((name, index) => `${nameJoin(index, names.length)}${name}`).join("");
+
+/** The limits of a reminder made on her calendar (plans/159): her words, the people on one, and how many she can have at a time. */
+export const REMINDER = { textMost: 80, peopleMost: 10, most: 50 } as const;
+
+/** Her words as they are stored: on one line, with no room at either end. */
+export const tidyReminderText = (text: string): string => text.replace(/\s+/g, " ").trim();
+
+/** A plain day, "2026-12-28", that is a real day and one her calendar can show: a reminder must be on a day she can go to, to see it and remove it. */
+export const isPlainDay = (value: unknown): value is string => parseDay(value) !== null;
+
+/**
+ * Whether a reminder may be set for this day: today or later, by the day where she is. The day before is let
+ * through too: her browser, which offers the days, may be a little behind the time zone she has saved (she is
+ * travelling), and a reminder for a day that has come is simply shown at once.
+ */
+export function mayRemindOn(day: string, today: string): boolean {
+  const [year, month, date] = today.split("-").map(Number);
+  return day >= new Date(Date.UTC(year, month - 1, date - 1)).toISOString().slice(0, 10);
+}
+
+/**
+ * The mark of a reminder on her calendar: the first person's first name, "Sam", and how many more, "Sam +1".
+ * Nothing with nobody: the bell stands alone. Never her words: hosts show their screen.
+ */
+export function reminderMark(people: ReminderPerson[]): string {
+  if (people.length === 0) return "";
+  const first = people[0].name.trim().split(/\s+/)[0] || people[0].name;
+  return people.length === 1 ? first : `${first} +${people.length - 1}`;
+}
 
 /** Today's day where she is: the day of her saved time zone, or of the world's clock when none is saved (or it is not a real one). */
 export function checkInToday(timeZone: string | null | undefined, now: Date): string {
@@ -86,6 +116,20 @@ export const CHECK_IN_WORDS = {
   dueLead: "Check in with",
   due: (name: string) => `Check in with ${name}`,
   done: "Done",
+  /** On her calendar (plans/159): the box's heading, and what its fields and buttons are called. */
+  reminder: "Reminder",
+  add: "New reminder",
+  day: "Day",
+  text: "What to remember",
+  addPerson: "Add a person",
+  name: "Name",
+  takeOff: (name: string) => `Take ${name} off`,
+  nobodyToAdd: "Nobody to add.",
+  save: "Save",
+  needsSomething: "Write something or add a person.",
+  notThisDay: "Pick today or a later day.",
+  tooMany: `You can have up to ${REMINDER.most} reminders.`,
+  hostsOnly: "Reminders are for hosts.",
   notAllowed: "A reminder can only be about someone you have had a call with.",
   signedOut: "You are not signed in any more. Sign in again, and set it then.",
   wentWrong: "Something went wrong. Please try again.",

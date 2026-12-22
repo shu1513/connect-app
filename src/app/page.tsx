@@ -164,7 +164,7 @@ export default async function HomePage(props: PageProps<"/">) {
   const query = await props.searchParams;
   const notice = readNotice("/", query);
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/home/gather.ts).
-  const { drawn, day, cut, earnedAllTimeCents, followerCount, waitingCount, checkIns, lately, today, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, weeks, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
+  const { drawn, day, cut, earnedAllTimeCents, followerCount, waitingCount, checkIns, reminders, hasReminders, lately, today, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, followed, shownHosts, weeks, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
   // The card of the next call is only on the page while that call is urgent (plans/69, decision 1).
   const card = urgent && next && nextListed ? { call: next, listed: nextListed } : null;
   // "You host this call" is said only to someone whose coming calls are of both kinds (the founder, 21 December 2026:
@@ -186,7 +186,7 @@ export default async function HomePage(props: PageProps<"/">) {
   // The line over the home page's search box; none for someone new, who has never asked anyone.
   const noCall = noCallWords(requests.length === 0);
   // The calendar is drawn for someone who has anything on it (see below).
-  const hasCalendar = hasCalls || toAnswer.length > 0 || ownAsks.length > 0 || hasNotes || keptTimes.length > 0;
+  const hasCalendar = hasCalls || toAnswer.length > 0 || ownAsks.length > 0 || hasNotes || hasReminders || keptTimes.length > 0;
   // The people who asked for each time on the calendar, for the box a press on that time's block opens
   // (plans/93-calendar-pop-up.md): the list of requests' own boxes, with Accept and Decline. Every request of those
   // times is in them, a call asked for right now too, so a box always holds as many people as its block says. An
@@ -587,7 +587,7 @@ export default async function HomePage(props: PageProps<"/">) {
           <div className="mt-2">
             {/* Told which call is next only while its card is shown: without the card, that call's row keeps the customer's details (choice F4). */}
             {/* Her page's address, for the same hosts as "Share your link" above: the button in the box of days that hold nothing (plans/76-empty-week-grid.md, choice E). */}
-            <CallsCalendar calls={listed.map((call) => ({ ...call, sayHosting: bothSides }))} asks={asks} askBoxes={askBoxes} notice={saidInCalendar ? notice : null} noticeKey={typeof query.n === "string" ? query.n : null} own={ownAsks} notes={datedNotes} kept={keptTimes} serverNow={drawn.toISOString()} day={day} nextId={card?.call.id ?? null} callComing={next !== null} cut={cut} allTimeCents={earnedAllTimeCents} shareAddress={ownProfile && ownPageOpen ? hostPageAddress(ownProfile.handle) : null} />
+            <CallsCalendar calls={listed.map((call) => ({ ...call, sayHosting: bothSides }))} asks={asks} askBoxes={askBoxes} notice={saidInCalendar ? notice : null} noticeKey={typeof query.n === "string" ? query.n : null} own={ownAsks} notes={datedNotes} reminders={reminders} remind={ownProfile ? { hostId: user.id } : null} kept={keptTimes} serverNow={drawn.toISOString()} day={day} nextId={card?.call.id ?? null} callComing={next !== null} cut={cut} allTimeCents={earnedAllTimeCents} shareAddress={ownProfile && ownPageOpen ? hostPageAddress(ownProfile.handle) : null} />
           </div>
         </section>
       )}

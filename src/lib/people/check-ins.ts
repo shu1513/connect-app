@@ -20,8 +20,8 @@
  */
 import { and, asc, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { CHECK_IN_WORDS, type CheckIn, checkInDay, checkInToday, type CheckInWhen, isBellKind, type Reminder } from "@/lib/home/check-in";
-import { haveAskedHost, holdForNotes, NoteError, wasCustomerOf } from "./contacts";
+import { CHECK_IN_WORDS, type CheckIn, checkInDay, checkInToday, type CheckInWhen, isBellKind, isPlainDay, mayRemindOn, REMINDER, type Reminder, type ReminderPerson, tidyReminderText } from "@/lib/home/check-in";
+import { contactsOf, haveAskedHost, holdForNotes, NoteError, wasCustomerOf } from "./contacts";
 
 const checkIns = schema.checkIns;
 const linked = schema.checkInPeople;
@@ -92,6 +92,64 @@ export async function setCheckIn(input: { hostId: string; customerId: string; wh
     await tx.insert(linked).values({ checkInId: made.id, customerId: input.customerId });
     return nearestWith(await visibleReminders(input.hostId, { reader: tx }), input.customerId) ?? { id: made.id, day };
   });
+}
+
+/** A reminder from her calendar that is refused; its words are for her. */
+export class ReminderError extends Error {}
+
+/**
+ * A reminder made on her calendar (plans/159-reminders-on-the-calendar.md): a day, words of her own (or none) and
+ * the people it is about (none, one or several). Everything in `input` but `hostId`, `today` and `now` comes from
+ * the browser.
+ *
+ * Only for a host: someone with a host profile, asked here. Each person goes through what the bell asks: the
+ * notepad's check, held until the reminder is written, and that he was her customer in a call that happened. It
+ * needs her words or a person. At most 50 at a time, counted under her calendar's lock, so two boxes saved at one
+ * moment cannot go past it; every reminder she has counts, also one that is hidden from her right now. (The bell
+ * has no such limit: it replaces its own.) Refused with a ReminderError, whose words are for her.
+ */
+export async function addReminder(input: { hostId: string; day: unknown; text: unknown; customerIds: unknown; today: string; now: Date }): Promise<Reminder> {
+  const text = typeof input.text === "string" ? tidyReminderText(input.text) : null;
+  const ids = Array.isArray(input.customerIds) && input.customerIds.every((id) => typeof id === "string") ? [...new Set(input.customerIds as string[])] : null;
+  if (text === null || ids === null || text.length > REMINDER.textMost || ids.length > REMINDER.peopleMost) throw new ReminderError(CHECK_IN_WORDS.wentWrong);
+  if (text === "" && ids.length === 0) throw new ReminderError(CHECK_IN_WORDS.needsSomething);
+  const day = input.day;
+  if (!isPlainDay(day) || !mayRemindOn(day, input.today)) throw new ReminderError(CHECK_IN_WORDS.notThisDay);
+  return db.transaction(async (tx) => {
+    try {
+      await holdForNotes(tx, input.hostId, ids);
+    } catch (error) {
+      if (error instanceof NoteError) throw new ReminderError(CHECK_IN_WORDS.notAllowed);
+      throw error;
+    }
+    const [host] = await tx.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, input.hostId));
+    if (!host) throw new ReminderError(CHECK_IN_WORDS.hostsOnly);
+    for (const customerId of ids) if (!(await wasCustomerOf(input.hostId, customerId, input.now, tx))) throw new ReminderError(CHECK_IN_WORDS.notAllowed);
+    const has = await tx.select({ id: checkIns.id }).from(checkIns).where(eq(checkIns.hostId, input.hostId)).limit(REMINDER.most);
+    if (has.length >= REMINDER.most) throw new ReminderError(CHECK_IN_WORDS.tooMany);
+    const [made] = await tx.insert(checkIns).values({ hostId: input.hostId, dueDay: day, text, createdAt: input.now }).returning({ id: checkIns.id });
+    if (ids.length > 0) await tx.insert(linked).values(ids.map((customerId) => ({ checkInId: made.id, customerId })));
+    // Read back inside the step: nothing after it can fail once the reminder is kept, so a "try again" never makes a second one.
+    const [reminder] = await visibleReminders(input.hostId, { id: made.id, reader: tx });
+    return reminder ?? { id: made.id, day, text, people: [] };
+  });
+}
+
+/**
+ * For "Add a person" in the box on her calendar: the people a reminder of hers can be about, the most recent call
+ * first. The people with a bell on "People you have talked to": someone who was her customer in a call that
+ * happened, whose account is open, with no block between the two, and who asked her for a call (the notepad's
+ * rule). Nobody for someone who is not a host.
+ */
+export async function peopleToRemind(hostId: string, now: Date): Promise<ReminderPerson[]> {
+  const [host] = await db.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
+  if (!host) return [];
+  const customers = (await contactsOf(hostId, now)).filter((contact) => contact.wasMyCustomer);
+  const allowed = await haveAskedHost(
+    hostId,
+    customers.map((contact) => contact.userId),
+  );
+  return customers.filter((contact) => allowed.has(contact.userId)).map((contact) => ({ id: contact.userId, name: contact.name }));
 }
 
 /** One reminder of hers with everyone on it, as stored: for a step that changes it, before the notepad's check. Null: she has none with this number. */
@@ -175,6 +233,16 @@ export async function checkInsAbout(hostId: string, customerIds: string[], only?
 /** For her home page: her reminders whose day has come (`today` is the day where she is), the oldest day first. */
 export async function dueCheckIns(hostId: string, today: string): Promise<Reminder[]> {
   return (await visibleReminders(hostId)).filter((reminder) => reminder.day <= today);
+}
+
+/**
+ * For her home page, from one reading: the reminders whose day has come (`due`, the oldest day first: the yellow
+ * rows), the ones of the days her calendar was loaded for (`inDays`, plain days, both ends counted), and whether
+ * she has any at all (`any`: the calendar is drawn for that alone, and its arrows lead to it).
+ */
+export async function homeReminders(hostId: string, today: string, from: string, to: string): Promise<{ due: Reminder[]; inDays: Reminder[]; any: boolean }> {
+  const all = await visibleReminders(hostId);
+  return { due: all.filter((reminder) => reminder.day <= today), inDays: all.filter((reminder) => reminder.day >= from && reminder.day <= to), any: all.length > 0 };
 }
 
 /**
