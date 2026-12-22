@@ -317,6 +317,29 @@ Six points, all taken:
 Astra found the rhythm rule, the days, the order, blocks, reports, muting, unfollowing, refunds, disputes,
 reminders and the screen reader's names right, and nothing that reaches the customer or the founder.
 
+### CodeRabbit on parts 2 and 3
+
+CodeRabbit was at its limit of reviews for both pull requests (#545, #547). By the standing rule I read each
+change myself in its place, after Astra's read and the fixes, and merged when the checks were green.
+
+### Part 4 as built (21 December 2026)
+
+The same row is on the app's home screen, over the calendar as on the website: the heading and up to three people
+side by side, each with photo (or initials), name and "Last call Nov 23". A touch opens her conversation with him
+through the address "Message" in his box uses; the small "×" takes him off, and the screen is read again.
+
+- The app is sent `lately` in its home answer: the title and the people, each named by the mark her People list
+  names them by, never an account number. It is null when nobody is on the row and while the apps' messages are
+  switched off (a touch would open a conversation); an older server sends none and an older app ignores it.
+- One new step: `POST /api/app/contacts/[key]/not-lately-hide`, on the function the website's "×" calls. Like
+  every step there it is only for someone who was her customer, and refused as "not found" otherwise.
+- The day in "Last call Nov 23" is now held together, on the website too: in a narrow box the line breaks before
+  the day ("Last call" / "Nov 23"), never inside it. Found on the simulator.
+- With two people left, the two boxes share the width in the app; on the website the third place stays empty.
+
+Checked with a new real check, `scripts/not-lately-app-check.ts` (14 checks), and looked at on the iPhone
+simulator: the row, a touch that opened the conversation, and "×". Not on the Android phone.
+
 ## For the lawyer (written into `docs/for-the-lawyer.md` with the part it belongs to)
 
 - Part 1 (section 106): a reminder is one more thing a host keeps about a named customer without his knowing (like

@@ -147,6 +147,16 @@ describe("the server's answer for the home page", () => {
     expect(isHome({ ...home, checkIns: "none" })).toBe(false);
   });
 
+  it("a host's row \"Haven't called lately\": absent, none, or a title with whole people", () => {
+    const one = { key: "k".repeat(43), name: "Sam Rivera", photoId: null, last: "Last call Nov 2", says: "Message Sam Rivera", hide: "Take Sam Rivera off this list" };
+    expect(isHome({ ...home, lately: null })).toBe(true);
+    expect(isHome({ ...home, lately: { title: "Haven't called lately", people: [one, { ...one, photoId: "0b7e7c3e-3a9d-4a8e-9a57-0d7c2f4a1b11" }] } })).toBe(true);
+    for (const broken of [{ ...one, key: "short" }, { ...one, name: "" }, { ...one, last: undefined }, { ...one, photoId: 7 }, { ...one, hide: "" }, "Sam"]) expect(isHome({ ...home, lately: { title: "Haven't called lately", people: [broken] } })).toBe(false);
+    expect(isHome({ ...home, lately: { title: "Haven't called lately", people: [] } })).toBe(false);
+    expect(isHome({ ...home, lately: { title: "", people: [one] } })).toBe(false);
+    expect(isHome({ ...home, lately: "nobody" })).toBe(false);
+  });
+
   it("a host with a bank dispute that waits for her choice: the line with its moment, and the dispute's number", () => {
     expect(isHome({ ...home, dispute: { id: "du_1TomsDispute", words: ["A bank dispute waits for your answer until ", { time: "2026-12-21T19:20:00.000Z" }, "."] } })).toBe(true);
   });
