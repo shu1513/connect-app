@@ -6436,6 +6436,13 @@ line on a host's profile screen, and its paragraph, list and button open at a pr
 website. Question: is it enough that the ways to cancel a membership are one press away, on a
 page the member reaches from "Your memberships"?
 
+**Also taken away that day (the founder).** Under the box where a host or a customer writes a
+message stood one line: "Calls and payments for them stay on Creator Blvd.", with a link to the
+rules. The founder found it confusing, and it is gone, on the website and in the apps. No rule
+changed: the Rules and the Host Agreement still say that calls and payments stay on the app, and
+the Rules are linked at the foot of every page. Question: does it matter, for holding someone to
+that rule, that the message screen no longer reminds them of it?
+
 ## 108. Reminders on a host's calendar, with her own words and several customers (new, plan 159 parts 1 and 2, 21 December 2026; asked for by the founder; built for the website, the phone apps follow)
 
 Section 106 describes a host's reminder about one past customer, with no text. It is now

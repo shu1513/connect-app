@@ -18,7 +18,7 @@ const conversation = (over: Partial<AppConversation> = {}): AppConversation => (
   earlier: null,
   latest: null,
   none: null,
-  box: { label: "Write to Hana Host", max: 2000, send: "Send", sending: "Sending…", line: `Calls and payments for them stay on ${APP_NAME}.` },
+  box: { label: "Write to Hana Host", max: 2000, send: "Send", sending: "Sending…", line: "" },
   closed: null,
   book: { label: "Book a time with Hana Host", handle: "hana-host" },
   mute: { button: "Stop messages from Hana Host between calls", explanation: "With this on, Hana Host can write to you only around a call you booked with them.", set: true },
