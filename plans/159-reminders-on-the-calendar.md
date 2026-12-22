@@ -274,6 +274,15 @@ drawing twice, or an older app or server.
    today or a later day." (The server still lets yesterday through, for a phone a little behind her saved time
    zone.)
 
+## CodeRabbit's read of part 3 (22 December 2026): two points, one taken
+
+1. **Taken.** When "Remove" did not work, the sentence stood under the dimmed box where she could not read it:
+   it is now said inside the open box.
+2. **Not taken.** After a step with the bell the answer reads her reminders twice (the bell's own, and the nearest
+   of any kind); if the second reading failed the app would be told "try again" although the step was done. The
+   first reading already had this, it is two readings of the same table a moment after a write that worked, and
+   the list read again shows what is true.
+
 ## Astra's read of the design (gpt-6.3-astra, medium, read-only, 21 December 2026, before this plan was written)
 
 Eight points; "not sound enough yet" until these were taken:

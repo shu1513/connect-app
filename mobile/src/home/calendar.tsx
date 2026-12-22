@@ -9,7 +9,7 @@ import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
 import { isDatedNoteDone } from "@/lib/book-rules";
 import { calendarView, clockAlone, datesOf, dayName, firstNameOf, lengthOf, localTime, monthsOf, phoneZone, placeOf, rowsInOrder, timeOnly } from "@/lib/home-rules";
-import { Button } from "@/ui/pieces";
+import { Button, Notice } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 import { CalendarBox, RequestsAt } from "./calendar-box";
 import { CallRow } from "./call-row";
@@ -310,7 +310,13 @@ export function Calendar({
     : chosenReminder
       ? {
           title: CHECK_IN_WORDS.reminder,
-          body: <ReminderShown reminder={chosenReminder} busy={removing} onPerson={(key) => leave(() => router.push({ pathname: "/contacts", params: { person: key } }))()} onRemove={() => void removeReminder(chosenReminder)} />,
+          body: (
+            <>
+              {/* What the server said when "Remove" did not work: here, in the open box, not under it. */}
+              {noteSaid ? <Notice>{noteSaid}</Notice> : null}
+              <ReminderShown reminder={chosenReminder} busy={removing} onPerson={(key) => leave(() => router.push({ pathname: "/contacts", params: { person: key } }))()} onRemove={() => void removeReminder(chosenReminder)} />
+            </>
+          ),
         }
       : chosenAsk
     ? {
