@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from "react";
-import { AppState, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { AppState, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useOpening } from "@/lib/opening";
 import { RequestGroup, useRequestList, type RequestList } from "@/requests/list";
 import { Button, Heading, Notice, Words } from "@/ui/pieces";
@@ -17,7 +17,8 @@ export function CalendarBox({ open, title, onClose, foot, children }: { open: bo
   const colors = useColors();
   return (
     <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
-      <View style={styles.dim}>
+      {/* A box with a field in it (a new reminder) moves up over an iPhone's keyboard, as the box of "Decline" does. */}
+      <KeyboardAvoidingView style={styles.dim} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         {/* A tap beside the box closes it. (Not offered to a screen reader: the X is.) */}
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} importantForAccessibility="no" />
         <View accessibilityViewIsModal style={[styles.box, { backgroundColor: colors.page, borderColor: colors.line }]}>
@@ -34,7 +35,7 @@ export function CalendarBox({ open, title, onClose, foot, children }: { open: bo
           </ScrollView>
           {foot ? <View style={[styles.foot, { borderColor: colors.line }]}>{foot}</View> : null}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

@@ -91,13 +91,15 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
   // Whose photo and connected accounts the asker is handed, as on the website's page (plans/139, rule 1). A customer's:
   // by the rule of the photo's own address. Someone who was their host: the photo of their page while it is open to everyone.
   const customerIds = [...customers.keys()];
-  const [customerPhotos, accounts, hostPhotos, checkIns] = await Promise.all([
+  const [customerPhotos, accounts, hostPhotos, checkIns, reminders] = await Promise.all([
     photosForHost(person.id, customerIds),
     accountsForHost(person.id, customerIds),
     openPhotosOf(contacts.filter((contact) => contact.hostHandle !== null).map((contact) => contact.userId)),
     // Her reminders to check in (plans/158-check-in.md, part 2). Of the bell's kind only (plans/159): an app of
     // before that plan cannot show a reminder's words or its other people, so it is handed none of those.
     checkInsAbout(person.id, customerIds, "bell"),
+    // And the nearest of any kind, for an app that knows the calendar's reminders (plans/159, part 3).
+    checkInsAbout(person.id, customerIds),
   ]);
   // Her notes with a date that are not yet past, about the people who were her customers: an app from before plans/139 still has the small form for them.
   const datedNotes = await comingDatedNotes(person.id, contacts.filter((contact) => contact.wasMyCustomer).map((contact) => contact.userId), now);
@@ -142,7 +144,7 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
         note: contact.wasMyCustomer ? { title: WAITING_WORDS.noteTitle(shown.inWords), hint: WAITING_WORDS.noteHint, text: contact.note, max: NOTE_MAX, save: WAITING_WORDS.noteSave, notSaved: WAITING_WORDS.noteNotSaved } : null,
         datedNotes: contact.wasMyCustomer ? datedNotesPart(shown.inWords, datedNotes.get(contact.userId) ?? []) : null,
         // The bell of "Remind me to check in", beside the pencil (plans/158, part 2): for the people the notepad is for.
-        checkIn: contact.wasMyCustomer ? { says: CHECK_IN_WORDS.bell(shown.inWords), week: CHECK_IN_WORDS.week, month: CHECK_IN_WORDS.month, remove: CHECK_IN_WORDS.remove, set: checkInSet(checkIns.get(contact.userId)) } : null,
+        checkIn: contact.wasMyCustomer ? { says: CHECK_IN_WORDS.bell(shown.inWords), week: CHECK_IN_WORDS.week, month: CHECK_IN_WORDS.month, remove: CHECK_IN_WORDS.remove, set: checkInSet(checkIns.get(contact.userId)), any: checkInSet(reminders.get(contact.userId)) } : null,
       };
     }),
   };

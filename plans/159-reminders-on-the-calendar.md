@@ -122,8 +122,8 @@ its limit), merged when the checks are green.
    that part is being built on the same table and the same doors.
 2. **The website** (built). The double press, the "+", the box, "Add a person", the mark on the day, the list view, the
    calendar drawn for a host whose only entry is a reminder. The lawyer's file in the same change.
-3. **The phone apps.** The same on the app's calendar and home screen; what the app's doors hand to apps that are
-   already installed; where a touch on the notification leads.
+3. **The phone apps** (built). The same on the app's calendar and home screen; what the app's doors hand to apps
+   that are already installed; where a touch on the notification leads.
 
 ## How it is built
 
@@ -169,6 +169,15 @@ its limit), merged when the checks are green.
   does not read. So an old app draws nothing wrongly. It shows a reminder made on the calendar when that one is one
   person with no words (the same thing as a bell's), and no other until it is updated.
 - **Wipe** (`src/lib/profiles/wiping.ts`): both directions, as above.
+- **The phone apps** (part 3). The home answer (`src/lib/app-door/home.ts`) carries two new lists, each reminder
+  whole (its day, her words, the people by their marks on her list, never an account number): `reminders` for the
+  yellow rows and `calendar.reminders` for the days in view, and `calendar.remind` for a host. Three steps of
+  their own (`src/app/api/app/reminders/[step]`): `people` (whom she can add), `add`, `remove`; they call the
+  very functions the website calls, and a mark that is not on her list is refused before anything is asked about
+  anyone. In the app: `mobile/src/home/reminder-box.tsx` (the form and the opened reminder),
+  `mobile/src/home/calendar.tsx` (the mark, the "+", two quick touches on a day), `mobile/src/home/check-ins.tsx`
+  (the rows). The words are the shared ones in `src/lib/home/check-in.ts`. Nothing of a reminder is kept on the
+  phone.
 
 ## For the lawyer (written into `docs/for-the-lawyer.md` with part 2)
 
@@ -179,6 +188,14 @@ its limit), merged when the checks are green.
 - The founder chose to show her words on her home page, where someone watching her screen could read them. Is a
   word about that owed to hosts or customers anywhere?
 
+**Mine, in part 3 as built:** in the apps a reminder opens in a box from the calendar AND from the list (the
+website unfolds it in the list; one way is less to build and looks the same to her); the box for a new reminder
+is the calendar's own box, not a screen of its own (it is one short form, like the box of "Decline", and it moves
+up over the keyboard); the day is chosen with the phone's own wheels, as for a note with a date; a touch on the
+notification of a reminder about nobody or about several people opens the home screen, where its row is; an app
+of today draws the new whole list and ignores the old one, so the two never show a reminder twice; a person's box on the
+app's People screen shows the nearest reminder of any kind, as the website does.
+
 ## What is not built, and why (kept up to date)
 
 - **Dropping the old `customer_id` column of `check_ins`** (after part 1). It stays, so that code of before part 1
@@ -188,13 +205,14 @@ its limit), merged when the checks are green.
   over. (No step changes who is on a reminder except taking one person off, and a row in the old shape has one
   person, so taking him off removes it: the old column never comes to disagree with the list.) It goes with a
   later part.
-- **Where a touch leads for a reminder about nobody or about several people** (after part 1). The apps know only
-  one place for a reminder's notification, the one person's box. Until part 3 gives them another, a touch on such
-  a notification says it is no longer open. Real notifications are switched off, so nobody gets one.
-
-- **Reminders in the phone apps' calendar** (after part 2). Part 3. Until then the app's home screen is not told
-  that a host has reminders, so its calendar is not drawn for a reminder alone, and a reminder made on the website
-  shows in the apps only as far as apps of before this plan can show it (one person, no words).
+- **An app from before part 3 and a reminder about nobody or several people.** Such an app knows one place for a
+  reminder's notification, the one person's box, and one kind of row. It is handed only what it can show (one
+  person, no words), and a touch on the notification of any other reminder says it is no longer open. Nobody has
+  such an app from a store yet, and real notifications are switched off.
+- **Making a reminder from the People screen with words.** The bell there stays as it is: "Next week" and "Next
+  month", no words. Words and several people are the calendar's.
+- **A look on an Android phone.** Part 3 was looked at on an iPhone simulator; the Android day chooser is the same
+  piece a note with a date already uses.
 - **A time of day**, "15 minutes before", **repeating reminders.** The founder chose day only.
 - **Changing a reminder in place** (another day, other people, other words). She removes it and adds it again. Kept
   small for the first version; easy to add to the box later.
@@ -235,6 +253,35 @@ its limit), merged when the checks are green.
 7. and 8. **Taken.** Two checks: the one about two different days no longer depends on the day of the week, a
    week that has passed is opened for the past-day check, and the host whose only entry is a reminder now really
    opens her home page.
+
+## Astra's read of part 3's code (21 December 2026): six points, four taken
+
+Nothing found on who may see a reminder, a customer's privacy, the marks, email, where a notification leads,
+drawing twice, or an older app or server.
+
+1. **Taken.** A "Remove" that came back late closed whatever box she had opened since; it now closes only its own.
+2. **Not taken.** "Save" pressed again after an answer that got lost on the way keeps a second reminder. A cure
+   needs a number for each save that the server stores; the cost is one more press on "Remove", and the home
+   screen behind the box reads the server again by itself.
+3. **Taken.** Her words, the day and the people could be changed while "Save" was on its way, and the earlier
+   version was kept: nothing in the box changes until the answer is in.
+4. **Taken.** A person's box on the app's People screen showed only a reminder from the bell. An app of today is
+   now handed the nearest reminder of any kind for the box (a new field, `any`), as the website shows it; "Remove"
+   there takes only that person off. An app of before is handed what it was.
+5. **Not taken.** If the only thing on her calendar is a request that runs out while she types, the calendar and
+   her draft go at the next reading. One line of text, in a case that needs both at the same second.
+6. **Taken.** The phone's wheels can be turned to any day: a day before today is now stopped in the box with "Pick
+   today or a later day." (The server still lets yesterday through, for a phone a little behind her saved time
+   zone.)
+
+## CodeRabbit's read of part 3 (22 December 2026): two points, one taken
+
+1. **Taken.** When "Remove" did not work, the sentence stood under the dimmed box where she could not read it:
+   it is now said inside the open box.
+2. **Not taken.** After a step with the bell the answer reads her reminders twice (the bell's own, and the nearest
+   of any kind); if the second reading failed the app would be told "try again" although the step was done. The
+   first reading already had this, it is two readings of the same table a moment after a write that worked, and
+   the list read again shows what is true.
 
 ## Astra's read of the design (gpt-6.3-astra, medium, read-only, 21 December 2026, before this plan was written)
 

@@ -110,7 +110,7 @@ const isHandle = (value: unknown): value is string => typeof value === "string" 
 export function isNoticeOpened(value: unknown): value is AppNoticeOpened {
   if (typeof value !== "object" || value === null) return false;
   const opened = value as Record<string, unknown>;
-  if (opened.screen === "now" || opened.screen === "requests") return true;
+  if (opened.screen === "now" || opened.screen === "requests" || opened.screen === "home") return true;
   if (opened.screen === "wrote") return typeof opened.words === "string" && opened.words !== "";
   // A host's page, and a time she keeps for this person on it: a handle of plain letters, and the kept time's id.
   if (opened.screen === "host") return isHandle(opened.handle);
@@ -124,7 +124,7 @@ export function isNoticeOpened(value: unknown): value is AppNoticeOpened {
 
 /** Where the server's answer leads in the app: a screen that asks the server itself, or one sentence to show. */
 export type Leads =
-  | { to: "/now" | "/requests" }
+  | { to: "/now" | "/requests" | "/" }
   | { to: "/bookings/[id]" | "/calls/[id]" | "/memberships/[id]" | "/hosting/owed/[id]" | "/hosting/disputes/[id]" | "/conversations/[id]" | "/proposals/[id]"; id: string }
   | { to: "/results"; call: string }
   | { to: "/h/[handle]"; handle: string }
@@ -167,6 +167,9 @@ export function leadsTo(opened: AppNoticeOpened): Leads {
     case "people":
       // Her reminder to check in (plans/158): "People you have talked to", at that person, with her notes open.
       return { to: "/contacts", person: opened.key };
+    case "home":
+      // A reminder about nobody or about several people (plans/159): the home screen, where its row is.
+      return { to: "/" };
   }
 }
 
