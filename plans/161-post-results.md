@@ -77,7 +77,7 @@ the link stands in the line of links instead).
 - **R9. Only she sees her numbers.** Not followers, not other hosts. Nothing changes on a post for anyone else,
   and posts stay free of prices and call words.
 - R10 (mine). **Counting for a post stops 7 days after it went up on Creator Blvd.** Posts are seen in their
-  first days; this way an old post does not look better only because it has had more time, and three numbers
+  first days; this way an old post does not look better only because it has had more time, and four numbers
   per post are all that is kept. A press on an older post still becomes his last press (R3): it earns nothing
   itself, and the post he pressed before it earns nothing either.
 - R11 (mine). **Her own views and presses do not count.** Views of a suggested post (shown to someone who does
@@ -90,7 +90,8 @@ the link stands in the line of links instead).
 
 ## What is kept, and what is not
 
-- **Per post, three numbers**: views, opened your page, requests. No days, no names. Deleted with the post.
+- **Per post, four numbers**: views, opened your page, requests, and requests from new people (R14). No days,
+  no names. Deleted with the post.
 - **A short note of the last press**: "Ben, Maya, post B, 6:02 PM". One per person and host; a new press
   replaces it. The helper's clean-up deletes it once it is older than 30 minutes. This is the one place where
   a person and a post stand together, and only for that long.
@@ -115,7 +116,7 @@ post goes from "2 requests" to "3 requests" as Ben's request arrives, she can te
 
 1. **The chart and the page "Post results", website.** No tracking, no database change, no switch. The link on
    her home page. Pictures for the founder.
-2. **Counting and the numbers per post, website.** One database change (three numbers on each post, one small
+2. **Counting and the numbers per post, website.** One database change (four numbers on each post, one small
    table, one switch column), the signals, the lines under her posts and on the results page, the 5 followers
    rule, the clean-up, a check script on a private database, the Privacy Policy draft's sentence.
 3. **Phone apps.** The page, the chart, the lines and the signals in both apps, walked on the iPhone simulator
@@ -155,7 +156,7 @@ after review edits.
   (`src/lib/people/contacts.ts`, the count plan 72's line already uses), her posts' days from `network_posts`
   and `text_posts`. Drawn with plain boxes like `src/components/week-bars.tsx`; no chart library.
 - **The page**: `src/app/host/posts/page.tsx`. The home link in the line "Hosting" in `src/app/page.tsx`.
-- **Database** (part 2, `src/db/schema.ts`): three numbers (views, opens, requests) on `network_posts` and on
+- **Database** (part 2, `src/db/schema.ts`): four numbers (views, opens, requests, requests from new people) on `network_posts` and on
   `text_posts`, read only for the post's owner, so they go when the post goes; one new table `post_presses`
   (customer, host, post kind, post, pressed at; one line per customer and host). The switch is a column on
   `site_switches`, read through `src/lib/safety/switches.ts`.

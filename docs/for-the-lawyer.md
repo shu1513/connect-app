@@ -6524,7 +6524,7 @@ requests for a call. The plan (`plans/161-post-results.md`):
 - A chart of all requests she got, day by day, with a mark on each day she posted. It is
   drawn from what is stored already and counts nothing new.
 
-What would be stored: three numbers per post, with no names and no days. And, for at most
+What would be stored: three numbers per post (four since 22 December, see below), with no names and no days. And, for at most
 30 minutes and about one clean-up round more, one note per person and host: which of her
 posts he pressed last, and when. The helper's clean-up deletes it once it is older than 30
 minutes. No list of who saw which post is kept, there is no cookie and no other company's tool.
