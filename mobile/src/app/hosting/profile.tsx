@@ -36,6 +36,7 @@ export default function HostProfileScreen() {
   /** The country a host has chosen in "Change my country", not sent yet. */
   const [newCountry, setNewCountry] = useState("");
   // A move is rare: its paragraph, its list and its button wait behind the one line, as on the website (the founder, 21 December 2026).
+  // (Its arrow stays "▸" when open: with "▾" Android measured this long line too narrow and cut its last word off, seen on the test phone.)
   const [moveOpen, setMoveOpen] = useState(false);
   /** A sending is under way, as of this moment: the question "are you sure?" answers later than it was put. */
   const busy = useRef(false);
@@ -220,7 +221,7 @@ export default function HostProfileScreen() {
             {countryChange ? (
               <>
                 {/* A move says what it is for first ("I have moved to another country"); a wrong pick's button says it already. */}
-                {countryChange.open !== countryChange.button ? <TextLink label={`${moveOpen ? "▾" : "▸"} ${countryChange.open}`} onPress={() => setMoveOpen(!moveOpen)} /> : null}
+                {countryChange.open !== countryChange.button ? <TextLink label={`▸ ${countryChange.open}`} onPress={() => setMoveOpen(!moveOpen)} /> : null}
                 {moveOpen || countryChange.open === countryChange.button ? (
                   <>
                 <Words soft>{countryChange.hint}</Words>
