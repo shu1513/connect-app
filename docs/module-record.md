@@ -23339,4 +23339,5 @@ the plan): the three dots open below the stars, her page opens on the length tha
 the swipe back from "Next call" leads to the stars (tried on the simulator). Then, from the founder on the
 pictures: "Don't follow …" is gone from the page after a call, website and apps (a new Privacy
 Policy draft of 21 December names "Unfollow" on her page; lawyer file section 103), and
-"Block …" behind the three dots is a plain line.
+what the three dots hold is a small menu right under them, three plain lines (tried on the simulator:
+each entry, and "Block" still asks first).

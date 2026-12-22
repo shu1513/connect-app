@@ -233,10 +233,13 @@ The apps show nothing of their own: every word is the server's.
   names only the call.
 - **From the look on the iPhone** (21 December 2026): "Skip" and "Don't follow …" are small
   and grey; "Message" stands beside "Follow". The founder, on the picture of the three dots
-  pressed: what they hold ("Ask for a refund", "Report", "Block") opens **below the stars**,
-  not above them. (On the website the three dots open a small menu that floats over the
-  page and moves nothing.) "Block …" among them is a plain line like the other two, not a
-  button of its own (the founder).
+  pressed: what they hold ("Ask for a refund", "Report", "Block") must not open above the
+  stars. Drawn as a box under the stars it was "way too far away" from the dots (the founder
+  again, who asked for Astra's view too). It is now a **small menu right under the dots**,
+  over the page, as on the website (`mobile/src/results/more-menu.tsx`; Astra chose the same
+  of three ways, over the phone's own sheet at the bottom, which would be far away again).
+  The three are plain lines; "Block …" is no button of its own (the founder) and still asks
+  before it blocks.
 - **"Don't follow …" is gone from the page after a call**, website and apps (the founder,
   21 December 2026: "it doesn't make sense for it to be here. You can just have 'Unfollow' in
   the host's profile page"). While the follow that a call brings is still to come, nothing

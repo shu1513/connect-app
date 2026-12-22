@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, StyleSheet, Text, View } from "react-native";
 import type { AppBlocked, AppFollowDone, AppInvitedAfterCall, AppRated, AppReceipt, AppRefund, AppResults } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, whereNext, type Answer } from "@/lib/api-rules";
@@ -10,6 +10,7 @@ import { forgetKeptFeed } from "@/lib/kept-feed";
 import { useOpening } from "@/lib/opening";
 import { isRefund } from "@/lib/refund-rules";
 import { holdNextCall, nextCallWords } from "@/lib/next-call-words";
+import { MoreMenu } from "@/results/more-menu";
 import { localTime } from "@/lib/home-rules";
 import { comingCall, isInvitedAfterCall, isResults, isRated, nextStep, whenWords } from "@/lib/results-rules";
 import { useStarsSoon } from "@/lib/stars-soon";
@@ -75,7 +76,6 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
   /** What the server said about the last step, shown beside the part of the screen it belongs to. */
   const [said, setSaid] = useState<{ about: "rate" | "invite" | "follow" | "block"; words: string } | null>(null);
   /** The three dots, and "Details": closed until pressed. (Null: "Details" as the server says it stands.) */
-  const [moreOpen, setMoreOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState<boolean | null>(null);
   /** Every reading gets a number when it is asked for; only the answer to the newest is used. */
   const newest = useRef(0);
@@ -306,9 +306,16 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
           {summary ? <Text style={[styles.small, { color: colors.soft }]}>{whenWords(summary.when)}</Text> : <Sentence parts={page.booked} soft />}
         </View>
         {actions && !actions.front ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={summary?.more} accessibilityState={{ expanded: moreOpen }} hitSlop={6} onPress={() => setMoreOpen((open) => !open)} style={[styles.more, { borderColor: colors.line }]}>
-            <Text style={[styles.dots, { color: colors.text }]}>⋯</Text>
-          </Pressable>
+          // The three dots and their small menu, right under them: "Ask for a refund" (the founder, 21 December 2026:
+          // "should be tucked away somewhere"; a press opens its box below), "Report", and "Block", which asks first.
+          <MoreMenu
+            label={summary?.more}
+            entries={[
+              ...(refund?.ask ? [{ label: refund.ask.title, onPress: () => setRefundAsked((times) => times + 1) }] : []),
+              { label: actions.report, onPress: toReport },
+              { label: actions.block.label, onPress: () => (busy === null ? askBlock(actions.block) : undefined) },
+            ]}
+          />
         ) : null}
       </View>
       {actions && !actions.front ? saying("block") : null}
@@ -353,24 +360,6 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
         </Card>
       ) : null}
 
-      {/* What the three dots hold opens under the stars, not over them (the founder, 21 December 2026). */}
-      {actions && !actions.front && moreOpen ? (
-        <Card tight>
-          {/* "Ask for a refund" is here (the founder, 21 December 2026: "should be tucked away somewhere"): a press opens its box below. */}
-          {refund?.ask ? (
-            <TextLink
-              label={refund.ask.title}
-              onPress={() => {
-                setRefundAsked((times) => times + 1);
-                setMoreOpen(false);
-              }}
-            />
-          ) : null}
-          <TextLink label={actions.report} onPress={toReport} />
-          {/* (A plain line like the two above it, not a button of its own: the founder, 21 December 2026. It still asks before it blocks.) */}
-          <TextLink label={actions.block.label} onPress={() => (busy === null ? askBlock(actions.block) : undefined)} />
-        </Card>
-      ) : null}
 
       {/* For the host, right after a call: inviting this customer to her membership while the call is fresh (plans/124). */}
       {page.invite || said?.about === "invite" ? (
@@ -557,7 +546,5 @@ const styles = StyleSheet.create({
   followLine: { flexDirection: "row", alignItems: "center", gap: 16 },
   top: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   topWords: { flex: 1 },
-  more: { minWidth: 48, minHeight: 48, borderRadius: 24, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  dots: { fontSize: 22, lineHeight: 26, fontWeight: "700" },
   money: { fontSize: type.body, lineHeight: 24, fontWeight: "700" },
 });
