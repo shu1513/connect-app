@@ -149,17 +149,28 @@ async function main() {
     check("switching on again is a new stretch", second !== null && second !== first);
     check("the old notification is not true for the new stretch", !(await W.nowNoticeStillSo(sam.id, maya.id, first, at(12 * MINUTE + SECOND))));
     check("one that never reached him does not count: he is told for the new stretch", (await round(at(12 * MINUTE + 5 * SECOND))) === 1 && (await noticesTo(sam.id)).length === 2);
+    // Dropped again in this same stretch (he was in a call just then): written once more, and a third time, and then no more.
+    const dropAll = () => db.update(schema.phoneNotices).set({ status: "not_wanted" }).where(and(eq(schema.phoneNotices.userId, sam.id), eq(schema.phoneNotices.variant, second!)));
+    await dropAll();
+    await here(maya.id, at(13 * MINUTE));
+    check("dropped before it went, in the same stretch: written again under a key of its own", (await round(at(13 * MINUTE + SECOND))) === 1 && new Set((await noticesTo(sam.id)).filter((notice) => notice.variant === second).map((notice) => notice.eventKey)).size === 2);
+    await dropAll();
+    await here(maya.id, at(14 * MINUTE));
+    await round(at(14 * MINUTE + SECOND));
+    await dropAll();
+    await here(maya.id, at(15 * MINUTE));
+    check(`after ${WAIT.nowTries} tries in one stretch nothing more is written`, (await round(at(15 * MINUTE + SECOND))) === 0 && (await noticesTo(sam.id)).filter((notice) => notice.variant === second).length === WAIT.nowTries);
     sams = await noticesTo(sam.id);
-    const taken = sams.find((notice) => notice.variant === second)!;
+    const taken = sams.filter((notice) => notice.variant === second).at(-1)!;
     await db.update(schema.phoneNotices).set({ status: "taken", createdAt: at(12 * MINUTE + 5 * SECOND) }).where(eq(schema.phoneNotices.id, taken.id));
     await off(maya.id, at(20 * MINUTE));
     await on(maya.id, at(30 * MINUTE));
     check("a third stretch the same morning: the row is back", (await rowFor(sam.id, at(30 * MINUTE + SECOND))) === maya.handle);
-    check("but no second notification inside 24 hours", (await round(at(30 * MINUTE + 5 * SECOND))) === 0 && (await noticesTo(sam.id)).length === 2);
+    check("but no second notification inside 24 hours", (await round(at(30 * MINUTE + 5 * SECOND))) === 0 && (await noticesTo(sam.id)).length === 1 + WAIT.nowTries);
     // Tuesday 10:05, in his Tuesday hour, 25 hours after the one that reached him.
     await off(maya.id, at(40 * MINUTE));
     await on(maya.id, at(25 * HOUR + 5 * MINUTE));
-    check("the next day, in his hours again, he is told again", (await round(at(25 * HOUR + 5 * MINUTE + 5 * SECOND))) === 1 && (await noticesTo(sam.id)).length === 3);
+    check("the next day, in his hours again, he is told again", (await round(at(25 * HOUR + 5 * MINUTE + 5 * SECOND))) === 1 && (await noticesTo(sam.id)).length === 2 + WAIT.nowTries);
     await off(maya.id, at(25 * HOUR + 10 * MINUTE));
 
     // ----------------------------------------------------------------------
@@ -212,6 +223,10 @@ async function main() {
     const [call] = await db.insert(schema.bookings).values({ hostId: other.id, customerId: rae.id, startsAt: at(T - 10 * MINUTE), endsAt: at(T + 20 * MINUTE), lengthMinutes: 30, breakMinutes: 0, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, note: "", source: "customer", stage: "accepted", requestKey: randomUUID() }).returning({ id: schema.bookings.id });
     await db.insert(schema.busyEntries).values({ bookingId: call.id, userId: rae.id, startsAt: at(T - 10 * MINUTE), endsAt: at(T + 20 * MINUTE) });
     check("Rae is in a call of her own: no row", (await look(rae.id)) === "");
+
+    const uma = await fresh("uma");
+    await db.delete(schema.identityChecks).where(eq(schema.identityChecks.userId, uma.id));
+    check("Uma has not passed the ID check a call that is not paid for needs: no row", (await look(uma.id)) === "");
 
     // ----------------------------------------------------------------------
     console.log("\n6. Her page is hidden; the switches");

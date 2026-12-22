@@ -21,6 +21,8 @@ export const WAIT = {
   nowHoldMs: 60_000,
   /** How often the helper looks for people to tell that a host is available now. */
   nowRoundEveryMs: 60_000,
+  /** In one stretch she is available in, a notification that was dropped before it went is written again at most this often in all. */
+  nowTries: 3,
 } as const;
 
 /** Whether this moment is inside an hour the person marked, on the clock his marks are in. */
@@ -49,8 +51,12 @@ export function markedUntil(marks: readonly number[], timeZone: string, now: num
   return moment;
 }
 
-/** The key of the phone notification "she is available now": the host, and the stretch she is available in. One stretch never makes two. */
-export const nowKey = (hostId: string, period: string): string => `time-wait-now:${hostId}:${period}`;
+/**
+ * The key of the phone notification "she is available now": the host, the stretch she is available in, and which
+ * try it is. One stretch makes one notification; a second or third try is only written after the one before was
+ * dropped unsent (waits.ts, `tellNow`).
+ */
+export const nowKey = (hostId: string, period: string, attempt = 0): string => `time-wait-now:${hostId}:${period}${attempt > 0 ? `:${attempt}` : ""}`;
 
 /** Whether a notification's state means it never reached him: it does not count against the one a day. */
 export const nowNotSent = (status: string): boolean => status === "not_wanted" || status === "expired" || status === "refused";

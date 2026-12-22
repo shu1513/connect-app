@@ -366,6 +366,10 @@ describe("she is available now, inside the hours he marked (plans/160)", () => {
     expect(nowKey("host-1", "p-1")).toBe(nowKey("host-1", "p-1"));
     expect(nowKey("host-1", "p-1")).not.toBe(nowKey("host-1", "p-2"));
     expect(nowKey("host-1", "p-1")).not.toBe(nowKey("host-2", "p-1"));
+    // A try after one that was dropped unsent has a key of its own.
+    expect(nowKey("host-1", "p-1", 0)).toBe(nowKey("host-1", "p-1"));
+    expect(nowKey("host-1", "p-1", 1)).not.toBe(nowKey("host-1", "p-1"));
+    expect(WAIT.nowTries).toBe(3);
     expect(["not_wanted", "expired", "refused"].every(nowNotSent)).toBe(true);
     expect(["queued", "sending", "taken", "accepted", "unknown"].some(nowNotSent)).toBe(false);
     expect(WAIT.nowEveryMs).toBe(24 * HOUR);

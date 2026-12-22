@@ -39,7 +39,9 @@ begin, he is told then.
    looks plan 149 already makes (his account is not paused, no block between the two, he owes nothing for a
    call, no request of his waits for her answer, her ID rule). And the looks a request for a call now makes of
    him: he has no other request for a call now waiting, she did not just say no to him (the 15 minutes after a
-   "no"), no call of his own is under way or about to start. So the row never leads to a refusal.
+   "no"), no call of his own is under way or about to start; and he may make a new payment (no bank dispute of
+   his is open). So the row does not lead to a refusal, but for the rare limits listed under "Astra's read of
+   part 1".
 3. **The phone notification waits a minute**, the row does not. The row is drawn from what is true at that
    moment, so it comes and goes with her switch. The notification is written at the look (every minute, and only
    for hosts who are available now, who are few) and held for one minute; before it goes it is looked at again,
@@ -121,10 +123,37 @@ Each part: build, Astra reads the code, fix, pull request, merge when green, rea
   quarter of an hour at a time, so half-hour zones and the nights a clock is moved come out right). Before it
   goes: `nowNoticeStillSo`. Touched: `hostHandleForNow`, which opens her page for as long as he may open it,
   also after she switched off or he stopped waiting.
-- **The check**: `scripts/available-now-in-hours-check.ts` (46 looks, on a private database). Also run:
+- **The check**: `scripts/available-now-in-hours-check.ts` (45 looks, on a private database). Also run:
   `time-waits-check` and `app-now-check`. Not run: `now-check`, which needs a host with a real Stripe test
   payout account.
 - **Pictures** of the website's row were taken with a hidden browser and sent to the founder.
+
+## Astra's read of part 1 (GPT-6.3 Astra, 21 December 2026; eight points)
+
+Taken:
+
+1. Someone who may make no new payment (an open bank dispute) is not told about a call that is paid for, and
+   someone without a passed ID check not about one that is not: both requests would have been refused.
+5. A notification that was dropped before it went (she switched off inside the minute, he was in a call just
+   then, his hour ended) no longer silences the whole stretch: it is written again once it is true again, under
+   a key of its own, at most three times in one stretch.
+6. The minute it is held is counted from the moment it is written, not from the start of the round, and it is
+   not written when his hours end before the minute is over.
+8. The home page asks the whole question only about a host whose page said "still here" in the last seconds
+   (the helper's round does the same).
+
+Not taken, and why:
+
+2. The ordinary limits on requests (ten waiting in all, a daily number with one host, a host with a hundred
+   waiting): someone at one of those still gets the row, and the button then says why. They are limits against
+   misuse that an ordinary customer never meets, and sharing them would mean taking apart the check every
+   booked request goes through.
+3. A call that is not paid for and whose every length is too long for his next call: no real host is without a
+   price, so this path exists for tests only.
+4. The 24 hours are counted from when a notification was written, not from when it reached the phone: the two
+   can be minutes apart.
+7. Two helpers at once would both count one notification; only one is written. The count is a number for the
+   check script.
 
 ## Astra's check of the plan (GPT-6.3 Astra, 21 December 2026; eight points)
 

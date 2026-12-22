@@ -16,7 +16,8 @@ import { and, asc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { TimeWait } from "@/db/schema";
 import { askNowRefusal, busyOf, instantOffer, offerOf, slotInput, takenAsHost, type Offer } from "@/lib/booking/bookings";
-import { bookedSoon, takenNow } from "@/lib/booking/now-rules";
+import { bookedSoon, isAvailableNow, takenNow } from "@/lib/booking/now-rules";
+import { whyNoNewPayment } from "@/lib/disputes/paying";
 import { LIMITS, takenUntil } from "@/lib/booking/rules";
 import { isCalendarZone, openStarts, type Interval } from "@/lib/booking/slots";
 import { APP_NAME } from "@/lib/home/app-name";
@@ -413,7 +414,10 @@ async function mayCallNow(wait: Pick<TimeWait, "customerId" | "hostId" | "hours"
     .where(and(eq(schema.bookings.customerId, wait.customerId), eq(schema.bookings.hostId, wait.hostId), eq(schema.bookings.stage, "waiting")))
     .limit(1);
   if (asking) return false;
-  if (open.offer.verifiedOnly && !(await identityState(wait.customerId)).passed) return false;
+  // A call that is paid for: not for someone who may make no new payment (a bank dispute of his is open). A call
+  // that is not, or a host who takes only people with a passed ID check: his own check must have passed.
+  if (open.payAfter && (await whyNoNewPayment(db, wait.customerId))) return false;
+  if ((!open.payAfter || open.offer.verifiedOnly) && !(await identityState(wait.customerId)).passed) return false;
   // He must be free himself: nothing of his own running, nothing starting in the next minutes.
   const own = await busyOf(db, wait.customerId, now);
   if (takenNow(own, now) || bookedSoon(own, now)) return false;
@@ -430,14 +434,15 @@ export async function availableNowFor(customerId: string, now: Date): Promise<Ar
   const all = await switches();
   if (all.timeWaitsOff || all.requestsOff) return [];
   const mine = await db
-    .select({ wait: waits, name: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle })
+    .select({ wait: waits, name: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle, availableUntil: schema.hostCalendars.availableUntil, availableSeenAt: schema.hostCalendars.availableSeenAt })
     .from(waits)
     .innerJoin(schema.hostCalendars, eq(schema.hostCalendars.userId, waits.hostId))
     .innerJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, waits.hostId))
     .where(and(eq(waits.customerId, customerId), gt(schema.hostCalendars.availableUntil, now)));
   const found: Array<{ hostId: string; name: string; handle: string }> = [];
   for (const row of mine) {
-    if (!markedNow(row.wait.hours, row.wait.timeZone, now)) continue;
+    // Only for a host whose page said "still here" a moment ago is the whole question asked: a home page is read every minute.
+    if (!markedNow(row.wait.hours, row.wait.timeZone, now) || !isAvailableNow(row, now)) continue;
     const open = await instantOffer(row.wait.hostId, now);
     if (open && (await mayCallNow(row.wait, open, now))) found.push({ hostId: row.wait.hostId, name: row.name, handle: row.handle });
   }
@@ -447,35 +452,43 @@ export async function availableNowFor(customerId: string, now: Date): Promise<Ar
 /**
  * One look for one waiting person at a host who is available now: the notification is written, or not. Not for
  * someone with no phone signed in (the row is what he has); not when one about this host reached him, or is on
- * its way, in the last 24 hours; and never a second one for the same stretch she is available in.
+ * its way, in the last 24 hours or in this very stretch. One that was dropped before it went (she switched off
+ * inside the minute, he was in a call just then, his hour ended) does not count, and is written again once it is
+ * true again: at most three times in one stretch, so nothing can be written minute after minute.
  */
 async function tellNow(wait: TimeWait, open: NowOffer, period: string, now: Date): Promise<boolean> {
   const until = markedUntil(wait.hours, wait.timeZone, now);
   if (until === null) return false;
   const [phone] = await db.select({ id: schema.appPhones.id }).from(schema.appPhones).where(and(eq(schema.appPhones.userId, wait.customerId), isNull(schema.appPhones.endedAt))).limit(1);
   if (!phone) return false;
-  const key = nowKey(wait.hostId, period);
   const earlier = await db
-    .select({ status: schema.phoneNotices.status, eventKey: schema.phoneNotices.eventKey })
+    .select({ status: schema.phoneNotices.status, eventKey: schema.phoneNotices.eventKey, variant: schema.phoneNotices.variant })
     .from(schema.phoneNotices)
     .where(
       and(
         eq(schema.phoneNotices.userId, wait.customerId),
         eq(schema.phoneNotices.kind, NOW_KIND),
         eq(schema.phoneNotices.aboutId, wait.hostId),
-        // The ones of the last 24 hours, and the one for this very stretch however old it is.
-        or(gt(schema.phoneNotices.createdAt, new Date(now.getTime() - WAIT.nowEveryMs)), eq(schema.phoneNotices.eventKey, key)),
+        // The ones of the last 24 hours, and the ones for this very stretch however old they are.
+        or(gt(schema.phoneNotices.createdAt, new Date(now.getTime() - WAIT.nowEveryMs)), eq(schema.phoneNotices.variant, period)),
       ),
     );
-  if (earlier.some((notice) => notice.eventKey === key || !nowNotSent(notice.status))) return false;
+  if (earlier.some((notice) => !nowNotSent(notice.status))) return false;
+  // The tries of this stretch so far, all dropped unsent (a person with two phones has two rows for one try).
+  const tries = new Set(earlier.filter((notice) => notice.variant === period).map((notice) => notice.eventKey)).size;
+  if (tries >= WAIT.nowTries) return false;
+  const key = nowKey(wait.hostId, period, tries);
   if (!(await mayCallNow(wait, open, now))) return false;
   return db.transaction(async (tx) => {
     // He still waits for her (he may have stopped it, or booked a call, while this was worked out), and no block or
     // pause has come since.
     const [mine] = await tx.select({ id: waits.id }).from(waits).where(eq(waits.id, wait.id)).for("key share");
     if (!mine || !(await mayStillAct(wait.customerId, wait.hostId, tx))) return false;
-    // Held for a minute and looked at again before it goes (`nowNoticeStillSo`); not worth sending once his hours end.
-    await queueNotice(tx, { to: wait.customerId, kind: NOW_KIND, key, aboutId: wait.hostId, variant: period, notBefore: new Date(now.getTime() + WAIT.nowHoldMs), expiresAt: new Date(until) });
+    // Held for a minute from the moment it is written (a slow round must not eat the minute up) and looked at again
+    // before it goes (`nowNoticeStillSo`); not worth sending once his hours end, so not written when they end first.
+    const notBefore = Math.max(now.getTime(), Date.now()) + WAIT.nowHoldMs;
+    if (until <= notBefore) return false;
+    await queueNotice(tx, { to: wait.customerId, kind: NOW_KIND, key, aboutId: wait.hostId, variant: period, notBefore: new Date(notBefore), expiresAt: new Date(until) });
     return true;
   });
 }
@@ -490,14 +503,14 @@ export async function runNowRound(now: Date, only?: { hostIds: string[] }): Prom
   const all = await switches();
   if (all.timeWaitsOff || all.requestsOff || !all.appAvailableNow) return 0;
   const waiting = await db
-    .select({ wait: waits })
+    .select({ wait: waits, availableUntil: schema.hostCalendars.availableUntil, availableSeenAt: schema.hostCalendars.availableSeenAt })
     .from(waits)
     .innerJoin(schema.hostCalendars, eq(schema.hostCalendars.userId, waits.hostId))
     .where(gt(schema.hostCalendars.availableUntil, now));
   const byHost = new Map<string, TimeWait[]>();
-  for (const { wait } of waiting) {
+  for (const { wait, ...calendar } of waiting) {
     if (only && !only.hostIds.includes(wait.hostId)) continue;
-    if (!markedNow(wait.hours, wait.timeZone, now)) continue;
+    if (!markedNow(wait.hours, wait.timeZone, now) || !isAvailableNow(calendar, now)) continue;
     byHost.set(wait.hostId, [...(byHost.get(wait.hostId) ?? []), wait]);
   }
   let told = 0;
