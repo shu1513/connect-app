@@ -1313,7 +1313,9 @@ async function main() {
           JSON.stringify(sent),
         );
         await here();
-        check("the website's home page has the same row", (await (await inBrowser(vic))("/")).html.includes(`data-available-for-you-host="${maya.handle}"`));
+        // The website's row, whole: the link with her mark, to her page, and the very words the app was sent.
+        const onSite = (await (await inBrowser(vic))("/")).html.match(new RegExp(`<a[^>]*data-available-for-you-host="${maya.handle}"[^>]*>[\\s\\S]*?</a>`))?.[0] ?? "";
+        check("the website's home page has the same row: to her page, in the same words", onSite.includes(`href="/h/${maya.handle}"`) && onSite.includes(sent?.[0]?.words ?? "no words"), onSite.slice(0, 300));
         await setSwitches({ appAvailableNow: false });
         await here();
         check('"Available now" switched off for the apps: no row is sent', JSON.stringify(await rows()) === "[]");
