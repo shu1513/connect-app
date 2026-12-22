@@ -23695,3 +23695,11 @@ Checked: type and style checks, all tests, the new `available-now-in-hours-check
 `time-waits-check` and `app-now-check`, and real pictures of the row on the website. Not run: `now-check`
 (it needs a real Stripe test payout account). Phone notifications are still switched off in the apps.
 
+## Plan 160, part 2: the row "Maya Chen is available now" in the phone apps (21 December 2026)
+
+The same light green row on top of the app's home screen, one touch to her page
+(`plans/160-available-now-in-my-hours.md`, "What part 2 built"). The server sends who and the words
+(`nowForYou`), only while "available now" is on for the apps. Checked with the app's tests, section 13 of
+`app-home-check` against a running website, and a look on both phones. Phone notifications are still switched
+off in the apps, so no real one was sent.
+

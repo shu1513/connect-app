@@ -283,7 +283,7 @@ async function main() {
       check("the last line offers to take calls", body?.takeCalls === true);
       check(
         "the answer has exactly the parts the app knows",
-        Object.keys(body ?? {}).sort().join(",") === "calendar,calls,checkIns,dispute,feed,firstName,followed,hosting,lately,memberTime,next,noCall,ownRequests,refreshSeconds,reminders,serverNow,suggested,takeCalls,toAnswer,upcoming" && Object.keys(body?.calendar ?? {}).sort().join(",") === "allTimeCents,asks,cut,day,kept,most,notes,own,remind,reminders,shown" && body?.dispute === null,
+        Object.keys(body ?? {}).sort().join(",") === "calendar,calls,checkIns,dispute,feed,firstName,followed,hosting,lately,memberTime,next,noCall,nowForYou,ownRequests,refreshSeconds,reminders,serverNow,suggested,takeCalls,toAnswer,upcoming" && Object.keys(body?.calendar ?? {}).sort().join(",") === "allTimeCents,asks,cut,day,kept,most,notes,own,remind,reminders,shown" && body?.dispute === null,
         Object.keys(body ?? {}).sort().join(","),
       );
       // Someone who has not done "18 and terms" is sent to that step.
@@ -1289,6 +1289,48 @@ async function main() {
       await db.insert(schema.keptTimes).values({ hostId: olga.id, customerId: sam.id, startsAt: keptAt, lengthMinutes: 30 });
       const olgaKeeps = await home(olga.jar);
       check("a host with nothing but a kept time gets the calendar", olgaKeeps.body?.calendar.shown === true && olgaKeeps.body.calendar.kept.length === 1 && olgaKeeps.body.calendar.notes.length === 0);
+    }
+
+    // ----------------------------------------------------------------------
+    console.log('\n13. "Maya is available now": a host he asked about, in the hours he marked (plans/160, part 2)');
+    {
+      const vic = await newPerson("nowvic");
+      const maya = await asHost(await person("nowmaya"), "nowmaya", `Maya Now ${RUN}`);
+      // A call that is not paid for needs his passed ID check; he marked every hour of the week on her page.
+      const rows = async () => (await home(vic.jar)).body?.nowForYou;
+      const here = () => db.update(schema.hostCalendars).set({ availableUntil: new Date(Date.now() + 60 * MINUTE), availableSeenAt: new Date() }).where(eq(schema.hostCalendars.userId, maya.id));
+      const switchBefore160 = await switches();
+      try {
+        await db.insert(schema.identityChecks).values({ userId: vic.id, stripeSessionId: `vs_check_${RUN}_nowvic`, status: "verified", adult: true, checkedAt: now });
+        await db.insert(schema.timeWaits).values({ customerId: vic.id, hostId: maya.id, hours: Array.from({ length: 168 }, (_, mark) => mark), timeZone: "America/New_York", lengthMinutes: 30, lookedUntil: now });
+        await setSwitches({ appAvailableNow: true, timeWaitsOff: false, requestsOff: false });
+        check("she is not available: the app is sent no row", JSON.stringify(await rows()) === "[]");
+        await goOnline(maya.id);
+        const sent = await rows();
+        check(
+          "she is available now: one row, with her name, her page and the website's words, and nothing else",
+          sent?.length === 1 && sent[0].handle === maya.handle && sent[0].name === maya.displayName && sent[0].photoId === null && sent[0].words === `${maya.displayName} is available now` && Object.keys(sent[0]).sort().join(",") === "handle,name,photoId,words",
+          JSON.stringify(sent),
+        );
+        await here();
+        // The website's row, whole: the link with her mark, to her page, and the very words the app was sent.
+        const onSite = (await (await inBrowser(vic))("/")).html.match(new RegExp(`<a[^>]*data-available-for-you-host="${maya.handle}"[^>]*>[\\s\\S]*?</a>`))?.[0] ?? "";
+        check("the website's home page has the same row: to her page, in the same words", onSite.includes(`href="/h/${maya.handle}"`) && onSite.includes(sent?.[0]?.words ?? "no words"), onSite.slice(0, 300));
+        await setSwitches({ appAvailableNow: false });
+        await here();
+        check('"Available now" switched off for the apps: no row is sent', JSON.stringify(await rows()) === "[]");
+        await setSwitches({ appAvailableNow: true });
+        await db.insert(schema.blocks).values({ blockerId: maya.id, blockedId: vic.id });
+        await here();
+        check("she blocked him: no row", JSON.stringify(await rows()) === "[]");
+        await db.delete(schema.blocks).where(eq(schema.blocks.blockedId, vic.id));
+        await db.update(schema.hostCalendars).set({ availableUntil: null, availableSeenAt: null }).where(eq(schema.hostCalendars.userId, maya.id));
+        check("she switches off: the row is gone", JSON.stringify(await rows()) === "[]");
+      } finally {
+        // (His ID check goes first: it would hold his account back when the people of this run are removed.)
+        await db.delete(schema.identityChecks).where(eq(schema.identityChecks.userId, vic.id));
+        await setSwitches({ appAvailableNow: switchBefore160.appAvailableNow, timeWaitsOff: switchBefore160.timeWaitsOff, requestsOff: switchBefore160.requestsOff });
+      }
     }
   } finally {
     for (const probe of probes) await probe.remove().catch(() => undefined);

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, Share } from "react-native";
 import { dayOf } from "../../../../src/lib/home/rules";
 import type { AppHostingDone } from "../../../../src/lib/app-door/types";
+import { AvailableForYou } from "@/home/available-for-you";
 import { Calendar } from "@/home/calendar";
 import { CheckInRows } from "@/home/check-ins";
 import { NotLately } from "@/home/not-lately";
@@ -161,6 +162,8 @@ export default function HomePlace() {
       {/* "3 people are waiting for a time": the way to her hours, where the numbers stand (plans/149, part 3). Nothing while nobody waits. */}
       {home.hosting?.waiting ? <TextLink label={home.hosting.waiting} onPress={() => router.push("/hosting/calendar")} /> : null}
       {card && home.next ? <NextCall call={card} next={home.next} serverNow={home.serverNow} onDue={() => void reload()} /> : null}
+      {/* "Maya Chen is available now": a host he asked about, in the hours he marked (plans/160, part 2). An older server sends none. */}
+      <AvailableForYou hosts={home.nowForYou} />
       {/* "Check in with Sam": her own reminders whose day has come (plans/158-check-in.md, part 2). An older server sends none. */}
       <CheckInRows reminders={home.reminders} rows={home.checkIns} onChanged={() => void reload()} refused={refused} />
       {/* Someone with no call coming and nothing else on the page gets the website's line, unless they are new: the server then sends none. Search is its own place in the bar below. */}

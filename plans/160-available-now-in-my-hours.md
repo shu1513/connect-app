@@ -128,6 +128,24 @@ Each part: build, Astra reads the code, fix, pull request, merge when green, rea
   payout account.
 - **Pictures** of the website's row were taken with a hidden browser and sent to the founder.
 
+## What part 2 built (21 December 2026)
+
+- **The apps' home answer** carries `nowForYou` (`src/lib/app-door/home.ts`, `types.ts`): for each such host her
+  name, her page, her photo or none, and the row's words, which are the website's (`WAIT_WORDS.availableNow`).
+  Empty while "available now" is switched off for the apps. A server from before it sends none; an app from
+  before it does not read it.
+- **The row** on the app's home screen (`mobile/src/home/available-for-you.tsx`): light green, her photo and
+  "Maya Chen is available now", all of it one touch to her page, where "Call now" is. It stands where the
+  website has it, over a host's due reminders, and comes and goes when the screen asks again.
+- **The touched notification** needed nothing new: it already leads to her page (`{ screen: "host" }`).
+- **Checked**: the app's own tests (the validator takes the rows whole, and a broken one not at all),
+  `scripts/app-home-check.ts`, section 13, against a running website (no row, one row with exactly its four
+  parts, the same row on the website, none while the apps' switch is off, none when she blocked him, gone when
+  she switches off), and a look on the iPhone simulator and the Android test phone.
+- A real phone notification was not sent: they are still switched off in the apps (choice C).
+- Read by Astra (two points, both taken): the app takes a row only with a handle its host screen can open, and
+  the check removes its test ID check even when a step before it fails.
+
 ## Astra's read of part 1 (GPT-6.3 Astra, 21 December 2026; eight points)
 
 Taken:

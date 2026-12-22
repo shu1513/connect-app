@@ -6489,8 +6489,8 @@ Section 93 is about a customer who presses "Notify me" on a host's page and mark
 the week: he is told when a time he could book opens in those hours. The same hours now do
 a second thing. When the host switches on "Available now" inside them, he gets:
 
-- a row on top of his own home page, "Maya Chen is available now", which leads to her page
-  and goes away by itself when she switches off;
+- a row on top of his own home page, on the website and in the phone apps, "Maya Chen is
+  available now", which leads to her page and goes away by itself when she switches off;
 - a notification on his phone, which reads "A host you asked about is available now." and
   names nobody. At most one about one host in 24 hours. (Phone notifications are not
   switched on in the apps yet, so today it is the row only.)

@@ -139,6 +139,15 @@ describe("the server's answer for the home page", () => {
     expect(isHome({ ...home, hosting: { page: "ada", shareUrl: "https://connect.example/h/ada" } })).toBe(true);
   });
 
+  it('"Maya Chen is available now": each host whole; a server from before the rows is still taken', () => {
+    const row = { name: "Maya Chen", handle: "mayacooks", photoId: null, words: "Maya Chen is available now" };
+    expect(isHome({ ...home, nowForYou: [row] })).toBe(true);
+    expect(isHome({ ...home, nowForYou: [{ ...row, photoId: "photo-1" }] })).toBe(true);
+    expect(isHome({ ...home, nowForYou: [] })).toBe(true);
+    for (const broken of [{ ...row, handle: "" }, { ...row, handle: "maya chen" }, { ...row, handle: null }, { ...row, words: "" }, { ...row, photoId: 7 }, { ...row, name: undefined }, "Maya"]) expect(isHome({ ...home, nowForYou: [broken] })).toBe(false);
+    expect(isHome({ ...home, nowForYou: "none" })).toBe(false);
+  });
+
   it('"Check in with Sam": her reminders whose day has come, each whole; a server from before them is still taken', () => {
     const row = { id: "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a72", key: "mark-of-maya-and-sam", words: "Check in with Sam", done: "Done" };
     expect(isHome({ ...home, checkIns: [row] })).toBe(true);
