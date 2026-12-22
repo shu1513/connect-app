@@ -23571,3 +23571,12 @@ the new row, a sentence that stayed after its person had left): `plans/158-check
 One unit test (`src/lib/projects/copy.test.ts`, a large picture made smaller) sometimes runs
 out of its five seconds when this Mac is busy with the simulator; it passes alone and in the
 checks at GitHub. It is not from this feature.
+
+## Plan 158: a "Message" button in each box of "Haven't called lately" (21 December 2026)
+
+The founder asked for it after seeing the row: nothing on a box said that a touch opens a
+message. Each box now ends with a small "Message" button, on the website and in the apps
+(`plans/158-check-in.md`, "A "Message" button in each box"). The whole box stays the button.
+A display change: checked with types, style, all unit tests, the app's bundle, both real checks
+of the row (47 and 14 checks, each now expecting the word), and looked at on the test website
+at computer and phone size and on the iPhone simulator.

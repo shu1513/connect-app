@@ -560,6 +560,10 @@ export default async function HomePage(props: PageProps<"/">) {
                     <HostPhoto photoId={one.photoId} name={one.name} />
                     <span className="max-w-full font-bold break-words">{one.name}</span>
                     <span className="text-[#57534e]">{NOT_LATELY_WORDS.last(one.lastDay, today)}</span>
+                    {/* Looks like the "Message" button of the People list; the whole box is the button. In a narrow box it takes the box's width, and its word never breaks. */}
+                    <span className="mt-1 w-full rounded border border-neutral-500 px-1 py-1.5 text-[13px] whitespace-nowrap sm:w-auto sm:px-3 sm:text-sm" data-not-lately-message>
+                      {NOT_LATELY_WORDS.button}
+                    </span>
                   </button>
                 </form>
                 {/* On a narrow screen the photo stands under the "×", never beside it: a finger on the photo cannot press it. */}
