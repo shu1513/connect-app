@@ -23,7 +23,7 @@ describe("which way a host is paid", () => {
     expect(Object.keys(notes).sort()).toEqual(["AU", "GI", "HK", "JP", "NZ", "SG"]);
     // Aiko in Japan: 5.6% for Stripe and 2% for Connect, with every card, and no fixed piece. Of $20.00 she gets $18.48.
     expect(notes.JP).toBe(
-      "For hosts in Japan the fee is different. The customer's card is charged in your own name, through your own Stripe account, so Stripe's part is Stripe's price in Japan. " +
+      "For hosts in Japan the fee is different. The customer's card is charged in your own name, through your own Stripe account, so Stripe's payment processing fee is Stripe's price in Japan. " +
         feeExampleWords(2000, { example: true, view: feeWordsViewFor("JP") }) +
         " On the customer's card statement your display name stands in short after \"CONNECT*\", for example \"CONNECT* TOM T\" (in Latin letters; \"CALL\" if your name has none)." +
         " Your earnings wait in your own Stripe account, in your own money, until you collect them; once money has waited there 75 days, what is ready is paid to your bank without your asking.",
@@ -111,28 +111,28 @@ describe("the fee sentences for a host paid the host's way", () => {
 
   it("Tom in Australia reads his own rates, and the plan's figures for a $20 call", () => {
     expect(feeRuleWords(feeWordsViewFor("AU"))).toBe(
-      `The fee is 5.65% plus 20 cents per paid call: Stripe's part is 3.65% plus 20 cents and ${APP_NAME}'s part is 2%. Stripe's part includes its 2% for turning dollars into your own money. A card from outside Australia costs another 1.85%. Each collection costs 25 cents, which is Stripe's charge.`,
+      `The fee is 5.65% plus 20 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the card payment company, Stripe, has a payment processing fee of 3.65% plus 20 cents. Stripe's fee includes its 2% for turning dollars into your own money. A card from outside Australia costs another 1.85%. Each collection costs 25 cents, which is Stripe's charge.`,
     );
     expect(feeExampleWords(2000, { view: feeWordsViewFor("AU") })).toBe(
-      `Of a 15-minute call at $20.00, paid with a card from Australia, you get $18.67 (93.4%). Stripe's part is $0.93 (3.65% plus 20 cents) and ${APP_NAME}'s part is $0.40 (2%): 6.7% in total. With a card from outside Australia, Stripe's part is $1.30 (another 1.85% of the payment), so 8.5% in total, and you get $18.30.`,
+      `Of a 15-minute call at $20.00, paid with a card from Australia, you get $18.67 (93.4%). ${APP_NAME}'s fee for hosting is $0.40 (2%), and the card payment company, Stripe, has a payment processing fee of $0.93 (3.65% plus 20 cents): 6.7% in total. With a card from outside Australia, Stripe's fee is $1.30 (another 1.85% of the payment), so 8.5% in total, and you get $18.30.`,
     );
   });
 
   it("a host in Japan reads one rate, with no fixed amount and no dearer card", () => {
     expect(feeRuleWords(feeWordsViewFor("JP"))).toBe(
-      `The fee is 7.6% per paid call, whatever card the customer pays with: Stripe's part is 5.6% and ${APP_NAME}'s part is 2%. Stripe's part includes its 2% for turning dollars into your own money. Each collection costs 25 cents, which is Stripe's charge.`,
+      `The fee is 7.6% per paid call, whatever card the customer pays with: ${APP_NAME}'s fee for hosting is 2%, and the card payment company, Stripe, has a payment processing fee of 5.6%. Stripe's fee includes its 2% for turning dollars into your own money. Each collection costs 25 cents, which is Stripe's charge.`,
     );
     expect(feeExampleWords(2000, { view: feeWordsViewFor("JP") })).toBe(
-      `Of a 15-minute call at $20.00, paid with a card from Japan, you get $18.48 (92.4%). Stripe's part is $1.12 (5.6%) and ${APP_NAME}'s part is $0.40 (2%): 7.6% in total.`,
+      `Of a 15-minute call at $20.00, paid with a card from Japan, you get $18.48 (92.4%). ${APP_NAME}'s fee for hosting is $0.40 (2%), and the card payment company, Stripe, has a payment processing fee of $1.12 (5.6%): 7.6% in total.`,
     );
   });
 
   it("a host in Gibraltar reads all three rates", () => {
     expect(feeRuleWords(feeWordsViewFor("GI"))).toContain(
-      `Stripe's part is 3.5% plus 26 cents and ${APP_NAME}'s part is 2%. Stripe's part includes its 2% for turning dollars into your own money. A card from the European Economic Area costs another 1%, and a card from anywhere else outside Gibraltar another 1.75%.`,
+      `${APP_NAME}'s fee for hosting is 2%, and the card payment company, Stripe, has a payment processing fee of 3.5% plus 26 cents. Stripe's fee includes its 2% for turning dollars into your own money. A card from the European Economic Area costs another 1%, and a card from anywhere else outside Gibraltar another 1.75%.`,
     );
     expect(feeExampleWords(2000, { view: feeWordsViewFor("GI") })).toBe(
-      `Of a 15-minute call at $20.00, paid with a card from Gibraltar, you get $18.64 (93.2%). Stripe's part is $0.96 (3.5% plus 26 cents) and ${APP_NAME}'s part is $0.40 (2%): 6.8% in total. With a card from the European Economic Area, Stripe's part is $1.16 (another 1% of the payment), so 7.8% in total, and you get $18.44. With a card from anywhere else, Stripe's part is $1.31 (another 1.75% of the payment), so 8.6% in total, and you get $18.29.`,
+      `Of a 15-minute call at $20.00, paid with a card from Gibraltar, you get $18.64 (93.2%). ${APP_NAME}'s fee for hosting is $0.40 (2%), and the card payment company, Stripe, has a payment processing fee of $0.96 (3.5% plus 26 cents): 6.8% in total. With a card from the European Economic Area, Stripe's fee is $1.16 (another 1% of the payment), so 7.8% in total, and you get $18.44. With a card from anywhere else, Stripe's fee is $1.31 (another 1.75% of the payment), so 8.6% in total, and you get $18.29.`,
     );
   });
 });

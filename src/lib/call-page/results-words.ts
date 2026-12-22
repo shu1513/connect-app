@@ -412,10 +412,11 @@ export function receiptWords(input: ReceiptInput): ReceiptWords {
       const onCard = feeTermsOnCard(payment);
       const dearer = paid > 0 && onCard.foreignCard && onCard.terms.foreignCardBps > 0;
       row(
-        `Stripe's part${dearer ? ` (includes ${onCard.terms.foreignCardBps / 100}% for a card from ${onCard.nearCard ? "the European Economic Area" : `outside ${payment.sellerCountry === null ? "the US" : homeCardCountryName(payment)}`})` : ""}`,
+        // The founder, 21 December 2026: each row says what the fee is for, as the "Become a host" page does.
+        `Stripe's payment processing fee${dearer ?` (includes ${onCard.terms.foreignCardBps / 100}% for a card from ${onCard.nearCard ? "the European Economic Area" : `outside ${payment.sellerCountry === null ? "the US" : homeCardCountryName(payment)}`})` : ""}`,
         withPercent(parts.stripeCents, " of the payment"),
       );
-      row(`${APP_NAME}'s part`, withPercent(parts.connectCents));
+      row(`${APP_NAME}'s fee for hosting`, withPercent(parts.connectCents));
       row("The fee in total", withPercent(split.feeCents));
       row(role === "host" ? "Your share" : "Host's share", withPercent(split.hostShareCents));
       row(
