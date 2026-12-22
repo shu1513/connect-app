@@ -253,6 +253,7 @@ async function main() {
     await W.stopWait({ customerId: tom.id, hostId: maya.id });
     check("he presses Stop: no row, and the held notification does not go", (await look(tom.id)) === "" && !(await W.nowNoticeStillSo(tom.id, maya.id, period, at(T + 2 * SECOND))));
     check("touched all the same, it still opens her page", (await W.hostHandleForNow(tom.id, maya.id)) === maya.handle);
+    // (What the phone apps' home screen is sent, part 2, is looked at in scripts/app-home-check.ts, section 13.)
   } finally {
     // What this run made is removed, so the next run starts clean. (People are left as test data, like the other booking scripts do.)
     if (made.length) {

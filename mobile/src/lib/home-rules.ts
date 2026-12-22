@@ -83,6 +83,8 @@ export function isHome(data: unknown): data is AppHome {
   if (data.checkIns !== undefined && !isListOf(data.checkIns, (one) => isText(one.id) && /^[0-9a-f-]{36}$/i.test(one.id) && [one.key, one.words, one.done].every((word) => isText(word) && word !== ""))) return false;
   // Her reminders whole (plans/159, part 3): each on a real day, with her words and the people by their marks. Left out by a server from before it.
   if (data.reminders !== undefined && !isListOf(data.reminders, isReminder)) return false;
+  // "Maya Chen is available now" (plans/160, part 2; an older server sends none): her name, her page, her photo or none, and the row's words.
+  if (data.nowForYou !== undefined && !isListOf(data.nowForYou, (one) => isText(one.name) && isText(one.handle) && one.handle !== "" && (one.photoId === null || isText(one.photoId)) && isText(one.words) && one.words !== "")) return false;
   // "Haven't called lately" (plans/158, part 4; an older server sends none, and null means nobody): a title and at
   // least one person, each with their mark and all their words.
   if (data.lately !== undefined && data.lately !== null && !(isThing(data.lately) && isText(data.lately.title) && data.lately.title !== "" && (data.lately.button === undefined || isText(data.lately.button)) && Array.isArray(data.lately.people) && data.lately.people.length > 0 && isListOf(data.lately.people, isNotLately))) return false;

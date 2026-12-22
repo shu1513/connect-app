@@ -562,6 +562,12 @@ export type AppHome = {
    */
   reminders?: AppReminder[];
   /**
+   * "Maya Chen is available now" (plans/160-available-now-in-my-hours.md, part 2): the hosts he pressed "Notify me"
+   * for who are available now inside the hours he marked, and whom he could call. Green rows on top; a touch opens
+   * her page. Empty while "available now" is off for the apps. Left out by a server from before it.
+   */
+  nowForYou?: Array<{ name: string; handle: string; photoId: string | null; words: string }>;
+  /**
    * "Haven't called lately" (plans/158-check-in.md, part 4): up to three of her past customers, in the row's order.
    * Null when nobody is on it, and while the apps' messages are switched off (a touch opens the conversation). Left
    * out by a server from before it.
