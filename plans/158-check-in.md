@@ -54,12 +54,13 @@ in the app. It is sent only once phone notifications are switched on, which they
 built"). If she is in a call at that moment, it waits until the call is over (the founder, 19 December 2026).
 There is no email for a reminder, ever (the founder, 19 December 2026).
 
-**4. Who a reminder can be about, and when it is shown.** The same people she can keep a note about (the notepad's
-own rule): someone who really asked her for a call, whose account is open, with no block between the two. The
+**4. Who a reminder can be about, and when it is shown.** Someone who was her customer in a call that happened
+(the people with a box on her "People you have talked to"), and whom she can keep a note about by the notepad's
+own rule: his account is open, with no block between the two. The
 reminder is checked again whenever it would be shown or sent: if Sam has closed his account or one of them has
 blocked the other since, the row, the line in his box and the notification do not come, and she is not told why.
-It is kept meanwhile, and is back when the block is gone. A reminder is hers alone: Sam never learns of it, and
-it is on no page of the founder's.
+It is kept meanwhile, a page she left open cannot take it away then, and it is back when the block is gone. A
+reminder is hers alone: Sam never learns of it, and it is on no page of the founder's.
 
 ### B. The row "Haven't called lately"
 
@@ -214,6 +215,15 @@ day in her time zone. A gap is the number of calendar days from one call to the 
 out (so calls on three days running are one call day). "Call days" are the kept gaps plus one. The limit is a
 whole number of days, rounded up. He is overdue when the calendar days since his last call are MORE than the
 limit: with 45 he is first shown on day 46.
+
+### Astra's read of part 1's code (21 December 2026)
+
+Five points, all taken: "Remove" in a box that is out of date now answers with the reminder she really has (it
+used to look removed); setting and removing tell the home page it changed, so the Back button cannot bring an old
+row back; a reminder that is hidden by a block cannot be removed from a page left open (it is kept, as the plan
+says); a reminder can only be set about someone she has had a call with (someone who only asked has no box to
+open); and the check now looks for her note's words and "Message" in the opened box. Astra found nothing in the
+day rules (tried over 400 years of days and 418 time zones), the locking, the wipe or the database step.
 
 ## For the lawyer (written into `docs/for-the-lawyer.md` with the part it belongs to)
 

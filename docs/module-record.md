@@ -23366,10 +23366,13 @@ phone apps are parts 2 to 4.
 
 Astra read the plan before any code (ten points; see the plan for what was taken): each
 setting has its own number so an old page cannot take away a newer reminder, a wipe of either
-account deletes it, and the home row opens his notes straight away.
+account deletes it, and the home row opens his notes straight away. Astra then read the code
+(five points, all taken): "Remove" in a box that is out of date answers with the reminder she
+really has, the Back button cannot bring an old row back, a reminder hidden by a block cannot be
+removed from a page left open, and one can only be set about someone she has had a call with.
 
 Checked: type and style checks; the new tests of the day rules; a new check,
-`check-in-check` (39 checks on a private database: who may set one, the day by her time zone,
+`check-in-check` (41 checks on a private database: who may set one, the day by her time zone,
 the customer's pages, a block and a closed account, the real buttons in a hidden browser at
 computer and phone width, no email or message or phone alert, the wipe); the older
 `home-check`, `app-home-check` and `dated-notes-check` on the same database (two checks fail

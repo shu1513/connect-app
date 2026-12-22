@@ -78,10 +78,7 @@ export function useCheckInBell({ hostId, customerId, name, checkIn }: { hostId: 
             type="button"
             className="min-h-11 text-sm text-[#78716c] underline underline-offset-2"
             disabled={busy}
-            onClick={() => void step(async () => {
-              const answer = await removeCheckInNow({ hostId, id: current.id });
-              return answer.ok ? { ok: true, checkIn: null } : answer;
-            })}
+            onClick={() => void step(() => removeCheckInNow({ hostId, customerId, id: current.id }))}
           >
             {CHECK_IN_WORDS.remove}
           </button>

@@ -83,6 +83,21 @@ export async function talkedBefore(userId: string, otherIds: string[], now: Date
   return before;
 }
 
+/**
+ * Whether this person was this host's customer in at least one call that counts as "they have talked": the people
+ * with a box, a pencil and a bell on her "People you have talked to". It says nothing about blocks or closed
+ * accounts: whoever asks this asks about those too.
+ */
+export async function wasCustomerOf(hostId: string, customerId: string, now: Date, reader: Reader = db): Promise<boolean> {
+  const found = await reader
+    .select({ id: schema.calls.id })
+    .from(schema.calls)
+    .innerJoin(schema.bookings, eq(schema.bookings.callId, schema.calls.id))
+    .where(and(eq(schema.calls.hostId, hostId), eq(schema.calls.customerId, customerId), talked(now)))
+    .limit(1);
+  return found.length > 0;
+}
+
 /** The people this person has had calls with, most recent first. Never an email, a blocked person or a closed account. */
 export async function contactsOf(userId: string, now: Date): Promise<Contact[]> {
   const calls = await db

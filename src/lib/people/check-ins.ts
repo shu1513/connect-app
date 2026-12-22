@@ -5,16 +5,19 @@
  * and never handed to the customer, another host or the founder.
  *
  * Who may keep one about whom is the notepad's own check (contacts.ts): the person really asked her for a call, no
- * block either way, both accounts open. Setting asks it in the same step as the write; every read here asks it
- * again, so a reminder is hidden for exactly as long as her notepad about that person is, and she is never told why.
+ * block either way, both accounts open. Setting asks it in the same step as the write, and asks besides that he
+ * was her customer in a call that happened: the people with a box on her "People you have talked to", where the
+ * reminder leads. Every read here asks the notepad's check again, so a reminder is hidden for exactly as long as
+ * her notepad about that person is, and she is never told why. It is kept meanwhile: while it is hidden, a page
+ * she left open cannot take it away either.
  *
  * Each setting has a number of its own, and "Done" and "Remove" name that number: a page she left open cannot take
  * away a reminder she has set afresh since.
  */
 import { and, asc, eq, inArray, lte } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { type CheckIn, checkInDay, type CheckInWhen } from "@/lib/home/check-in";
-import { haveAskedHost, holdForNote } from "./contacts";
+import { CHECK_IN_WORDS, type CheckIn, checkInDay, type CheckInWhen } from "@/lib/home/check-in";
+import { haveAskedHost, holdForNote, NoteError, wasCustomerOf } from "./contacts";
 
 const checkIns = schema.checkIns;
 const IS_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -29,6 +32,7 @@ export async function setCheckIn(input: { hostId: string; customerId: string; wh
     // The notepad's own check, held until the reminder is written. It takes her calendar's lock, so two settings of
     // hers at one moment are written one after the other, and one row is left.
     await holdForNote(tx, input.hostId, input.customerId);
+    if (!(await wasCustomerOf(input.hostId, input.customerId, input.now, tx))) throw new NoteError(CHECK_IN_WORDS.notAllowed);
     await tx.delete(checkIns).where(and(eq(checkIns.hostId, input.hostId), eq(checkIns.customerId, input.customerId)));
     const [made] = await tx.insert(checkIns).values({ hostId: input.hostId, customerId: input.customerId, dueDay: day, createdAt: input.now }).returning({ id: checkIns.id });
     return { id: made.id, day };
@@ -37,11 +41,25 @@ export async function setCheckIn(input: { hostId: string; customerId: string; wh
 
 /**
  * "Done" and "Remove": she takes one of her reminders away, by its number. Only her own: another host's is not
- * found. True when one was removed; false when it was gone already, or set afresh since (it has a new number).
+ * found. And only while she may keep a note about that person, by the notepad's own check, in the same step as the
+ * removal: a reminder that is hidden from her (a block, a closed account) is "not there" for a page she left open,
+ * and is still there when the block is gone. True when one was removed; false when it was gone already, hidden, or
+ * set afresh since (it has a new number).
  */
 export async function removeCheckIn(input: { hostId: string; id: string }): Promise<boolean> {
   if (!IS_ID.test(input.id)) return false;
-  return (await db.delete(checkIns).where(and(eq(checkIns.id, input.id), eq(checkIns.hostId, input.hostId))).returning({ id: checkIns.id })).length > 0;
+  const hers = and(eq(checkIns.id, input.id), eq(checkIns.hostId, input.hostId));
+  return db.transaction(async (tx) => {
+    const [row] = await tx.select({ customerId: checkIns.customerId }).from(checkIns).where(hers);
+    if (!row) return false;
+    try {
+      await holdForNote(tx, input.hostId, row.customerId);
+    } catch (error) {
+      if (error instanceof NoteError) return false;
+      throw error;
+    }
+    return (await tx.delete(checkIns).where(hers).returning({ id: checkIns.id })).length > 0;
+  });
 }
 
 /** For "People you have talked to": her reminder about each of these people, for the ones she has one about and may read it. */

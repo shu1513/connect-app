@@ -3,12 +3,12 @@
  *
  *   - a host sets a reminder about someone who asked her for a call, "Next week" or "Next month", counted from the
  *     day where she is; a second one takes the place of the first, with a number of its own, so the old number
- *     removes nothing; nobody can set one about someone who never asked them, and another host cannot remove hers;
+ *     removes nothing; nobody can set one about someone they never had a call with, and another host cannot remove hers;
  *   - her "People you have talked to" shows the line and the dot on the bell, and her home page shows the row
  *     "Check in with …" from the reminder's day on (by her own time zone), and not before;
  *   - the customer's own pages never contain any of it;
- *   - across a block, or with the customer's account closed, it is on none of her pages and cannot be set, and is
- *     back when the block is gone;
+ *   - across a block, or with the customer's account closed, it is on none of her pages, cannot be set and cannot be
+ *     removed from a page she left open, and is back when the block is gone;
  *   - in a real browser: the bell, "Next week", "Next month", "Remove", the row's link (which opens his box with her
  *     notes), and "Done", which leaves her on the days she was looking at; nothing is wider than a phone's screen;
  *   - wiping either person's account deletes it;
@@ -142,6 +142,10 @@ async function main() {
     const sam = await signUp("Sam");
     const nora = await person("Nora");
     const tess = await person("Tess");
+    // Dana asked Maria for a call, and Maria said no: the two never talked.
+    const dana = await person("Dana");
+    const later = new Date(now.getTime() + 3 * DAY);
+    await db.insert(schema.bookings).values({ hostId: maria.id, customerId: dana.id, startsAt: later, endsAt: new Date(later.getTime() + 30 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 2000, totalCents: 4000, freeCancelMinutes: 0, stage: "declined", requestKey: randomUUID(), requestedAt: now, decidedAt: now, endedAt: now, endedReason: "declined by the host" });
     await asHost(maria.id, "maria");
     await asHost(nora.id, "nora");
     await talked(maria.id, sam.id);
@@ -175,6 +179,7 @@ async function main() {
     check('she picks "Next month": it takes the place of the first, with a number of its own', stored.length === 1 && stored[0].id === second.id && second.id !== first.id && stored[0].dueDay === checkInDay("month", today), stored);
     check("the first one's number, from a page she left open, removes nothing", (await C.removeCheckIn({ hostId: maria.id, id: first.id })) === false && (await rowsOf(maria.id)).length === 1);
     check("she cannot set one about someone who never asked her for a call", (await refusal(set(maria.id, tess.id, "week"))) === "refused");
+    check("nor about someone who asked and never had a call with her: there is no box for the reminder to open", (await refusal(set(maria.id, dana.id, "week"))) === "refused" && (await rowsOf(maria.id)).length === 1);
     check("nor can Sam, her customer, set one about her", (await refusal(set(sam.id, maria.id, "week"))) === "refused" && (await rowsOf(sam.id)).length === 0);
     check("another host cannot remove hers by its number, nor can the customer it is about", (await C.removeCheckIn({ hostId: nora.id, id: second.id })) === false && (await C.removeCheckIn({ hostId: sam.id, id: second.id })) === false && (await rowsOf(maria.id)).length === 1);
     check("something that is not a number of one removes nothing", (await C.removeCheckIn({ hostId: maria.id, id: "not-an-id" })) === false && (await C.removeCheckIn({ hostId: maria.id, id: randomUUID() })) === false);
@@ -226,6 +231,7 @@ async function main() {
     await block({ blockerId: sam.id, blockedId: maria.id, now: new Date() });
     check("Sam blocks Maria: her reminder about him is on none of her pages", hidden(await shownTo()), await shownTo());
     check("and she can set no new one", (await refusal(set(maria.id, sam.id, "week"))) === "refused");
+    check('"Done" or "Remove" from a page she had left open removes nothing: the hidden reminder is still stored', (await C.removeCheckIn({ hostId: maria.id, id: second.id })) === false && (await rowsOf(maria.id)).length === 1);
     await unblock(sam.id, maria.id);
     await block({ blockerId: maria.id, blockedId: sam.id, now: new Date() });
     check("the same when she blocks him", hidden(await shownTo()) && (await refusal(set(maria.id, sam.id, "week"))) === "refused");
@@ -233,7 +239,7 @@ async function main() {
     const back = await shownTo();
     check("with the block gone it is back: it was kept, only hidden", back.home && back.people && back.due === 1, back);
     await db.update(schema.user).set({ closedAt: new Date() }).where(eq(schema.user.id, sam.id));
-    check("Sam's account closed: the reminder is on none of her pages, and she can set no new one", hidden(await shownTo()) && (await refusal(set(maria.id, sam.id, "week"))) === "refused", await shownTo());
+    check("Sam's account closed: the reminder is on none of her pages, and she can set no new one or remove this one", hidden(await shownTo()) && (await refusal(set(maria.id, sam.id, "week"))) === "refused" && (await C.removeCheckIn({ hostId: maria.id, id: second.id })) === false, await shownTo());
     await db.update(schema.user).set({ closedAt: null }).where(eq(schema.user.id, sam.id));
     check("the reminder was stored all the while", (await rowsOf(maria.id)).length === 1 && (await rowsOf(maria.id))[0].id === second.id);
 
@@ -314,6 +320,10 @@ async function main() {
     await press(CHECK_IN_WORDS.month);
     const monthDay = checkInDay("month", checkInToday(ZONE, new Date()));
     check('the bell again, "Next month": the line changes to that day, and one reminder is stored', (await until(lineIs(monthDay))) && (await rowsOf(maria.id)).length === 1 && (await rowsOf(maria.id))[0].dueDay === monthDay, await rowsOf(maria.id));
+    // The box is now an old one: she sets "Next week" afresh somewhere else, and presses "Remove" here.
+    const afresh = await set(maria.id, sam.id, "week");
+    await press(CHECK_IN_WORDS.remove);
+    check('"Remove" in a box that is out of date removes nothing, and the box then shows the reminder she has', (await until(lineIs(afresh.day))) && (await stateOfBell()) === "set" && (await rowsOf(maria.id))[0]?.id === afresh.id, await rowsOf(maria.id));
     await press(CHECK_IN_WORDS.remove);
     check('"Remove": the line is gone, the bell has no dot, and nothing is stored', (await until(lineIs(null))) && (await stateOfBell()) === "empty" && (await rowsOf(maria.id)).length === 0);
     await open(390, "/contacts", `${box} [data-check-in-bell]`);
@@ -324,6 +334,8 @@ async function main() {
 
     console.log("\n6. In a browser: the row on her home page, and Done");
     await moveTo(today);
+    const noteWords = `Ask how the exam went ${RUN}`;
+    await db.insert(schema.hostNotes).values({ hostId: maria.id, customerId: sam.id, text: noteWords });
     const [due] = await rowsOf(maria.id);
     const farDay = dayFrom(today, 40);
     await open(1280, `/?day=${farDay}`, `[data-check-in-due="${due.id}"]`);
@@ -332,7 +344,15 @@ async function main() {
     check("phone-sized: the row is there, and nothing is wider than the screen", (await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth")) === true);
     await inPage(`document.querySelector('[data-check-in-due="${due.id}"] a').click()`);
     const there = await until(`location.pathname === "/contacts" && location.hash === ${JSON.stringify(`#person-${sam.id}`)} && document.querySelectorAll(${JSON.stringify(`${box} textarea`)}).length === 1`);
-    check("a press on the words opens Sam's box with her notes open and \"Message\" beside the pencil", there && (await inPage<string>(`document.querySelector(${JSON.stringify(`${box} [data-note-pencil]`)}).getAttribute("aria-expanded")`)) === "true" && (await count(`${box} [data-check-in="${today}"]`)) === 1, await inPage<string>("location.href"));
+    check(
+      "a press on the words opens Sam's box with her note about him open and \"Message\" beside the pencil",
+      there &&
+        (await inPage<string>(`document.querySelector(${JSON.stringify(`${box} [data-note-pencil]`)}).getAttribute("aria-expanded")`)) === "true" &&
+        (await inPage<string>(`document.querySelector(${JSON.stringify(`${box} textarea`)}).value`)) === noteWords &&
+        (await textOf(`${box} [data-write-to] button`)).trim() === "Message" &&
+        (await count(`${box} [data-check-in="${today}"]`)) === 1,
+      await inPage<string>("location.href"),
+    );
     await open(1280, `/?day=${farDay}`, `[data-check-in-due="${due.id}"]`);
     await inPage(`[...document.querySelectorAll('[data-check-in-due="${due.id}"] button')].find((b) => b.textContent.trim() === ${JSON.stringify(CHECK_IN_WORDS.done)}).click()`);
     const gone = await until(`document.querySelectorAll("[data-check-in-due]").length === 0`);
@@ -369,6 +389,7 @@ async function main() {
     const ids = made.length ? made : ["-"];
     const quietly = (work: PromiseLike<unknown>) => Promise.resolve(work).then(() => undefined, (error: Error) => console.log(`  (clean-up: ${error.message.slice(0, 160)})`));
     await quietly(db.delete(checkIns).where(or(inArray(checkIns.hostId, ids), inArray(checkIns.customerId, ids))));
+    await quietly(db.delete(schema.hostNotes).where(or(inArray(schema.hostNotes.hostId, ids), inArray(schema.hostNotes.customerId, ids))));
     await quietly(db.delete(schema.blocks).where(or(inArray(schema.blocks.blockerId, ids), inArray(schema.blocks.blockedId, ids))));
     await quietly(db.delete(schema.bookings).where(or(inArray(schema.bookings.hostId, ids), inArray(schema.bookings.customerId, ids))));
     if (callIds.length) await quietly(db.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, callIds)));

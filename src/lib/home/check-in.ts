@@ -50,7 +50,7 @@ export const CHECK_IN_WORDS = {
   /** The row on her home page from that day on. */
   due: (name: string) => `Check in with ${name}`,
   done: "Done",
-  notAllowed: "A reminder can only be about someone who has asked you for a call.",
+  notAllowed: "A reminder can only be about someone you have had a call with.",
   signedOut: "You are not signed in any more. Sign in again, and set it then.",
   wentWrong: "Something went wrong. Please try again.",
 } as const;
