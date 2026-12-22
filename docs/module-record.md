@@ -23540,6 +23540,38 @@ step of the migration was tried by hand on a row in the old shape. `app-home-che
 Read by Astra (seven points, all taken; the plan lists them) and checked again after the
 fixes.
 
+## Plan 158, part 4: the row "Haven't called lately" in the phone apps (21 December 2026)
+
+Plan: `plans/158-check-in.md` ("Part 4 as built").
+
+The app's home screen has the same box as the website, over the calendar: up to three past
+customers side by side, each with photo, name and "Last call Nov 23". A touch opens her
+conversation with that person; "×" takes him off until his next call with her.
+
+The app's home answer gained `lately` (the title and the people, each by the mark her People
+list names them by; null when nobody is on the row and while the apps' messages are switched
+off). One new step, `POST /api/app/contacts/[key]/not-lately-hide`, on the function the
+website's "×" calls. An older server sends no `lately`, and an older app ignores it. The day in
+"Last call Nov 23" no longer breaks in the middle, on the website too.
+
+Checked: the type and style checks and all unit tests of both sides (a new one for the app's
+checker), the app's bundle (`expo export`), a new real check, `scripts/not-lately-app-check.ts`
+(14 checks: the row in the answer and its order, a customer's answer, the messages switch, the
+touch that opens the conversation, "×" and who may not use it, that no account number is in any
+answer and nothing is sent), and looked at on the iPhone simulator (the row, the opened
+conversation, "×"; not on the Android phone). The older `not-lately-check` and
+`app-home-check` were run again (the last still has its one failure about a test address,
+which is not from this change); it lists the app's fields exactly and was given the new one.
+
+Astra read the code and named four points, all in the app's row and all taken (a sign-out met
+after she left the screen, a reading for an older calendar day, buttons that came back before
+the new row, a sentence that stayed after its person had left): `plans/158-check-in.md`,
+"Astra's read of part 4's code". The app's checks and both real checks were run again after.
+
+One unit test (`src/lib/projects/copy.test.ts`, a large picture made smaller) sometimes runs
+out of its five seconds when this Mac is busy with the simulator; it passes alone and in the
+checks at GitHub. It is not from this feature.
+
 ## Plan 159, part 2: reminders on the website's calendar (21 December 2026)
 
 Plan: `plans/159-reminders-on-the-calendar.md`. A host can now put a reminder on any day of

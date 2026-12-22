@@ -10,9 +10,13 @@ export const NOT_LATELY_SHOWN = 3;
 /** One person on the row, as the website draws it. `lastDay` is the day of his last call with her, where she is. */
 export type NotLately = { customerId: string; name: string; lastDay: string; photoId: string | null };
 
-/** "Nov 2", and "Nov 2, 2025" for a day in another year than today's. */
+/**
+ * "Nov 2", and "Nov 2, 2025" for a day in another year than today's. The day is held together (its spaces do not
+ * break): in a narrow box the line breaks before the day, never inside it.
+ */
 export function lastCallDayWords(day: string, today: string): string {
-  return day.slice(0, 4) === today.slice(0, 4) ? checkInDayWords(day) : `${checkInDayWords(day)}, ${day.slice(0, 4)}`;
+  const words = day.slice(0, 4) === today.slice(0, 4) ? checkInDayWords(day) : `${checkInDayWords(day)}, ${day.slice(0, 4)}`;
+  return words.replace(/ /g, "\u00a0");
 }
 
 export const NOT_LATELY_WORDS = {
