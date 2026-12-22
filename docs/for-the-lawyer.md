@@ -6425,3 +6425,13 @@ takes 7 to 14 days; Stripe shows you its own estimate." became "Stripe then pays
 first payout typically takes 7 to 14 days." Left out: that Stripe pays "on its own schedule"
 and that Stripe shows its own estimate. The fee, the dearer card, the 25 cents per collection,
 the 24 hours and the "later if the customer has not paid yet or asks for a refund" all stay.
+
+**Added later the same day (the founder).** Three more things wait behind one line each; nothing
+was reworded or left out. (1) On a member's page, the monthly receipts are behind "Monthly
+receipts", on the website and in the apps: what is held or taken for the running month is still
+said at the top of the page, and "Your next payment" stays in view. (2) In the apps, the
+"Cancel membership" box is behind its title, as it has been on the website; a 14-day request
+that is on record keeps it open. (3) In the apps, "I have moved to another country" is one
+line on a host's profile screen, and its paragraph, list and button open at a press, as on the
+website. Question: is it enough that the ways to cancel a membership are one press away, on a
+page the member reaches from "Your memberships"?
