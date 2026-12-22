@@ -443,7 +443,7 @@ async function main() {
       check("and that sentence does not promise that nobody can join again", !/nobody can/i.test(REPORT_WORDS.stopping) && /being ended/.test(REPORT_WORDS.stopping) && /has been ended for both of you/.test(REPORT_WORDS.stopped));
       const { closeCallIfDue } = await import("../src/lib/video/closing");
       check("a call that is not there is never taken for a closed room", (await closeCallIfDue(randomUUID())) === "no such call");
-      check("it says that reporting someone also blocks them", body?.words.includes("Reporting someone also blocks them") === true);
+      check("it says that reporting someone also blocks them", body?.words.includes("Reporting also blocks this person") === true);
       check("the app reports from a call, a request or a host's page (and, since part 17b, a message: app-conversations-check), and from nothing else", (await form(`profile=${handle}`, stranger.jar)).reply.status === 200 && (await form(`booking=${randomUUID()}`, cust.jar)).reply.status === 200 && refusal((await form(`post=${randomUUID()}`, cust.jar)).reply) === "not_found" && refusal((await form("", cust.jar)).reply) === "not_found" && refusal((await form(`call=${open.call.id}&profile=${handle}`, cust.jar)).reply) === "not_found" && refusal((await form("profile=..%2Fadmin", cust.jar)).reply) === "not_found");
 
       check("what is sent must be whole", refusal(await send({ place: "call", id: open.call.id }, cust.jar)) === "not_valid" && refusal(await send({ place: "post", id: randomUUID(), reason: "other", text: "" }, cust.jar)) === "not_valid" && refusal(await send({ place: "call", id: open.call.id, reason: "other", text: 7 }, cust.jar)) === "not_valid" && refusal(await send(null, cust.jar)) === "not_valid");

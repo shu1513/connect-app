@@ -162,7 +162,8 @@ export async function videoSlidesFor(personId: string, now: Date): Promise<Map<s
     out.set(network, {
       label: POST_WORDS.slide(name),
       on: isOn,
-      words: isOn ? POST_WORDS.slideOn(name) : POST_WORDS.slideOff(name),
+      // While it is off the slide itself says so (the founder, 21 December 2026: less to read).
+      words: isOn ? POST_WORDS.slideOn(name) : "",
       failing: failing.some((one) => one.network === network) ? POST_WORDS.failing(name) : null,
     });
   }

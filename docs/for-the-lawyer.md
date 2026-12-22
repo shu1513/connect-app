@@ -6250,7 +6250,7 @@ the agreement would have to be accepted again by every host, so its words were l
 3. Must the Host Agreement use the same two names as the screens, and if so, can that wait
    for the next version that is written for another reason?
 
-## 106. "Remind me to check in": a host's reminder about a customer (new, plan 158 parts 1 and 2, 21 December 2026; asked for by the founder; built for the website and the phone apps)
+## 106. "Remind me to check in" and "Haven't called lately": a host's reminder about a customer, and a suggestion whom to write to (new, plan 158 parts 1 to 3, 21 December 2026; asked for by the founder; the reminder is built for the website and the phone apps, the suggestion for the website so far)
 
 A host can set a reminder about a past customer. Maya opens Sam's box on "People you have
 talked to", presses a bell and picks "Next week" or "Next month". From that day her home
@@ -6284,3 +6284,140 @@ notification was written. Real phone notifications are still switched off for ev
 
 4. Is a notification with no name on a locked screen enough care here, given that the
    reminder is about a named customer?
+
+**Added with part 3 ("Haven't called lately", on the website).** A host's home page can now
+show a box "Haven't called lately" with up to three of her past customers: photo, name and
+the day of the last call ("Last call Nov 2"). A press opens her conversation with that
+person; nothing is written or sent until she writes herself. This is the first place where
+Creator Blvd itself suggests whom she might write to.
+
+Who is suggested is worked out from the days of that customer's past calls with her, and
+from nothing else about him: someone who called every week is suggested after three weeks
+of silence, someone with one call after 45 days, never later than 180 days. The result is
+not stored; it is worked out afresh each time she opens her home page. Never suggested:
+anyone with a call, a request or proposed times still open with her; anyone whose account
+is closed; anyone who blocked or reported her, or whom she blocked or reported; anyone who
+switched her messages off or unfollowed her; anyone with whom a call was ever ended with
+"End call and report", or whose last call has a refund request or a bank dispute; anyone either of them
+wrote to in the last 30 days. She is never told why someone is not there. A small "×"
+takes a person off her row; that press is stored (who pressed, about whom, when) and is
+deleted when either account is wiped. The customer is never told that he was suggested.
+
+5. Creator Blvd now suggests to a host whom to write to. Does that make her message, or
+   the suggestion itself, marketing that Creator Blvd takes part in (the UK and the EU)?
+   Does it matter that she writes and sends the message herself, to a past customer of
+   hers, inside the app, and that he can switch her messages off?
+6. The suggestion is worked out from a customer's history of calls with her. Is that
+   "profiling" that the Privacy Policy must name, and must he be able to object to it?
+7. Is leaving out the people listed above enough care for people who may not want to hear
+   from her, or is more needed (for example a setting "do not suggest me")?
+8. She is never told why someone is missing, but she could sometimes work it out: a regular
+   who is not on her row has done one of a short list of things (blocked or reported her,
+   unfollowed her, switched her messages off, asked for a refund). Is that a problem?
+
+## 107. Less to read on every screen: what was shortened or folded (new, 21 December 2026; asked for by the founder)
+
+The founder asked for a walk through every screen of the website and the apps, and for every
+sentence nobody needs to be cut ("cut all unnecessary noise safely"). **No rule, no price and
+no right changed. Only what stands on the screens did.** Sentences that money, safety or the
+law rest on were shortened or folded behind a button, never dropped; the agreements, the card
+terms in the request box ("Your card is saved for your next calls." stays, it is part of the
+card consent, section 94), the Identity Check Notice, the block box and the page for deleting
+an account were not touched. A second reader (Astra) went through the list before anything
+was cut, and its points are taken. Below is every such line, as it reads now (the app's name
+stands where "Connect" is).
+
+**Money**
+
+1. Hosting page, "Getting paid". The fee paragraph of section 105 is behind a button, "Fees
+   and how you are paid", on the website and in the apps; the sign-up form still shows it in
+   full. Under the price field one line stays in view: "At $25.00 per 15 minutes you get
+   $23.47 with a card from the United States." (the card's country is named whenever a card
+   from elsewhere costs more), with the whole example of section 105 folded under it.
+2. The earnings box: "$47.00 to your Stripe account after the $0.25 collection charge."
+   (before: two sentences that named the charge, the amount and the account). For a host
+   outside the United States it still adds "Stripe then pays your bank in your own money, at
+   its exchange rate of that moment."
+3. The cancelling rule a host picks: "Customers can cancel for free" over the choices, and
+   under them "After that they pay the full booked price. You can refund them."
+4. A booked call, for a customer: the amount line says "up to $50.00" (it is a ceiling, not a
+   price); "Booked: … to …" became one time line; before the room opens one line, "Opens
+   Dec 25, 10:55 AM EST" or, in the last hour, "The room opens in 12:40."
+5. "Propose another time", for the host: "This ends their request. They have 24 hours to
+   choose a time; it is then booked without asking you again."
+6. A member's page. The hold is said once, at the top, with its deadline ("… taken when you
+   make your first booking of the month, or on Dec 24, 7:59 PM EST, whichever comes first");
+   the month's receipt says only "Held on your card, not yet taken." "Your next payment" is
+   unchanged. In the apps, "Cancel now" and "Cancel within 14 days" no longer have their
+   paragraph over the button: the same words stand in the question the button asks before
+   anything happens (they did already). "Cancel at the end of the month" acts at one press
+   and keeps its paragraph in view. A 14-day request that is on record and not finished stays
+   in view. The last day reads "until the end of Jan 5, 2027 (UTC)" (before: "2027-01-05").
+7. On a host's page, a member's box: the sentence "A call you book with your membership is
+   booked at once … It must end before your month ends." is gone there; the box that books
+   says both points before the booking. The link reads "Manage membership".
+8. Past calls: an ordinary finished call shows no "Finished" and no "Charged $26.03" (the
+   amount is under "Details"). Everything that is not ordinary is still said in the list:
+   cancelled, refunded, not charged, a payment that failed, "Rate".
+9. Saved cards, empty: "No saved card."
+10. Yearly statement: "What the columns mean" is folded on the screen and written out on a
+    printed page. The box "This is a summary for your own records. It is not a tax form. …"
+    stays in view.
+
+**Safety and privacy**
+
+11. The ID check. On "Confirm who you are" the paragraph over the notice is one line:
+    "Stripe checks your photo ID and a selfie to confirm that you are 18 or older." The
+    Identity Check Notice, the tick and the button under it are unchanged. On the Hosting
+    page the check stands once, in the to-do list; on the Account page: "Not confirmed." and
+    the button "Confirm your ID".
+12. Report form: "Only our team reads this. Reporting also blocks this person: they cannot
+    contact you again." The emergency line and the link to the rules stay.
+13. A conversation: "Stop messages from … between calls" and "Block" are behind a button with
+    three dots, as on the page after a call. The sentence under the switch is gone. The block
+    still asks first, in its box. The line about paying only through Connect stays.
+14. Following: no notice after "Follow" or "Unfollow" (the button itself changes), and no
+    paragraph over a host's list of followers.
+15. Account page: "From recent ratings of up to about 50 people." stays (section 26). The
+    Facebook line: "Use the same email address at Facebook. We get your name, email address
+    and account number from Facebook." (it said "and nothing else" before, which left out the
+    account number the Privacy Policy names). One tick for reminders: "Reminders for calls and
+    requests, by email and on my phone".
+16. Social accounts on the Hosting page: only "Connecting another account of the same network
+    replaces the old one."; "Confirmed. It is shown on your page." is no longer drawn for an
+    ordinary confirmed account (the account's name with its tick is).
+17. Connection test page: "Takes about 12 seconds." The two paragraphs around it are gone,
+    among them "does not use your camera or microphone. Only you see the answer, and nothing
+    about it is kept." The apps' line that the camera's picture is sent stays (section 28).
+18. A host's project page: "Anyone can read your project diary when your page is public."
+
+**Questions:**
+
+1. Points 1 to 3: may the fee's parts and the rate for a card from elsewhere stand behind a
+   button on the Hosting page, when the sign-up form showed them in full (sections 44, 105)?
+   Is the short late-cancelling line enough where a host picks her rule (Payment Terms 6)?
+2. Points 4 and 5: is "up to $50.00" on a booked call, and the short hint for the host,
+   enough before a changed booking is agreed (section 79)?
+3. Point 6: is the 14-day button easy enough to find when its paragraph is in the question
+   and not over the button, and is "until the end of Jan 5, 2027 (UTC)" the right way to
+   state the last day (section 23; Payment Terms 10.2 and 12.3)?
+4. Points 8 and 14: may an ordinary charged amount stand one press away on the list of past
+   calls, and is following after a call still told well enough without the notices
+   (sections 102 and 103)?
+5. Points 12 and 13: are the shortened report line and the block behind three dots enough
+   for what the app stores ask of an app with messages (sections 8, 86, 88)?
+6. Point 11: does the notice alone say enough about the date of birth, the mark made from
+   the ID's number and when our team may look at the ID picture (sections 15 and 49)?
+7. Point 17: the Privacy Policy (version of 21 December 2026, the list of what is collected)
+   still names connection-test results, while section 28 says nothing of the page's test is
+   kept. Which of the two should the policy say? (Found on this walk; not changed.)
+
+**Added the same day, after the founder saw the opened box.** Behind "Fees and how you are
+paid" the rules are now short lines, one sentence each, on the website and in the apps; put
+together they are the same paragraph. Two sentences were shortened. "Collect your earnings with
+the button below, once every 24 hours." became "Collect once every 24 hours." And "After we
+send it, Stripe pays your bank on its own schedule. Your first payout from Stripe typically
+takes 7 to 14 days; Stripe shows you its own estimate." became "Stripe then pays your bank. A
+first payout typically takes 7 to 14 days." Left out: that Stripe pays "on its own schedule"
+and that Stripe shows its own estimate. The fee, the dearer card, the 25 cents per collection,
+the 24 hours and the "later if the customer has not paid yet or asks for a refund" all stay.

@@ -605,7 +605,7 @@ async function main() {
       const quiet = (await conversationsBetween(hana.id, olga.id))[0].id;
       const hers = await page(`/conversations/${quiet}`, hana.jar);
       const his = await page(`/conversations/${quiet}`, olga.jar);
-      check("the blocked host reads the very sentence of the switch", hers.words.includes(`${olga.name} is not taking messages right now.`) && hers.html.includes('data-closed="not_taking"') && !hers.words.includes("blocked"));
+      check("the blocked host reads the very sentence of the switch", hers.words.includes(`${olga.name} is not taking messages right now.`) && hers.html.includes('data-closed="not_taking"') && !hers.words.replace("never that you blocked them", "").includes("blocked"), hers.words.match(/.{0,80}blocked.{0,60}/)?.[0] ?? `${hers.status}`);
       check("the one who blocked reads You blocked this person, and has no box, no switch and no booking button", his.words.includes("You blocked this person.") && !his.html.includes("data-composer") && !his.html.includes("data-mute") && !his.html.includes("data-book"));
       await unblock(olga.id, hana.id);
     }

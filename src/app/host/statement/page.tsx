@@ -28,6 +28,42 @@ export default async function StatementPage(props: PageProps<"/host/statement">)
   const cell = "border border-neutral-400 px-2 py-1 text-right tabular-nums";
   const head = "border border-neutral-400 px-2 py-1 text-left align-bottom";
 
+  // What each column means: folded on the screen, written out on a printed page (21 December 2026).
+  const columns = (
+      <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+        <li>
+          <strong>Paid by customers:</strong> what was charged to your customers. A member&apos;s month is counted when the member paid it. A tip is counted as the customer paid it; its payment fee is part of that.
+        </li>
+        <li>
+          <strong>Given back:</strong> refunds, in the month the refund was written into our books. A payment of December given back in January is in two different years.
+        </li>
+        <li>
+          <strong>{`Carried by ${APP_NAME}:`}</strong>{` what ${APP_NAME} paid itself after you had collected your share. Two things are in it: a refund of a contribution or a tip that ${APP_NAME} once gave from its own money without touching your share (such a refund now lowers your share, and you owe that part back), and what ${APP_NAME} decided not to take back from you of a share you owed back (after a refund, or after a bank dispute that was lost), in the month it decided so. If ${APP_NAME} later takes such a decision off its books again (the bank decided for you after all, say), that shows as a minus.`}
+        </li>
+        <li>
+          <strong>{`${APP_NAME}'s fees:`}</strong>{` the fee on calls, memberships and contributions: Stripe's payment processing fee and ${APP_NAME}'s fee for hosting together. A fee we returned with a refund is taken off again, so a month can show a minus.`}
+        </li>
+        <li>
+          <strong>Payment fees on tips:</strong> the card payment fee that is part of what your customers paid for tips.
+        </li>
+        <li>
+          <strong>Your share:</strong>{` what you earned, after refunds. For a member's month it is counted as the calls happen, or when unused time runs out, so it can fall in a later month than the payment. (If your earnings wait in your own Stripe account, a member's month is counted whole in the month the member paid it.) A refund of a call lowers it, also when ${APP_NAME} then does not take the money back from you. A refund of a contribution or a tip lowers it in the same way (one that ${APP_NAME} once paid from its own money did not; that is in "Carried by ${APP_NAME}"). These columns are a record of the year, not a balance: what is still owed to you, or by you, is on your Hosting page under "Your earnings".`}
+        </li>
+        <li>
+          <strong>Sent to you:</strong>{` what ${APP_NAME} sent to your payout account when you collected, after the collection charge. Nothing is taken off here for money that went back later.`}
+        </li>
+        <li>
+          <strong>Taken back or paid back:</strong>{` what went back from you after it had been sent: a share taken back out of a transfer (after a lost bank dispute, or after a refund ${APP_NAME} gave once you had collected), or what you paid back to ${APP_NAME} yourself. (If your earnings wait in your own Stripe account, also a share that was taken out of that account after a lost bank dispute, before you had collected it.) It is counted in the month ${APP_NAME} wrote it into its books, which can be later than the day the money moved (a payment you made on 31 December and we recorded on 2 January is in January).`}
+        </li>
+        <li>
+          <strong>Collection charges:</strong>{` the charge taken for each collection, yours or one ${APP_NAME} started for you. It is already off "Sent to you".`}
+        </li>
+        <li>
+          <strong>Not included:</strong> the payment itself that a customer&apos;s bank took back in a dispute (it is not in &quot;Given back&quot;). If you had one, ask us for the
+          amounts.
+        </li>
+      </ul>
+  );
   return (
     <SitePage className="mx-auto w-full max-w-5xl px-4 py-10">
       <p className="text-sm print:hidden">
@@ -112,40 +148,15 @@ export default async function StatementPage(props: PageProps<"/host/statement">)
         ))}
       </ul>
 
-      <h2 className="mt-6 text-lg font-semibold">What the columns mean</h2>
-      <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
-        <li>
-          <strong>Paid by customers:</strong> what was charged to your customers. A member&apos;s month is counted when the member paid it. A tip is counted as the customer paid it; its payment fee is part of that.
-        </li>
-        <li>
-          <strong>Given back:</strong> refunds, in the month the refund was written into our books. A payment of December given back in January is in two different years.
-        </li>
-        <li>
-          <strong>{`Carried by ${APP_NAME}:`}</strong>{` what ${APP_NAME} paid itself after you had collected your share. Two things are in it: a refund of a contribution or a tip that ${APP_NAME} once gave from its own money without touching your share (such a refund now lowers your share, and you owe that part back), and what ${APP_NAME} decided not to take back from you of a share you owed back (after a refund, or after a bank dispute that was lost), in the month it decided so. If ${APP_NAME} later takes such a decision off its books again (the bank decided for you after all, say), that shows as a minus.`}
-        </li>
-        <li>
-          <strong>{`${APP_NAME}'s fees:`}</strong>{` the fee on calls, memberships and contributions: Stripe's payment processing fee and ${APP_NAME}'s fee for hosting together. A fee we returned with a refund is taken off again, so a month can show a minus.`}
-        </li>
-        <li>
-          <strong>Payment fees on tips:</strong> the card payment fee that is part of what your customers paid for tips.
-        </li>
-        <li>
-          <strong>Your share:</strong>{` what you earned, after refunds. For a member's month it is counted as the calls happen, or when unused time runs out, so it can fall in a later month than the payment. (If your earnings wait in your own Stripe account, a member's month is counted whole in the month the member paid it.) A refund of a call lowers it, also when ${APP_NAME} then does not take the money back from you. A refund of a contribution or a tip lowers it in the same way (one that ${APP_NAME} once paid from its own money did not; that is in "Carried by ${APP_NAME}"). These columns are a record of the year, not a balance: what is still owed to you, or by you, is on your Hosting page under "Your earnings".`}
-        </li>
-        <li>
-          <strong>Sent to you:</strong>{` what ${APP_NAME} sent to your payout account when you collected, after the collection charge. Nothing is taken off here for money that went back later.`}
-        </li>
-        <li>
-          <strong>Taken back or paid back:</strong>{` what went back from you after it had been sent: a share taken back out of a transfer (after a lost bank dispute, or after a refund ${APP_NAME} gave once you had collected), or what you paid back to ${APP_NAME} yourself. (If your earnings wait in your own Stripe account, also a share that was taken out of that account after a lost bank dispute, before you had collected it.) It is counted in the month ${APP_NAME} wrote it into its books, which can be later than the day the money moved (a payment you made on 31 December and we recorded on 2 January is in January).`}
-        </li>
-        <li>
-          <strong>Collection charges:</strong>{` the charge taken for each collection, yours or one ${APP_NAME} started for you. It is already off "Sent to you".`}
-        </li>
-        <li>
-          <strong>Not included:</strong> the payment itself that a customer&apos;s bank took back in a dispute (it is not in &quot;Given back&quot;). If you had one, ask us for the
-          amounts.
-        </li>
-      </ul>
+      {/* Folded (the founder, 21 December 2026: less to read). Nothing is dropped: a press opens it, and a printed page has it written out. */}
+      <details className="mt-6 print:hidden" data-columns-fold>
+        <summary className="inline-flex min-h-11 cursor-pointer items-center text-lg font-semibold">What the columns mean</summary>
+        {columns}
+      </details>
+      <div className="mt-6 hidden print:block">
+        <h2 className="text-lg font-semibold">What the columns mean</h2>
+        {columns}
+      </div>
     </SitePage>
   );
 }

@@ -30,6 +30,7 @@ import { weeksOf } from "@/lib/follows/week";
 import type { WeekDay } from "@/lib/follows/week-rules";
 import { asksByTime, CALENDAR, type KeptBlock, type OwnAsk, parseDay, viewRange } from "@/lib/home/calendar";
 import { checkInToday } from "@/lib/home/check-in";
+import type { NotLately } from "@/lib/home/not-lately";
 import { customerDetailsFor } from "@/lib/home/customer-details";
 import { earnedAllTime } from "@/lib/home/earned-all-time";
 import { listedCall } from "@/lib/home/list-calls";
@@ -38,6 +39,7 @@ import { HOME, nextCall, notOver, urgent } from "@/lib/home/rules";
 import { requestWords } from "@/lib/home/words";
 import { membershipsOf } from "@/lib/membership/access";
 import { homeReminders } from "@/lib/people/check-ins";
+import { notLately } from "@/lib/people/not-lately";
 import { datedNotesInDays, hasDatedNotes } from "@/lib/people/dated-notes";
 import type { DayNote } from "@/lib/people/note-rules";
 import { memberBookingView } from "@/lib/membership/book";
@@ -144,7 +146,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   // A customer knows their host by the display name on the host's page, never by the host's account name.
   const myHostIds = [...new Set(every.filter((c) => c.customerId === user.id).map((c) => c.hostId))];
   const callIds = every.map((c) => c.id);
-  const [people, hostProfiles, payments, toAnswer, followed, aboutOf, ownProfiles, memberTime, notesRead, openKept, earnedAllTimeCents, followerCount, waitingCount, reminders] = await Promise.all([
+  const [people, hostProfiles, payments, toAnswer, followed, aboutOf, ownProfiles, memberTime, notesRead, openKept, earnedAllTimeCents, followerCount, waitingCount, reminders, lately] = await Promise.all([
     otherIds.length > 0 ? db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, otherIds)) : [],
     myHostIds.length > 0 ? db.select({ userId: schema.hostProfiles.userId, displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, myHostIds)) : [],
     callIds.length > 0 ? db.select().from(schema.payments).where(inArray(schema.payments.callId, callIds)) : [],
@@ -174,6 +176,12 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     // Her reminders to check in whose day has come (plans/158-check-in.md), by the day where she is. None for nearly everyone: one short question.
     // And the ones of the days the calendar was loaded for (plans/159), plain days as the dated notes are: one reading for both.
     homeReminders(user.id, checkInToday(user.timeZone, now), around.from.toISOString().slice(0, 10), around.to.toISOString().slice(0, 10)),
+    // "Haven't called lately" (plans/158, part B): up to three of her past customers. One short question for someone who is not a host.
+    // A suggestion only: if reading it fails, the home page is drawn without it, never not at all.
+    notLately(user.id, user.timeZone, now).catch((error: unknown) => {
+      console.error("The row \"Haven't called lately\" could not be read:", error instanceof Error ? error.name : "unknown error");
+      return [] as NotLately[];
+    }),
   ]);
   const keptTimes: KeptBlock[] = openKept.map((kept) => ({ id: kept.id, name: kept.name, startsAt: kept.startsAt.toISOString(), endsAt: new Date(kept.startsAt.getTime() + kept.lengthMinutes * 60_000).toISOString() }));
   // A host with nothing else on her calendar whose only note is on a day far from these still gets the calendar: its
@@ -256,6 +264,10 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     reminders: reminders.inDays,
     /** She has a reminder, in these days or on any other: the calendar is drawn for that alone. */
     hasReminders: reminders.any,
+    /** "Haven't called lately" (plans/158, part B): up to three past customers, in the row's order. */
+    lately,
+    /** The day where she is: the row says a day of another year with its year. */
+    today: checkInToday(user.timeZone, now),
     hasCalls,
     /** This person's soonest calls that are not over (a few), as the database has them. */
     soonest,

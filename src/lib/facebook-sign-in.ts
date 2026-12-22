@@ -102,7 +102,8 @@ export const FACEBOOK_WORDS = {
   // Beside the sentence about an account with no password, when Facebook signs in to it.
   passwordNote: "Setting a password switches Facebook off for this account; you can switch it on again below.",
   off: "Also sign in with Facebook",
-  offNote: "Your Facebook account must use the same email address as this account. We read your name and email address from Facebook and nothing else, and we keep no key to your Facebook account.",
+  // Short (21 December 2026), and it names the account number too, as the Privacy Policy does.
+  offNote: "Use the same email address at Facebook. We get your name, email address and account number from Facebook.",
   switchOff: "Stop signing in with Facebook",
   switchedOn: "You can now sign in with Facebook.",
   switchedOff: "Signing in with Facebook is switched off for this account.",

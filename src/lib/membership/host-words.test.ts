@@ -25,7 +25,8 @@ describe("the \"Membership\" part of Hosting, word for word as the website's pag
     expect(HOST_WORDS.title).toBe("Membership");
     expect(HOST_WORDS.notOpenYet).toBe("Memberships are not open yet.");
     // Reworded on 14 December 2026 (the founder, twice): who can be invited, what a member pays, and the time slots for members only.
-    expect(HOST_WORDS.intro).toBe("You can offer a membership to people of your choice that you have had a call with. A member pays a fixed amount each month for a set amount of talk time, at a price you set. Members book their calls without needing approval. You can also open time slots just for your members.");
+    // The paragraph under the heading and the line under the button are gone (the founder, 21 December 2026: less to read).
+    for (const gone of ["intro", "formSmall"]) expect(Object.keys(HOST_WORDS), gone).not.toContain(gone);
     expect(HOST_WORDS.notOpenNow).toBe("Memberships are not open at the moment. Months that have started go on, and you can still look after your members below. Nothing new can start: no invitations, and nobody can join, resume or renew.");
   });
 
@@ -59,7 +60,6 @@ describe("the \"Membership\" part of Hosting, word for word as the website's pag
     expect(HOST_WORDS.formPrice(0)).toBe("Member price per 15 minutes, in US dollars");
     expect(HOST_WORDS.formTime).toBe("Time included each month");
     expect(HOST_WORDS.formButton).toBe("See what this changes");
-    expect(HOST_WORDS.formSmall).toBe("Nothing is saved yet: the next page shows what the change does, with numbers, and asks you to confirm.");
   });
 
   it("the way to hours for members only, under the two fields (plans/123)", () => {

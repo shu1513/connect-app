@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { feeWordsViewFor } from "./pay-way";
-import { callsPiece, cameBackWords, COLLECT_REFUSALS, collectWords, collectWordsOwnAccount, earningsRules, earningsRulesAbroad, EARNINGS_WORDS, fromWords, lastCollectionWords, onePlaceWords, readyWords, waitingWords, type CollectionFacts } from "./earnings-words";
+import { callsPiece, cameBackWords, COLLECT_REFUSALS, collectWords, collectWordsOwnAccount, earningsRuleLines, earningsRules, earningsRulesAbroad, EARNINGS_WORDS, fromWords, lastCollectionWords, onePlaceWords, readyWords, waitingWords, type CollectionFacts } from "./earnings-words";
 import { APP_NAME } from "@/lib/home/app-name";
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
@@ -12,7 +12,7 @@ describe("a host's earnings, as the website and the app both say them", () => {
   it("the sentences the website's earnings box has always shown, to the letter", () => {
     expect(EARNINGS_WORDS.title).toBe("Your earnings");
     expect(EARNINGS_WORDS.rules).toBe(
-      `Collect your earnings with the button below, once every 24 hours. The money for a call is ready 24 hours after the call ends, or later if the customer has not paid yet or asks for a refund. The fee is 4.9% plus 30 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the card payment company, Stripe, has a payment processing fee of 2.9% plus 30 cents. A card from outside the United States costs another 1.5%. Each collection costs 25 cents, which is Stripe's charge.`,
+      `Collect once every 24 hours. The money for a call is ready 24 hours after it ends, or later if the customer has not paid yet or asks for a refund. The fee is 4.9% plus 30 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the card payment company, Stripe, has a payment processing fee of 2.9% plus 30 cents. A card from outside the United States costs another 1.5%. Each collection costs 25 cents, which is Stripe's charge.`,
     );
     expect(EARNINGS_WORDS.rulesAbroad).toBe("Your earnings are counted in US dollars. When you collect, Stripe turns them into your own money at its exchange rate of that moment, and pays your bank. What that exchange costs is in Stripe's rate.");
     expect(EARNINGS_WORDS.tooLittle).toBe("That is not more than the 25-cent collection charge, so there is nothing to collect yet.");
@@ -29,7 +29,7 @@ describe("a host's earnings, as the website and the app both say them", () => {
       "the customer's bank decided for the customer on this charge",
       "not ready yet",
     ]);
-    expect(EARNINGS_WORDS.afterHome).toBe("After we send it, Stripe pays your bank on its own schedule. Your first payout from Stripe typically takes 7 to 14 days; Stripe shows you its own estimate.");
+    expect(EARNINGS_WORDS.afterHome).toBe("Stripe then pays your bank. A first payout typically takes 7 to 14 days.");
     expect(EARNINGS_WORDS.afterAbroad).toBe("The amounts here are in US dollars, as we send them. Stripe turns them into your own money and pays your bank on its own schedule; your Stripe dashboard shows what arrived and when it is paid.");
   });
 
@@ -57,10 +57,8 @@ describe("a host's earnings, as the website and the app both say them", () => {
     expect(fromWords(["1 call"])).toBe(" (from 1 call)");
     expect(fromWords(["2 calls", "expired member time"])).toBe(" (from 2 calls and expired member time)");
     expect(fromWords(["2 calls", "expired member time", "other earnings"])).toBe(" (from 2 calls, expired member time and other earnings)");
-    expect(collectWords({ ready: "$29.36", charge: "$0.25", sent: "$29.11", abroad: false })).toBe("$29.36, less the $0.25 collection charge: $29.11 will be sent to your Stripe payout account. Stripe then pays your bank.");
-    expect(collectWords({ ready: "$29.36", charge: "$0.25", sent: "$29.11", abroad: true })).toBe(
-      "$29.36, less the $0.25 collection charge: $29.11 will be sent to your Stripe payout account. Stripe then pays your bank, in your own money at its exchange rate of that moment.",
-    );
+    expect(collectWords({ ready: "$29.36", charge: "$0.25", sent: "$29.11", abroad: false })).toBe("$29.11 to your Stripe account after the $0.25 collection charge.");
+    expect(collectWords({ ready: "$29.36", charge: "$0.25", sent: "$29.11", abroad: true })).toBe("$29.11 to your Stripe account after the $0.25 collection charge. Stripe then pays your bank in your own money, at its exchange rate of that moment.");
   });
 
   it("the last collection, in every case", () => {
@@ -83,13 +81,22 @@ describe("a host's earnings, as the website and the app both say them", () => {
   it("the website's own files read these sentences from here", () => {
     // (The page writes the app's name as ${APP_NAME}; its pieces are compared with the name written out.)
     const box = readFileSync("src/app/host/earnings.tsx", "utf8").replaceAll("${APP_NAME}", APP_NAME);
-    for (const key of ["title", "expiredPiece", "tooLittle", "payoutNotReady", "collectAgain", "collectButton", "callOn", "addedTime", "expiredTime", "monthTo", "readyOn", "refundOnItsWay", "request", "answerApplying", "beingSent", "disputeOpen", "disputeLost", "notYet", "lastHead", "afterHome", "afterAbroad"]) expect(box, key).toContain(`EARNINGS_WORDS.${key}`);
+    for (const key of ["title", "expiredPiece", "tooLittle", "payoutNotReady", "collectAgain", "collectButton", "callOn", "addedTime", "expiredTime", "monthTo", "readyOn", "refundOnItsWay", "request", "answerApplying", "beingSent", "disputeOpen", "disputeLost", "notYet", "lastHead", "afterAbroad"]) expect(box, key).toContain(`EARNINGS_WORDS.${key}`);
     for (const made of ["readyWords(", "fromWords(", "callsPiece(", "collectWords(", "waitingWords(", "lastCollectionWords("]) expect(box, made).toContain(made);
     const page = readFileSync("src/app/host/page.tsx", "utf8");
     expect(page).toContain("{EARNINGS_WORDS.rulesAbroad}");
     // The paragraph of rules is made for the host's country (plans/78, piece 2a): the page and the app both ask for it.
-    expect(page).toContain("{earningsRules(feeWordsViewFor(profile.country))}");
-    expect(readFileSync("src/lib/app-door/earnings.ts", "utf8")).toContain("earningsRules(feeWordsViewFor(profile.country))");
+    expect(page).toContain("earningsRuleLines(feeWordsViewFor(profile.country))");
+    expect(readFileSync("src/lib/app-door/earnings.ts", "utf8")).toContain("earningsRuleLines(feeWordsViewFor(profile.country))");
+    // Behind its button the rules are short lines, one sentence each, and nothing is left out of them.
+    expect(earningsRuleLines()).toEqual([
+      "Collect once every 24 hours.",
+      "The money for a call is ready 24 hours after it ends, or later if the customer has not paid yet or asks for a refund.",
+      `The fee is 4.9% plus 30 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the card payment company, Stripe, has a payment processing fee of 2.9% plus 30 cents.`,
+      "A card from outside the United States costs another 1.5%.",
+      "Each collection costs 25 cents, which is Stripe's charge.",
+    ]);
+    expect(earningsRuleLines(feeWordsViewFor("AU")).join(" ")).toBe(earningsRules(feeWordsViewFor("AU")));
     expect(earningsRules()).toBe(EARNINGS_WORDS.rules);
     expect(earningsRules(feeWordsViewFor("DE"))).toBe(EARNINGS_WORDS.rules);
     // A host who is paid in her own name (plans/78, piece 2d) reads that Stripe also has to make the money available,

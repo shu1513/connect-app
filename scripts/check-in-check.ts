@@ -236,8 +236,8 @@ async function main() {
     check("the people on a reminder are touched only by its own file and by the wipe of an account", JSON.stringify(linkers) === JSON.stringify(["src/lib/people/check-ins.ts", "src/lib/profiles/wiping.ts"]), linkers);
     const readers = naming('from "@/lib/people/check-ins"');
     check(
-      "its file is read by the people page, its actions and the home page's gathering, and for the apps by the people list, its steps, the helper's job and the look at her own notification (part 2): no admin page, no email",
-      JSON.stringify(readers) === JSON.stringify(["src/app/api/app/contacts/[key]/[step]/route.ts", "src/app/contacts/actions.ts", "src/app/contacts/page.tsx", "src/lib/app-door/people.ts", "src/lib/home/gather.ts", "src/lib/notifications/check-in-notices.ts", "src/lib/notifications/phone-notices.ts"]),
+      "its file is read by the people page, its actions and the home page's gathering, for the apps by the people list, its steps, the helper's job and the look at her own notification (part 2), and by the row \"Haven't called lately\" (part 3): no admin page, no email",
+      JSON.stringify(readers) === JSON.stringify(["src/app/api/app/contacts/[key]/[step]/route.ts", "src/app/contacts/actions.ts", "src/app/contacts/page.tsx", "src/lib/app-door/people.ts", "src/lib/home/gather.ts", "src/lib/notifications/check-in-notices.ts", "src/lib/notifications/phone-notices.ts", "src/lib/people/not-lately.ts"]),
       readers,
     );
 

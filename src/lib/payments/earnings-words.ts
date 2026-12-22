@@ -13,17 +13,21 @@ import { APP_NAME } from "@/lib/home/app-name";
 
 /** The paragraph of rules up to the fee: when a share is ready, and how often a host can collect. */
 const RULES_HEAD =
-  "Collect your earnings with the button below, once every 24 hours. The money for a call is ready 24 hours after the call ends, or later if the customer has not paid yet or asks for a refund. ";
+  "Collect once every 24 hours. The money for a call is ready 24 hours after it ends, or later if the customer has not paid yet or asks for a refund. ";
 
 /**
  * The same for a host who is paid in the host's own name (plans/78, piece 2d): the money is in that host's own
  * Stripe account from the moment the call is paid, and Stripe makes it available there some days later.
  */
 const RULES_HEAD_OWN_ACCOUNT =
-  "Collect your earnings with the button below, once every 24 hours. The money for a call is ready 24 hours after the call ends, or later if the customer has not paid yet or asks for a refund, and not before Stripe has made it available in your Stripe account. That takes Stripe some days; the day is shown beside each payment that waits for it. The money for a member's month is ready one day after the month ends at the earliest; its fee is taken once, on the month's payment. ";
+  "Collect once every 24 hours. The money for a call is ready 24 hours after it ends, or later if the customer has not paid yet or asks for a refund, and not before Stripe has made it available in your Stripe account. That takes Stripe some days; the day is shown beside each payment that waits for it. The money for a member's month is ready one day after the month ends at the earliest; its fee is taken once, on the month's payment. ";
 
 export const EARNINGS_WORDS = {
   title: "Your earnings",
+  /** The words the rules are folded under, on the Hosting page and in the apps (the founder, 21 December 2026: less to read). */
+  feesFold: "Fees and how you are paid",
+  /** The fold under the price field: the same fee, worked out for her price. Named differently, so the page does not have two folds of one name. */
+  feeExampleFold: "How the fee is worked out",
   // Above the box on the website's Hosting page, for a host whose payout account is ready.
   rules: RULES_HEAD + feeRuleWords(),
   rulesAbroad:
@@ -66,7 +70,7 @@ export const EARNINGS_WORDS = {
   /** Followed by the moment and a colon. */
   lastHead: "Your last collection, on",
   // Under the box.
-  afterHome: "After we send it, Stripe pays your bank on its own schedule. Your first payout from Stripe typically takes 7 to 14 days; Stripe shows you its own estimate.",
+  afterHome: "Stripe then pays your bank. A first payout typically takes 7 to 14 days.",
   afterAbroad:
     "The amounts here are in US dollars, as we send them. Stripe turns them into your own money and pays your bank on its own schedule; your Stripe dashboard shows what arrived and when it is paid.",
   // For a host who is paid in the host's own name (plans/78, piece 2d): the money is in her own Stripe account already.
@@ -124,7 +128,8 @@ export function fromWords(pieces: readonly string[]): string {
 
 /** Beside the button: what a press sends, each amount written out ("$29.36"). */
 export function collectWords(facts: { ready: string; charge: string; sent: string; abroad: boolean }): string {
-  return `${facts.ready}, less the ${facts.charge} collection charge: ${facts.sent} will be sent to your Stripe payout account. Stripe then pays your bank${facts.abroad ? ", in your own money at its exchange rate of that moment" : ""}.`;
+  // Short (the founder, 21 December 2026). What Stripe does next is said for a host abroad only, where the money changes.
+  return `${facts.sent} to your Stripe account after the ${facts.charge} collection charge.${facts.abroad ? " Stripe then pays your bank in your own money, at its exchange rate of that moment." : ""}`;
 }
 
 /**
@@ -235,6 +240,14 @@ export function lastCollectionWords(last: CollectionFacts, money: (cents: number
  */
 export function earningsRules(view?: FeeWordsView): string {
   return view ? RULES_HEAD_OWN_ACCOUNT + feeRuleWords(view) : EARNINGS_WORDS.rules;
+}
+
+/**
+ * The same rules as short lines, one sentence each (the founder, 21 December 2026: behind its
+ * button the text was a wall). Nothing is left out: the lines put together are the paragraph.
+ */
+export function earningsRuleLines(view?: FeeWordsView): string[] {
+  return earningsRules(view).split(/(?<=\.) (?=[A-Z])/);
 }
 
 /**

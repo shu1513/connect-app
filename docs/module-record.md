@@ -23432,6 +23432,68 @@ new ones.
 
 Read by Astra (six points, five taken; the plan lists them) and checked again after the fixes.
 
+## Plan 158, part 3: the row "Haven't called lately" on the website (21 December 2026)
+
+Plan: `plans/158-check-in.md` (part B, "The rhythm rule" and "Part 3 as built").
+
+A host's home page has a new box, "Haven't called lately", between her requests and the
+calendar: up to three past customers side by side, each with photo, name and "Last call
+Nov 2". A press on one opens her conversation with him; a small grey "×" takes him off the
+row until his next call with her. The box is not there when nobody qualifies, and it never
+says a number or a reason.
+
+Who is on it: someone who was her customer in a call that happened and has not called for
+longer than his own rhythm allows (`src/lib/people/rhythm.ts`: 45 days with too little to go
+on; otherwise the latest of twice his usual gap, one and a half times his longest of his last
+five gaps, and 21 days; never more than 180). The people with the most calls come first.
+Left out (`src/lib/people/not-lately.ts`): anyone with a call, a request, a kept time or
+proposed times still open with her; a closed account, a block or a report either way; someone
+who switched her messages off or unfollowed her; a call ever ended with "End call and report"; a last call
+with a refund request or bank dispute; a conversation written in during the last 30 days;
+someone she has a reminder about; and anyone at all while her page is hidden, she is paused or
+messages are switched off. Only her 40 past customers with the most calls are looked at, and of
+each only the 30 most recent calls.
+
+New table `not_lately_hidden` (migration 0145) for "×", deleted when either account is wiped.
+Nothing is sent to anyone, and the customer's pages contain none of it. The phone apps follow
+in part 4.
+
+Checked: the type and style checks, all unit tests (new ones for the rhythm rule with the
+plan's examples), and a new real check, `scripts/not-lately-check.ts`, on a private database
+with the running site and a hidden browser (47 checks: who is on the row and in which order,
+each reason for being left out and its undoing, "×", the box on a computer and on a
+phone-sized screen, the press that opens the conversation, the customer's own page, that
+nothing is sent, and the wipe). Pictures taken and looked at.
+
+Read by Astra (six points, all taken; the plan lists them) and checked again after the fixes.
+
+## Less to read: the whole app (21 December 2026)
+
+The founder asked for a walk through every screen, as a customer and as a host, for a list of
+everything that only adds reading, and then: "Yes, cut all", "cut safely". The list had eleven
+groups; Astra read it before anything was cut and named the words that must stay. Built in
+four parts on one branch, website and apps together (the apps read most sentences from the
+server; a cut sentence is sent as an empty text, which the apps do not draw).
+**Part 1:** the Account page, a booked call, "Propose another time", the lists (people,
+following, followers, past calls). **Part 2:** the Hosting page: fees folded under "Fees and how
+you are paid", one line under the price, no paragraphs under "Social accounts" and
+"Membership", the ID check once. **Part 3:** a member's page (the hold said once, the cancel
+paragraphs in the question of each button), a conversation ("Stop messages" and "Block" behind
+three dots), the host's home ("You host this call" only for someone who also books, "Your
+page" in place of the address, no link to the requests page while all are shown), the apps'
+"Available now" screen with nothing under the switch while it is off. **Part 4:** the greeting
+on the home page only, the connection test, the report form, saved cards, the ID page, the
+project page, the yearly statement's notes folded.
+**Kept on purpose:** "You are not available right now" on the website (only a screen reader
+hears it), "Your card is saved for your next calls." (part of the card consent), the price
+example naming the card's country, the late-cancelling line, the rating line, the hold's
+deadline, "(UTC)" on the 14-day date, "Only our team reads this." and the emergency line on
+the report form, every past call that is not an ordinary one, and a short "Your page" link on
+home (the only way there from home). **Not done:** the empty Following page does not explain
+that a call makes you follow (the founder cut that kind of paragraph himself); the block box,
+the delete-account page, the request box and the agreements were left alone. Lawyer file
+section 107 lists every money, safety and privacy line with what it says now.
+
 ## Plan 159, part 1: one shape for reminders, nothing new to see (21 December 2026)
 
 The founder, 21 December 2026: "maybe on her big calendar she can do it. and she can link a
@@ -23441,7 +23503,7 @@ at the top of the calendar, day only, her own words shown on the home page row, 
 hosts only. This part builds the ground under it and changes nothing a host can do.
 
 A reminder is now a day, words of her own (or none) and the people it is about (none, one or
-several). Migration 0145 adds `text` to `check_ins` and the table `check_in_people`, and
+several). Migration 0146 adds `text` to `check_ins` and the table `check_in_people`, and
 carries every reminder of plan 158 over with its number and its one person. The old
 `customer_id` column stays for now, unused and no longer required, so that code of before
 this part keeps working while the new version goes out; a later part drops it.

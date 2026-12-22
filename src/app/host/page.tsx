@@ -7,8 +7,8 @@ import { db, schema } from "@/db";
 import { hasHours } from "@/lib/booking/calendar";
 import { readNotice, withNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
-import { EARNINGS_WORDS, earningsRules } from "@/lib/payments/earnings-words";
-import { EXAMPLE_PRICE_PER_15_CENTS, feeExampleWords } from "@/lib/payments/fee-parts";
+import { EARNINGS_WORDS, earningsRuleLines } from "@/lib/payments/earnings-words";
+import { EXAMPLE_PRICE_PER_15_CENTS, feeExampleWords, feeShortWords } from "@/lib/payments/fee-parts";
 import { getHostSettings, profileCountry, refreshPayoutsReady } from "@/lib/payments/hosts";
 import { feeWordsViewFor, payWayOf } from "@/lib/payments/pay-way";
 import { ownCurrencyWords, signUpCountryNotes } from "@/lib/profiles/currency-words";
@@ -197,6 +197,9 @@ export default async function HostPage(props: PageProps<"/host">) {
   // Her introduction video (plans/136-host-intro-video.md): her YouTube channel, and the video while it is that channel's.
   const intro = profile ? await introVideoForHosting(user.id) : null;
   const introOpen = introVideoOpen();
+  // Less to read (the founder, 21 December 2026): the part is drawn only when there is something to do in it, or a
+  // video to remove. "Not open yet." with nothing under it is not a part.
+  const introShown = Boolean(intro) && (Boolean(intro?.videoKey) || (intro?.channel ? introOpen : youtubeOn));
   // The list's own words are the app's too (src/lib/profiles/hosting-words.ts); where a line leads is this page's.
   const stepHref = { profile: "#profile", identity: "/identity?next=%2Fhost", account: "#social", approval: undefined, payouts: "#paid", calendar: "/host/calendar" } as const;
   const steps = gettingStarted({ status: profile?.status ?? null, identityPassed: identity.passed, proven, paused: Boolean(user.paused), underage: identity.underage, paid, payoutsReady: settings.payoutsReady, hasHours: anyHours }).map((step) => ({
@@ -207,9 +210,8 @@ export default async function HostPage(props: PageProps<"/host">) {
   const projectsOn = await projectsOnFor(user.id);
   // The sections of this page that can be jumped to, in the order they stand, each with the name its link has.
   const jumps = [
-    ...(identity.passed ? [] : [["identity", "Who you are"]]),
     ["profile", "Profile"],
-    ...(profile ? [["social", "Social accounts"], ["intro", INTRO_WORDS.navigation], ["photo", "Photo"]] : []),
+    ...(profile ? [["social", "Social accounts"], ...(introShown ? [["intro", INTRO_WORDS.navigation]] : []), ["photo", "Photo"]] : []),
     ["paid", "Getting paid"],
     ["membership", "Membership"],
     ...(projectsOn ? [["project", "Project"]] : []),
@@ -288,20 +290,7 @@ export default async function HostPage(props: PageProps<"/host">) {
         </section>
       )}
 
-      {/* Only while the check is still to do: a finished step does not stay on the page (plans/91). "Your account" says that it is confirmed. */}
-      {!identity.passed && (
-        <section id="identity" className="mt-8 scroll-mt-4">
-          <h2 className="text-lg font-semibold">Confirm who you are</h2>
-          <p className="mt-2 text-sm">
-            Before you can accept a call, confirm that you are a real adult with a photo of your ID and a selfie, on Stripe&apos;s own
-            pages. Your page can go live before that.{" "}
-            <Link href="/identity?next=%2Fhost" className="underline underline-offset-2">
-              Start here
-            </Link>
-            .
-          </p>
-        </section>
-      )}
+      {/* The ID check stands once, in the list above, with its link (the founder, 21 December 2026: less to read). */}
 
       {boxNeeded && (
         <section className="mt-8 rounded border border-neutral-500 p-4" data-host-box>
@@ -391,9 +380,12 @@ export default async function HostPage(props: PageProps<"/host">) {
             {/* Above the profile's own form, not inside it: the change of country is a form of its own, so that Enter in a field of the profile saves the profile. */}
             <div className="mt-3 max-w-md space-y-3">
               {/* Never "@handle": the Connect handle must not look like a social media account (plans/62-stand-in-hosts.md, decision 28). */}
-              <p className="text-sm opacity-70" data-connect-address>
-                {connectAddress(profile.handle)} (contact support to change it)
-              </p>
+              {/* While her page is public its address stands in full just above: not a second time. */}
+              {!(profile.status === "approved" && !profile.hidden) && (
+                <p className="text-sm opacity-70" data-connect-address>
+                  {connectAddress(profile.handle)}
+                </p>
+              )}
               <p className="text-sm opacity-70" data-host-country={profile.country}>
                 {COUNTRY_WORDS.basedIn} {hostCountryName(profile.country)}
                 {countryWay.is === "none" ? ` ${COUNTRY_WORDS.fixed}` : ""}
@@ -483,18 +475,14 @@ export default async function HostPage(props: PageProps<"/host">) {
               <label className="block text-sm">
                 Display name
                 <input name="displayName" type="text" defaultValue={profile.displayName} required minLength={NAME_MIN} maxLength={NAME_MAX} className={field} />
-                <span className="mt-1 block opacity-70">{HOSTING_WORDS.displayNameHint}</span>
               </label>
               <label className="block text-sm">
                 About you (up to {ABOUT_MAX} characters)
                 <textarea name="about" rows={3} maxLength={ABOUT_MAX} defaultValue={profile.about} className={field} />
               </label>
               <p className="text-sm" data-host-languages={savedLanguages.length}>
-                {savedLanguages.length > 0 ? (
-                  <span className="opacity-70">{`Saved languages: ${savedLanguages.join(", ")}`}</span>
-                ) : (
-                  HOSTING_WORDS.languagesNone
-                )}
+                {/* The ticks below say which are saved. */}
+                {savedLanguages.length > 0 ? null : HOSTING_WORDS.languagesNone}
               </p>
               <LanguagePicker chosen={profile.languages} />
               {sellerChoice(sellerKind)}
@@ -504,8 +492,8 @@ export default async function HostPage(props: PageProps<"/host">) {
                 <input name="price" type="number" min={MIN_PRICE_PER_15_CENTS / 100} max={topPriceOf(profile) / 100} step="0.01" defaultValue={(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS) / 100).toFixed(2)} required className={field} />
                 {/* The fee in its two parts, for the price in the field as it opens (plans/78, part 1): her saved price, or the lowest one
                     as an example for a host from before free calls ended. It does not follow the field while she types. */}
-                <span className="mt-1 block opacity-70" data-fee-example>
-                  {feeExampleWords(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), { example: profile.pricePer15Cents === 0, view: feeWordsViewFor(profile.country) })}
+                <span className="mt-1 block opacity-70" data-fee-short>
+                  {feeShortWords(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), feeWordsViewFor(profile.country))}
                 </span>
                 {/* A host abroad types dollars but is paid in her own currency, named here (the founder's words of 4 December 2026). */}
                 {ownCurrencyWords(profile.country) && (
@@ -525,6 +513,13 @@ export default async function HostPage(props: PageProps<"/host">) {
                   </span>
                 )}
               </label>
+              {/* Outside the label, so that a press on it opens the fold and nothing else. */}
+              <details className="-mt-2 text-sm opacity-70" data-fee-fold>
+                <summary className="cursor-pointer underline underline-offset-2">{EARNINGS_WORDS.feeExampleFold}</summary>
+                <span className="mt-1 block" data-fee-example>
+                  {feeExampleWords(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), { example: profile.pricePer15Cents === 0, view: feeWordsViewFor(profile.country) })}
+                </span>
+              </details>
               <button type="submit" className={smallButton}>
                 Save profile
               </button>
@@ -542,7 +537,6 @@ export default async function HostPage(props: PageProps<"/host">) {
       {profile && (
         <section id="social" className="mt-10 scroll-mt-4">
           <h2 className="text-lg font-semibold">{ACCOUNT_WORDS.title}</h2>
-          <p className="mt-2 text-sm opacity-70">{ACCOUNT_WORDS.intro}</p>
           {/* An account is connected by signing in at its network, and in no other way (plans/106-sign-in-only.md). */}
           {!youtubeOn && !tiktokOn && !instagramOn && (
             <p className="mt-3 text-sm" data-connect-none>
@@ -583,8 +577,9 @@ export default async function HostPage(props: PageProps<"/host">) {
                   <p className="font-medium">
                     {isNetwork(social.network) ? NETWORKS[social.network].label : social.network}: @{social.nameKey}
                   </p>
-                  <p className="mt-1 text-green-700" data-account-shown={isShownToOthers(social) ? "yes" : "no"}>
-                    {!isShownToOthers(social) ? ACCOUNT_WORDS.confirmedNotShown : countsForLive(social) ? ACCOUNT_WORDS.confirmed : ACCOUNT_WORDS.confirmedByHand}
+                  {/* An ordinary connected account says nothing more: only what is not ordinary is said. */}
+                  <p className={!isShownToOthers(social) || !countsForLive(social) ? "mt-1 text-green-700" : "hidden"} data-account-shown={isShownToOthers(social) ? "yes" : "no"}>
+                    {!isShownToOthers(social) ? ACCOUNT_WORDS.confirmedNotShown : countsForLive(social) ? null : ACCOUNT_WORDS.confirmedByHand}
                   </p>
                   {/* Her new videos as posts (plans/103-new-videos-as-posts.md): a slide under an account, while the founder has switched this network on. */}
                   {isPostNetwork(social.network) && postsOn.includes(social.network) && (
@@ -592,9 +587,8 @@ export default async function HostPage(props: PageProps<"/host">) {
                       <VideosSlide network={social.network} on={videoSlides.get(social.network)?.on ?? false} label={POST_WORDS.slide(NETWORK_NAMES[social.network])} change={setVideos} />
                       <p className="min-w-0">
                         <span className="font-medium">{POST_WORDS.slide(NETWORK_NAMES[social.network])}</span>
-                        <span className="block opacity-70">
-                          {videoSlides.get(social.network)?.on ? POST_WORDS.slideOn(NETWORK_NAMES[social.network]) : POST_WORDS.slideOff(NETWORK_NAMES[social.network])}
-                        </span>
+                        {/* While it is off the slide itself says so. */}
+                        {videoSlides.get(social.network)?.on && <span className="block opacity-70">{POST_WORDS.slideOn(NETWORK_NAMES[social.network])}</span>}
                         {videosFailing.some((failing) => failing.network === social.network) && (
                           <span className="mt-1 block" data-videos-failing>
                             {POST_WORDS.failing(NETWORK_NAMES[social.network])}
@@ -632,7 +626,7 @@ export default async function HostPage(props: PageProps<"/host">) {
         </section>
       )}
 
-      {profile && intro && (
+      {profile && intro && introShown && (
         <section id="intro" className="mt-10 scroll-mt-4" data-intro-part>
           <h2 className="text-lg font-semibold">{INTRO_WORDS.title}</h2>
           <p className="mt-2 text-sm opacity-70">{INTRO_WORDS.about}</p>
@@ -728,17 +722,28 @@ export default async function HostPage(props: PageProps<"/host">) {
         ) : settings.payoutsReady ? (
           <>
             <p className="mt-2 text-sm text-green-700">{PAYOUT_WORDS.ready}</p>
-            <p className="mt-1 text-sm opacity-70">{earningsRules(feeWordsViewFor(profile.country))}</p>
-            {payWayOf(profile.country) === "host" ? (
-              // Paid in the host's own name (plans/78): the money is in her own Stripe account, in her own money.
-              <p className="mt-1 text-sm opacity-70" data-paid-own-account>
-                {EARNINGS_WORDS.rulesOwnAccount}
-              </p>
-            ) : abroad ? (
-              <p className="mt-1 text-sm opacity-70" data-paid-abroad>
-                {EARNINGS_WORDS.rulesAbroad}
-              </p>
-            ) : null}
+            {/* Folded (the founder, 21 December 2026: less to read): a host reads the rules once, not on every visit. */}
+            <details className="mt-1 text-sm" data-paid-rules>
+              <summary className="cursor-pointer underline underline-offset-2">{EARNINGS_WORDS.feesFold}</summary>
+              {/* Short lines, one sentence each (the founder, 21 December 2026): opened, it must not be a wall of text. */}
+              <ul className="mt-1 space-y-1 opacity-70" data-paid-rule-lines>
+                {earningsRuleLines(feeWordsViewFor(profile.country)).map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+              {payWayOf(profile.country) === "host" ? (
+                // Paid in the host's own name (plans/78): the money is in her own Stripe account, in her own money.
+                <p className="mt-1 opacity-70" data-paid-own-account>
+                  {EARNINGS_WORDS.rulesOwnAccount}
+                </p>
+              ) : abroad ? (
+                <p className="mt-1 opacity-70" data-paid-abroad>
+                  {EARNINGS_WORDS.rulesAbroad}
+                </p>
+              ) : (
+                <p className="mt-1 opacity-70">{EARNINGS_WORDS.afterHome}</p>
+              )}
+            </details>
             <form action={startPayoutSetup} className="mt-3">
               <button type="submit" className="text-sm underline underline-offset-2">
                 {PAYOUT_WORDS.update}
@@ -776,8 +781,7 @@ export default async function HostPage(props: PageProps<"/host">) {
           <p className="mt-4 text-sm">
             <Link href="/host/statement" className="underline underline-offset-2" data-statement-link>
               Your yearly statement
-            </Link>{" "}
-            <span className="opacity-70">A summary of a year for your own records: what customers paid, our fees, and what was sent to you. It is not a tax form.</span>
+            </Link>
           </p>
         )}
       </section>
@@ -833,7 +837,6 @@ async function ProjectPart({ hostId }: { hostId: string }) {
   return (
     <section id="project" className="mt-10 scroll-mt-4">
       <h2 className="text-lg font-semibold">Your project</h2>
-      <p className="mt-2 text-sm opacity-70">Something you are working on, with a diary anyone can read on your page.</p>
       <p className="mt-2 text-sm">
         {running ? (
           <>
