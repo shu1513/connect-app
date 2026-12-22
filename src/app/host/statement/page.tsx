@@ -124,7 +124,7 @@ export default async function StatementPage(props: PageProps<"/host/statement">)
           <strong>{`Carried by ${APP_NAME}:`}</strong>{` what ${APP_NAME} paid itself after you had collected your share. Two things are in it: a refund of a contribution or a tip that ${APP_NAME} once gave from its own money without touching your share (such a refund now lowers your share, and you owe that part back), and what ${APP_NAME} decided not to take back from you of a share you owed back (after a refund, or after a bank dispute that was lost), in the month it decided so. If ${APP_NAME} later takes such a decision off its books again (the bank decided for you after all, say), that shows as a minus.`}
         </li>
         <li>
-          <strong>{`${APP_NAME}'s fees:`}</strong>{` the fee on calls, memberships and contributions: Stripe's part and ${APP_NAME}'s part together. A fee we returned with a refund is taken off again, so a month can show a minus.`}
+          <strong>{`${APP_NAME}'s fees:`}</strong>{` the fee on calls, memberships and contributions: Stripe's payment processing fee and ${APP_NAME}'s fee for hosting together. A fee we returned with a refund is taken off again, so a month can show a minus.`}
         </li>
         <li>
           <strong>Payment fees on tips:</strong> the card payment fee that is part of what your customers paid for tips.
