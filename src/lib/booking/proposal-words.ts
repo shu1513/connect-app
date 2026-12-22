@@ -68,7 +68,8 @@ export const PROPOSAL_WORDS = {
   noExtraTouch: "Tap the calendar to add extra time.",
   send: (name: string) => `Send to ${name}`,
   /** Said to the host before she sends. */
-  hint: `Their request for this time ends at once. They have ${PROPOSAL.answerHours} hours to choose a time, and the call is then booked without another step from you.`,
+  // Short (21 December 2026), with both things that follow at once: the request ends, and their choice books the call.
+  hint: `This ends their request. They have ${PROPOSAL.answerHours} hours to choose a time; it is then booked without asking you again.`,
   sent: "Sent. Their request for the old time has ended, and they were told which times they can choose from.",
   tooManyStretches: `A proposal can hold up to ${PROPOSAL.stretchesAtMost} added times. Remove some and send again.`,
   nothingToChoose: "There is no time they could choose. Add a time and send again.",
@@ -143,7 +144,8 @@ export const MOVE_WORDS = {
   /** Before the call's time as it is now. */
   nowAt: "The call is now at ",
   /** Under it; `other` can choose until the moment the page writes after these words. */
-  staysUntil: (other: string) => `It stays there until ${other} chooses one of your times. ${other} can choose until `,
+  // Only the deadline (21 December 2026): that the call stays as it is stands once, under the button.
+  staysUntil: (other: string) => `${other} can choose until `,
   back: "Back to the call",
   /** The customer's form: what is green, and how to mark. A host's form says what part 1's says. */
   /** Not on show since 21 December 2026, as the host's (`PROPOSAL_WORDS.included`): read aloud, shown without script, and sent to older phone apps. */

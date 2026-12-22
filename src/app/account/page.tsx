@@ -176,11 +176,9 @@ export default async function AccountPage(props: PageProps<"/account">) {
             {ACCOUNT_WORDS.idNot}{" "}
             <Link href="/identity" className="underline underline-offset-2">
               {ACCOUNT_WORDS.idButton}
-            </Link>{" "}
-            {ACCOUNT_WORDS.idWhy}
+            </Link>
           </p>
         )}
-        <p className="mt-1 text-sm opacity-70">{ACCOUNT_WORDS.idSmall}</p>
       </section>
 
       <section className="mt-10">
@@ -333,7 +331,6 @@ export default async function AccountPage(props: PageProps<"/account">) {
 
       <section className="mt-10">
         <h2 className="text-lg font-semibold">{ACCOUNT_WORDS.noticesTitle}</h2>
-        <p className="mt-1 text-sm opacity-70">{ACCOUNT_WORDS.notices}</p>
         <form action={saveReminders} className="mt-2 text-sm">
           <label className="flex items-center gap-2">
             <input type="checkbox" name="reminders" defaultChecked={reminders} /> {ACCOUNT_WORDS.reminders}
@@ -414,11 +411,10 @@ export default async function AccountPage(props: PageProps<"/account">) {
         </section>
       )}
 
-      <section className="mt-10">
-        <h2 className="text-lg font-semibold">{ACCOUNT_WORDS.blockedTitle}</h2>
-        {blocked.length === 0 ? (
-          <p className="mt-2 text-sm opacity-70">{ACCOUNT_WORDS.blockedNone}</p>
-        ) : (
+      {/* Only when somebody is blocked (the founder, 21 December 2026: less to read). */}
+      {blocked.length > 0 && (
+        <section className="mt-10">
+          <h2 className="text-lg font-semibold">{ACCOUNT_WORDS.blockedTitle}</h2>
           <ul className="mt-2 space-y-1 text-sm">
             {blocked.map((person) => (
               <li key={person.id} className="flex items-center gap-3">
@@ -432,8 +428,8 @@ export default async function AccountPage(props: PageProps<"/account">) {
               </li>
             ))}
           </ul>
-        )}
-      </section>
+        </section>
+      )}
 
       <section className="mt-10 text-sm">
         <SignOutButton />

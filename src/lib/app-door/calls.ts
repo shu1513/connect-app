@@ -96,7 +96,8 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
     id: call.id,
     role,
     title: CALL_WORDS.title(page.otherName ?? "Unknown"),
-    roleWords: CALL_WORDS.role(role),
+    // Empty since 21 December 2026 (less to read). The key stays for apps from before.
+    roleWords: "",
     startsAt: call.startsAt.toISOString(),
     endsAt: call.endsAt.toISOString(),
     paidHow: paidHowWords({ kind: payment?.kind ?? null, role, pricePer15: page.pricePer15, upTo: page.upTo, perMinute: page.payAfter?.perMinute }),

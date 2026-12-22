@@ -22,28 +22,28 @@ function backTo(formData: FormData): string {
  */
 export async function followAction(formData: FormData) {
   const user = await requireActiveUser();
-  let notice: string;
+  // No sentence when it worked (the founder, 21 December 2026): the button now reads "Following".
+  let notice: string | null = null;
   try {
-    const host = await follow({ followerId: user.id, handle: String(formData.get("handle") ?? ""), now: new Date() });
-    notice = `You follow ${host.displayName}. When they are available now, you see it on your home page.`;
+    await follow({ followerId: user.id, handle: String(formData.get("handle") ?? ""), now: new Date() });
   } catch (error) {
     if (!(error instanceof FollowError)) console.error("[follows] could not follow", error);
     notice = error instanceof FollowError ? error.message : "Something went wrong. Nothing was changed. Please try again.";
   }
-  redirect(withNotice(backTo(formData), notice));
+  redirect(notice === null ? backTo(formData) : withNotice(backTo(formData), notice));
 }
 
 /** Ends the person's own follow of a host, or says "Don't follow" before there is one. A paused person can do this too. */
 export async function unfollowAction(formData: FormData) {
   const user = await requireUser();
-  let notice: string = FOLLOWING_WORDS.unfollowed;
+  let notice: string | null = null;
   try {
     await unfollow({ followerId: user.id, hostId: String(formData.get("hostId") ?? ""), now: new Date() });
   } catch (error) {
     console.error("[follows] could not unfollow", error);
     notice = FOLLOWING_WORDS.wentWrong;
   }
-  redirect(withNotice(backTo(formData), notice));
+  redirect(notice === null ? backTo(formData) : withNotice(backTo(formData), notice));
 }
 
 function problem(error: unknown): string {

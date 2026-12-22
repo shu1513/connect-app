@@ -52,20 +52,23 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-6">
       <header className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <h1 className="text-xl font-semibold">
-          {CALL_WORDS.title(other?.name ?? "Unknown")}{" "}
-          <span className="text-sm font-normal opacity-70">{CALL_WORDS.role(role)}</span>
-        </h1>
+        {/* No "(you are the customer)" beside it (the founder, 21 December 2026: less to read). */}
+        <h1 className="text-xl font-semibold">{CALL_WORDS.title(other?.name ?? "Unknown")}</h1>
         <p className="text-sm">
           <Link href="/" className="mr-4 underline underline-offset-2">
             Your calls
           </Link>
-          <Link href={`/calls/${call.id}/results`} className="mr-4 underline underline-offset-2">
-            Results
-          </Link>
-          <Link href="/rules" target="_blank" className="underline underline-offset-2 opacity-70">
-            The rules
-          </Link>
+          {/* Before the start there are no results yet, and the rules are in the page's foot: only the way back. */}
+          {beforeStart ? null : (
+            <>
+              <Link href={`/calls/${call.id}/results`} className="mr-4 underline underline-offset-2">
+                Results
+              </Link>
+              <Link href="/rules" target="_blank" className="underline underline-offset-2 opacity-70">
+                The rules
+              </Link>
+            </>
+          )}
         </p>
       </header>
       <p className="mt-1 text-sm opacity-70">
@@ -77,7 +80,8 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
           </>
         ) : (
           <>
-            Booked: <LocalTime iso={call.startsAt.toISOString()} /> to <LocalTime iso={call.endsAt.toISOString()} />
+            {/* "Dec 25, 11:00 AM – 11:30 AM EST (30 minutes)", as everywhere else. */}
+            <LocalTime iso={call.startsAt.toISOString()} minutes={Math.round((call.endsAt.getTime() - call.startsAt.getTime()) / 60_000)} />
           </>
         )}
         {` · ${paidHowWords({ kind: payment?.kind ?? null, role, pricePer15: page.pricePer15, upTo, perMinute: page.payAfter?.perMinute })}`}
