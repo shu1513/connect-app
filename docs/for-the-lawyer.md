@@ -6421,3 +6421,38 @@ takes 7 to 14 days; Stripe shows you its own estimate." became "Stripe then pays
 first payout typically takes 7 to 14 days." Left out: that Stripe pays "on its own schedule"
 and that Stripe shows its own estimate. The fee, the dearer card, the 25 cents per collection,
 the 24 hours and the "later if the customer has not paid yet or asks for a refund" all stay.
+
+## 108. Reminders on a host's calendar, with her own words and several customers (new, plan 159 parts 1 and 2, 21 December 2026; asked for by the founder; built for the website, the phone apps follow)
+
+Section 106 describes a host's reminder about one past customer, with no text. It is now
+wider. Maya can put a reminder on any day of the calendar on her home page: two quick
+presses on the day, or a small "+". It holds the day, one line of her own words (up to 80
+characters, "Send the recipe") and the past customers she links to it: one, several (up to
+ten) or nobody. On her calendar it shows as a small yellow mark with a first name ("Sam",
+"Sam +1"), never her words. From that day her home page has a yellow row with her words and
+the names until she presses "Done"; a press on a name opens that person's box with her
+private notes. She can have up to 50 at a time.
+
+What is stored: who made it, the day, her line of words, and the customers linked to it.
+Only she ever sees any of it: not the customers, not another host, and it is on no page of
+the founder's. There is no email for it. The same rules as section 106 hold: only about
+someone who asked her for a call and had a call with her; if any one linked person blocks
+her, is blocked by her, or closes his account, the whole reminder is hidden from her (her
+words may name him); if her account or any linked person's account is wiped, the whole
+reminder is deleted.
+
+**Questions:**
+
+1. A reminder can now carry a free line of the host's own words about named customers, and
+   link several of them, without their knowing. Is that covered by what was asked for her
+   note and the bell (section 106, questions 1 and 2), or does a free line about several
+   people change what the Privacy Policy must say?
+2. When one of the linked customers asks for a copy of his data, or for it to be deleted
+   while his account stays open: must the reminder be handed over or removed, and if it is
+   about him and two other customers, what of the others' names and of her words?
+3. The founder chose to show her words on her home page (not behind a press), where someone
+   watching her screen could read them. Hosts often share their screen. Is a word about
+   that owed to hosts or to customers anywhere, for example in the Host Agreement?
+4. Her line is free text. She could write something about a customer's health or another
+   sensitive matter. Is a sentence needed that tells hosts not to (as for her notes), or is
+   the notes' answer enough?

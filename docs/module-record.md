@@ -23539,3 +23539,34 @@ step of the migration was tried by hand on a row in the old shape. `app-home-che
 
 Read by Astra (seven points, all taken; the plan lists them) and checked again after the
 fixes.
+
+## Plan 159, part 2: reminders on the website's calendar (21 December 2026)
+
+Plan: `plans/159-reminders-on-the-calendar.md`. A host can now put a reminder on any day of
+"Your calendar" on her home page. Two quick presses on a day that is today or later (its
+name, or anywhere in its column that is not a block), or the small "+" beside the arrows,
+open the box "Reminder": the day, one line for her words, the people she linked as chips,
+"Add a person" (her past customers, the most recent call first, narrowed by typing a name)
+and "Save". Nothing in the box explains anything. The reminder is a thin yellow mark with a
+bell at the top of its day, "Sam" or "Sam +1", or the bell alone with nobody linked; never
+her words. A press on it opens the day, her words, the names (each to that person's box)
+and a small grey "Remove". In the list view it stands under its day and unfolds the same.
+On its day it is the yellow row on top that part 1 already draws. A host whose only entry
+is a reminder still gets her calendar. Customers have none of it.
+
+On the server (`addReminder` in `src/lib/people/check-ins.ts`): only for someone with a host
+profile; her words or a person are needed; today or later; up to 80 characters, 10 people,
+and 50 reminders at a time, counted under her calendar's lock; every linked person goes
+through what the bell asks. `homeReminders` hands the home page the due ones, the ones of
+the days in view and whether she has any, from one reading. No new table and no migration.
+The phone apps follow in part 3. The lawyer's file has a new section, 108.
+
+Checked: the type and style checks, all unit tests (new ones for the day rule, the tidying
+of her words and the mark), and `scripts/check-in-check.ts`, which grew a part for the
+calendar and now has 92 checks, on a private database with the running site and
+a hidden browser: each refusal with its words, the limit of 50, "Add a person", the box,
+Save without a reload, the mark and that her words are nowhere on the calendar, the
+reminder's own box and "Remove", one press and two presses on a day, on a past day, on two
+days and on a mark, the list view, a phone-sized screen, and a customer's calendar with no
+"+". Pictures taken and looked at. `check-in-app-check`, `not-lately-check` and
+`app-people-check` were run again.
