@@ -150,7 +150,7 @@ async function main() {
   const { setSwitches, switches } = await import("../src/lib/safety/switches");
   const { createPaymentForCall, startHold, syncHold } = await import("../src/lib/payments/hold");
   const { capturePayment, currentSplit } = await import("../src/lib/payments/actions");
-  const { COLLECT_REFUSALS, collectWords, EARNINGS_WORDS: W, lastCollectionWords } = await import("../src/lib/payments/earnings-words");
+  const { COLLECT_REFUSALS, collectWords, earningsRuleLines, EARNINGS_WORDS: W, lastCollectionWords } = await import("../src/lib/payments/earnings-words");
   const { PAYOUT_WORDS } = await import("../src/lib/payments/payout-words");
   const { STARTED_BY_CONNECT } = await import("../src/lib/payments/uncollected-words");
   const { refreshPayoutsReady } = await import("../src/lib/payments/hosts");
@@ -369,7 +369,7 @@ async function main() {
     const empty = await read(nora);
     check("nothing earned: \"Ready to collect: $0.00\" with no caption, no reason, no button, nothing waiting, no last collection, nothing owed back", flat(empty.box?.ready) === "Ready to collect: $0.00" && empty.box?.why === null && empty.box.collect === null && empty.box.waiting === null && empty.box.last === null && empty.box.owed === null && empty.none === null && empty.toPayouts === null, empty.box);
     check("Stripe could not be asked about this account, and the screen says that it shows what was last known", empty.lastKnown === PAYOUT_WORDS.lastKnown);
-    check("the box has these parts and no other; the rules are the website's paragraph, and Stripe paying her bank is said under it", Object.keys(empty.box ?? {}).sort().join(",") === "after,collect,disputes,last,owed,ready,rules,rulesFold,waiting,why" && empty.box?.disputes === null && empty.box?.rules.join("|") === `${W.rules}|${W.afterHome}` && empty.box.rulesFold === W.feesFold && empty.box.after === "");
+    check("the box has these parts and no other; the rules are the website's short lines, and Stripe paying her bank is said under it", Object.keys(empty.box ?? {}).sort().join(",") === "after,collect,disputes,last,owed,ready,rules,rulesFold,waiting,why" && empty.box?.disputes === null && empty.box?.rules.join("|") === [...earningsRuleLines(), W.afterHome].join("|") && empty.box.rulesFold === W.feesFold && empty.box.after === "");
     const quarter = await callShare(nora, sam, { share: 25 });
     const small = await read(nora);
     check("exactly 25 cents ready: said as not more than the charge, and no button", flat(small.box?.ready) === "Ready to collect: $0.25 (from 1 call)" && flat(small.box?.why) === W.tooLittle && small.box?.collect === null, small.box);
@@ -394,7 +394,7 @@ async function main() {
       await unknownAccount(olga, true);
       await callShare(olga, sam);
       const abroad = await read(olga);
-      check("a host abroad reads the sentences for abroad: the second paragraph of rules, the ending beside the button, and Stripe turning dollars into her own money", abroad.box?.rules.join("|") === `${W.rules}|${W.rulesAbroad}` && abroad.box.collect?.words === collectWords({ ready: "$12.38", charge: "$0.25", sent: "$12.13", abroad: true }) && abroad.box.after === W.afterAbroad, abroad.box);
+      check("a host abroad reads the sentences for abroad: the second paragraph of rules, the ending beside the button, and Stripe turning dollars into her own money", abroad.box?.rules.join("|") === [...earningsRuleLines(), W.rulesAbroad].join("|") && abroad.box.collect?.words === collectWords({ ready: "$12.38", charge: "$0.25", sent: "$12.13", abroad: true }) && abroad.box.after === W.afterAbroad, abroad.box);
     }
 
     // ----------------------------------------------------------------------
@@ -551,7 +551,7 @@ async function main() {
 
       const toCollect = await read(maya);
       const number = toCollect.box?.collect?.id ?? "";
-      check("Stripe was asked and her account is ready: the rules, no \"last known\", and the button with the amounts of the call and the tip together", toCollect.lastKnown === null && toCollect.box?.rules.join("|") === W.rules && flat(toCollect.box.ready) === `Ready to collect: ${money(total)} (from 1 call and other earnings)` && toCollect.box.collect?.words === collectWords({ ready: money(total), charge: "$0.25", sent: money(total - 25), abroad: false }), toCollect.box);
+      check("Stripe was asked and her account is ready: the rules, no \"last known\", and the button with the amounts of the call and the tip together", toCollect.lastKnown === null && toCollect.box?.rules.join("|") === [...earningsRuleLines(), W.afterHome].join("|") && flat(toCollect.box.ready) === `Ready to collect: ${money(total)} (from 1 call and other earnings)` && toCollect.box.collect?.words === collectWords({ ready: money(total), charge: "$0.25", sent: money(total - 25), abroad: false }), toCollect.box);
       const pressed = await press(maya, number);
       check("the press is accepted, with the app's sentence", said(pressed) === W.acceptedApp && W.acceptedApp === "Your collection was accepted. What was sent is shown below.", said(pressed));
       const [collection] = await collectionsOf(maya);

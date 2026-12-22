@@ -6381,3 +6381,13 @@ stands where "Connect" is).
 7. Point 17: the Privacy Policy (version of 21 December 2026, the list of what is collected)
    still names connection-test results, while section 28 says nothing of the page's test is
    kept. Which of the two should the policy say? (Found on this walk; not changed.)
+
+**Added the same day, after the founder saw the opened box.** Behind "Fees and how you are
+paid" the rules are now short lines, one sentence each, on the website and in the apps; put
+together they are the same paragraph. Two sentences were shortened. "Collect your earnings with
+the button below, once every 24 hours." became "Collect once every 24 hours." And "After we
+send it, Stripe pays your bank on its own schedule. Your first payout from Stripe typically
+takes 7 to 14 days; Stripe shows you its own estimate." became "Stripe then pays your bank. A
+first payout typically takes 7 to 14 days." Left out: that Stripe pays "on its own schedule"
+and that Stripe shows its own estimate. The fee, the dearer card, the 25 cents per collection,
+the 24 hours and the "later if the customer has not paid yet or asks for a refund" all stay.

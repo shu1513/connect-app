@@ -15,7 +15,7 @@ import { disputePagesOf } from "@/lib/disputes/pages";
 import { formatMoney } from "@/lib/payments/access";
 import { collectEarnings, disputeMessageWaiting, lastCollectionOf, NOT_VALID, unsentEarnings } from "@/lib/payments/collect";
 import { previewOfCollection } from "@/lib/payments/collect-preview";
-import { collectWords, collectWordsOwnAccount, earningsRules, earningsRulesAbroad, EARNINGS_WORDS as W, fromWords, lastCollectionWords, readyWords, waitingWords } from "@/lib/payments/earnings-words";
+import { collectWords, collectWordsOwnAccount, earningsRuleLines, earningsRulesAbroad, EARNINGS_WORDS as W, fromWords, lastCollectionWords, readyWords, waitingWords } from "@/lib/payments/earnings-words";
 import { ownMoneySum, ownMoneyText, withOwnMoney } from "@/lib/payments/own-money";
 import { feeWordsViewFor } from "@/lib/payments/pay-way";
 import { payoutsReadyNow } from "@/lib/payments/hosts";
@@ -90,7 +90,7 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
     box: {
       // Folded behind one button in the apps (the founder, 21 December 2026: less to read). For a host in the United
       // States the line about Stripe's own schedule stands with them, no longer under the box.
-      rules: profile && linkedReady ? [earningsRules(feeWordsViewFor(profile.country)), ...(secondRule ? [secondRule] : [W.afterHome])] : [],
+      rules: profile && linkedReady ? [...earningsRuleLines(feeWordsViewFor(profile.country)), ...(secondRule ? [secondRule] : [W.afterHome])] : [],
       rulesFold: W.feesFold,
       ready: [{ bold: readyWords(withOwnMoney(formatMoney(shown.readyCents), ownMoneySum(ready))) }, ...(shown.from.length > 0 ? [fromWords(shown.from)] : [])],
       why,

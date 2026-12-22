@@ -7,7 +7,7 @@ import { db, schema } from "@/db";
 import { hasHours } from "@/lib/booking/calendar";
 import { readNotice, withNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
-import { EARNINGS_WORDS, earningsRules } from "@/lib/payments/earnings-words";
+import { EARNINGS_WORDS, earningsRuleLines } from "@/lib/payments/earnings-words";
 import { EXAMPLE_PRICE_PER_15_CENTS, feeExampleWords, feeShortWords } from "@/lib/payments/fee-parts";
 import { getHostSettings, profileCountry, refreshPayoutsReady } from "@/lib/payments/hosts";
 import { feeWordsViewFor, payWayOf } from "@/lib/payments/pay-way";
@@ -725,7 +725,12 @@ export default async function HostPage(props: PageProps<"/host">) {
             {/* Folded (the founder, 21 December 2026: less to read): a host reads the rules once, not on every visit. */}
             <details className="mt-1 text-sm" data-paid-rules>
               <summary className="cursor-pointer underline underline-offset-2">{EARNINGS_WORDS.feesFold}</summary>
-              <p className="mt-1 opacity-70">{earningsRules(feeWordsViewFor(profile.country))}</p>
+              {/* Short lines, one sentence each (the founder, 21 December 2026): opened, it must not be a wall of text. */}
+              <ul className="mt-1 space-y-1 opacity-70" data-paid-rule-lines>
+                {earningsRuleLines(feeWordsViewFor(profile.country)).map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
               {payWayOf(profile.country) === "host" ? (
                 // Paid in the host's own name (plans/78): the money is in her own Stripe account, in her own money.
                 <p className="mt-1 opacity-70" data-paid-own-account>
