@@ -254,9 +254,10 @@ after review edits.
 - **The two signals** from the app's home feed, on the functions the website's signals call, so every rule
   is the same (her first 7 days, only a post he can have in his feed, the founder's switch, never her own):
   - a view (`POST /api/app/posts/seen`): the page says when it has come to rest; a card that is then at least
-    half in sight gets its one second, is looked at once more, and is told. Once per post for as long as the
-    feed stands; not while another screen is on top or the app is in the background; a few posts in one
-    signal; one that did not get through is told the next time (`mobile/src/posts/seen-posts.ts`).
+    half in sight gets its one second, is looked at once more, and is told. No second runs while a finger
+    moves the page or it glides on; a second that runs goes on when the next cards arrive under it. Once per
+    post for as long as the feed stands; not while another screen is on top or the app is in the background;
+    a few posts in one signal, sent once (`mobile/src/posts/seen-posts.ts`).
   - a press on her name (`POST /api/app/posts/[id]/pressed`), every press; her page opens either way.
   Both always answer the same empty answer, counted or not, and a paused person's are not counted.
 - **Checked**: the apps' tests (the answer's shape, the line's and the bars' arithmetic, "half in sight");
@@ -267,8 +268,10 @@ after review edits.
   lines under her own posts, a view counted once (and not for a post behind the bottom bar, nor twice, nor for
   a post older than 7 days), a press counted with its note, and no numbers on her page for her follower.
 - **Not done in part 4:** a view inside the list of a host's own page is not counted (as on the website: R1
-  is the home feed). The kept feed shown for a moment while the app opens sends nothing. On a phone a post
-  taller than twice the screen counts while it fills the screen (the website has no such post).
+  is the home feed). The kept feed shown for a moment while the app opens sends nothing. A box that comes up
+  over Home (someone asking for a call right now, an invitation to a membership) does not stop a second that
+  is running, and neither does a pop-up on the website: the post was in sight when the box came, and counts
+  once at most.
 
 ## What part 3 built (22 December 2026)
 
@@ -390,6 +393,25 @@ happen: only a signed-in person sees posts). Not taken: only first requests and 
 founder decided R4 and R5); leaving suggested posts out; keeping daily totals for 90 days; a sort control.
 One caution of Astra's is kept as a known limit: a weak post on a day she is available can beat a strong post
 on a day her calendar is full, and the numbers cannot show that.
+
+## Astra's read of part 4's code (GPT-6.3 Astra, high, 22 December 2026): "not ready", seven points
+
+Found sound: only the host herself is handed her numbers, nobody is named, and the signals follow the website's
+rules. Six taken. (1) A finger could pull a post out of sight and back within its second, and it counted: the
+page now says when it is on the move, and every second stops then. (2) The next cards arriving under a post
+stopped its second (the website's point 7 of part 2 again): a second now goes on for a card that is still in
+sight. (4) A signal with no answer was sent again later and could count twice: a signal is now sent once.
+(5) A day with a hundred requests could not show its number over a narrow bar: the number may now be wider
+than its bar. (6) The apps offered "Insights" to someone whose only hosting matter is the box about missed
+calls, where the website has no "Hosting" line: now the same. (7) The lawyer file still said the apps send no
+signals, and the apps had a rule of their own for a post taller than two screens: the sentence is corrected and
+the rule is gone. **Not taken:** (3) a box over Home (a call request, a membership invitation) does not stop a
+running second. The website's signal has the same limit under a pop-up, the post was in sight when the box
+came, and it counts once at most; watching every box that can cover Home is more than this is worth.
+
+Tried again on both phones after these changes: a post held in sight under a finger for seven seconds did not
+count until one second after the finger let go (iPhone), and a post that came to rest after two fast scrolls
+counted once (Android).
 
 ## Astra's read of part 3's code (GPT-6.3 Astra, high, 22 December 2026): "ready with changes", seven points
 

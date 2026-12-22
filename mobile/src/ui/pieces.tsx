@@ -60,6 +60,10 @@ export function Page({ title, children, refreshing, onRefresh, said, place, stil
   }, []);
   // Counts up whenever the page has stopped moving, so a piece that needs to know whether it is on the screen can look.
   const [settled, setSettled] = useState(0);
+  // Whether the page is on the move right now, under a finger or gliding on after it: a piece that counts how long
+  // something was in sight stops counting meanwhile (plans/161-post-results.md, part 4).
+  const [moving, setMoving] = useState(false);
+  const onTheMove = () => setMoving(finger.current.down || finger.current.gliding);
   // Where the page's own window is on the screen: from under the title bar down to the bar of places at the bottom.
   const [view, setView] = useState({ top: 0, bottom: 0 });
   const frame = useRef<ComponentRef<typeof View>>(null);
@@ -91,23 +95,27 @@ export function Page({ title, children, refreshing, onRefresh, said, place, stil
           onScrollBeginDrag={() => {
             held.current = null;
             finger.current.down = true;
+            onTheMove();
           }}
           onScrollEndDrag={() => {
             finger.current.down = false;
+            onTheMove();
             moved();
           }}
           onMomentumScrollBegin={() => {
             finger.current.gliding = true;
+            onTheMove();
           }}
           onMomentumScrollEnd={() => {
             finger.current.gliding = false;
+            onTheMove();
             moved();
           }}
           onContentSizeChange={moved}
           // Pulling the page down asks the server again, on a page that has something to ask. Not while the page stands still for an edge that is held (Android).
           refreshControl={onRefresh ? <RefreshControl enabled={!still} refreshing={refreshing ?? false} onRefresh={onRefresh} tintColor={colors.accent} colors={[colors.accent]} /> : undefined}
         >
-          <Settled.Provider value={{ settled, top: view.top, bottom: view.bottom }}>
+          <Settled.Provider value={{ settled, top: view.top, bottom: view.bottom, moving }}>
             <Hold.Provider value={hold}>
               <Nudge.Provider value={nudge}>
                 {title ? <Title>{title}</Title> : null}
@@ -122,7 +130,7 @@ export function Page({ title, children, refreshing, onRefresh, said, place, stil
   );
 }
 
-const Settled = createContext({ settled: 0, top: 0, bottom: 0 });
+const Settled = createContext({ settled: 0, top: 0, bottom: 0, moving: false });
 
 /** How long a page keeps its place after `KeepsPlace` asked it to. */
 const HOLD_MS = 800;
@@ -142,9 +150,10 @@ export function KeepsPlace({ children }: { children: ReactNode }) {
 /**
  * For a piece that must know whether it is in sight: `settled` changes each time the page has come
  * to rest after moving or growing (the moment to look), and `top` and `bottom` say where on the
- * screen the page's own window is (what lies under the bar of places at the bottom is not in sight).
+ * screen the page's own window is (what lies under the bar of places at the bottom is not in sight). `moving`: the
+ * page is on the move right now, under a finger or gliding on after it.
  */
-export function usePageView(): { settled: number; top: number; bottom: number } {
+export function usePageView(): { settled: number; top: number; bottom: number; moving: boolean } {
   return useContext(Settled);
 }
 

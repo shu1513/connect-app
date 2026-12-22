@@ -59,7 +59,8 @@ const styles = StyleSheet.create({
   days: { flexDirection: "row" },
   day: { flex: 1, minWidth: 0 },
   column: { height: BAR + 14, justifyContent: "flex-end", alignItems: "center", borderBottomWidth: 1, paddingHorizontal: 1 },
-  count: { fontSize: 9, lineHeight: 10 },
+  // Wider than its column on purpose, and centred over it: a day with a hundred requests still shows its whole number.
+  count: { fontSize: 9, lineHeight: 10, minWidth: 28, textAlign: "center" },
   bar: { alignSelf: "stretch", marginTop: 2, borderTopLeftRadius: 2, borderTopRightRadius: 2 },
   dotRow: { height: 8, marginTop: 4, alignItems: "center" },
   dot: { width: 8, height: 8, borderRadius: 4 },

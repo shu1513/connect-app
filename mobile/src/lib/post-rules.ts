@@ -17,14 +17,13 @@ export const cardId = (card: AnyCard): string => ("text" in card ? card.text.id 
  */
 export const SEEN = { part: 0.5, ms: 1000, atOnce: 10, gatherMs: 500 } as const;
 /**
- * Whether at least half of a card is inside the page's own window on the screen. A card taller than twice the
- * window can never be half in sight: it counts while it fills the window.
+ * Whether at least half of a card is inside the page's own window on the screen. (A card taller than twice the
+ * window can never be: it never counts, as on the website. No post is that tall.)
  */
 export function halfInSight(card: { y: number; height: number }, view: { top: number; bottom: number }): boolean {
-  const room = view.bottom - view.top;
-  if (!(card.height > 0) || !(room > 0)) return false;
+  if (!(card.height > 0) || !(view.bottom > view.top)) return false;
   const inSight = Math.min(card.y + card.height, view.bottom) - Math.max(card.y, view.top);
-  return inSight >= Math.min(card.height * SEEN.part, room);
+  return inSight >= card.height * SEEN.part;
 }
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);

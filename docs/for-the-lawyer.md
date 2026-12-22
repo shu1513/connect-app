@@ -6561,7 +6561,7 @@ each post. The counting is switched on. What it does, as built:
   counting and hides the lines. Nothing is deleted by it.
 - There is no limit on how many views one account can send. Views could be made up by a
   follower; they would mislead only that host, since nobody else sees them.
-- The phone apps do not send these signals yet (a later part).
+- The phone apps send the same two signals since 22 December 2026 (question 9 below).
 
 The Privacy Policy draft of 22 December 2026 says this in sections 2.2 (what is counted), 3
 (legitimate interest, with the right to object), 4.1 (what a host sees, and that she may be

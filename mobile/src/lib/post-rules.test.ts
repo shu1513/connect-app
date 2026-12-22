@@ -306,9 +306,9 @@ describe("a post of the home feed that counts as seen (plans/161, R1)", () => {
     expect(halfInSight({ y: 900, height: 300 }, view)).toBe(false);
   });
 
-  it("a card taller than twice the window counts while it fills the window; a card or a window with no size never counts", () => {
-    expect(halfInSight({ y: -300, height: 1500 }, view)).toBe(true);
-    expect(halfInSight({ y: 300, height: 1500 }, view)).toBe(false);
+  it("a card taller than twice the window never counts, as on the website; nor does a card or a window with no size", () => {
+    expect(halfInSight({ y: -300, height: 1500 }, view)).toBe(false);
+    expect(halfInSight({ y: -300, height: 1200 }, view)).toBe(true);
     expect(halfInSight({ y: 200, height: 0 }, view)).toBe(false);
     expect(halfInSight({ y: 200, height: 300 }, { top: 0, bottom: 0 })).toBe(false);
   });
