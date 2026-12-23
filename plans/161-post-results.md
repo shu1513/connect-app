@@ -3,8 +3,9 @@
 **Part 1 is built (22 December 2026): the chart and the page "Post results" on the website. Part 2 is built too:
 the counting and the numbers under each post, switched on. Part 3 too: the followers graph, and the page is now
 called "Insights" (the founder, 22 December 2026). And part 4: the phone apps have "Insights", the numbers under
-her own posts, and send the two signals. Part 5 (one graph, and which post brought the requests) is a plan
-only, not built: it waits for the founder's "go".** Written 21 December 2026 from the code on `main` after pull request 559.
+her own posts, and send the two signals. Part 5 (one graph on her Home page, which post brought the requests, her price
+changes on the graph, members' bookings left out) is a plan only, not built: Astra read it twice and the founder
+said "yes to all" to its choices on 22 December 2026; building waits for the founder's "go".** Written 21 December 2026 from the code on `main` after pull request 559.
 The founder asked for the plan ("do plan flow") after talking the idea through the same day, and said "you know
 the build flow, do it carefully" on 22 December 2026. Astra was asked
 for its own proposal first, without seeing mine; what was taken from it is at the end.
@@ -226,7 +227,16 @@ Talked through with the founder on 22 December 2026, after parts 1 to 4 were mer
   the graph". The founder's first thought was a dotted line with a press, and then: "maybe there are better
   ways than the dotted line?" (see "A change of her price" below).
 
-**Maya's page "Insights" after this part, from the top**
+- F21. No words comparing her requests with the 28 days before ("25 requests · 7 more than the 28 days
+  before", my idea after a look at Airbnb's pages for hosts): "the hosts can just see with the request bars on
+  the graph yes?" Left out.
+- F22. "yes to all" (22 December 2026) to the eight choices put to the founder: no switches; Astra's changes
+  to the Home order; at most three posts on Home; "Most requests" first on the full list; each post title
+  first; the price change as a diamond with its line; a new host sees only "Share your link" and the box for
+  writing; a member's booking no longer counts for a post.
+
+**The graph and what stands under it** (on her Home page, see "Where it lives" below, and the same graph on
+the page "Insights")
 
 1. One graph, "Last 28 days". In its upper part the line of her followers, with the first and the last number
    at its ends, as today. In its lower part one bar per day for the requests she got, with the number over
@@ -237,10 +247,14 @@ Talked through with the founder on 22 December 2026, after parts 1 to 4 were mer
    that day that came from a post. The rest of the bar, in today's green: all her other requests.
 3. Under the graph: "134 followers · 10 more than 28 days ago", and "25 requests" with a small square in the
    warm colour and "14 from posts" ("1 from a post" for one). With none from a post, only "25 requests".
-4. "Share your link", then the lines about visits while their switch is on, as today.
-5. Her posts, the one with the most requests first (see "The list" below).
-6. The box for writing a post, the one from her home page ("What's new, Maya?" with "Post"), for a host who
-   has it there (F17). After posting she stays on "Insights" and her new post stands in the list.
+4. A change of her price, if there was one in the 28 days: a small mark under its day and one line under the
+   graph (see "A change of her price" below).
+5. "Share your link". (On the page "Insights" the lines about visits follow it while their switch is on, as
+   today.)
+6. Her posts. On Home: at most three that brought requests, the one with the most first. The full list is
+   on the page "Insights" (see "The list" below), which the link "Insights" beside "Last 28 days" opens.
+7. On Home, right below the posts: the box for writing a post that Home has today (F17). It moves; there is no
+   second one, and the page "Insights" gets none.
 
 The dots under the days she posted are gone. For a host who posts every day they say nothing, and they could
 never say which of five posts of a day did it.
@@ -250,7 +264,7 @@ never say which of five posts of a day did it.
 Nothing new is watched. A request already counts for a post today (R3): Ben presses Maya's name on a post in
 his home feed and sends her a request within 30 minutes. That request is "from a post". Ben sees a post,
 thinks about it and asks the next morning: an ordinary request, as today. So the warm part of a bar is the
-least her posts brought, never all of it, and on most days of most hosts it will be missing (F16). A graph
+requests counted for a post under the 30 minutes, not all that her posts brought, and on most days of most hosts it will be missing (F16). A graph
 with bars of one colour and no "from posts" words is the usual picture and must look finished, not empty. A
 day where a post did bring requests then stands out by itself.
 
@@ -265,19 +279,20 @@ requests came from a post. "Maya, 12 December: 3." No names, no post.
   the day the chart puts that request on.
 - Read for the chart's 28 days. A day never shows more "from posts" than it has requests (her clock can
   change between the writing and the reading).
-- Deleted by the hourly clean-up once it is older than 35 days, and with her account.
+- Deleted by the hourly clean-up once it is older than 35 days, and in the step that closes her account.
 - Like the numbers per post (R8): a host with fewer than 5 followers gets no warm part and no "from posts"
   words, and nobody does while the founder's switch for the counting is off.
 - The days before this part is online have no such number, and it cannot be worked out afterwards (no days
-  were kept). For the first four weeks "14 from posts" therefore counts only the days since. It is a least
-  number anyway.
+  were kept). For the first four weeks "14 from posts" therefore counts only the days since.
 
 Thought about and not chosen: a mark on the request itself ("this one came from a post"). It would be exact
 whatever her clock does, but it ties the fact to one person's request for as long as the request is kept. A
 number per day keeps the rule "numbers only".
 
-**The list under the graph**
+**The list on the page "Insights"**
 
+- Home's three posts are the first three of "Most requests" that have a request. With none, Home shows no
+  post, and the box for writing follows "Share your link".
 - Two choices in one row, "Most requests" and "Newest". "Most requests" is the one she sees first.
 - "Most requests": her posts of the graph's 28 days, the one with the most requests first; with the same
   number, the newer one first; posts without a request follow, the newest first. 30 at most.
@@ -293,9 +308,13 @@ number per day keeps the rule "numbers only".
 
 **Small hosts and empty parts**
 
-- Nobody follows her: no line; "Nobody follows you yet." as today. The bars, if she has requests, stand alone.
+- She had no follower on any of the 28 days: no line and no sentence about it. The bars, if she has requests,
+  stand alone. (A host who lost her last follower yesterday still sees her line fall.)
 - No request in 28 days: no bars, no baseline, no "requests" words; the frame is as tall as the line alone.
-- Neither: no graph. "Nobody follows you yet." and "Share your link", as today.
+- Neither: no graph, no heading and no price mark. On Home she sees "Share your link" and the box for
+  writing. If she has posts or visits to read on the page "Insights", the link "Insights" stands alone where
+  the heading would be; otherwise there is no link. The page "Insights" keeps the sentences it has today for
+  an empty page.
 - A screen reader is told the whole graph as one sentence: the followers sentence of today, then the requests
   sentence of today with "14 from posts" in it, and each day's "2 from posts" where there are any.
 
@@ -303,32 +322,42 @@ number per day keeps the rule "numbers only".
 The line stays thin turned boxes, a bar becomes two boxes. A copy of the app from before this part keeps
 working: it is still sent what it reads today (the two drawings' numbers and one line per post).
 
-**Choices that are mine, for the founder's yes or no**
+**Choices that are mine: the founder said "yes to all" (F22)**
 
 - A. No switches. The founder's idea was two switches, "Followers" and "Posts", both on every time, "to see
   the graph more clearly". With the bars lowered nothing covers anything, and the post dots are gone, so there
-  is nothing left to switch off. Astra, asked without knowing my view, said the same. Asked on 22 December
-  2026, not answered. One use they would still have: with "Followers" off the bars could use the whole height.
+  is nothing left to switch off. Astra, asked without knowing my view, said the same. One use they would still have: with "Followers" off the bars could use the whole height.
 - B. "Most requests" is the order she sees first, not "Newest".
 - C. Under each post on "Insights": its title and day first, as today, then the requests in bold, then the
   views, quieter. (My sketch for the founder had the bold requests line above the title. A list of posts reads
   more easily with each post's title first.)
-- F. The list shows the first 5 posts and a link "Show all" (30 at most, as today). Without it the box for
-  writing a post (F17) stands under up to 30 posts and is far down on a phone.
-- D. The post dots are taken away (said to the founder with the sketch; not answered in words).
+- F. On Home only the posts that brought requests, three at most. ("All posts" under them was in the list the
+  founder said yes to; Astra's second read found it a second link to the same page as "Insights", and it is
+  left out. Told to the founder.) (Before the graph went to
+  Home this choice was "5 posts and Show all" on the page "Insights"; that page now keeps its list of up to 30.)
+- D. The post dots are taken away.
 - E. The warm part is the lower part of a bar, so the "from posts" parts of all days stand on one line and
   can be compared.
 
 **How it would be built**
 
-- Database: one small table, host and day and a number (`post_request_days`), with the host's account as its
-  owner, so closing the account deletes it. One migration; nothing existing changes.
+- Database: two small tables in one migration that only adds: host, day and a number (`post_request_days`),
+  and her price changes (below). Both are deleted in the step that closes her account and again in the wipe.
 - `src/lib/posts/result-request.ts`: add one to the day's number when a post got the request, in the same
   small step, which may fail without touching the request. `src/lib/retention.ts`: the 35 days.
 - `src/lib/posts/result-rules.ts` and `results.ts`: a chart day gets `fromPosts` (never above `requests`);
   the bar's two heights; the two orders of the list; the two lines of a post. Tests for each.
-- The box for writing a post: the home page's own box and its own step for posting, used a second time, with
-  the same rules for who has it. Website and apps.
+- The box for writing a post is Home's own and only moves within Home (website and apps).
+- Home, website (`src/app/page.tsx`) and apps (`mobile/src/app/(tabs)/index.tsx`): the new order; how the
+  graph's part gets its numbers is in "Changed after Astra's second read", points 3 and 4. The lines that
+  leave the top ("Share your link", "134 followers", "Insights") and the second "Share your link" in an empty
+  calendar week.
+- Her price: one small table (host, moment, old price, new price, the length the words are said for), written
+  in the two places that change her price (`src/lib/profiles/profiles.ts`: her own save, website and apps, and
+  the founder's lower highest price); the 35 days in `src/lib/retention.ts`.
+- Requests without members' bookings: a rule of the graph's own next to `sentToHost`
+  (`src/lib/people/contacts.ts`), used in `src/lib/posts/results.ts` and `src/lib/visits/line.ts`; the call to
+  `countRequestInStep` and its import leave `src/lib/membership/book.ts`.
 - Website: one drawing in place of `followers-graph.tsx` and `results-chart.tsx` on
   `src/app/host/insights/page.tsx` (plain inline SVG, no library), the row of two choices as two links
   (`?order=newest`), no script.
@@ -340,7 +369,11 @@ working: it is still sent what it reads today (the two drawings' numbers and one
   database (a request within 30 minutes colours its day, one after 31 minutes does not, the 5 followers, the
   switch, the clean-up, the two orders, nobody named); pictures of the website and both phones for the founder
   before merging.
-- Two pull requests: the counting and the website first, then the phone apps.
+- The older checks of Home will fall behind and are run and brought up to date with it: `git grep` the check
+  scripts for Home's marks (`data-host-shortcuts`, `data-follower-count`, `data-insights`, `data-home-write`,
+  "Share your link") before the pull request (`scripts/home-check.ts`, `scripts/app-home-check.ts`,
+  `scripts/hosting-browser-check.ts`, `scripts/visits-check.ts` among them).
+- Three pull requests, each complete by itself (second read, point 12).
 
 **Not in this part, and why**
 
@@ -368,7 +401,7 @@ working: it is still sent what it reads today (the two drawings' numbers and one
   its merits, it agreed with it ("the founder's order makes sense") and proposed the changes below. Its own
   first worry stays true: if the graph were behind a link, she might never see it.
 - **Her Home on a phone, from the top** (the founder's order with Astra's changes; shown to the founder as a
-  picture on 22 December 2026, not yet answered with a yes):
+  picture on 22 December 2026; the founder's yes: F22):
   1. The greeting and "Available now"; an urgent notice about her account; the call that is about to start.
      Nothing stands above it any more.
   2. "Requests for you"; what is pressing as a customer (a host who is available now, her own reminders).
@@ -378,37 +411,40 @@ working: it is still sent what it reads today (the two drawings' numbers and one
   6. Her member time, when she has some.
   7. "Last 28 days": the graph, a change of her price if there was one, "134 followers · 10 more than 28 days
      ago" (the words open her list of followers), "25 requests · 14 from posts", then "Share your link".
-  8. At most three posts that brought requests, "All posts", then the box "What's new, Maya?".
+  8. At most three posts that brought requests, then the box "What's new, Maya?".
   9. The hosts she follows, suggested hosts.
   10. "New from your hosts", always last.
 - What moves: "Share your link" leaves the top of Home and has this one place (also not a second time inside
   an empty calendar week); the line "134 followers" at the top is gone (the words under the graph take its
-  place); "3 people are waiting for a time" moves to its calendar; the link "Insights" stands at the right of
+  place); "3 people are waiting for a time" moves down to stand right above her calendar and opens her available
+  hours as today (it stays when there is no calendar to draw); the link "Insights" stands at the right of
   "Last 28 days"; the box for writing a post moves up from above the feed.
 - A new host with no call, no follower and no request sees "Share your link" and the box for writing a post,
   and nothing else of this: no empty graph, and no "Nobody follows you yet." (that sentence was mine).
-- Someone who is only a customer sees none of it.
+- Someone who is only a customer (no host profile) sees none of it.
 - On a wide screen the graph, "Share your link", the three posts and the box stay together in the wide left
   column, under the calendar and "Haven't called lately"; the right column keeps the hosts she follows.
 - The page "Insights" stays (its address and the apps' screen, which older copies of the app open): the same
   graph, and the full list of her posts with "Most requests" and "Newest".
-- The graph's numbers are asked for apart from Home's own answer (the address the apps have already), when
-  Home comes to the front and not with Home's reading every minute, so Home gets no slower. Until they are
-  there, "Share your link" and the box stand without the graph.
+- Home does not wait for the graph's numbers. Until they are there, "Share your link" and the box stand
+  without the graph. In the apps they are asked for when Home comes to the front, not with Home's reading
+  every minute.
 
 **A change of her price (F20)**
 
 - She has one price, per 15 minutes, on her profile; the prices of her lengths are worked out from it, so she
-  cannot change one of three. Only the price of now is kept today. Each request keeps the price it was made
+  cannot change one of three. Only the price of now is kept today (a lowering by the founder is also noted in
+  the admin record). Each request keeps the price it was made
   at, but that cannot say on which day she changed it.
 - Kept from now on, each time her price really changes (also when the founder lowers her highest price under
   the one she has): the moment, the old price, the new price, and the length the words are said for (the
   length a customer sees chosen first on her page, the one nearest to 30 minutes). Deleted after 35 days and
   with her account. Hers alone: nothing about a customer. Changes from before this is online are not shown.
-- Drawn (Astra's proposal, shown to the founder as a picture; not yet answered with a yes): a small diamond
+- Drawn (Astra's proposal, shown to the founder as a picture; the founder's yes: F22): a small diamond
   under the day, in a narrow room of its own above the dates, and under the graph one line that is always
   there to read: "Dec 5 · $50.00 → $60.00 for 30 minutes". Nothing to press. Two changes: two diamonds and two
-  lines, the earlier first; more than two: the last two. No change: nothing, and no room kept for it.
+  lines, the earlier first; more than two: the last two. No change: nothing, and no room kept for it. No
+  graph (neither a line nor bars): no price mark either.
 - Not the dotted line: on a phone a day is about 10 points wide, too narrow to press, and the line cuts
   through the drawing. Not the two prices written at the top of the graph (my idea): no room when the change
   was yesterday or 27 days ago.
@@ -418,7 +454,7 @@ working: it is still sent what it reads today (the two drawings' numbers and one
 
 - In the graph, in "25 requests" and in "from posts": a request that was sent to her, and not a member's
   booking. `sentToHost` stays for "has this person asked this host"; the graph gets its own rule.
-- Mine, for the founder's yes or no: (G) a member's booking no longer counts for a post either, from the day
+- The founder's yes to G (F22); H follows from it and is mine: (G) a member's booking no longer counts for a post either, from the day
   this is online (the numbers a post already has stay), so that "request" means one thing on the page; (H) the
   requests beside the visits to her page (still switched off) follow the same rule.
 
@@ -441,8 +477,8 @@ points, all taken.** It agreed with choices A to F and with a number per day ove
    graph's 28 days. It can only name the best post that can still be seen: a video that is no longer among her
    15 is not found. (A host keeps at most 3 text posts of any 24 hours, so "five posts a day" is three text
    posts and her videos.)
-5. After she posts on "Insights" the list changes to "Newest" and is read again, so her new post is there. A
-   refused post keeps what she wrote. Who has the box is what her home page asks (`writeLineOnHome`): text
+5. (No longer needed in its first form: the box for writing stands on Home only, and Home's own behaviour
+   after posting stays.) Who has the box is what her home page asks (`writeLineOnHome`): text
    posts switched on, her page approved and not hidden, her account active, ID passed, posting not held. The
    5 followers and the counting's switch have nothing to do with writing.
 6. The day's number goes up only when a post's own number really went up (a press just before the post's 7th
@@ -467,6 +503,77 @@ points, all taken.** It agreed with choices A to F and with a number per day ove
     page. The plan's words are "the requests counted for a post under the 30 minutes". The words on the screen
     stay the founder's.
 
+**Changed after Astra's second read (GPT-6.3 Astra, high, 22 December 2026), of the three additions (Home, the
+price, members): "ready with changes", thirteen points, all taken.** It said yes to G and H.
+
+1. A closed account gets no price history. (Maya closes her account; later the founder takes away her special
+   highest price and her price falls from $2,000 to $1,000, which the code allows.) No change is written for a
+   closed account; her own save checks the account first, in the order `setTopPrice` uses; the history is
+   deleted in both kinds of closing and in the wipe; the wipe's own change to zero is no change.
+2. Who gets the part is decided by "she has a host profile", not by today's condition for the link "Insights".
+   (Ben asks Maya, she declines, nobody follows her and she never posted: her graph has one request, today's
+   condition says no.) The website has `ownProfile`, the apps `me.host`. A customer without a host profile:
+   nothing. A hidden or not approved host: her numbers, but no "Share your link", no posts, no box. A paused
+   account: her numbers and her link as today, no posts and no box. A closed account opens neither page.
+3. Website: the graph's part is a part of the page that may arrive after the rest (an async Server Component
+   in its own `Suspense`, as this Next.js version's guide describes), reading with the signed-in host, her
+   zone and Home's time; the two readings that decide the link "Insights" today move into it. While it is not
+   there, and if it fails, "Share your link" and the box stand and Home works. Home's regular refresh reads
+   the graph again; that is accepted. "Not every minute" is a promise for the apps only.
+4. Apps: `hosting/insights` is asked once when Home comes into view for the signed-in host, again when the
+   app comes back to the front on Home, and on a pull down. Its own effect, not tied to Home's answer, the
+   calendar's day, the minute or the feed. (Maya is writing a post when the minute passes: nothing is asked
+   again and her box does not move.) Before Home's first answer everything is as plan 119 has it. When the
+   reading fails, the last graph of the same person stays, with no notice (mine: nothing extra to read), or
+   none is shown if none came. A refused sign-in clears it. A late answer for an earlier reading or another
+   account is thrown away. Nothing of it goes into the kept feed. The box and the feed keep their places.
+5. One link is enough: "Insights". "All posts" is left out. The link is also there when she has only posts or
+   visits to read and no graph (Mia has visits and nothing else, and has the link today). Her list of
+   followers is reached through the followers sentence.
+6. "3 people are waiting for a time" stands before the calendar's own condition, so it shows when there is no
+   calendar yet (three people marked hours before her first call). An empty week of someone with a public
+   link reads only "Nothing booked this week"; a customer keeps "Find a host".
+7. The price words: the lengths are read in the step that saves the price (`readLengths`, `firstLength`),
+   30 minutes when she has none, the shorter on a tie; no calendar is made for it. Each amount is said by
+   `lengthPrice` and the length by `lengthWords` (`src/lib/profiles/host-page-words.ts`), the customer's own
+   words and rounding. A change from or to a price of zero is not shown (mine: never "free"). Up at 9 AM and
+   back at noon: both changes are kept and both lines shown, the two diamonds side by side under that day.
+   The last two changes inside the 28 days, the earlier first. The day is by her zone of now (UTC without
+   one); after a change of zone the diamond moves with its moment. Older than 35 days: the hourly clean-up.
+8. G and H in the build: the counting call leaves the member's booking step (the booking keeps its
+   `requestedAt`); the new rule is used for the graph and beside the visits. `sentToHost` stays everywhere
+   else, also for "from new people": Ben, a member who booked with his membership time before, later asks at
+   the ordinary price and is someone she knows already. Her customers' photos and notes do not change.
+9. What counts, said exactly: a booking with `requestedAt` whose source is `customer` or `now`, whatever
+   became of it. That covers a call paid afterwards, a kept or offered time, a proposed time he chose (Ben
+   asks for Tuesday, Maya proposes Wednesday, Ben takes it: two, as today) and a booking from an invitation.
+   Sending a proposal or an invitation adds nothing; moving a call adds nothing. Not counted: bookings with
+   membership time, a card step never finished, the founder's test calls. A member asking at the ordinary
+   price counts.
+10. More checks that will fall behind: `scripts/home-browser-check.ts` (it presses the second "Share your
+    link" of an empty week and compares two copies), `scripts/visits-check.ts` (a member's booking among four
+    requests: three now; the Home links), `src/lib/share-link.test.ts` (it reads `page.tsx` itself and fails
+    if the button moves to another file), `scripts/home-check.ts` and `scripts/hosting-browser-check.ts` (the
+    hosting shortcuts stay: Available hours, Earnings, Hosting settings, Your page),
+    `scripts/share-link-check.ts`. New cases: a member's booking after a press colours nothing
+    (`scripts/member-calls-check.ts`); the price history with no calendar, a real change, a refused change,
+    the special highest price taken away, a closed account (`scripts/top-price-check.ts`).
+    `scripts/photo-check.ts` must pass unchanged.
+11. Home's answer to the apps keeps every field it has (`hosting.insights`, `followers`, `shareUrl`, `visits`,
+    `waiting`, `write`), so an older copy of the app keeps its links. The new graph, the two orders and the
+    price marks (each with its day and its finished sentence) are optional additions to the Insights answer;
+    the old drawings, dots, list and lines stay in it. `isHome` learns to check `waiting`.
+12. Three pull requests, each complete: (1) both tables, both writers, G and H, closing, wipe, clean-up, the
+    page "Insights" on the website with the one graph, and the answer older apps read; her price changes are
+    kept from here on, so none is lost before the diamond exists; the website goes online before the helper.
+    (2) Home on the website and the price marks on both website pages. (3) The apps, with the fallback for a
+    server from before. An older app works at every step; its request numbers leave members out as soon as
+    the server does.
+13. Sentences of this section that no longer agreed were put right (above). At build time the Privacy Policy
+    draft and the lawyer file say: bookings with membership time are not counted as requests there; what
+    "new" means; the numbers a post had before stay; her price changes are kept for 35 days
+    (`src/legal/registry.test.ts` checks the draft's words and version).
+
 ## Parts
 
 1. **The chart and the page "Post results", website.** No tracking, no database change, no switch. The link on
@@ -477,7 +584,8 @@ points, all taken.** It agreed with choices A to F and with a number per day ove
 3. **The followers graph, website** (above), with the visits lines moved under it. No database change.
 4. **Phone apps.** The page, both charts, the lines and the signals in both apps, walked on the iPhone
    simulator and the Android test phone. (It was part 3 until the followers graph came in between.)
-5. **One graph, and which post brought the requests** (above). A plan only; waits for the founder's "go".
+5. **One graph on her Home page, and which post brought the requests** (above), in three pull requests. A
+   plan only; waits for the founder's "go".
 
 Each part: build, Astra reads the code, fix, pull request, CodeRabbit, merge when green, real check again
 after review edits.
