@@ -127,7 +127,12 @@ export async function postResultsFor(hostId: string, timeZone: string, now: Date
     // (Only the requests the graph's days hold: the reading starts a day early, whatever her time zone, and a request
     // sent while this page is being made may already be tomorrow's.)
     fromNow: sent.filter((request) => request.source === "now" && request.at && shown.has(dayOf(request.at, timeZone))).length,
-    prices: priceMarks(changed, shown, timeZone).map((change) => {
+    // A change too small to show in what a customer reads ("$0.67 → $0.67 for 5 minutes") is no mark: it would tell her nothing.
+    prices: priceMarks(
+      changed.filter((change) => lengthPrice(change.lengthMinutes, change.wasPer15Cents) !== lengthPrice(change.lengthMinutes, change.nowPer15Cents)),
+      shown,
+      timeZone,
+    ).map((change) => {
       // Each amount and the length are said as a customer reads them on her page.
       const words = [dayLabel(change.day), lengthPrice(change.lengthMinutes, change.wasPer15Cents), lengthPrice(change.lengthMinutes, change.nowPer15Cents), lengthWords(change.lengthMinutes)] as const;
       return { day: change.day, line: RESULT_WORDS.priceLine(...words), said: RESULT_WORDS.priceSaid(...words) };

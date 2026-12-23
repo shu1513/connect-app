@@ -80,20 +80,24 @@ const markup = (html: string) => html.replace(/<script[\s\S]*?<\/script>/g, " ")
  * The page as a browser has it once every part has arrived. A part that is sent after the first bytes (a host's numbers
  * on her home page, plans/161-post-results.md, part 5) comes at the end of the page in hidden boxes, each with a mark
  * where it belongs, and the page's own script moves it there. This does the same, so that a check reads the page as
- * she does: what stood in a part's place while it was read is gone.
+ * she does. `raw` is the answer with its scripts: a box is only moved when the page really carries the instruction
+ * that moves it ("B:0","S:0" for a part, "S:1","P:1" for a piece of one). Without it the box stays where it is,
+ * hidden, as in a browser, and a check that looks for its words in their place fails.
  */
-function settled(html: string): string {
+function settled(raw: string): string {
+  const instructed = (from: string, to: string) => new RegExp(`\\(\\s*"${from}"\\s*,\\s*"${to}"`).test(raw);
+  const html = raw.replace(/<script[\s\S]*?<\/script>/g, " ");
   const starts = [...html.matchAll(/<div hidden id="S:([0-9a-f]+)">/g)];
   if (starts.length === 0) return html;
   const parts = new Map<string, string>();
   starts.forEach((start, i) => {
     const chunk = html.slice((start.index ?? 0) + start[0].length, i + 1 < starts.length ? starts[i + 1].index : html.length);
-    // Up to the box's own end: the first "</div>" that a script, the page's end or the next box follows. (A part holds no script of its own.)
-    const end = chunk.search(/<\/div>\s*(?:<script|<\/body>|$)/);
+    // Up to the box's own end: the first "</div>" that the page's end or the next box follows. (A part holds no script of its own.)
+    const end = chunk.search(/<\/div>\s*(?:<\/body>|$)/);
     parts.set(start[1], end < 0 ? chunk : chunk.slice(0, end));
   });
-  const filled = (piece: string, depth = 0): string => (depth > 20 ? piece : piece.replace(/<template id="P:([0-9a-f]+)"><\/template>/g, (mark, id: string) => (parts.has(id) ? filled(parts.get(id) ?? "", depth + 1) : mark)));
-  return filled(html.slice(0, starts[0].index)).replace(/<!--\$\?--><template id="B:([0-9a-f]+)"><\/template>[\s\S]*?<!--\/\$-->/g, (waiting, id: string) => (parts.has(id) ? filled(parts.get(id) ?? "") : waiting));
+  const filled = (piece: string, depth = 0): string => (depth > 20 ? piece : piece.replace(/<template id="P:([0-9a-f]+)"><\/template>/g, (mark, id: string) => (parts.has(id) && instructed(`S:${id}`, `P:${id}`) ? filled(parts.get(id) ?? "", depth + 1) : mark)));
+  return filled(html.slice(0, starts[0].index)).replace(/<!--\$\?--><template id="B:([0-9a-f]+)"><\/template>([\s\S]*?)<!--\/\$-->/g, (waiting, id: string) => (parts.has(id) && instructed(`B:${id}`, `S:${id}`) ? filled(parts.get(id) ?? "") : waiting));
 }
 
 async function main() {
@@ -1382,8 +1386,8 @@ async function main() {
       const NY = "America/New_York";
       /** Her home page once all of it has arrived (`settled`). */
       const whole = async (jar: Jar) => {
-        const html = settled((await page("/", jar)).html);
-        return { html, words: words(markup(html)) };
+        const html = settled((await page("/", jar)).text);
+        return { html, words: words(html) };
       };
       /** Her numbers: that part alone ("" when it is not there). */
       const numbersOf = (html: string) => markup(html).match(/<section[^>]*data-home-numbers="true"[\s\S]*?<\/section>/)?.[0] ?? "";
@@ -1391,6 +1395,13 @@ async function main() {
       /** Whether the markup has an opening tag that carries all these pieces, in whatever order, and (when given) exactly these words inside. */
       const tagWith = (html: string, pieces: string[], inside?: string) => [...html.matchAll(/<([a-z0-9]+)\b[^>]*>/g)].some((tag) => pieces.every((piece) => tag[0].includes(piece)) && (inside === undefined || html.slice((tag.index ?? 0) + tag[0].length).startsWith(`${inside}</${tag[1]}>`)));
       const postsOf = (part: string) => [...part.matchAll(/<li[^>]*data-result-post[\s\S]*?<\/li>/g)].map((one) => words(one[0]).trim());
+      /** The box for writing a post: on the page once, right after her numbers and before the hosts beside. */
+      const boxPlaced = (html: string) => {
+        const [numbers, box] = [html.indexOf('data-home-numbers="true"'), html.indexOf("data-home-write")];
+        if (count(html, "data-home-write") !== 1 || numbers < 0 || box < numbers || box > html.indexOf("data-home-side")) return false;
+        // Between the end of her numbers and the box there is one opening of a part: the box's own.
+        return count(html.slice(html.indexOf("</section>", numbers), box), "<section") === 1;
+      };
       const nina = await asHost(await signUp("numbers"), "numbers", `Nina Display ${RUN}`);
       await db.update(schema.hostProfiles).set({ pricePer15Cents: 3000 }).where(eq(schema.hostProfiles.userId, nina.id));
       await setSwitches({ textPosts: true, postResults: true });
@@ -1399,7 +1410,8 @@ async function main() {
         const fresh = await whole(nina.jar);
         check(
           'a new host with no follower and no request has no graph, no heading and no "Insights": "Share your link" stands in that place, and the box for writing a post after it',
-          words(numbersOf(fresh.html)).trim() === "Share your link" && !fresh.words.includes("Last 28 days") && !fresh.html.includes("data-insights") && !fresh.words.includes("Nobody follows you yet") && count(markup(fresh.html), "data-home-write") === 1 && markup(fresh.html).indexOf("data-home-write") < markup(fresh.html).indexOf("data-home-side"),
+          // (While visits to host pages are counted, her page "Insights" has lines to read, and the link stands alone over the button.)
+          words(numbersOf(fresh.html)).trim() === (switchBefore.pageVisitsOnAt ? "Insights Share your link" : "Share your link") && !fresh.words.includes("Last 28 days") && fresh.html.includes('data-insights="true"') === Boolean(switchBefore.pageVisitsOnAt) && !fresh.words.includes("Nobody follows you yet") && boxPlaced(fresh.html),
           words(numbersOf(fresh.html)),
         );
         check('the links at the top are her four ways and nothing else: no "Share your link", no number of followers, no "Insights"', topOf(fresh.html) === "Hosting Available hours Earnings Hosting settings Your page", topOf(fresh.html));
@@ -1407,11 +1419,13 @@ async function main() {
         // Six followers (two of them new), three requests in these days of which two came from a post, five posts, and a new price.
         const fans = await Promise.all([1, 2, 3, 4, 5, 6].map((n) => person(`fan${n}`)));
         for (const [i, fan] of fans.entries()) await db.insert(schema.follows).values({ followerId: fan.id, hostId: nina.id, how: "self", createdAt: new Date(Date.now() - (i < 4 ? 40 : 3) * DAY) });
+        // All three at one moment, and the day of that moment: so the check does not depend on the hour it runs at.
+        const sentAt = new Date(Date.now() - 5 * MINUTE);
         for (const [i, fan] of fans.slice(0, 3).entries()) {
           const startsAt = new Date(Math.floor((Date.now() + (2 + i) * DAY) / 1000) * 1000);
-          await db.insert(schema.bookings).values({ hostId: nina.id, customerId: fan.id, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 3000, totalCents: 6000, freeCancelMinutes: 0, stage: "ran_out", source: "customer", requestKey: randomUUID(), requestedAt: new Date(Date.now() - (i + 1) * MINUTE), respondBy: new Date(Date.now() - MINUTE) });
+          await db.insert(schema.bookings).values({ hostId: nina.id, customerId: fan.id, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 3000, totalCents: 6000, freeCancelMinutes: 0, stage: "ran_out", source: "customer", requestKey: randomUUID(), requestedAt: sentAt, respondBy: new Date(Date.now() - MINUTE) });
         }
-        await db.insert(schema.postRequestDays).values({ hostId: nina.id, day: dayOf(new Date(), NY), timeZone: NY, requests: 2 });
+        await db.insert(schema.postRequestDays).values({ hostId: nina.id, day: dayOf(sentAt, NY), timeZone: NY, requests: 2 });
         const wrote = [["Post A", 5, 2], ["Post B", 3, 0], ["Post C", 1, 0], ["Post D", 2, 1], ["Post E", 0, 0]] as const;
         for (const [i, [name, requests, fresh]] of wrote.entries()) await db.insert(schema.textPosts).values({ userId: nina.id, words: `${name} ${RUN}`, createdAt: new Date(Date.now() - (i + 1) * 60 * MINUTE), resultViews: 100 + i, resultOpens: 10, resultRequests: requests, resultNewRequests: fresh });
         await db.insert(schema.hostPriceChanges).values({ hostId: nina.id, changedAt: new Date(Date.now() - 3 * DAY), wasPer15Cents: 2500, nowPer15Cents: 3000, lengthMinutes: 30 });
@@ -1425,18 +1439,21 @@ async function main() {
         check('"6 followers · 2 more than 28 days ago" opens her list of followers', tagWith(part, ['href="/host/followers"', "data-followers-line"], "6 followers · 2 more than 28 days ago") && !full.html.includes("data-follower-count"), said);
         check('"3 requests" with "2 from posts", and no word about "Available now" when none came that way', said.includes("3 requests") && said.includes("2 from posts") && !said.includes("from Available now") && !/\b0 /.test(said), said);
         check('the change of her price: one mark under its day, and the line "… · $50.00 → $60.00 for 30 minutes"', count(part, "data-price-mark=") === 1 && count(part, "data-price-line") === 1 && said.includes("· $50.00 → $60.00 for 30 minutes") && said.includes("your price changed from $50.00 to $60.00 for 30 minutes"), said);
-        check('"Share your link" is on the page once, in that part: not at the top, and what stood in the part\'s place while it was read is gone', count(said, "Share your link") === 1 && count(full.words, "Share your link") === 1 && !full.html.includes('data-home-numbers="waiting"') && !topOf(full.html).includes("Share your link"), `${count(full.words, "Share your link")} on the page / ${topOf(full.html)}`);
+        check('"Share your link" is on the page once, in that part: not at the top; and every part of the page has arrived', count(said, "Share your link") === 1 && count(full.words, "Share your link") === 1 && !full.html.includes('<template id="B:') && !topOf(full.html).includes("Share your link"), `${count(full.words, "Share your link")} on the page / ${topOf(full.html)}`);
         const posts = postsOf(part);
         check("under it her three posts that brought the most requests, the best first; the fourth and the one without a request are not there", posts.length === 3 && posts[0].startsWith(`Post A ${RUN}`) && posts[0].includes("5 requests · 2 from new people") && posts[1].startsWith(`Post B ${RUN}`) && posts[2].startsWith(`Post D ${RUN}`) && posts[2].includes("2 requests · 1 from a new person") && !said.includes("Post C") && !said.includes("Post E"), posts.join(" | "));
-        check("the box for writing a post is on the page once, in the main column", count(markup(full.html), "data-home-write") === 1 && markup(full.html).indexOf("data-home-write") < markup(full.html).indexOf("data-home-side"));
+        check("the box for writing a post is on the page once, right after her numbers, in the main column", boxPlaced(full.html));
 
         // "2 people are waiting for an opening": out of the top, right above her calendar.
-        const clean = markup(full.html);
-        check('"2 people are waiting for an opening" left the top: it stands below it, also while she has no calendar yet, and leads to her hours with the people on them', count(clean, "data-waiting-count=") === 1 && tagWith(clean, ['href="/host/calendar?waiting=1"', 'data-waiting-count="2"'], "2 people are waiting for an opening") && !topOf(full.html).includes("waiting") && !clean.includes('data-calendar="true"'), `${count(clean, "data-waiting-count=")} / ${clean.includes('data-calendar="true"')} / ${clean.slice(clean.indexOf("data-waiting-count=") - 200, clean.indexOf("data-waiting-count=") + 120)}`);
-        const hers = await call({ hostId: nina.id, customerId: cust.id, startsInMinutes: 300 });
-        const withCalendar = markup((await whole(nina.jar)).html);
-        check("with a call on her calendar, the line stands right above the calendar", withCalendar.includes('data-calendar="true"') && withCalendar.indexOf("data-waiting-count=") > withCalendar.indexOf("</nav>", withCalendar.indexOf("data-host-shortcuts")) && withCalendar.indexOf("data-waiting-count=") < withCalendar.indexOf('data-calendar="true"') && count(withCalendar.slice(withCalendar.indexOf("data-waiting-count="), withCalendar.indexOf('data-calendar="true"')), "<section") === 1, `${withCalendar.indexOf("data-waiting-count=")} / ${withCalendar.indexOf('data-calendar="true"')}`);
-        await remove(hers.id);
+        // (Not looked at while "tell me when a time opens" is switched off: the line is then not there at all.)
+        if (!switchBefore.timeWaitsOff) {
+          const clean = markup(full.html);
+          check('"2 people are waiting for an opening" left the top: it stands below it, also while she has no calendar yet, and leads to her hours with the people on them', count(clean, "data-waiting-count=") === 1 && tagWith(clean, ['href="/host/calendar?waiting=1"', 'data-waiting-count="2"'], "2 people are waiting for an opening") && !topOf(full.html).includes("waiting") && !clean.includes('data-calendar="true"'), `${count(clean, "data-waiting-count=")} / ${clean.includes('data-calendar="true"')} / ${clean.slice(clean.indexOf("data-waiting-count=") - 200, clean.indexOf("data-waiting-count=") + 120)}`);
+          const hers = await call({ hostId: nina.id, customerId: cust.id, startsInMinutes: 300 });
+          const withCalendar = markup((await whole(nina.jar)).html);
+          check("with a call on her calendar, the line stands right above the calendar", withCalendar.includes('data-calendar="true"') && withCalendar.indexOf("data-waiting-count=") > withCalendar.indexOf("</nav>", withCalendar.indexOf("data-host-shortcuts")) && withCalendar.indexOf("data-waiting-count=") < withCalendar.indexOf('data-calendar="true"') && count(withCalendar.slice(withCalendar.indexOf("data-waiting-count="), withCalendar.indexOf('data-calendar="true"')), "<section") === 1, `${withCalendar.indexOf("data-waiting-count=")} / ${withCalendar.indexOf('data-calendar="true"')}`);
+          await remove(hers.id);
+        }
 
         // The founder's switch for the counting off: her requests and her price stay, nothing is said about posts.
         await setSwitches({ postResults: false });

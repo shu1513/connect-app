@@ -753,21 +753,20 @@ async function main() {
       if (!(await until(async () => (await count('dialog[data-share-menu][open] [data-share-choice="copy"]')) === 1))) throw new Error('A press on "Share your link" did not open the menu.');
       await inPage(`document.querySelector('dialog[data-share-menu][open] [data-share-choice="copy"]').click()`);
     };
-    // Her numbers arrive after the rest of the page: once they are there, the page has the button exactly once, in that part, under her calendar and before the hosts beside.
-    await until(async () => (await count('[data-home-numbers="true"]')) === 1);
-    const placed = await inPage<{ buttons: number; inPart: number; waiting: number; top: number; order: boolean }>(`(() => {
+    // "Share your link" is there from the first moment, and stays the same button when her numbers arrive around it: the page has it exactly once, in that part, under her calendar and before the hosts beside.
+    await until(async () => (await count('[data-home-numbers="true"] [data-share-link]')) === 1);
+    const placed = await inPage<{ buttons: number; inPart: number; top: number; order: boolean }>(`(() => {
       const part = document.querySelector('[data-home-numbers="true"]');
       const calendar = document.querySelector("[data-calendar]");
-      const after = (a, b) => !a || !b || Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const after = (a, b) => Boolean(a && b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
       return {
         buttons: document.querySelectorAll("[data-share-link]").length,
         inPart: part.querySelectorAll("[data-share-link]").length,
-        waiting: document.querySelectorAll('[data-home-numbers="waiting"]').length,
         top: document.querySelectorAll("[data-host-shortcuts] [data-share-link]").length,
-        order: after(calendar, part) && after(part, document.querySelector("[data-home-write]")) && after(part, document.querySelector("[data-home-side]")) && calendar.closest("[data-home-main]") === part.closest("[data-home-main]"),
+        order: after(calendar, part) && after(part, document.querySelector("[data-home-side]")) && calendar.closest("[data-home-main]") === part.closest("[data-home-main]"),
       };
     })()`);
-    check('her home page has "Share your link" exactly once: in the part with her numbers, which stands under her calendar in the main column; not at the top, and what stood there while the numbers were read is gone', placed.buttons === 1 && placed.inPart === 1 && placed.waiting === 0 && placed.top === 0 && placed.order, JSON.stringify(placed));
+    check('her home page has "Share your link" exactly once: in the part with her numbers, which stands under her calendar in the main column, and not at the top', placed.buttons === 1 && placed.inPart === 1 && placed.top === 0 && placed.order, JSON.stringify(placed));
     await tap('[data-home-numbers="true"] [data-share-link]');
     await copyLink();
     await until(async () => (await inPage<number>("window.__copied.length")) === 1);

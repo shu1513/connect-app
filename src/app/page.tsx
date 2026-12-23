@@ -4,8 +4,7 @@ import { AvailableNowLink, WeekBars } from "@/components/week-bars";
 import { hostsToExplore } from "@/lib/profiles/search";
 import { EXPLORE_TITLE, SEARCH } from "@/lib/profiles/search-rules";
 import { CallsCalendar } from "@/components/calls-calendar";
-import { Suspense } from "react";
-import { HomeNumbers, HomeNumbersWaiting } from "@/components/home-numbers";
+import { HomeNumbers, readHomeNumbers } from "@/components/home-numbers";
 import { Countdown } from "@/components/countdown";
 import { CustomerDetailsLines } from "@/components/customer-details";
 import { DiaryPicture } from "@/components/diary-picture";
@@ -162,7 +161,7 @@ export default async function HomePage(props: PageProps<"/">) {
   const query = await props.searchParams;
   const notice = readNotice("/", query);
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/home/gather.ts).
-  const { drawn, day, cut, earnedAllTimeCents, waitingCount, checkIns, reminders, hasReminders, lately, today, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, nowForYou, followed, shownHosts, weeks, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
+  const { drawn, day, cut, earnedAllTimeCents, waitingCount, checkIns, reminders, hasReminders, lately, today, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, nowForYou, followed, shownHosts, weeks, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true, followers: false });
   // The card of the next call is only on the page while that call is urgent (plans/69, decision 1).
   const card = urgent && next && nextListed ? { call: next, listed: nextListed } : null;
   // "You host this call" is said only to someone whose coming calls are of both kinds (the founder, 21 December 2026:
@@ -615,14 +614,10 @@ export default async function HomePage(props: PageProps<"/">) {
 
       {/*
         Her numbers (plans/161-post-results.md, part 5, F18): "Last 28 days" with the graph, "Share your link", and the
-        posts that brought requests. For everyone with a host profile. The page does not wait for it: until its
-        readings are there, and if they fail, "Share your link" stands alone.
+        posts that brought requests. For everyone with a host profile. The page does not wait for it: the readings are
+        started here and not awaited; until they are there, and if they fail, "Share your link" stands alone.
       */}
-      {ownProfile && (
-        <Suspense fallback={<HomeNumbersWaiting shareHandle={ownPageOpen ? ownProfile.handle : null} />}>
-          <HomeNumbers hostId={user.id} timeZone={user.timeZone ?? "UTC"} now={drawn} shareHandle={ownPageOpen ? ownProfile.handle : null} paused={user.paused} />
-        </Suspense>
-      )}
+      {ownProfile && <HomeNumbers numbers={readHomeNumbers(user.id, user.timeZone ?? "UTC", drawn, ownPageOpen)} shareHandle={ownPageOpen ? ownProfile.handle : null} paused={user.paused} />}
 
       {/* Where she writes a post: right after her numbers and the posts that brought requests (the founder, 22 December
           2026: "and then she could post"), under everything of today. Outside the part above, so the line she is typing

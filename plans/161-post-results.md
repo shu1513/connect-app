@@ -667,10 +667,13 @@ On the website only. The apps' Home answer keeps every field it had.
   of her price, "134 followers · 10 more than 28 days ago" (the words open her list of followers, on
   "Insights" too), "25 requests ▪ 14 from posts · 6 from Available now", "Share your link", and at most three
   of her posts that brought requests. Then the box "What's new, Maya?", moved up from above the feed.
-- **Home does not wait for it.** The part is its own piece of the page (an async Server Component in
-  `Suspense`): until its readings are there, and if they fail, "Share your link" stands alone and the rest of
-  Home works. The box for writing is outside it, so a line she is typing never starts afresh. The two
-  readings that decided the link "Insights" (a post people can see, lines about visits) moved into it.
+- **Home does not wait for it.** The readings are started on the page and not awaited
+  (`readHomeNumbers`); the graph and the posts are two pieces that arrive when the one reading is there
+  (async Server Components in `Suspense`). "Share your link" stands between them from the first moment and
+  stays the very same button; if the reading fails, it stands alone and the rest of Home works. The box
+  for writing is outside, so a line she is typing never starts afresh. The two readings that decided the
+  link "Insights" (a post people can see, lines about visits) moved into it; the visits are only asked about
+  when neither a graph nor a post has brought the link.
 - **Who sees what.** Everyone with a host profile gets the part. Neither a follower on any of the 28 days
   nor a request: no graph and no heading, only "Share your link"; the link "Insights" then stands alone, and
   only when that page has a post or visits to read. A page that is not open to everyone: her numbers, no
@@ -694,6 +697,31 @@ On the website only. The apps' Home answer keeps every field it had.
   `scripts/hosting-browser-check.ts`, `src/lib/share-link.test.ts`. Passing unchanged:
   `scripts/share-link-check.ts`, `scripts/visits-check.ts`, `scripts/photo-check.ts`,
   `scripts/app-home-check.ts`. Looked at in a hidden Chrome at phone and computer width.
+
+## Astra's read of the code of part 5, piece 2 (GPT-6.3 Astra, high, 22 December 2026)
+
+"Ready with changes", ten points. Taken:
+
+- (2) Home still asked how many people follow her, though the website no longer shows it there: not asked
+  any more (`followers: false` for the website; the apps keep it).
+- (3) The button while the numbers were read and the button after were two buttons, so a menu opened in that
+  moment closed. Now one button from the first moment, with the graph arriving over it and the posts under it.
+- (4) The lines about visits were read for every host, and a failure there cost her the graph. Now read only
+  when nothing else brings the link "Insights", and a failure costs the lone link only.
+- (5) Two price marks on one day were wider than a day's column on a phone: a pair is drawn smaller.
+- (6) A change too small to show ("$0.67 → $0.67 for 5 minutes") made a line with two equal amounts: such a
+  change is no mark.
+- (7) `settled` in `scripts/home-check.ts` put a later part in place without looking whether the page
+  carries the instruction that does it: it now needs that instruction.
+- (8) The check's requests could fall on two days around midnight: all three at one moment now.
+- (9) The new checks leaned on two switches: they now read how the switches stand.
+- (10) No check looked at where the box for writing stands: the Home check does now (right after her
+  numbers). And tried for real in a hidden Chrome: a draft typed into the box, and the button, are the same
+  after the page refreshed itself twice.
+
+Not taken: (1) the page's own refresh every minute waits for the numbers again before it shows anything
+new. Accepted in the plan (point 3 of Astra's first read: "Home's regular refresh reads the graph again"), the
+readings are a handful of short questions, and Home waited for two of them before this piece too.
 
 ## What part 1 built (22 December 2026)
 

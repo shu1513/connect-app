@@ -7,7 +7,8 @@ import { RESULT_WORDS } from "@/lib/posts/words";
 const GREEN = "#0f766e";
 const WARM = "#9a3412";
 /** The mark of a change of her price: a small dark diamond, under its day and in front of its line of words. */
-const diamond = "inline-block h-[7px] w-[7px] shrink-0 rotate-45 bg-[#44403c]";
+const diamond = "inline-block shrink-0 rotate-45 bg-[#44403c]";
+const whole = `${diamond} h-[7px] w-[7px]`;
 /** One part of the line of words under the graph, with its dot in front of it. */
 const part = "whitespace-nowrap before:inline-block before:w-[1em] before:text-center before:font-normal before:text-[#57534e] before:content-['·']";
 
@@ -113,11 +114,12 @@ export function InsightsGraph({
       {prices.length > 0 && (
         <div className="mt-1 flex h-3 items-center" aria-hidden data-graph-prices>
           {days.map((day) => (
-            <span key={day.day} className="flex min-w-0 flex-1 items-center justify-center gap-[3px]">
+            // Two changes on one day stand side by side, each smaller: on a phone a day's column is narrower than two marks.
+            <span key={day.day} className="flex min-w-0 flex-1 items-center justify-center gap-px">
               {prices
                 .filter((price) => price.day === day.day)
-                .map((price, index) => (
-                  <span key={index} className={diamond} data-price-mark={day.day} />
+                .map((price, index, own) => (
+                  <span key={index} className={own.length > 1 ? `${diamond} h-[5px] w-[5px]` : whole} data-price-mark={day.day} />
                 ))}
             </span>
           ))}
@@ -130,7 +132,7 @@ export function InsightsGraph({
       <figcaption className="mt-2 text-sm">
         {prices.map((price, index) => (
           <p key={index} className="flex items-center gap-x-2 text-[#57534e]" data-price-line>
-            <span aria-hidden className={diamond} />
+            <span aria-hidden className={whole} />
             <span aria-hidden>{price.line}</span>
             <span className="sr-only">{price.said}</span>
           </p>
