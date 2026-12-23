@@ -68,7 +68,7 @@ export function CallPhoto({ call, big = false }: { call: Pick<ListedCall, "photo
  * What a call's row says: when, with whom, how long, its money, how it stands, what it earned, and what a host is
  * told about the customer. In the row of a list, and in the box the calendar opens for a call (plans/93-calendar-pop-up.md).
  */
-export function CallWords({ call, timeOnly, page = false }: { call: ListedCall; timeOnly: boolean; /** With the link to the page about the customer: in the box of one call (plans/164, rule 19). */ page?: boolean }) {
+export function CallWords({ call, timeOnly, page = false }: { call: ListedCall; timeOnly: boolean; /** In the box of one call: with the link to the page about the customer, and her latest note open (plans/164, rules 6 and 19). */ page?: boolean }) {
   return (
     <div className="min-w-0 flex-1 text-sm">
       <p className="text-base font-bold">
@@ -107,7 +107,7 @@ export function CallWords({ call, timeOnly, page = false }: { call: ListedCall; 
           {call.earned.soFar && " so far"}
         </p>
       )}
-      {call.about && <CustomerDetailsLines callId={call.id} name={call.name} about={call.about} photoId={call.photoId} short page={page} />}
+      {call.about && <CustomerDetailsLines callId={call.id} name={call.name} about={call.about} photoId={call.photoId} short page={page} noteOpen={page} />}
     </div>
   );
 }

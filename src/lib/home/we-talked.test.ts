@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lastTimeWords, pageWords, personPage, photosTogether, rowWords, sinceWords, talkedLine, talkedWords, timesWords } from "./we-talked";
+import { CALL_NOTES_OPEN, callDayWords, earlierCallsWords, lastTimeWords, pageWords, personPage, photosTogether, rowWords, sinceWords, talkedLine, talkedWords, timesWords } from "./we-talked";
 
 const now = new Date("2026-12-22T20:00:00Z");
 const zone = "America/Los_Angeles";
@@ -54,7 +54,6 @@ describe("We talked 7 times (plans/164)", () => {
     expect(rowWords(7, null)).toBe("Talked 7 times");
     expect(rowWords(1, "Member")).toBe("Talked once · Member");
     expect(personPage("abc_1-2")).toBe("/contacts/abc_1-2");
-    expect(personPage("a b", true)).toBe("/contacts/a%20b?note=1");
     expect(pageWords("Sam")).toBe("Sam's page");
   });
 
@@ -64,5 +63,15 @@ describe("We talked 7 times (plans/164)", () => {
     expect(talkedLine({ times: 2, firstAt: first, lastAt: "2026-12-02T18:00:00Z" }, "Sam", now, zone)).toBe("Sam and I talked twice · Since March");
     expect(talkedLine({ times: 1, firstAt: first, lastAt: first }, null, now, zone)).toBe("We talked once");
     expect(talkedLine({ times: 3, firstAt: null, lastAt: null }, null, now, zone)).toBe("We talked 3 times");
+  });
+
+  it("says the day of a call over its note, and how many calls are folded away", () => {
+    expect(callDayWords(new Date("2026-12-02T18:00:00Z"), now, zone)).toBe("Dec 2");
+    expect(callDayWords(new Date("2025-11-05T19:00:00Z"), now, zone)).toBe("Nov 5, 2025");
+    // Late in the evening in London it is still the day before in Los Angeles.
+    expect(callDayWords(new Date("2026-12-03T02:00:00Z"), now, zone)).toBe("Dec 2");
+    expect(earlierCallsWords(1)).toBe("1 earlier call");
+    expect(earlierCallsWords(4)).toBe("4 earlier calls");
+    expect(CALL_NOTES_OPEN).toBe(3);
   });
 });

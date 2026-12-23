@@ -14,7 +14,8 @@ import { perMinuteCents } from "@/lib/booking/now-rules";
 import { latestStretch } from "@/lib/booking/pay-after";
 import { cardKeptForTheCall, wholeBookingSaid } from "@/lib/booking/rules";
 import type { Call, Payment } from "@/db/schema";
-import type { Talked } from "@/lib/home/we-talked";
+import type { LatestNote, Talked } from "@/lib/home/we-talked";
+import { latestOf, newestCallNotes } from "@/lib/people/call-notes";
 import { hostNoteAbout, talkedBefore } from "@/lib/people/contacts";
 import { photosForHost, photosOf } from "@/lib/profiles/photo";
 import { callForParticipant, formatMoney } from "@/lib/payments/access";
@@ -54,6 +55,8 @@ export type CallPage = {
   otherName: string | null;
   /** For the host: her own note about this customer, to read while waiting (plans/32). Null for the customer. */
   about: Awaited<ReturnType<typeof hostNoteAbout>> | null;
+  /** For the host, to read while waiting (plans/164, rule 6a): her note of their newest call that has one, else the note above. */
+  latestNote: LatestNote | null;
   /**
    * For the host, until the call is over: how often she and this customer have talked, and the two photos to stand
    * side by side (plans/164-we-talked.md, rule 6a). Null for the customer, before a first call, and whenever the
@@ -161,6 +164,7 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
   // that her lists hold back.
   const told = role === "host" && (await mayActWith(userId, [call.customerId], db, { ownPauseAside: true })).has(call.customerId);
   const about = told ? await hostNoteAbout(userId, call.customerId) : null;
+  const latestNote = about?.allowed ? latestOf((await newestCallNotes(userId, [call.customerId])).get(call.customerId), about.text) : null;
   // "We talked 7 times", by the rule of "People you have talked to": only until this call is over, so it is never
   // counted itself. The customer's photo by the rule his photo is handed to her everywhere else. Never on a test
   // call the founder set up: her lists show nothing about its customer either (src/lib/home/customer-details.ts).
@@ -236,6 +240,7 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
     // A customer knows the host by the name on her page, and by nothing else: never by her account name.
     otherName,
     about,
+    latestNote,
     together,
     bookedPrice,
     pricePer15: payment ? formatMoney(payment.pricePer15Cents) : null,

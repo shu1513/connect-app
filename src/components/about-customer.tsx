@@ -1,3 +1,12 @@
+import { CallDay } from "./we-talked";
+
+const lines = (text: string) => (
+  // Reachable by keyboard, so it can be scrolled without a mouse.
+  <p className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap break-words" tabIndex={0}>
+    {text}
+  </p>
+);
+
 /**
  * A host's own note about a customer, to read: before a call, and next to a request (plans/32).
  * Drawn only when there is a note, and only for the host it belongs to; the page or list that
@@ -14,13 +23,19 @@
  * a tap. A list is on show longer than the page of one call, and a host may be sharing her screen.
  * The browser keeps "open" itself, so a note she opened stays open while the page is refreshed;
  * whoever draws it gives it a key, so it closes again when it becomes a note about someone else.
+ *
+ * `callAt`: the text is her note of one call (plans/164-we-talked.md, rule 8), and that call's day stands over it.
  */
-export function AboutCustomer({ name, text, folded = false }: { name: string; text: string; folded?: boolean }) {
+export function AboutCustomer({ name, text, folded = false, callAt = null }: { name: string; text: string; folded?: boolean; callAt?: string | null }) {
   const body = (
-    // Reachable by keyboard, so it can be scrolled without a mouse.
-    <p className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap break-words" tabIndex={0}>
-      {text}
-    </p>
+    <>
+      {callAt && (
+        <p className="mt-2 text-xs opacity-70">
+          <CallDay iso={callAt} />
+        </p>
+      )}
+      {lines(text)}
+    </>
   );
   if (folded) {
     return (

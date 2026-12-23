@@ -26,7 +26,7 @@ import { paymentsOfCall } from "@/lib/payments/own";
 import { MIN_CHARGE_CENTS } from "@/lib/payments/pricing";
 import { moneyTiming } from "@/lib/payments/rules";
 import { isDecided, moneyPlan } from "@/lib/payments/take";
-import { hostNoteAbout } from "@/lib/people/contacts";
+import { notesWith } from "@/lib/people/call-notes";
 import { publicProfile } from "@/lib/profiles/profiles";
 import { myRatingGiven, ratingViewOf } from "@/lib/ratings/ratings";
 import { callIsOver, ratingDeadline } from "@/lib/ratings/rules";
@@ -205,7 +205,9 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
   // The host's private notepad about this customer (plans/32). It has nothing to do with the rating: it is there
   // after a cancelled or missed call too. Fetched only for the host of this call, with the logged-in person as the
   // host, and never loaded for anyone else: a founder looking at someone else's call is "admin" here and gets nothing.
-  const note = role === "host" ? await hostNoteAbout(userId, call.customerId) : null;
+  // With it her notes for each call with this customer (plans/164, rule 12): the page opens this call's own note.
+  const notes = role === "host" ? await notesWith(userId, call.customerId, now) : null;
+  const note = role === "host" ? { allowed: notes !== null, text: notes?.lasting ?? null } : null;
   // For the host, right after a call (plans/124): the button that invites this customer to her membership, or the
   // line that says they are invited. Asked of its own function; only read.
   const invite =
@@ -248,6 +250,7 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
     follow,
     rating,
     note,
+    notes,
     /** For the host: inviting this customer to her membership, right after the call (plans/124). Null where nothing is shown. */
     invite,
     oldStop,
