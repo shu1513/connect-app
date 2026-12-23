@@ -1422,6 +1422,26 @@ export const hostNotes = pgTable(
  * day, with no clock time, so no time zone can move it. Who may keep one about whom is the notepad's own check
  * (src/lib/people/dated-notes.ts).
  */
+/**
+ * A host's own note about one call she hosted (plans/164-we-talked.md, rules 11 to 15): what the two talked about.
+ * Only she ever reads it. One row for a host and a call; a note she emptied has no row. Her lasting note about the
+ * person stays in `host_notes`. Who may write and read one: src/lib/people/call-notes.ts.
+ */
+export const hostCallNotes = pgTable(
+  "host_call_notes",
+  {
+    hostId: text("host_id")
+      .notNull()
+      .references(() => user.id),
+    callId: uuid("call_id")
+      .notNull()
+      .references(() => calls.id, { onDelete: "cascade" }),
+    text: text("text").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.hostId, t.callId] }), index("host_call_notes_call_idx").on(t.callId)],
+);
+
 export const hostDatedNotes = pgTable(
   "host_dated_notes",
   {

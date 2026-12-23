@@ -467,6 +467,8 @@ async function removeInStep(tx: Tx, file: PersonFile, cases: OpenCase[], needed:
   // person made (one made against them is another person's wish, and stays); request keys.
   await tx.delete(s.hostNotes).where(or(eq(s.hostNotes.hostId, me), eq(s.hostNotes.customerId, me)));
   await tx.delete(s.hostDatedNotes).where(or(eq(s.hostDatedNotes.hostId, me), eq(s.hostDatedNotes.customerId, me)));
+  // A note for each call (plans/164, rule 14a): the ones she wrote, and every one a host wrote about a call with her.
+  await tx.delete(s.hostCallNotes).where(or(eq(s.hostCallNotes.hostId, me), inArray(s.hostCallNotes.callId, tx.select({ id: s.calls.id }).from(s.calls).where(eq(s.calls.customerId, me)))));
   // Reminders (plans/158, plans/159): the ones she set, and every one another host set that she is on, whole, also
   // when other people are on it too (its words may name her). The people on a deleted reminder go with it. The old
   // column is asked too, for a row written by code of before plan 159 part 1 while that part went out.

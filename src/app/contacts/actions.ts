@@ -12,6 +12,7 @@ import { MembershipError } from "@/lib/membership/rules";
 import { withNotice } from "@/lib/notice";
 import { callForParticipant } from "@/lib/payments/access";
 import { addReminder, checkInsAbout, peopleToRemind, ReminderError, removeCheckIn, setCheckIn, takeOffCheckIn } from "@/lib/people/check-ins";
+import { saveCallNote } from "@/lib/people/call-notes";
 import { NoteChangedError, NoteError, saveHostNote } from "@/lib/people/contacts";
 import { hideNotLately } from "@/lib/people/not-lately";
 import { removeDatedNote } from "@/lib/people/dated-notes";
@@ -32,14 +33,16 @@ export type NoteSaved = { ok: true; stored: string | null } | { ok: false; error
  * compared with the stored note. `hostId` is who the page was drawn for: when someone else is signed in by now
  * (another tab signed in as another host), nothing is saved, so a note never lands in another host's notepad.
  */
-export async function saveNoteNow(input: { hostId: string; customerId: string; text: string; shown: string | null }): Promise<NoteSaved> {
+export async function saveNoteNow(input: { hostId: string; customerId: string; callId?: string; text: string; shown: string | null }): Promise<NoteSaved> {
   const given = (input ?? {}) as Record<string, unknown>;
-  if (typeof given.hostId !== "string" || typeof given.customerId !== "string" || typeof given.text !== "string" || (given.shown !== null && typeof given.shown !== "string")) return { ok: false, error: NOTE_PAGE_WORDS.wentWrong, stop: false };
+  if (typeof given.hostId !== "string" || typeof given.customerId !== "string" || (given.callId !== undefined && typeof given.callId !== "string") || typeof given.text !== "string" || (given.shown !== null && typeof given.shown !== "string")) return { ok: false, error: NOTE_PAGE_WORDS.wentWrong, stop: false };
   // Asked without sending the browser to the login page: someone whose login ran out while they were typing keeps what they typed.
   const user = await getUser();
   if (!user) return { ok: false, error: NOTE_PAGE_WORDS.signedOut, stop: false };
   if (user.id !== given.hostId) return { ok: false, error: NOTE_PAGE_WORDS.someoneElse, stop: true };
   try {
+    // With a call named, it is that call's own note (plans/164, rule 11): who the customer is comes from the call, never from the browser.
+    if (given.callId !== undefined) return { ok: true, stored: await saveCallNote({ hostId: user.id, callId: given.callId, text: given.text, shown: given.shown, now: new Date() }) };
     return { ok: true, stored: await saveHostNote({ hostId: user.id, customerId: given.customerId, text: given.text, shown: given.shown, now: new Date() }) };
   } catch (error) {
     if (error instanceof NoteError) return { ok: false, error: error.message, stop: error instanceof NoteChangedError };

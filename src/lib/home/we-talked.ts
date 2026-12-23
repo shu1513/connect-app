@@ -46,12 +46,39 @@ export function sinceWords(firstAt: Date, now: Date, timeZone?: string): string 
   return `Since ${month}${year === yearOf(now, timeZone) ? "" : ` ${year}`}`;
 }
 
+/** A call's day, "Dec 2"; with its year when that was not in this year: "Dec 2, 2025". */
+export function callDayWords(at: Date, now: Date, timeZone?: string): string {
+  const day = partOf(at, timeZone, { month: "short", day: "numeric" });
+  const year = yearOf(at, timeZone);
+  return `${day}${year === yearOf(now, timeZone) ? "" : `, ${year}`}`;
+}
+
 /** "Last time Dec 2"; with its year when that was not in this year: "Last time Dec 2, 2025". */
 export function lastTimeWords(lastAt: Date, now: Date, timeZone?: string): string {
-  const day = partOf(lastAt, timeZone, { month: "short", day: "numeric" });
-  const year = yearOf(lastAt, timeZone);
-  return `Last time ${day}${year === yearOf(now, timeZone) ? "" : `, ${year}`}`;
+  return `Last time ${callDayWords(lastAt, now, timeZone)}`;
 }
+
+/**
+ * One call in a host's notes about a person (rule 11). `hosted`: she was its host, so it has a note (`text`, null
+ * while she has written none) and the customer's own words for it (`words`: what he typed when he asked for that
+ * call, null when he typed nothing). A call where she was the customer has its day only (rule 14).
+ */
+export type CallNote = { callId: string; startsAt: string; hosted: boolean; words: string | null; text: string | null };
+
+/** Her notes about one person: the lasting note, and the calls of the two, the newest first. */
+export type NotesWith = { lasting: string | null; calls: CallNote[] };
+
+/**
+ * The note she reads beside a coming call (rule 8): the newest call's note that has words, with when that call
+ * started; or, when no call has one, her lasting note (`callAt` null).
+ */
+export type LatestNote = { text: string; callAt: string | null };
+
+/** Over the calls of her notes that stand folded away: "1 earlier call", "4 earlier calls" (rule 11). */
+export const earlierCallsWords = (count: number): string => `${count} earlier ${count === 1 ? "call" : "calls"}`;
+
+/** How many calls of her notes about a person stand open; the rest are behind "4 earlier calls". */
+export const CALL_NOTES_OPEN = 3;
 
 /**
  * The first line whole: "We talked 7 times · Since March". "Since" follows from the second call on: after one call
@@ -64,9 +91,9 @@ export function talkedLine(talked: Talked, name: string | null, now: Date, timeZ
 
 /**
  * The address of the page about one person (plans/164, rule 16): only a host they were a customer of can open it.
- * `noteOpen`: with her notes about them open, as "Check in with Sam" leads there.
+ * Her notes about them stand open there.
  */
-export const personPage = (personId: string, noteOpen = false): string => `/contacts/${encodeURIComponent(personId)}${noteOpen ? "?note=1" : ""}`;
+export const personPage = (personId: string): string => `/contacts/${encodeURIComponent(personId)}`;
 
 /** The link to that page beside a call: "Sam's page". */
 export const pageWords = (name: string): string => `${name}'s page`;

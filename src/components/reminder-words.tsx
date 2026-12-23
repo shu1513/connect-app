@@ -4,7 +4,7 @@ import { CHECK_IN_WORDS, isBellKind, nameJoin, type Reminder } from "@/lib/home/
 import { personPage } from "@/lib/home/we-talked";
 
 /** The page about a person, with her notes about them open (plans/158-check-in.md; a page of their own since plans/164-we-talked.md). */
-export const personBox = (customerId: string) => personPage(customerId, true);
+export const personBox = (customerId: string) => personPage(customerId);
 
 /**
  * What a reminder says in its yellow row on her home page (plans/158-check-in.md, plans/159-reminders-on-the-calendar.md).
