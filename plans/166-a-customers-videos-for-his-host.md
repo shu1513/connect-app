@@ -188,6 +188,11 @@ Each part is looked at in real pictures before its pull request.
   `scripts/app-sweep-check.ts`. Looked at on the Android test phone and the iPhone simulator with a test
   customer's real public channel.
 
+### The founder, 23 December 2026: "notes first, the post stuff later"
+
+On the page about one person the row now stands **under her notes**, on the website and in the apps. (In the
+calendar's box and on the call's screen her note already stood above the row.)
+
 ### What Astra's read of part 2's code changed
 
 Astra (GPT-6.3 Astra, read-only, 23 December 2026): no way found for anyone to get a row, a name or the state of
@@ -204,6 +209,9 @@ a slide that is not theirs; an older app and an older server both keep working. 
 Not taken: the check script does not get a row with videos through the address itself, only through the
 function the address calls. The running website would have to ask the real YouTube for that; it was seen for
 real on both phones instead.
+
+CodeRabbit had reached its hourly limit when part 2's pull request was opened, so Fable read the whole change
+once more in its place: nothing further to change.
 
 ## Which points are whose
 
