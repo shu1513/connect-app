@@ -24044,6 +24044,11 @@ sentence with the apps' tip switch on, nothing with it off, nothing for another 
 (a tip still changes nothing the apps are sent). Types, style, the website's and the apps' tests. A real picture
 of the page.
 
+Astra's read of the code (GPT-6.3 Astra, read-only, 23 December 2026): three points, all taken. A month his bank
+took money back from could have the same money taken off twice (as "owed back" and as the bank's part): now the
+larger of the two. In the app a refresh kept the sentence it had read first: now it is always the newest answer's.
+And the check script removes its test payment also when a step in between fails.
+
 ## Plan 165, part 2: "Copy link with a sentence" and "YouTube" under "Share your link" (22 December 2026)
 
 `plans/165-found-by-google-and-ai.md`, rules 20 to 23. A link to her page from her own channel, with words beside

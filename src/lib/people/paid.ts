@@ -68,7 +68,9 @@ export async function paidTo(hostId: string, customerId: string): Promise<number
   const notOwedOfMonth = sumBy(notOwed, (row) => row.monthId, (row) => row.amountCents);
   let total = 0;
   for (const row of callRows) total += leftOf(row.takenCents ?? 0, row.backCents + (lostOfCall.get(row.id) ?? 0));
-  for (const row of monthRows) total += leftOf(row.takenCents ?? 0, Math.max(0, row.paidBackCents - (notOwedOfMonth.get(row.id) ?? 0)) + row.toPayBackCents + (lostOfMonth.get(row.id) ?? 0));
+  // A month his bank took money back from is frozen, and what is still owed back from it cannot be sent while that
+  // money is with his bank: the two are the same money, so the larger of them is taken off, not both.
+  for (const row of monthRows) total += leftOf(row.takenCents ?? 0, Math.max(0, row.paidBackCents - (notOwedOfMonth.get(row.id) ?? 0)) + Math.max(row.toPayBackCents, lostOfMonth.get(row.id) ?? 0));
   for (const row of tipRows) total += leftOf(row.takenCents ?? 0, row.backCents + (lostOfTip.get(row.id) ?? 0));
   return total;
 }

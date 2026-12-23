@@ -460,15 +460,18 @@ async function main() {
       .returning({ id: schema.payments.id });
     // A tip is part of that sum, so the apps are sent it only while their own tip switch is on.
     const switchesBefore = await switches();
-    const whileOff = await (async () => {
+    let whileOff: Awaited<ReturnType<typeof readNotes>>, withPaid: Awaited<ReturnType<typeof readNotes>>, forOlga: Awaited<ReturnType<typeof readNotes>>;
+    try {
       await setSwitches({ tipsOff: false, appTips: false });
-      return readNotes(maya, benKey);
-    })();
-    await setSwitches({ tipsOff: false, appTips: true });
-    const withPaid = await readNotes(maya, benKey);
-    const forOlga = await readNotes(olga, benForOlga?.key ?? "none");
-    await setSwitches({ tipsOff: switchesBefore.tipsOff, appTips: switchesBefore.appTips });
-    await db.delete(schema.payments).where(eq(schema.payments.id, benPaid.id));
+      whileOff = await readNotes(maya, benKey);
+      await setSwitches({ tipsOff: false, appTips: true });
+      withPaid = await readNotes(maya, benKey);
+      forOlga = await readNotes(olga, benForOlga?.key ?? "none");
+    } finally {
+      // Whatever happened above: the switches as they were, and the payment gone before its call is removed.
+      await setSwitches({ tipsOff: switchesBefore.tipsOff, appTips: switchesBefore.appTips });
+      await db.delete(schema.payments).where(eq(schema.payments.id, benPaid.id));
+    }
     check(
       "once Ben has paid for a call, Maya is sent the one sentence of what he paid her; Olga, another host of his, is sent nothing of it",
       withPaid.body?.paid === `${ben.name} paid $40.00 in total` && forOlga.reply.status === 200 && forOlga.body?.paid === null && !forOlga.reply.text.includes("$40.00"),
