@@ -6599,3 +6599,15 @@ able to tell which post a request came from) and 7 (the 30 minutes).
    post that was on the screen, a press on the host's name), under the same rules, and show
    the host the same page. Nothing more is kept than on the website. The Privacy Policy
    draft speaks of "your home feed" without naming the website, so it was not changed.
+10. Planned, not built (plans/161-post-results.md, part 5): the graph of a host's requests would show
+    in a second colour how many of a day's requests came from a post (the customer pressed her name
+    on a post in his feed and asked within 30 minutes). For this one number per host and day would
+    be kept for 35 days, with no name and no post. A host who had one request on a day could then
+    see afterwards that this person's request came from a post, also when the post is gone; today
+    she could only notice it by watching a post's number change. Is the limit of 5 followers enough
+    here, and what must the Privacy Policy say (sections 2.2, 4.1 and 7)? Nothing of it is online.
+    Also planned in the same part (the founder, 22 December 2026): a booking made with membership
+    time would no longer be counted as a request in these numbers (in the graph, for a post, and
+    beside the visits to her page); and each change of a host's own price (the moment, the old and
+    the new price) would be kept for 35 days and shown to her alone as a mark on her graph. Does
+    the Privacy Policy need a sentence for a host's own price changes?
