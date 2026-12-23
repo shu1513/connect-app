@@ -101,6 +101,10 @@ export async function closeAccount(input: {
     await tx.delete(schema.textPosts).where(eq(schema.textPosts.userId, input.userId));
     // Nobody waits for a time with a closed account, and it waits for nobody (plans/149-tell-me-when-a-time-opens.md).
     await endWaitsOfInStep(tx, input.userId);
+    // Her graph's numbers per day and her price changes go with the closing, whoever closed the account: her
+    // account's row stays, so nothing deletes them by itself (plans/161-post-results.md, part 5).
+    await tx.delete(schema.postRequestDays).where(eq(schema.postRequestDays.hostId, input.userId));
+    await tx.delete(schema.hostPriceChanges).where(eq(schema.hostPriceChanges.hostId, input.userId));
     if (input.byOwner) {
       await queueEmail(tx, { to: closed[0].email, ...deletedEmail({ name: closed[0].name, reference: input.userId, supportEmail: SUPPORT_EMAIL, photoDeleted, host: hostProfile.length > 0 }), key: `account-deleted:${input.userId}` });
     }

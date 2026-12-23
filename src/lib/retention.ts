@@ -30,7 +30,7 @@
  */
 import { and, inArray, isNotNull, like, lt, lte, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { pressedSince } from "@/lib/posts/result-rules";
+import { keptFromDay, keptSince, pressedSince } from "@/lib/posts/result-rules";
 import { deleteOldReportPictures } from "@/lib/safety/report-picture";
 import { ofAMarkedRecord, ofANeededRecord, stillNeeded } from "@/lib/still-needed";
 import { dayOf } from "@/lib/visits/rules";
@@ -172,7 +172,19 @@ export async function deleteOldPresses(now: Date): Promise<void> {
   await db.delete(schema.postPresses).where(lte(schema.postPresses.pressedAt, pressedSince(now)));
 }
 
-/** All seven, for the helper. One failing does not stop the others. */
+/**
+ * Part 5 of the same plan: a day's number of requests that came from a post, once the day is more than 35 days
+ * back by the calendar, and a change of a host's own price, once it is 35 days old. The graph reads 28 days.
+ */
+export async function deleteOldRequestDays(now: Date): Promise<void> {
+  await db.delete(schema.postRequestDays).where(lt(schema.postRequestDays.day, keptFromDay(now)));
+}
+
+export async function deleteOldPriceChanges(now: Date): Promise<void> {
+  await db.delete(schema.hostPriceChanges).where(lt(schema.hostPriceChanges.changedAt, keptSince(now)));
+}
+
+/** All nine, for the helper. One failing does not stop the others. */
 export async function runRetention(now: Date): Promise<void> {
   await emptyOldEmails(now).catch((error) => console.error("[retention] emptying old emails failed; will retry", error));
   await deleteOldLogins(now).catch((error) => console.error("[retention] deleting old login records failed; will retry", error));
@@ -185,4 +197,7 @@ export async function runRetention(now: Date): Promise<void> {
   await deleteOldReportPictures(now).catch((error) => console.error(`[retention] deleting old report pictures failed; will retry (${error instanceof Error ? error.name : "unknown error"})`));
   // The note of whose name a person pressed on a post, once it is older than 30 minutes (plans/161-post-results.md).
   await deleteOldPresses(now).catch((error) => console.error(`[retention] deleting old press notes of posts failed; will retry (${error instanceof Error ? error.name : "unknown error"})`));
+  // The numbers per day behind the graph's second colour, and a host's own price changes, after 35 days (plans/161-post-results.md, part 5).
+  await deleteOldRequestDays(now).catch((error) => console.error(`[retention] deleting old numbers of requests from posts failed; will retry (${error instanceof Error ? error.name : "unknown error"})`));
+  await deleteOldPriceChanges(now).catch((error) => console.error(`[retention] deleting old price changes failed; will retry (${error instanceof Error ? error.name : "unknown error"})`));
 }

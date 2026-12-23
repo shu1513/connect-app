@@ -121,6 +121,33 @@ export const RESULT_WORDS = {
   /** The button under her followers in the phone apps (the website's own button carries the same words). */
   share: "Share your link",
   chartTitle: (days: number) => `Requests · last ${days} days`,
+  /** Over the one graph of part 5: her followers as a line, her requests as bars under it. */
+  graphTitle: (days: number) => `Last ${days} days`,
+  /** Beside the total, with a small square in the bars' second colour: the requests that came from a post (F14). Not shown for none. */
+  fromPosts: (count: number) => (count === 1 ? "1 from a post" : `${count} from posts`),
+  /** And the requests made while she was "Available now" (F23, the founder's words). Not shown for none. */
+  fromNow: (count: number) => `${count} from Available now`,
+  /** The two orders of the list of her posts (part 5): the first is the one she sees first. */
+  orderMost: "Most requests",
+  orderNewest: "Newest",
+  /**
+   * One day of the one graph, under the pointer: "Dec 12: 120 followers, 3 requests, 2 from posts". Only the parts
+   * that are drawn (`followers` is null without the line), and never "0 requests": a day without a request says
+   * only its followers, and nothing at all (null) when there is no line either.
+   */
+  graphDay: (day: string, followers: number | null, requests: number, fromPosts: number) => {
+    const parts = [followers === null ? null : `${followers.toLocaleString("en-US")} ${followers === 1 ? "follower" : "followers"}`, requests > 0 ? `${requests} ${requests === 1 ? "request" : "requests"}` : null, requests > 0 && fromPosts > 0 ? (fromPosts === 1 ? "1 from a post" : `${fromPosts} from posts`) : null].filter(Boolean);
+    return parts.length > 0 ? `${day}: ${parts.join(", ")}` : null;
+  },
+  /**
+   * The requests of the one graph in words, for someone who cannot see it: "Requests, last 28 days: 25, 14 from
+   * posts, 6 from Available now.", then each day that has one: " Dec 12: 3 requests, 2 from posts."
+   */
+  requestsSaid: (total: number, fromPosts: number, fromNow: number, days: ReadonlyArray<{ label: string; requests: number; fromPosts: number }>) =>
+    `Requests, last ${days.length} days: ${[String(total), fromPosts > 0 ? (fromPosts === 1 ? "1 from a post" : `${fromPosts} from posts`) : null, fromNow > 0 ? `${fromNow} from Available now` : null].filter(Boolean).join(", ")}.${days
+      .filter((day) => day.requests > 0)
+      .map((day) => ` ${day.label}: ${day.requests} ${day.requests === 1 ? "request" : "requests"}${day.fromPosts > 0 ? `, ${day.fromPosts === 1 ? "1 from a post" : `${day.fromPosts} from posts`}` : ""}.`)
+      .join("")}`,
   /** Under the chart: every request sent to her in those days. */
   requests: (count: number) => `${count} ${count === 1 ? "request" : "requests"}`,
   /** Beside a dot under the chart: a day she posted. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { barPixels, chartDays, chartFrom, COUNTING, countedSince, dayLabel, openShare, postDay, pressedSince, resultLine, RESULTS } from "./result-rules";
+import { barParts, barPixels, byMostRequests, crowdedNumber, chartDays, chartFrom, COUNTING, countedSince, dayLabel, keptFromDay, keptSince, openShare, postDay, pressedSince, resultLine, resultParts, RESULTS } from "./result-rules";
 import { RESULT_WORDS } from "./words";
 
 // plans/161-post-results.md, part 1: the chart and the page.
@@ -12,8 +12,8 @@ describe("the chart's days", () => {
   it("are the last 28 days on her own clock, the oldest first and today last", () => {
     const days = chartDays(now, LA, [], []);
     expect(days).toHaveLength(28);
-    expect(days[0]).toEqual({ day: "2026-11-25", label: "Nov 25", requests: 0, posts: 0 });
-    expect(days[27]).toEqual({ day: "2026-12-22", label: "Dec 22", requests: 0, posts: 0 });
+    expect(days[0]).toEqual({ day: "2026-11-25", label: "Nov 25", requests: 0, posts: 0, fromPosts: 0 });
+    expect(days[27]).toEqual({ day: "2026-12-22", label: "Dec 22", requests: 0, posts: 0, fromPosts: 0 });
   });
 
   it("put a request on the day it was sent, by her clock and not the world's", () => {
@@ -143,5 +143,87 @@ describe("how long things count", () => {
   });
   it("and a host needs 5 followers to be shown numbers per post (R8)", () => {
     expect(COUNTING.followersNeeded).toBe(5);
+  });
+});
+
+describe("part 5: the one graph", () => {
+  it("a day's requests from a post are that day's, and never more than the day has", () => {
+    const asked = [new Date("2026-12-12T20:00:00.000Z"), new Date("2026-12-12T21:00:00.000Z"), new Date("2026-12-13T20:00:00.000Z")];
+    const days = chartDays(now, LA, asked, [], new Map([["2026-12-12", 1], ["2026-12-13", 5], ["2026-12-14", 2], ["2026-10-01", 9]]));
+    const of = (day: string) => days.find((one) => one.day === day)!;
+    expect([of("2026-12-12").requests, of("2026-12-12").fromPosts]).toEqual([2, 1]);
+    // Her clock changed between the counting and the reading: the day shows what it has, not what was counted.
+    expect([of("2026-12-13").requests, of("2026-12-13").fromPosts]).toEqual([1, 1]);
+    expect([of("2026-12-14").requests, of("2026-12-14").fromPosts]).toEqual([0, 0]);
+    expect(days.reduce((sum, day) => sum + day.fromPosts, 0)).toBe(2);
+    // Without the numbers (the switch is off, or she has four followers) no day has any.
+    expect(chartDays(now, LA, asked, []).every((day) => day.fromPosts === 0)).toBe(true);
+  });
+
+  it("a bar's height is worked out once and shared: each colour that has a request gets at least one pixel", () => {
+    expect(barParts(0, 0, 6)).toEqual({ whole: 0, warm: 0 });
+    expect(barParts(6, 0, 6)).toEqual({ whole: RESULTS.barPixels, warm: 0 });
+    expect(barParts(6, 6, 6)).toEqual({ whole: RESULTS.barPixels, warm: RESULTS.barPixels });
+    expect(barParts(6, 3, 6)).toEqual({ whole: RESULTS.barPixels, warm: RESULTS.barPixels / 2 });
+    // One of 200 from a post, and 199 of 200: neither colour vanishes.
+    expect(barParts(200, 1, 200)).toEqual({ whole: RESULTS.barPixels, warm: 1 });
+    expect(barParts(200, 199, 200)).toEqual({ whole: RESULTS.barPixels, warm: RESULTS.barPixels - 1 });
+    // The smallest bar there is, with both colours.
+    expect(barParts(2, 1, 400)).toEqual({ whole: 4, warm: 2 });
+    for (const [requests, fromPosts, most] of [[1, 1, 300], [3, 1, 300], [3, 2, 300], [7, 3, 9]]) {
+      const { whole, warm } = barParts(requests, fromPosts, most);
+      expect([warm >= 1, fromPosts === requests || whole - warm >= 1]).toEqual([true, true]);
+    }
+  });
+
+  it("a number of three digits beside another day's requests has no room on a phone; alone, or with two digits, it has", () => {
+    const counts = [0, 120, 130, 0, 250, 0, 99, 98, 7, 100];
+    expect(counts.map((_, index) => crowdedNumber(counts, index))).toEqual([false, true, true, false, false, false, false, false, false, true]);
+  });
+
+  it("the numbers per day are kept 35 days by the calendar, a price change 35 days to the moment", () => {
+    expect(keptFromDay(new Date("2026-12-22T23:59:00.000Z"))).toBe("2026-11-17");
+    expect(keptFromDay(new Date("2026-12-23T00:00:00.000Z"))).toBe("2026-11-18");
+    // The graph's first day, in any time zone, is well inside what is kept.
+    for (const zone of ["Pacific/Kiritimati", "Pacific/Pago_Pago", LA]) expect(chartDays(now, zone, [], [])[0].day > keptFromDay(now)).toBe(true);
+    expect(keptSince(now).toISOString()).toBe("2026-11-17T21:00:00.000Z");
+  });
+
+  it('"Most requests": her posts of the 28 days, the most requests first, the newer of two first, the ones without a request after them', () => {
+    const post = (id: string, at: string, requests: number) => ({ id, at: new Date(at), requests });
+    const posts = [post("new-none", "2026-12-21T18:00:00.000Z", 0), post("six", "2026-12-12T18:00:00.000Z", 6), post("two-older", "2026-12-05T18:00:00.000Z", 2), post("two-newer", "2026-12-15T18:00:00.000Z", 2), post("old-none", "2026-12-01T18:00:00.000Z", 0), post("before", "2026-11-24T18:00:00.000Z", 40)];
+    const shown = new Set(chartDays(now, LA, [], []).map((day) => day.day));
+    expect(byMostRequests(posts, shown, LA).map((one) => one.id)).toEqual(["six", "two-newer", "two-older", "new-none", "old-none"]);
+    // A post of the graph's first day by her clock belongs to it; one of the evening before does not, nor one of the
+    // day after the graph's last (the page was asked for a moment before midnight).
+    expect(byMostRequests([post("first", "2026-11-25T08:00:00.000Z", 1), post("eve", "2026-11-25T07:59:00.000Z", 9), post("last", "2026-12-23T07:59:00.000Z", 2), post("tomorrow", "2026-12-23T08:00:00.000Z", 9)], shown, LA).map((one) => one.id)).toEqual(["last", "first"]);
+    // Ordered before the cut to 30: the best post may be the oldest of 40.
+    const many = Array.from({ length: 40 }, (_, index) => post(`p${index}`, new Date(now.getTime() - index * 3_600_000).toISOString(), index === 39 ? 3 : 0));
+    const ordered = byMostRequests(many, shown, LA);
+    expect([ordered.length, ordered[0].id]).toEqual([RESULTS.listed, "p39"]);
+  });
+
+  it("a post in the list: the requests to stand out, the views under them, and a line with nothing to say is left out", () => {
+    expect(resultParts({ views: 540, opens: 61, requests: 6, newRequests: 4 })).toEqual({ requests: "6 requests · 4 from new people", views: "540 views · 61 opened your page (11%)" });
+    expect(resultParts({ views: 540, opens: 61, requests: 1, newRequests: 1 })).toEqual({ requests: "1 request · 1 from a new person", views: "540 views · 61 opened your page (11%)" });
+    expect(resultParts({ views: 12, opens: 0, requests: 0, newRequests: 0 })).toEqual({ requests: null, views: "12 views · 0 opened your page" });
+    expect(resultParts({ views: 0, opens: 0, requests: 2, newRequests: 0 })).toEqual({ requests: "2 requests", views: null });
+    expect(resultParts({ views: 0, opens: 0, requests: 0, newRequests: 0 })).toEqual({ requests: null, views: null });
+  });
+
+  it("the words: the heading, the two totals beside the requests, the two orders, a day under the pointer and the bars read aloud", () => {
+    expect(RESULT_WORDS.graphTitle(28)).toBe("Last 28 days");
+    expect([RESULT_WORDS.fromPosts(14), RESULT_WORDS.fromPosts(1)]).toEqual(["14 from posts", "1 from a post"]);
+    expect([RESULT_WORDS.fromNow(6), RESULT_WORDS.fromNow(1)]).toEqual(["6 from Available now", "1 from Available now"]);
+    expect([RESULT_WORDS.orderMost, RESULT_WORDS.orderNewest]).toEqual(["Most requests", "Newest"]);
+    expect(RESULT_WORDS.graphDay("Dec 12", 120, 3, 2)).toBe("Dec 12: 120 followers, 3 requests, 2 from posts");
+    expect(RESULT_WORDS.graphDay("Dec 13", 1, 1, 1)).toBe("Dec 13: 1 follower, 1 request, 1 from a post");
+    // Only the parts that are drawn, and never "0 requests": a day without a request says its followers, or nothing.
+    expect(RESULT_WORDS.graphDay("Dec 14", 120, 0, 0)).toBe("Dec 14: 120 followers");
+    expect(RESULT_WORDS.graphDay("Dec 14", null, 2, 0)).toBe("Dec 14: 2 requests");
+    expect(RESULT_WORDS.graphDay("Dec 14", null, 0, 0)).toBeNull();
+    const days = [{ label: "Dec 11", requests: 0, fromPosts: 0 }, { label: "Dec 12", requests: 3, fromPosts: 2 }, { label: "Dec 13", requests: 1, fromPosts: 0 }];
+    expect(RESULT_WORDS.requestsSaid(4, 2, 1, days)).toBe("Requests, last 3 days: 4, 2 from posts, 1 from Available now. Dec 12: 3 requests, 2 from posts. Dec 13: 1 request.");
+    expect(RESULT_WORDS.requestsSaid(1, 0, 0, [{ label: "Dec 13", requests: 1, fromPosts: 0 }])).toBe("Requests, last 1 days: 1. Dec 13: 1 request.");
   });
 });

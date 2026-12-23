@@ -47,6 +47,17 @@ export function isNetwork(value: string): value is Network {
   return Object.hasOwn(NETWORKS, value);
 }
 
+/**
+ * The address of an account that cannot change hands, where we hold one (plans/165-found-by-google-and-ai.md, rule
+ * 11): a YouTube channel's own address, built from the channel's lasting number ("UC" and 22 characters), which she
+ * proved by signing in. A name on YouTube ("@mayacooks") can be given up and taken by someone else; this cannot.
+ * Null for every other account: TikTok's and Instagram's numbers are no addresses, and an account from the days of
+ * a code in its bio has no number at all. Only for machines; people are shown the address with her name in it.
+ */
+export function lastingAddress(network: string, providerAccountId: string | null): string | null {
+  return network === "youtube" && providerAccountId !== null && /^UC[A-Za-z0-9_-]{22}$/.test(providerAccountId) ? `https://www.youtube.com/channel/${providerAccountId}` : null;
+}
+
 export type SocialName = { nameKey: string; url: string };
 
 /**

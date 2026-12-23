@@ -6566,6 +6566,10 @@ each post. The counting is switched on. What it does, as built:
 The Privacy Policy draft of 22 December 2026 says this in sections 2.2 (what is counted), 3
 (legitimate interest, with the right to object), 4.1 (what a host sees, and that she may be
 able to tell which post a request came from) and 7 (the 30 minutes).
+Since part 5 (questions 10 to 12 below) the same draft also says, in the same sections: the
+number per host and day and its 35 days, that a host may tell from it that a request came from
+a post, and that a host's price changes are kept for 35 days. The draft was not online yet, so
+it was changed in place and keeps its date.
 
 **Questions:**
 
@@ -6599,18 +6603,31 @@ able to tell which post a request came from) and 7 (the 30 minutes).
    post that was on the screen, a press on the host's name), under the same rules, and show
    the host the same page. Nothing more is kept than on the website. The Privacy Policy
    draft speaks of "your home feed" without naming the website, so it was not changed.
-10. Planned, not built (plans/161-post-results.md, part 5): the graph of a host's requests would show
-    in a second colour how many of a day's requests came from a post (the customer pressed her name
-    on a post in his feed and asked within 30 minutes). For this one number per host and day would
-    be kept for 35 days, with no name and no post. A host who had one request on a day could then
-    see afterwards that this person's request came from a post, also when the post is gone; today
-    she could only notice it by watching a post's number change. Is the limit of 5 followers enough
-    here, and what must the Privacy Policy say (sections 2.2, 4.1 and 7)? Nothing of it is online.
-    Also planned in the same part (the founder, 22 December 2026): a booking made with membership
-    time would no longer be counted as a request in these numbers (in the graph, for a post, and
-    beside the visits to her page); and each change of a host's own price (the moment, the old and
-    the new price) would be kept for 35 days and shown to her alone as a mark on her graph. Does
-    the Privacy Policy need a sentence for a host's own price changes?
+10. **Built on 22 December 2026, on the website** (plans/161-post-results.md, part 5, the first of three
+    pieces; not online yet). The graph of a host's requests shows in a second colour how many of a
+    day's requests came from a post (the customer pressed her name on a post in his feed and asked
+    within 30 minutes), and says the sum beside the total: "25 requests · 14 from posts". For this
+    one number per host and day is kept: her account, the day on her own clock, the time zone it
+    was counted in, and the number. No name and no post. It is deleted after 35 days, and when her
+    account is closed or wiped. A host with fewer than 5 followers, or with the founder's switch
+    off, is handed none of it. A host who had one request on a day can see afterwards that this
+    person's request came from a post, also when the post is gone; before, she could only notice
+    it by watching a post's number change. Is the limit of 5 followers enough here, and are the
+    Privacy Policy draft's new sentences right (sections 2.2, 4.1 and 7)?
+11. Built in the same piece (the founder, 22 December 2026): a booking made with membership time
+    is no longer counted as a request in these numbers (in the graph, for a post, and beside the
+    visits to her page). The numbers a post already had stay as they were. "New" still means: he
+    had never sent her a request before. The Privacy Policy draft says "A call booked with
+    membership time is not counted as a request here."
+12. Built in the same piece: each change of a host's own price (the moment, the old and the new
+    price, and the call length the words are said for) is kept for 35 days, and deleted when her
+    account is closed or wiped. It will be shown to her alone as a mark on her graph (the next
+    piece); nothing shows it yet. A closed account gets no such record. The Privacy Policy draft
+    has a sentence for it in section 2.2 and a line in section 7. Is that sentence needed, and
+    is it enough?
+13. Also said beside the total since this piece: "6 from Available now", how many of the 28 days'
+    requests were sent while she had her "Available now" switch on. It is read from the requests
+    themselves, which she sees anyway; nothing new is kept for it.
 
 ## 111. "We talked 7 times": a note for each call, a customer's own words shown again, and one page about a customer (new, plan 164, 22 December 2026; asked for by the founder; the host's side is built on the website and in the phone apps, the customer's side is not yet)
 
@@ -6656,3 +6673,48 @@ Questions:
 5. Left out of the plan: showing a host the posts of a customer's linked Instagram, TikTok or
    YouTube account. He agreed that his hosts see the account's name (section 82), not his posts.
    What would he have to be told, or agree to, first?
+
+## 112. A host's page found by Google and by AI: "you can book a call with him here" (new, plan 165, 22 December 2026; asked for by the founder; part 1, her page, is built: the title, the line and the facts for machines; the list of pages and the robots file are not yet)
+
+The founder wants a person who asks Google or an AI about a creator to be told that he can
+book a call with her on Creator Blvd, and to be handed her page. The plan
+(`plans/165-found-by-google-and-ai.md`):
+
+- A host's page that anyone can open today is, new, handed to search engines and AI on
+  purpose: a list of all such pages (`/sitemap.xml`), and on each page a block of facts for
+  machines with her name, her photo, her "about" text, her accounts, the call lengths she
+  offers and their prices. Nothing is in it that her page does not already show to a person
+  who is not signed in.
+- The block names each account her page lists as hers (for example YouTube @mayacooks). Such
+  an account is confirmed: today only by her signing in with it; a few from before plan 106
+  by a person on staff who read a code in its bio.
+- Every AI reader is let in: the ones that search the web to answer a question, and the ones
+  that collect text to train a model.
+- A page that is hidden, or whose account is closed or paused, is not in the list. A paused
+  account's page still opens, as today.
+- A host is offered a ready sentence for her own channel: "Book a one-on-one video call with
+  me: https://creatorblvd.com/h/maya".
+
+Questions:
+
+1. Do the Host Agreement and the Privacy Policy have to say that her page is handed to search
+   engines and to AI, and may be quoted by them? Today they say her page is public.
+2. AI readers that collect text to train a model would read her name, her photo and her own
+   words. May we let them in for every host, or does she have to be asked, or be able to say
+   no for her page alone? Does the answer differ for hosts in the UK and the EU?
+3. We would state, for machines, that the account is hers. It rests on the confirmation
+   above; the name she typed is not compared with anything. What do we owe if that turns out
+   wrong, for example when an account changed hands after it was confirmed?
+4. When she hides her page or closes her account, our list drops it at once and the page
+   answers "not found", but Google, Bing and AI tools keep their copies for a time. Is that
+   enough, or must we ask them to remove it when she asks us to delete what we hold about her?
+5. An AI may quote her price wrongly, or an old price. Do the terms need a sentence that the
+   price on her page at the time of booking is the one that counts?
+6. The sentence a host posts on her own channel points to a service she is paid for. Do the
+   rules on advertising for creators (for example the FTC's in the United States, and the
+   platforms' own) ask anything of her there, and should we tell her?
+7. Her account's name, and with a photo taken from it her picture, reached us through her
+   sign-in at Google, Meta or TikTok. Do the permissions those companies gave us, and what we
+   told them we use the data for, cover handing it to search engines and AI in a form made
+   for machines, and to readers that train a model? What must happen to the copies others
+   hold when she unlinks the account or takes her permission back?
