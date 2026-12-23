@@ -56,8 +56,14 @@ const BUTTON = "Share your link";
 const COPIED = "Link copied. Paste it in your bio.";
 const NOT_COPIED = "Could not copy. Your link:";
 const TIP = "copy your link and paste it there";
-/** The three services that take no link: where their line leads, and the sentence that stays beside the button. */
+/** The second line of the menu (plans/165-found-by-google-and-ai.md, rule 21): what it copies, before the address, and what it then says. */
+const SENTENCE = "Book a one-on-one video call with me: ";
+const COPIED_SENTENCE = "Copied. Paste it under a video or in a post.";
+/** The menu's lines, in order (YouTube and the sentence since plans/165, rule 20). */
+const LINES = "copy sentence youtube instagram tiktok x facebook linktree";
+/** The four services that take no link: where their line leads, and the sentence that stays beside the button. */
 const PASTE_PLACES = [
+  ["youtube", "https://studio.youtube.com/", "Link copied. In YouTube Studio, open Customization, then Profile, add a link, paste it and press Publish."],
   ["instagram", "https://www.instagram.com/accounts/edit/", "Link copied. In the Instagram app, open Edit profile, then Links, and paste it."],
   ["tiktok", "https://www.tiktok.com/profile", "Link copied. In TikTok, open Edit profile and paste it under Website, or in your bio."],
   ["linktree", "https://linktr.ee/admin", "Link copied. In Linktree, press Add and paste it."],
@@ -134,7 +140,7 @@ async function main() {
 
   try {
     // Maya signs up the way the form does, and opens the link in the confirmation email.
-    const maya = { name: `Maya Share ${RUN}`, email: `sharelink-${RUN}-maya@example.test`, handle: `sl${RUN}maya`, jar: new Map() as Jar, id: "" };
+    const maya = { name: `Maya Share ${RUN}`, email: `sharelink-${RUN}-maya@example.test`, handle: `sl${RUN}${"mw".repeat(10)}`, jar: new Map() as Jar, id: "" };
     const signedUp = await send("/api/auth/sign-up/email", { body: { name: maya.name, email: maya.email, password: randomBytes(12).toString("base64url"), callbackURL: "/welcome" } });
     if (signedUp === 429) throw new Error("The sign-up was refused: more than ten sign-ups came from this computer within an hour. This tool does not clear that counter. Try again later.");
     // Noted for removal at once: should the confirmation email not come, her account still goes.
@@ -221,7 +227,8 @@ async function main() {
             lines: menu ? [...menu.querySelectorAll("[data-share-choice]")].map((one) => one.dataset.shareChoice) : [],
             words: menu ? menu.innerText.replace(/\\s+/g, " ").trim() : "",
             focus: on?.dataset?.shareChoice ?? (on?.hasAttribute("data-share-link") ? "the button" : on?.tagName ?? ""),
-            fits: !!box && box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth + 1 && box.bottom <= window.innerHeight + 1,
+            // On the screen, and nothing in it wider than it is (her handle is the longest there is, in wide letters: 30 of "mw").
+            fits: !!box && box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth + 1 && box.bottom <= window.innerHeight + 1 && [...menu.querySelectorAll("*")].every((one) => one.getBoundingClientRect().right <= box.right + 1 && one.getBoundingClientRect().left >= box.left - 1),
             // Right by the button: just under it or just over it, and not beside it.
             by: !!box && (() => { const button = document.querySelector("[data-share-link]").getBoundingClientRect(); const gap = Math.min(Math.abs(box.top - button.bottom), Math.abs(button.top - box.bottom)); return gap <= 12 && box.left <= button.right && box.right >= button.left; })(),
             // Just under the button, its left edge on the button's, or as near to that as the screen's right edge lets it be.
@@ -289,13 +296,19 @@ async function main() {
       const first = await menu(path, "takes");
       check(
         'a press opens the menu right by the button, the page around it not dimmed, the keyboard on "Copy link"; nothing is shared or copied; no "More…" on a computer, although the browser has a share menu',
-        first.menu === 1 && first.lines.join(" ") === "copy instagram tiktok x facebook linktree" && first.words.startsWith("Copy link Instagram Copies your link, then opens Instagram TikTok") && first.words.endsWith("X (Twitter) Write a post with your link Facebook Write a post with your link Linktree Copies your link, then opens Linktree") && first.focus === "copy" && first.fits && first.by && first.under && first.dimmed === "rgba(0, 0, 0, 0)" && first.shared.length === 0 && first.copied.length === 0 && first.said === "",
+        first.menu === 1 && first.lines.join(" ") === LINES && first.words.startsWith(`Copy link Copy link with a sentence ${SENTENCE}${address} YouTube Copies your link, then opens YouTube Studio Instagram Copies your link, then opens Instagram TikTok`) && first.words.endsWith("X (Twitter) Write a post with your link Facebook Write a post with your link Linktree Copies your link, then opens Linktree") && first.focus === "copy" && first.fits && first.by && first.under && first.dimmed === "rgba(0, 0, 0, 0)" && first.shared.length === 0 && first.copied.length === 0 && first.said === "",
         first,
       );
       const copied = await choose("copy");
       check('"Copy link": the full address is copied, it says so, the menu is gone and the keyboard is back on the button', copied.copied.length === 1 && copied.copied[0] === address && copied.said === COPIED && copied.menu === 0 && copied.focus === "the button" && copied.shared.length === 0 && copied.opened.length === 0, copied);
       await pause(COPIED_MS + 600);
       check("and the sentence goes away again", (await seen()).said === "", await seen());
+
+      await menu(path, "none");
+      const withSentence = await choose("sentence");
+      check('"Copy link with a sentence": the sentence with the full address is copied, it says so, and nothing is opened or shared', withSentence.copied.length === 1 && withSentence.copied[0] === `${SENTENCE}${address}` && withSentence.said === COPIED_SENTENCE && withSentence.menu === 0 && withSentence.focus === "the button" && withSentence.shared.length === 0 && withSentence.opened.length === 0, withSentence);
+      await pause(COPIED_MS + 600);
+      check("and that goes away again too", (await seen()).said === "", await seen());
 
       await menu(path, "none");
       const x = await choose("x");
@@ -320,7 +333,8 @@ async function main() {
           pasted.copied.length === 1 && pasted.copied[0] === address && pasted.opened.length === 1 && pasted.opened[0].href === leads && pasted.opened[0].target === "_blank" && pasted.opened[0].rel === "noopener noreferrer" && pasted.said === sentence && pasted.menu === 0,
           pasted,
         );
-        if (line === "instagram") {
+        // The newest line and one of the old ones: a few seconds are waited only twice.
+        if (line === "youtube" || line === "instagram") {
           await pause(COPIED_MS + 600);
           check("that sentence stays, to be read when she comes back", (await seen()).said === sentence, await seen());
           await inPage(`document.querySelector("[data-share-link]").click()`);
@@ -332,6 +346,9 @@ async function main() {
       await menu(path, "none", "refuses");
       const refused = await choose("copy");
       check('copying refused at "Copy link": the full address is written out beside the button', refused.said === `${NOT_COPIED} ${address}` && refused.menu === 0, refused);
+      await menu(path, "none", "refuses");
+      const refusedSentence = await choose("sentence");
+      check('copying refused at "Copy link with a sentence": the whole sentence is written out beside the button', refusedSentence.said === `${NOT_COPIED} ${SENTENCE}${address}` && refusedSentence.menu === 0, refusedSentence);
       await menu(path, "none", "refuses");
       const refusedPlace = await choose("linktree");
       check("copying refused at a service's line: the same, and the line still leads to the service", refusedPlace.said === `${NOT_COPIED} ${address}` && refusedPlace.opened.length === 1, refusedPlace);
@@ -357,7 +374,7 @@ async function main() {
 
       // A low window, the button in its middle: the whole list has room neither under the button nor over it.
       const low = await menu(path, "takes", "takes", false, 480);
-      check("in a low window the list is cut to the room by the button and does not lie over the button", low.lines.join(" ") === "copy instagram tiktok x facebook linktree" && low.fits && low.by && low.cut && !low.covers, low);
+      check("in a low window the list is cut to the room by the button and does not lie over the button", low.lines.join(" ") === LINES && low.fits && low.by && low.cut && !low.covers, low);
       const last = JSON.parse(
         await inPage<string>(`JSON.stringify((() => {
           const menu = document.querySelector("dialog[data-share-menu][open]");
@@ -373,7 +390,7 @@ async function main() {
       check("and its last line is reached by moving the list, which stays open", last.reached && last.moved > 0 && lowStill.menu === 1, { last, menu: lowStill.menu });
 
       const phone = await menu(path, "takes", "takes", true);
-      check('on a phone whose browser has a share menu: "More…" is the last line, and the menu lies wholly on the screen, by the button', phone.lines.join(" ") === "copy instagram tiktok x facebook linktree more" && phone.fits && phone.by && phone.shared.length === 0, phone);
+      check('on a phone whose browser has a share menu: "More…" is the last line, and the menu lies wholly on the screen, by the button', phone.lines.join(" ") === `${LINES} more` && phone.fits && phone.by && phone.shared.length === 0, phone);
       const shared = await choose("more");
       check('"More…": the share menu gets the full address and nothing else; nothing is copied and nothing is said', JSON.stringify(shared.shared) === JSON.stringify([{ url: address }]) && shared.copied.length === 0 && shared.said === "" && shared.menu === 0, shared);
       await menu(path, "closed", "takes", true);
@@ -386,7 +403,7 @@ async function main() {
       const both = await choose("more");
       check("sharing fails and copying is refused: the full address is written out beside the button", both.shared.length === 1 && both.said === `${NOT_COPIED} ${address}`, both);
       const bare = await menu(path, "none", "takes", true);
-      check('on a phone whose browser has no share menu there is no "More…"', bare.lines.join(" ") === "copy instagram tiktok x facebook linktree" && bare.fits, bare);
+      check('on a phone whose browser has no share menu there is no "More…"', bare.lines.join(" ") === LINES && bare.fits, bare);
     }
 
     // ----------------------------------------------------------------------

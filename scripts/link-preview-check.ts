@@ -33,7 +33,7 @@ const GIVEN_DATABASE = process.env.DATABASE_URL;
 const SHARED_DATABASE = config({ path: ".env.local", quiet: true }).parsed?.DATABASE_URL;
 
 import { randomBytes, randomUUID } from "node:crypto";
-import { and, desc, eq, inArray, like, or } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, like, or } from "drizzle-orm";
 import sharp from "sharp";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
@@ -447,6 +447,56 @@ async function main() {
     check("the empty search page does not", !(tagsOf((await send("/search", { agent: FINDERS.Googlebot })).text).has("robots")));
     const front = factsOf((await send("/", { agent: FINDERS.GPTBot })).text);
     check("the home page says what the site is, for machines", front?.["@type"] === "WebSite" && front?.name === APP_NAME && front?.url === PUBLIC && front?.description === "Book a private one-on-one video call with a creator.", front);
+
+    console.log("\n13. The list of pages and the robots file (plans/165, rules 1 and 16 to 18)");
+    /** The addresses the list names, in its order. */
+    const listed = async (options: { jar?: Jar } = {}) => {
+      const reply = await send("/sitemap.xml", { agent: FINDERS.Googlebot, ...options });
+      // An answer that failed has no addresses in it, and would pass every "she is not in the list".
+      if (reply.status !== 200) check("the list answers", false, `${reply.status} ${reply.text.slice(0, 120)}`);
+      return { reply, addresses: [...reply.text.matchAll(/<loc>([^<]*)<\/loc>/g)].map((one) => unescape(one[1])) };
+    };
+    const isHostPage = (address: string) => address.startsWith(`${PUBLIC}/h/`) && /^[^/?#]+$/.test(address.slice(`${PUBLIC}/h/`.length));
+    const ours = (addresses: string[]) => addresses.filter((address) => address.startsWith(`${PUBLIC}/h/lp${RUN}`));
+    const list = await listed();
+    // The framework sends its own line for such a file: "public, max-age=0, must-revalidate". A copy may be stored, and must be asked for anew before every use.
+    check("the list answers as XML, and no copy of it may be used without asking again", list.reply.status === 200 && /xml/.test(list.reply.type) && (/no-store/.test(list.reply.cache) || (/max-age=0/.test(list.reply.cache) && /must-revalidate/.test(list.reply.cache) && !/s-maxage|stale-/.test(list.reply.cache))), { status: list.reply.status, type: list.reply.type, cache: list.reply.cache });
+    check("it begins with the home page and \"Become a host\"", list.addresses[0] === PUBLIC && list.addresses[1] === `${PUBLIC}/become-a-host`, list.addresses.slice(0, 2));
+    check("it names Maya and Nora, by their pages' main addresses", list.addresses.includes(`${PUBLIC}/h/${maya.handle}`) && list.addresses.includes(norasAddress), ours(list.addresses));
+    // Said once more here, apart from the app's own rule: approved, not hidden, the account neither closed nor paused.
+    const open = await db.select({ handle: schema.hostProfiles.handle }).from(schema.hostProfiles).innerJoin(schema.user, eq(schema.user.id, schema.hostProfiles.userId)).where(and(like(schema.hostProfiles.handle, `lp${RUN}%`), eq(schema.hostProfiles.status, "approved"), eq(schema.hostProfiles.hidden, false), isNull(schema.user.closedAt), isNull(schema.user.pausedAt)));
+    check("of this run's hosts it names every one whose page is open to all, and no other", open.length >= 2 && JSON.stringify(ours(list.addresses).sort()) === JSON.stringify(open.map((one) => `${PUBLIC}/h/${one.handle}`).sort()), { listed: ours(list.addresses), open: open.map((one) => one.handle) });
+    const mustNot = cannot.flatMap(([kind, one]) => (one ? [[kind, `${PUBLIC}/h/${one.handle}`]] : []));
+    check("and none of the five whose page cannot be shown: the hidden one, the two not approved, the suspended one, the closed account", mustNot.length === 5 && mustNot.every(([, address]) => !list.addresses.includes(address)), mustNot.filter(([, address]) => list.addresses.includes(address)));
+    check("every address in it is the home page, \"Become a host\" or a host's page, and none is named twice", list.addresses.every((address, at) => at < 2 || isHostPage(address)) && new Set(list.addresses).size === list.addresses.length, list.addresses.filter((address, at) => at >= 2 && !isHostPage(address)).slice(0, 5));
+    check("it gives no dates and no ranks: we hold none that would be true", !/<lastmod>|<priority>|<changefreq>/.test(list.reply.text));
+    // The list is for readers who are not signed in: who asks changes nothing, not even a block (Maya blocks the member here).
+    await db.insert(schema.blocks).values({ blockerId: maya.id, blockedId: member.id });
+    check("someone signed in, whom Maya has blocked, is handed the same list", JSON.stringify((await listed({ jar: member.jar })).addresses) === JSON.stringify(list.addresses));
+    await db.delete(schema.blocks).where(eq(schema.blocks.blockerId, maya.id));
+    await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, nora.id));
+    const afterHiding = (await listed()).addresses;
+    check("Nora hides her page: she is gone from the very next list, and Maya is still in it", !afterHiding.includes(norasAddress) && afterHiding.includes(`${PUBLIC}/h/${maya.handle}`), ours(afterHiding));
+    await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, nora.id));
+    await db.update(schema.user).set({ pausedAt: now }).where(eq(schema.user.id, nora.id));
+    const whilePaused = (await listed()).addresses;
+    check("her account is paused: not in the list either, and Maya still is (rule 3)", !whilePaused.includes(norasAddress) && whilePaused.includes(`${PUBLIC}/h/${maya.handle}`), ours(whilePaused));
+    await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, nora.id));
+    check("afterwards she is back", ours((await listed()).addresses).includes(norasAddress));
+    // The same people our own search finds, for someone who is not signed in.
+    /** The handles our search answers with; "failed" when it did not answer, which must never read as "nobody found". */
+    const found = async (typed: string) => {
+      const reply = await send(`/api/search?q=${encodeURIComponent(typed)}`);
+      return reply.status === 200 ? (JSON.parse(reply.text) as { hosts: Array<{ handle: string }> }).hosts.map((one) => one.handle).join(" ") : "failed";
+    };
+    const searched = { maya: await found(maya.account), nora: await found(nora.account), hidden: await found(cannot[1][1]!.account), closed: await found(cannot[5][1]!.account) };
+    check("our own search finds the two listed, each by her own handle, and not the hidden one or the closed account", searched.maya === maya.handle && searched.nora === nora.handle && searched.hidden === "" && searched.closed === "", searched);
+
+    const robots = await send("/robots.txt", { agent: FINDERS.GPTBot });
+    const lines = robots.text.split("\n").map((line) => line.trim()).filter(Boolean);
+    check("the robots file: everyone may read the pages, nobody need read /api/, and here is the list of pages", robots.status === 200 && robots.type.startsWith("text/plain") && JSON.stringify(lines) === JSON.stringify(["User-Agent: *", "Allow: /", "Disallow: /api/", `Sitemap: ${PUBLIC}/sitemap.xml`]), lines);
+    check("nobody is named in it: AI readers of every kind are let in (rule 18)", lines.filter((line) => /^user-agent:/i.test(line)).length === 1);
+    check("a host's photo and her card's picture are not under /api/", !new URL(pictureAddress).pathname.startsWith("/api/") && !new URL(String(person.image)).pathname.startsWith("/api/"), { pictureAddress, photo: person.image });
   } finally {
     await wipe();
   }

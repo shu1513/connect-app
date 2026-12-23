@@ -24020,3 +24020,68 @@ customer is a host: now only someone who booked her sees it. And the lines used 
 gave the block away: now only his own block of her takes them away. The checks were made stricter (a page must
 answer, both directions of a block, the photo's value). Not taken: a photo that fails to load leaves the small one
 standing, and a refresh that fails right after a block keeps the old screen, as it does for everything on it.
+
+## Plan 165, part 2: "Copy link with a sentence" and "YouTube" under "Share your link" (22 December 2026)
+
+`plans/165-found-by-google-and-ai.md`, rules 20 to 23. A link to her page from her own channel, with words beside
+it, is the strongest sign a search engine or an AI reader has that the page is hers, and only she can put it
+there. This part makes that two presses.
+
+Built: the list under "Share your link" on the website now reads Copy link, Copy link with a sentence, YouTube,
+Instagram, TikTok, X (Twitter), Facebook, Linktree. "Copy link with a sentence" copies "Book a one-on-one video
+call with me: " and her page's address, shows that same sentence as its small line, and then says "Copied. Paste
+it under a video or in a post." "YouTube" works like Instagram's line: it copies her link, opens YouTube Studio
+in a new tab, and leaves "Link copied. In YouTube Studio, open Customization, then Profile, add a link, paste it
+and press Publish." beside the button (YouTube's own steps, read on its help page). Where the browser refuses to copy, what
+could not be copied, the link or the whole sentence, is written out to copy by hand. Words and rules in
+`src/lib/share-link.ts`, the menu in `src/components/copy-link.tsx`. No change to the database, no new text on
+any page, no email. The phone apps are not changed: their button opens the phone's own share menu (in the plan
+under "What is not built").
+
+Checked: the tests of the website, and `scripts/share-link-check.ts` in a real browser against the built app on
+a private database: both new lines at computer and phone width, the copied text, the sentence that goes away and
+the one that stays, and the refused case.
+
+Astra's read of the code (GPT-6.3 Astra, effort high) found the timers, the words that stay, the refused case,
+the screen reader's line, the focus and the old lines right, and confirmed YouTube's steps. Two points, both
+taken: with the longest handle there is, in wide letters, the small line under "Copy link with a sentence" could
+make the menu scroll sideways on a narrow phone, so it now breaks wherever it must, and the check's host has that
+handle and the check asks that nothing in the menu is wider than the menu; and the check now waits to see that
+YouTube's sentence stays, as it did only for Instagram's. The stricter check was not run against the old styling,
+so it is not shown that it would have caught the fault.
+
+CodeRabbit's review of pull request 579 made one point, taken: YouTube's sentence stopped after pasting, and a
+link added in YouTube Studio is not on her channel until she presses Publish (rule 22 names that step). The
+sentence now ends "paste it and press Publish."
+
+## Plan 165, part 3: the list of pages for search engines, and the robots file (23 December 2026)
+
+`plans/165-found-by-google-and-ai.md`, rules 1 and 16 to 18. A search engine or an AI reader must be able to find
+her page at all, and no page may be listed that should not be. Until now the site had neither file.
+
+Built: `/sitemap.xml` (`src/app/sitemap.ts`) names the home page, "Become a host", and the page of every host a
+person who is not signed in can find in our own search. It asks the search's own rule (`canBeFound`, through the
+new `findableHandles` in `src/lib/profiles/search.ts`): approved, not hidden, the account neither closed nor
+paused. It is made afresh on every request, so a host who hides her page is gone from the next list. It reads
+handles only and gives no dates or ranks. `/robots.txt` (`src/app/robots.ts`) says: everyone may read the pages,
+nobody need read `/api/`, and here is the list. Nobody is named in it: AI readers of every kind are let in, as
+they were with no file at all (the founder's decision M3). No change to the database. One list holds at most
+49,998 host pages (in the plan under "What is not built").
+
+Checked: the tests of the website (2,809), and a new section 13 in `scripts/link-preview-check.ts` against the
+app built as the live site is built, on a private database: both files as they answer; Maya and Nora in the
+list; the hidden host, the two not approved, the suspended one and the closed account not in it; Nora gone from
+the very next list when she hides her page or her account is paused; the same list for someone signed in whom
+Maya has blocked; and our own search finding the same people. The framework sends the list with its own line
+"public, max-age=0, must-revalidate": a copy may be stored, and must be asked for anew before every use.
+
+Astra's read of the code (GPT-6.3 Astra, effort high) found the other states of a host, the main addresses, the
+files under `/api/`, the framework's handling of both files and the database cost right. Four points, all taken:
+a host whose handle was allowed once and is not any more would be listed while her page answers "not found", so
+the list leaves such a handle out by the same rule the page asks (no such host was found to exist); and three
+ways the new checks could pass when something was broken (a failed answer read as "she is not in the list", a
+list that left out other open hosts, a signed-in comparison with no block in place), each closed.
+
+CodeRabbit had reached its review limit on pull request 584 ("Next included review available in 28 minutes"), so
+by the standing rule the whole change was read line by line by me in its place, with the handle rule it leans
+on. Nothing was found.

@@ -1,6 +1,6 @@
 # Plan 165: "You can book a call with him here" — a host's page found by Google and by AI
 
-Part 1 (her page) is built. Parts 2 to 4 are not.
+Parts 1 (her page), 2 (the two lines under "Share your link") and 3 (the list of pages and the robots file) are built. Part 4, telling Google and Bing, is not code: it is done in the founder's own accounts with them, once the live site has parts 1 to 3.
 
 The founder, 22 December 2026: "the host's one-pager. in today's age things need to be able to be found by AI,
 all the AEO SEO GEO things. can we make the host's one-pager easily known by the AI ... and possibly recommended by
@@ -244,6 +244,8 @@ Mine (he has read the three things in an answer and then asked for this plan; he
 - **Making the page faster by keeping copies of it.** It is built afresh so that hiding it works at once; that
   does not keep a search engine from reading it.
 - **Telling search engines at once when a page changes** (IndexNow). Later, if listing proves slow.
+- **More than one list of pages.** One list may hold 50,000 addresses; ours stops at 49,998 host pages. With
+  that many hosts it gets split into several.
 
 ## What Astra's check of this plan changed
 
