@@ -38,7 +38,7 @@ import http from "node:http";
 import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
-import type { AppCallNotes, AppContact, AppContacts, AppHostMembership, AppFollowedHost, AppFollower, AppFollowers, AppFollowing, AppNoteSaved, AppPart, AppStart, Refusal } from "../src/lib/app-door/types";
+import type { AppCallNotes, AppContact, AppContacts, AppHostMembership, AppHostPage, AppFollowedHost, AppFollower, AppFollowers, AppFollowing, AppNoteSaved, AppPart, AppStart, Refusal } from "../src/lib/app-door/types";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -423,6 +423,23 @@ async function main() {
       const reply = await asApp(notesPath(key), { who });
       return { reply, body: reply.status === 200 ? (reply.json as AppCallNotes) : null };
     };
+    // plans/164, part 5: what Ben is sent on Maya's page, and who is sent nothing.
+    const herPage = async (who: Person | null) => {
+      const reply = await asApp(`/api/app/hosts/${maya.handle}`, { who });
+      return reply.status === 200 ? (reply.json as AppHostPage) : null;
+    };
+    const forBen = await herPage(ben);
+    check(
+      'on her page Ben is sent "We talked twice": the count, since when and when last, his own photo or none, and nothing else',
+      forBen?.together?.times === 2 && forBen.together.firstAt === firstWithBen.startsAt.toISOString() && forBen.together.lastAt === lastWithBen.startsAt.toISOString() && keys(forBen.together) === "firstAt,lastAt,ownPhotoId,times",
+      JSON.stringify(forBen?.together),
+    );
+    const [forGuest, forHerself] = [await herPage(null), await herPage(maya)];
+    check("someone not signed in, and she herself, are sent none of it", forGuest !== null && forGuest.together === null && forHerself !== null && forHerself.together === null, JSON.stringify([forGuest?.together, forHerself?.together]));
+    await db.insert(schema.blocks).values({ blockerId: ben.id, blockedId: maya.id });
+    const whileBlocked = await herPage(ben);
+    await db.delete(schema.blocks).where(and(eq(schema.blocks.blockerId, ben.id), eq(schema.blocks.blockedId, maya.id)));
+    check("and with a block between the two, none of it", (whileBlocked?.together ?? null) === null, JSON.stringify(whileBlocked?.together));
     const empty = await readNotes(maya, benKey);
     check(
       "Maya reads her notes for each call with Ben: the two calls that count, the last one first, each hers to write under, none written yet",

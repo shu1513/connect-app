@@ -164,6 +164,8 @@ export async function hostPageFor(
     rating: page.rating ? { average: page.rating.average, count: page.rating.count } : null,
     socials: profile.socials.map((social) => ({ label: social.label, name: social.name, url: social.url })),
     own: viewer?.id === profile.userId,
+    // "We talked 7 times" (plans/164, part 5): read by the page's own gathering, for a viewer who has talked with her.
+    together: page.together ? { times: page.together.times, firstAt: page.together.firstAt.toISOString(), lastAt: page.together.lastAt.toISOString(), ownPhotoId: page.together.ownPhotoId } : null,
     // Her new videos as posts (plans/103, part 3): read by the page's own gathering, only for a page that is open to everyone.
     videos: videosFor(profile.displayName, page.videos, { own: viewer?.id === profile.userId, signedIn: Boolean(viewer) }),
     ...(herTexts ? { posts: await withResults(postsFor({ name: profile.displayName, photoId: profile.photoId }, page.videos, herTexts, after, { own: viewer?.id === profile.userId, signedIn: Boolean(viewer) }), profile.userId) } : {}),

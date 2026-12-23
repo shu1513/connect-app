@@ -6612,7 +6612,7 @@ able to tell which post a request came from) and 7 (the 30 minutes).
     the new price) would be kept for 35 days and shown to her alone as a mark on her graph. Does
     the Privacy Policy need a sentence for a host's own price changes?
 
-## 111. "We talked 7 times": a note for each call, a customer's own words shown again, and one page about a customer (new, plan 164, 22 December 2026; asked for by the founder; the host's side is built on the website and in the phone apps, the customer's side is not yet)
+## 111. "We talked 7 times": a note for each call, a customer's own words shown again, and one page about a customer (new, plan 164, 22 December 2026; asked for by the founder; built on the website and in the phone apps, for the host and for the customer)
 
 The founder wants a host to know the customer before a call: that the two have a relationship,
 and what they talked about. The plan (`plans/164-we-talked.md`):
@@ -6637,7 +6637,10 @@ by the host of that call, once both were in it and it has ended. It is hidden fr
 either has blocked the other or an account is closed, and it is deleted when either person's
 account is wiped, with her other notes about him. It is in no email, and the founder's pages
 do not show it. The iPhone and Android apps show a host the same things and keep nothing more
-on the phone: a note is read from Connect each time and is not stored in the app.
+on the phone: a note is read from Connect each time and is not stored in the app. A customer who
+has talked with a host sees, on her page, his own photo on the corner of hers, "We talked 7 times
+· Since March" and "Last time Dec 2": only what he already knows about his own calls. He is shown
+none of her notes, and nobody else sees these lines.
 
 Questions:
 

@@ -166,6 +166,10 @@ CodeRabbit, merge when green).
 5. **The customer's side, website and apps.** Rules 20 and 21: the top of a host's page
    (`src/app/h/[handle]/page.tsx`, read through `gatherHostPage`, which already knows about a block either way
    and about a hidden page's photo; `mobile/src/app/h/[handle].tsx`).
+   As built: `gatherHostPage` hands `together` (how often, since when, when last, by `talkedBefore`, the one
+   count her own side uses, and the visitor's own photo), and nothing for someone signed out, for herself, with
+   a block either way, or before a first call. The apps are sent it as one new field, `together`, on the answer
+   for her page. The two lines stand under her name, her accounts and her rating.
 
 Each part is looked at in real pictures before its pull request, on the website and, for parts 4 and 5, on the
 iPhone simulator and the Android test phone.

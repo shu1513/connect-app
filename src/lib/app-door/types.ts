@@ -715,6 +715,11 @@ export type AppHostPage = {
   socials: Array<{ label: string; name: string; url: string }>;
   /** This is the viewer's own page. */
   own: boolean;
+  /**
+   * "We talked 7 times" for a viewer who has talked with her (plans/164, part 5): how often, since when, when last,
+   * and the viewer's own photo for the corner of hers. Null for anyone else; a server from before it sends none.
+   */
+  together?: { times: number; firstAt: string; lastAt: string; ownPhotoId: string | null } | null;
   /** Her new videos as posts (plans/103, part 3). Null while there are none; a server from before it sends none. */
   videos?: AppVideos | null;
   /** Her videos and text posts in one list (plans/144, part 4), read in place of `videos`. Only sent to a copy that knows text posts; null while there is nothing to show. */

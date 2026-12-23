@@ -24,6 +24,8 @@ import { keptTimePath } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { formatMoney } from "@/lib/payments/access";
 import { HostPhoto } from "@/components/host-photo";
+import { WeTalkedLines } from "@/components/we-talked";
+import { photosTogether } from "@/lib/home/we-talked";
 import { Rating } from "@/components/rating";
 import { gatherHostPage, hostPageAddress, hostProfileFor } from "@/lib/profiles/host-page";
 import { ASK_WORDS, RESERVE, askTitle, lengthChoice, lengthPrice, memberUnusedBack, membershipLinkWords, membershipStateWords, notTakingWords } from "@/lib/profiles/host-page-words";
@@ -119,7 +121,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   // The time the person chose on her calendar stands in the address, as an exact moment; anything else there is no time at all.
   const startDate = typeof query.start === "string" ? new Date(query.start) : null;
   const askedStart = startDate && !Number.isNaN(startDate.getTime()) ? startDate.toISOString() : null;
-  const { unusedBackAt, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, project, latestPost, mine, offerIdCheck, keptForViewer, videos, introVideo } = await gatherHostPage(viewer, profile, query, { project: true, kept: true });
+  const { unusedBackAt, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, project, latestPost, mine, offerIdCheck, keptForViewer, videos, introVideo, together } = await gatherHostPage(viewer, profile, query, { project: true, kept: true });
   const canMessage = viewer ? await mayMessageHost(viewer.id, profile.userId) : false;
   // A time is only chosen together with its length: an address that names no length, or a length she no longer offers (she took it
   // away while the person signed up, say) opens with no time chosen, never with that start at another length and
@@ -179,7 +181,15 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
     <SitePage className="mx-auto w-full max-w-2xl px-4 pt-6 pb-10 sm:px-6 sm:py-12">
       {tellVisit && <VisitSignal key={profile.handle} handle={profile.handle} />}
       <div className="flex items-center gap-4">
-        <HostPhoto photoId={profile.photoId} name={profile.displayName} big />
+        {/* Her photo, with the visitor's own small on its corner once the two have talked (plans/164-we-talked.md, rule 20). */}
+        <span className="relative inline-flex shrink-0">
+          <HostPhoto photoId={profile.photoId} name={profile.displayName} big />
+          {together?.ownPhotoId && photosTogether(together.times, together.ownPhotoId, profile.photoId) && (
+            <span className="absolute -right-2 -bottom-1 inline-flex rounded-full ring-2 ring-white" data-own-photo>
+              <HostPhoto photoId={together.ownPhotoId} name="" small />
+            </span>
+          )}
+        </span>
         <div className="min-w-0">
           {/* Her name is the big line, and all her accounts stand right under it, one under the other and close
               together, each a link to that account (the founder, 15 December 2026). The accounts are what is proven
@@ -205,6 +215,12 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
             <p className="text-sm">
               <Rating shown={rating} />
             </p>
+          )}
+          {/* "We talked 7 times · Since March" and "Last time Dec 2", for someone who has talked with her (rule 20). */}
+          {together && (
+            <div className="mt-1 text-sm">
+              <WeTalkedLines talked={{ times: together.times, firstAt: together.firstAt.toISOString(), lastAt: together.lastAt.toISOString() }} name={null} />
+            </div>
           )}
         </div>
       </div>

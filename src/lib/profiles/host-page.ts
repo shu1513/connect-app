@@ -19,6 +19,7 @@ import { followingOf, hasBlocked } from "@/lib/follows/follows";
 import { hostForMemberByHandle, membershipsOf, unusedGoesBackAt } from "@/lib/membership/access";
 import { memberBookingView, memberOpenTimes } from "@/lib/membership/book";
 import { languageNames } from "@/lib/profiles/languages";
+import { talkedBefore } from "@/lib/people/contacts";
 import { photosOf } from "@/lib/profiles/photo";
 import { publicProfile, type PublicProfile } from "@/lib/profiles/profiles";
 import { contributionOf } from "@/lib/projects/ask";
@@ -105,5 +106,10 @@ export async function gatherHostPage(viewer: { id: string } | null, profile: Hos
   const introVideo = profile.openToAll && !blocked ? await introVideoOf(profile.userId) : null;
   // A member of hers while she is not taking calls (plans/155, rule 6a): when what he has not used goes back to his card.
   const unusedBackAt = withMembership && viewer && viewer.id !== profile.userId && !blocked && !memberView ? await unusedGoesBackAt(viewer.id, profile.userId, new Date()) : null;
-  return { unusedBackAt, keptForViewer, blocked, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, languages, project, latestPost, mine, offerIdCheck, videos, introVideo };
+  // "We talked 7 times" for someone who has talked with her (plans/164-we-talked.md, rules 20 and 21): how often,
+  // since when and when last, by the one rule her own side counts by, and the viewer's own photo to stand on the
+  // corner of hers. Nothing for someone signed out, for herself, with a block either way, or before a first call.
+  const before = viewer && viewer.id !== profile.userId && !blocked ? (await talkedBefore(viewer.id, [profile.userId], new Date())).get(profile.userId) : undefined;
+  const together = viewer && before ? { times: before.calls, firstAt: before.firstCallAt, lastAt: before.lastCallAt, ownPhotoId: (await photosOf([viewer.id])).get(viewer.id) ?? null } : null;
+  return { unusedBackAt, keptForViewer, blocked, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, languages, project, latestPost, mine, offerIdCheck, videos, introVideo, together };
 }
