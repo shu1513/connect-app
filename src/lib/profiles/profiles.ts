@@ -674,7 +674,8 @@ async function writeConfirmed(tx: Tx, userId: string, network: "tiktok" | "insta
   // A YouTube channel that is new here is not shown by name until a look has found a public video in it
   // (plans/136-host-intro-video.md, rule 12); that look is due at once. The same channel keeps what is known of it.
   const fresh = network === "youtube" ? { hasPublicVideo: false, publicVideoLookAt: null } : {};
-  const entry = same ? { ...confirmed, confirmedAt: was.confirmedAt } : { ...confirmed, isHeading: false, ...fresh };
+  // Nor does it inherit the yes to "Show my newest videos to hosts I book" (plans/166, rule 2a): that was given for the other channel.
+  const entry = same ? { ...confirmed, confirmedAt: was.confirmedAt } : { ...confirmed, isHeading: false, hostVideosFor: null, hostVideosAt: null, ...fresh };
   await tx
     .insert(schema.socialAccounts)
     .values({ userId, network, ...entry })

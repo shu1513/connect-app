@@ -38,6 +38,10 @@ import { isPostNetwork } from "@/lib/posts/rules";
 import { NETWORK_NAMES, slidesOf } from "@/lib/posts/views";
 import { POST_WORDS } from "@/lib/posts/words";
 import { VideosSlide } from "@/components/videos-slide";
+import { CustomerVideosSlide } from "@/components/customer-videos-slide";
+import { setVideosForHosts } from "@/app/account/actions";
+import { canShowVideos, saidYes } from "@/lib/customer-videos/shown";
+import { CUSTOMER_VIDEOS_WORDS } from "@/lib/home/customer-videos";
 import { introVideoForHosting, introVideoOpen } from "@/lib/intro/intro";
 import { INTRO_WORDS } from "@/lib/intro/words";
 import { identityState } from "@/lib/safety/identity";
@@ -595,6 +599,13 @@ export default async function HostPage(props: PageProps<"/host">) {
                           </span>
                         )}
                       </p>
+                    </div>
+                  )}
+                  {/* Her own yes to showing this channel's newest videos to the hosts SHE books as a customer (plans/166, rule 4): apart from the slide above, which is about her public page. */}
+                  {canShowVideos(social) && (
+                    <div className="mt-2 flex items-center gap-3" data-host-videos-slide={saidYes(social) ? "on" : "off"}>
+                      <CustomerVideosSlide id={social.id} channel={social.providerAccountId ?? ""} on={saidYes(social)} label={CUSTOMER_VIDEOS_WORDS.slide} back="host" change={setVideosForHosts} />
+                      <p className="min-w-0 font-medium">{CUSTOMER_VIDEOS_WORDS.slide}</p>
                     </div>
                   )}
                   {heading?.current === social.id && (

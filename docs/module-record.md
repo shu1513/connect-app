@@ -24137,3 +24137,24 @@ with the site's name" now leaves out a host's page that invites to book. In the 
 failed, on words of the Hosting page and the page after a call that this change does not touch ("Book another
 call with", "You gave … 5 stars", the sentence about connecting an account): that script has fallen behind
 earlier plans, and was left as it is. A small text change: no Astra and no CodeRabbit, by the standing rule.
+
+## Plan 166, part 1: a customer's newest videos for the host he books, on the website (23 December 2026)
+
+The founder: "use build flow to build it part by part carefully" (plan `plans/166-a-customers-videos-for-his-host.md`).
+
+What was built: a person's slide "Show my newest videos to hosts I book" beside a linked YouTube channel (on the
+Account page; on Hosting for someone who hosts), off until they switch it on; and the row "Sam's newest videos"
+(three at most: picture, title, day; a press opens YouTube) for a host he booked, on her page about him, in the
+box of a call on her calendar and on the call's own page.
+
+- `social_accounts.host_videos_for` and `host_videos_at` (migration 0150): his yes, for which channel, and when.
+  `writeConfirmed` clears it when another channel is linked in its place.
+- `src/lib/customer-videos/`: `shown.ts` (who is shown the row, the row, the picture's gate, the slide's step),
+  `list.ts` (YouTube's public list, remembered in memory for three hours), `rules.ts` (the numbers, the three).
+  `src/lib/home/customer-videos.ts`: the words, in the folder the phone apps read.
+- `/api/customer-videos` and `/api/customer-videos/picture`: asked by the call or the person, the whole rule on
+  every request, "keep nowhere". `handOnVideoPicture` got the option `onlyForAsker` for that.
+- `isHandedTo` in `src/lib/profiles/photo.ts`: the rule of his photo, for one person.
+- The Privacy Policy's draft of 23 December 2026 (sections 2.1 and 4.1); `docs/for-the-lawyer.md`, section 113.
+- `scripts/customer-videos-check.ts`: the slide, who is shown the row and who is not, what is left out, a
+  picture's gate, the two addresses and the pages. YouTube is pretended.

@@ -511,6 +511,14 @@ export const socialAccounts = pgTable(
     hasPublicVideo: boolean("has_public_video"),
     /** When the next look at the channel's public list is due. Empty: now. */
     publicVideoLookAt: timestamp("public_video_look_at", { withTimezone: true }),
+    /**
+     * The person's own yes to "Show my newest videos to hosts I book" (plans/166-a-customers-videos-for-his-host.md,
+     * rules 1 to 2a): the channel's lasting number the yes was given for. It counts only while it is the very
+     * number in `providerAccountId`, so a channel linked in place of that one never inherits it. Empty: off.
+     */
+    hostVideosFor: text("host_videos_for"),
+    /** When that yes was given. Empty while it is off. */
+    hostVideosAt: timestamp("host_videos_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

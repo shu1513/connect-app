@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CustomerDetailsLines } from "@/components/customer-details";
+import { CustomerVideos } from "@/components/customer-videos";
 import { CustomerAccounts } from "@/components/customer-accounts";
 import { HostPhoto } from "@/components/host-photo";
 import { LocalTime } from "@/components/local-time";
@@ -108,6 +109,8 @@ export function CallWords({ call, timeOnly, page = false }: { call: ListedCall; 
         </p>
       )}
       {call.about && <CustomerDetailsLines callId={call.id} name={call.name} about={call.about} photoId={call.photoId} short page={page} noteOpen={page} />}
+      {/* "Sam's newest videos" (plans/166): only in the box of one call, which she opened herself, and only for the host of the call. */}
+      {call.about && page && <CustomerVideos key={call.id} call={call.id} name={call.name} />}
     </div>
   );
 }

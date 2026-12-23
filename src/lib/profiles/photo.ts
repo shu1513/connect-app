@@ -774,6 +774,15 @@ async function handedTo(hostId: string, ownerIds: string[]): Promise<Set<string>
 }
 
 /**
+ * Whether this host is handed this one person's private photo and account name today, by that one test. Asked
+ * as well, on top of its own rule, before she is shown the person's newest videos
+ * (plans/166-a-customers-videos-for-his-host.md, rule 6).
+ */
+export async function isHandedTo(hostId: string, ownerId: string): Promise<boolean> {
+  return (await handedTo(hostId, [ownerId])).has(ownerId);
+}
+
+/**
  * The ids of the photos of those of these hosts whose page anyone may see right now. For a list that names hosts
  * whatever has become of their page (a person's own calls): a host whose page is hidden, waiting or closed is
  * named there without a photo, and nothing is said about whether she has one. The same test as `photoFor` makes

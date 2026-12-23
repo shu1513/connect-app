@@ -6741,7 +6741,7 @@ Questions:
    for machines, and to readers that train a model? What must happen to the copies others
    hold when she unlinks the account or takes her permission back?
 
-## 113. A customer chooses to show his newest public videos to the hosts he books (new, plan 166, 23 December 2026; asked for by the founder; a plan only, nothing built)
+## 113. A customer chooses to show his newest public videos to the hosts he books (new, plan 166, 23 December 2026; asked for by the founder; the website part built on 23 December 2026, the phone apps to follow)
 
 The founder wants a host to know a customer better before they talk. The plan
 (`plans/166-a-customers-videos-for-his-host.md`):
@@ -6758,10 +6758,16 @@ The founder wants a host to know a customer better before they talk. The plan
 - The videos are whatever YouTube lists as public for his channel. Connect asks YouTube for
   that public list when the host opens the page, remembers the answer for up to three hours,
   and writes nothing about his videos to its database. The pictures pass through Connect's
-  server and no copy is kept. The only new thing stored is his yes, for which channel, and
-  when he gave it. A video Connect took down before is not shown here either.
+  server, which holds one in its memory for up to an hour and writes no copy anywhere. The
+  Privacy Policy says both times. The only new thing stored is his yes, for which channel,
+  and when he gave it. A video Connect took down before is not shown here either.
 - Instagram and TikTok are meant to follow later, when those companies have approved reading
   a person's posts; he would have to sign in there once more to allow it.
+
+Built as described, on the website, on 23 December 2026. The Privacy Policy has a new draft
+version of that day: section 2.1 says the choice and its moment are kept, and section 4.1 has a
+new point, "Your newest videos, only if you switch this on". The Terms were not changed.
+Someone who also hosts has the same slide beside the channel on the Hosting page.
 
 Questions:
 

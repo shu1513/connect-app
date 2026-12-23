@@ -1,7 +1,9 @@
 # Plan 166: a customer's newest videos, shown to the host he books
 
-**Status:** a plan only, written on 23 December 2026 by Fable, from the code on `main` after pull request 587.
-Nothing is built. It follows plan 164 ("We talked 7 times"), which left this out.
+**Status:** written on 23 December 2026 by Fable, from the code on `main` after pull request 587. The founder,
+the same day: **"use build flow to build it part by part carefully"**. Part 1 (the website) is built; part 2
+(the phone apps) follows it; part 3 waits for Meta and TikTok. It follows plan 164 ("We talked 7 times"), which
+left this out.
 
 ## What the founder asked for
 
@@ -103,8 +105,10 @@ Maya is a host. Sam is her customer. Sam has linked his YouTube channel "samcook
     They are fetched as a host's post pictures are (`src/lib/posts/picture.ts`: YouTube's own fixed picture
     address made from the video's number, no redirect followed, a JPEG only, held in memory for an hour at most
     and never stored). But the address is a new one, not the public one of a post: every request is from a
-    signed-in host, the yes and rules 5 and 6 are asked again each time, the video must be one of the three in
-    the row at that moment, and the answer is marked as not to be kept by anything in between.
+    signed-in host, the yes and rules 5 and 6 are asked again each time, the picture is asked for by its place
+    in the row (first, second, third) and is the one of the video standing there at that moment, and the answer
+    is marked as not to be kept by anything in between. No video's number stands in an address, so no log holds
+    a video beside who asked for it.
 13b. **The row is asked for by the call or by the person.** Beside a booked call it is asked for with that
     call's number (before a first call there is no page about him yet, and in the apps no mark for him); on his
     page, with what names him there. The server works out who he is. No address takes a channel's number, a
@@ -119,10 +123,10 @@ Maya is a host. Sam is her customer. Sam has linked his YouTube channel "samcook
 ## The parts
 
 One pull request each, with the build flow (build, Astra reads the code, pull request, CodeRabbit, merge when
-green). Not started until the founder says "build".
+green). Started on the founder's word of 23 December 2026.
 
-1. **The slide and the row, website.** Rules 1 to 14 for YouTube. One new column on `social_accounts` (his yes,
-   with the moment he gave it). The slide on the Account page. A small reader that asks the channel's list and
+1. **The slide and the row, website. Built on 23 December 2026** (see "Part 1 as built"). Rules 1 to 14 for
+   YouTube. One new column on `social_accounts` (his yes, with the moment he gave it). The slide on the Account page. A small reader that asks the channel's list and
    remembers it; an address that hands the row to a host who may see it, and one for a picture. The row on the
    page about one person (`src/app/contacts/[id]/page.tsx`), in the calendar's box of a call and on the call's
    own page, drawn by one component. A check script: who is shown the row and who is not (off, a block, a paused
@@ -138,6 +142,29 @@ green). Not started until the founder says "build".
    approval), and only if those approvals cover reading a customer's posts. Then the same slide and the same row.
 
 Each part is looked at in real pictures before its pull request.
+
+### Part 1 as built
+
+- **His yes is two columns, not one** (`host_videos_for`, `host_videos_at` on `social_accounts`, migration
+  0150): the channel's number the yes was given for, and when. The yes counts only while that number is the
+  very number of the channel linked now. So rule 2a holds twice: the yes is cleared where a channel is replaced
+  (`writeConfirmed`), and a yes that was somehow left behind for another number counts for nothing.
+- **The rules are in one folder**, `src/lib/customer-videos/`: `shown.ts` decides who is shown the row
+  (`channelShownTo`: his yes, then rule 5, then rule 6) and makes it (`rowFor`); `list.ts` asks YouTube and
+  remembers the list in memory for three hours; `rules.ts` holds the numbers and picks the three.
+- **Two addresses**: `/api/customer-videos?call=…` or `?person=…` hands the row (the video's number, title and
+  day, nothing else), and `/api/customer-videos/picture?…&n=0` (to 2) one picture, by its place in the row. Both ask the whole rule again on
+  every request and say "keep nowhere". Anyone who may not see the row gets an empty one, with no reason.
+- **The row** is one component (`src/components/customer-videos.tsx`). It asks after the page is on the screen,
+  so no page waits for YouTube; YouTube is given 4 seconds.
+- **A look that got no list is not repeated for 10 minutes** (a channel that is gone, or YouTube saying "you ask
+  too often"): otherwise every page that opens would ask again. Mine.
+- **The slide says nothing after a press**: the page comes back with the slide as it now stands. A paused
+  account can press it too, so that it can always be switched off.
+- **The Privacy Policy** has a new draft version, 23 December 2026: one sentence in section 2.1 and one point in
+  section 4.1.
+- **The check**: `scripts/customer-videos-check.ts`, against a pretend YouTube. The real look used a test
+  customer with a real public channel.
 
 ## Which points are whose
 
@@ -162,7 +189,10 @@ Mine, to change if he wants:
 
 ## What is not built, and why (kept up to date)
 
-- **Everything in this plan.** It is a plan only until the founder says "build".
+- **The phone apps (part 2)** until part 1 is merged: one part at a time.
+- **A founder's switch for it** (M8). The slide is there for whoever has a linked YouTube channel. Until
+  "Connect your YouTube" is on, no customer has one.
+- **Words after a press on the slide**, and any sentence beside it (rule 3).
 - **Instagram and TikTok.** Connect can read no one's posts there yet: that waits for Meta's and TikTok's
   approval (plan 103, parts 5 and 6). A customer's sign-in today asks those companies only for his name and
   picture, so he would also have to sign in once more to allow his posts to be read.
@@ -190,6 +220,47 @@ without promising too much (2, 12). The picture gets an address of its own that 
 is asked for by the call or the person (13b). The apps' part names what the sweep needs. Two facts were wrong
 and are corrected: a customer's YouTube button also needs Connect's key, and "Their page" is only there when he
 was her host. Not taken as a rule: noticing a channel that changed hands (see "What is not built").
+
+## What Astra's read of part 1's code changed
+
+Astra (GPT-6.3 Astra, read-only, 23 December 2026) read the commit: no way found for anyone but a host he booked
+to be handed a video, and seven smaller points. Six are taken:
+
+- **A picture is asked for by its place in the row, not by the video's number** (rule 13a), and the two
+  addresses are left out of the framework's request log: a log would otherwise hold a video beside the host and
+  the customer.
+- **Whether she is a host he booked is asked before his yes**, so someone with no tie to him cannot tell from
+  how long an empty answer takes whether his slide is on.
+- **One question to YouTube per channel at a time**: two hosts who look at once share it, so an older answer
+  never writes over a newer one.
+- **An address with something that is no call's or person's number** is answered with an empty row, not an error.
+- **The check script**: a host who is shown his row cannot get it with another host's call; the host of a test
+  call is also followed by him, so only the rule of the booked call keeps her out; the strange addresses.
+- **A page the browser brings back whole on "Back"** asks for the row again.
+
+Not taken: a request that is already on its way when he switches the slide off can still be answered (a window
+of seconds; rule 2 already says an open page keeps what it shows).
+
+## What CodeRabbit's review of part 1 changed
+
+CodeRabbit read the pull request (23 December 2026): six points, all small. Four are taken:
+
+- **A picture keeps to the row its title came from.** The row comes with a short mark of which videos stand in
+  it, and each picture is asked for with that mark. If the row changed in between (a video taken down, a newer
+  list from YouTube), the picture does not come and the row is asked for once more, so the next video's picture
+  never stands beside this one's title. The mark names no video.
+- **The Privacy Policy says what is held and for how long**: the list in the server's memory for up to three
+  hours, a picture for up to one hour, nothing written to the database. Before, it said "we store nothing of it".
+- **The check script** first makes sure the running website works on the same database as the script, and its
+  clean-up also finds a person whose sign-up stopped half way.
+
+Not taken, and why:
+
+- *A call she ended with "End call now" still makes him her customer afterwards.* That is the app's one rule of
+  "was her customer in a call that took place", which "We talked 7 times" and her notes use too. If she wants
+  him gone she blocks him, and a block ends the row at once (rule 6).
+- *An older copy of the website, running beside the new one, could change his channel without clearing his yes.*
+  Connect runs as one copy; the case needs an old copy to take two channel changes after a yes was given.
 
 ## For the lawyer
 
