@@ -6648,3 +6648,48 @@ Questions:
 5. Left out of the plan: showing a host the posts of a customer's linked Instagram, TikTok or
    YouTube account. He agreed that his hosts see the account's name (section 82), not his posts.
    What would he have to be told, or agree to, first?
+
+## 112. A host's page found by Google and by AI: "you can book a call with him here" (new, plan 165, 22 December 2026; asked for by the founder; a plan only, nothing is built)
+
+The founder wants a person who asks Google or an AI about a creator to be told that he can
+book a call with her on Creator Blvd, and to be handed her page. The plan
+(`plans/165-found-by-google-and-ai.md`):
+
+- A host's page that anyone can open today is, new, handed to search engines and AI on
+  purpose: a list of all such pages (`/sitemap.xml`), and on each page a block of facts for
+  machines with her name, her photo, her "about" text, her accounts, the call lengths she
+  offers and their prices. Nothing is in it that her page does not already show to a person
+  who is not signed in.
+- The block names each account her page lists as hers (for example YouTube @mayacooks). Such
+  an account is confirmed: today only by her signing in with it; a few from before plan 106
+  by a person on staff who read a code in its bio.
+- Every AI reader is let in: the ones that search the web to answer a question, and the ones
+  that collect text to train a model.
+- A page that is hidden, or whose account is closed or paused, is not in the list. A paused
+  account's page still opens, as today.
+- A host is offered a ready sentence for her own channel: "Book a one-on-one video call with
+  me: https://creatorblvd.com/h/maya".
+
+Questions:
+
+1. Do the Host Agreement and the Privacy Policy have to say that her page is handed to search
+   engines and to AI, and may be quoted by them? Today they say her page is public.
+2. AI readers that collect text to train a model would read her name, her photo and her own
+   words. May we let them in for every host, or does she have to be asked, or be able to say
+   no for her page alone? Does the answer differ for hosts in the UK and the EU?
+3. We would state, for machines, that the account is hers. It rests on the confirmation
+   above; the name she typed is not compared with anything. What do we owe if that turns out
+   wrong, for example when an account changed hands after it was confirmed?
+4. When she hides her page or closes her account, our list drops it at once and the page
+   answers "not found", but Google, Bing and AI tools keep their copies for a time. Is that
+   enough, or must we ask them to remove it when she asks us to delete what we hold about her?
+5. An AI may quote her price wrongly, or an old price. Do the terms need a sentence that the
+   price on her page at the time of booking is the one that counts?
+6. The sentence a host posts on her own channel points to a service she is paid for. Do the
+   rules on advertising for creators (for example the FTC's in the United States, and the
+   platforms' own) ask anything of her there, and should we tell her?
+7. Her account's name, and with a photo taken from it her picture, reached us through her
+   sign-in at Google, Meta or TikTok. Do the permissions those companies gave us, and what we
+   told them we use the data for, cover handing it to search engines and AI in a form made
+   for machines, and to readers that train a model? What must happen to the copies others
+   hold when she unlinks the account or takes her permission back?
