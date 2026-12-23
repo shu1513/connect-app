@@ -310,24 +310,28 @@ async function main() {
     await picture("3-invited");
 
     // ----------------------------------------------------------------------
-    console.log("\nHer list of people: the same box, with the same line");
-    await open(1280, "/contacts", `#person-${ben.id}`);
-    const listed = await inPage<{ ben: string; sam: string; form: boolean }>(
-      `({ ben: document.querySelector('#person-${ben.id} a[data-invite-hours-open]')?.getAttribute("href") ?? "", sam: document.querySelector('#person-${sam.id}')?.textContent ?? "", form: [...document.querySelectorAll('#person-${ben.id} button')].some((one) => one.textContent.trim() === ${JSON.stringify(CONTACTS_WORDS.invite(ben.name))}) })`,
+    // Since plans/164-we-talked.md each person has a page of their own, and the box opens there.
+    console.log("\nThe page about one person: the same box, with the same line");
+    const person = (id: string) => `[data-person="${id}"]`;
+    await open(1280, `/contacts/${sam.id}`, person(sam.id));
+    const samReads = await inPage<string>(`document.querySelector('${person(sam.id)}')?.textContent ?? ""`);
+    await open(1280, `/contacts/${ben.id}`, person(ben.id));
+    const listed = await inPage<{ ben: string; form: boolean }>(
+      `({ ben: document.querySelector('${person(ben.id)} a[data-invite-hours-open]')?.getAttribute("href") ?? "", form: [...document.querySelectorAll('${person(ben.id)} button')].some((one) => one.textContent.trim() === ${JSON.stringify(CONTACTS_WORDS.invite(ben.name))}) })`,
     );
-    check('Ben\'s "Invite" leads to the box, and Sam reads as invited', listed.ben === `/contacts?hours=${ben.id}` && !listed.form && listed.sam.includes(CONTACTS_WORDS.invitedBefore), listed.ben);
-    await press(`#person-${ben.id} a[data-invite-hours-open]`);
+    check('Ben\'s "Invite" leads to the box, and Sam reads as invited', listed.ben === `/contacts/${ben.id}?hours=1` && !listed.form && samReads.includes(CONTACTS_WORDS.invitedBefore), listed.ben);
+    await press(`${person(ben.id)} a[data-invite-hours-open]`);
     check("a press opens the box", (await there("dialog[data-invite-hours][open]")) && (await there("dialog[data-invite-hours] [data-hours-window]")));
     box = await boxNow();
     // Sam's invitation holds 10 hours, her week now gives 10: Ben needs another 10 hours a month, 2 and a half a week.
     check('for Ben: "Invite Ben", and "To invite Ben, add 2 more hours and 30 minutes to your week."', box?.title === INVITE_HOURS_WORDS.title(ben.name) && box.line === `To invite ${ben.name}, add 2 more hours and 30 minutes to your week.` && box.grey === true, `${box?.title} / ${box?.line}`);
     await picture("4-people-list-box");
     await press("[data-invite-hours-close]");
-    check('"Close" closes the box, and the address is the list\'s own again', (await gone("dialog[data-invite-hours]")) && (await until(`location.pathname === "/contacts" && location.search === ""`)));
+    check('"Close" closes the box, and the address is the page\'s own again', (await gone("dialog[data-invite-hours]")) && (await until(`location.pathname === "/contacts/${ben.id}" && location.search === ""`)));
     check("nothing was saved and Ben is not invited", (await week()) === ["1:540-660", `${weekdayOf}:780-810m`].sort().join() && (await invitedOf(ben.id)) === 0);
 
     // Again, and now with "Add hours", without dragging: 2:00 to 5:00 PM on that day.
-    await press(`#person-${ben.id} a[data-invite-hours-open]`);
+    await press(`${person(ben.id)} a[data-invite-hours-open]`);
     await there("dialog[data-invite-hours] [data-hours-add]");
     await press("dialog[data-invite-hours] [data-hours-add]");
     await there('[data-hours-box="new"]');
@@ -338,11 +342,11 @@ async function main() {
     box = await boxNow();
     check('"Add hours" works in the box too: with 3 hours added the button can be pressed', box?.line === "" && box.grey === false, `"${box?.line}" grey ${box?.grey}`);
     await press("[data-invite-hours-send]");
-    check("a press saves and invites: the box goes, and Ben's box on the list says he is invited", (await gone("dialog[data-invite-hours]")) && (await until(`(document.querySelector('#person-${ben.id}')?.textContent ?? "").includes(${JSON.stringify(CONTACTS_WORDS.invitedBefore)})`)));
+    check("a press saves and invites: the box goes, and Ben's page says he is invited", (await gone("dialog[data-invite-hours]")) && (await until(`(document.querySelector('${person(ben.id)}')?.textContent ?? "").includes(${JSON.stringify(CONTACTS_WORDS.invitedBefore)})`)));
     check("her hours are saved and Ben has an open invitation", (await week()).split(",").length === 3 && (await invitedOf(ben.id)) === 1, await week());
 
     // Her hours are saved and the invitation is then refused for another reason: the list says why, as the plain button does.
-    await open(1280, `/contacts?hours=${eve.id}`, "dialog[data-invite-hours][open]");
+    await open(1280, `/contacts/${eve.id}?hours=1`, "dialog[data-invite-hours][open]");
     await there("dialog[data-invite-hours] [data-hours-add]");
     await press("dialog[data-invite-hours] [data-hours-add]");
     await there('[data-hours-box="new"]');
@@ -353,20 +357,23 @@ async function main() {
     box = await boxNow();
     check("for Eve, who was invited three times already, the box opens and the button can be pressed once enough is added", box?.line === "" && box.grey === false, `"${box?.line}" grey ${box?.grey}`);
     await press("[data-invite-hours-send]");
-    check("the invitation is refused after her hours were saved: the box goes and the list says why", (await gone("dialog[data-invite-hours]")) && (await until(`location.pathname === "/contacts" && document.body.textContent.includes("times in the last 30 days")`)), await inPage<string>("location.href"));
+    check("the invitation is refused after her hours were saved: the box goes and her page says why", (await gone("dialog[data-invite-hours]")) && (await until(`location.pathname === "/contacts/${eve.id}" && document.body.textContent.includes("times in the last 30 days")`)), await inPage<string>("location.href"));
     check("her hours are saved, and Eve is not invited", (await week()).split(",").length === 4 && (await week()).includes(":1080-1200m") && (await invitedOf(eve.id)) === 0, await week());
     // (Those two hours are taken out again, so that what follows starts from a week with no room.)
     await db.delete(schema.weeklyHours).where(and(eq(schema.weeklyHours.hostId, maya.id), eq(schema.weeklyHours.startMinute, 1080)));
 
     // The address names someone she cannot invite now (Sam is invited already), or nobody of hers: no box.
-    await open(1280, `/contacts?hours=${sam.id}`, `#person-${sam.id}`);
+    await open(1280, `/contacts/${sam.id}?hours=1`, person(sam.id));
     check("the address with someone who is invited already draws no box", (await boxNow()) === null);
-    await open(1280, `/contacts?hours=${maya.id}`, `#person-${sam.id}`);
-    check("nor with someone who is not on her list", (await boxNow()) === null);
+    await open(1280, `/contacts/${maya.id}?hours=1`, "body");
+    check("nor with someone who is not on her list: that page is not found", (await boxNow()) === null && (await gone(person(maya.id))));
+    // An address from before each person had a page still leads to the box.
+    await chromeDo("Page.navigate", { url: `${BASE}/contacts?hours=${cory.id}` });
+    check("the old address of the list leads on to the person's page, with the box", await until(`location.pathname === "/contacts/${cory.id}" && document.querySelector("dialog[data-invite-hours][open]") !== null`));
 
     // ----------------------------------------------------------------------
     console.log("\nOn a phone");
-    await open(390, `/contacts?hours=${cory.id}`, "dialog[data-invite-hours][open]");
+    await open(390, `/contacts/${cory.id}?hours=1`, "dialog[data-invite-hours][open]");
     await there("dialog[data-invite-hours] [data-hours-window]");
     const phone = await inPage<{ page: number; box: { left: number; top: number; width: number; height: number }; columns: string; inner: number }>(
       `(() => { const box = document.querySelector("dialog[data-invite-hours]").getBoundingClientRect(); return { page: document.documentElement.scrollWidth, box: { left: box.left, top: box.top, width: box.width, height: box.height }, columns: document.querySelector("dialog[data-invite-hours] [data-hours-days]").dataset.hoursColumns, inner: window.innerHeight }; })()`,

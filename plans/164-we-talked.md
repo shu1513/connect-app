@@ -116,8 +116,9 @@ Since March" and "Last time Dec 2". Nothing else is new for him: he never sees h
     the page says "Member since Dec 16, 2026" in the open, where the box said "Member".
 18. **The list** keeps one row per person, newest call first. Someone who was her host keeps the link to their host
     page, as today.
-19. **Ways to his page**: his row on the list, "Sam's page" in a call's box, and his name in a box of "Haven't
-    called lately" and in "Check in with Sam".
+19. **Ways to his page**: his row on the list, "Sam's page" in a call's box, on the card of her next call and on
+    the call's own page, and "Check in with Sam". An address of the old list that named him (a link she kept)
+    leads on to his page.
 
 ### The customer's side
 
@@ -206,6 +207,10 @@ Mine (he has seen each in a drawing or in an answer, and has not said yes or no 
 - **A graph of past calls.** Drawn three ways (12 months, 28 days, short bars); the founder then dropped it.
 - **A page about a follower who never asked for a call.** Maya may keep no note about him (rule 14), so his page
   would hold a photo and a name only. He stays on "Your followers" as today.
+- **His page from a box of "Haven't called lately".** The first draft of rule 19 had his name there as a link.
+  The whole box opens a message to him, with a "Message" button to say so: the founder's own choices (plan 158).
+  A name that led somewhere else inside it would undo them, so the box is left as it is.
+- **The length of a past call on his page.** The founder: "I think drop it is better." His page lists the days.
 - **A public profile of a customer**, or anything Sam fills in about himself. Not asked for.
 - **Moving old notes into calls.** The running note has date lines the page wrote and date lines she typed; they
   cannot be told apart safely. It stays whole (rule 10).

@@ -241,8 +241,8 @@ export function NotePage({ hostId, customerId, name, text, max, callAt, onStored
 }
 
 /**
- * On "People you have talked to": the round button with a pencil on paper beside "Message", and the notes page it
- * opens inside the person's box. An orange dot on the button says a note is already there. `children`: what stands
+ * On the page about one person (plans/164-we-talked.md): the round button with a pencil on paper beside "Message",
+ * and the notes page it opens there. An orange dot on the button says a note is already there. `children`: what stands
  * left of the button (the "Message" form), handed in by the page.
  *
  * The page is made on the first opening and then only hidden, so that what she typed and a save under way are kept

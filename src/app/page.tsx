@@ -336,7 +336,7 @@ export default async function HomePage(props: PageProps<"/">) {
             </div>
             {card.listed.about && (
               <div className="mt-3 text-sm">
-                <CustomerDetailsLines callId={card.call.id} name={card.listed.name} about={card.listed.about} photoId={card.listed.photoId} />
+                <CustomerDetailsLines callId={card.call.id} name={card.listed.name} about={card.listed.about} photoId={card.listed.photoId} page />
               </div>
             )}
           </div>
