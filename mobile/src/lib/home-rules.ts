@@ -7,7 +7,7 @@
  * The server does not know the phone's time zone. It sends moments on the world's clock, and
  * everything here turns them into days and hours in the phone's own zone.
  */
-import type { AppAsk, AppCall, AppDayNote, AppHome, AppKeptBlock, AppOwnAsk, AppReminder, AppReminderPeople } from "../../../src/lib/app-door/types";
+import type { AppAsk, AppCall, AppDayNote, AppHome, AppLatestNote, AppKeptBlock, AppOwnAsk, AppReminder, AppReminderPeople } from "../../../src/lib/app-door/types";
 import { CALENDAR, daysInView, hostedTotal, hoursToDraw, inLanes, parseDay, segmentsOf, type HostedTotal } from "../../../src/lib/home/calendar";
 import { agoWords, dayOf } from "../../../src/lib/home/rules";
 import { isHeading } from "./host-rules";
@@ -19,6 +19,8 @@ const isText = (value: unknown): value is string => typeof value === "string";
 const isMoment = (value: unknown): value is string => isText(value) && !Number.isNaN(Date.parse(value));
 
 const isTextOrNull = (value: unknown): value is string | null => value === null || typeof value === "string";
+/** Her latest note about a customer (plans/164): its text, and the start of the call it is of (null: her lasting note). */
+export const isLatestNote = (value: unknown): value is AppLatestNote => isThing(value) && isText(value.text) && value.text !== "" && (value.callAt === null || isMoment(value.callAt));
 // (A part of a sentence is drawn by what it carries: stressed words where it has "bold", else a moment.)
 const isSentence = (value: unknown): boolean => Array.isArray(value) && value.length > 0 && value.every((part) => isText(part) || (isThing(part) && ("bold" in part ? isText(part.bold) : isMoment(part.time))));
 const isListOf = (value: unknown, each: (item: Record<string, unknown>) => boolean): boolean => Array.isArray(value) && value.every((item) => isThing(item) && each(item));
@@ -55,7 +57,15 @@ function isCall(value: unknown): value is AppCall {
   const scheduled = value.scheduled;
   if (scheduled !== undefined && !(isThing(scheduled) && isCents(scheduled.cents))) return false;
   const about = value.about;
-  return about === undefined || (isThing(about) && isText(about.words) && typeof about.idConfirmed === "boolean" && typeof about.member === "boolean" && typeof about.callsBefore === "number" && isTextOrNull(about.lastCallAt) && isTextOrNull(about.note));
+  if (about === undefined) return true;
+  if (!(isThing(about) && isText(about.words) && typeof about.idConfirmed === "boolean" && typeof about.member === "boolean" && typeof about.callsBefore === "number" && isTextOrNull(about.lastCallAt) && isTextOrNull(about.note))) return false;
+  // "We talked 7 times" (plans/164; an older server sends none of the four): each is whole, or the answer is not read.
+  const { firstCallAt, ownPhotoId, person, latestNote } = about;
+  // The four come together, or none of them does.
+  if (latestNote === undefined) return firstCallAt === undefined && ownPhotoId === undefined && person === undefined;
+  const momentOrNull = (value: unknown) => value === null || isMoment(value);
+  // (The day of the last call is drawn as a day with them: it must be one.)
+  return momentOrNull(firstCallAt) && momentOrNull(about.lastCallAt) && isTextOrNull(ownPhotoId) && isTextOrNull(person) && (latestNote === null || isLatestNote(latestNote));
 }
 
 /**

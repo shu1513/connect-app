@@ -17,7 +17,8 @@ import { useStarsSoon } from "@/lib/stars-soon";
 import { Stars } from "@/results/stars";
 import { isBlocked } from "@/lib/room-rules";
 import { WriteTo } from "@/messages/write-to";
-import { NotePage } from "@/requests/note-page";
+import { callNotesOf } from "@/lib/people-rules";
+import { CallNotes, NotePage } from "@/requests/note-page";
 import { RefundBox } from "@/results/refund-box";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
@@ -282,6 +283,8 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
     );
   }
   if (!page) return problem ? <Problem words={problem} onRetry={() => void load()} onBack={back} /> : <Loading />;
+  // A note for each call, from a server that sends them (plans/164, rule 12).
+  const callNotes = callNotesOf(page.callNotes, id);
 
   const { rating, follow, block, summary } = page;
   const actions = summary?.actions ?? null;
@@ -383,8 +386,13 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
         </Card>
       ) : null}
 
-      {/* Her notes about this customer, open: a touch writes this call's day on a new line to type under (plans/139, rule 7). */}
-      {page.note ? <NotePage path={path} note={page.note} callAt={page.callAt} onRefused={afterNote} /> : null}
+      {/* Her notes about this customer, open: this call's own note first (plans/164, rule 12), then her lasting note
+          about them, and the calls before this one folded shut. A missed or cancelled call has no note: the lasting
+          note alone. (A server from before that plan sends no call notes: a touch on her lasting note then writes
+          this call's day on a new line to type under, plans/139, rule 7.) */}
+      {page.note && callNotes?.own ? <NotePage key={callNotes.own.id} path={path} step="call-note" note={{ title: page.note.title, text: callNotes.own.text, max: page.note.max }} call={{ at: callNotes.own.at, words: callNotes.own.words }} onRefused={afterNote} /> : null}
+      {page.note ? <NotePage path={path} note={page.note} callAt={page.callNotes === undefined ? page.callAt : undefined} onRefused={afterNote} /> : null}
+      {page.note && callNotes?.own ? <CallNotes title={page.note.title} max={page.note.max} calls={callNotes.earlier} open={0} onRefused={afterNote} /> : null}
 
       {/* (Nothing before the follow that comes by itself: "Unfollow" on her page is the way out. The founder, 21 December 2026.) */}
       {follow && follow.box !== "to-come" ? (

@@ -47,6 +47,9 @@ import { CONTACTS_WORDS } from "@/lib/people/people-words";
  * call's own screen has the form), who is not on this list. So that step names the note by its
  * id, and only checks that it is one of hers about the person the mark stands for.
  *
+ * (Her notes for each call with a person are read at GET /api/app/contacts/[key]/notes, and a call's own note is
+ * saved at the call's address, POST /api/app/calls/[id]/call-note: plans/164.)
+ *
  * A note answers with the note as it is now stored; a step with a reminder, with the reminder she
  * has about that person now; "×" with whether the person was taken off. The other two answer with the list read again and the website's
  * sentence for what was done.

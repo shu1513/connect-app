@@ -1,4 +1,4 @@
-import { approveOf, calendarOf, callScreen, isBankReturn, isCalendarFilePage, isCallPage, isCalls, isPayStep } from "./call-rules";
+import { approveOf, calendarOf, callScreen, isBankReturn, isCalendarFilePage, isCallPage, isCalls, isPayStep, latestNoteOf, togetherOf } from "./call-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
@@ -93,6 +93,29 @@ describe("\"Add to calendar\" on a call's page (plans/145-calls-in-your-own-cale
     expect(calendarOf({ ...calendar, file: { label: "File", page: `https://example.test${filePage}` } })).toBeNull();
     expect(isCalendarFilePage(filePage)).toBe(true);
     for (const odd of [`/calls/${ID}/calendar`, `/calls/${ID}/calendar?key=`, `/calls/${ID}?key=1.${"a".repeat(43)}`, `/calls/not-an-id/calendar?key=1.${"a".repeat(43)}`, `${filePage}&next=/`, `//example.test${filePage}`, `/calls/${ID}/calendar?key=1.${"a".repeat(43)}#x`, null, 7]) expect(isCalendarFilePage(odd)).toBe(false);
+  });
+});
+
+describe("\"We talked 7 times\" while a host waits (plans/164, rule 6a)", () => {
+  const together = { times: 7, firstAt: "2026-03-02T18:00:00.000Z", lastAt: "2026-12-02T18:00:00.000Z", ownPhotoId: "p1", photoId: "p2", name: "Sam", person: "mark" };
+
+  it("is read as it is, or not at all", () => {
+    expect(togetherOf(together)).toEqual(together);
+    expect(togetherOf({ ...together, ownPhotoId: null, person: null })).not.toBeNull();
+    expect(togetherOf(undefined)).toBeNull();
+    expect(togetherOf(null)).toBeNull();
+    expect(togetherOf({ ...together, times: 1.5 })).toBeNull();
+    expect(togetherOf({ ...together, lastAt: "lately" })).toBeNull();
+    expect(togetherOf({ ...together, name: "" })).toBeNull();
+  });
+
+  it("her latest note comes with its heading, a call's note with that call's start", () => {
+    expect(latestNoteOf({ title: "My notes with Sam", text: "Knee is better.", callAt: "2026-12-02T18:00:00.000Z" })).not.toBeNull();
+    expect(latestNoteOf({ title: "My notes with Sam", text: "Has a dog called Miso.", callAt: null })).not.toBeNull();
+    expect(latestNoteOf({ text: "Knee is better.", callAt: null })).toBeNull();
+    expect(latestNoteOf({ title: "My notes with Sam", text: "", callAt: null })).toBeNull();
+    expect(latestNoteOf({ title: "My notes with Sam", text: "x", callAt: "lately" })).toBeNull();
+    expect(latestNoteOf(undefined)).toBeNull();
   });
 });
 

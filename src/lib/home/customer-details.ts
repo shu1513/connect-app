@@ -20,6 +20,7 @@
  */
 import { and, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { latestOf, newestCallNotes } from "@/lib/people/call-notes";
 import { hostNotesAbout, talkedBefore } from "@/lib/people/contacts";
 import { accountsForHost, photosForHost, photosOf, type HandedAccount } from "@/lib/profiles/photo";
 import { verifiedAmong } from "@/lib/safety/identity";
@@ -63,7 +64,7 @@ export async function customerDetailsFor(hostId: string, calls: Array<{ id: stri
   if (shown.length === 0) return about;
   const customers = [...new Set(shown.map((call) => call.customerId))];
 
-  const [idConfirmed, members, before, notes, photos, accounts, own] = await Promise.all([
+  const [idConfirmed, members, before, notes, callNotes, photos, accounts, own] = await Promise.all([
     verifiedAmong(customers),
     // "Your member": a month is held or running. Not an invitation, a pause or a failed payment.
     db
@@ -73,6 +74,7 @@ export async function customerDetailsFor(hostId: string, calls: Array<{ id: stri
     talkedBefore(hostId, customers, now),
     // The note and the photo each go through their own shared rule as well, which asks more than this file does.
     hostNotesAbout(hostId, customers),
+    newestCallNotes(hostId, customers),
     photosForHost(hostId, customers),
     accountsForHost(hostId, customers),
     // Her own photo, to stand beside the customer's (plans/164-we-talked.md, rule 3).
@@ -93,6 +95,7 @@ export async function customerDetailsFor(hostId: string, calls: Array<{ id: stri
         personId: talked && talked.hosted > 0 ? call.customerId : null,
         ownPhotoId: own.get(hostId) ?? null,
         note: notes.get(call.customerId) ?? null,
+        latestNote: latestOf(callNotes.get(call.customerId), notes.get(call.customerId)),
       },
       photoId: photos.get(call.customerId) ?? null,
       accounts: accounts.get(call.customerId) ?? [],

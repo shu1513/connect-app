@@ -17,6 +17,7 @@ import { startPaymentFor, syncPaymentFor, type StepRefused } from "@/lib/payment
 import { inviteFor } from "@/lib/app-door/people";
 import { CalendarError } from "@/lib/booking/calendar";
 import { MembershipError } from "@/lib/membership/rules";
+import { saveCallNote } from "@/lib/people/call-notes";
 import { NoteError, saveHostNote } from "@/lib/people/contacts";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
 import { rateCall, RatingError } from "@/lib/ratings/ratings";
@@ -92,7 +93,7 @@ function refusalOf(step: StepRefused): Response {
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[id]/[step]">) {
   const { id, step } = await ctx.params;
-  if (step !== "pay" && step !== "pay-check" && step !== "cancel" && step !== "enter" && step !== "end-now" && step !== "block" && step !== "more-time" && step !== "more-time-answer" && step !== "rate" && step !== "invite" && step !== "note" && step !== "dated-note" && step !== "dated-note-remove") {
+  if (step !== "pay" && step !== "pay-check" && step !== "cancel" && step !== "enter" && step !== "end-now" && step !== "block" && step !== "more-time" && step !== "more-time-answer" && step !== "rate" && step !== "invite" && step !== "note" && step !== "call-note" && step !== "dated-note" && step !== "dated-note-remove") {
     const anyone = await appRequest(request, "anyone");
     return anyone instanceof Response ? anyone : refuse("not_found");
   }
@@ -239,6 +240,24 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
       if (error instanceof NoteError) return refuse("not_valid", `${error.message} ${WAITING_WORDS.noteNotSaved}`);
       // Never the error itself: a database error carries the note that was typed. Only what kind of error it was.
       console.error(`[contacts] could not save a note from the app (${error instanceof Error ? error.name : "unknown error"})`);
+      return refuse("not_valid", `Something went wrong. Please try again. ${WAITING_WORDS.noteNotSaved}`);
+    }
+  }
+
+  // This call's own note (plans/164, rule 11). Who may keep one, and for which call, is decided where the website's
+  // page saves it: she hosted the call, both were in it, and it has ended.
+  if (step === "call-note") {
+    const sent: unknown = await request.json().catch(() => null);
+    const given = (sent !== null && typeof sent === "object" ? sent : {}) as { text?: unknown; shown?: unknown };
+    if (typeof given.text !== "string" || (given.shown !== null && typeof given.shown !== "string")) return refuse("not_valid");
+    try {
+      const stored = await saveCallNote({ hostId: me.id, callId: id, text: given.text, shown: given.shown, now: new Date() });
+      const body: AppNoteSaved = { text: stored, words: WAITING_WORDS.noteSaved };
+      return answer(body);
+    } catch (error) {
+      if (error instanceof NoteError) return refuse("not_valid", `${error.message} ${WAITING_WORDS.noteNotSaved}`);
+      // Never the error itself: a database error carries the note that was typed. Only what kind of error it was.
+      console.error(`[contacts] could not save a call's note from the app (${error instanceof Error ? error.name : "unknown error"})`);
       return refuse("not_valid", `Something went wrong. Please try again. ${WAITING_WORDS.noteNotSaved}`);
     }
   }

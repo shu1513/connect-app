@@ -23907,3 +23907,116 @@ CodeRabbit had reached its review limit on pull request 578 ("Next included revi
 by the standing rule the whole change was read line by line by me in its place. One comment in the code said the
 lasting address was only for the facts for machines, when the link under her name uses it too; it was corrected.
 Nothing else was found.
+
+## Plan 164, part 3: a note for each call (22 December 2026)
+
+`plans/164-we-talked.md`, rules 6, 6a, 8 and 10 to 15. A host had one running note about a customer. She keeps
+it, unchanged, as her lasting note, and now also has one note for each call she hosted with them.
+
+- **The table** `host_call_notes` (migration 0149): the host, the call, the text, when it was changed. One row for
+  a host and a call; an emptied note has no row. `src/lib/people/call-notes.ts` reads and writes it.
+- **Who may write one**: the rule of her lasting note (the person asked her for a call, no block, both accounts
+  open), and the call itself is asked on every save: she was its host, both were in it, and it has ended (also
+  early, with the red button). Not a missed, cancelled or test call, and not a call where she was the customer.
+  The customer's id comes from the call, never from the browser.
+- **The notes page** (`src/components/note-page.tsx`) saves a call's note the way it saves the lasting one: by
+  itself, one save at a time, never over a note that was changed elsewhere. The date line it wrote into the
+  lasting note after a call is no longer written.
+- **The page about one person** shows "My notes with Sam" open (the pencil is gone): the lasting note, then their
+  calls, the newest first, each with its day, what the customer typed when he asked for it (in quotation marks),
+  and her note. Three calls stand open, the rest behind "4 earlier calls". A call where she was the customer is
+  its day alone. This list takes the place of "Past calls (7)".
+- **"Call results"** opens that call's own note, then her lasting note, then "6 earlier calls", folded.
+- **Beside a coming call** she reads her latest note: the newest call's note that has words, under that call's
+  day; her lasting note when no call has one. In the box a press on her calendar opens and on the call's own
+  page it stands open, four lines at most with "Show more"; with no note yet, "Add a note…" leads to the
+  person's page. On the card of her next call and in the list it stays folded, as before.
+- **Wiping** an account deletes the notes she wrote and every note a host wrote for a call with that person.
+- The phone apps are part 4: until then they are sent what they read today, and their page after a call still
+  saves into the lasting note.
+
+Checked: the tests of the website; a new real check, `scripts/call-notes-check.ts` (who may write, two pages
+open, what each person's pages hold, typing in a real browser, a block, both wipes), on a private database with
+the new table; `check-in-check` (moved from the pencil to the open notes), `home-check`, `home-browser-check`,
+`invite-hours-browser-check` and `membership-more-time-check`; and real pictures at a phone's width. A picture
+found one fault before anyone else did: on the dark page of a call the note's light box had the page's white
+text. The box now has its own dark text.
+
+Astra's read of part 3 (GPT-6.3 Astra, effort high) found no fault in privacy or access, the table, the wiping or
+what older phone apps are sent. Its five points were all taken: whether a call has a note is now asked after the
+two calendars are held (a call being made longer at that moment); the host who waits for the customer to confirm
+his card sees "We talked" and her latest note too; "Call results" lists only the calls before that one, and none
+after a missed or cancelled call; a save that fails inside the folded "earlier calls" opens them; and with two
+notes unsaved she is asked "Leave this page?" once, not twice.
+
+## Plan 164, part 4: "We talked 7 times" in the phone apps (22 December 2026)
+
+`plans/164-we-talked.md`, rule 22. What parts 1 to 3 put on the website is now in the iPhone and Android apps.
+
+- **Beside a coming call** (the list on the home screen, the card of the next call, the box a touch on her
+  calendar opens, and the call's own screen while she waits): the two photos side by side, "We talked 7 times ·
+  Since March", "Last time Dec 2", and her latest note. In the box and on the call's screen the note stands
+  open, four lines at most with "Show more", and "Sam's page" leads to the screen about him; with no note yet,
+  "Add a note…" leads there. In the list and on the card it stays folded, as on the website.
+- **"People you have talked to"** is short rows: a photo, a name, "Talked 7 times · Member". A touch on someone
+  who was her customer opens the screen about that one person: the photos, the lines, "Message" and the bell,
+  "Member since Oct 6, 2026", and "My notes with Sam" open: her lasting note, then a note for each call, the
+  newest first, three open and the rest behind "4 earlier calls". It is the same screen an installed app
+  already opens from "Check in with Sam" and from a reminder's notification.
+- **After a call** the screen opens that call's own note, then her lasting note, then the earlier calls, folded.
+  The app no longer writes the call's day into her lasting note.
+- **The server** sends the new parts as new fields in the answers the apps already read (the home screen, the
+  lists of calls, a call's screen, the screen after a call, the list of people), and has two new addresses:
+  `GET /api/app/contacts/[key]/notes` and `POST /api/app/calls/[id]/call-note`. A customer is named to the app
+  by the mark her list uses, never by an account id.
+- **An installed app from before this part keeps working**: every field it reads is still sent, and its address
+  for a note after a call (`/api/app/calls/[id]/note`) still saves her lasting note, never a call's own.
+
+Checked: the apps' own tests (new ones for every new reader), types and style; the website's tests;
+`scripts/app-people-check.ts` with a new section (the rows, reading the notes, who is refused, saving a call's
+note, an older copy, the older address) on a private database; `app-home-check`, `app-calls-check`,
+`app-results-check` and `app-sweep-check`. Walked on the iPhone simulator and on the Android test phone as a
+test host: the calendar's box, the list of people, the screen about one person, typing a call's note, the
+screen after a call and a coming call's screen. The walk changed three things: the screen about one person
+follows the website's order (his photo with hers small on its corner, her membership, the lines, the notes),
+a row's two lines stand closer, and a note she types in stays above the keyboard as it grows. The sweep also
+learned one place from plan 162 that moves with the clock (`grid.booking.now`).
+
+Astra's read of the code (GPT-6.3 Astra, read-only, 22 December 2026): nothing wrong in who may read or write a
+note through the apps' door, in what an installed older app is sent, or in saving. Six points taken, all in the
+apps: her notes for each call are kept with the person they were read for, and leave the screen when that reading
+is refused; the readers take a day only when it is a day, the new parts only together, and a call's own note only
+for the call the screen is about; the box of her very next call shows "We talked 7 times" and her note too, and
+its card has the way to his page (rules 6 and 19); a refused save among the first three notes no longer flips the
+"earlier calls" fold. Two points not taken: someone who was only ever her host has no past days on the list (rule
+18, as on the website), and a very long note typed in near its top can move its first lines off the screen (rare;
+the last lines, where she adds, stay above the keyboard).
+
+## Plan 164, part 5: "We talked 7 times" on her page, for the customer (22 December 2026)
+
+`plans/164-we-talked.md`, rules 20 and 21. The founder: "l like the "Since March" thing".
+
+- **A customer who has talked with a host** sees, at the top of her page, his own photo small on the corner of
+  hers, and under her name "We talked 7 times · Since March" and "Last time Dec 2". Without a photo of his, or of
+  hers, the two lines alone. On the website and in the iPhone and Android apps.
+- **Nobody else sees any of it**: someone who is not signed in, she herself, someone who never talked with her,
+  someone who was only ever HER host (that his customer has a page is hers to tell), and someone who has blocked
+  her. Her block of him takes nothing away: his own history must never give a block away (plan 30, decision 3).
+  He never sees her notes.
+- The count is the one her own side shows ("People you have talked to"), so the two always read the same number.
+- For the apps it is one new field, `together`, on the answer for her page; an installed app from before it
+  reads the page as it did.
+
+Checked: the apps' tests (the reader takes it whole or not at all), types and style; `scripts/home-check.ts`
+(her customer sees the lines on her page, a visitor does not, her note is never there) and
+`scripts/app-people-check.ts` (what the app is sent; nothing for a visitor, for herself, or with a block) on a
+private database; `scripts/app-hosts-check.ts` (the page's parts). Real pictures of the website, and a look
+on the Android test phone signed in as a test customer (the iPhone simulator was not walked for this part: the
+screen's code is the same, and its photo on a corner is the piece part 4 walked there).
+
+Astra's read of the code (GPT-6.3 Astra, read-only, 22 December 2026): two points of privacy, both taken. A host
+who was only ever someone's host would have seen "We talked" on that customer's own page, and so learned that her
+customer is a host: now only someone who booked her sees it. And the lines used to go when she blocked him, which
+gave the block away: now only his own block of her takes them away. The checks were made stricter (a page must
+answer, both directions of a block, the photo's value). Not taken: a photo that fails to load leaves the small one
+standing, and a refresh that fails right after a block keeps the old screen, as it does for everything on it.

@@ -30,9 +30,16 @@ import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { conversationsOn } from "@/lib/safety/switches";
 import { detailsRemoved } from "./calls";
 import { datedNotesPart } from "./dated-notes";
-import { named } from "./people";
+import { callNoteFor, named } from "./people";
 import { mayInApp } from "./rules";
+import type { CallNote } from "@/lib/home/we-talked";
 import type { AppReceipt, AppResults, AppSwitches } from "./types";
+
+/** Of her notes about this customer: this call's own (null when it has none: missed or cancelled), and their calls before it. */
+function callNotesOf(calls: CallNote[], callId: string) {
+  const own = calls.find((one) => one.hosted && one.callId === callId) ?? null;
+  return { own: own ? callNoteFor(own) : null, earlier: own ? calls.filter((one) => one.startsAt < own.startsAt).map(callNoteFor) : [] };
+}
 
 /**
  * The results of one call, for one of its two people; null for anyone else, whether or not the
@@ -136,6 +143,8 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
     note: results.note?.allowed ? { title: WAITING_WORDS.noteTitle(otherName), hint: WAITING_WORDS.noteHint, text: results.note.text, max: NOTE_MAX, save: WAITING_WORDS.noteSave, notSaved: WAITING_WORDS.noteNotSaved } : null,
     // The call's start, with her notes: a touch on them writes this day as a line to type under (plans/139, rule 7).
     ...(results.note?.allowed ? { callAt: call.startsAt.toISOString() } : {}),
+    // For an app that knows a note for each call (plans/164, rule 12): this call's own, and their calls before it.
+    ...(results.notes ? { callNotes: callNotesOf(results.notes.calls, call.id) } : {}),
     // Her notes with a date about this customer: an app from before plans/139 still has the small form for them, under the notepad and only with it (plans/69, part 6).
     datedNotes: results.note?.allowed ? datedNotesPart(otherName, (await comingDatedNotes(person.id, [call.customerId], now)).get(call.customerId) ?? []) : null,
     // Inviting this customer right after the call (plans/124): only where a host may sell her membership in the apps,

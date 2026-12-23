@@ -2,7 +2,7 @@ import { ConnectionTest } from "@/components/connection-test";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AboutCustomer } from "@/components/about-customer";
+import { AddNote, LatestNote } from "@/components/latest-note";
 import { LocalTime } from "@/components/local-time";
 import { RefreshEvery } from "@/components/refresh-every";
 import { WeTalked } from "@/components/we-talked";
@@ -42,13 +42,23 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
   const page = await gatherCallPage(user.id, id, now, { sync: true });
   // A stranger sees the same "not found" whether or not the call exists.
   if (!page) notFound();
-  const { call, role, payment, about, bookedPrice, upTo, cancel, state } = page;
+  const { call, role, payment, bookedPrice, upTo, cancel, state } = page;
   const other = page.otherName ? { name: page.otherName } : undefined;
   // Only a message this site made for this page is shown (what cancelling means changed while the page was open).
   const notice = readNotice(`/calls/${id}`, await props.searchParams);
   // "Propose another time" for a booked call (plans/131, part 2): whether this person can send one now, and the ones that wait.
   const move = await moveFactsOf(call, user.id, payment, now);
   const beforeStart = !call.cancelledAt && !call.safetyEndedAt && now < call.startsAt;
+
+  // For the host while she waits (plans/164, rule 6a): "We talked 7 times", and her latest note, open as in the call's
+  // box on her calendar; with no note yet, the way to write one. Nothing of it is made for the customer.
+  const aboutThem =
+    page.together || page.latestNote ? (
+      <>
+        {page.together && <WeTalked {...page.together} name={other?.name ?? "this customer"} />}
+        {page.latestNote ? <LatestNote name={other?.name ?? "this customer"} note={page.latestNote} /> : page.together?.personId ? <AddNote personId={page.together.personId} newTab /> : null}
+      </>
+    ) : null;
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-6">
@@ -205,6 +215,7 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
               <p className="mt-2 text-sm opacity-70">
                 {CALL_WORDS.hostWaitsSmall(bookedPrice!)}
               </p>
+              {aboutThem}
             </section>
           )}
         </>
@@ -234,14 +245,7 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
           pricePer15Cents={call.pricePer15Cents}
           billing={call.billing}
           wholeBookingSaid={page.wholeBookingSaid}
-          whileWaiting={
-            page.together || about?.text ? (
-              <>
-                {page.together && <WeTalked {...page.together} name={other?.name ?? "this customer"} />}
-                {about?.text && <AboutCustomer name={other?.name ?? "this customer"} text={about.text} />}
-              </>
-            ) : null
-          }
+          whileWaiting={aboutThem}
           // The customer, once the hold is in place: what is held, under the countdown, until the booked start (plans/63-three-small-decisions.md).
           heldWords={page.heldWords}
           // With how the call stands at this moment, so that the line under the clock is right from the first look, before the screen has asked.

@@ -24,6 +24,8 @@ import { keptTimePath } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { formatMoney } from "@/lib/payments/access";
 import { HostPhoto } from "@/components/host-photo";
+import { WeTalkedLines } from "@/components/we-talked";
+import { photosTogether } from "@/lib/home/we-talked";
 import { Rating } from "@/components/rating";
 import { gatherHostPage, hostPageAddress, hostProfileFor, ordinaryOffer, siteAddress } from "@/lib/profiles/host-page";
 import { canBeAsked, factsText, foundFacts, foundLine, foundTitle } from "@/lib/profiles/found-words";
@@ -146,7 +148,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   // The time the person chose on her calendar stands in the address, as an exact moment; anything else there is no time at all.
   const startDate = typeof query.start === "string" ? new Date(query.start) : null;
   const askedStart = startDate && !Number.isNaN(startDate.getTime()) ? startDate.toISOString() : null;
-  const { unusedBackAt, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, project, latestPost, mine, offerIdCheck, keptForViewer, videos, introVideo } = await gatherHostPage(viewer, profile, query, { project: true, kept: true, known: await loadOffer(profile.userId) });
+  const { unusedBackAt, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, project, latestPost, mine, offerIdCheck, keptForViewer, videos, introVideo, together } = await gatherHostPage(viewer, profile, query, { project: true, kept: true, known: await loadOffer(profile.userId) });
   // The facts for machines (plans/165, rule 11), only on a page that is open to everyone. The lengths are in them
   // exactly when the title invites to book.
   const askedOf = profile.openToAll ? await loadAsked(profile.userId) : null;
@@ -214,7 +216,15 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
       {/* Nobody sees this block; a search engine and an AI reader read it. Her own words are made safe in `factsText`. */}
       {facts && <script type="application/ld+json" data-found-facts dangerouslySetInnerHTML={{ __html: facts }} />}
       <div className="flex items-center gap-4">
-        <HostPhoto photoId={profile.photoId} name={profile.displayName} big />
+        {/* Her photo, with the visitor's own small on its corner once the two have talked (plans/164-we-talked.md, rule 20). */}
+        <span className="relative inline-flex shrink-0">
+          <HostPhoto photoId={profile.photoId} name={profile.displayName} big />
+          {together?.ownPhotoId && photosTogether(together.times, together.ownPhotoId, profile.photoId) && (
+            <span className="absolute -right-2 -bottom-1 inline-flex rounded-full ring-2 ring-white" data-own-photo>
+              <HostPhoto photoId={together.ownPhotoId} name="" small />
+            </span>
+          )}
+        </span>
         <div className="min-w-0">
           {/* Her name is the big line, and all her accounts stand right under it, one under the other and close
               together, each a link to that account (the founder, 15 December 2026). The accounts are what is proven
@@ -240,6 +250,12 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
             <p className="text-sm">
               <Rating shown={rating} />
             </p>
+          )}
+          {/* "We talked 7 times · Since March" and "Last time Dec 2", for someone who has talked with her (rule 20). */}
+          {together && (
+            <div className="mt-1 text-sm">
+              <WeTalkedLines talked={{ times: together.times, firstAt: together.firstAt.toISOString(), lastAt: together.lastAt.toISOString() }} name={null} />
+            </div>
           )}
         </div>
       </div>

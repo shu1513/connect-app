@@ -59,6 +59,7 @@ import http from "node:http";
 import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { APP_OPERATIONS, operationName } from "../src/lib/app-door/addresses";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
+import { markFor } from "../src/lib/app-door/mark";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
 import type { AppEarnings, AppHostPage, AppPart, AppPhoneRegistered, AppStart } from "../src/lib/app-door/types";
 import { TERMS_VERSION } from "../src/lib/terms";
@@ -212,6 +213,8 @@ const MOVES: Array<{ label: string; path: RegExp; kind: "clock" | "times" | "num
   { label: "asking Maya for a time", path: /^points\[1\]\[1\]\.time$/, kind: "clock" },
   // The week she can keep a time in (plans/97): its two ends are counted from the moment of the reading.
   { label: "hosting/calendar", path: /^kept\.week\.(earliest|latest)$/, kind: "clock" },
+  // The people who wait on her hours (plans/162, part 2): the moment of the reading, which the app counts the shortest notice from.
+  { label: "hosting/calendar", path: /^grid\.booking\.now$/, kind: "clock" },
   // The form for another time (plans/131): the other one has 24 hours from the moment of the reading, and the last
   // day that can be marked is counted from it too.
   { label: "the form for another time", path: /^(until\.at|times\.(earliest|latest))$/, kind: "clock" },
@@ -572,6 +575,7 @@ async function main() {
       get("hosting/owed/[id]", `hosting/owed/${debt.id}`, "money owed back"),
       get("hosting/disputes/[id]", `hosting/disputes/${disputeId}`, "a bank dispute"),
       get("contacts", "contacts"),
+      get("contacts/[key]/notes", `contacts/${markFor("contact", mayaPerson.id, benPerson.id)}/notes`, "her notes for each call with Ben"),
       get("reminders/[step]", "reminders/people", "whom a reminder can be about"),
       get("following", "following"),
       get("hosting/followers", "hosting/followers"),

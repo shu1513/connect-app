@@ -1,12 +1,13 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useCallback, useEffect, useRef, useState, type ElementRef } from "react";
 import { AppState, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import type { AppNoteSaved } from "../../../src/lib/app-door/types";
+import type { AppCallNote, AppNoteSaved } from "../../../src/lib/app-door/types";
 import { NOTE_PAGE_WORDS, noteDayLine, noteToSave, tidyNote, withDayLine } from "../../../src/lib/home/note-page";
+import { CALL_NOTES_OPEN, callDayWords, earlierCallsWords } from "../../../src/lib/home/we-talked";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
 import { isNoteSaved } from "@/lib/book-rules";
-import { Button, Notice } from "@/ui/pieces";
+import { Button, Notice, TextLink, useKeepInSight } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 
 /** How long after the last key a change is saved. */
@@ -32,11 +33,18 @@ type Note = { title: string; text: string | null; max: number };
  * `note.text` is read when the page is first drawn. A later reading of the screen around it is not taken in by
  * itself (it may be older than a save that crossed it); it is what "Show the note as it is stored now" shows.
  * `callAt`: on the screen after a call, that call's start. A touch on the notes then writes the call's day on a new
- * line at the end, for her to type under; that line is never saved bare (rule 7).
+ * line at the end, for her to type under; that line is never saved bare (rule 7). (Only against a server from
+ * before plans/164: since then a call has a note of its own.)
+ *
+ * `call`: the page is one call's own note (plans/164-we-talked.md, rule 11). Its day stands over it in place of
+ * "Notes", with what the customer wrote when asking for that call, in quotation marks; it is saved at the call's
+ * own address (`step`).
  */
 export function NotePage({
   path,
+  step = "note",
   note,
+  call,
   callAt,
   shut = false,
   onRefused,
@@ -44,7 +52,9 @@ export function NotePage({
   onStored,
 }: {
   path: string;
+  /** The last piece of the address a change is sent to: "note" for her lasting note, "call-note" for one call's own. */ step?: "note" | "call-note";
   note: Note;
+  call?: { at: string; words: string | null };
   callAt?: string;
   /** Folded shut by the screen around it: what waits is sent. */ shut?: boolean;
   /** A save was refused by the server: the screen can tell "this person may not be here" from a refusal about the note, and read itself again. */ onRefused?: (answer: Answer<unknown>) => void;
@@ -59,6 +69,9 @@ export function NotePage({
   const [refused, setRefused] = useState(false);
   const [focused, setFocused] = useState(false);
   const field = useRef<ElementRef<typeof TextInput>>(null);
+  /** The whole page: while she types it stays above the keyboard, also as it grows (found on the iPhone walk of plans/164, part 4: the line she typed in was behind the keyboard). */
+  const whole = useRef<ElementRef<typeof View>>(null);
+  useKeepInSight(whole, focused, value);
   const latest = useRef(value);
   /** The note as the server last said it is stored ("": none). */
   const stored = useRef(tidyNote(note.text ?? ""));
@@ -95,7 +108,7 @@ export function NotePage({
         break;
       }
       setStatus("saving");
-      const answer = await ask<AppNoteSaved>(`${path}/note`, {
+      const answer = await ask<AppNoteSaved>(`${path}/${step}`, {
         body: {
           text: next,
           shown: stored.current === "" ? null : stored.current,
@@ -122,7 +135,7 @@ export function NotePage({
       break;
     }
     saving.current = false;
-  }, [path]);
+  }, [path, step]);
 
   function typed(next: string) {
     // The date line is the page's own only while it stands there as written (see the website's page).
@@ -211,6 +224,7 @@ export function NotePage({
   const room = note.max - value.length;
   return (
     <View
+      ref={whole}
       style={[
         styles.page,
         {
@@ -220,11 +234,13 @@ export function NotePage({
       ]}
     >
       <View style={styles.top}>
-        <Text style={[styles.small, { color: colors.soft }]}>{NOTE_PAGE_WORDS.label}</Text>
+        <Text style={[styles.small, { color: colors.soft }]}>{call ? callDayWords(new Date(call.at), new Date()) : NOTE_PAGE_WORDS.label}</Text>
         <Text accessibilityLiveRegion="polite" style={[styles.small, { color: colors.soft }]}>
           {status === "saving" ? NOTE_PAGE_WORDS.saving : status === "saved" ? NOTE_PAGE_WORDS.saved : ""}
         </Text>
       </View>
+      {/* What the customer typed when asking for this call (rule 13): their words, not hers, so in quotation marks and grey. */}
+      {call?.words ? <Text style={[styles.small, { color: colors.soft }]}>“{call.words}”</Text> : null}
       <View>
         {/* A copy of the text that is not seen, only measured: the phone does not make the field taller by itself
             when the page writes a line into it (the day of the call, the empty line of "Add a note…"). */}
@@ -244,7 +260,7 @@ export function NotePage({
           scrollEnabled={false}
           maxLength={note.max}
           value={value}
-          placeholder={NOTE_PAGE_WORDS.empty}
+          placeholder={call ? NOTE_PAGE_WORDS.add : NOTE_PAGE_WORDS.empty}
           placeholderTextColor={colors.soft}
           onChangeText={typed}
           onFocus={entered}
@@ -271,6 +287,61 @@ export function NotePage({
       {problem ? <Notice>{problem}</Notice> : null}
       {refused ? <Button label="Show the note as it is stored now" kind="plain" onPress={takeStored} /> : null}
     </View>
+  );
+}
+
+/**
+ * Her notes for each call with one person, the newest call first (plans/164, rule 11): a page for each call she
+ * hosted, and only the day of a call where she was the customer. The first three stand open; the rest are behind
+ * "4 earlier calls". Once opened they are only folded away, so what she typed stays, and what waits is sent.
+ */
+export function CallNotes({ title, max, calls, open = CALL_NOTES_OPEN, onRefused, onUnsent }: { /** "My notes with Sam": what a screen reader hears, with each call's day. */ title: string; max: number; calls: AppCallNote[]; open?: number; onRefused?: (answer: Answer<unknown>) => void; onUnsent?: () => void }) {
+  const colors = useColors();
+  const [earlierOpen, setEarlierOpen] = useState(false);
+  const [made, setMade] = useState(false);
+  /** A note among the earlier calls that was refused, or holds words not yet sent: they are opened, so she sees it. */
+  const show = () => {
+    setMade(true);
+    setEarlierOpen(true);
+  };
+  const entry = (call: AppCallNote, shut: boolean, folded: boolean) =>
+    call.hosted ? (
+      <NotePage
+        key={call.id}
+        path={`/api/app/calls/${call.id}`}
+        step="call-note"
+        note={{ title: `${title}, ${callDayWords(new Date(call.at), new Date())}`, text: call.text, max }}
+        call={{ at: call.at, words: call.words }}
+        shut={shut}
+        onRefused={(answer) => {
+          if (folded) show();
+          onRefused?.(answer);
+        }}
+        onUnsent={() => {
+          if (folded) show();
+          onUnsent?.();
+        }}
+      />
+    ) : (
+      <Text key={call.id} style={[styles.small, styles.dayOnly, { color: colors.soft }]}>
+        {callDayWords(new Date(call.at), new Date())}
+      </Text>
+    );
+  const earlier = calls.slice(open);
+  return (
+    <>
+      {calls.slice(0, open).map((call) => entry(call, false, false))}
+      {earlier.length > 0 ? (
+        <TextLink
+          label={`${earlierOpen ? "▾" : "▸"} ${earlierCallsWords(earlier.length)}`}
+          onPress={() => {
+            setMade(true);
+            setEarlierOpen(!earlierOpen);
+          }}
+        />
+      ) : null}
+      {made ? <View style={earlierOpen ? styles.earlier : styles.away}>{earlier.map((call) => entry(call, !earlierOpen, true))}</View> : null}
+    </>
   );
 }
 
@@ -311,6 +382,9 @@ const styles = StyleSheet.create({
   },
   top: { flexDirection: "row", justifyContent: "space-between" },
   small: { fontSize: type.small, lineHeight: 20 },
+  dayOnly: { paddingHorizontal: 14 },
+  earlier: { gap: 12 },
+  away: { display: "none" },
   words: { fontSize: type.body, lineHeight: 26, padding: 0, minHeight: 26 },
   measure: { position: "absolute", left: 0, right: 0, top: 0, opacity: 0 },
   add: { paddingTop: 6, minHeight: 32, justifyContent: "center" },

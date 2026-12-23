@@ -583,6 +583,12 @@ async function main() {
       const hereForAnother = await send("/api/host/now", { jar: bri.jar, body: { heartbeat: true, place }, headers: { "x-connect-for": regular.id } });
       check('a question that names her is answered; one that names someone else is told "please sign in", for a look and for a sign of life', forHer.status === 200 && forAnother.status === 401 && hereForAnother.status === 401, `${forHer.status}, ${forAnother.status}, ${hereForAnother.status}`);
 
+      // plans/164-we-talked.md, part 5: on her page her customer sees how often they talked; a visitor does not.
+      const herPageForHim = await page(`/h/${bri.handle}`, regular.jar);
+      check('on her page her customer sees "We talked twice", since when, and "Last time"', herPageForHim.status === 200 && herPageForHim.html.includes('data-we-talked="2"') && words(herPageForHim.html).includes("We talked twice · Since ") && words(herPageForHim.html).includes("Last time "), herPageForHim.html.match(/data-we-talked="\d+"/)?.[0] ?? "none");
+      check("never her note about him, and no photo of his on hers while either has none", !herPageForHim.text.includes(noteText) && !herPageForHim.html.includes("data-own-photo"));
+      const herPageForGuest = await page(`/h/${bri.handle}`);
+      check("someone not signed in sees her page without any of it", herPageForGuest.status === 200 && herPageForGuest.html.includes("data-host-heading") && !herPageForGuest.html.includes("data-we-talked"), String(herPageForGuest.status));
       const his = await page("/", regular.jar);
       check("the customer of that call gets none of it on their own home page", listed(his.html, withRegular.id) || his.html.includes(`data-next-call="${withRegular.id}"`) ? !his.text.includes("data-customer-") && !his.text.includes(noteText) && !his.text.includes("Your member") && !his.text.includes("calls before") : false);
       check("and no shortcuts and no slide for someone who only books calls, who is greeted in the top bar all the same", !his.html.includes("data-host-shortcuts") && !his.html.includes("data-site-now") && his.html.includes('class="warm-hello"'));
