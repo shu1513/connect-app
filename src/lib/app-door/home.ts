@@ -49,7 +49,7 @@ import type { AppCall, AppHome, AppReminder, AppSwitches } from "./types";
 export const bothSides = (calls: Array<{ hosting: boolean }>): boolean => calls.some((call) => call.hosting) && calls.some((call) => !call.hosting);
 
 /** One call, field by field. `about` is only ever there when the gathering attached it: for a call this person hosts that is not over. */
-export function callFor(call: ListedCall, /** Whether "You host this call" is said: only in a list of both kinds (21 December 2026). */ sayHosting = call.hosting): AppCall {
+export function callFor(call: ListedCall, /** Whether "You host this call" is said: only in a list of both kinds (21 December 2026). */ sayHosting = call.hosting, /** Who asks: for the mark of the customer's screen (plans/164). */ askerId: string | null = null): AppCall {
   return {
     sayHosting: call.hosting && sayHosting,
     id: call.id,
@@ -69,7 +69,7 @@ export function callFor(call: ListedCall, /** Whether "You host this call" is sa
     ...(call.moneyOpen ? { moneyOpen: true as const } : {}),
     ...(call.scheduled ? { scheduled: { cents: call.scheduled.cents } } : {}),
     ...(call.about
-      ? { about: { words: call.about.words, idConfirmed: call.about.idConfirmed, member: call.about.member, callsBefore: call.about.callsBefore, lastCallAt: call.about.lastCallAt, note: call.about.note } }
+      ? { about: { words: call.about.words, idConfirmed: call.about.idConfirmed, member: call.about.member, callsBefore: call.about.callsBefore, lastCallAt: call.about.lastCallAt, note: call.about.note, firstCallAt: call.about.firstCallAt, ownPhotoId: call.about.ownPhotoId, person: askerId && call.about.personId ? contactKey(askerId, call.about.personId) : null, latestNote: call.about.latestNote } }
       : {}),
   };
 }
@@ -144,7 +144,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
           insights: home.hosts && (home.followerCount > 0 || Boolean(visits?.length) || (ownPage ? await hasShownPosts(person.id) : false)) ? RESULT_WORDS.title : null,
         }
       : null,
-    calls: home.listed.map((call) => callFor(call, bothSides(home.listed))),
+    calls: home.listed.map((call) => callFor(call, bothSides(home.listed), person.id)),
     // Whether the next call is urgent is the server's yes or no, by its own clock: the card is on the screen only then (plans/69, decision 1).
     next: home.next ? { id: home.next.id, opensAt: roomOpensAt(home.next).toISOString(), notPaid: notPaidYet(home.paymentsOf.get(home.next.id) ?? []), urgent: home.urgent } : null,
     // The website's welcome line, for the same people: no call coming, no request alive either way, nobody followed (choice C).

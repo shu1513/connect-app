@@ -158,6 +158,11 @@ CodeRabbit, merge when green).
    `mobile/src/home/` (calendar, call row, next call), and for the note after a call `mobile/src/app/results.tsx`
    with `mobile/src/requests/note-page.tsx`. New addresses under `/api/app` are added to
    `src/lib/app-door/addresses.ts` and `scripts/app-sweep-check.ts`.
+   As built: the screen for one person is the list's own screen opened for that person
+   (`connect://contacts?person=<mark>`), so the links an installed app already has ("Check in with Sam", a
+   reminder's notification) lead to it. Two new addresses: `GET /api/app/contacts/[key]/notes` (her notes for
+   each call with that person) and `POST /api/app/calls/[id]/call-note` (one call's own note). Everything else
+   is new fields in answers the apps already read.
 5. **The customer's side, website and apps.** Rules 20 and 21: the top of a host's page
    (`src/app/h/[handle]/page.tsx`, read through `gatherHostPage`, which already knows about a block either way
    and about a hidden page's photo; `mobile/src/app/h/[handle].tsx`).

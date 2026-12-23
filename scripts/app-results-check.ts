@@ -132,7 +132,8 @@ const nothingForbidden = (text: string) => !/\btips?\b|tipped|project|contribut|
 // (`summary`: the one page after a call, plans/153-after-a-call-less-to-read.md.)
 const PARTS = "afterEnd,block,bookAgain,booked,cancelled,coming,datedNotes,ended,follow,free,id,invite,note,periods,rating,receipts,record,report,role,roleWords,summary,title,who,write";
 /** A host's answer has one part more wherever she may keep notes about the customer: `callAt`, the call's start, the day a touch on her notes writes (plans/139, rule 7). Never in a customer's answer. */
-const HOST_PARTS = [...PARTS.split(","), "callAt"].sort().join(",");
+// A host's answer has two more: the call's start, for an app from before plans/164, and her notes for each call (plans/164, part 4).
+const HOST_PARTS = [...PARTS.split(","), "callAt", "callNotes"].sort().join(",");
 
 async function main() {
   requireLocalDatabase();

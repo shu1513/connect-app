@@ -22,6 +22,7 @@ import { payOpensAt } from "@/lib/payments/rules";
 import { ownRatingsOf } from "@/lib/ratings/ratings";
 import { mayStillAct } from "@/lib/safety/may-act";
 import { bothSides, callFor } from "./home";
+import { contactKey } from "./people";
 import type { AppCallPage, AppCalls } from "./types";
 
 /** How often the app asks again while a hold may land any second, and while a page can otherwise change by itself. */
@@ -132,6 +133,12 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
     room: state === "room" ? { opensAt: roomOpensAt(call).toISOString(), open: roomState(call, now) === "open", enter: APP_ROOM_WORDS.goToCall } : null,
     // Only for the host, only when there is a note, and never once the call is over.
     about: role === "host" && !callOver && page.about?.text ? { title: CALL_WORDS.aboutTitle(page.otherName ?? "this customer"), text: page.about.text } : null,
+    // For an app that knows "We talked 7 times" (plans/164, rule 6a): the two photos and the count, and her latest note.
+    together:
+      role === "host" && !callOver && page.together
+        ? { times: page.together.talked.times, firstAt: page.together.talked.firstAt, lastAt: page.together.talked.lastAt, ownPhotoId: page.together.ownPhotoId, photoId: page.together.photoId, name: page.otherName ?? "this customer", person: page.together.personId ? contactKey(person.id, page.together.personId) : null }
+        : null,
+    latestNote: role === "host" && !callOver && page.latestNote ? { ...page.latestNote, title: CALL_WORDS.aboutTitle(page.otherName ?? "this customer") } : null,
     cancel:
       !callOver && page.cancel !== "not_allowed"
         ? {
@@ -177,7 +184,7 @@ export async function callsFor(person: { id: string }, kind: "coming" | "past", 
   if (kind === "coming") {
     const { calls, later } = await comingCallRows(person.id, page, now);
     const listed = await listCalls(person.id, calls, now);
-    return { kind, serverNow: new Date().toISOString(), title: CALL_WORDS.comingTitle, calls: listed.map((call) => ({ ...callFor(call, bothSides(listed)), status: null, ownRating: null })), page, more: later, empty: calls.length === 0 ? (page === 1 ? CALL_WORDS.noComing : CALL_WORDS.noMore) : null };
+    return { kind, serverNow: new Date().toISOString(), title: CALL_WORDS.comingTitle, calls: listed.map((call) => ({ ...callFor(call, bothSides(listed), person.id), status: null, ownRating: null })), page, more: later, empty: calls.length === 0 ? (page === 1 ? CALL_WORDS.noComing : CALL_WORDS.noMore) : null };
   }
   const { calls, older } = await pastCallRows(person.id, page, now);
   const listed = await listCalls(person.id, calls, now);

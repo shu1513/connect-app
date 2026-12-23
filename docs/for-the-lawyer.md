@@ -6629,7 +6629,7 @@ it was changed in place and keeps its date.
     requests were sent while she had her "Available now" switch on. It is read from the requests
     themselves, which she sees anyway; nothing new is kept for it.
 
-## 111. "We talked 7 times": a note for each call, a customer's own words shown again, and one page about a customer (new, plan 164, 22 December 2026; asked for by the founder; the host's side is built on the website, the phone apps and the customer's side are not yet)
+## 111. "We talked 7 times": a note for each call, a customer's own words shown again, and one page about a customer (new, plan 164, 22 December 2026; asked for by the founder; the host's side is built on the website and in the phone apps, the customer's side is not yet)
 
 The founder wants a host to know the customer before a call: that the two have a relationship,
 and what they talked about. The plan (`plans/164-we-talked.md`):
@@ -6653,7 +6653,8 @@ As built (22 December 2026): a note for a call is kept in a table of its own
 by the host of that call, once both were in it and it has ended. It is hidden from her while
 either has blocked the other or an account is closed, and it is deleted when either person's
 account is wiped, with her other notes about him. It is in no email, and the founder's pages
-do not show it.
+do not show it. The iPhone and Android apps show a host the same things and keep nothing more
+on the phone: a note is read from Connect each time and is not stored in the app.
 
 Questions:
 
