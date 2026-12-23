@@ -5,6 +5,7 @@ import { InsightsCustomers } from "@/components/insights-customers";
 import { InsightsGraph, InsightsTotals } from "@/components/insights-graph";
 import { PostResult } from "@/components/post-result";
 import { SitePage } from "@/components/site-page";
+import { TWO_WORD_BAR } from "@/components/two-word-bar";
 import { warm } from "@/components/warm-ui";
 import { followSpansOf } from "@/lib/follows/followers";
 import { followerGraph, GRAPH_WORDS, hasFollowerGraph } from "@/lib/follows/graph-rules";
@@ -51,13 +52,14 @@ export default async function InsightsPage(props: PageProps<"/host/insights">) {
   const drawn = hasFollowerGraph(graph);
   // Her posts in the order she chose: the one with the most requests first while there is such an order, unless she asked for the newest.
   const listed = most && !newest ? most : posts;
-  const order = (label: string, href: string, chosen: boolean) =>
+  // The two orders stand in one bar (`TWO_WORD_BAR`): the chosen one is words, the other the way to it.
+  const order = (label: string, href: string, chosen: boolean, second: boolean) =>
     chosen ? (
-      <span className="font-bold" aria-current="true" data-order-chosen>
+      <span className={TWO_WORD_BAR.half(true, second)} aria-current="true" data-order-chosen>
         {label}
       </span>
     ) : (
-      <Link href={href} className="inline-flex min-h-11 items-center underline underline-offset-2">
+      <Link href={href} className={TWO_WORD_BAR.half(false, second)}>
         {label}
       </Link>
     );
@@ -115,9 +117,11 @@ export default async function InsightsPage(props: PageProps<"/host/insights">) {
 
       {/* The two orders, only while a post of these 28 days has a request: otherwise there is nothing to choose. */}
       {most && (
-        <p className="mt-10 flex min-h-11 items-center gap-x-4 text-sm" data-result-orders>
-          {order(RESULT_WORDS.orderMost, "/host/insights", !newest)}
-          {order(RESULT_WORDS.orderNewest, "/host/insights?order=newest", newest)}
+        <p className="mt-10 mb-2" data-result-orders>
+          <span className={TWO_WORD_BAR.bar}>
+            {order(RESULT_WORDS.orderMost, "/host/insights", !newest, false)}
+            {order(RESULT_WORDS.orderNewest, "/host/insights?order=newest", newest, true)}
+          </span>
         </p>
       )}
       {listed.length === 0 ? (

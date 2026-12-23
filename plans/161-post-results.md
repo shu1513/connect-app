@@ -1171,6 +1171,20 @@ transitional right? better word than that? something like "people I have talked 
 - Not built: no picture in the line over the graph or on Home; the older sections of this plan were
   not reworded and keep the first name of the list.
 
+## Part 7, afterwards (23 December 2026): the two choices as one bar
+
+The founder, on the two words "Most earned" / "Most time talked": "this is not the best UI. they look like
+links", then "one button with two words with a divider | and each time you select one the other one is grey".
+
+- **One rounded bar with both words and a thin line between them.** The chosen word stands strong on the
+  page's own colour; the other is grey on grey. Kept small (32 high, smaller words): the founder found the
+  first try, 44 high, "a bit too big". Website: `src/components/two-word-bar.ts`; apps: `TwoWords`
+  in `mobile/src/app/hosting/insights.tsx`.
+- **Used twice on "Insights"**: "Most earned | Most time talked" and, for her posts, "Most requests | Newest"
+  (my choice: the two stood on one page in the same link look).
+- Not changed: "Show all 8" stays a plain underlined word, and "Calendar | List" on her Home page keeps its two
+  separate buttons. No Astra and no CodeRabbit: a change of looks only.
+
 ## What is not built, and why (kept up to date)
 
 - **Part 7, left out on purpose:** no other length than the graph's 28 days (the founder: "28 days"); no

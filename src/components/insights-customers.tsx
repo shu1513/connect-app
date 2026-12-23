@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { HostPhoto } from "@/components/host-photo";
+import { TWO_WORD_BAR } from "@/components/two-word-bar";
 
 /** One part of a row: in one piece, with its dot before it (the way of the line over the graph). */
 const part = "whitespace-nowrap before:inline-block before:w-[1em] before:text-center before:font-normal before:text-[#57534e] before:content-['·']";
@@ -15,7 +16,7 @@ export type CustomerRow = { id: string; name: string; href: string | null; photo
  * talked, as places in `rows`. The first few are shown, and "Show all 23" brings the rest. Each time the page is
  * opened it starts with "Most earned". The two-way choice is only there with more than one person.
  *
- * Both words of the choice stay buttons, so a keyboard keeps its place on the one that was pressed; and after
+ * The choice is one bar with the two words in it (`TWO_WORD_BAR`). Both words stay buttons, so a keyboard keeps its place on the one that was pressed; and after
  * "Show all" the place moves to the first row that came, since the button itself is gone.
  */
 export function InsightsCustomers({
@@ -43,7 +44,7 @@ export function InsightsCustomers({
       type="button"
       aria-pressed={order === which}
       onClick={() => setOrder(which)}
-      className={`inline-flex min-h-11 items-center ${order === which ? "font-bold" : "underline underline-offset-2"}`}
+      className={TWO_WORD_BAR.half(order === which, which === "time")}
       data-customers-order={which}
       data-customers-chosen={order === which ? which : undefined}
     >
@@ -54,10 +55,12 @@ export function InsightsCustomers({
     <section className="mt-10 text-sm" data-insights-customers>
       <h2 className="font-bold">{words.title}</h2>
       {rows.length > 1 && (
-        <p className="flex min-h-11 items-center gap-x-4">
-          {choice("earned", words.byEarned)}
-          {choice("time", words.byTime)}
-        </p>
+        <div className="mt-3 mb-4">
+          <div className={TWO_WORD_BAR.bar} role="group" aria-label={words.title}>
+            {choice("earned", words.byEarned)}
+            {choice("time", words.byTime)}
+          </div>
+        </div>
       )}
       <ul className={`${rows.length > 1 ? "" : "mt-2"} space-y-3`}>
         {listed.map((one, at) => (
