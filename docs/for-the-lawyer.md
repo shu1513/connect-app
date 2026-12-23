@@ -6566,6 +6566,10 @@ each post. The counting is switched on. What it does, as built:
 The Privacy Policy draft of 22 December 2026 says this in sections 2.2 (what is counted), 3
 (legitimate interest, with the right to object), 4.1 (what a host sees, and that she may be
 able to tell which post a request came from) and 7 (the 30 minutes).
+Since part 5 (questions 10 to 12 below) the same draft also says, in the same sections: the
+number per host and day and its 35 days, that a host may tell from it that a request came from
+a post, and that a host's price changes are kept for 35 days. The draft was not online yet, so
+it was changed in place and keeps its date.
 
 **Questions:**
 
@@ -6599,18 +6603,31 @@ able to tell which post a request came from) and 7 (the 30 minutes).
    post that was on the screen, a press on the host's name), under the same rules, and show
    the host the same page. Nothing more is kept than on the website. The Privacy Policy
    draft speaks of "your home feed" without naming the website, so it was not changed.
-10. Planned, not built (plans/161-post-results.md, part 5): the graph of a host's requests would show
-    in a second colour how many of a day's requests came from a post (the customer pressed her name
-    on a post in his feed and asked within 30 minutes). For this one number per host and day would
-    be kept for 35 days, with no name and no post. A host who had one request on a day could then
-    see afterwards that this person's request came from a post, also when the post is gone; today
-    she could only notice it by watching a post's number change. Is the limit of 5 followers enough
-    here, and what must the Privacy Policy say (sections 2.2, 4.1 and 7)? Nothing of it is online.
-    Also planned in the same part (the founder, 22 December 2026): a booking made with membership
-    time would no longer be counted as a request in these numbers (in the graph, for a post, and
-    beside the visits to her page); and each change of a host's own price (the moment, the old and
-    the new price) would be kept for 35 days and shown to her alone as a mark on her graph. Does
-    the Privacy Policy need a sentence for a host's own price changes?
+10. **Built on 22 December 2026, on the website** (plans/161-post-results.md, part 5, the first of three
+    pieces; not online yet). The graph of a host's requests shows in a second colour how many of a
+    day's requests came from a post (the customer pressed her name on a post in his feed and asked
+    within 30 minutes), and says the sum beside the total: "25 requests · 14 from posts". For this
+    one number per host and day is kept: her account, the day on her own clock, the time zone it
+    was counted in, and the number. No name and no post. It is deleted after 35 days, and when her
+    account is closed or wiped. A host with fewer than 5 followers, or with the founder's switch
+    off, is handed none of it. A host who had one request on a day can see afterwards that this
+    person's request came from a post, also when the post is gone; before, she could only notice
+    it by watching a post's number change. Is the limit of 5 followers enough here, and are the
+    Privacy Policy draft's new sentences right (sections 2.2, 4.1 and 7)?
+11. Built in the same piece (the founder, 22 December 2026): a booking made with membership time
+    is no longer counted as a request in these numbers (in the graph, for a post, and beside the
+    visits to her page). The numbers a post already had stay as they were. "New" still means: he
+    had never sent her a request before. The Privacy Policy draft says "A call booked with
+    membership time is not counted as a request here."
+12. Built in the same piece: each change of a host's own price (the moment, the old and the new
+    price, and the call length the words are said for) is kept for 35 days, and deleted when her
+    account is closed or wiped. It will be shown to her alone as a mark on her graph (the next
+    piece); nothing shows it yet. A closed account gets no such record. The Privacy Policy draft
+    has a sentence for it in section 2.2 and a line in section 7. Is that sentence needed, and
+    is it enough?
+13. Also said beside the total since this piece: "6 from Available now", how many of the 28 days'
+    requests were sent while she had her "Available now" switch on. It is read from the requests
+    themselves, which she sees anyway; nothing new is kept for it.
 
 ## 111. "We talked 7 times": a note for each call, a customer's own words shown again, and one page about a customer (new, plan 164, 22 December 2026; asked for by the founder; a plan only, nothing is built)
 
@@ -6649,7 +6666,7 @@ Questions:
    YouTube account. He agreed that his hosts see the account's name (section 82), not his posts.
    What would he have to be told, or agree to, first?
 
-## 112. A host's page found by Google and by AI: "you can book a call with him here" (new, plan 165, 22 December 2026; asked for by the founder; a plan only, nothing is built)
+## 112. A host's page found by Google and by AI: "you can book a call with him here" (new, plan 165, 22 December 2026; asked for by the founder; part 1, her page, is built: the title, the line and the facts for machines; the list of pages and the robots file are not yet)
 
 The founder wants a person who asks Google or an AI about a creator to be told that he can
 book a call with her on Creator Blvd, and to be handed her page. The plan

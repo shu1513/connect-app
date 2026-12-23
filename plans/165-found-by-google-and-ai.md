@@ -1,6 +1,6 @@
 # Plan 165: "You can book a call with him here" — a host's page found by Google and by AI
 
-A plan only. Nothing here is built.
+Part 1 (her page) is built. Parts 2 to 4 are not.
 
 The founder, 22 December 2026: "the host's one-pager. in today's age things need to be able to be found by AI,
 all the AEO SEO GEO things. can we make the host's one-pager easily known by the AI ... and possibly recommended by
@@ -72,7 +72,9 @@ Almost nothing changes for a person who looks at Maya's page. No new text stands
    video call". Her name stays first.
 7. **The line under a search result**: "Book a private one-on-one video call with Maya (YouTube @mayacooks) on
    Creator Blvd." Then the price of her first length in the page's own words, "$40.00 for 30 minutes." Then the
-   beginning of her "about" text, cut at a whole word, to 160 characters in all.
+   beginning of her "about" text, cut at a whole word, to 160 characters in all. Only her "about" text is ever
+   cut: the price and its length always stand whole. With a long name and a long account name the first
+   sentences alone pass 160; then her account is left out of the line (it stands in the title).
 8. **"Book" is said only when her page offers it.** The title and the line invite to book exactly when her page
    shows a stranger her lengths to choose from: she takes calls, she can be paid, requests are not switched off,
    and she has hours that are not only for members. Otherwise the title is as today, "Maya (YouTube
@@ -103,10 +105,17 @@ Almost nothing changes for a person who looks at Maya's page. No new text stands
     Claude-User, PerplexityBot, Perplexity-User). Part 1 first looks at what such a reader really receives from
     her page. Only if the title comes late is the framework told to send it first to every reader
     (`htmlLimitedBots` in `next.config.ts`); the price is that every page waits for its title before it starts.
+    **Looked at, 22 December 2026:** the app built as the live site is built, her page asked for as Googlebot,
+    Bingbot and each of the eight AI readers, and as a browser: every one got the title, the line and the main
+    address in the head of the page. Nothing was changed in the framework's settings. Her page has no "loading"
+    step of its own, so the framework sends nothing before the title is known. `scripts/link-preview-check.ts`
+    asks this again on every run, so a later change that makes the title late is seen.
 13. **One main address.** Her page opens under many addresses (with a chosen length or time in them). Each says
     that its main address is `/h/maya`, so a search engine counts them as one page.
 14. **Her account links say "this is me".** The links under her name get the mark `me`, and lose the mark
     `nofollow`, which asks a search engine not to tie the two pages together. Other links people typed keep it.
+    A YouTube link leads to the channel's lasting address where we hold it, and still reads "YouTube @mayacooks":
+    a name she gave up can be taken by someone else after 14 days, and "this is me" must never point there.
 15. **Pages that are not to be found** carry "do not list": our search page with typed words in its address, and
     the two diary pages of a project (`/h/maya/project`), which have titles of their own and no part in this
     goal. The booking step, the membership step and "Available now" need nothing: a stranger is sent to sign in.

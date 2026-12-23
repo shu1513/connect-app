@@ -1,7 +1,8 @@
+import Link from "next/link";
 import { AboutCustomer } from "@/components/about-customer";
 import { WeTalkedLines } from "@/components/we-talked";
 import { type CustomerDetails } from "@/lib/home/rules";
-import { photosTogether } from "@/lib/home/we-talked";
+import { pageWords, personPage, photosTogether } from "@/lib/home/we-talked";
 
 /**
  * What a host sees about the customer of a call she hosts, on the home page (plans/38): what they
@@ -13,10 +14,13 @@ import { photosTogether } from "@/lib/home/we-talked";
  * these lines shows it: when it stands there together with her own (`CallPhoto`), the sentence says "We";
  * without the two photos it names him, "Sam and I talked 7 times". Before a first call: "First call with you".
  *
+ * `page`: with the link "Sam's page" to the page about this customer (plans/164, rule 19), where she looks at
+ * one call: the box a press on her calendar opens, and the card of the next call. Not in the rows of a list.
+ *
  * It draws what it is given and decides nothing: the server makes these details for the host of
  * the call only (src/lib/home/customer-details.ts), and a call without them draws nothing here.
  */
-export function CustomerDetailsLines({ callId, name, about, photoId = null, short = false }: { callId: string; name: string; about: CustomerDetails; photoId?: string | null; short?: boolean }) {
+export function CustomerDetailsLines({ callId, name, about, photoId = null, short = false, page = false }: { callId: string; name: string; about: CustomerDetails; photoId?: string | null; short?: boolean; page?: boolean }) {
   const first = about.callsBefore <= 0;
   const together = photosTogether(about.callsBefore, about.ownPhotoId, photoId);
   return (
@@ -47,6 +51,13 @@ export function CustomerDetailsLines({ callId, name, about, photoId = null, shor
       )}
       {/* The key: when this place comes to hold another call, a note that was open is closed again. */}
       {about.note && <AboutCustomer key={callId} name={name} text={about.note} folded />}
+      {page && about.personId && (
+        <p>
+          <Link href={personPage(about.personId)} className="inline-flex min-h-11 items-center underline underline-offset-2" data-person-page={about.personId}>
+            {pageWords(name)}
+          </Link>
+        </p>
+      )}
     </div>
   );
 }

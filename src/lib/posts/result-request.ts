@@ -4,6 +4,7 @@
  */
 import { and, eq, gt, lte, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { dayOf } from "@/lib/home/rules";
 import { sentToHost } from "@/lib/people/contacts";
 import { switches } from "@/lib/safety/switches";
 import { countedSince, pressedSince } from "./result-rules";
@@ -11,6 +12,7 @@ import { countedSince, pressedSince } from "./result-rules";
 const videos = schema.networkPosts;
 const texts = schema.textPosts;
 const presses = schema.postPresses;
+const days = schema.postRequestDays;
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -22,6 +24,11 @@ export const COUNT_WAIT_MS = 1500;
  * her name on one of her posts in the last 30 minutes, that post gets the request, while it is in its first 7
  * days. And one "from a new person" when he had never sent her a request before this one (R14). The note stays
  * its 30 minutes, so a second request in that time counts too.
+ *
+ * Part 5: when a post of hers really got the request, the day's number goes up too: "Maya, 12 December: 3", the
+ * day of the request's own time on her clock, kept with her time zone. No names, no post. It is what the graph of
+ * her requests draws in a second colour. A press just before the post's 7th day and a request just after it counts
+ * for nothing, and so adds nothing to the day. Both counts are this one small step: if either fails, both are undone.
  *
  * Counting must never stand in the way of a request: it runs in a step of its own inside the caller's step, and
  * whatever goes wrong in it is undone alone and only written to the log. Two things keep it from holding a
@@ -49,12 +56,18 @@ export async function countRequestInStep(tx: Tx, request: { id: string; hostId: 
       // The short wait is for this step alone: it is put back before the step ends (and by itself if the step fails).
       const [{ was }] = (await step.execute(sql`select current_setting('lock_timeout') as was`)) as unknown as { was: string }[];
       await step.execute(sql`select set_config('lock_timeout', ${`${COUNT_WAIT_MS}ms`}, true)`);
-      await step.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, request.hostId)).for("key share");
+      const [host] = await step.select({ id: schema.user.id, timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, request.hostId)).for("key share");
       // Only a post that is hers: the note names the host it was written for.
-      if (press.text) {
-        await step.update(texts).set({ resultRequests: sql`${texts.resultRequests} + 1`, resultNewRequests: sql`${texts.resultNewRequests} + ${fresh}` }).where(and(eq(texts.id, press.postId), eq(texts.userId, request.hostId), gt(texts.createdAt, countedSince(now))));
-      } else {
-        await step.update(videos).set({ resultRequests: sql`${videos.resultRequests} + 1`, resultNewRequests: sql`${videos.resultNewRequests} + ${fresh}` }).where(and(eq(videos.id, press.postId), eq(videos.userId, request.hostId), gt(videos.createdAt, countedSince(now))));
+      const counted = press.text
+        ? await step.update(texts).set({ resultRequests: sql`${texts.resultRequests} + 1`, resultNewRequests: sql`${texts.resultNewRequests} + ${fresh}` }).where(and(eq(texts.id, press.postId), eq(texts.userId, request.hostId), gt(texts.createdAt, countedSince(now)))).returning({ id: texts.id })
+        : await step.update(videos).set({ resultRequests: sql`${videos.resultRequests} + 1`, resultNewRequests: sql`${videos.resultNewRequests} + ${fresh}` }).where(and(eq(videos.id, press.postId), eq(videos.userId, request.hostId), gt(videos.createdAt, countedSince(now)))).returning({ id: videos.id });
+      if (host && counted.length > 0) {
+        // A day counted in another time zone than hers of now is not shown any more: it starts again at one.
+        const zone = host.timeZone ?? "UTC";
+        await step
+          .insert(days)
+          .values({ hostId: request.hostId, day: dayOf(now, zone), timeZone: zone, requests: 1 })
+          .onConflictDoUpdate({ target: [days.hostId, days.day], set: { requests: sql`case when ${days.timeZone} = ${zone} then ${days.requests} + 1 else 1 end`, timeZone: zone } });
       }
       await step.execute(sql`select set_config('lock_timeout', ${was}, true)`);
     });

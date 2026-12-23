@@ -407,7 +407,7 @@ export function CallsCalendar({
                 <div data-call={chosenCall.id}>
                   <div className="flex items-start gap-3">
                     <CallPhoto call={chosenCall} />
-                    <CallWords call={chosenCall} timeOnly={false} />
+                    <CallWords call={chosenCall} timeOnly={false} page />
                   </div>
                   <p className="mt-4">
                     <Link href={callAddress(chosenCall)} className={onward}>

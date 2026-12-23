@@ -26,9 +26,10 @@ import { dropPhotoIfSourceGone } from "./photo-steps";
 import { dropSourcesIfAccountGone, openSourceInStep, setSourceOn, sourceIsAnothers, sourceOfSignedInStep } from "@/lib/posts/sources";
 import { isAccountKey, isPostNetwork } from "@/lib/posts/rules";
 import { YOUTUBE_INTRO } from "@/lib/intro/rules";
-import { isNetwork, NETWORKS, readSocialName, type Network } from "./social";
+import { isNetwork, lastingAddress, NETWORKS, readSocialName, type Network } from "./social";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
+import { notePriceChangeInStep } from "./price-changes";
 
 /** A problem the person can fix. Its message is safe to show them. */
 export class ProfileError extends Error {}
@@ -245,6 +246,12 @@ export async function updateHostProfile(
     // The host's calendar lock first: a membership month is written down under the same lock while it
     // reads this price, so a month can never start at a price above the regular one.
     await lockCalendar(tx, userId);
+    // Her account's line before her profile's, the order `setTopPrice` uses: a change of her price is kept for her
+    // graph (plans/161, part 5), and never for an account that is closed, which deletes that history in its own step.
+    const [person] = await tx.select({ closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, userId)).for("no key update");
+    // A save that was on its way while her account was closed changes nothing: otherwise she would find another
+    // price when the account is opened again, with no record of the change.
+    if (!person || person.closedAt) throw new ProfileError("Your account cannot do this at the moment.");
     const [profile] = await tx.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)).for("update");
     if (!profile) throw new ProfileError("You do not have a host profile yet.");
     // Checked with the profile's lock held, against this host's own top price as it is at this moment (plans/48):
@@ -256,7 +263,9 @@ export async function updateHostProfile(
         `Your regular price cannot be lower than your member price (${moneyText(floor)} per 15 minutes). Lower the member price first. Your regular price can follow when the months at the old price have ended.`,
       );
     }
-    await tx.update(schema.hostProfiles).set({ ...details, updatedAt: new Date() }).where(eq(schema.hostProfiles.userId, userId));
+    const now = new Date();
+    await tx.update(schema.hostProfiles).set({ ...details, updatedAt: now }).where(eq(schema.hostProfiles.userId, userId));
+    await notePriceChangeInStep(tx, { hostId: userId, wasPer15Cents: profile.pricePer15Cents, nowPer15Cents: details.pricePer15Cents, at: now });
   });
 }
 
@@ -302,10 +311,13 @@ export async function setTopPrice(input: { userId: string; topPricePer15Cents: n
         );
       }
     }
+    const now = new Date();
     await tx
       .update(schema.hostProfiles)
-      .set({ topPricePer15Cents: input.topPricePer15Cents, ...(lowered ? { pricePer15Cents: top } : {}), updatedAt: new Date() })
+      .set({ topPricePer15Cents: input.topPricePer15Cents, ...(lowered ? { pricePer15Cents: top } : {}), updatedAt: now })
       .where(eq(schema.hostProfiles.userId, input.userId));
+    // Her price came down with it: kept for her graph, as her own change is (plans/161, part 5). Not for a closed account.
+    if (lowered && !person.closedAt) await notePriceChangeInStep(tx, { hostId: input.userId, wasPer15Cents: profile.pricePer15Cents, nowPer15Cents: top, at: now });
     await recordAdminAction(
       {
         adminId: input.by,
@@ -503,7 +515,8 @@ export type PublicProfile = {
   /** The codes of the languages the host can hold a call in (languages.ts). Empty for a host who has not chosen yet. */
   languages: string[];
   /** Her confirmed accounts, in the order of `FIRST_PROVEN`: the one at the front is the page's heading. */
-  socials: Array<{ network: Network; label: string; name: string; url: string }>;
+  /** `lasting`: the account's address that cannot change hands, where we hold one (`lastingAddress` in social.ts). For the facts for machines and for the link under her name on the website (plans/165, rules 11 and 14); the phone apps are handed `url`. */
+  socials: Array<{ network: Network; label: string; name: string; url: string; lasting: string | null }>;
 };
 
 /**
@@ -538,7 +551,7 @@ export async function publicProfile(typedHandle: string): Promise<PublicProfile 
     );
   if (!row) return null;
   const socials = await db
-    .select({ network: schema.socialAccounts.network, nameKey: schema.socialAccounts.nameKey, url: schema.socialAccounts.url })
+    .select({ network: schema.socialAccounts.network, nameKey: schema.socialAccounts.nameKey, url: schema.socialAccounts.url, providerAccountId: schema.socialAccounts.providerAccountId })
     .from(schema.socialAccounts)
     .where(and(eq(schema.socialAccounts.userId, row.userId), isNotNull(schema.socialAccounts.confirmedAt), SHOWN_TO_OTHERS))
     // The first one is the page's heading (plans/62-stand-in-hosts.md, decision 28): the one she picked, else the one proven first.
@@ -553,7 +566,7 @@ export async function publicProfile(typedHandle: string): Promise<PublicProfile 
     languages: row.languages,
     socials: socials
       .filter((s) => isNetwork(s.network))
-      .map((s) => ({ network: s.network as Network, label: NETWORKS[s.network as Network].label, name: s.nameKey, url: s.url })),
+      .map((s) => ({ network: s.network as Network, label: NETWORKS[s.network as Network].label, name: s.nameKey, url: s.url, lasting: lastingAddress(s.network, s.providerAccountId) })),
   };
 }
 

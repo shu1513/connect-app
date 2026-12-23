@@ -5,7 +5,7 @@ import { endMember, offerLess, offerMore, pauseMember, saveMembership, takeBackM
 import { HOST_WORDS } from "@/lib/membership/host-words";
 import { MembershipError } from "@/lib/membership/rules";
 import { withNotice } from "@/lib/notice";
-import { personPlace } from "@/lib/people/people-words";
+import { personPage } from "@/lib/home/we-talked";
 import { requireActiveUser } from "@/lib/session";
 
 /**
@@ -22,13 +22,13 @@ const toPart = (text: string): string => withNotice("/host", text) + "#membershi
 
 /**
  * Where a press on a member's row sends the browser: back to the "Membership" part of Hosting, or, for a row drawn
- * on "People you have talked to" (plans/138-manage-membership-on-the-people-list.md, rule 4), to that person's box
- * there. The form only says beside whom it stood; the people list decides again whether that is someone on her list.
- * The sentence is signed for that one box (`personPlace`): a link cannot move it to another person's box, or to the top.
+ * on the page about one person (plans/138-manage-membership-on-the-people-list.md, rule 4; a page of their own since
+ * plans/164-we-talked.md), to that page. The form only says beside whom it stood; the page decides again whether
+ * that is someone she may open. The sentence is signed for that one page: a link cannot move it to another person's.
  */
 function backTo(formData: FormData, text: string): string {
   const person = String(formData.get("person") ?? "");
-  return /^[A-Za-z0-9_-]{1,64}$/.test(person) ? `${withNotice(`/contacts?at=${person}`, text, personPlace(person))}#person-${person}` : toPart(text);
+  return /^[A-Za-z0-9_-]{1,64}$/.test(person) ? withNotice(personPage(person), text) : toPart(text);
 }
 
 function problem(error: unknown): string {
