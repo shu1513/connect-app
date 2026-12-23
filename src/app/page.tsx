@@ -32,6 +32,8 @@ import { writeLineOnHome } from "@/lib/posts/text";
 import { homeFeedFor } from "@/lib/posts/views";
 import { readNotice } from "@/lib/notice";
 import { BECOME_PATH } from "@/lib/profiles/become-words";
+import { siteAddress } from "@/lib/profiles/host-page";
+import { factsText, siteFacts } from "@/lib/profiles/found-words";
 import { firstLines } from "@/lib/projects/rules";
 import { switches } from "@/lib/safety/switches";
 import { getSignedIn, requireUser } from "@/lib/session";
@@ -68,6 +70,8 @@ async function FrontPage() {
   const footerLink = `inline-flex min-h-11 min-w-11 items-center justify-center underline underline-offset-2 hover:text-[#9a3412] ${focus}`;
   return (
     <div className={warm.root}>
+      {/* What this site is, for a search engine and an AI reader (plans/165-found-by-google-and-ai.md, rule 19). Nobody sees it. */}
+      <script type="application/ld+json" data-site-facts dangerouslySetInnerHTML={{ __html: factsText(siteFacts(siteAddress())) }} />
       {/* One line on a phone too, with the longer "Create an account" (plans/75-easier-to-use.md, choice K): closer together under 640 pixels. */}
       <header data-site-header="visitor" className="mx-auto flex max-w-[1040px] flex-wrap items-center justify-between gap-x-2.5 gap-y-0 px-4 py-3 sm:gap-4 sm:p-6">
         {/* The name gets smaller with the screen, so that the bar stays one line on a phone 360 pixels wide or wider (plans/109). */}

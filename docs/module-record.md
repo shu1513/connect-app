@@ -23862,3 +23862,48 @@ address of the list with its person still named; and `membership-journey-check` 
 invite" with someone she could invite a moment before. Not taken: a host can still, by hand, have the sentence of
 a step on one of her people shown on the page of another of her people (she fools only herself, and the old list
 allowed the same), and a sentence's signature does not name the host (so for every page of the site, by design).
+
+## Plan 165, part 1: her page says "Book a one-on-one video call" to Google and to AI (22 December 2026)
+
+`plans/165-found-by-google-and-ai.md`. The founder wants a person who asks Google or an AI about a creator to be
+told: "hey you can actually book a call with him here at his page on Creator Blvd. here is his page". The plan
+has four parts. This is the first: what her own page hands to a search engine and to an AI reader. The two new
+lines of "Share your link", the list of pages with the robots file, and telling Google and Bing follow.
+
+Built: nothing a person sees on her page changed. For machines, her page now has a title that says what can be
+done there ("Maya (YouTube @mayacooks) · Book a one-on-one video call"), a line for under a search result (the
+invitation, the price of her first length, the beginning of her "about" text, 160 characters at most, the price
+never cut), one main address for all the addresses the page opens under, and a hidden block of facts in
+schema.org's words: a profile page about one person, her account names as her other names, "the same as" each
+account her page lists (a YouTube channel by its lasting address), the service, and one offer for each length at
+the sum her page shows. The words and the block are plain rules in `src/lib/profiles/found-words.ts`. "Book" is
+said only when her page offers it (`canBeAsked`: she takes calls, can be paid, requests are not switched off, and
+her hours are not only for her members); the title, the line, the facts and the page are made from one answer
+(`ordinaryOffer`, asked once for a request), so someone she has blocked is told no more by them than by the page.
+The card a chat app makes from her link kept its own title and sentence. Her account links under her name carry
+the mark `me` in place of `nofollow`. "Do not list" stands on a hidden page a member opens, on a list of search
+results, and on a project's two diary pages. The visitor's home page says for machines what Creator Blvd is. No
+change to the database.
+
+The late title (rule 12): the app was built as the live site is built and her page asked for as Googlebot,
+Bingbot, eight AI readers and a browser. Every one got the title, the line and the main address in the head of
+the page, so nothing was changed in the framework's settings.
+
+Checked: the tests of the website (2,801, with 18 new ones for the words, the facts and the lasting address), and
+`scripts/link-preview-check.ts` on a private database against the built app, with three new sections: what each
+reader receives, "Book" only when the page offers it (someone blocked, a host who cannot be paid, members-only
+hours, a paused account), and the pages around her page.
+
+Astra's read of the code (GPT-6.3 Astra, effort high) found no leak and nothing wrong in the use of the
+framework; it compared the sums in the facts with the page's own for every length from 5 to 360 minutes at five
+prices (1,780 comparisons, all equal). Five points, all taken: her YouTube link itself leads to the lasting
+channel address, since a name she gave up can pass to someone else; the line never cuts the price or its length
+("$120.00 for 1 hour…" for an hour and a half), only her "about" text, and with very long names her account is
+left out of the line; the facts take their price from the same answer as their lengths; the check script says
+plainly when the app has no Stripe key or requests are switched off; and it reads the page's own rows of lengths,
+and asks that the person and the service stay in the facts when the offers go.
+
+CodeRabbit had reached its review limit on pull request 578 ("Next included review available in 27 minutes"), so
+by the standing rule the whole change was read line by line by me in its place. One comment in the code said the
+lasting address was only for the facts for machines, when the link under her name uses it too; it was corrected.
+Nothing else was found.
