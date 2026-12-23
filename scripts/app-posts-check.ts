@@ -114,6 +114,7 @@ const refusal = (reply: Reply) => (reply.json as Refusal | null)?.error?.code ??
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
+const MINUTE = HOUR / 60;
 
 async function main() {
   requireLocalDatabase();
@@ -479,8 +480,72 @@ async function main() {
       check("\"Share your link\" carries her page's own address, and the requests chart has the same 28 days", read?.share?.label === "Share your link" && read.share.url.endsWith(`/h/${handle}`) && read.requests.days.length === 28 && read.requests.days.map((day) => day.label).join() === read.followers.days?.map((day) => day.label).join() && read.requests.total === null && read.requests.dot === "Post", JSON.stringify([read?.share, read?.requests.total, read?.requests.dot]));
       check("her posts are listed with how each did, the newest first", read?.posts[0]?.words === `Video 1 of ${RUN}` && read.posts[0].line === line && read.posts[2]?.line === null && read.noPosts === null, JSON.stringify(read?.posts.slice(0, 3)));
       check("nobody is named in it: no follower's name or account id, and not her own account id", ![sam, ...fans].some((one) => insights.text.includes(one.id) || insights.text.includes(one.name)) && !insights.text.includes(anna.id));
+
+      // Part 5 (plans/161-post-results.md): the one graph, the two orders and her home screen's part, beside the fields an older app reads.
+      const { resultParts } = await import("../src/lib/posts/result-rules");
+      const { dayOf } = await import("../src/lib/home/rules");
+      const twoLines = resultParts({ views: 1, opens: 1, requests: 0, newRequests: 0 });
+      check(
+        "part 5, with followers and no request: the graph has her followers on each of the same 28 days, no bar, and no word about requests; never a \"0\"",
+        read?.graph?.title === "Last 28 days" && read.graph.days.length === 28 && read.graph.days.map((day) => day.label).join() === read.followers.days?.map((day) => day.label).join() && read.graph.days[27].followers === 5 && read.graph.days.every((day) => day.requests === 0 && day.fromPosts === 0 && day.prices === 0 && !day.crowded) && read.graph.followers === read.followers.line && read.graph.requests === null && read.graph.fromPosts === null && read.graph.fromNow === null && read.graph.prices.length === 0 && !/\b0 (requests|from)/.test(JSON.stringify(read.graph)),
+        JSON.stringify([read?.graph?.title, read?.graph?.followers, read?.graph?.requests]),
+      );
+      check(
+        "with no post that has a request there is one order only, her newest posts in two lines, and her home screen gets the link and no posts",
+        read?.orders?.most === null && read.orders.newest.label === "Newest" && read.orders.newest.posts.length === read.posts.length && read.orders.newest.posts[0]?.words === `Video 1 of ${RUN}` && read.orders.newest.posts[0].requests === twoLines.requests && read.orders.newest.posts[0].views === twoLines.views && twoLines.requests === null && Boolean(twoLines.views) && read.home?.link === "Insights" && read.home.posts.length === 0,
+        JSON.stringify([read?.orders?.most, read?.orders?.newest.posts[0], read?.home]),
+      );
+      // One request, sent while she was "Available now" and counted for a post; that post has two requests; and her price went up two days ago.
+      const sentAt = new Date(now.getTime() - 5 * MINUTE);
+      const startsAt = new Date(Math.floor((now.getTime() + 2 * DAY) / 1000) * 1000);
+      const requestKey = randomUUID();
+      try {
+        await db.insert(schema.bookings).values({ hostId: anna.id, customerId: sam.id, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 3000, totalCents: 6000, freeCancelMinutes: 0, stage: "ran_out", source: "now", requestKey, requestedAt: sentAt, respondBy: new Date(now.getTime() - MINUTE) });
+        await db.insert(schema.postRequestDays).values({ hostId: anna.id, day: dayOf(sentAt, "America/New_York"), timeZone: "America/New_York", requests: 1 });
+        await db.insert(schema.hostPriceChanges).values({ hostId: anna.id, changedAt: new Date(sentAt.getTime() - 2 * DAY), wasPer15Cents: 2500, nowPer15Cents: 3000, lengthMinutes: 30 });
+        await db.update(posts).set({ resultRequests: 2, resultNewRequests: 1 }).where(eq(posts.id, idOf(3)));
+        const busyReply = await insightsOf(anna);
+        const busy = busyReply.json as AppInsights | null;
+        // The request's own day and the price change's, two days before it, found by their dates on her clock.
+        const stamp = (at: Date) => new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" }).format(at);
+        const [sentLabel, priceLabel] = [stamp(sentAt), stamp(new Date(sentAt.getTime() - 2 * DAY))];
+        const sentDay = busy?.graph?.days.find((day) => day.requests > 0);
+        const priceDay = busy?.graph?.days.find((day) => day.prices > 0);
+        check(
+          "with a request: \"1 request\", \"1 from a post\", \"1 from Available now\", a bar on its day with its part from a post, and the app's own reader takes it",
+          isInsights(busy) && busy.graph?.requests === "1 request" && busy.graph.fromPosts === "1 from a post" && busy.graph.fromNow === "1 from Available now" && sentDay?.requests === 1 && sentDay.fromPosts === 1 && sentDay.label === sentLabel && busy.graph.days.filter((day) => day.requests > 0).length === 1 && busy.graph.said.includes("1 from Available now"),
+          JSON.stringify([busy?.graph?.requests, busy?.graph?.fromPosts, busy?.graph?.fromNow, sentDay]),
+        );
+        check(
+          "the change of her price: one mark under its day, the line \"… · $50.00 → $60.00 for 30 minutes\", and the same said for a screen reader",
+          busy?.graph?.prices.length === 1 && busy.graph.prices[0].line === `${priceLabel} · $50.00 → $60.00 for 30 minutes` && priceDay?.label === priceLabel && busy.graph.prices[0].said.includes("your price changed from $50.00 to $60.00 for 30 minutes") && busy.graph.days.reduce((sum, day) => sum + day.prices, 0) === 1 && busy.graph.said.includes("your price changed"),
+          JSON.stringify(busy?.graph?.prices),
+        );
+        check(
+          "\"Most requests\" comes first, with the post that has two requests on top in two lines; her home screen gets that post; the old fields are as they were",
+          busy?.orders?.most?.label === "Most requests" && busy.orders.most.posts[0]?.words === `Video 3 of ${RUN}` && busy.orders.most.posts[0].requests === "2 requests · 1 from a new person" && busy.orders.most.posts.length === busy.orders.newest.posts.length && busy.home?.posts.length === 1 && busy.home.posts[0].words === `Video 3 of ${RUN}` && busy.posts[0]?.words === `Video 1 of ${RUN}` && busy.orders.newest.posts[0]?.words === `Video 1 of ${RUN}` && busy.posts.find((post) => post.words === `Video 3 of ${RUN}`)?.line === resultLine({ views: 0, opens: 0, requests: 2, newRequests: 1 }) && busy.requests.total === "1 request" && busy.followers.line === read?.followers.line,
+          JSON.stringify([busy?.orders?.most?.posts[0], busy?.home]),
+        );
+        await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, anna.id));
+        const pausedReply = await insightsOf(anna);
+        const paused = pausedReply.json as AppInsights | null;
+        await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, anna.id));
+        check("nobody is named in the answer with requests either, nor in a paused account's: no follower's or customer's name or account id, and not her own id", ![busyReply, pausedReply].some((reply) => [sam, ...fans].some((one) => reply.text.includes(one.id) || reply.text.includes(one.name)) || reply.text.includes(anna.id)));
+        check("a paused account keeps its graph, and her home screen gets no posts", isInsights(paused) && paused.graph?.requests === "1 request" && paused.home?.posts.length === 0 && paused.home.link === "Insights", JSON.stringify(paused?.home));
+      } finally {
+        // Each step on its own: one that fails does not keep the others from running.
+        for (const step of [
+          () => db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, anna.id)),
+          () => db.update(posts).set({ resultRequests: 0, resultNewRequests: 0 }).where(eq(posts.id, idOf(3))),
+          () => db.delete(schema.bookings).where(eq(schema.bookings.requestKey, requestKey)),
+          () => db.delete(schema.postRequestDays).where(eq(schema.postRequestDays.hostId, anna.id)),
+          () => db.delete(schema.hostPriceChanges).where(eq(schema.hostPriceChanges.hostId, anna.id)),
+        ]) await step().catch((error) => check("afterwards: what the check of part 5 wrote is removed", false, String(error).slice(0, 200)));
+      }
+
       const [none, guestInsights] = [await insightsOf(ben), await insightsOf(null)];
       const nobody = none.json as AppInsights | null;
+      check("part 5, for someone nobody follows and nobody asked: no graph, no order by requests, and no link or post for the home screen", nobody?.graph === null && nobody.orders?.most === null && nobody.orders.newest.posts.length === 0 && nobody.home?.link === null && nobody.home.posts.length === 0, JSON.stringify([nobody?.graph, nobody?.home]));
       check("someone nobody follows reads \"Nobody follows you yet.\", with no button and no posts; a guest is turned away", none.status === 200 && isInsights(nobody) && nobody.followers.days === null && nobody.followers.none === "Nobody follows you yet." && nobody.share === null && nobody.posts.length === 0 && nobody.noPosts === "No posts yet." && guestInsights.status === 401, `${none.status} ${guestInsights.status}`);
       const [annaHome, benHome] = [await home(anna), await home(ben)];
       check("her Home names \"Insights\", and the app's own reader takes it; someone with no hosting has no such line", annaHome?.hosting?.insights === "Insights" && isHome(annaHome) && (benHome?.hosting ?? null) === null);

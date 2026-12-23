@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, Share } from "react-native";
+import { Pressable } from "react-native";
 import { dayOf } from "../../../../src/lib/home/rules";
 import type { AppHostingDone } from "../../../../src/lib/app-door/types";
 import { AvailableForYou } from "@/home/available-for-you";
@@ -8,10 +8,12 @@ import { Calendar } from "@/home/calendar";
 import { CheckInRows } from "@/home/check-ins";
 import { NotLately } from "@/home/not-lately";
 import { NextCall } from "@/home/next-call";
+import { HomeNumbers } from "@/home/numbers";
 import { UpcomingCalls, YourRequests } from "@/home/own-requests";
 import { GreetingWithNow } from "@/home/now-row";
 import { HostsYouFollow, MemberTime, RequestsForYou, SuggestedHosts } from "@/home/sections";
 import { useHome } from "@/home/use-home";
+import { useHomeNumbers } from "@/home/use-numbers";
 import { CallsPauseBox } from "@/hosting/calls-pause-box";
 import { HomeFeed, KeptFeedCards } from "@/posts/home-feed";
 import { WritePost } from "@/posts/write-post";
@@ -25,7 +27,7 @@ import { greetingFor } from "@/lib/kept-feed-rules";
 import { useNow } from "@/lib/now";
 import { useOpening, useStart } from "@/lib/opening";
 import { pausedWords } from "@/lib/opening-rules";
-import { Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
+import { Card, Heading, Loading, Notice, Page, Problem, TextLink, Words } from "@/ui/pieces";
 
 /** Said over the feed the phone kept, while the new one is on its way. */
 const KEPT_WAIT = "One moment…";
@@ -40,7 +42,9 @@ const LIFT_NOT_KNOWN = "We could not confirm that. Pull down to see whether you 
  * within 15 minutes, or is under way); the requests other people sent to this person as a host,
  * each with its answers; the calls that are coming and the requests this person sent; one calendar
  * with their calls, their own requests and, for a host, her dated notes and the times she is
- * keeping for one person; their member time; the hosts they follow; and suggested hosts. One page
+ * keeping for one person; their member time; for a host her numbers ("Last 28 days": the graph,
+ * "Share your link", the posts that brought requests) and the box for writing a post
+ * (plans/161-post-results.md, part 5); the hosts they follow; and suggested hosts. One page
  * for everyone; a host sees more on it. No diary, no project, no tip. Nothing about rating: that is
  * in the Calls place, beside each past call.
  *
@@ -110,8 +114,11 @@ export default function HomePlace() {
   // While the first answer is on its way, the feed the phone kept from this person's last visit is on the screen, to
   // look at (plans/119-kept-feed-on-the-phone.md). It goes when the answer is in, and when no answer comes.
   const kept = useKeptFeed(me?.id ?? null);
+  // A host's numbers are their own question, asked when this screen comes into view and not every minute
+  // (plans/161-post-results.md, part 5): for everyone with a host profile, and for nobody else.
+  const numbers = useHomeNumbers(me?.host ? me.id : null, refused, !home && problem !== null);
   if (!home) {
-    if (problem) return <Problem words={problem} onRetry={() => void reload()} />;
+    if (problem) return <Problem words={problem} onRetry={() => (void reload(), void numbers.read())} />;
     if (!kept) return <Loading />;
     return (
       <Page title={greetingFor(kept.firstName)}>
@@ -133,7 +140,7 @@ export default function HomePlace() {
   // Nor to a host who is not taking calls after missed calls: her box stands in its place, as on the website (plans/99).
   const slide = Boolean(start?.switches.availableNow && me?.host?.status === "approved" && !me.paused && !home.hosting?.callsPause);
   return (
-    <Page title={slide ? undefined : greeting} said={sentWords} refreshing={pulling} onRefresh={() => (void askOpening(), void pull(), slide ? void lookNow() : undefined)}>
+    <Page title={slide ? undefined : greeting} said={sentWords} refreshing={pulling} onRefresh={() => (void askOpening(), void pull(), void numbers.read(), slide ? void lookNow() : undefined)}>
       {slide ? <GreetingWithNow greeting={greeting} /> : null}
       {/* What is on the screen is the last answer that came. If a newer one did not come, that is said. */}
       {problem ? <Notice>{problem}</Notice> : null}
@@ -152,16 +159,7 @@ export default function HomePlace() {
       ) : null}
       {liftSaid ? <Notice>{liftSaid}</Notice> : null}
       {home.hosting?.callsPause ? <CallsPauseBox box={home.hosting.callsPause} busy={lifting} onPress={() => void takeCallsAgain()} /> : null}
-      {/* No line "You are a host. Your page: …" above it any more (the founder, 17 December 2026): a host knows that. */}
-      {/* Her page's full address, into the phone's own share sheet (plans/70-open-times-calendar.md, choice R). */}
-      {home.hosting?.shareUrl ? <Button label="Share your link" kind="plain" onPress={() => void Share.share({ message: home.hosting!.shareUrl! }).catch(() => {})} /> : null}
-      {/* (The lines about visits to her page stood here until plans/161, part 4: they are on "Insights" now.) */}
-      {/* "5 followers": the way to her list (plans/98-your-followers.md, part 2). Nothing while nobody follows her. */}
-      {home.hosting?.followers ? <TextLink label={home.hosting.followers} onPress={() => router.push("/hosting/followers")} /> : null}
-      {/* "Insights": the way to her numbers (plans/161-post-results.md, part 4). For a host with followers or a post people can see; an older server sends none. */}
-      {home.hosting?.insights ? <TextLink label={home.hosting.insights} onPress={() => router.push("/hosting/insights")} /> : null}
-      {/* "4 people are waiting for an opening": the way to her hours, where she lands on the most wanted hour she can still open (plans/149, part 3; plans/162, part 2). Nothing while nobody waits. */}
-      {home.hosting?.waiting ? <TextLink label={home.hosting.waiting} onPress={() => router.push({ pathname: "/hosting/calendar", params: { waiting: "1" } })} /> : null}
+      {/* "Share your link", "5 followers" and "Insights" stood here until plans/161, part 5: they are in her numbers' part now, under her calendar. */}
       {card && home.next ? <NextCall call={card} next={home.next} serverNow={home.serverNow} onDue={() => void reload()} /> : null}
       {/* "Maya Chen is available now": a host he asked about, in the hours he marked (plans/160, part 2). An older server sends none. */}
       <AvailableForYou hosts={home.nowForYou} />
@@ -179,6 +177,9 @@ export default function HomePlace() {
       {/* The calls that are coming, and the requests this person sent, each with what can be done with it (plans/141, part 3). */}
       <UpcomingCalls upcoming={home.upcoming} />
       <YourRequests requests={home.ownRequests} onChanged={reload} refused={refused} />
+      {/* "4 people are waiting for an opening": the way to her hours, where she lands on the most wanted hour she can still open (plans/149, part 3; plans/162, part 2).
+          Right above her calendar (plans/161, part 5), and there also while she has no calendar yet. Nothing while nobody waits. */}
+      {home.hosting?.waiting ? <TextLink label={home.hosting.waiting} onPress={() => router.push({ pathname: "/hosting/calendar", params: { waiting: "1" } })} /> : null}
       {home.calendar.shown ? (
         <Card>
           <Heading>Your calendar</Heading>
@@ -201,8 +202,8 @@ export default function HomePlace() {
             allTimeCents={home.calendar.allTimeCents ?? 0}
             // Told which call is next only while its card is shown: without the card, that call's row keeps the customer's details (choice F4).
             nextId={card?.id ?? null}
-            // Her page's full address, for a host who has a link to share: the button in the box of days that hold nothing (plans/76-empty-week-grid.md).
-            shareUrl={home.hosting?.shareUrl}
+            // A host with a link to share reads only "Nothing booked this week" in the box of days that hold nothing: her one "Share your link" is under her numbers (plans/161, part 5).
+            findHost={!home.hosting?.shareUrl}
             // While a call is coming, days that hold nothing do not say "Nothing booked this week" (plans/141).
             callComing={home.next !== null}
             // Asking for the same days again (after they did not come) asks the server again.
@@ -220,14 +221,16 @@ export default function HomePlace() {
       {/* "Haven't called lately" (plans/158-check-in.md, part 4): up to three past customers, directly under the calendar as on the website (the founder, 21 December 2026). An older server sends none. */}
       <NotLately row={home.lately} onChanged={reload} refused={refused} />
       <MemberTime lines={home.memberTime} />
-      <HostsYouFollow followed={home.followed} />
-      {home.suggested ? <SuggestedHosts suggested={home.suggested} onChanged={() => void reload()} refused={refused} /> : null}
-      {/* Where a host writes a post (plans/144-text-posts-by-hosts.md, part 4): directly over the feed, under everything of today. */}
+      {/* Her numbers (plans/161-post-results.md, part 5): for everyone with a host profile. The page does not wait for them. */}
+      {me?.host ? <HomeNumbers hosting={home.hosting} answer={numbers.answer} failed={numbers.failed} stale={numbers.stale} paused={Boolean(me.paused)} /> : null}
+      {/* Where a host writes a post (plans/144-text-posts-by-hosts.md, part 4): right after her numbers and the posts that brought requests (the founder, 22 December 2026), under everything of today. */}
       {home.write ? (
         <Card>
           <WritePost box={home.write} />
         </Card>
       ) : null}
+      <HostsYouFollow followed={home.followed} />
+      {home.suggested ? <SuggestedHosts suggested={home.suggested} onChanged={() => void reload()} refused={refused} /> : null}
       {/* Last on the page, because it goes on as far as the person scrolls. */}
       {home.feed ? <HomeFeed key={`${feedRound}:${home.suggested?.day ?? ""}:${home.suggested?.made ?? ""}`} feed={home.feed} refused={refused} /> : null}
     </Page>

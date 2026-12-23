@@ -193,6 +193,8 @@ const money = (cents: number) => `$${String(Math.floor(cents / 100)).replace(/\B
  */
 const MOVES: Array<{ label: string; path: RegExp; kind: "clock" | "times" | "number" }> = [
   ...["calls to come", "past calls", "the call to come", "its room", "where it stands", "home", "available now"].map((label) => ({ label, path: /^serverNow$/, kind: "clock" as const })),
+  // The moment her hours' grid was read at, which its box for a booking counts from (it fell behind here: found on 22 December 2026 while checking plans/161, part 5).
+  { label: "hosting/calendar", path: /^grid\.booking\.now$/, kind: "clock" },
   { label: "Maya's page", path: /^ask\.starts(\[\d+\])?$/, kind: "times" },
   { label: "Maya's page", path: /^membership\.member\.times(\[\d+\](\.(startsAt|membersOnly))?)?$/, kind: "times" },
   { label: "Ben's membership", path: /^join\.times\.starts(\[\d+\])?$/, kind: "times" },

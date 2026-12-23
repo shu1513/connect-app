@@ -2986,6 +2986,51 @@ export type AppInsights = {
   requests: { title: string; days: Array<{ label: string; requests: number; posts: number }>; total: string | null; dot: string | null; said: string };
   posts: Array<{ words: string; day: string; line: string | null }>;
   noPosts: string | null;
+  /**
+   * Part 5 (plans/161-post-results.md): the one graph, the two orders of her posts, and what her home screen
+   * shows of them. All three are left out by a server from before part 5, and not read by an app from before it,
+   * which goes on reading the fields above.
+   *
+   * `graph`: null when there is nothing to draw (no follower on any of the days and no request).
+   * `orders`: her posts, each in two lines. `most` is null while no post of the graph's days has a request.
+   * `home`: `link` is the word of the way to this screen ("Insights"), or null when the screen would have nothing
+   * to read; `posts` are at most three posts that brought requests, the best first (none for a paused account).
+   */
+  graph?: AppInsightsGraph | null;
+  orders?: { most: { label: string; posts: AppInsightsPost[] } | null; newest: { label: string; posts: AppInsightsPost[] } };
+  home?: { link: string | null; posts: AppInsightsPost[] };
+};
+
+/**
+ * One of her posts with how it did, in two lines (plans/161-post-results.md, part 5): `requests` stands out ("6
+ * requests · 4 from new people"), `views` is under it ("540 views · 61 opened your page (11%)"). Each is null while
+ * it has nothing to say. The place in the list is a post's only name: no post number is sent.
+ */
+export type AppInsightsPost = { words: string; day: string; requests: string | null; views: string | null };
+
+/**
+ * The one graph of "Insights" and of a host's home screen (plans/161-post-results.md, part 5), with every number
+ * and every sentence worked out by the server.
+ *
+ * A day: `followers` is null on every day when her followers are not drawn (nobody followed her on any of them);
+ * `fromPosts` is the part of `requests` counted for a post, never more than `requests`; `crowded` says the number
+ * over the bar has no room on a phone and is left out; `prices` is how many marks of a price change stand under
+ * the day (0 to 2).
+ *
+ * Under the graph, each null or empty when there is nothing to say (never a "0"): `prices` (a line for each
+ * change, "Dec 5 · $50.00 → $60.00 for 30 minutes", and the same for a screen reader), `followers` ("134
+ * followers · 10 more than 28 days ago"), `requests` ("25 requests"), `fromPosts` ("14 from posts"), `fromNow` ("6
+ * from Available now"). `said` is the whole drawing in one sentence for a screen reader.
+ */
+export type AppInsightsGraph = {
+  title: string;
+  days: Array<{ label: string; followers: number | null; requests: number; fromPosts: number; crowded: boolean; prices: number }>;
+  prices: Array<{ line: string; said: string }>;
+  followers: string | null;
+  requests: string | null;
+  fromPosts: string | null;
+  fromNow: string | null;
+  said: string;
 };
 
 /**

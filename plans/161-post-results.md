@@ -610,7 +610,7 @@ price, members): "ready with changes", thirteen points, all taken.** It said yes
 4. **Phone apps.** The page, both charts, the lines and the signals in both apps, walked on the iPhone
    simulator and the Android test phone. (It was part 3 until the followers graph came in between.)
 5. **One graph on her Home page, and which post brought the requests** (above), in three pull requests. A
-   plan until the founder's "go" of 22 December 2026; pieces 1 and 2 are built (below), piece 3 is not yet.
+   plan until the founder's "go" of 22 December 2026; all three pieces are built (below).
 
 Each part: build, Astra reads the code, fix, pull request, CodeRabbit, merge when green, real check again
 after review edits.
@@ -697,6 +697,67 @@ On the website only. The apps' Home answer keeps every field it had.
   `scripts/hosting-browser-check.ts`, `src/lib/share-link.test.ts`. Passing unchanged:
   `scripts/share-link-check.ts`, `scripts/visits-check.ts`, `scripts/photo-check.ts`,
   `scripts/app-home-check.ts`. Looked at in a hidden Chrome at phone and computer width.
+
+## What part 5 built, piece 3 (22 December 2026): the phone apps
+
+- **One answer, more fields.** `/api/app/hosting/insights` keeps every field an older app reads and adds
+  three: `graph` (the one graph: each day's followers, requests, the part counted for a post, whether its
+  number is left out for room, how many price marks; the price lines; the three sentences; what a screen
+  reader says), `orders` ("Most requests" when a post has one, and "Newest", each post in two lines) and
+  `home` (whether Home shows the link "Insights", and at most three posts that brought requests; none for a
+  paused account). Every word is the server's (`src/lib/app-door/insights.ts`).
+- **The screen "Insights"** draws the one graph, "Share your link", the visits lines, the two orders and
+  the posts in two lines. With a server from before this piece it draws what it drew before.
+- **Home** in the website's order: the three links at the top are gone, "N people are waiting for an
+  opening" stands right above her calendar, and under everything of today comes the part with her numbers
+  ("Last 28 days" with "Insights" beside it, the graph, the price line, the followers sentence that opens
+  her followers, the requests line, "Share your link", up to three posts), then the box for writing a post.
+  The empty week no longer carries a second "Share your link".
+- **Home does not wait for it** (`mobile/src/home/use-numbers.ts`): the numbers are asked for on their own
+  when Home comes into view, when the app returns to the front on Home, and on a pull down. Until the
+  answer is there "Share your link" stands alone. An answer that fails leaves the last graph of the same
+  person on screen with no notice; a refused sign-in clears it; a late answer for an earlier question is
+  thrown away; nothing of it is kept on the phone. With an older server, or no answer at all, her button and
+  the two old links ("5 followers", "Insights") stand there.
+- **Checks:** `mobile/src/lib/insights-rules.test.ts` (the reader takes an older answer and refuses a
+  half-new one; the bar's two parts; which of the three forms Home shows), `scripts/app-posts-check.ts`
+  (the new fields with and without requests, a price change, a paused account, nobody named, the old
+  fields unchanged), `scripts/app-sweep-check.ts` (every other answer is what it was). Walked on the iPhone
+  simulator and the Android test phone: a host with everything, and a new host with nothing (she sees
+  "Share your link" and the box for writing).
+
+## Astra's read of the code of part 5, piece 3 (GPT-6.3 Astra, high, 23 December 2026)
+
+"Ready with changes", twelve points. Taken:
+
+- (1) After a reading that failed, her last graph stays, but her posts are not shown from that earlier
+  answer (she may have hidden her page or been paused since).
+- (2) A refused sign-in counts also when a newer question was already on its way, unless a newer one was
+  answered in full (the home page's own rule).
+- (3) "Try again" on Home asks for the numbers again too.
+- (5) The small numbers inside the drawing keep their size when the phone's text is set large (their room is
+  measured); the sentences under the graph say the same numbers at the phone's text size.
+- (6) One price mark a day, also for a day with two changes, on the website and in the apps: a day's
+  column has no room for two. Each change keeps its own line. (This replaces the smaller pair of piece 2.)
+- (7) The two orders ("Most requests", "Newest") wrap onto a second line when the text is large.
+- (8), (9), (10) The check `scripts/app-posts-check.ts`: its clean-up runs step by step also when a line
+  throws; the bar and the price mark are looked for on their own dates; "nobody is named" is checked on the
+  answers with requests and for a paused account, with the old line of the winning post and the first of
+  "Newest".
+- (11) A price change is read out once (in the graph's own sentence), not twice.
+
+Not taken: (4) the box for writing can be pushed down by the graph arriving while she already types in the
+first second on Home: nothing is lost, and the fix would be a scroll rule of its own. (12) The app's reader
+checks the shape of the answer, not that its sentences agree with its numbers: the server is ours. From (5):
+a line drawn through the first number for an unusual run of followers, as on the website.
+
+## CodeRabbit's review of part 5, piece 3 (pull request 583, 23 December 2026)
+
+Five points, all taken: her numbers go with the home screen when it is emptied by a refused sign-in on any
+of its requests; after a refusal an answer still on its way no longer counts; a paused account's posts are
+not shown on Home, whatever an earlier answer said; and the comment about the order of her posts says what
+happens (it is "Most requests" each time the screen is opened afresh; coming back from her followers keeps
+her choice). Piece 2 (pull request 580) was read by me: CodeRabbit was at its hourly limit.
 
 ## Astra's read of the code of part 5, piece 2 (GPT-6.3 Astra, high, 22 December 2026)
 
@@ -899,8 +960,13 @@ midnight in Los Angeles passes in the few thousandths of a second between two of
 
 - **A copy of the app from before part 4** sends no signals and has no "Insights": its views are not counted,
   and it still shows the lines about visits on its home screen.
-- **Part 5, piece 3:** the phone apps. Until then the apps draw their two charts as before, with the post
-  dots, list her posts newest first, keep their Home in the old order and show no price mark.
+- **An app from before part 5, piece 3** draws its two charts as before, with the post dots, lists her posts
+  newest first, keeps its Home in the old order and shows no price mark. The server still sends it every
+  field it reads.
+- **Part 5, piece 3, left out on purpose:** the graph on Home is not kept on the phone between two openings
+  of the app (the plan: nothing of it in the kept feed), so right after opening, "Share your link" stands
+  alone for a moment. The visits' own "is there something to read" is not asked for Home in the apps beyond
+  what the server's one answer says. Nothing to press on a bar or a price mark.
 - **Part 5, piece 2, left out on purpose:** nothing to press on a price mark (the line under the graph says
   it); no sentence about what a price change did to her requests; no second way to her list of followers on
   Home (the followers sentence is the way); the lines about visits stay on "Insights" only.

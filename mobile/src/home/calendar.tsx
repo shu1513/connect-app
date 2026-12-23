@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useRef, useState, type ReactNode } from "react";
-import { Pressable, Share, StyleSheet, Text, View, type DimensionValue } from "react-native";
+import { Pressable, StyleSheet, Text, View, type DimensionValue } from "react-native";
 import type { AppAsk, AppCall, AppDatedNoteDone, AppDayNote, AppKeptBlock, AppOwnAsk, AppReminder, AppReminderDone } from "../../../src/lib/app-door/types";
 import { CHECK_IN_WORDS, reminderMark } from "../../../src/lib/home/check-in";
 import { CALENDAR, EMPTY_GRID, dayToMoveTo, lineIn, linesIn, totalWords } from "../../../src/lib/home/calendar";
@@ -92,8 +92,9 @@ const blockClock = (iso: string) => clock(iso).replace(/[\u202f\u00a0]/g, " ");
  * When the days in view hold nothing of all this (no call, no request either way, no kept time, no
  * note), a short grid is drawn (plans/76-empty-week-grid.md): the day names, the hours from 9 AM to
  * 5 PM in lower rows, today's column lightly shaded, and in the middle a small box, "Nothing booked
- * this week", with one button: "Share your link" for a host who has a link to share (`shareUrl`),
- * "Find a host", which opens the Search place, for everybody else. No key under it.
+ * this week", with the button "Find a host", which opens the Search place (`findHost`). A host who
+ * has a link to share reads only the words: her one "Share your link" is under her numbers
+ * (plans/161-post-results.md, part 5). No key under it.
  *
  * `day` is the day the server's answer is for, and the calendar shows those days and no others:
  * the calls it has are the calls around that day. While other days have been asked for and have
@@ -119,7 +120,7 @@ export function Calendar({
   most,
   allTimeCents,
   nextId,
-  shareUrl,
+  findHost,
   callComing,
   onDay,
   onChanged,
@@ -145,7 +146,7 @@ export function Calendar({
   /** The call whose card is shown above, if one is. */
   nextId: string | null;
   /** The full address of her own page, for a host who has a link to share; null or nothing for everybody else. */
-  shareUrl: string | null | undefined;
+  findHost: boolean;
   /** A call of this person's is still to come, on whatever day: the box "Nothing booked this week" then stays away (plans/141). */
   callComing: boolean;
   onDay: (day: string | null) => void;
@@ -607,12 +608,7 @@ export function Calendar({
                   <Text maxFontSizeMultiplier={1.5} style={[styles.small, styles.bold, styles.emptyWords, { color: colors.text }]}>
                     {EMPTY_GRID.words}
                   </Text>
-                  {shareUrl ? (
-                    // Her page's full address, into the phone's own share sheet, as the button at the top of the home screen does.
-                    <Button label="Share your link" kind="plain" onPress={() => void Share.share({ message: shareUrl }).catch(() => {})} />
-                  ) : (
-                    <Button label={EMPTY_GRID.findHost} kind="plain" onPress={() => router.push("/search")} />
-                  )}
+                  {findHost ? <Button label={EMPTY_GRID.findHost} kind="plain" onPress={() => router.push("/search")} /> : null}
                 </View>
               </View>
             ) : null}
