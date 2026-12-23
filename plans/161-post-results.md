@@ -1070,7 +1070,65 @@ Not taken, and why:
 CodeRabbit was at its hourly limit and read nothing. I read the whole change myself instead: two notes in the
 code still described the day window as the database's own (corrected); nothing else.
 
+## What part 7 built (23 December 2026): "Your customers"
+
+The founder, 23 December 2026: "maybe insights page can include customers she had the most talk time,
+customers that paid her the most, etc. useful information like that?", then "maybe all customers just sorted
+those ways?", "of course with the most earned or most talked there should be the dollar amount and talk time
+next to it", and "Build it, 28 days". No database change, no new tracking, no email.
+
+**What a host sees.** On "Insights", under "Share your link" and over her posts, on the website and in both
+phone apps:
+
+> **Your customers**
+> **Most earned** · Most time talked
+> Ana Ruiz · Member
+> **$283.50** earned · **2 hours** talked · 6 calls
+> Ben Carter
+> **$189.00** earned · **3 hours 40 minutes** talked · 4 calls
+> Show all 23
+
+- **Who is listed**: everyone whose payments brought her money, or time in a call, in the graph's 28 days. It
+  is the line over the graph taken apart by person (`earnedByCustomer` in `src/lib/home/earned-all-time.ts`,
+  the very rule and the very two moments of `earnedOnDays`), so the rows add up to "$897.75 earned" and to the
+  time talked there. Read by `insightsCustomersFor` in `src/lib/posts/customers.ts`.
+- **$283.50 earned**: her share after the fees of everything that person paid in these days (calls, a
+  member's time that was used or ran out, a tip, project money); money given back is taken off.
+- **2 hours talked · 6 calls**: the time the two were in her calls together, and in how many calls, as each
+  charge wrote it down. A late cancelling that was charged is money and no call.
+- **Nothing is said with nothing to say**: never "$0.00 earned", "0 minutes talked" or "0 calls". Someone
+  with neither money nor time is not listed, and with nobody to list there is no heading at all.
+- **Two orders** (the founder): "Most earned" and "Most time talked". Between two people who are level the
+  other number decides, then the name.
+
+**My choices, not the founder's** (each can be changed in one place):
+
+- The page opens with "Most earned" every time, as her posts open with "Most requests". With one customer
+  there is nothing to choose and the two words are left out.
+- The first 5 stand there, then "Show all 23" (`RESULTS.customersShown`).
+- A name can be pressed where there is a page about that person (plan 164: someone she talked with as their
+  host in a booked call); otherwise it is plain text. In the apps it opens "People you have talked to" at
+  that person.
+- "Member" stands beside someone who is her member now. In the apps only while the apps show memberships.
+- Someone with a block between the two, in either direction, or with a closed account is not listed, by the
+  rule of "People you have talked to" (`openAndUnblocked`). The line over the graph still counts their money.
+- In the apps a name that reads like an email address is "A customer", by the apps' one rule for names.
+- The list is read beside the rest of the page: if it cannot be read, the page shows everything else.
+
+**Where it is checked.** `scripts/post-results-check.ts` (one customer equals the line; money without a call;
+two customers in both orders; the rows add up, on three clocks; a page only after a booked call both joined;
+a block from either side; a closed account), `scripts/app-posts-check.ts` (the apps' answer, "Member" with
+memberships on and off for the apps, no account id anywhere, the mark that opens his screen), and the unit
+tests beside `result-rules.ts`, `words.ts` and `mobile/src/lib/insights-rules.ts`.
+
 ## What is not built, and why (kept up to date)
+
+- **Part 7, left out on purpose:** no other length than the graph's 28 days (the founder: "28 days"); no
+  search or pages in the list (it is short: a host's customers of four weeks); no photo beside a name; no
+  split of a person's money into calls, membership, tips and projects; no "new" mark for a first-time
+  customer; nothing compares a person's 28 days with the 28 before; no button to message from the row (the
+  person's page has it). Someone who only gave to her project, or only tipped, stands in the list as a
+  customer with money and no call. An app from before part 7 shows no list.
 
 - **Part 6, left out on purpose:** no split of "earned" into calls, members, tips and projects (one sum, as "All
   time"); no monthly amount on her list of members (Astra's idea: "12 members · about $480.00 a month" there);

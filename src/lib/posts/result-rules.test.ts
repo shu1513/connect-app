@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { barParts, barPixels, byMostRequests, crowdedNumber, priceMarks, chartDays, talkWords, chartFrom, dayBegins, COUNTING, countedSince, dayLabel, keptFromDay, keptSince, openShare, postDay, pressedSince, resultLine, resultParts, RESULTS } from "./result-rules";
+import { barParts, barPixels, byMostRequests, crowdedNumber, priceMarks, chartDays, talkWords, chartFrom, customerOrder, dayBegins, graphMoments, COUNTING, countedSince, dayLabel, keptFromDay, keptSince, openShare, postDay, pressedSince, resultLine, resultParts, RESULTS } from "./result-rules";
 import { RESULT_WORDS } from "./words";
 
 // plans/161-post-results.md, part 1: the chart and the page.
@@ -280,5 +280,32 @@ describe("part 6: the time talked, over the graph", () => {
     expect(talkWords(29)).toBeNull();
     expect(talkWords(30)).toBe("1 minute");
     expect(talkWords(-5)).toBeNull();
+  });
+});
+
+describe("her customers of the graph's days (part 7)", () => {
+  const ana = { name: "Ana", cents: 28350, seconds: 7200 };
+  const ben = { name: "Ben", cents: 18900, seconds: 13200 };
+  const cho = { name: "Chloe", cents: 18900, seconds: 5400 };
+  const dan = { name: "Dan", cents: 0, seconds: 5400 };
+
+  it("puts them by what she earned, or by the time talked; the other number decides between two who are level, then the name", () => {
+    expect(customerOrder([dan, cho, ben, ana], "earned").map((one) => one.name)).toEqual(["Ana", "Ben", "Chloe", "Dan"]);
+    expect(customerOrder([dan, cho, ben, ana], "time").map((one) => one.name)).toEqual(["Ben", "Ana", "Chloe", "Dan"]);
+    expect(customerOrder([{ ...ben, name: "Zed" }, ben], "earned").map((one) => one.name)).toEqual(["Ben", "Zed"]);
+  });
+  it("changes nothing of the list it was given", () => {
+    const given = [dan, ana];
+    customerOrder(given, "earned");
+    expect(given).toEqual([dan, ana]);
+  });
+  it("reads the graph's days as two moments on her clock: 28 days, today included", () => {
+    const now = new Date("2026-12-23T20:00:00.000Z");
+    // Noon on 23 December in Los Angeles: from 26 November, midnight there, to 24 December, midnight there.
+    expect(graphMoments(now, "America/Los_Angeles")).toEqual({ from: new Date("2026-11-26T08:00:00.000Z"), before: new Date("2026-12-24T08:00:00.000Z") });
+    // In Tokyo it is already the 24th.
+    expect(graphMoments(now, "Asia/Tokyo")).toEqual({ from: new Date("2026-11-26T15:00:00.000Z"), before: new Date("2026-12-24T15:00:00.000Z") });
+    const days = chartDays(now, "America/Los_Angeles", [], []);
+    expect(dayBegins(days[0].day, "America/Los_Angeles")).toEqual(graphMoments(now, "America/Los_Angeles").from);
   });
 });

@@ -22,6 +22,8 @@ export const RESULTS = {
   homePosts: 3,
   /** How many changes of her price the graph marks at most: the last two of its 28 days (F20). */
   priceMarks: 2,
+  /** How many of her customers of the graph's days are listed before "Show all 23" (part 7). */
+  customersShown: 5,
 } as const;
 
 const DAY_MS = 24 * 3_600_000;
@@ -53,6 +55,22 @@ export function dayBegins(day: string, timeZone: string): Date {
   // (Two days of steps at most: no clock is further from UTC than that.)
   for (let step = 0; step < 2 * 24 * 4 && dayOf(new Date(at), timeZone) < day; step++) at += 15 * 60_000;
   return new Date(at);
+}
+
+/** The graph's days as two moments on her clock: where its first day begins, and where its last day (today) ends. */
+export function graphMoments(now: Date, timeZone: string): { from: Date; before: Date } {
+  const [year, month, date] = dayOf(now, timeZone).split("-").map(Number);
+  const day = (back: number) => new Date(Date.UTC(year, month - 1, date - back)).toISOString().slice(0, 10);
+  return { from: dayBegins(day(RESULTS.chartDays - 1), timeZone), before: dayBegins(day(-1), timeZone) };
+}
+
+/**
+ * Her customers of the graph's days in one of their two orders (part 7): by what she earned from them, or by how
+ * long they talked; the other number decides between two who are level, then the name.
+ */
+export function customerOrder<T extends { name: string; cents: number; seconds: number }>(customers: readonly T[], by: "earned" | "time"): T[] {
+  const [first, then] = by === "earned" ? (["cents", "seconds"] as const) : (["seconds", "cents"] as const);
+  return [...customers].sort((a, b) => b[first] - a[first] || b[then] - a[then] || a.name.localeCompare(b.name, "en"));
 }
 
 /**

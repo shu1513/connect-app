@@ -3004,6 +3004,23 @@ export type AppInsights = {
   graph?: AppInsightsGraph | null;
   orders?: { most: { label: string; posts: AppInsightsPost[] } | null; newest: { label: string; posts: AppInsightsPost[] } };
   home?: { link: string | null; posts: AppInsightsPost[] };
+  /**
+   * Part 7: "Your customers", the people she earned from or talked with in the graph's days. `rows` come with the
+   * one she earned the most from first; `byTime` is the same list by the time talked, as places in `rows`. Each
+   * row: `key` opens the screen about that person (null where there is none), `member` is the word "Member" for a
+   * member of hers (only while memberships are on for the apps), and "$312.40" / "4 hours 15 minutes" / "9 calls",
+   * each null with nothing to say. `shown` rows stand before `showAll` ("Show all 23"), which is null when all
+   * fit. Null with no such person; left out by a server from before part 7.
+   */
+  customers?: {
+    title: string;
+    orders: { earned: string; time: string };
+    words: { earned: string; talked: string };
+    rows: Array<{ key: string | null; name: string; member: string | null; earned: string | null; talked: string | null; calls: string | null }>;
+    byTime: number[];
+    shown: number;
+    showAll: string | null;
+  } | null;
 };
 
 /**

@@ -11,7 +11,7 @@ import { InsightsGraph } from "@/hosting/insights-graph";
 import { PostResult } from "@/hosting/post-result";
 import { RequestsChart } from "@/hosting/requests-chart";
 import { ResultLine } from "@/posts/result-line";
-import { BackLink, Button, Heading, Loading, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
+import { BackLink, Button, Heading, Loading, Notice, Page, Problem, TextLink, Title, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 
 /**
@@ -97,6 +97,7 @@ export default function HostInsightsScreen() {
               {/* Right under her number: the button that brings her more followers, into the phone's own share sheet. */}
               {page.share ? <Button label={page.share.label} kind="plain" onPress={() => void Share.share({ message: page.share!.url }).catch(() => {})} /> : null}
               {page.visits?.length ? <Words soft>{page.visits.join("\n")}</Words> : null}
+              {page.customers ? <Customers customers={page.customers} /> : null}
               {page.orders.most ? (
                 <View style={styles.orders}>
                   {([["most", page.orders.most.label], ["newest", page.orders.newest.label]] as const).map(([which, label]) => (
@@ -144,7 +145,68 @@ export default function HostInsightsScreen() {
   );
 }
 
+/**
+ * "Your customers" (plans/161-post-results.md, part 7): the people she earned from or talked with in the graph's
+ * days, the one she earned the most from first, or by the time talked. The first few, then "Show all 23". A name
+ * opens the screen about that person, where there is one.
+ */
+function Customers({ customers }: { customers: NonNullable<AppInsights["customers"]> }) {
+  const colors = useColors();
+  /** "Most earned" each time the screen is opened afresh, as her posts start with "Most requests". */
+  const [order, setOrder] = useState<"earned" | "time">("earned");
+  const [all, setAll] = useState(false);
+  const ordered = order === "earned" ? customers.rows : customers.byTime.map((at) => customers.rows[at]);
+  const listed = all ? ordered : ordered.slice(0, customers.shown);
+  return (
+    <>
+      <Heading>{customers.title}</Heading>
+      {customers.rows.length > 1 ? (
+        <View style={styles.orders}>
+          {([["earned", customers.orders.earned], ["time", customers.orders.time]] as const).map(([which, label]) => (
+            <Pressable key={which} accessibilityRole="button" accessibilityState={{ selected: order === which }} onPress={() => setOrder(which)} hitSlop={8}>
+              <Text style={[styles.order, order === which ? [styles.bold, { color: colors.text }] : [styles.other, { color: colors.accent }]]}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      {listed.map((one, at) => (
+        // The place in the list is the key: a row has no number of its own here.
+        <View key={`${order}:${at}`} style={styles.post}>
+          <View style={styles.name}>
+            {one.key ? (
+              <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: "/contacts", params: { person: one.key! } })} hitSlop={8}>
+                <Text style={[styles.words, styles.other, { color: colors.text }]}>{one.name}</Text>
+              </Pressable>
+            ) : (
+              <Text style={[styles.words, { color: colors.text }]}>{one.name}</Text>
+            )}
+            {one.member ? <Text style={[styles.words, { color: colors.soft }]}>{` · ${one.member}`}</Text> : null}
+          </View>
+          <Text style={[styles.words, { color: colors.text }]}>
+            {one.earned ? (
+              <>
+                <Text style={styles.bold}>{one.earned}</Text>
+                {` ${customers.words.earned}`}
+              </>
+            ) : null}
+            {one.earned && one.talked ? <Text style={{ color: colors.soft }}>{" · "}</Text> : null}
+            {one.talked ? (
+              <>
+                <Text style={styles.bold}>{one.talked}</Text>
+                {` ${customers.words.talked}`}
+              </>
+            ) : null}
+            {one.calls ? <Text style={{ color: colors.soft }}>{` · ${one.calls}`}</Text> : null}
+          </Text>
+        </View>
+      ))}
+      {!all && customers.showAll ? <TextLink label={customers.showAll} onPress={() => setAll(true)} /> : null}
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
+  name: { flexDirection: "row", flexWrap: "wrap", alignItems: "center" },
   orders: { flexDirection: "row", flexWrap: "wrap", columnGap: 20, rowGap: 8, marginTop: 4 },
   order: { fontSize: type.small, lineHeight: 22 },
   other: { textDecorationLine: "underline" },

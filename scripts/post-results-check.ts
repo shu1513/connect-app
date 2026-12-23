@@ -435,11 +435,11 @@ async function main() {
       /** Every payment written for the host "pay": when it was charged, her share of it now, and the time together it wrote down. */
       const paid: Array<{ at: Date; share: number; seconds: number }> = [];
       /** A call she hosted, and one payment for it that went through at that moment: 4.9% and 30 cents are Connect's, the rest hers. */
-      const paidCall = async (hostId: string, chargedAt: Date, cents: number, togetherSeconds: number | null, more: { refundedCents?: number; monthId?: string } = {}) => {
+      const paidCall = async (hostId: string, chargedAt: Date, cents: number, togetherSeconds: number | null, more: { refundedCents?: number; monthId?: string; customerId?: string } = {}) => {
         const startsAt = new Date(chargedAt.getTime() - 40 * MINUTE);
         const [call] = await db
           .insert(schema.calls)
-          .values({ hostId, customerId: guest.id, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MINUTE), roomName: `pr-${RUN}-pay-${++callNumber}`, pricePer15Cents: 2500, closedAt: chargedAt })
+          .values({ hostId, customerId: more.customerId ?? guest.id, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MINUTE), roomName: `pr-${RUN}-pay-${++callNumber}`, pricePer15Cents: 2500, closedAt: chargedAt })
           .returning({ id: schema.calls.id });
         const fee = Math.round(cents * 0.049) + 30;
         const refundedCents = more.refundedCents ?? 0;
@@ -520,6 +520,60 @@ async function main() {
         await db.insert(schema.memberships).values({ hostId: late.id, customerId: pay.id, status: "paused", period: 1, ownPricePer15Cents: 2000, ownMinutes: 60, pausedAt: stamp, pausedReason: "host" });
         check("two members, each with their own month, added up: \"2 members · $100.00 a month\"; a paused one is not counted", (await membersOf(late.id)) === "2 members · $100.00 a month", await membersOf(late.id));
         check("they stand apart from what she talked and earned, which they do not change", (await totalsOf(late.id)) === `${moneyText(lateShare)} earned`, await totalsOf(late.id));
+
+        // Part 7: "Your customers", the line over the graph taken apart by person.
+        const { insightsCustomersFor } = await import("../src/lib/posts/customers");
+        const { customerOrder } = await import("../src/lib/posts/result-rules");
+        const rowOf = (one: { name: string; member: boolean; hasPage: boolean; earned: string | null; talked: string | null; calls: string | null }) =>
+          `${one.name}${one.member ? " (member)" : ""}${one.hasPage ? " (page)" : ""}: ${[one.earned && `${one.earned} earned`, one.talked && `${one.talked} talked`, one.calls].filter(Boolean).join(" · ")}`;
+        const rowsOf = async (hostId: string, zone = LA) => (await insightsCustomersFor(hostId, zone, stamp)).map(rowOf);
+        const [talkedPart, earnedPart] = asItWas.split(" · ");
+        check(
+          "one customer paid all of it: his row says what the line over the graph says, with the four calls the two were in (a tip and unused time are money and no call); a membership that ended is no \"Member\"",
+          JSON.stringify(await rowsOf(pay.id)) === JSON.stringify([`${guest.name}: ${earnedPart} · ${talkedPart} · 4 calls`]),
+          JSON.stringify(await rowsOf(pay.id)),
+        );
+        check(
+          "money without a call that took place: only what she earned from him, never \"0 minutes talked\" or \"0 calls\"; he is her member now; her members who paid nothing in these days are not listed",
+          JSON.stringify(await rowsOf(late.id)) === JSON.stringify([`${guest.name} (member): ${moneyText(lateShare)} earned`]),
+          JSON.stringify(await rowsOf(late.id)),
+        );
+        check("someone with neither money nor time to say is not listed, and a host with no payment has no list; nor has the customer himself", (await rowsOf(short.id)).length === 0 && (await rowsOf(maya.id)).length === 0 && (await rowsOf(guest.id)).length === 0);
+        // A other2 customer of hers: two hours for $10.00. Less money than the first, more time.
+        const other2 = await person("paysecond");
+        const secondAt = new Date(stamp.getTime() - 4 * DAY);
+        const secondShare = await paidCall(pay.id, secondAt, 1000, 120 * 60, { customerId: other2.id });
+        const both = await insightsCustomersFor(pay.id, LA, stamp);
+        check(
+          "two customers: the one she earned the most from stands first, and by the time talked the other one does",
+          JSON.stringify(both.map(rowOf)) === JSON.stringify([`${guest.name}: ${earnedPart} · ${talkedPart} · 4 calls`, `${other2.name}: ${moneyText(secondShare)} earned · 2 hours talked · 1 call`]) &&
+            JSON.stringify(customerOrder(both, "time").map((one) => one.id)) === JSON.stringify([other2.id, guest.id]),
+          JSON.stringify(both.map(rowOf)),
+        );
+        check("the rows add up to the line over the graph", both.reduce((sum, one) => sum + one.cents, 0) === hers + secondShare && (await totalsOf(pay.id)).endsWith(`${moneyText(hers + secondShare)} earned`), `${both.reduce((sum, one) => sum + one.cents, 0)} / ${hers + secondShare}`);
+        // A name can be opened only for someone she has talked with as their host: a booked call that both were in.
+        const [secondCall] = await db.select({ id: schema.calls.id, startsAt: schema.calls.startsAt, endsAt: schema.calls.endsAt }).from(schema.calls).where(and(eq(schema.calls.hostId, pay.id), eq(schema.calls.customerId, other2.id)));
+        await db.insert(schema.bookings).values({ hostId: pay.id, customerId: other2.id, startsAt: secondCall.startsAt, endsAt: secondCall.endsAt, lengthMinutes: 30, breakMinutes: 0, pricePer15Cents: 2500, totalCents: 5000, freeCancelMinutes: 0, stage: "accepted", requestKey: `postresults-${randomUUID()}`, callId: secondCall.id });
+        await db.insert(schema.attendanceEvents).values([pay.id, other2.id].map((who) => ({ provider: "check", providerEventId: `postresults-${randomUUID()}`, callId: secondCall.id, type: "participant_joined", participantIdentity: who, providerTime: secondCall.startsAt, payload: "{}" })));
+        check("a customer she has talked with in a booked call has a page to open; one known only by a payment has none", JSON.stringify((await insightsCustomersFor(pay.id, LA, stamp)).map((one) => one.hasPage)) === JSON.stringify([false, true]));
+        // A block between the two, from either side, and a closed account: that person is not listed.
+        await db.insert(schema.blocks).values({ blockerId: other2.id, blockedId: pay.id });
+        check("a customer who blocked her is not listed", JSON.stringify(await rowsOf(pay.id)) === JSON.stringify([`${guest.name}: ${earnedPart} · ${talkedPart} · 4 calls`]), JSON.stringify(await rowsOf(pay.id)));
+        await db.delete(schema.blocks).where(eq(schema.blocks.blockerId, other2.id));
+        await db.insert(schema.blocks).values({ blockerId: pay.id, blockedId: other2.id });
+        check("nor one she blocked", (await rowsOf(pay.id)).length === 1);
+        await db.delete(schema.blocks).where(eq(schema.blocks.blockerId, pay.id));
+        await db.update(schema.user).set({ closedAt: stamp }).where(eq(schema.user.id, other2.id));
+        check("nor one whose account is closed", (await rowsOf(pay.id)).length === 1);
+        await db.update(schema.user).set({ closedAt: null }).where(eq(schema.user.id, other2.id));
+        check("and with the block and the closing gone both are listed again", (await rowsOf(pay.id)).length === 2);
+        // On another clock the list has the graph's days of that clock.
+        for (const zone of ["Asia/Tokyo", "Pacific/Honolulu"]) {
+          const first = (await postResultsFor(pay.id, zone, stamp)).days[0].day;
+          const theirs = paid.filter((one) => dayIn(zone, one.at) >= first).reduce((sum, one) => sum + one.share, 0);
+          const listed = await insightsCustomersFor(pay.id, zone, stamp);
+          check(`read on the clock of ${zone}, the rows add up to what she earned on its days`, listed.reduce((sum, one) => sum + one.cents, 0) === theirs, `${listed.reduce((sum, one) => sum + one.cents, 0)} / ${theirs}`);
+        }
       } finally {
         // Whatever of it was written, found again by whose it is: these hosts' calls, tips and members' months.
         const theirs = [pay.id, late.id, ...made.filter((id) => id === `pr-${RUN}-short`)];
@@ -533,8 +587,12 @@ async function main() {
         if (months.length) await db.delete(schema.payments).where(inArray(schema.payments.monthId, months));
         if (tipPayments.length) await db.delete(schema.contributionPayments).where(inArray(schema.contributionPayments.id, tipPayments));
         if (tips.length) await db.delete(schema.contributions).where(inArray(schema.contributions.id, tips));
-        // (After the tips: a tip names its call.)
-        if (callIds.length) await db.delete(schema.calls).where(inArray(schema.calls.id, callIds));
+        // (After the tips: a tip names its call. And before a call, what part 7's check hung on it.)
+        if (callIds.length) {
+          await db.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, callIds));
+          await db.delete(schema.bookings).where(inArray(schema.bookings.callId, callIds));
+          await db.delete(schema.calls).where(inArray(schema.calls.id, callIds));
+        }
         if (months.length) await db.delete(schema.membershipMonths).where(inArray(schema.membershipMonths.id, months));
         if (memberships.length) {
           await db.delete(schema.membershipAgreements).where(inArray(schema.membershipAgreements.membershipId, memberships));
