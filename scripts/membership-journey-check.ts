@@ -350,14 +350,15 @@ async function main() {
     const alice = await signUp("Alice");
     const stranger = await signUp("Stranger");
     await talked(host, alice);
-    const contacts = await page("/contacts", host);
-    check("\"People you have talked to\" offers to invite the person she talked to, and nobody else", contacts.words.includes(`Invite ${alice.name} to your membership`) && !contacts.words.includes(stranger.name));
-    const invitedReply = await press(host, "/contacts", `Invite ${alice.name} to your membership`);
+    // Since plans/164-we-talked.md the list is short rows, and the steps are on the page about that one person.
+    const contacts = await page(`/contacts/${alice.id}`, host);
+    check("the page about the person she talked to offers to invite them; nobody else is on her list or has a page", contacts.words.includes(`Invite ${alice.name} to your membership`) && !(await page("/contacts", host)).words.includes(stranger.name) && (await page(`/contacts/${stranger.id}`, host)).status === 404);
+    const invitedReply = await press(host, `/contacts/${alice.id}`, `Invite ${alice.name} to your membership`);
     const invitation = await emailTo(alice.email, "inner circle");
     const invitedRow = await membershipOf(alice, host);
     check("the invitation is sent, with a link to the invitation's own page", invitedReply.found && invitedRow?.status === "invited" && Boolean(invitation?.link.startsWith(`/h/${handle}/membership?invite=${invitedRow.inviteId}`)), `${noticeOf(invitedReply)} ${invitation?.link}`);
     const inviteLink = invitation?.link ?? "";
-    check("her list now shows the open invitation, with a button to take it back", (await page("/contacts", host)).words.includes("Take the invitation back"));
+    check("that page now shows the open invitation, with a button to take it back, and her row on the list says \"Invited\"", (await page(`/contacts/${alice.id}`, host)).words.includes("Take the invitation back") && (await page("/contacts", host)).words.includes("· Invited"));
 
     // ----------------------------------------------------------------------
     console.log("\n3. The invited person opens the invitation, reads it, and joins with a card");
@@ -414,7 +415,7 @@ async function main() {
       "a stranger, another host and her own host all get \"not found\" for her page, her \"Pay now\" page and her payment",
       (await Promise.all([stranger, otherHost, host].flatMap((who) => [page(`/memberships/${aliceId}`, who), page(`/memberships/${aliceId}/pay`, who), send(`/api/memberships/${aliceId}/sync`, { json: { month: month1.id }, jar: who.jar })]))).every((reply) => reply.status === 404),
     );
-    check("the host sees her in the member list", (await page("/host", host)).words.includes(alice.name) && /\bMember Manage membership\b/.test((await page("/contacts", host)).words));
+    check("the host sees her in the member list", (await page("/host", host)).words.includes(alice.name) && /\bMember( since \S+)? Manage membership\b/.test((await page(`/contacts/${alice.id}`, host)).words) && (await page("/contacts", host)).words.includes("· Member"));
     check("her page also offers \"Cancel within 14 days\", and says that it ends the membership for good and that the held amount is let go", formsOf(mine.text).some((f) => f.buttons.includes("Cancel within 14 days")) && mine.words.includes("ends your membership at once, for good") && mine.words.includes("is still only held on your card at that moment, it is let go and nothing is charged"), mine.words.slice(0, 300));
 
     // ----------------------------------------------------------------------
@@ -631,7 +632,7 @@ async function main() {
     const erin = await memberOf(host, "Erin");
     const frank = await signUp("Frank");
     await talked(host, frank);
-    await press(host, "/contacts", `Invite ${frank.name} to your membership`);
+    await press(host, `/contacts/${frank.id}`, `Invite ${frank.name} to your membership`);
     const frankOld = (await emailTo(frank.email, "inner circle"))?.link ?? "";
     check("a sixth person has an open invitation", (await page(frankOld, frank)).status === 200 && (await membershipOf(frank, host))?.status === "invited");
     const mondayThere = async () => (await db.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.id, monday.id))).length === 1;
@@ -735,16 +736,21 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n14. The founder's switch is turned off while months are running");
     const moreHours = await hoursSave(host.id, { add: [{ weekday: 3, startMinute: 540, endMinute: 720, membersOnly: false }] });
-    const invitedAgain = await press(host, "/contacts", `Invite ${frank.name} to your membership`);
+    const invitedAgain = await press(host, `/contacts/${frank.id}`, `Invite ${frank.name} to your membership`);
     const frankLink = `/h/${handle}/membership?invite=${(await membershipOf(frank, host))?.inviteId}`;
     const frankDrawn = await page(frankLink, frank);
     check("with hours added again, the person whose invitation was taken back is invited anew while memberships are still open", moreHours.said === "saved" && invitedAgain.found && frankLink !== frankOld && frankDrawn.status === 200 && formsOf(frankDrawn.text).some((f) => f.buttons.includes("Join")), `${moreHours.said} / ${noticeOf(invitedAgain)}`);
     const oldLink = await page(frankOld, frank);
     check("the old link still says it is no longer open, and never opens the newer invitation", oldLink.words.includes("This invitation is no longer open") && !formsOf(oldLink.text).some((f) => f.buttons.includes("Join")));
+    // Someone with nothing between the two, so that the missing button below says something. (Astra's read of plans/164, part 2.)
+    await db.delete(schema.rateLimit);
+    const gail = await signUp("Gail");
+    await talked(host, gail);
+    const couldInvite = (await page(`/contacts/${gail.id}`, host)).words.includes(`Invite ${gail.name} to your membership`);
     await setSwitches({ memberships: "off", membershipsHosts: [] });
     const offHost = await page("/host", host);
     check("the host still sees her members and can look after them, and is told nothing new can start", offHost.words.includes("Memberships are not open at the moment.") && offHost.words.includes(alice.name) && formsOf(offHost.text).some((f) => f.buttons.includes("End membership")) && offHost.words.includes("It does not renew while memberships are not open."));
-    check("she can no longer invite: no person has an \"Invite\" button", !formsOf((await page("/contacts", host)).text).some((f) => f.buttons.some((b) => b.startsWith("Invite "))));
+    check("she can no longer invite: the page of someone she could invite a moment ago has no \"Invite\" any more", couldInvite && !(await page(`/contacts/${gail.id}`, host)).words.includes(`Invite ${gail.name}`), String(couldInvite));
     const frankJoin = await press(frank, frankLink, "Join", { agreed: "on" }, { drawn: frankDrawn.text });
     check("the invited person can no longer join: nothing starts and nothing is charged", frankJoin.found && (await membershipOf(frank, host)).status === "invited" && (await monthsOf((await membershipOf(frank, host)).id)).length === 0, noticeOf(frankJoin));
     const offAlice = await page(`/memberships/${aliceId}`, alice);

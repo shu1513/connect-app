@@ -15,8 +15,9 @@
  *     over the calendar holds the requests of every day, each with "Pending" and "Open"; the request's page that
  *     "Open" shows has "Cancel request", which asks first (plans/141-requests-on-the-home-page.md,
  *     plans/143-home-rows-say-what-they-are.md);
- *   - while the card of an urgent call is shown, that call's customer details are on the page once, whichever
- *     view is open; without the card, the call's row has them;
+ *   - while the card of an urgent call is shown, that call's row in the list goes without its customer details;
+ *     the box a press opens has them, as every call's box does (plans/164-we-talked.md, rule 6); without the card,
+ *     the call's row has them;
  *   - plans/75-easier-to-use.md, part 4: on a computer a day's column is at least 100 pixels wide; a call that is
  *     pressed has its box inside the window; a week with only a kept time or only a dated note keeps its hours;
  *     the key names a kind of call only when one is in view;
@@ -268,13 +269,13 @@ async function main() {
     await open(1280, weekOf(urgent));
     check("the card of the urgent call is there, with the customer's words", (await count(`[data-next-call="${urgent.id}"] ${details(urgent.id)}`)) === 1 && plain(await htmlOf(`[data-next-call="${urgent.id}"]`)).includes(`Urgent words ${RUN}`));
     await tap(`[data-calendar-call="${urgent.id}"]`);
-    check("pressed in the calendar, its box opens without them", (await count(`[data-calendar-chosen] [data-call="${urgent.id}"]`)) === 1 && (await count(details(urgent.id))) === 1 && (await htmlOf(BOX)).includes(`href="/calls/${urgent.id}"`), `${await count(details(urgent.id))} on the page`);
+    check("pressed in the calendar, its box has them too (plans/164, rule 6)", (await count(`[data-calendar-chosen] [data-call="${urgent.id}"]`)) === 1 && (await count(`[data-calendar-chosen] ${details(urgent.id)}`)) === 1 && (await count(details(urgent.id))) === 2 && (await htmlOf(BOX)).includes(`href="/calls/${urgent.id}"`), `${await count(details(urgent.id))} on the page`);
     await closeBox();
     await tapView("List");
-    check("in the List view its row is there, again without them", (await count(`[data-calendar-list] [data-call="${urgent.id}"]`)) === 1 && (await count(details(urgent.id))) === 1, `${await count(details(urgent.id))} on the page`);
+    check("in the List view its row is there, without them: the card above has them", (await count(`[data-calendar-list] [data-call="${urgent.id}"]`)) === 1 && (await count(details(urgent.id))) === 1, `${await count(details(urgent.id))} on the page`);
     await open(1280, weekOf(later));
     await tap(`[data-calendar-call="${later.id}"]`);
-    check("the other call's box has its own customer's words: only the call of the card goes without", (await count(`[data-calendar-chosen] ${details(later.id)}`)) === 1 && plain(await htmlOf("[data-calendar-chosen]")).includes(`Later words ${RUN}`));
+    check("the other call's box has its own customer's words", (await count(`[data-calendar-chosen] ${details(later.id)}`)) === 1 && plain(await htmlOf("[data-calendar-chosen]")).includes(`Later words ${RUN}`));
 
     // ----------------------------------------------------------------------
     console.log("\n3. Another week, and a phone-sized window");

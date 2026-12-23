@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { AboutCustomer } from "@/components/about-customer";
 import { LocalTime } from "@/components/local-time";
 import { RefreshEvery } from "@/components/refresh-every";
+import { WeTalked } from "@/components/we-talked";
 import { moveFactsOf } from "@/lib/booking/move-call";
 import { payAfterLive } from "@/lib/booking/pay-after";
 import { MOVE_WORDS } from "@/lib/booking/proposal-words";
@@ -233,7 +234,14 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
           pricePer15Cents={call.pricePer15Cents}
           billing={call.billing}
           wholeBookingSaid={page.wholeBookingSaid}
-          whileWaiting={about?.text ? <AboutCustomer name={other?.name ?? "this customer"} text={about.text} /> : null}
+          whileWaiting={
+            page.together || about?.text ? (
+              <>
+                {page.together && <WeTalked {...page.together} name={other?.name ?? "this customer"} />}
+                {about?.text && <AboutCustomer name={other?.name ?? "this customer"} text={about.text} />}
+              </>
+            ) : null
+          }
           // The customer, once the hold is in place: what is held, under the countdown, until the booked start (plans/63-three-small-decisions.md).
           heldWords={page.heldWords}
           // With how the call stands at this moment, so that the line under the clock is right from the first look, before the screen has asked.

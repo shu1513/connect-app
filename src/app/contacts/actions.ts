@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import type { HoursAnswer } from "@/app/host/calendar/actions";
 import { CalendarError, calendarOf, saveHours, type HoursSet } from "@/lib/booking/calendar";
 import { CHECK_IN_WORDS, type CheckIn, checkInToday, isCheckInWhen, type ReminderPerson } from "@/lib/home/check-in";
+import { personPage } from "@/lib/home/we-talked";
 import { addTimeThenInvite } from "@/lib/membership/add-time-invite";
 import { invite, takeBackInvitation } from "@/lib/membership/join";
 import { MembershipError } from "@/lib/membership/rules";
@@ -156,6 +157,9 @@ export async function removeDatedNoteAction(formData: FormData) {
   redirect(withNotice(back, removed ? DATED_NOTE_WORDS.removed : DATED_NOTE_WORDS.gone));
 }
 
+/** Back to the page about the person a form stood on (plans/164-we-talked.md, rule 17). The page decides again whether she may open it. */
+const toPerson = (personId: string): string => (/^[A-Za-z0-9_-]{1,64}$/.test(personId) ? personPage(personId) : "/contacts");
+
 function membershipProblem(error: unknown): string {
   if (error instanceof MembershipError) return error.message;
   console.error("[membership] an invitation action failed", error);
@@ -169,12 +173,13 @@ function membershipProblem(error: unknown): string {
 export async function inviteAction(formData: FormData) {
   const user = await requireActiveUser();
   let notice: string = CONTACTS_WORDS.invited;
+  const customerId = String(formData.get("customerId") ?? "");
   try {
-    await invite({ hostId: user.id, customerId: String(formData.get("customerId") ?? ""), now: new Date() });
+    await invite({ hostId: user.id, customerId, now: new Date() });
   } catch (error) {
     notice = membershipProblem(error);
   }
-  redirect(withNotice("/contacts", notice));
+  redirect(withNotice(toPerson(customerId), notice));
 }
 
 /** The host takes an invitation back, until it is accepted. Only her own: `takeBackInvitation` checks whose it is. */
@@ -186,7 +191,7 @@ export async function takeBackInviteAction(formData: FormData) {
   } catch (error) {
     notice = membershipProblem(error);
   }
-  redirect(withNotice("/contacts", notice));
+  redirect(withNotice(toPerson(String(formData.get("person") ?? "")), notice));
 }
 
 /**
@@ -222,7 +227,7 @@ export async function inviteWithHoursAction(target: { customerId?: string; callI
   } catch (error) {
     // Her hours are saved and the invitation was refused (invited too often, say): the box may have no reason to be
     // there any more, so the page she came from says why, as a press on the plain button does.
-    if (error instanceof MembershipError) redirect(withNotice(typeof given.callId === "string" ? `/calls/${given.callId}/results` : "/contacts", error.message));
+    if (error instanceof MembershipError) redirect(withNotice(typeof given.callId === "string" ? `/calls/${given.callId}/results` : toPerson(customerId), error.message));
     // Her hours were refused: nothing was saved, and the box says why.
     refresh();
     if (error instanceof CalendarError) return { refused: error.message };

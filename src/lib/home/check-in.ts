@@ -109,7 +109,7 @@ export const CHECK_IN_WORDS = {
   bell: (name: string) => `Remind me to check in with ${name}`,
   week: "Next week",
   month: "Next month",
-  /** The line in a person's box while a reminder is set. */
+  /** The line on a person's page while a reminder is set. */
   set: (day: string) => `Reminder: ${checkInDayWords(day)}`,
   remove: "Remove",
   /** The row on her home page from that day on, for a reminder with no words of hers: "Check in with Sam and Priya". */

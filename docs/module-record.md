@@ -23793,3 +23793,72 @@ CodeRabbit had reached its review limit on pull request 570 ("Next included revi
 by the standing rule the read in its place was mine: the whole change, line by line (the count, the action and
 its redirect, the box and its closing, the apps' two steps, the new screen in its last state). It found nothing
 further to change.
+
+## Plan 164, part 1: "We talked 7 times" and the two photos together (22 December 2026)
+
+`plans/164-we-talked.md`. The founder wants a host to know, before a call, that she and the customer have a
+relationship and what they talked about. His words for it: the two photos side by side, overlapping a little, "as
+if they took the photo together", and "We talked 7 times". This is the first of five parts: the sentence and the
+photos, on the website. The notes for each call, the page about one person, the phone apps and the customer's
+side follow, each in its own pull request.
+
+Built: the words and their small rules in `src/lib/home/we-talked.ts`, where the phone apps can read them too
+("We talked once", "twice", "7 times"; "· Since March" from the second call on, with the year when the first call
+was not this year, "Since March 2025"; "Last time Dec 2"; "Sam and I talked 7 times" where the two photos do not
+stand together). `TwoPhotos` and `WeTalkedLines` (`src/components/we-talked.tsx`) draw them, in the reader's own
+time zone. They stand where "3 calls before, the last on …" stood: on the card of the next call, in a call's row,
+in the box a press on her calendar opens, and new on the call's own page, where she waits for the room. The box of
+her very next call now has the customer's details too (it left them out while the card over the calendar had
+them). `talkedBefore` also answers when the first call was. No change to the database.
+
+Checked: the tests of the website (2,783, with the new ones for the words, the years and the time zones),
+`scripts/home-check.ts` and `scripts/home-browser-check.ts` on a private database, both brought up to the new
+words and the new box, and real pictures from a hidden browser at a phone's width: the card, the box with both
+photos, the box of someone without a photo, a first call, the list, and the dark page of one call (where the
+second line was too dim and is now lighter).
+
+Astra's read of the code (GPT-6.3 Astra, effort high) found no way for a customer or another host to be handed
+the count, the dates or a photo, and nothing new sent to the phone apps. Taken from it: a test call the founder
+set up shows none of this on its page, as her lists already do, and the two lines are written anew in the browser
+without complaint when the reader's clock is in another year than the server's. Not taken: a block that lands in
+the split second between two reads (the note beside it is read the same way, and the next look is right), and a
+photo that fails to load. One point was about the plan's words, not the code: without both photos a call's row
+keeps the one photo or letter it always had, and rule 3 now says so.
+
+CodeRabbit's review of pull request 573 had two small points, both about that same rare case (the reader's clock
+in another year than the server's): the browser kept the server's words where the two happened to read alike in
+every other way. Taken: once the page runs, the two lines are put in afresh.
+
+## Plan 164, part 2: a page about one person (22 December 2026)
+
+`plans/164-we-talked.md`, rules 16 to 19. "People you have talked to" was a list of boxes, each holding
+everything about one person. It is now a list of short rows (the photo, the name, "Talked 7 times · Member"), and
+a row opens a page about that one person: `src/app/contacts/[id]/page.tsx`. Only the host they were a customer of
+can open it; any other address answers "not found". The person fills nothing in and never sees it.
+
+On the page, from the top: their photo with her own small on its corner, the name and connected accounts;
+"Message", the pencil that opens her notes, and the bell; where they stand with her membership, now with the day
+in the open ("Member since Oct 6, 2026": the founder asked whether she can see it); "We talked 7 times · Since
+March" and "Last time Dec 2"; and the days of their calls, without the lengths (the founder: "I think drop it is
+better"). The membership steps (invite, take back, "Manage membership", the box "Invite Sam" with her hours) lead
+back to this page, and their sentences are signed for it. Ways to the page: the row, the link "Sam's page" in a
+call's box, on the card of her next call and on the call's own page, and "Check in with Sam". An address of the
+old list that named a person leads on to their page.
+
+Not built, and why (in the plan too): a name in a box of "Haven't called lately" does not lead to the page. That
+whole box opens a message, with a "Message" button to say so, both the founder's choices in plan 158.
+
+Checked: the tests of the website; real pictures at a phone's width (the list, Sam's page, the page of someone
+without a photo, the link in a call's box); and the older check scripts that pressed buttons in a person's box,
+moved to the page and run on a private database: `check-in-check`, `invite-hours-browser-check`,
+`membership-more-time-check`, `home-check`, `home-browser-check` and `membership-journey-check`. On the way:
+`check-in-check` had fallen behind main by one file (the apps' reminders address), which is now in its list.
+
+Astra's read of part 2 (GPT-6.3 Astra, effort high) found no way to open another host's page about a person, no
+open redirect and no customer's id handed to anyone new. Taken from it: a sentence made for a person's page whose
+person has left her list meanwhile (a block or a closed account while the box "Invite Sam" was open) is now said
+on the list, where before the page was simply not found; someone who must sign in first comes back to an old
+address of the list with its person still named; and `membership-journey-check` now proves "she can no longer
+invite" with someone she could invite a moment before. Not taken: a host can still, by hand, have the sentence of
+a step on one of her people shown on the page of another of her people (she fools only herself, and the old list
+allowed the same), and a sentence's signature does not name the host (so for every page of the site, by design).
