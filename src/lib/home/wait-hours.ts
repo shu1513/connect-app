@@ -249,8 +249,8 @@ export const WAIT_WORDS = {
   /** Under the small week, which draws 7 AM to 10 PM at first (plans/150). */
   wholeDay: "Show the whole day",
   fewerHours: "Show fewer hours",
-  /** For the host: on her home page, a link to her hours; and what a number on her hours calendar stands for. */
-  waiting: (people: number) => (people === 1 ? "1 person is waiting for a time" : `${people} people are waiting for a time`),
+  /** For the host: on her home page, the way to her hours, where the numbers stand (plans/162: "an opening", and the number is people). */
+  waiting: (people: number) => (people === 1 ? "1 person is waiting for an opening" : `${people} people are waiting for an opening`),
   /** On the person's own Following page. */
   listTitle: "Waiting for a time",
   /** Said once after saving, stopping, or when something is refused. */

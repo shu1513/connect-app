@@ -21,6 +21,17 @@ function changed(saved: SavedHours, draft: Draft, change: Parameters<typeof appl
 const times = (saved: SavedHours, draft: Draft, day: string) => blocksOn(saved, draft, day).blocks.map((one) => `${one.startMinute}-${one.endMinute}`);
 
 describe("the calendar a host paints her hours on (plans/94)", () => {
+  it("an hour added from a waiting number, for one date, keeps that date's usual hours beside it (plans/162)", () => {
+    // Three people wait for Monday 2 PM. Anna presses the number on Monday, December 28: only that date gets 2 to 3 PM,
+    // her 9 to noon stays on it, and every other Monday is as it was.
+    const start = startDraft(anna);
+    const draft = changed(anna, start, { day: "2026-12-28", ref: null, block: block(840, 900), scope: "date" });
+    expect(times(anna, draft, "2026-12-28")).toEqual(["540-720", "840-900"]);
+    expect(times(anna, draft, "2026-12-21")).toEqual(["540-720"]);
+    expect(times(anna, draft, "2027-01-04")).toEqual(["540-720"]);
+    expect(isChanged(anna, draft)).toBe(true);
+  });
+
   it("days and times, in words", () => {
     expect(weekdayOfDay("2026-12-21")).toBe(1);
     expect(weekdayOfDay("2026-12-27")).toBe(7);
