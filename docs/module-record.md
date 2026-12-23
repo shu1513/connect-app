@@ -23788,3 +23788,8 @@ reads the person's name and the number from the server and no longer from its ow
 after a refusal; a paused account gets the plain button; in the box, what she paints stays "Members only" after
 a save that failed. Not taken: a body that is no JSON still invites the plain way (that is the step's old
 behaviour), and the box does not draw her booked calls or the people who wait (it is about her weekly hours).
+
+CodeRabbit had reached its review limit on pull request 570 ("Next included review available in 51 minutes"), so
+by the standing rule the read in its place was mine: the whole change, line by line (the count, the action and
+its redirect, the box and its closing, the apps' two steps, the new screen in its last state). It found nothing
+further to change.
