@@ -23,7 +23,8 @@ describe("where a request's old address sends a person (plans/141)", () => {
   });
 
   it("the customer of a request that waits: the home page, told that it was sent", () => {
-    expect(onwardFrom(asked, "customer", null)).toEqual({ path: "/", notice: "Your request was sent." });
+    // A later time: the email about her "Accept" is promised. A call asked for right now gets no email (plans/140), so none is promised.
+    expect(onwardFrom(asked, "customer", null)).toEqual({ path: "/", notice: "Your request was sent. You will get an email when the host accepts." });
     expect(onwardFrom({ ...asked, source: "now" }, "customer", null)).toEqual({ path: "/", notice: "Your request was sent." });
   });
 

@@ -1060,7 +1060,7 @@ async function main() {
         const oldOfPaying = await page(`/bookings/${paying.id}`, asker.jar);
         const oldOfEnded = await page(`/bookings/${ended.id}`, asker.jar);
         const sentOn = oldOfWaiting.location ?? "";
-        check("the old address of a request that waits sends its customer to the home page, which says it was sent", oldOfWaiting.status === 307 && sentOn.split("?")[0] === "/" && (await page(sentOn, asker.jar)).words.includes("Your request was sent."), `${oldOfWaiting.status} ${sentOn.slice(0, 80)}`);
+        check("the old address of a request that waits sends its customer to the home page, which says it was sent", oldOfWaiting.status === 307 && sentOn.split("?")[0] === "/" && (await page(sentOn, asker.jar)).words.includes("Your request was sent. You will get an email when the host accepts."), `${oldOfWaiting.status} ${sentOn.slice(0, 80)}`);
         const endedOn = (oldOfEnded.location ?? "").split("?")[0] === "/" ? (await page(oldOfEnded.location ?? "/", asker.jar)).html : "";
         const endedSaid = endedOn.match(/<p role="status"[^>]*>([^<]*)</)?.[1] ?? "";
         check("of a member's month being paid it sends on to the home page with no message, and of one that ended the home page says how it ended", oldOfPaying.status === 307 && oldOfPaying.location === "/" && oldOfEnded.status === 307 && endedSaid.length > 10 && !endedSaid.includes("was sent"), `${oldOfPaying.status} ${oldOfPaying.location} ${oldOfEnded.status} said: ${endedSaid}`);

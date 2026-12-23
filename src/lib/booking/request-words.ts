@@ -167,6 +167,12 @@ export const REQUEST_WORDS = {
    * host's name in it, a host could give herself a name that reads like an instruction and pass that address around.
    */
   sent: "Your request was sent.",
+  /**
+   * The same for a request for a later time (the founder, 23 December 2026): the one email he gets is the one about
+   * her "Accept" (emails.ts), so only that is promised. Not for a call asked for right now: no email goes for it
+   * (plans/140). No name in it, for the reason above.
+   */
+  sentLater: "Your request was sent. You will get an email when the host accepts.",
   /** The website's question before a request is cancelled from the home page (plans/141; the founder, 16 December 2026). A request is always cancelled for free: nothing is held before the host accepts. */
   takeBackAskTitle: "Cancel this request?",
   takeBackAsk: (hostName: string) => `Are you sure you want to cancel this request with ${hostName}? Cancelling this request is free.`,
