@@ -390,6 +390,9 @@ async function main() {
       () => db.delete(schema.hostCalendars).where(like(schema.hostCalendars.userId, "mk-%")),
       () => db.delete(schema.membershipOffers).where(like(schema.membershipOffers.hostId, "mk-%")),
       () => db.delete(schema.hostSettings).where(like(schema.hostSettings.userId, "mk-%")),
+      // (The post a member pressed in the check of part 5, if a run stopped before it removed it itself.)
+      () => db.delete(schema.postPresses).where(like(schema.postPresses.hostId, "mk-%")),
+      () => db.delete(schema.textPosts).where(like(schema.textPosts.userId, "mk-%")),
       () => db.delete(schema.hostProfiles).where(like(schema.hostProfiles.userId, "mk-%")),
       () => db.delete(schema.stripeCustomers).where(like(schema.stripeCustomers.userId, "mk-%")),
       () => db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, "membercalls-%")),
