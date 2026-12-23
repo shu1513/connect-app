@@ -24085,3 +24085,22 @@ list that left out other open hosts, a signed-in comparison with no block in pla
 CodeRabbit had reached its review limit on pull request 584 ("Next included review available in 28 minutes"), so
 by the standing rule the whole change was read line by line by me in its place, with the handle rule it leans
 on. Nothing was found.
+
+## Plan 165: the title of her page is "Talk with Maya (YouTube @mayacooks) one-on-one" (23 December 2026)
+
+The founder saw the title part 1 gave her page in the browser's tab, "Maya (YouTube @mayacooks) · Book a
+one-on-one video call — Creator Blvd", and did not want those words visible there. His words: "I rather
+something like "Talk with Maya (YouTube @mayacooks) one-on-one"". A page has one title, for the tab and for a
+search result alike, so both now read that, with nothing after it, not the site's name either
+(`foundTitle` in `src/lib/profiles/found-words.ts`; the page gives it as a title of its own). When her page does
+not invite to book, the title is "Maya (YouTube @mayacooks) — Creator Blvd", as it was before plan 165. "Book",
+"video call" and "Creator Blvd" still stand in the line under a search result and in the facts for machines. The
+card a chat app makes from her link is unchanged. Rule 6 of the plan says so now.
+
+Checked: the tests of the website, and against the built app on a private database `scripts/link-preview-check.ts`
+(every reader gets the new title), `scripts/home-check.ts` and `scripts/accounts-check.ts`, which both look at
+her page's title and now accept either form, and `scripts/journey-check.ts`, whose rule "every tab's title ends
+with the site's name" now leaves out a host's page that invites to book. In the journey check three other checks
+failed, on words of the Hosting page and the page after a call that this change does not touch ("Book another
+call with", "You gave … 5 stars", the sentence about connecting an account): that script has fallen behind
+earlier plans, and was left as it is. A small text change: no Astra and no CodeRabbit, by the standing rule.

@@ -103,7 +103,8 @@ export async function generateMetadata(props: PageProps<"/h/[handle]">): Promise
   // here, when it can be done. The card below keeps its own title and sentence (rule 10).
   const asked = await loadAsked(profile.userId);
   return {
-    title: foundTitle(profile, asked !== null),
+    // The invitation stands alone, with no site name after it (the founder, 23 December 2026); her name alone gets the site's name as every page does.
+    title: asked ? { absolute: foundTitle(profile, true) } : foundTitle(profile, false),
     description: foundLine(profile, asked),
     // The page opens under many addresses (a chosen length, a chosen time); this one is the page (rule 13).
     alternates: { canonical: address },

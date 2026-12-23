@@ -38,8 +38,8 @@ describe("whether her page invites a stranger to book (plans/165, rule 8)", () =
 });
 
 describe("the title and the line of a search result (rules 6 to 8)", () => {
-  it("invites to book, her name first", () => {
-    expect(foundTitle(maya, true)).toBe("Maya (YouTube @mayacooks) · Book a one-on-one video call");
+  it("invites to talk with her, by her name and account", () => {
+    expect(foundTitle(maya, true)).toBe("Talk with Maya (YouTube @mayacooks) one-on-one");
     expect(foundLine(maya, first)).toBe(
       "Book a private one-on-one video call with Maya (YouTube @mayacooks) on Creator Blvd. $40.00 for 30 minutes. I teach beginners how to cook Japanese food at home.",
     );
@@ -52,7 +52,7 @@ describe("the title and the line of a search result (rules 6 to 8)", () => {
 
   it("is her name alone for a host with no account to show, and ends after the price without an about text", () => {
     const plain = { displayName: "Maya", about: "", socials: [] };
-    expect(foundTitle(plain, true)).toBe("Maya · Book a one-on-one video call");
+    expect(foundTitle(plain, true)).toBe("Talk with Maya one-on-one");
     expect(foundLine(plain, first)).toBe("Book a private one-on-one video call with Maya on Creator Blvd. $40.00 for 30 minutes.");
     expect(foundLine(plain, null)).toBe("Maya on Creator Blvd, for private one-on-one video calls.");
   });
