@@ -292,6 +292,77 @@ async function main() {
     socket.close();
 
     // ----------------------------------------------------------------------
+    console.log("\n3b. What he paid (rule 23)");
+    const { paidTo } = await import("../src/lib/people/paid");
+    const paidOn = (text: string) => text.match(/data-paid="(\d+)"/)?.[1] ?? null;
+    check("nothing paid yet: no such line on his page, and none on Tess's", paidOn(samsPage.text) === null && !samsPage.text.includes("in total") && (await paidTo(maria.id, sam.id)) === 0);
+    const noFee = { feePercentBps: 0, feeFixedCents: 0, feeForeignCardBps: 0 };
+    const charged = (row: { id: string; startsAt: Date; endsAt: Date }, cents: number, refundedCents = 0) =>
+      db.insert(schema.payments).values({ callId: row.id, coversFrom: row.startsAt, coversUntil: row.endsAt, pricePer15Cents: 2000, bookedCents: cents, ...noFee, status: "charged", chargedCents: cents, chargedAt: row.endsAt, originalFeeCents: 0, originalHostShareCents: cents, refundedCents });
+    const moneyIds = { contributions: [] as string[], tipPayments: [] as string[], memberships: [] as string[], months: [] as string[], projects: [] as string[] };
+    try {
+      // His calls with her: $40.00 of which $10.00 went back, and one that is only held. A call he hosted, which SHE
+      // paid, and a call of his with another host are no part of it.
+      await charged(older, 4000, 1000);
+      await db.insert(schema.payments).values({ callId: running.id, coversFrom: running.startsAt, coversUntil: running.endsAt, pricePer15Cents: 2000, bookedCents: 4000, ...noFee, status: "held" });
+      await charged(hisOwn, 4000);
+      await charged(norasCall, 4000);
+      // A tip of $5.00 to her, and $7.00 to her project, which is not counted.
+      const takenAt = new Date(now.getTime() - DAY);
+      const given = { hostId: maria.id, contributorId: sam.id, status: "ended", endedAt: takenAt, endedHow: "paid" };
+      const [tip] = await db.insert(schema.contributions).values({ ...given, amountCents: 500, kind: "tip", callId: older.id, tipCents: 455, requestKey: randomUUID() }).returning({ id: schema.contributions.id });
+      moneyIds.contributions.push(tip.id);
+      const [project] = await db.insert(schema.projects).values({ hostId: maria.id, name: `Callnote project ${RUN}`, startedAt: new Date(now.getTime() - 30 * DAY) }).returning({ id: schema.projects.id });
+      moneyIds.projects.push(project.id);
+      const [once] = await db.insert(schema.contributions).values({ ...given, amountCents: 700, kind: "once", projectId: project.id, requestKey: randomUUID() }).returning({ id: schema.contributions.id });
+      moneyIds.contributions.push(once.id);
+      const taken = (contributionId: string, cents: number) =>
+        db.insert(schema.contributionPayments).values({ contributionId, number: 1, originKey: `callnote-${randomUUID()}`, amountCents: cents, ...noFee, stripeChargeId: `ch_callnote${randomUUID().replace(/-/g, "")}`, status: "taken", takenAt, takenCents: cents }).returning({ id: schema.contributionPayments.id });
+      const [tipPayment] = await taken(tip.id, 500);
+      moneyIds.tipPayments.push(tipPayment.id);
+      const [oncePayment] = await taken(once.id, 700);
+      moneyIds.tipPayments.push(oncePayment.id);
+      // A membership month of $60.00: $10.00 paid back, of which the founder closed $3.00 as never owed, and $5.00 still owed back.
+      const [membership] = await db.insert(schema.memberships).values({ hostId: maria.id, customerId: sam.id, status: "ended", period: 1 }).returning({ id: schema.memberships.id });
+      moneyIds.memberships.push(membership.id);
+      const [agreement] = await db.insert(schema.membershipAgreements).values({ membershipId: membership.id, requestId: randomUUID(), kind: "joined", offerVersion: 1, pricePer15Cents: 750, minutes: 120, firstMonthNumber: 1, at: new Date(now.getTime() - 40 * DAY) }).returning({ id: schema.membershipAgreements.id });
+      const [month] = await db
+        .insert(schema.membershipMonths)
+        .values({ membershipId: membership.id, period: 1, number: 1, agreementId: agreement.id, originKey: `callnote-${randomUUID()}`, pricePer15Cents: 750, includedMinutes: 120, totalCents: 6000, ...noFee, status: "closed", startsAt: new Date(now.getTime() - 35 * DAY), endsAt: new Date(now.getTime() - 5 * DAY), takenAt, takenCents: 6000, usedCents: 4500, paidBackCents: 1000, toPayBackCents: 500 } as typeof schema.membershipMonths.$inferInsert)
+        .returning({ id: schema.membershipMonths.id });
+      moneyIds.months.push(month.id);
+      await db.insert(schema.membershipRefunds).values({ monthId: month.id, sourceKey: `callnote-${randomUUID()}`, amountCents: 300, reason: "check", status: "done", stoppedAt: takenAt, finishedAt: takenAt, byHand: "not_owed" });
+      // $30.00 for the call, $5.00 the tip, and of the month $60.00 less $7.00 that went back and $5.00 owed back: $83.00.
+      const paidPage = await page(`/contacts/${sam.id}`, maria);
+      check(
+        "his page says what he paid her in all: the call less its refund, the tip, and the month less what went back or is owed back",
+        (await paidTo(maria.id, sam.id)) === 8300 && paidOn(paidPage.text) === "8300" && paidPage.text.includes(`${sam.name} paid $83.00 in total`),
+        `${await paidTo(maria.id, sam.id)} / ${paidOn(paidPage.text)}`,
+      );
+      check("a held payment, a gift to her project, a call he hosted and his call with another host are no part of it", (await paidTo(nora.id, sam.id)) === 4000 && (await paidTo(maria.id, tess.id)) === 0 && paidOn((await page(`/contacts/${tess.id}`, maria)).text) === null);
+      const herOnHis = await page(`/contacts/${maria.id}`, sam);
+      check("Sam, who hosted her once, reads on his page about her what SHE paid him: that one call", (await paidTo(sam.id, maria.id)) === 4000 && paidOn(herOnHis.text) === "4000", paidOn(herOnHis.text));
+      const customerSees = [await page(`/calls/${older.id}/results`, sam), await page("/contacts", sam), await page("/", sam)];
+      check("it is on no page of the list, of a call or of the home page", !(await page("/contacts", maria)).text.includes("in total") && !(await page("/", maria)).text.includes("paid $") && customerSees.every((one) => !one.text.includes("data-paid")));
+      // His bank takes the tip back for good.
+      await db.insert(schema.disputes).values({ id: `dp_callnote${RUN}`, contributionPaymentId: tipPayment.id, hostId: maria.id, customerId: sam.id, amountCents: 500, reason: "general", stage: "chargeback", status: "lost", openedAt: takenAt, outcome: "lost", endedAt: now } as typeof schema.disputes.$inferInsert);
+      check("a charge his bank took back for good is no longer counted", (await paidTo(maria.id, sam.id)) === 7800 && paidOn((await page(`/contacts/${sam.id}`, maria)).text) === "7800");
+    } finally {
+      const all = made.length ? made : ["-"];
+      const quiet = (work: PromiseLike<unknown>) => Promise.resolve(work).then(() => undefined, (error: Error) => console.log(`  (clean-up of the money: ${error.message.slice(0, 200)})`));
+      await quiet(db.delete(schema.disputes).where(inArray(schema.disputes.hostId, all)));
+      if (moneyIds.months.length) await quiet(db.delete(schema.membershipRefunds).where(inArray(schema.membershipRefunds.monthId, moneyIds.months)));
+      if (moneyIds.months.length) await quiet(db.delete(schema.membershipMonths).where(inArray(schema.membershipMonths.id, moneyIds.months)));
+      if (moneyIds.memberships.length) await quiet(db.delete(schema.membershipAgreements).where(inArray(schema.membershipAgreements.membershipId, moneyIds.memberships)));
+      if (moneyIds.memberships.length) await quiet(db.delete(schema.memberships).where(inArray(schema.memberships.id, moneyIds.memberships)));
+      if (moneyIds.tipPayments.length) await quiet(db.delete(schema.contributionPayments).where(inArray(schema.contributionPayments.id, moneyIds.tipPayments)));
+      if (moneyIds.contributions.length) await quiet(db.delete(schema.contributions).where(inArray(schema.contributions.id, moneyIds.contributions)));
+      if (moneyIds.projects.length) await quiet(db.delete(schema.projects).where(inArray(schema.projects.id, moneyIds.projects)));
+      if (callIds.length) await quiet(db.delete(schema.payments).where(inArray(schema.payments.callId, callIds)));
+    }
+    check("with the test money removed, the line is gone again", (await paidTo(maria.id, sam.id)) === 0 && paidOn((await page(`/contacts/${sam.id}`, maria)).text) === null);
+
+    // ----------------------------------------------------------------------
     console.log("\n5. A block");
     await block({ blockerId: sam.id, blockedId: maria.id, now: new Date() });
     check("blocked by Sam: she reads none of it, beside a call or on a page, and cannot write", (await N.notesWith(maria.id, sam.id, new Date())) === null && (await N.newestCallNotes(maria.id, [sam.id])).size === 0 && (await page(`/contacts/${sam.id}`, maria)).status === 404 && (await outcome(save(maria.id, older.id, "x", second))) === "refused");

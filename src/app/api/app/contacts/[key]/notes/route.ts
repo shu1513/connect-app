@@ -1,5 +1,7 @@
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
-import { callNotesFor, contactByKey } from "@/lib/app-door/people";
+import { callNotesFor, contactByKey, named } from "@/lib/app-door/people";
+import { switchesForApps } from "@/lib/app-door/start";
+import { switches } from "@/lib/safety/switches";
 
 /**
  * A host's notes for each call with one person, for the phone app's screen about that person
@@ -20,6 +22,8 @@ export async function GET(request: Request, context: { params: Promise<{ key: st
   const now = new Date();
   const contact = await contactByKey(me.id, key, now);
   if (!contact || !contact.wasMyCustomer) return refuse("not_found");
-  const notes = await callNotesFor(me.id, contact.userId, now);
+  // What the person has paid her in all (rule 23) has their tips in it: only while the apps may know of a tip.
+  const paidName = switchesForApps(await switches()).tips ? named(contact.name, "customer").name : null;
+  const notes = await callNotesFor(me.id, contact.userId, now, paidName);
   return notes ? answer(notes) : refuse("not_found");
 }

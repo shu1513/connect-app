@@ -24021,6 +24021,39 @@ gave the block away: now only his own block of her takes them away. The checks w
 answer, both directions of a block, the photo's value). Not taken: a photo that fails to load leaves the small one
 standing, and a refresh that fails right after a block keeps the old screen, as it does for everything on it.
 
+## Plan 164, part 6: "Sam paid $420.00 in total" (23 December 2026)
+
+`plans/164-we-talked.md`, rule 23. The founder: "Show what he paid", then "with tips and membership".
+
+- **On the page about one person**, under "Last time Dec 2", one grey line: "Sam paid $420.00 in total". What his
+  card was charged for her (calls a card paid for, membership months, tips), less what went back to his card (a
+  refund, a month's money paid back or owed back, a charge his bank took back for good). Nothing while it is zero.
+- **Where it is not**: beside a call, in the list's rows, on the home page, in an email, on the founder's pages,
+  or anywhere Sam can look. A gift to her project is not counted (not asked for).
+- **The code**: `paidTo` in `src/lib/people/paid.ts` (four small reads for one person, no change to the
+  database), `paidWords` in `src/lib/home/we-talked.ts`.
+- **The phone apps** are sent the finished sentence as `paid` with her notes about that person, and only while
+  the tip switch for the apps is on: the sum has his tips in it, and the apps are told nothing about a tip while
+  that switch is off. `scripts/app-sweep-check.ts` found this (after Ben's tip, the answer had changed), which is
+  why the rule is there. An installed app from before it reads the answer as it did.
+
+Checked on a private database: `scripts/call-notes-check.ts` (new section 3b: a paid call with a refund, a held
+payment, a tip, a gift to her project, a membership month with money paid back, owed back and closed as never
+owed, a lost bank dispute; the other direction; no other page has it), `scripts/app-people-check.ts` (the
+sentence with the apps' tip switch on, nothing with it off, nothing for another host), `scripts/app-sweep-check.ts`
+(a tip still changes nothing the apps are sent). Types, style, the website's and the apps' tests. A real picture
+of the page.
+
+Astra's read of the code (GPT-6.3 Astra, read-only, 23 December 2026): three points, all taken. A month his bank
+took money back from could have the same money taken off twice (as "owed back" and as the bank's part): now the
+larger of the two. In the app a refresh kept the sentence it had read first: now it is always the newest answer's.
+And the check script removes its test payment also when a step in between fails.
+
+CodeRabbit read pull request 587: five small points, four taken. A month and its pay-backs closed as never owed
+are now read in one reading; the lawyer's text also says "or is still owed back"; both check scripts note what
+they wrote for clean-up the moment it is written. Not taken: answering her notes without the sentence when the
+sum cannot be read. A database fault there should be seen, not hidden, as on the website's page.
+
 ## Plan 165, part 2: "Copy link with a sentence" and "YouTube" under "Share your link" (22 December 2026)
 
 `plans/165-found-by-google-and-ai.md`, rules 20 to 23. A link to her page from her own channel, with words beside

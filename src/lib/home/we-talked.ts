@@ -6,6 +6,7 @@
  * Plain words and plain rules, in the folder the phone apps read too, so the website and the apps can never say it
  * differently. Nothing here decides who may be told: whoever draws these has been handed the numbers already.
  */
+import { moneyText } from "./money";
 
 /** How often and when two people have talked, as it is handed to a page: by the rule of "People you have talked to". */
 export type Talked = {
@@ -88,6 +89,13 @@ export function talkedLine(talked: Talked, name: string | null, now: Date, timeZ
   const since = talked.times > 1 && talked.firstAt ? ` · ${sinceWords(new Date(talked.firstAt), now, timeZone)}` : "";
   return `${talkedWords(talked.times, name)}${since}`;
 }
+
+/**
+ * "Sam paid $420.00 in total" (rule 23): what the customer has paid the host, on the page about him only. The
+ * founder, 23 December 2026: "Show what he paid", "with tips and membership". One number and no list of what it is
+ * made of, so the phone apps, which are told nothing about a tip, say the same as the website.
+ */
+export const paidWords = (name: string, cents: number): string => `${name} paid ${moneyText(cents)} in total`;
 
 /**
  * The address of the page about one person (plans/164, rule 16): only a host they were a customer of can open it.

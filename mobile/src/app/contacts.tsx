@@ -131,7 +131,8 @@ export default function ContactsScreen() {
         const fresh = { person, notes: notes.data };
         const stale = staleNotes.current;
         staleNotes.current = false;
-        setCallNotes((was) => (was && was.person === person && !stale ? was : fresh));
+        // What the person has paid (rule 23) is not hers to write, so it is always the newest answer's.
+        setCallNotes((was) => (was && was.person === person && !stale ? (was.notes.paid === fresh.notes.paid ? was : { person, notes: { ...was.notes, paid: fresh.notes.paid } }) : fresh));
       } else if (notes && (notes.ok || notes.code !== "unreachable")) {
         // Refused, or not an answer the app reads: her notes for each call leave the screen.
         setCallNotes(null);
@@ -451,6 +452,8 @@ export default function ContactsScreen() {
                 ) : null}
                 {one.invite ? <Button label={one.invite} kind="plain" busy={busy === `invite:${one.key}`} disabled={!idle} onPress={() => (one.inviteHours ? router.push({ pathname: "/invite-hours", params: { key: one.key } }) : void step(one.key, "invite", {}))} /> : null}
                 {whole ? <WeTalkedLines talked={one.talked!} name={together ? null : one.name} /> : null}
+                {/* "Sam paid $420.00 in total" (rule 23): the server's own sentence, read with this person's notes. */}
+                {whole && callNotes?.person === one.key && callNotes.notes.paid ? <Text style={[styles.small, { color: colors.soft }]}>{callNotes.notes.paid}</Text> : null}
                 {one.note && whole ? (
                   <View style={styles.notes}>
                     <Text accessibilityRole="header" style={[styles.name, { color: colors.text }]}>
