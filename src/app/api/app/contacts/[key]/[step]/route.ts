@@ -1,11 +1,12 @@
 import { removeDatedNoteFor, writeDatedNoteFor } from "@/lib/app-door/dated-notes";
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
-import { checkInSet, contactByKey, contactKey, contactsFor, openInvitationByMark } from "@/lib/app-door/people";
+import { checkInSet, contactByKey, contactKey, contactsFor, inviteFor, openInvitationByMark } from "@/lib/app-door/people";
 import { mayInApp } from "@/lib/app-door/rules";
 import { switchesForApps } from "@/lib/app-door/start";
 import type { AppCheckInSaved, AppNotLatelyHidden, AppNoteSaved } from "@/lib/app-door/types";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
-import { invite, takeBackInvitation } from "@/lib/membership/join";
+import { CalendarError } from "@/lib/booking/calendar";
+import { takeBackInvitation } from "@/lib/membership/join";
 import { MembershipError } from "@/lib/membership/rules";
 import { CHECK_IN_WORDS, checkInToday, isCheckInWhen } from "@/lib/home/check-in";
 import { checkInsAbout, setCheckIn, takeOffCheckIn } from "@/lib/people/check-ins";
@@ -27,7 +28,8 @@ import { CONTACTS_WORDS } from "@/lib/people/people-words";
  *                                                              (plans/158-check-in.md, part 2)
  *   POST /api/app/contacts/[key]/not-lately-hide  {}           "×" on the row "Haven't called lately": off the row
  *                                                              until their next call with her (plans/158, part 4)
- *   POST /api/app/contacts/[key]/invite     {}                 invite them to her membership
+ *   POST /api/app/contacts/[key]/invite     {} or { hours }    invite them to her membership; with the hours she
+ *                                                               painted on "Invite Sam", those are saved first (plans/163)
  *   POST /api/app/contacts/[key]/take-back  { invitation }     take the invitation back
  *
  * `key` is the mark the list sent for the person. The host is whoever is signed in, never
@@ -113,7 +115,8 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
   }
 
   try {
-    if (step === "invite") await invite({ hostId: me.id, customerId: contact.userId, now });
+    // With { hours } from the screen "Invite Sam": her hours are saved first (plans/163).
+    if (step === "invite") await inviteFor(me, position, contact.userId, sent, now);
     else {
       // Only the invitation the button was shown for. One that ran out, was answered, or was replaced by a newer one is not taken back.
       const open = await openInvitationByMark(me.id, contact.userId, (sent as { invitation?: unknown } | null)?.invitation, now);
@@ -124,8 +127,9 @@ export async function POST(request: Request, context: { params: Promise<{ key: s
       await takeBackInvitation({ hostId: me.id, membershipId, inviteId, now });
     }
   } catch (error) {
-    if (!(error instanceof MembershipError)) console.error("[membership] an invitation step failed for the app", error);
-    return refuse("not_valid", error instanceof MembershipError ? error.message : CONTACTS_WORDS.wentWrong);
+    const hers = error instanceof MembershipError || error instanceof CalendarError;
+    if (!hers) console.error("[membership] an invitation step failed for the app", error);
+    return refuse("not_valid", hers ? error.message : CONTACTS_WORDS.wentWrong);
   }
   const write = asked.switches.appConversations && !asked.switches.conversationsOff;
   return answer(await contactsFor(me, position, new Date(), step === "invite" ? CONTACTS_WORDS.invited : CONTACTS_WORDS.takenBack, write));

@@ -16,7 +16,7 @@ import { shape, type, useColors } from "./theme";
  * is long. When the keyboard is up the page ends above it, so the field being typed in, and what
  * is under it, can be scrolled into sight. With `onRefresh`, pulling the page down asks again.
  */
-export function Page({ title, children, refreshing, onRefresh, said, place, still }: { title?: string; children: ReactNode; refreshing?: boolean; onRefresh?: () => void; /** The page does not scroll for now: something on it is being dragged. */ still?: boolean; /** What the page has to say at its top about a step just taken: when it changes to something, the page goes to its top, where that is. */ said?: string | null; /** A place further down the page that the screen asks for (a button that leads to a part of the page): how far down it begins. Each new one given brings the page there. */ place?: { y: number } | null }) {
+export function Page({ title, children, refreshing, onRefresh, said, place, still, foot }: { title?: string; children: ReactNode; refreshing?: boolean; onRefresh?: () => void; /** What stays in sight at the bottom of the screen while the page moves under it: the one button of a long screen (plans/163-add-time-then-invite.md). */ foot?: ReactNode; /** The page does not scroll for now: something on it is being dragged. */ still?: boolean; /** What the page has to say at its top about a step just taken: when it changes to something, the page goes to its top, where that is. */ said?: string | null; /** A place further down the page that the screen asks for (a button that leads to a part of the page): how far down it begins. Each new one given brings the page there. */ place?: { y: number } | null }) {
   const colors = useColors();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   // Where the page stands, and a place it is asked to keep for a moment (`KeepsPlace` says why): while that
@@ -125,6 +125,7 @@ export function Page({ title, children, refreshing, onRefresh, said, place, stil
           </Settled.Provider>
         </ScrollView>
         </View>
+        {foot ? <View style={[styles.foot, { backgroundColor: colors.page, borderTopColor: colors.edge, paddingBottom: Math.max(insets.bottom, 12) }]}>{foot}</View> : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -403,6 +404,7 @@ export function Problem({ words, more, also, onRetry, onBack }: { words: string;
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   page: { padding: shape.gap, gap: shape.gap, paddingBottom: 48 },
+  foot: { paddingHorizontal: shape.gap, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
   title: { fontSize: type.title, fontWeight: "700", letterSpacing: -0.3, lineHeight: 32 },
   heading: { fontSize: type.heading, fontWeight: "700", lineHeight: 28 },
   words: { fontSize: type.body, lineHeight: 26 },

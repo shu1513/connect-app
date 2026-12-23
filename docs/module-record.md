@@ -23753,3 +23753,26 @@ drawn with thin turned boxes. The lines about visits moved from the apps' home s
 
 Checked: the apps' tests, `scripts/app-posts-check.ts` and `scripts/app-sweep-check.ts` on a private database,
 and a walk on the iPhone simulator and the Android test phone as a host and as her follower.
+
+## Plan 163: add time, then invite (22 December 2026)
+
+`plans/163-add-time-then-invite.md`. The founder asked what happens when a host wants to invite someone to her
+membership and her hours have no room. Two things did: right after a call the button was simply not there, and
+on her list of people a press answered with a sentence ("Your weekly hours have no room for another member…").
+The founder's rule for both: the button stays, and a press opens a box with her hours calendar and one line,
+"To invite Sam, add 30 more minutes to your week."; she marks the time and one button saves it and invites.
+
+Built: the count of what her week must hold (`src/lib/home/invite-hours.ts`, shared with the apps; her
+membership's hours a month, with what is promised already, over four weeks, rounded up), the box on the website
+(`InviteHoursBox`, `InviteHours`, drawn by the page when its address says `?hours=…`, so it works from both
+pages with the hours calendar as it is), the one step that saves her hours and then invites
+(`addTimeThenInvite`), and in the phone apps a screen of its own, "Invite Sam", with the apps' own hours
+calendar. No new address for the apps: the two existing invite steps take her hours with them. What she adds
+starts as "Members only" (my choice, as on her membership page). Not built, and why, is in the plan: the two
+steps are not one (a refused invitation leaves the saved hours), only her usual week counts, and what her
+regular customers have booked already still does not count against room (a change of rule, the founder's).
+
+Checked: the tests of the website and of the apps, the new `scripts/invite-hours-browser-check.ts` in a real
+hidden browser on a private database (after a call, the list of people, a phone's width, and the apps' two
+steps), and the older `app-people-check`, `app-results-check`, `hosting-browser-check` and
+`membership-journey-check`, which all still pass.

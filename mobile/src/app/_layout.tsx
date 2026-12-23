@@ -95,6 +95,8 @@ function Opened() {
           <Stack.Screen name="hosting/calendar" />
           {/* A person's two lists: the people they have had calls with, and the hosts they follow. */}
           <Stack.Screen name="contacts" />
+          {/* "Invite Sam": the calendar of her hours, when they have no room for one more member (plans/163). */}
+          <Stack.Screen name="invite-hours" />
           <Stack.Screen name="following" />
           <Stack.Screen name="requests" />
           <Stack.Screen name="propose/[id]" />

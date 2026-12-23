@@ -1,11 +1,15 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import type { HoursAnswer } from "@/app/host/calendar/actions";
+import { CalendarError, calendarOf, saveHours, type HoursSet } from "@/lib/booking/calendar";
 import { CHECK_IN_WORDS, type CheckIn, checkInToday, isCheckInWhen, type ReminderPerson } from "@/lib/home/check-in";
+import { addTimeThenInvite } from "@/lib/membership/add-time-invite";
 import { invite, takeBackInvitation } from "@/lib/membership/join";
 import { MembershipError } from "@/lib/membership/rules";
 import { withNotice } from "@/lib/notice";
+import { callForParticipant } from "@/lib/payments/access";
 import { addReminder, checkInsAbout, peopleToRemind, ReminderError, removeCheckIn, setCheckIn, takeOffCheckIn } from "@/lib/people/check-ins";
 import { NoteChangedError, NoteError, saveHostNote } from "@/lib/people/contacts";
 import { hideNotLately } from "@/lib/people/not-lately";
@@ -183,4 +187,45 @@ export async function takeBackInviteAction(formData: FormData) {
     notice = membershipProblem(error);
   }
   redirect(withNotice("/contacts", notice));
+}
+
+/**
+ * "Save and invite Sam" in the box "Invite Sam" (plans/163-add-time-then-invite.md): what she painted on the calendar
+ * of her hours is saved, and the person is invited. Answered as Save on that calendar is, on the spot: the page is
+ * drawn again in the same answer, and then says that the person is invited.
+ *
+ * `target` was bound when the page was drawn, and comes back from the browser like everything else: the person by
+ * their id (her list of people), or the call whose customer it is (the page after a call, only for its host). Whether
+ * she may invite them at all is decided in `invite`. `owner`: whose page sends, as for Save on the calendar of hours.
+ */
+export async function inviteWithHoursAction(target: { customerId?: string; callId?: string }, owner: string, set: HoursSet): Promise<HoursAnswer> {
+  const user = await getUser();
+  if (!user) return { refused: "You are not signed in any more. Sign in again in another tab, then come back here and press the button again." };
+  if (user.id !== owner) return { refused: "This browser is signed in to another account now, so nothing was saved. Load this page again." };
+  if (user.paused) redirect("/paused");
+  const given = (target ?? {}) as Record<string, unknown>;
+  let customerId = typeof given.customerId === "string" ? given.customerId : null;
+  if (typeof given.callId === "string") {
+    const access = await callForParticipant(given.callId, user.id);
+    customerId = access && access.role === "host" ? access.call.customerId : null;
+  }
+  if (!customerId) return { refused: CONTACTS_WORDS.wentWrong };
+  try {
+    await addTimeThenInvite({
+      hostId: user.id,
+      customerId,
+      save: async () => {
+        await calendarOf(user.id, user.timeZone);
+        return "ask" in (await saveHours(user.id, set)) ? "ask" : "saved";
+      },
+    });
+  } catch (error) {
+    // Her hours may be saved though nobody was invited: the calendar is drawn again from what is saved.
+    refresh();
+    if (error instanceof CalendarError || error instanceof MembershipError) return { refused: error.message };
+    console.error("[membership] could not add time and invite", error);
+    return { refused: CONTACTS_WORDS.wentWrong };
+  }
+  refresh();
+  return { saved: CONTACTS_WORDS.invited };
 }

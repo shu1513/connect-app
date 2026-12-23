@@ -110,6 +110,11 @@ describe("the results of a call", () => {
     expect(isResults({ ...results, role: "host", note, datedNotes, invite: { kind: "invite", button: "Invite Cory to your membership" } })).toBe(true);
     expect(isResults({ ...results, role: "host", note, datedNotes, invite: { kind: "invited", words: ["Invited to your membership. The invitation is open until ", { time: "2026-11-21T17:03:00.000Z" }, "."] } })).toBe(true);
     expect(isResults({ ...results, role: "host", note, datedNotes, invite: null })).toBe(true);
+    // The calendar before the invitation (plans/163): whole, or the answer is not read.
+    expect(isResults({ ...results, role: "host", note, datedNotes, invite: { kind: "invite", button: "Invite Cory to your membership", hours: null } })).toBe(true);
+    expect(isResults({ ...results, role: "host", note, datedNotes, invite: { kind: "invite", button: "Invite Cory to your membership", hours: { week: 150, name: "Cory" } } })).toBe(true);
+    expect(isResults({ ...results, role: "host", note, datedNotes, invite: { kind: "invite", button: "Invite Cory to your membership", hours: { week: 0, name: "Cory" } } })).toBe(false);
+    expect(isResults({ ...results, role: "host", note, datedNotes, invite: { kind: "invite", button: "Invite Cory to your membership", hours: { week: 150 } } })).toBe(false);
     expect(isResults({ ...results, role: "host", note, datedNotes, invite: { kind: "invite", button: "" } })).toBe(false);
     expect(isResults({ ...results, role: "host", note, datedNotes, invite: { kind: "invited", words: [] } })).toBe(false);
     expect(isResults({ ...results, invite: { kind: "invite", button: "Invite Cory to your membership" } })).toBe(false);

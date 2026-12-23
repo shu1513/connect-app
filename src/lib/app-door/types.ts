@@ -1905,8 +1905,10 @@ export type AppResults = {
    * For the host, right after a call (plans/124-invite-after-a-call.md): inviting this customer to her membership.
    * "invite": `button` is sent to POST /api/app/calls/[id]/invite. "invited": `words` say until when the invitation
    * is open. Null, or left out by a server from before it, where nothing is shown. Never in a customer's answer.
+   * `hours` (plans/163-add-time-then-invite.md): her hours have no room for one more member, so the button opens the
+   * screen "Invite Sam" with the calendar of her hours, which sends { hours } to the same address.
    */
-  invite?: { kind: "invite"; button: string } | { kind: "invited"; words: AppPart[] } | null;
+  invite?: { kind: "invite"; button: string; hours?: AppInviteHours | null } | { kind: "invited"; words: AppPart[] } | null;
   /**
    * For the customer: the follow box. `handle` names the host at the addresses for following
    * (/api/app/hosts/[handle]/follow, unfollow, choices). "following": `standing` says so and `button` unfollows;
@@ -1978,6 +1980,15 @@ export type AppResults = {
 
 /** The answer of POST /api/app/calls/[id]/rate: the rating was saved. */
 export type AppRated = { notice: string };
+
+/**
+ * "Add time, then invite" (plans/163-add-time-then-invite.md): a host's hours have no room for one more member.
+ * `week`: what her usual week must hold in all, in minutes, before one fits; `name`: the person, as the button names
+ * them. The app shows its screen "Invite Sam" (the words are in src/lib/home/invite-hours.ts) with the calendar of
+ * her hours from GET /api/app/hosting/calendar, and sends what she painted as { hours: { remove, add, dates } } to
+ * the step that invites. Her hours are then saved first, by the rules of POST /api/app/hosting/calendar/set.
+ */
+export type AppInviteHours = { week: number; name: string };
 
 /** The answer of POST /api/app/calls/[id]/invite: the customer of the call was invited to the host's membership. */
 export type AppInvitedAfterCall = { notice: string };
@@ -2758,6 +2769,8 @@ export type AppContact = {
    */
   manage: { button: string; close: string; row: AppHostMember } | null;
   invite: string | null;
+  /** With `invite`, where her hours have no room for one more member (plans/163): the button opens the screen "Invite Sam" first. Left out by an older server. */
+  inviteHours?: AppInviteHours | null;
   /** "Write to Ben", for a host beside someone who was her customer, while messages are on: the app names this person by `key` to POST /api/app/conversations. Null otherwise. */
   write: string | null;
   note: { title: string; hint: string; text: string | null; max: number; save: string; notSaved: string } | null;
