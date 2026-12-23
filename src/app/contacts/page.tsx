@@ -22,8 +22,10 @@ export const dynamic = "force-dynamic";
  * now are. Someone who was her host keeps the link to their host page.
  */
 export default async function ContactsPage(props: PageProps<"/contacts">) {
-  const user = await requireUser("/contacts");
   const params = await props.searchParams;
+  // An address from before each person had a page names one: someone who must sign in first comes back to it.
+  const oldKey = (["note", "at", "hours"] as const).find((key) => typeof params[key] === "string");
+  const user = await requireUser(oldKey ? `/contacts?${oldKey}=${encodeURIComponent(String(params[oldKey]))}` : "/contacts");
   const notice = readNotice("/contacts", params);
   const now = new Date();
   const contacts = await contactsOf(user.id, now);

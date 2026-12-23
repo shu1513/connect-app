@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { CustomerAccounts } from "@/components/customer-accounts";
 import { HostPhoto } from "@/components/host-photo";
 import { InviteHours } from "@/components/invite-hours";
@@ -13,7 +13,7 @@ import { personPage, photosTogether } from "@/lib/home/we-talked";
 import { invitingFor } from "@/lib/membership/access";
 import { weekNeededToInvite } from "@/lib/membership/after-call";
 import { hostMembersByPerson, type HostMember } from "@/lib/membership/host-page";
-import { readNotice } from "@/lib/notice";
+import { readNotice, withNotice } from "@/lib/notice";
 import { checkInsAbout } from "@/lib/people/check-ins";
 import { contactsOf, NOTE_MAX } from "@/lib/people/contacts";
 import { CONTACTS_WORDS, membershipStanding } from "@/lib/people/people-words";
@@ -43,7 +43,13 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
   const params = await props.searchParams;
   const now = new Date();
   const contact = (await contactsOf(user.id, now)).find((one) => one.userId === id && one.wasMyCustomer);
-  if (!contact) notFound();
+  if (!contact) {
+    // A step of hers was answered with a sentence for this page, and the person has left her list since (a block,
+    // or their account closed, while the box "Invite Sam" was open): the sentence is said on the list instead.
+    const said = readNotice(personPage(id), params);
+    if (said) redirect(withNotice("/contacts", said));
+    notFound();
+  }
   const here = personPage(contact.userId);
   const notice = readNotice(here, params);
   // Where this person stands with her membership, and whether she can invite them. Only her own.

@@ -742,10 +742,15 @@ async function main() {
     check("with hours added again, the person whose invitation was taken back is invited anew while memberships are still open", moreHours.said === "saved" && invitedAgain.found && frankLink !== frankOld && frankDrawn.status === 200 && formsOf(frankDrawn.text).some((f) => f.buttons.includes("Join")), `${moreHours.said} / ${noticeOf(invitedAgain)}`);
     const oldLink = await page(frankOld, frank);
     check("the old link still says it is no longer open, and never opens the newer invitation", oldLink.words.includes("This invitation is no longer open") && !formsOf(oldLink.text).some((f) => f.buttons.includes("Join")));
+    // Someone with nothing between the two, so that the missing button below says something. (Astra's read of plans/164, part 2.)
+    await db.delete(schema.rateLimit);
+    const gail = await signUp("Gail");
+    await talked(host, gail);
+    const couldInvite = (await page(`/contacts/${gail.id}`, host)).words.includes(`Invite ${gail.name} to your membership`);
     await setSwitches({ memberships: "off", membershipsHosts: [] });
     const offHost = await page("/host", host);
     check("the host still sees her members and can look after them, and is told nothing new can start", offHost.words.includes("Memberships are not open at the moment.") && offHost.words.includes(alice.name) && formsOf(offHost.text).some((f) => f.buttons.includes("End membership")) && offHost.words.includes("It does not renew while memberships are not open."));
-    check("she can no longer invite: a person's page has no \"Invite\" button", !formsOf((await page(`/contacts/${frank.id}`, host)).text).some((f) => f.buttons.some((b) => b.startsWith("Invite "))));
+    check("she can no longer invite: the page of someone she could invite a moment ago has no \"Invite\" any more", couldInvite && !(await page(`/contacts/${gail.id}`, host)).words.includes(`Invite ${gail.name}`), String(couldInvite));
     const frankJoin = await press(frank, frankLink, "Join", { agreed: "on" }, { drawn: frankDrawn.text });
     check("the invited person can no longer join: nothing starts and nothing is charged", frankJoin.found && (await membershipOf(frank, host)).status === "invited" && (await monthsOf((await membershipOf(frank, host)).id)).length === 0, noticeOf(frankJoin));
     const offAlice = await page(`/memberships/${aliceId}`, alice);

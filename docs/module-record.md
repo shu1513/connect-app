@@ -23849,3 +23849,12 @@ without a photo, the link in a call's box); and the older check scripts that pre
 moved to the page and run on a private database: `check-in-check`, `invite-hours-browser-check`,
 `membership-more-time-check`, `home-check`, `home-browser-check` and `membership-journey-check`. On the way:
 `check-in-check` had fallen behind main by one file (the apps' reminders address), which is now in its list.
+
+Astra's read of part 2 (GPT-6.3 Astra, effort high) found no way to open another host's page about a person, no
+open redirect and no customer's id handed to anyone new. Taken from it: a sentence made for a person's page whose
+person has left her list meanwhile (a block or a closed account while the box "Invite Sam" was open) is now said
+on the list, where before the page was simply not found; someone who must sign in first comes back to an old
+address of the list with its person still named; and `membership-journey-check` now proves "she can no longer
+invite" with someone she could invite a moment before. Not taken: a host can still, by hand, have the sentence of
+a step on one of her people shown on the page of another of her people (she fools only herself, and the old list
+allowed the same), and a sentence's signature does not name the host (so for every page of the site, by design).
