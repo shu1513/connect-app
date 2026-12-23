@@ -219,7 +219,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
       {invite && (
         <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-invite-after-call={invite.kind}>
           {invite.kind === "invite" ? (
-            invite.week === null ? (
+            invite.week === null || user.paused ? (
               <form action={inviteAfterCallAction}>
                 <input type="hidden" name="callId" value={call.id} />
                 <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
@@ -240,7 +240,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
           )}
         </section>
       )}
-      {invite?.kind === "invite" && invite.week !== null && query.hours === "1" && <InviteHours user={user} name={otherName} week={invite.week} target={{ callId: call.id }} closeTo={`/calls/${call.id}/results`} />}
+      {invite?.kind === "invite" && invite.week !== null && !user.paused && query.hours === "1" && <InviteHours user={user} name={otherName} week={invite.week} target={{ callId: call.id }} closeTo={`/calls/${call.id}/results`} />}
 
       {note?.allowed && (
         // Her notes about this customer, open: a tap writes this call's day on a new line for her to type under (plans/139, rule 7).

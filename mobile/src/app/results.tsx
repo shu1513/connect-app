@@ -373,7 +373,7 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
               onPress={() => {
                 // Her hours have no room for one more member: the calendar of her hours first (plans/163).
                 const hours = page.invite?.kind === "invite" ? page.invite.hours : null;
-                if (hours) router.push({ pathname: "/invite-hours", params: { call: page.id, name: hours.name, week: String(hours.week) } });
+                if (hours) router.push({ pathname: "/invite-hours", params: { call: page.id } });
                 else void step<AppInvitedAfterCall>("invite", "invite", `${path}/invite`, {}, (data) => (isInvitedAfterCall(data) ? data.notice : null));
               }}
             />

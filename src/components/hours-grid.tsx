@@ -165,7 +165,8 @@ export function HoursGrid({
   const landed = useRef(false);
 
   const send = (set: HoursToSave, choices?: Choices) => {
-    setOpenForMembers(false);
+    // (In the box "Invite Sam" what she paints stays for members: a save that failed leaves her in the box.)
+    if (!invite) setOpenForMembers(false);
     startTransition(async () => {
       let answer: HoursAnswer;
       try {

@@ -308,5 +308,7 @@ export async function inviteFor(person: { id: string; timeZone: string | null; p
     return;
   }
   if (typeof hours !== "object") throw new CalendarError(CALENDAR_WORDS.wentWrong);
-  await addTimeThenInvite({ hostId: person.id, customerId, save: async () => ("ask" in (await saveSetFor(person, position, hours as Record<string, unknown>, now)) ? "ask" : "saved") });
+  // Only her hours go on: a choice about her members (`cut`, the step of her hours screen) is not taken here.
+  const { remove, add, dates } = hours as Record<string, unknown>;
+  await addTimeThenInvite({ hostId: person.id, customerId, save: async () => ("ask" in (await saveSetFor(person, position, { remove, add, dates }, now)) ? "ask" : "saved") });
 }

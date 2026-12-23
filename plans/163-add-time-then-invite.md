@@ -79,3 +79,7 @@ Mine (the founder said "I like what you suggested" to the first three; the rest 
   press answers with the old sentence ("… Add weekly hours first."). They have no screen for the calendar.
 - **Gap 2 of the same talk**: room looks at her weekly hours only, not at what regular customers have booked. That
   is a rule change and waits for the founder.
+- The box does not draw her booked calls or the people who wait for a time (plan 162), as her hours page does. It
+  is about her usual week only.
+- An invitation refused after her hours were saved (she invited this person three times in 30 days, say) keeps the
+  hours. The website then shows the reason on the page she came from; the app shows it on the screen.

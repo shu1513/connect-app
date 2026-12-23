@@ -168,6 +168,10 @@ async function main() {
     const ben = await customer("ben", `Ben Stone ${RUN}`);
     const cory = await customer("cory", `Cory Lake ${RUN}`);
     const dana = await customer("dana", `Dana Hill ${RUN}`);
+    // Eve was invited three times in the last 30 days, and let each run out: a fourth invitation is refused.
+    const eve = await customer("eve", `Eve Moss ${RUN}`);
+    const [evesOld] = await db.insert(schema.memberships).values({ hostId: maya.id, customerId: eve.id, status: "ended" }).returning();
+    for (let i = 1; i <= 3; i++) await db.insert(schema.membershipInvitations).values({ hostId: maya.id, customerId: eve.id, membershipId: evesOld.id, inviteId: randomUUID(), sentAt: new Date(now.getTime() - i * DAY), outcome: "ran_out" });
 
     const week = async () => (await db.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, maya.id))).map((h) => `${h.weekday}:${h.startMinute}-${h.endMinute}${h.membersOnly ? "m" : ""}`).sort().join();
     const invitedOf = async (customerId: string) => (await db.select().from(schema.memberships).where(and(eq(schema.memberships.hostId, maya.id), eq(schema.memberships.customerId, customerId), eq(schema.memberships.status, "invited")))).length;
@@ -336,6 +340,23 @@ async function main() {
     await press("[data-invite-hours-send]");
     check("a press saves and invites: the box goes, and Ben's box on the list says he is invited", (await gone("dialog[data-invite-hours]")) && (await until(`(document.querySelector('#person-${ben.id}')?.textContent ?? "").includes(${JSON.stringify(CONTACTS_WORDS.invitedBefore)})`)));
     check("her hours are saved and Ben has an open invitation", (await week()).split(",").length === 3 && (await invitedOf(ben.id)) === 1, await week());
+
+    // Her hours are saved and the invitation is then refused for another reason: the list says why, as the plain button does.
+    await open(1280, `/contacts?hours=${eve.id}`, "dialog[data-invite-hours][open]");
+    await there("dialog[data-invite-hours] [data-hours-add]");
+    await press("dialog[data-invite-hours] [data-hours-add]");
+    await there('[data-hours-box="new"]');
+    await fill('[data-hours-box] input[name="from"]', "18:00");
+    await fill('[data-hours-box] input[name="to"]', "20:00");
+    await press("[data-hours-done]");
+    await gone("[data-hours-box]");
+    box = await boxNow();
+    check("for Eve, who was invited three times already, the box opens and the button can be pressed once enough is added", box?.line === "" && box.grey === false, `"${box?.line}" grey ${box?.grey}`);
+    await press("[data-invite-hours-send]");
+    check("the invitation is refused after her hours were saved: the box goes and the list says why", (await gone("dialog[data-invite-hours]")) && (await until(`location.pathname === "/contacts" && document.body.textContent.includes("times in the last 30 days")`)), await inPage<string>("location.href"));
+    check("her hours are saved, and Eve is not invited", (await week()).split(",").length === 4 && (await week()).includes(":1080-1200m") && (await invitedOf(eve.id)) === 0, await week());
+    // (Those two hours are taken out again, so that what follows starts from a week with no room.)
+    await db.delete(schema.weeklyHours).where(and(eq(schema.weeklyHours.hostId, maya.id), eq(schema.weeklyHours.startMinute, 1080)));
 
     // The address names someone she cannot invite now (Sam is invited already), or nobody of hers: no box.
     await open(1280, `/contacts?hours=${sam.id}`, `#person-${sam.id}`);

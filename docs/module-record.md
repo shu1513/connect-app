@@ -23779,3 +23779,12 @@ steps), the older `app-people-check`, `app-results-check`, `hosting-browser-chec
 (the screen from the list of people and from the screen after a call, an hour added, "Save and invite", and
 "Leave without inviting?"). Seen on the way and changed: the one button was below the calendar and out of
 sight, so it now stays at the bottom of the box and of the screen (the apps' `Page` takes a `foot` for it).
+
+Astra's read of the code (GPT-6.3 Astra, effort high) found no way to save hours or invite for another host, and
+no fault in the count. Taken from it: the apps' invite step passes on only her hours (a choice about her members,
+`cut`, could ride along); on the website an invitation refused after her hours were saved (invited three times
+already) now leads to the page with the reason, where before the box went and the reason with it; the app screen
+reads the person's name and the number from the server and no longer from its own link, and reads them again
+after a refusal; a paused account gets the plain button; in the box, what she paints stays "Members only" after
+a save that failed. Not taken: a body that is no JSON still invites the plain way (that is the step's old
+behaviour), and the box does not draw her booked calls or the people who wait (it is about her weekly hours).

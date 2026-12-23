@@ -1,14 +1,15 @@
 import { router, useFocusEffect, useLocalSearchParams, usePreventRemove } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
-import type { AppCalendar } from "../../../src/lib/app-door/types";
+import type { AppCalendar, AppContacts, AppInviteHours, AppResults } from "../../../src/lib/app-door/types";
 import { GRID_WORDS, isChanged, setOf, startDraft, type Draft } from "../../../src/lib/home/hours-draft";
 import { INVITE_HOURS_WORDS, missingInWeek } from "../../../src/lib/home/invite-hours";
 import { HoursGrid } from "@/hosting/hours-grid";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
 import { hoursStamp, isCalendar, savedHoursOf } from "@/lib/calendar-rules";
-import { inviteHoursOf } from "@/lib/people-rules";
+import { isContacts } from "@/lib/people-rules";
+import { isResults } from "@/lib/results-rules";
 import { useOpening } from "@/lib/opening";
 import { BackLink, Button, Loading, Notice, Page, Problem, Title } from "@/ui/pieces";
 
@@ -29,26 +30,45 @@ const NOT_KNOWN = "We could not tell whether that was done. Go back and look at 
  */
 export default function InviteHoursScreen() {
   const { refresh: askOpening } = useOpening();
-  const params = useLocalSearchParams<{ key?: string | string[]; call?: string | string[]; name?: string | string[]; week?: string | string[] }>();
+  const params = useLocalSearchParams<{ key?: string | string[]; call?: string | string[] }>();
   const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
   const key = first(params.key);
   const call = first(params.call);
-  const asked = inviteHoursOf({ name: first(params.name), week: Number(first(params.week)) });
   const address = key ? `/api/app/contacts/${encodeURIComponent(key)}/invite` : call ? `/api/app/calls/${encodeURIComponent(call)}/invite` : null;
 
   const [page, setPage] = useState<AppCalendar | null>(null);
+  /** Who is invited and what her week must hold: the server's word, never the link's that opened this screen. */
+  const [asked, setAsked] = useState<AppInviteHours | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  /** The server names nothing to add for this person. */
+  const [gone, setGone] = useState(false);
   /** What she painted and has not sent, with the name of the saved hours it was painted on: once the server holds other hours, it is gone. */
   const [held, setHeld] = useState<{ stamp: string; draft: Draft } | null>(null);
   const [holding, setHolding] = useState(false);
   const working = useRef(false);
 
+  /** The screen she came from holds it: her list of people for a person, the call's own screen for its customer. Null: nothing to add for them (any more). */
+  const readAsked = useCallback(async (): Promise<AppInviteHours | null | "unknown"> => {
+    if (key) {
+      const list = await ask<AppContacts>("/api/app/contacts");
+      if (!list.ok || !isContacts(list.data)) return "unknown";
+      return list.data.people.find((one) => one.key === key)?.inviteHours ?? null;
+    }
+    const results = await ask<AppResults>(`/api/app/calls/${encodeURIComponent(call ?? "")}/results`);
+    if (!results.ok || !isResults(results.data)) return "unknown";
+    return results.data.invite?.kind === "invite" ? (results.data.invite.hours ?? null) : null;
+  }, [key, call]);
+
   const read = useCallback(async (): Promise<boolean> => {
-    const answer = await ask<AppCalendar>("/api/app/hosting/calendar");
-    if (answer.ok && isCalendar(answer.data)) {
+    const [answer, who] = await Promise.all([ask<AppCalendar>("/api/app/hosting/calendar"), readAsked()]);
+    // After a refusal the number is read again, so the line and the button go by what the server holds now. One that
+    // is gone (her hours are enough now) leaves the last one standing: the refusal's sentence stays on this screen.
+    if (who !== "unknown" && who !== null) setAsked(who);
+    else if (who === null) setGone(true);
+    if (answer.ok && isCalendar(answer.data) && who !== "unknown") {
       setPage(answer.data);
       setProblem(null);
       return true;
@@ -56,7 +76,7 @@ export default function InviteHoursScreen() {
     setProblem(answer.ok ? UNREACHABLE : answer.message);
     if (!answer.ok && answer.code !== "unreachable") void askOpening();
     return false;
-  }, [askOpening]);
+  }, [askOpening, readAsked]);
 
   useFocusEffect(
     useCallback(() => {
@@ -85,10 +105,11 @@ export default function InviteHoursScreen() {
       },
     ]);
   });
-  // Invited: back to where she came from, which reads itself again and says so.
+  // Invited: back to where she came from, which reads itself again and says so. The same when the screen was opened
+  // for someone there is nothing to add for (an old link, or she is invited already): that screen shows how it stands.
   useEffect(() => {
-    if (sent && !busy) back();
-  }, [sent, busy, back]);
+    if ((sent && !busy) || (gone && !asked)) back();
+  }, [sent, busy, gone, asked, back]);
 
   async function send() {
     if (working.current || !address || !page || sent) return;
@@ -110,8 +131,7 @@ export default function InviteHoursScreen() {
     setBusy(false);
   }
 
-  const title = INVITE_HOURS_WORDS.title(asked?.name ?? "");
-  if (!asked || !address) {
+  if (!address) {
     return (
       <Page>
         <BackLink onBack={back} />
@@ -119,11 +139,10 @@ export default function InviteHoursScreen() {
       </Page>
     );
   }
-  if (!page) {
+  if (!page || !asked) {
     return (
       <Page>
         <BackLink onBack={back} />
-        <Title>{title}</Title>
         {problem ? <Problem words={problem} onRetry={() => void read()} /> : <Loading />}
       </Page>
     );
@@ -138,7 +157,7 @@ export default function InviteHoursScreen() {
       foot={<Button label={busy ? GRID_WORDS.saving : INVITE_HOURS_WORDS.send(asked.name)} busy={busy} disabled={busy || sent || page.paused !== null || missing > 0} onPress={() => void send()} />}
     >
       <BackLink onBack={back} />
-      <Title>{title}</Title>
+      <Title>{INVITE_HOURS_WORDS.title(asked.name)}</Title>
       {page.paused ? <Notice>{page.paused}</Notice> : null}
       {said ? <Notice>{said}</Notice> : null}
       <HoursGrid

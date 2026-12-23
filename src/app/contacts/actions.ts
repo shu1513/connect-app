@@ -220,9 +220,12 @@ export async function inviteWithHoursAction(target: { customerId?: string; callI
       },
     });
   } catch (error) {
-    // Her hours may be saved though nobody was invited: the calendar is drawn again from what is saved.
+    // Her hours are saved and the invitation was refused (invited too often, say): the box may have no reason to be
+    // there any more, so the page she came from says why, as a press on the plain button does.
+    if (error instanceof MembershipError) redirect(withNotice(typeof given.callId === "string" ? `/calls/${given.callId}/results` : "/contacts", error.message));
+    // Her hours were refused: nothing was saved, and the box says why.
     refresh();
-    if (error instanceof CalendarError || error instanceof MembershipError) return { refused: error.message };
+    if (error instanceof CalendarError) return { refused: error.message };
     console.error("[membership] could not add time and invite", error);
     return { refused: CONTACTS_WORDS.wentWrong };
   }

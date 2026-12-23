@@ -41,7 +41,7 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
   const inviting = contacts.some((contact) => contact.wasMyCustomer) ? await invitingFor(user.id) : { canInvite: false, byCustomer: new Map<string, MembershipRow>() };
   // Whether one more member fits her hours now (null), or what her week must hold before one does: then "Invite"
   // opens the calendar of her hours first (plans/163-add-time-then-invite.md).
-  const week = inviting.canInvite ? await weekNeededToInvite(user.id, now) : null;
+  const week = inviting.canInvite && !user.paused ? await weekNeededToInvite(user.id, now) : null;
   // Whose box "Invite Sam" the address asks for. It only names the person: drawn only for someone she can invite now.
   const hoursFor = week === null || typeof params.hours !== "string" ? null : (contacts.find((contact) => contact.userId === params.hours && contact.wasMyCustomer && membershipStanding(inviting.byCustomer.get(contact.userId) ?? null, inviting.canInvite, now)?.kind === "invite") ?? null);
   // Her members' rows, as "Your members" on Hosting has them, for "Manage membership" (plans/138). Read only when she has someone beyond an invitation.
