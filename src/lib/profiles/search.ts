@@ -7,7 +7,8 @@
  *
  * "Hosts to explore", the short list a visitor sees before typing anything
  * (plans/75-easier-to-use.md, part 7), is read here too, by the same rule for
- * who can be found.
+ * who can be found. So is the list of pages for search engines
+ * (plans/165-found-by-google-and-ai.md, rule 1).
  */
 import { and, eq, gt, gte, ilike, inArray, isNotNull, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -52,6 +53,25 @@ function canBeFound(viewerId: string | null): SQL | undefined {
       ? sql`not exists (select 1 from ${schema.blocks} b where (b.blocker_id = ${viewerId} and b.blocked_id = ${hostId}) or (b.blocker_id = ${hostId} and b.blocked_id = ${viewerId}))`
       : undefined,
   );
+}
+
+/** The most addresses one list of pages may hold by the rules for such lists is 50,000; two of ours are not host pages. */
+const LISTED_HOSTS_MAX = 49_998;
+
+/**
+ * The handle of every host a person who is not signed in can find here: whose page the list of pages for search
+ * engines names (plans/165-found-by-google-and-ai.md, rules 1 and 16). It asks `canBeFound`, the same piece as the
+ * search, so the two can never differ. Handles only; nothing else of a host is read.
+ */
+export async function findableHandles(): Promise<string[]> {
+  const rows = await db
+    .select({ handle: schema.hostProfiles.handle })
+    .from(schema.hostProfiles)
+    .innerJoin(schema.user, eq(schema.user.id, hostId))
+    .where(canBeFound(null))
+    .orderBy(schema.hostProfiles.handleKey)
+    .limit(LISTED_HOSTS_MAX);
+  return rows.map((row) => row.handle);
 }
 
 /** What a card says about a host, as the database has it. */

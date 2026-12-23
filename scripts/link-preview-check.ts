@@ -447,6 +447,37 @@ async function main() {
     check("the empty search page does not", !(tagsOf((await send("/search", { agent: FINDERS.Googlebot })).text).has("robots")));
     const front = factsOf((await send("/", { agent: FINDERS.GPTBot })).text);
     check("the home page says what the site is, for machines", front?.["@type"] === "WebSite" && front?.name === APP_NAME && front?.url === PUBLIC && front?.description === "Book a private one-on-one video call with a creator.", front);
+
+    console.log("\n13. The list of pages and the robots file (plans/165, rules 1 and 16 to 18)");
+    /** The addresses the list names, in its order. */
+    const listed = async (options: { jar?: Jar } = {}) => {
+      const reply = await send("/sitemap.xml", { agent: FINDERS.Googlebot, ...options });
+      return { reply, addresses: [...reply.text.matchAll(/<loc>([^<]*)<\/loc>/g)].map((one) => unescape(one[1])) };
+    };
+    const ours = (addresses: string[]) => addresses.filter((address) => address.startsWith(`${PUBLIC}/h/lp${RUN}`));
+    const list = await listed();
+    check("the list answers as XML, and is not to be kept by anyone in between", list.reply.status === 200 && /xml/.test(list.reply.type) && !/public|s-maxage/.test(list.reply.cache), { status: list.reply.status, type: list.reply.type, cache: list.reply.cache });
+    check("it begins with the home page and \"Become a host\"", list.addresses[0] === PUBLIC && list.addresses[1] === `${PUBLIC}/become-a-host`, list.addresses.slice(0, 2));
+    check("of this run's hosts it names Maya and Nora, by their pages' main addresses, and nobody else: not the hidden one, the two not approved, the suspended one or the closed account", JSON.stringify(ours(list.addresses).sort()) === JSON.stringify([`${PUBLIC}/h/${maya.handle}`, norasAddress].sort()), ours(list.addresses));
+    check("every address in it is the home page, \"Become a host\" or a host's page, and none is named twice", list.addresses.every((address, at) => at < 2 || /^\/h\/[^/?#]+$/.test(address.slice(PUBLIC.length))) && new Set(list.addresses).size === list.addresses.length, list.addresses.filter((address, at) => at >= 2 && !/^\/h\/[^/?#]+$/.test(address.slice(PUBLIC.length))).slice(0, 5));
+    check("it gives no dates and no ranks: we hold none that would be true", !/<lastmod>|<priority>|<changefreq>/.test(list.reply.text));
+    check("someone signed in is handed the same list", JSON.stringify((await listed({ jar: member.jar })).addresses) === JSON.stringify(list.addresses));
+    await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, nora.id));
+    check("Nora hides her page: she is gone from the very next list", JSON.stringify(ours((await listed()).addresses)) === JSON.stringify([`${PUBLIC}/h/${maya.handle}`]), ours((await listed()).addresses));
+    await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, nora.id));
+    await db.update(schema.user).set({ pausedAt: now }).where(eq(schema.user.id, nora.id));
+    check("her account is paused: not in the list either (rule 3)", !ours((await listed()).addresses).includes(norasAddress));
+    await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, nora.id));
+    check("afterwards she is back", ours((await listed()).addresses).includes(norasAddress));
+    // The same people our own search finds, for someone who is not signed in.
+    const found = async (typed: string) => ((await send(`/api/search?q=${encodeURIComponent(typed)}`)).text.match(/"handle":"[^"]*"/g) ?? []).length;
+    check("our own search finds the two listed, and not the hidden one or the closed account", (await found(maya.account)) === 1 && (await found(nora.account)) === 1 && (await found(cannot[1][1]!.account)) === 0 && (await found(cannot[5][1]!.account)) === 0);
+
+    const robots = await send("/robots.txt", { agent: FINDERS.GPTBot });
+    const lines = robots.text.split("\n").map((line) => line.trim()).filter(Boolean);
+    check("the robots file: everyone may read the pages, nobody need read /api/, and here is the list of pages", robots.status === 200 && robots.type.startsWith("text/plain") && JSON.stringify(lines) === JSON.stringify(["User-Agent: *", "Allow: /", "Disallow: /api/", `Sitemap: ${PUBLIC}/sitemap.xml`]), lines);
+    check("nobody is named in it: AI readers of every kind are let in (rule 18)", lines.filter((line) => /^user-agent:/i.test(line)).length === 1);
+    check("a host's photo and her card's picture are not under /api/", !new URL(pictureAddress).pathname.startsWith("/api/") && !new URL(String(person.image)).pathname.startsWith("/api/"), { pictureAddress, photo: person.image });
   } finally {
     await wipe();
   }

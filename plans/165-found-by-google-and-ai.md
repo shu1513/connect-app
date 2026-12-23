@@ -244,6 +244,8 @@ Mine (he has read the three things in an answer and then asked for this plan; he
 - **Making the page faster by keeping copies of it.** It is built afresh so that hiding it works at once; that
   does not keep a search engine from reading it.
 - **Telling search engines at once when a page changes** (IndexNow). Later, if listing proves slow.
+- **More than one list of pages.** One list may hold 50,000 addresses; ours stops at 49,998 host pages. With
+  that many hosts it gets split into several.
 
 ## What Astra's check of this plan changed
 
