@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { SHARE_LINK_WORDS, SHARE_PLACES, shareOrCopy } from "./share-link";
+import { SHARE_LINK_WORDS, SHARE_PLACES, shareOrCopy, shareSentence } from "./share-link";
 
 const LINK = "https://connect.example/h/maya";
 
@@ -28,11 +28,19 @@ function tools(share: "none" | "takes" | "closed" | "open already" | "fails", co
   };
 }
 
-describe("the five services of the menu (plans/87-share-menu.md)", () => {
+describe("the link with a sentence (plans/165-found-by-google-and-ai.md, rule 21)", () => {
+  it("says what the link is for, with the whole link after it", () => {
+    expect(shareSentence(LINK)).toBe("Book a one-on-one video call with me: https://connect.example/h/maya");
+    expect(SHARE_LINK_WORDS.copySentence).toBe("Copy link with a sentence");
+    expect(SHARE_LINK_WORDS.copiedSentence).toBe("Copied. Paste it under a video or in a post.");
+  });
+});
+
+describe("the six services of the menu (plans/87-share-menu.md; YouTube since plans/165, rule 20)", () => {
   const place = (key: string) => SHARE_PLACES.find((one) => one.key === key)!;
 
-  it("are Instagram, TikTok, X, Facebook and Linktree, in that order", () => {
-    expect(SHARE_PLACES.map((one) => one.name)).toEqual(["Instagram", "TikTok", "X (Twitter)", "Facebook", "Linktree"]);
+  it("are YouTube, then Instagram, TikTok, X, Facebook and Linktree, in that order", () => {
+    expect(SHARE_PLACES.map((one) => one.name)).toEqual(["YouTube", "Instagram", "TikTok", "X (Twitter)", "Facebook", "Linktree"]);
   });
 
   it("X gets the link in its own address for writing a post, written so that nothing in it can break the address, and copies nothing", () => {
@@ -47,7 +55,10 @@ describe("the five services of the menu (plans/87-share-menu.md)", () => {
     expect(place("facebook").said).toBeNull();
   });
 
-  it("the other three take no link: each opens a fixed page of the service, and says that the link was copied and where to paste it", () => {
+  it("the other four take no link: each opens a fixed page of the service, and says that the link was copied and where to paste it", () => {
+    expect(place("youtube").opens(LINK)).toBe("https://studio.youtube.com/");
+    expect(place("youtube").said).toBe("Link copied. In YouTube Studio, open Customization, then Profile, add a link and paste it.");
+    expect(place("youtube").note).toBe("Copies your link, then opens YouTube Studio");
     expect(place("instagram").opens(LINK)).toBe("https://www.instagram.com/accounts/edit/");
     expect(place("tiktok").opens(LINK)).toBe("https://www.tiktok.com/profile");
     expect(place("linktree").opens(LINK)).toBe("https://linktr.ee/admin");
