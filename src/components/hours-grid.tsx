@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { type CSSProperties, type FormEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { type HoursAnswer, saveHoursAction } from "@/app/host/calendar/actions";
 import type { AppCalendarCut } from "@/lib/app-door/types";
 import { addDays, CALENDAR, daysInView, dayToMoveTo, segmentsOf } from "@/lib/home/calendar";
@@ -9,6 +9,7 @@ import {
   backToUsual,
   type Block,
   type BlockRef,
+  type Draft,
   blocksOn,
   blockWords,
   clockField,
@@ -34,7 +35,8 @@ import {
   weekdayName,
   weekdayOfDay,
 } from "@/lib/home/hours-draft";
-import { hourName, markOf, WAIT_WORDS } from "@/lib/home/wait-hours";
+import { markOf } from "@/lib/home/wait-hours";
+import { bookableDays, type DayPart, dayToShowFor, earliestStart, SPOT_WORDS, spotKey, spotWords, standsIn, waitSpots } from "@/lib/home/wait-spots";
 import { CalendarBox } from "./calendar-box";
 import { warm } from "./warm-ui";
 import { weekStart } from "./week-start";
@@ -96,7 +98,16 @@ export function HoursGrid({
   startMembers = false,
   owner,
   waiting = NOBODY_WAITS,
+  taken = NOTHING_TAKEN,
+  land = false,
+  booking = USUAL_BOOKING,
 }: {
+  /** What she is taken for from now on, each with its break (plans/162): drawn grey, and an hour under it is not one to open. */
+  taken?: Array<{ startsAt: string; endsAt: string }>;
+  /** She came by "… waiting for an opening" on her home page: the calendar opens at the most wanted hour she can still open. Once: the address loses its mark. */
+  land?: boolean;
+  /** How soon and how far ahead she can be booked: only numbers on such hours stand out. */
+  booking?: { noticeMinutes: number; horizonWeeks: number };
   /** How many people wait for a time in each hour of her week, by the hour's mark (plans/149, part 2; wait-hours.ts). Only hours somebody marked. */
   waiting?: Record<number, number>;
   /** Whose calendar this is. It goes back with Save: a tab left open while someone else signed in in this browser must not save its hours to that other account. */
@@ -121,9 +132,11 @@ export function HoursGrid({
   // Until she saves: after that, what she adds is for everyone again, as always.
   const [openForMembers, setOpenForMembers] = useState(startMembers && forMembers);
   // The address loses its "members=1" as soon as the page is drawn: loading the page again starts as always.
+  // The same for "waiting=1": she lands on the most wanted hour once, and a page loaded again opens as always.
   useEffect(() => {
-    if (startMembers && new URLSearchParams(window.location.search).has("members")) window.history.replaceState(null, "", window.location.pathname);
-  }, [startMembers]);
+    const asked = new URLSearchParams(window.location.search);
+    if ((startMembers && asked.has("members")) || (land && asked.has("waiting"))) window.history.replaceState(null, "", window.location.pathname);
+  }, [startMembers, land]);
   // Her hours as the server sent them. The same hours sent again (the page drawn anew for another reason) are the same thing: what she painted stays.
   const stamp = JSON.stringify([weekly, dates]);
   const saved = useMemo<SavedHours>(() => {
@@ -136,6 +149,8 @@ export function HoursGrid({
   const [pending, startTransition] = useTransition();
   // How far the window of hours is scrolled: kept here, so it is where she left it after a save draws the calendar anew.
   const scrolledTo = useRef<number | null>(null);
+  // Whether she has been brought to the most wanted hour: kept here, so a save, which draws the calendar anew, does not bring her there a second time.
+  const landed = useRef(false);
 
   const send = (set: HoursToSave, choices?: Choices) => {
     setOpenForMembers(false);
@@ -188,7 +203,7 @@ export function HoursGrid({
       {/* Kept while the step for her members is shown, so what she painted is still there when she comes back. Drawn anew (the `key`) only when the server holds other hours: after a save. */}
       {/* While a save is on its way nothing here answers: a block painted then was not sent, and would be gone when the saved hours are drawn. */}
       <div hidden={asked !== null} inert={pending}>
-        <Painter key={stamp} waiting={waiting} saved={saved} timeZone={timeZone} today={today} off={off} forMembers={forMembers} startMembers={openForMembers} shown={shown} onShow={setShown} scrolledRef={scrolledTo} pending={pending} said={asked ? null : said} onTouched={() => setSaid(null)} onSave={(set) => send(set)} />
+        <Painter key={stamp} waiting={waiting} taken={taken} land={land} landedRef={landed} booking={booking} saved={saved} timeZone={timeZone} today={today} off={off} forMembers={forMembers} startMembers={openForMembers} shown={shown} onShow={setShown} scrolledRef={scrolledTo} pending={pending} said={asked ? null : said} onTouched={() => setSaid(null)} onSave={(set) => send(set)} />
       </div>
     </div>
   );
@@ -225,9 +240,17 @@ type Paint = { kind: "paint"; pointer: number; day: string; anchor: number; at: 
 type Pull = { kind: "start" | "end" | "move"; pointer: number; day: string; ref: BlockRef; block: Block; startMinute: number; endMinute: number; grab: number; fromY: number; moved: boolean };
 
 const NOBODY_WAITS: Record<number, number> = {};
+const NOTHING_TAKEN: Array<{ startsAt: string; endsAt: string }> = [];
+/** For a page that does not say: the shortest notice, and four weeks ahead (what a new calendar starts with). */
+const USUAL_BOOKING = { noticeMinutes: 10, horizonWeeks: 4 };
+const moments = (list: Array<{ startsAt: string; endsAt: string }>) => list.map((one) => ({ startsAt: new Date(one.startsAt), endsAt: new Date(one.endsAt) }));
 
 function Painter({
   waiting,
+  taken,
+  land,
+  landedRef,
+  booking,
   saved,
   timeZone,
   today,
@@ -243,6 +266,10 @@ function Painter({
   onSave,
 }: {
   waiting: Record<number, number>;
+  taken: Array<{ startsAt: string; endsAt: string }>;
+  land: boolean;
+  landedRef: RefObject<boolean>;
+  booking: { noticeMinutes: number; horizonWeeks: number };
   saved: SavedHours;
   timeZone: string;
   today: string;
@@ -295,6 +322,39 @@ function Painter({
     };
   }, [changed]);
 
+  // ---- The people who wait (plans/162): which numbers stand out. Worked out on what she has painted, so a number she
+  // has just opened an hour for is no longer one to press; and with the clock, read again every minute.
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => {
+    const tick = window.setInterval(() => setClock(Date.now()), 60_000);
+    return () => window.clearInterval(tick);
+  }, []);
+  const lookDays = bookableDays(today, booking.horizonWeeks);
+  const partOf = (one: DayPart): DayPart => ({ day: one.day, from: one.from, to: one.to });
+  const takenAhead = segmentsOf(moments(taken), lookDays, timeZone).map(partOf);
+  const offAhead = segmentsOf(moments(off), lookDays, timeZone).map(partOf);
+  const spotsAt = (painted: Draft, at: number) => waitSpots({ waiting, days: lookDays, earliest: earliestStart(at, booking.noticeMinutes, timeZone), blocksOn: (day) => blocksOn(saved, painted, day).blocks, taken: takenAhead, off: offAhead });
+  const spots = spotsAt(draft, clock);
+  // She came from her home page: once, the calendar shows the date of the first number that stands out, with its hour
+  // in sight. (Before the effect below, which scrolls the window of hours to where this says.)
+  const landOn = spots.first;
+  useLayoutEffect(() => {
+    if (!land || landedRef.current || wide === null) return;
+    landedRef.current = true;
+    if (!landOn) return;
+    onShow(dayToShowFor(landOn.day, wide ? 7 : 3, today));
+    scrolledRef.current = Math.max(0, (landOn.hour - 1) * HOUR);
+    hoursWindow.current?.scrollIntoView({ block: "nearest" });
+  }, [land, landedRef, wide, landOn, onShow, today, scrolledRef]);
+  // A block made by pressing a number takes the keyboard once it is drawn: the number she pressed is no button any more.
+  const fromSpot = useRef(false);
+  const focusNext = useRef<string | null>(null);
+  useEffect(() => {
+    const selector = focusNext.current;
+    focusNext.current = null;
+    if (selector) hoursWindow.current?.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
+  }, [draft]);
+
   // Where the window of hours opens: at 8 in the morning, or half an hour before her earliest hours when those are earlier; after a save, where she left it.
   const drawn = wide !== null;
   const opensAt = Math.max(0, ((Math.min(HOURS_GRID.opensAtHour * 60, ...saved.weekly.map((block) => block.startMinute - 30)) / 60) * HOUR));
@@ -346,11 +406,9 @@ function Painter({
   const days = daysInView(first, columns, weekStart());
   const last = lastOwnDay(today);
   const canChange = (day: string) => day >= today;
-  const offParts = segmentsOf(
-    off.map((one) => ({ startsAt: new Date(one.startsAt), endsAt: new Date(one.endsAt) })),
-    days,
-    timeZone,
-  );
+  const offParts = segmentsOf(moments(off), days, timeZone);
+  // What she is taken for, on the days in view: only what is not over yet is known here, so a call earlier this week has no block.
+  const takenParts = segmentsOf(moments(taken), days, timeZone);
   const acrossDays = { gridTemplateColumns: `2.75rem repeat(${columns}, minmax(0, 1fr))` };
   const months = [...new Set([days[0], days[days.length - 1]].map((one) => plainDay(one).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" })))].join(" – ");
   const dayName = (one: string) => plainDay(one).toLocaleDateString(undefined, { weekday: "short", day: "numeric", timeZone: "UTC" });
@@ -358,14 +416,27 @@ function Painter({
 
   /** Whether a change on this day can only be for the date ("date"), only for every week ("usual"), or is hers to choose (null). */
   const fixedScope = (day: string, ref: BlockRef | null): "usual" | "date" | null => (ref?.kind === "date" || ownOn(saved, draft, day) !== null ? "date" : day > last ? "usual" : null);
-  const openBox = (day: string, ref: BlockRef | null, block: Block, pickDay = false) => {
+  /** (`wanted`: what the box starts with where the choice is hers. A pressed number starts with "only this date".) */
+  const openBox = (day: string, ref: BlockRef | null, block: Block, pickDay = false, wanted: "usual" | "date" = "usual") => {
     onTouched();
     setDayBox(null);
-    setBox({ day, ref, from: clockField(block.startMinute), to: clockField(block.endMinute), membersOnly: block.membersOnly, scope: fixedScope(day, ref) ?? "usual", weekdays: [weekdayOfDay(day)], pickDay, problem: null });
+    fromSpot.current = false;
+    setBox({ day, ref, from: clockField(block.startMinute), to: clockField(block.endMinute), membersOnly: block.membersOnly, scope: fixedScope(day, ref) ?? wanted, weekdays: [weekdayOfDay(day)], pickDay, problem: null });
   };
   const closeBoxes = () => {
+    fromSpot.current = false;
     setBox(null);
     setDayBox(null);
+  };
+  /**
+   * A press on a number that stands out: the box for that whole hour on that date, "only this date" chosen (plans/162).
+   * Looked at once more with the clock of this moment: a page left open may show a number whose hour has begun.
+   */
+  const pressSpot = (day: string, hour: number) => () => {
+    const at = Date.now();
+    if (!spotsAt(draft, at).filled.has(spotKey(day, hour))) return setClock(at);
+    openBox(day, null, { startMinute: hour * 60, endMinute: (hour + 1) * 60, membersOnly: startMembers }, false, "date");
+    fromSpot.current = true;
   };
   /** The times the open box holds, when they are a block: drawn on the calendar while she decides. */
   const boxTimes = (() => {
@@ -378,8 +449,10 @@ function Painter({
     if (!box) return;
     const result = applyChange(saved, draft, { day: box.day, ref: box.ref, block, scope: box.scope, ...(box.ref === null && box.scope === "usual" ? { weekdays: box.weekdays } : {}) });
     if ("problem" in result) return setBox({ ...box, problem: result.problem });
+    const made = fromSpot.current && block ? `[data-hours-column="${box.day}"] [data-hours-block="${block.startMinute}-${block.endMinute}"] button` : null;
     setDraft(result.draft);
     closeBoxes();
+    focusNext.current = made;
   };
   const done = (event: FormEvent) => {
     event.preventDefault();
@@ -625,21 +698,51 @@ function Painter({
                       </div>
                     );
                   })}
-                  {/* How many people asked to be told when a time opens in this hour (plans/149, part 2): a small number in
-                      the hour's lower corner, clear of the words of a block. People mark hours of the week, so it stands on every day shown, also one that has passed:
-                      the link on her home page leads here, and late in a week there would be nothing to see. It takes no press:
-                      what is under it is painted as always. */}
+                  {/* What she is taken for (plans/162): solid grey over whatever lies under it, a little in from the left so the
+                      edge of her open hours stays in sight. It takes no press: the hours under a call can still be changed. */}
+                  {takenParts
+                    .filter((part) => part.day === one)
+                    .map((part, index) => (
+                      <div key={`taken-${index}`} aria-hidden className="pointer-events-none absolute right-px left-2.5 rounded-sm bg-[#a8a29e]/90" style={place({ startMinute: part.from, endMinute: part.to })} data-hours-taken={`${part.from}-${part.to}`} />
+                    ))}
+                  {/* How many people asked to be told when a time opens in this hour (plans/149, part 2; plans/162): a small
+                      number in the hour's lower corner, clear of the words of a block. People mark hours of the week, so it
+                      stands on every day shown, also one that has passed. A number that stands out (filled) is an hour she
+                      can still open with nobody waiting for more: a button, small and clear of the edges of the blocks beside
+                      it, that opens the box for that hour. Every other number has a thin edge and takes no press: what is
+                      under it is painted as always. */}
                   {Array.from({ length: 24 }, (_, hour) => ({ hour, people: waiting[markOf(weekdayOfDay(one), hour)] ?? 0 }))
                     .filter(({ people }) => people > 0)
-                    .map(({ hour, people }) => (
-                      <span key={`waiting-${hour}`} className="pointer-events-none absolute right-0.5 z-10 rounded-full bg-[#1c1917] px-1 text-[10px] leading-[14px] font-semibold text-white" style={{ top: (hour + 1) * HOUR - 17 }} data-hours-waiting={`${hour}:${people}`}>
-                        <span aria-hidden>{people}</span>
-                        {/* Read out with its day and hour: the bare number says nothing to someone who does not see where it stands. */}
-                        <span className="sr-only">
-                          {dayName(one)}, {hourName(hour)}: {WAIT_WORDS.waiting(people)}
+                    .map(({ hour, people }) =>
+                      mine && spots.filled.has(spotKey(one, hour)) ? (
+                        <button
+                          key={`waiting-${hour}`}
+                          type="button"
+                          aria-haspopup="dialog"
+                          aria-label={spotWords(one, hour, people, "add")}
+                          className="absolute right-0.5 z-10 inline-flex cursor-pointer items-center justify-center rounded-full bg-[#1c1917] px-1.5 text-[11px] leading-none font-semibold text-white hover:bg-[#44403c] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917] [@media(pointer:coarse)]:-translate-y-1"
+                          style={{ top: (hour + 1) * HOUR - 28, height: 24, minHeight: 0, minWidth: 24 }}
+                          onClick={pressSpot(one, hour)}
+                          data-hours-waiting={`${hour}:${people}`}
+                          data-hours-spot="filled"
+                        >
+                          {people}
+                        </button>
+                      ) : (
+                        <span key={`waiting-${hour}`} className="pointer-events-none absolute right-0.5 z-10 rounded-full border border-[#1c1917] bg-white px-1 text-[10px] leading-[14px] font-semibold text-[#1c1917]" style={{ top: (hour + 1) * HOUR - 19 }} data-hours-waiting={`${hour}:${people}`} data-hours-spot="plain">
+                          <span aria-hidden>{people}</span>
+                          {/* Read out with its date and hour, and with what stands there already: the bare number says nothing to someone who does not see where it stands. */}
+                          <span className="sr-only">
+                            {spotWords(
+                              one,
+                              hour,
+                              people,
+                              standsIn(hour, { blocks, taken: takenParts.filter((part) => part.day === one), off: offParts.filter((part) => part.day === one) }),
+                            )}
+                          </span>
                         </span>
-                      </span>
-                    ))}
+                      ),
+                    )}
                   {/* A block that does not exist yet: being painted, or waiting in its box. */}
                   {painting && (
                     <div className={`pointer-events-none absolute right-px left-px rounded-md px-1 text-[11px] leading-[13px] ${(drag?.kind === "paint" ? startMembers : box?.membersOnly) ? LOOK.members.fresh : LOOK.open.fresh}`} style={place(painting)} data-hours-new={`${painting.startMinute}-${painting.endMinute}`} data-hours-members={(drag?.kind === "paint" ? startMembers : box?.membersOnly) ? "" : undefined}>
@@ -662,10 +765,12 @@ function Painter({
       </div>
 
       <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#57534e]" data-hours-key>
-        <Key look={LOOK.open.usual} words={GRID_WORDS.keyUsual} />
-        <Key look={LOOK.open.own} words={GRID_WORDS.keyOwn} />
-        {forMembers && <Key look={LOOK.members.usual} words={GRID_WORDS.membersOnly} />}
-        {offParts.length > 0 && <Key look="bg-[#d6d3d1]" words={GRID_WORDS.timeOff} />}
+        <Key look={`rounded-sm ${LOOK.open.usual}`} words={GRID_WORDS.keyUsual} />
+        <Key look={`rounded-sm ${LOOK.open.own}`} words={GRID_WORDS.keyOwn} />
+        {forMembers && <Key look={`rounded-sm ${LOOK.members.usual}`} words={GRID_WORDS.membersOnly} />}
+        {offParts.length > 0 && <Key look="rounded-sm" style={stripes} words={GRID_WORDS.timeOff} />}
+        {taken.length > 0 && <Key look="rounded-sm bg-[#a8a29e]" words={SPOT_WORDS.keyTaken} />}
+        {Object.keys(waiting).length > 0 && <Key look="rounded-full bg-[#1c1917]" words={SPOT_WORDS.key} />}
       </p>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -692,8 +797,9 @@ function Painter({
           </>
         )}
       </div>
+      {/* No sentence in sight (the founder, 22 December 2026): "Save changes" and "Cancel" are only there while something is not saved. Someone who cannot see them appear is still told. */}
       {changed && (
-        <p className="mt-2 text-sm font-semibold text-[#9a3412]" role="status" data-hours-unsaved>
+        <p className="sr-only" role="status" data-hours-unsaved>
           {GRID_WORDS.unsaved}
         </p>
       )}
@@ -844,10 +950,10 @@ function Painter({
   );
 }
 
-function Key({ look, words }: { look: string; words: string }) {
+function Key({ look, words, style }: { look: string; words: string; style?: CSSProperties }) {
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span aria-hidden className={`inline-block size-3 rounded-sm ${look}`} />
+      <span aria-hidden className={`inline-block size-3 ${look}`} style={style} />
       {words}
     </span>
   );

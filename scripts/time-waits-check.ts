@@ -313,6 +313,14 @@ async function main() {
     const numbers = () => N.waitNumbersOf(rae.id, LA, at(0));
     check("Rae sees how many people wait", (await N.waitingCountOf(rae.id)) === 3);
     check("and for which hours, on her own clock", JSON.stringify(await numbers()) === JSON.stringify({ [WED_2]: 3, [THU_4]: 1 }));
+    // plans/162: which of those numbers stand out. The hour three people want is inside her open hours already (Wednesday
+    // 2 to 3 PM), so it is not one to open; Thursday 4 PM, with one person, is the most she can still reach.
+    const { bookableDays, earliestStart, waitSpots } = await import("../src/lib/home/wait-spots");
+    const { weekdayOfDay } = await import("../src/lib/home/hours-draft");
+    const { todayIn } = await import("../src/lib/booking/slots");
+    const raeHours = await db.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, rae.id));
+    const spots = waitSpots({ waiting: await numbers(), days: bookableDays(todayIn(LA, at(0)), 2), earliest: earliestStart(at(0), 10, LA), blocksOn: (day) => raeHours.filter((one) => one.weekday === weekdayOfDay(day)), taken: [], off: [] });
+    check("of those, the number that stands out is on an hour she can still open: Thursday 4 PM, not the Wednesday hour she offers already", raeHours.length === 1 && spots.first !== null && weekdayOfDay(spots.first.day) === 4 && spots.first.hour === 16 && [...spots.filled].every((key) => key.endsWith(":16")), JSON.stringify([...spots.filled]));
     await db.insert(schema.blocks).values({ blockerId: rae.id, blockedId: uma.id });
     check("someone she blocks is still counted, so the numbers do not tell her whose hours were whose", (await N.waitingCountOf(rae.id)) === 3 && (await numbers())[WED_2] === 3);
     check("a host nobody waits for sees no number", (await N.waitingCountOf(sam.id)) === 0 && Object.keys(await N.waitNumbersOf(sam.id, LA, at(0))).length === 0);

@@ -11,7 +11,7 @@ import { noticeChoice } from "@/lib/booking/calendar-words";
 import { ownDaysOf } from "@/lib/booking/own-days";
 import { todayIn } from "@/lib/booking/slots";
 import { addDays } from "@/lib/home/calendar";
-import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, firstLength, HORIZON_CHOICES_WEEKS, lengthWords, NOTICE_CHOICES_MINUTES, readLengths } from "@/lib/booking/rules";
+import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, firstLength, HORIZON_CHOICES_WEEKS, lengthWords, NOTICE_CHOICES_MINUTES, readLengths, SHORTEST_NOTICE_MINUTES } from "@/lib/booking/rules";
 import { ownBookingsTakingTime } from "@/lib/booking/bookings";
 import { keepWeekFor, keptTimesOfHost, peopleToKeepFor } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
@@ -83,6 +83,11 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
         // From "Add hours just for members" on her Hosting page: what she paints on the calendar now is for members only.
         startMembers={params.members === "1"}
         waiting={waiting}
+        // What she is taken for, drawn grey (plans/162): the list the "Keep a time" calendar below is drawn from.
+        taken={keepWeek.taken}
+        // From "… waiting for an opening" on her home page: the calendar opens at the most wanted hour she can still open.
+        land={params.waiting === "1"}
+        booking={{ noticeMinutes: Math.max(calendar.noticeMinutes, SHORTEST_NOTICE_MINUTES), horizonWeeks: calendar.horizonWeeks }}
       />
 
       {ownBookings.length > 0 && (

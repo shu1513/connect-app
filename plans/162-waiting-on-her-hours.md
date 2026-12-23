@@ -209,3 +209,35 @@ was added: a change of words only.)
     and 162 then changes its words and its address there. If 162 comes first, 161 moves the new line as it is.
 12. **Two sentences put right.** One message a day holds while someone keeps waiting (stopping and asking
     again starts anew). An hour added for one date does not count toward the room she has for members.
+
+## What part 1 built (the website and the server part, 22 December 2026)
+
+The founder said "build it part by part" on 22 December 2026. Part 1 is the website; the phone apps are part 2.
+
+- **The rule**, in `src/lib/home/wait-spots.ts` with its tests: which numbers stand out, which date she lands on,
+  what an hour is "in the way" of, and the spoken sentence of each number. Both the website and the apps read it.
+- **Home**: the line reads "4 people are waiting for an opening" and leads to `/host/calendar?waiting=1`.
+- **Her hours page**: the most wanted hours she can still open have a filled number, which is a button; the
+  others an outlined number that lets presses through. What she is taken for is drawn in plain grey from now
+  on. Coming from Home she lands on the earliest filled date with its hour in sight, once; the mark then
+  leaves the address. A press on a filled number opens "New hours" with that hour and "Only" that date chosen.
+  The key names "Busy" and "Waiting".
+- **Under the calendar**: no sentence in sight. "Save changes" and "Cancel" appear while something is not
+  saved; the old sentence is still said to someone who cannot see them appear.
+
+**Different from the plan, and why**
+
+- The grey is named **"Busy"**, not "Taken": the calendar for "A time for one person" on the same page already
+  calls the same grey "Busy", and one page should not have two words for one thing.
+- The shared words `GRID_WORDS.save` and `GRID_WORDS.undo` changed for the apps too, since the apps say them
+  from the same file. Until part 2 an app built from this code would show the new buttons beside its old
+  sentence. No app is built between the two parts.
+
+**Not built, and why**
+
+- **The hour a clock change skips or repeats** (two nights a year) is not handled on its own: a number on such
+  an hour is treated like any other. Waiting for a call at 2 AM on those two nights is too rare to be worth
+  its own rule.
+- **The numbers do not refresh by themselves** while the page stays open; they are as of when she opened it.
+  What "can still be opened" does follow the clock, minute by minute, and is checked again at the press.
+
