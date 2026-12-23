@@ -1,8 +1,8 @@
 # Plan 166: a customer's newest videos, shown to the host he books
 
 **Status:** written on 23 December 2026 by Fable, from the code on `main` after pull request 587. The founder,
-the same day: **"use build flow to build it part by part carefully"**. Part 1 (the website) is built; part 2
-(the phone apps) follows it; part 3 waits for Meta and TikTok. It follows plan 164 ("We talked 7 times"), which
+the same day: **"use build flow to build it part by part carefully"**. Part 1 (the website) and part 2 (the
+phone apps) are built; part 3 waits for Meta and TikTok. It follows plan 164 ("We talked 7 times"), which
 left this out.
 
 ## What the founder asked for
@@ -133,11 +133,11 @@ green). Started on the founder's word of 23 December 2026.
    or closed account, a waiting request, a cancelled call, a call where she was his customer, a host he only
    follows, another host, the customer himself, a channel linked in place of the one he said yes for, a video
    taken down), against a pretend YouTube; and that a picture's address answers nobody else.
-2. **The phone apps.** The slide on the account screen; the row on the person's screen, in the calendar's box
-   and on the call's screen. New addresses under `/api/app` go into `src/lib/app-door/addresses.ts`, each read
-   with a reader in the app and a real example in `scripts/app-sweep-check.ts` (a real JPEG for the picture);
-   the slide's change gets a check script of its own. The picture is fetched with the app's own signed request,
-   not as a plain picture address. An installed app from before it is sent nothing new that it must read.
+2. **The phone apps. Built on 23 December 2026** (see "Part 2 as built"). The slide on the photo screen (a
+   host's on her accounts screen); the row on the person's screen, in the calendar's box and on the call's
+   screen. New addresses under `/api/app` go into `src/lib/app-door/addresses.ts`, the read with a reader in
+   the app and an example in `scripts/app-sweep-check.ts`; the slide's change gets a check script of its own.
+   An installed app from before it is sent nothing new that it must read.
 3. **Instagram and TikTok.** Only after plan 103, parts 5 and 6, are built (they wait for Meta's and TikTok's
    approval), and only if those approvals cover reading a customer's posts. Then the same slide and the same row.
 
@@ -166,6 +166,28 @@ Each part is looked at in real pictures before its pull request.
 - **The check**: `scripts/customer-videos-check.ts`, against a pretend YouTube. The real look used a test
   customer with a real public channel.
 
+### Part 2 as built
+
+- **The slide** stands where the app lists a person's linked accounts: on the photo screen (Account, "Your
+  photo") for someone with no host profile, on "Your social media accounts" for a host. The label and nothing
+  else, as on the website. A press goes to one address for both
+  (`POST /api/app/account/accounts/[id]/host-videos`, with the channel the screen showed), on the website's own
+  function.
+- **The row** is asked for at `GET /api/app/customer-videos`, by a call's number or by the app's mark for a
+  person (never by an account's number). It is the website's row, decided by the same function.
+- **The pictures come inside the row's answer**, small (320 by 180), not from an address of their own. That is
+  different from what this plan first said, and simpler: the app asks once with its own sign-in, no address
+  holds a video's number or its place, and a picture can never stand beside another video's title. The app
+  keeps the row only on the screen: nothing is written to the phone.
+- **The row's heading** ("Sam's newest videos") comes with the answer, so the call's screen needs no name of its
+  own. An empty row has an empty heading.
+- **The app asks again each time the screen comes to the front.** An answer that is not a whole row takes the
+  row away; no answer at all (no connection) leaves the screen as it is.
+- **The checks**: `scripts/app-customer-videos-check.ts` (the slide on both screens, every kind of press, the
+  row with YouTube and the pictures pretended, the address); the new read has its example in
+  `scripts/app-sweep-check.ts`. Looked at on the Android test phone and the iPhone simulator with a test
+  customer's real public channel.
+
 ## Which points are whose
 
 The founder's: that a host sees the customer's posts on the customer's page and beside "We talked", when the
@@ -189,7 +211,11 @@ Mine, to change if he wants:
 
 ## What is not built, and why (kept up to date)
 
-- **The phone apps (part 2)** until part 1 is merged: one part at a time.
+- **The slide in the apps for a paused account.** The apps list no linked accounts for a paused account (as
+  before this plan), so the slide is not on its screens; it can be switched off on the website. A paused
+  customer's videos are shown to nobody anyway (rule 6). The address itself takes a paused account's press.
+- **A press on a video inside the apps' own browser.** It opens YouTube (the YouTube app, or the phone's
+  browser), as a host's linked account on a page does.
 - **A founder's switch for it** (M8). The slide is there for whoever has a linked YouTube channel. Until
   "Connect your YouTube" is on, no customer has one.
 - **Words after a press on the slide**, and any sentence beside it (rule 3).

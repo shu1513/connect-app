@@ -24158,3 +24158,19 @@ box of a call on her calendar and on the call's own page.
 - The Privacy Policy's draft of 23 December 2026 (sections 2.1 and 4.1); `docs/for-the-lawyer.md`, section 113.
 - `scripts/customer-videos-check.ts`: the slide, who is shown the row and who is not, what is left out, a
   picture's gate, the two addresses and the pages. YouTube is pretended.
+
+## Plan 166, part 2: a customer's newest videos for the host he books, in the phone apps (23 December 2026)
+
+Part 2 of `plans/166-a-customers-videos-for-his-host.md`: the phone apps get what the website got in part 1.
+
+- `GET /api/app/customer-videos` (`?call=` or `?contact=`): the website's row (`rowFor`) with each video's small
+  picture inside the answer and the heading ("Sam's newest videos"); `src/lib/app-door/customer-videos.ts`.
+  `smallVideoPicture` in `src/lib/posts/picture.ts` hands the small picture's bytes.
+- `POST /api/app/account/accounts/[id]/host-videos`: the slide, for a host and a non-host, on `setShown`.
+- `hostVideos` on each account of the apps' two lists (`AppHostingAccount`, `AppHostingPhoto.accounts`); an app
+  from before it does not look for it.
+- In the app: `mobile/src/home/customer-videos.tsx` (the row; on the person's screen, in the calendar's box, on
+  the call's screen), `mobile/src/lib/customer-videos-rules.ts` (reader and addresses), the slide in
+  `mobile/src/ui/photo-screen.tsx` and `mobile/src/app/hosting/accounts.tsx`.
+- `scripts/app-customer-videos-check.ts`; an example for the new read in `scripts/app-sweep-check.ts`;
+  `scripts/app-account-check.ts` knows the new field.
