@@ -234,6 +234,9 @@ Talked through with the founder on 22 December 2026, after parts 1 to 4 were mer
   to the Home order; at most three posts on Home; "Most requests" first on the full list; each post title
   first; the price change as a diamond with its line; a new host sees only "Share your link" and the box for
   writing; a member's booking no longer counts for a post.
+- F23. The requests that came while she was "Available now" get their own words (the founder, 22 December
+  2026): "should we also mention how man call are from online now? maybe some statistics on that?" The words
+  are the founder's: "6 from Available now" (over my "6 while Available now"). See "From Available now" below.
 
 **The graph and what stands under it** (on her Home page, see "Where it lives" below, and the same graph on
 the page "Insights")
@@ -247,6 +250,8 @@ the page "Insights")
    that day that came from a post. The rest of the bar, in today's green: all her other requests.
 3. Under the graph: "134 followers · 10 more than 28 days ago", and "25 requests" with a small square in the
    warm colour and "14 from posts" ("1 from a post" for one). With none from a post, only "25 requests".
+   Then, when there are any, "6 from Available now" (F23): "25 requests · 14 from posts · 6 from Available
+   now".
 4. A change of her price, if there was one in the 28 days: a small mark under its day and one line under the
    graph (see "A change of her price" below).
 5. "Share your link". (On the page "Insights" the lines about visits follow it while their switch is on, as
@@ -258,6 +263,23 @@ the page "Insights")
 
 The dots under the days she posted are gone. For a host who posts every day they say nothing, and they could
 never say which of five posts of a day did it.
+
+**"From Available now" (F23)**
+
+Nothing new is watched. Every request already says how it was made: Ben presses the button on Maya's page
+while she is "Available now" and asks for a call at once, or he asks for a time on her calendar. The first
+kind is "from Available now". The number is the requests of the 28 days in the graph that were made that
+way, whether she answered them or not: the bars count requests too. With none, the words are not shown, as
+with posts. For one and for many the words are the same: "1 from Available now".
+
+Mine, told to the founder with the proposal and not objected to:
+
+- **No third colour in the bars.** Two colours are enough to read, and one request can be both: Ben presses
+  her name on a post and calls her at once. The two numbers therefore do not add up to the total, and the
+  bars could not show both without counting him twice.
+- **No further numbers**, such as calls for each hour she was available: more to read, and whether the app
+  keeps how long she was available on each past day has not been looked at.
+- **A member's request is left out here too** (F19), so the number is never larger than "25 requests".
 
 **"From a post": what it means, and what it cannot know**
 
@@ -316,7 +338,8 @@ number per day keeps the rule "numbers only".
   the heading would be; otherwise there is no link. The page "Insights" keeps the sentences it has today for
   an empty page.
 - A screen reader is told the whole graph as one sentence: the followers sentence of today, then the requests
-  sentence of today with "14 from posts" in it, and each day's "2 from posts" where there are any.
+  sentence of today with "14 from posts" and "6 from Available now" in it, and each day's "2 from posts"
+  where there are any.
 
 **The phone apps**: the same graph and the same list in both apps, with everything worked out by the server.
 The line stays thin turned boxes, a bar becomes two boxes. A copy of the app from before this part keeps
@@ -410,7 +433,8 @@ working: it is still sent what it reads today (the two drawings' numbers and one
   5. "Haven't called lately".
   6. Her member time, when she has some.
   7. "Last 28 days": the graph, a change of her price if there was one, "134 followers · 10 more than 28 days
-     ago" (the words open her list of followers), "25 requests · 14 from posts", then "Share your link".
+     ago" (the words open her list of followers), "25 requests · 14 from posts · 6 from Available now", then
+     "Share your link".
   8. At most three posts that brought requests, then the box "What's new, Maya?".
   9. The hosts she follows, suggested hosts.
   10. "New from your hosts", always last.
