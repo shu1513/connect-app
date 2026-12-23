@@ -25,7 +25,9 @@ import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { formatMoney } from "@/lib/payments/access";
 import { HostPhoto } from "@/components/host-photo";
 import { Rating } from "@/components/rating";
-import { gatherHostPage, hostPageAddress, hostProfileFor } from "@/lib/profiles/host-page";
+import { gatherHostPage, hostPageAddress, hostProfileFor, ordinaryOffer, siteAddress } from "@/lib/profiles/host-page";
+import { canBeAsked, factsText, foundFacts, foundLine, foundTitle } from "@/lib/profiles/found-words";
+import { todayIn } from "@/lib/booking/slots";
 import { ASK_WORDS, RESERVE, askTitle, lengthChoice, lengthPrice, memberUnusedBack, membershipLinkWords, membershipStateWords, notTakingWords } from "@/lib/profiles/host-page-words";
 import { PREVIEW_SIZE, previewCode, previewDescription, previewTitle } from "@/lib/profiles/preview-words";
 import { firstLines } from "@/lib/projects/rules";
@@ -61,6 +63,25 @@ const lengthList = `${warm.input} mt-1 block`;
  */
 const loadProfile = cache(async (handle: string) => hostProfileFor(await getUser(), handle));
 
+/**
+ * What the person looking can book with her the ordinary way: asked once for a request, and shared by the title
+ * for search engines and the page, so the two can never say different things (plans/165-found-by-google-and-ai.md,
+ * rule 9). Someone she has blocked is offered nothing in either.
+ */
+const loadOffer = cache(async (hostId: string) => ordinaryOffer(await getUser(), hostId));
+
+/**
+ * Her lengths, the one shown first, and her price, when her page invites a stranger to book; null when it does not
+ * (plans/165, rule 8: she takes calls, can be paid, requests are not switched off, and her hours are not only for
+ * her members). The first length is the one the page shows before any choice, whatever length the address names.
+ */
+const loadAsked = cache(async (hostId: string) => {
+  const { offer } = await loadOffer(hostId);
+  if (!offer || !canBeAsked(offer, (await switches()).requestsOff, todayIn(offer.timeZone, new Date()))) return null;
+  const minutes = firstLength(offer.lengths);
+  return minutes === null ? null : { minutes, pricePer15Cents: offer.pricePer15Cents, lengths: offer.lengths };
+});
+
 export async function generateMetadata(props: PageProps<"/h/[handle]">): Promise<Metadata> {
   const { handle } = await props.params;
   const profile = await loadProfile(handle);
@@ -69,15 +90,21 @@ export async function generateMetadata(props: PageProps<"/h/[handle]">): Promise
   // Her name first, her confirmed account after it ("Maya (YouTube @mayacooks)"); never the Connect handle as "@handle" (plans/62-stand-in-hosts.md, decision 28).
   const title = previewTitle(profile);
   // The card a chat app makes from her link (plans/71-link-preview.md) is only for a page that is open to everyone:
-  // a hidden page a member or an invited person can open carries none.
-  if (!profile.openToAll) return { title };
+  // a hidden page a member or an invited person can open carries none, and tells a search engine not to list it
+  // (plans/165-found-by-google-and-ai.md, rule 2).
+  if (!profile.openToAll) return { title, robots: { index: false, follow: false } };
   const description = previewDescription(profile);
   // Full addresses on the site's public address: a bare path would be sent out with "localhost" in front.
   const address = hostPageAddress(profile.handle);
   const picture = `${address}/preview?v=${previewCode(profile)}`;
+  // For a search engine and an AI reader (plans/165, rules 6 to 8): a title and a line that say what can be done
+  // here, when it can be done. The card below keeps its own title and sentence (rule 10).
+  const asked = await loadAsked(profile.userId);
   return {
-    title,
-    description,
+    title: foundTitle(profile, asked !== null),
+    description: foundLine(profile, asked),
+    // The page opens under many addresses (a chosen length, a chosen time); this one is the page (rule 13).
+    alternates: { canonical: address },
     openGraph: { title, description, url: address, siteName: APP_NAME, type: "website", images: [{ url: picture, ...PREVIEW_SIZE, alt: `${title}. ${description}` }] },
     twitter: { card: "summary_large_image", title, description, images: [picture] },
   };
@@ -119,7 +146,13 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   // The time the person chose on her calendar stands in the address, as an exact moment; anything else there is no time at all.
   const startDate = typeof query.start === "string" ? new Date(query.start) : null;
   const askedStart = startDate && !Number.isNaN(startDate.getTime()) ? startDate.toISOString() : null;
-  const { unusedBackAt, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, project, latestPost, mine, offerIdCheck, keptForViewer, videos, introVideo } = await gatherHostPage(viewer, profile, query, { project: true, kept: true });
+  const { unusedBackAt, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, project, latestPost, mine, offerIdCheck, keptForViewer, videos, introVideo } = await gatherHostPage(viewer, profile, query, { project: true, kept: true, known: await loadOffer(profile.userId) });
+  // The facts for machines (plans/165, rule 11), only on a page that is open to everyone. The lengths are in them
+  // exactly when the title invites to book.
+  const askedOf = profile.openToAll ? await loadAsked(profile.userId) : null;
+  const facts = profile.openToAll
+    ? factsText(foundFacts(profile, { address: hostPageAddress(profile.handle), photo: profile.photoId ? `${siteAddress()}/host-photos/${profile.photoId}` : null, pricePer15Cents: profile.pricePer15Cents, lengths: askedOf?.lengths ?? null }))
+    : null;
   const canMessage = viewer ? await mayMessageHost(viewer.id, profile.userId) : false;
   // A time is only chosen together with its length: an address that names no length, or a length she no longer offers (she took it
   // away while the person signed up, say) opens with no time chosen, never with that start at another length and
@@ -178,6 +211,8 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 pt-6 pb-10 sm:px-6 sm:py-12">
       {tellVisit && <VisitSignal key={profile.handle} handle={profile.handle} />}
+      {/* Nobody sees this block; a search engine and an AI reader read it. Her own words are made safe in `factsText`. */}
+      {facts && <script type="application/ld+json" data-found-facts dangerouslySetInnerHTML={{ __html: facts }} />}
       <div className="flex items-center gap-4">
         <HostPhoto photoId={profile.photoId} name={profile.displayName} big />
         <div className="min-w-0">
@@ -193,7 +228,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
             <ul className="mt-0.5 text-sm" data-socials>
               {profile.socials.map((social) => (
                 <li key={social.network}>
-                  <a href={social.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex min-h-7 items-center underline decoration-[#c2410c] underline-offset-4">
+                  <a href={social.url} target="_blank" rel="me noopener noreferrer" className="inline-flex min-h-7 items-center underline decoration-[#c2410c] underline-offset-4">
                     {`${social.label} @${social.name}`}
                   </a>
                 </li>

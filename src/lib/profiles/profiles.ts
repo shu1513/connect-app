@@ -26,7 +26,7 @@ import { dropPhotoIfSourceGone } from "./photo-steps";
 import { dropSourcesIfAccountGone, openSourceInStep, setSourceOn, sourceIsAnothers, sourceOfSignedInStep } from "@/lib/posts/sources";
 import { isAccountKey, isPostNetwork } from "@/lib/posts/rules";
 import { YOUTUBE_INTRO } from "@/lib/intro/rules";
-import { isNetwork, NETWORKS, readSocialName, type Network } from "./social";
+import { isNetwork, lastingAddress, NETWORKS, readSocialName, type Network } from "./social";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
 
@@ -503,7 +503,8 @@ export type PublicProfile = {
   /** The codes of the languages the host can hold a call in (languages.ts). Empty for a host who has not chosen yet. */
   languages: string[];
   /** Her confirmed accounts, in the order of `FIRST_PROVEN`: the one at the front is the page's heading. */
-  socials: Array<{ network: Network; label: string; name: string; url: string }>;
+  /** `lasting`: the account's address that cannot change hands, where we hold one (`lastingAddress` in social.ts). Only for the facts for machines (plans/165). */
+  socials: Array<{ network: Network; label: string; name: string; url: string; lasting: string | null }>;
 };
 
 /**
@@ -538,7 +539,7 @@ export async function publicProfile(typedHandle: string): Promise<PublicProfile 
     );
   if (!row) return null;
   const socials = await db
-    .select({ network: schema.socialAccounts.network, nameKey: schema.socialAccounts.nameKey, url: schema.socialAccounts.url })
+    .select({ network: schema.socialAccounts.network, nameKey: schema.socialAccounts.nameKey, url: schema.socialAccounts.url, providerAccountId: schema.socialAccounts.providerAccountId })
     .from(schema.socialAccounts)
     .where(and(eq(schema.socialAccounts.userId, row.userId), isNotNull(schema.socialAccounts.confirmedAt), SHOWN_TO_OTHERS))
     // The first one is the page's heading (plans/62-stand-in-hosts.md, decision 28): the one she picked, else the one proven first.
@@ -553,7 +554,7 @@ export async function publicProfile(typedHandle: string): Promise<PublicProfile 
     languages: row.languages,
     socials: socials
       .filter((s) => isNetwork(s.network))
-      .map((s) => ({ network: s.network as Network, label: NETWORKS[s.network as Network].label, name: s.nameKey, url: s.url })),
+      .map((s) => ({ network: s.network as Network, label: NETWORKS[s.network as Network].label, name: s.nameKey, url: s.url, lasting: lastingAddress(s.network, s.providerAccountId) })),
   };
 }
 

@@ -3,7 +3,9 @@
  * A host's page is read the way Facebook's, WhatsApp's, X's and Slack's readers name themselves,
  * and the card's tags and its picture are checked; then every kind of page that cannot be shown,
  * a member on a hidden page, a paused host, a locked photo, names the picture cannot draw, and a
- * changed price.
+ * changed price. Last, what a search engine and an AI reader are handed
+ * (plans/165-found-by-google-and-ai.md): the title and the line in the head, the main address, the
+ * facts for machines, and the pages that say "do not list".
  *
  * What is real and what is pretended:
  *   real       every page and every picture, fetched from the running app; the member's sign-up
@@ -52,6 +54,22 @@ const READERS = {
   X: "Twitterbot/1.0",
   Slack: "Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)",
 } as const;
+/**
+ * How the readers of search engines and of AI name themselves (plans/165, rule 12). The framework sends a page's
+ * title late to a reader it does not know, and it knows none of the AI readers: each must still get it in the head.
+ */
+const FINDERS = {
+  Googlebot: "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+  Bingbot: "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)",
+  GPTBot: "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; GPTBot/1.2; +https://openai.com/gptbot",
+  "OAI-SearchBot": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OAI-SearchBot/1.0; +https://openai.com/searchbot",
+  "ChatGPT-User": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot",
+  ClaudeBot: "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ClaudeBot/1.0; +claudebot@anthropic.com)",
+  "Claude-SearchBot": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-SearchBot/1.0; +searchbot@anthropic.com)",
+  "Claude-User": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-User/1.0; +Claude-User@anthropic.com)",
+  PerplexityBot: "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)",
+  "Perplexity-User": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Perplexity-User/1.0; +https://perplexity.ai/perplexity-user)",
+} as const;
 const BROWSER = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15";
 
 let failures = 0;
@@ -98,6 +116,13 @@ function tagsOf(html: string): Map<string, string> {
   }
   return tags;
 }
+/** The page's main address, as its head names it (plans/165, rule 13). */
+const mainAddressOf = (html: string) => unescape(html.match(/<link rel="canonical" href="([^"]*)"/)?.[1] ?? "");
+/** The facts for machines a page carries (plans/165, rule 11), read as a machine reads them; null when the page has none. */
+function factsOf(html: string): { "@graph"?: Array<Record<string, unknown>> } & Record<string, unknown> | null {
+  const text = html.match(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/)?.[1];
+  return text ? JSON.parse(text) : null;
+}
 /** The description every page has that gives none of its own (src/app/layout.tsx). */
 const GENERAL_DESCRIPTION = "Private one-on-one video calls.";
 /** Whether anything of a card is anywhere in a page: in its head, in its body, or in what the page hands its own script. */
@@ -133,13 +158,13 @@ async function main() {
 
   type Host = { id: string; handle: string; displayName: string; account: string };
   /** Pretended: a host whose page is approved, with one confirmed YouTube account, and a photo when asked. */
-  async function host(name: string, displayName: string, options: { photo?: boolean; status?: string; hidden?: boolean; closed?: boolean } = {}): Promise<Host> {
+  async function host(name: string, displayName: string, options: { photo?: boolean; status?: string; hidden?: boolean; closed?: boolean; about?: string; channel?: string } = {}): Promise<Host> {
     const id = randomUUID();
     const handle = `lp${RUN}${name}`;
     const account = `lp-${name}-${RUN}`;
     await db.insert(schema.user).values({ id, name: displayName, email: emailOf(name), emailVerified: true, adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone: "America/New_York", closedAt: options.closed ? now : null });
-    await db.insert(schema.hostProfiles).values({ userId: id, handle, handleKey: handle, displayName, pricePer15Cents: 2000, status: options.status ?? "approved", hidden: options.hidden ?? false, languages: ["en"], usConfirmedAt: now });
-    await db.insert(schema.socialAccounts).values({ userId: id, network: "youtube", nameTyped: account, nameKey: account, url: `https://example.test/youtube/${account}`, code: `connect-${randomUUID().slice(0, 10)}`, codeExpiresAt: new Date(now.getTime() + 86_400_000), confirmedAt: now });
+    await db.insert(schema.hostProfiles).values({ userId: id, handle, handleKey: handle, displayName, pricePer15Cents: 2000, status: options.status ?? "approved", hidden: options.hidden ?? false, languages: ["en"], usConfirmedAt: now, about: options.about ?? "" });
+    await db.insert(schema.socialAccounts).values({ userId: id, network: "youtube", nameTyped: account, nameKey: account, url: `https://example.test/youtube/${account}`, code: `connect-${randomUUID().slice(0, 10)}`, codeExpiresAt: new Date(now.getTime() + 86_400_000), confirmedAt: now, providerAccountId: options.channel ?? null });
     if (options.photo) await givePhoto(id);
     return { id, handle, displayName, account };
   }
@@ -169,6 +194,10 @@ async function main() {
     if (ids.length === 0) return;
     const steps: Array<() => Promise<unknown>> = [
       () => db.delete(schema.memberships).where(or(inArray(schema.memberships.hostId, ids), inArray(schema.memberships.customerId, ids))),
+      () => db.delete(schema.blocks).where(or(inArray(schema.blocks.blockerId, ids), inArray(schema.blocks.blockedId, ids))),
+      () => db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids)),
+      () => db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids)),
+      () => db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids)),
       () => db.delete(schema.hostPhotos).where(inArray(schema.hostPhotos.userId, ids)),
       () => db.delete(schema.socialAccounts).where(inArray(schema.socialAccounts.userId, ids)),
       () => db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids)),
@@ -197,6 +226,9 @@ async function main() {
     const maya = await host("maya", `Maya ${RUN}`, { photo: true });
     const title = `${maya.displayName} (YouTube @${maya.account})`;
     const description = `Book a video call with ${maya.displayName}. $20.00 per 15 minutes.`;
+    // The page's plain description is the line for search engines (plans/165, rules 7 and 8), no longer the card's
+    // sentence. Maya has no open hours here, so it does not invite to book and names no price.
+    const foundLine = `${title} on ${APP_NAME}, for private one-on-one video calls.`;
     const publicAddress = `${PUBLIC}/h/${maya.handle}`;
     let pictureAddress = "";
     for (const [reader, agent] of Object.entries(READERS)) {
@@ -206,7 +238,7 @@ async function main() {
       const picture = tags.get("og:image") ?? "";
       pictureAddress ||= picture;
       check(`${reader}: the page opens, and its tab title is as before`, reply.status === 200 && titleOf(head) === `${title} — ${APP_NAME}`, `${reply.status} ${titleOf(reply.text)}`);
-      check(`${reader}: the card's title (without " — Connect"), description, kind and site name are in the head`, tags.get("og:title") === title && tags.get("og:description") === description && tags.get("description") === description && tags.get("og:type") === "website" && tags.get("og:site_name") === APP_NAME && tags.get("og:url") === publicAddress, Object.fromEntries(tags));
+      check(`${reader}: the card's title (without " — Connect"), description, kind and site name are in the head`, tags.get("og:title") === title && tags.get("og:description") === description && tags.get("description") === foundLine && tags.get("og:type") === "website" && tags.get("og:site_name") === APP_NAME && tags.get("og:url") === publicAddress, Object.fromEntries(tags));
       check(`${reader}: the picture's address is a full one on the public address, with its size and a describing line`, /^https?:\/\//.test(picture) && picture.startsWith(`${publicAddress}/preview?v=`) && /^[0-9a-f]{12}$/.test(picture.slice(`${publicAddress}/preview?v=`.length)) && tags.get("og:image:width") === "1200" && tags.get("og:image:height") === "630" && tags.get("og:image:alt") === `${title}. ${description}`, { picture, width: tags.get("og:image:width"), height: tags.get("og:image:height"), alt: tags.get("og:image:alt") });
       check(`${reader}: the large card for X, with the same title, description and picture`, tags.get("twitter:card") === "summary_large_image" && tags.get("twitter:title") === title && tags.get("twitter:description") === description && tags.get("twitter:image") === picture, Object.fromEntries([...tags].filter(([name]) => name.startsWith("twitter:"))));
       if (reader === "WhatsApp") {
@@ -245,6 +277,7 @@ async function main() {
         const pageTitle = titleOf(reply.text);
         titles.add(`${reader}: ${pageTitle}`);
         check(`${kind}, read by ${reader}: not found, and nothing of a card anywhere in the page`, reply.status === 404 && !hasCard(reply.text), `${reply.status} ${pageTitle} ${reply.text.match(/.{0,40}(?<![a-z])(?:og|twitter):[a-z].{0,40}/i)?.[0] ?? ""}`);
+        check(`${kind}, read by ${reader}: tells a search engine not to list it, and carries no facts for machines`, /noindex/.test(tagsOf(reply.text).get("robots") ?? "") && factsOf(reply.text) === null, tagsOf(reply.text).get("robots"));
         // Nothing of the host anywhere, whichever tag it might sit in: not her name, not her account, not a price.
         const given = [one?.displayName, one?.account, "per 15 minutes"].filter((fact) => fact && reply.text.includes(fact));
         check(`${kind}, read by ${reader}: a title that names nobody, the site's general description, and nothing of the host in the page`, pageTitle !== "" && tagsOf(reply.text).get("description") === GENERAL_DESCRIPTION && given.length === 0, { title: pageTitle, description: tagsOf(reply.text).get("description"), given });
@@ -267,6 +300,7 @@ async function main() {
     check("the page opens for her, under the host's typed name", asMember.status === 200 && titleOf(asMember.text) === `${maya.displayName} — ${APP_NAME}`, `${asMember.status} ${titleOf(asMember.text)}`);
     check("nothing of a card anywhere in the page", !hasCard(asMember.text), asMember.text.match(/.{0,40}(?<![a-z])(?:og|twitter):[a-z].{0,40}/i)?.[0] ?? "");
     check("its description is the site's general one, as before: not her name and price", tagsOf(asMember.text).get("description") === GENERAL_DESCRIPTION, tagsOf(asMember.text).get("description"));
+    check("it tells a search engine not to list it, and carries no facts for machines and no main address (plans/165, rule 2)", /noindex/.test(tagsOf(asMember.text).get("robots") ?? "") && factsOf(asMember.text) === null && mainAddressOf(asMember.text) === "", tagsOf(asMember.text).get("robots"));
     check("the picture's address says \"Not found.\" to her too", isNotFound(await pictureAt(pictureAddress, { jar: member.jar })));
     await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, maya.id));
     const shownAgain = tagsOf(headOf((await page(maya.handle, { agent: READERS.Facebook })).text)).get("og:image");
@@ -339,6 +373,71 @@ async function main() {
     check("the description says the new price", after.get("og:description") === `Book a video call with ${maya.displayName}. $25.00 per 15 minutes.` && after.get("twitter:description") === after.get("og:description"), after.get("og:description"));
     check("the picture's code changed, and nothing else in its address", Boolean(after.get("og:image")) && after.get("og:image") !== before.get("og:image") && after.get("og:image")?.split("?")[0] === before.get("og:image")?.split("?")[0], { before: before.get("og:image"), after: after.get("og:image") });
     check("the title did not change", after.get("og:title") === title);
+
+    console.log("\n10. Found by Google and by AI (plans/165): Nora, who can be asked for a call");
+    // Pretended: a host with a channel number from her sign-in, open hours every day, two lengths, and payouts ready.
+    // (Whether she "can be paid" also needs the app to have Stripe's keys, as .env.local gives them.)
+    const channel = `UC${randomUUID().replace(/-/g, "").slice(0, 22)}`;
+    const about = "I teach beginners how to cook Japanese food at home.\nSushi rice, ingredients, and your first dinner for friends, step by step and at your own speed.";
+    const nora = await host("nora", `Nora ${RUN}`, { photo: true, about, channel });
+    await db.insert(schema.hostSettings).values({ userId: nora.id, stripeAccountId: `acct_lp${RUN}`, payoutsReady: true, payoutsCheckedAt: now });
+    await db.insert(schema.hostCalendars).values({ userId: nora.id, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 });
+    await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: nora.id, weekday, startMinute: 0, endMinute: 1440 })));
+    const norasName = `${nora.displayName} (YouTube @${nora.account})`;
+    const norasTitle = `${norasName} · Book a one-on-one video call — ${APP_NAME}`;
+    const norasStart = `Book a private one-on-one video call with ${norasName} on ${APP_NAME}. $40.00 for 30 minutes. I teach beginners`;
+    const norasAddress = `${PUBLIC}/h/${nora.handle}`;
+    for (const [reader, agent] of Object.entries({ ...FINDERS, "a browser": BROWSER })) {
+      const reply = await page(nora.handle, { agent });
+      const head = headOf(reply.text);
+      const tags = tagsOf(head);
+      const line = tags.get("description") ?? "";
+      check(`${reader}: the page opens, with the title that invites to book in its head`, reply.status === 200 && titleOf(head) === norasTitle, `${reply.status} head: "${titleOf(head)}" page: "${titleOf(reply.text)}"`);
+      check(`${reader}: the line in the head invites, says the price of her first length, begins her about text on one line, and is 160 characters at most`, line.startsWith(norasStart) && !line.includes("\n") && Array.from(line).length <= 160 && line.endsWith("…"), line);
+      check(`${reader}: the main address in the head is her page on the public address, and no "do not list"`, mainAddressOf(head) === norasAddress && !tags.has("robots"), { main: mainAddressOf(head), robots: tags.get("robots") });
+      check(`${reader}: the card keeps its own title and sentence`, tags.get("og:title") === norasName && tags.get("og:description") === `Book a video call with ${nora.displayName}. $20.00 per 15 minutes.` && tags.get("twitter:title") === norasName, { title: tags.get("og:title"), description: tags.get("og:description") });
+    }
+    const norasPage = await page(nora.handle, { agent: FINDERS.GPTBot });
+    const [profilePage, service] = factsOf(norasPage.text)?.["@graph"] ?? [];
+    const person = (profilePage?.mainEntity ?? {}) as Record<string, unknown>;
+    check("the facts: a profile page about one person, named as on the page, with her account's name as her other name", profilePage?.["@type"] === "ProfilePage" && profilePage?.url === norasAddress && person["@type"] === "Person" && person.name === nora.displayName && JSON.stringify(person.alternateName) === JSON.stringify([nora.account]) && person.url === norasAddress, person);
+    check("the facts: her about text on one line, and her photo at a full address on the public address", person.description === about.replace("\n", " ") && typeof person.image === "string" && person.image.startsWith(`${PUBLIC}/host-photos/`), { description: person.description, image: person.image });
+    check("the facts: \"the same as\" her channel's lasting address, not the address with her name in it", JSON.stringify(person.sameAs) === JSON.stringify([`https://www.youtube.com/channel/${channel}`]), person.sameAs);
+    check("the facts: the service is given by that person, with one offer for each length and the sum her page shows", service?.["@type"] === "Service" && service?.name === `One-on-one video call with ${nora.displayName}` && JSON.stringify(service?.provider) === JSON.stringify({ "@id": person["@id"] }) && JSON.stringify(service?.offers) === JSON.stringify([{ "@type": "Offer", name: "15 minutes", price: "20.00", priceCurrency: "USD", url: norasAddress }, { "@type": "Offer", name: "30 minutes", price: "40.00", priceCurrency: "USD", url: norasAddress }]), service);
+    check("the facts name nothing the page keeps back: no rating, no language, no time, no number of ours", !/aggregateRating|knowsLanguage|availab|startDate/i.test(JSON.stringify([profilePage, service])) && !JSON.stringify([profilePage, service]).includes(nora.id));
+    check("her account link under her name says \"this is me\", and no longer asks not to be followed", new RegExp(`<a href="https://example\\.test/youtube/${nora.account}"[^>]*rel="me noopener noreferrer"`).test(norasPage.text), norasPage.text.match(/<a href="https:\/\/example\.test[^>]*>/)?.[0]);
+    const withLength = await page(`${nora.handle}?length=15&start=${encodeURIComponent(new Date(now.getTime() + 3 * 86_400_000).toISOString())}`, { agent: FINDERS.Googlebot });
+    check("opened with a chosen length and time: the same main address, the same title, and the line still names her first length", mainAddressOf(headOf(withLength.text)) === norasAddress && titleOf(headOf(withLength.text)) === norasTitle && (tagsOf(headOf(withLength.text)).get("description") ?? "").startsWith(norasStart), { main: mainAddressOf(headOf(withLength.text)), line: tagsOf(headOf(withLength.text)).get("description") });
+
+    console.log("\n11. \"Book\" is said only when her page offers it (plans/165, rules 8 and 9)");
+    const plain = (reply: Reply) => {
+      const [, itsService] = factsOf(reply.text)?.["@graph"] ?? [];
+      return { title: titleOf(headOf(reply.text)), line: tagsOf(headOf(reply.text)).get("description") ?? "", offers: itsService?.offers, lengthsShown: reply.text.includes("$40.00") };
+    };
+    const noInvitation = (seen: ReturnType<typeof plain>) => seen.title === `${norasName} — ${APP_NAME}` && seen.line.startsWith(`${norasName} on ${APP_NAME}, for private one-on-one video calls. I teach beginners`) && seen.offers === undefined && !seen.line.includes("$");
+    // Someone she has blocked, signed in: the page shows him no lengths, and neither do the title, the line or the facts.
+    await db.insert(schema.blocks).values({ blockerId: nora.id, blockedId: member.id });
+    const blockedSees = plain(await page(nora.handle, { jar: member.jar }));
+    check("someone she has blocked: no lengths on the page, no invitation in the title or the line, no offers in the facts", noInvitation(blockedSees) && !blockedSees.lengthsShown, blockedSees);
+    await db.delete(schema.blocks).where(eq(schema.blocks.blockerId, nora.id));
+    await db.update(schema.hostSettings).set({ payoutsReady: false }).where(eq(schema.hostSettings.userId, nora.id));
+    check("she cannot be paid yet: no invitation, no offers", noInvitation(plain(await page(nora.handle, { agent: FINDERS.GPTBot }))), plain(await page(nora.handle, { agent: FINDERS.GPTBot })));
+    await db.update(schema.hostSettings).set({ payoutsReady: true }).where(eq(schema.hostSettings.userId, nora.id));
+    await db.update(schema.weeklyHours).set({ membersOnly: true }).where(eq(schema.weeklyHours.hostId, nora.id));
+    check("all her hours are for her members: no invitation, no offers", noInvitation(plain(await page(nora.handle, { agent: FINDERS.GPTBot }))), plain(await page(nora.handle, { agent: FINDERS.GPTBot })));
+    await db.update(schema.weeklyHours).set({ membersOnly: false }).where(eq(schema.weeklyHours.hostId, nora.id));
+    await db.update(schema.user).set({ pausedAt: now }).where(eq(schema.user.id, nora.id));
+    const pausedNora = await page(nora.handle, { agent: FINDERS.GPTBot });
+    check("her account is paused: the page still opens with no invitation and no offers, and with no mark of its own (rule 3)", pausedNora.status === 200 && noInvitation(plain(pausedNora)) && !tagsOf(pausedNora.text).has("robots") && mainAddressOf(headOf(pausedNora.text)) === norasAddress, { ...plain(pausedNora), robots: tagsOf(pausedNora.text).get("robots") });
+    await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, nora.id));
+    check("afterwards the invitation is back", plain(await page(nora.handle, { agent: FINDERS.GPTBot })).title === norasTitle);
+
+    console.log("\n12. The pages around her page (plans/165, rules 15 and 19)");
+    const results = await send(`/search?q=${encodeURIComponent(nora.account)}`, { agent: FINDERS.Googlebot });
+    check("a list of search results finds her and says \"do not list\"", results.status === 200 && results.text.includes(nora.displayName) && /noindex/.test(tagsOf(results.text).get("robots") ?? ""), tagsOf(results.text).get("robots"));
+    check("the empty search page does not", !(tagsOf((await send("/search", { agent: FINDERS.Googlebot })).text).has("robots")));
+    const front = factsOf((await send("/", { agent: FINDERS.GPTBot })).text);
+    check("the home page says what the site is, for machines", front?.["@type"] === "WebSite" && front?.name === APP_NAME && front?.url === PUBLIC && front?.description === "Book a private one-on-one video call with a creator.", front);
   } finally {
     await wipe();
   }
