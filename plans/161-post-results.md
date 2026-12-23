@@ -3,7 +3,8 @@
 **Part 1 is built (22 December 2026): the chart and the page "Post results" on the website. Part 2 is built too:
 the counting and the numbers under each post, switched on. Part 3 too: the followers graph, and the page is now
 called "Insights" (the founder, 22 December 2026). And part 4: the phone apps have "Insights", the numbers under
-her own posts, and send the two signals.** Written 21 December 2026 from the code on `main` after pull request 559.
+her own posts, and send the two signals. Part 5 (one graph, and which post brought the requests) is a plan
+only, not built: it waits for the founder's "go".** Written 21 December 2026 from the code on `main` after pull request 559.
 The founder asked for the plan ("do plan flow") after talking the idea through the same day, and said "you know
 the build flow, do it carefully" on 22 December 2026. Astra was asked
 for its own proposal first, without seeing mine; what was taken from it is at the end.
@@ -195,6 +196,277 @@ beside `followerCountOf`: for each follow of hers its begin and its end, where t
 unfollow, a block between the two, and his account's pause or closing; nothing else leaves the server. The line is a plain drawing (SVG) in a new small component;
 no chart library. The button is `ShareLink` (`src/components/copy-link.tsx`). The phone apps get it with part 4.
 
+## Part 5, a plan, not built: one graph, and which post brought the requests (the founder, 22 December 2026)
+
+Talked through with the founder on 22 December 2026, after parts 1 to 4 were merged. Nothing of it is built.
+
+**What the founder asked for, in the founder's words**
+
+- F11. One graph in place of two: "should we combine the 2 graphs to 1? So the host can see how followers and
+  posts affect the call requests".
+- F12. The line above, the bars below it in the same graph: "how about just lower the bars so the bars don't
+  cross the line?" (A line drawn across the bars was sketched first and is not wanted. Neither is the requests
+  graph on top of the followers graph: "essentially separated the graphs".)
+- F13. Why posts are in the graph at all: "a certain post could actually influence the request number", and a
+  host should see that clearly, also one who makes five posts a day and "one of her post really made people
+  make a lot of call requests to her".
+- F14. The words next to the total: "14 from posts". With none, the words are not shown.
+- F15. "Share your link" stays right under the graph.
+- F16. The founder expects it: "i imagine that most of these requests would not be from posts." So the page
+  must read well when no request, or hardly any, came from a post.
+- F17. The box for writing a post right below the list of her posts: "should we have the post feature right
+  below that so they would make another post easily?" She has just seen which post brought requests: that is
+  the moment to write the next one.
+
+- F19. A member's booking is not a request here: "Leave them out" (22 December 2026). Asked because the
+  founder took it that the graph's requests "don't include members' booking". A member is hers already; his
+  bookings say little about what her followers, her posts or her price bring, and he keeps his own price.
+  Until now a member's booking counted (once its call existed), in the bars and for a post.
+- F20. Her price changes belong on the graph: "when she had a price change, maybe we can also make a note on
+  the graph". The founder's first thought was a dotted line with a press, and then: "maybe there are better
+  ways than the dotted line?" (see "A change of her price" below).
+
+**Maya's page "Insights" after this part, from the top**
+
+1. One graph, "Last 28 days". In its upper part the line of her followers, with the first and the last number
+   at its ends, as today. In its lower part one bar per day for the requests she got, with the number over
+   each bar, as today. Both parts stand in one frame over the same 28 days: the line's point for a day stands
+   exactly over the middle of that day's bar. The line has its own part of the frame and the bars theirs, so
+   they can never touch, whatever her numbers are.
+2. Each bar has two colours. The lower part, in the warm colour the post dots have today: the requests of
+   that day that came from a post. The rest of the bar, in today's green: all her other requests.
+3. Under the graph: "134 followers · 10 more than 28 days ago", and "25 requests" with a small square in the
+   warm colour and "14 from posts" ("1 from a post" for one). With none from a post, only "25 requests".
+4. "Share your link", then the lines about visits while their switch is on, as today.
+5. Her posts, the one with the most requests first (see "The list" below).
+6. The box for writing a post, the one from her home page ("What's new, Maya?" with "Post"), for a host who
+   has it there (F17). After posting she stays on "Insights" and her new post stands in the list.
+
+The dots under the days she posted are gone. For a host who posts every day they say nothing, and they could
+never say which of five posts of a day did it.
+
+**"From a post": what it means, and what it cannot know**
+
+Nothing new is watched. A request already counts for a post today (R3): Ben presses Maya's name on a post in
+his home feed and sends her a request within 30 minutes. That request is "from a post". Ben sees a post,
+thinks about it and asks the next morning: an ordinary request, as today. So the warm part of a bar is the
+least her posts brought, never all of it, and on most days of most hosts it will be missing (F16). A graph
+with bars of one colour and no "from posts" words is the usual picture and must look finished, not empty. A
+day where a post did bring requests then stands out by itself.
+
+**One new number that is kept** (mine; the founder was told: "a small daily number, names nobody")
+
+Today four numbers per post are all that is kept, "with no names and no days". The two colours need to know on
+which day a request from a post was sent. So one more thing is kept: per host and day, how many of that day's
+requests came from a post. "Maya, 12 December: 3." No names, no post.
+
+- Written in the very step that gives a post its request (`countRequestInStep`), only when a post of hers
+  really got it (R3, R10), under the same switch. The day is the day of the request's own time on her clock,
+  the day the chart puts that request on.
+- Read for the chart's 28 days. A day never shows more "from posts" than it has requests (her clock can
+  change between the writing and the reading).
+- Deleted by the hourly clean-up once it is older than 35 days, and with her account.
+- Like the numbers per post (R8): a host with fewer than 5 followers gets no warm part and no "from posts"
+  words, and nobody does while the founder's switch for the counting is off.
+- The days before this part is online have no such number, and it cannot be worked out afterwards (no days
+  were kept). For the first four weeks "14 from posts" therefore counts only the days since. It is a least
+  number anyway.
+
+Thought about and not chosen: a mark on the request itself ("this one came from a post"). It would be exact
+whatever her clock does, but it ties the fact to one person's request for as long as the request is kept. A
+number per day keeps the rule "numbers only".
+
+**The list under the graph**
+
+- Two choices in one row, "Most requests" and "Newest". "Most requests" is the one she sees first.
+- "Most requests": her posts of the graph's 28 days, the one with the most requests first; with the same
+  number, the newer one first; posts without a request follow, the newest first. 30 at most.
+- "Newest": the list as it is today.
+- The row is only there when at least one post of those 28 days has a request. Without one, the list is
+  today's and nothing is to be chosen. The same for a host with fewer than 5 followers and while the counting
+  is off: there are no numbers to order by.
+- Each post reads in this order: "How I started my bakery · Dec 12"; under it in bold "6 requests · 4 from
+  new people"; under that, quieter, "540 views · 61 opened your page (11%)". A line with nothing to say is
+  left out: never "0 requests". The line under a post on her own page stays as it is.
+- This is the sort control of choice C, which was asked twice and not answered: the founder's F13 brought it
+  back.
+
+**Small hosts and empty parts**
+
+- Nobody follows her: no line; "Nobody follows you yet." as today. The bars, if she has requests, stand alone.
+- No request in 28 days: no bars, no baseline, no "requests" words; the frame is as tall as the line alone.
+- Neither: no graph. "Nobody follows you yet." and "Share your link", as today.
+- A screen reader is told the whole graph as one sentence: the followers sentence of today, then the requests
+  sentence of today with "14 from posts" in it, and each day's "2 from posts" where there are any.
+
+**The phone apps**: the same graph and the same list in both apps, with everything worked out by the server.
+The line stays thin turned boxes, a bar becomes two boxes. A copy of the app from before this part keeps
+working: it is still sent what it reads today (the two drawings' numbers and one line per post).
+
+**Choices that are mine, for the founder's yes or no**
+
+- A. No switches. The founder's idea was two switches, "Followers" and "Posts", both on every time, "to see
+  the graph more clearly". With the bars lowered nothing covers anything, and the post dots are gone, so there
+  is nothing left to switch off. Astra, asked without knowing my view, said the same. Asked on 22 December
+  2026, not answered. One use they would still have: with "Followers" off the bars could use the whole height.
+- B. "Most requests" is the order she sees first, not "Newest".
+- C. Under each post on "Insights": its title and day first, as today, then the requests in bold, then the
+  views, quieter. (My sketch for the founder had the bold requests line above the title. A list of posts reads
+  more easily with each post's title first.)
+- F. The list shows the first 5 posts and a link "Show all" (30 at most, as today). Without it the box for
+  writing a post (F17) stands under up to 30 posts and is far down on a phone.
+- D. The post dots are taken away (said to the founder with the sketch; not answered in words).
+- E. The warm part is the lower part of a bar, so the "from posts" parts of all days stand on one line and
+  can be compared.
+
+**How it would be built**
+
+- Database: one small table, host and day and a number (`post_request_days`), with the host's account as its
+  owner, so closing the account deletes it. One migration; nothing existing changes.
+- `src/lib/posts/result-request.ts`: add one to the day's number when a post got the request, in the same
+  small step, which may fail without touching the request. `src/lib/retention.ts`: the 35 days.
+- `src/lib/posts/result-rules.ts` and `results.ts`: a chart day gets `fromPosts` (never above `requests`);
+  the bar's two heights; the two orders of the list; the two lines of a post. Tests for each.
+- The box for writing a post: the home page's own box and its own step for posting, used a second time, with
+  the same rules for who has it. Website and apps.
+- Website: one drawing in place of `followers-graph.tsx` and `results-chart.tsx` on
+  `src/app/host/insights/page.tsx` (plain inline SVG, no library), the row of two choices as two links
+  (`?order=newest`), no script.
+- Apps: `src/lib/app-door/insights.ts` and its type send the new numbers and both orders next to what they
+  send today; `mobile/src/hosting/` gets one drawing in place of two; the screen gets the row of two choices.
+- Words in `src/lib/posts/words.ts`. The Privacy Policy draft of 22 December 2026, section 2.2, gets the
+  sentence about the number per day, and `docs/for-the-lawyer.md` a question on it, in the same change.
+- Checks: the rules' tests; `scripts/post-results-check.ts` and `scripts/app-posts-check.ts` on a private
+  database (a request within 30 minutes colours its day, one after 31 minutes does not, the 5 followers, the
+  switch, the clean-up, the two orders, nobody named); pictures of the website and both phones for the founder
+  before merging.
+- Two pull requests: the counting and the website first, then the phone apps.
+
+**Not in this part, and why**
+
+- The two switches (choice A).
+- A line drawn across the bars, the requests graph above the followers graph, marks for posts on the
+  followers line: the founder saw each as a sketch and did not want it.
+- A row "Posts" with a number under each day she posted: sketched; overtaken by F13 (the days she posted are
+  not what she needs, the posts that brought requests are).
+- Astra's further ideas of 22 December 2026, each a piece of its own if the founder wants it: touching a day
+  to read its numbers together, faint lines at the weeks, a least
+  height for the followers line's scale.
+- Sentences such as "You get 3 times more requests when you post": a few lucky days would make an impressive
+  and unreliable claim.
+
+**Where it lives: on her Home page (the founder, 22 December 2026)**
+
+- F18. The founder expected the graph on her Home page itself: "maybe this is better to have the graph and the
+  insight to be on her Home page because everything would be in one place." And the order on Home: "what needs
+  her today goes on top right? her immediate calls, her call requests so she can manage her call requests, her
+  calendar, and people she hasn't seen lately so she can message them, then the analytics/insights so she can
+  see the number of followers and its correlation with the number of requests, and share her one-pager link,
+  then if any posts made a difference, and then she could post."
+- Astra was asked twice without knowing my view. First it advised keeping the graph on "Insights" (Home is
+  long; the graph has no deadline; she may read the feed as a customer). Asked to judge the founder's order on
+  its merits, it agreed with it ("the founder's order makes sense") and proposed the changes below. Its own
+  first worry stays true: if the graph were behind a link, she might never see it.
+- **Her Home on a phone, from the top** (the founder's order with Astra's changes; shown to the founder as a
+  picture on 22 December 2026, not yet answered with a yes):
+  1. The greeting and "Available now"; an urgent notice about her account; the call that is about to start.
+     Nothing stands above it any more.
+  2. "Requests for you"; what is pressing as a customer (a host who is available now, her own reminders).
+  3. Her upcoming calls and the requests she sent.
+  4. "3 people are waiting for a time", then her calendar.
+  5. "Haven't called lately".
+  6. Her member time, when she has some.
+  7. "Last 28 days": the graph, a change of her price if there was one, "134 followers · 10 more than 28 days
+     ago" (the words open her list of followers), "25 requests · 14 from posts", then "Share your link".
+  8. At most three posts that brought requests, "All posts", then the box "What's new, Maya?".
+  9. The hosts she follows, suggested hosts.
+  10. "New from your hosts", always last.
+- What moves: "Share your link" leaves the top of Home and has this one place (also not a second time inside
+  an empty calendar week); the line "134 followers" at the top is gone (the words under the graph take its
+  place); "3 people are waiting for a time" moves to its calendar; the link "Insights" stands at the right of
+  "Last 28 days"; the box for writing a post moves up from above the feed.
+- A new host with no call, no follower and no request sees "Share your link" and the box for writing a post,
+  and nothing else of this: no empty graph, and no "Nobody follows you yet." (that sentence was mine).
+- Someone who is only a customer sees none of it.
+- On a wide screen the graph, "Share your link", the three posts and the box stay together in the wide left
+  column, under the calendar and "Haven't called lately"; the right column keeps the hosts she follows.
+- The page "Insights" stays (its address and the apps' screen, which older copies of the app open): the same
+  graph, and the full list of her posts with "Most requests" and "Newest".
+- The graph's numbers are asked for apart from Home's own answer (the address the apps have already), when
+  Home comes to the front and not with Home's reading every minute, so Home gets no slower. Until they are
+  there, "Share your link" and the box stand without the graph.
+
+**A change of her price (F20)**
+
+- She has one price, per 15 minutes, on her profile; the prices of her lengths are worked out from it, so she
+  cannot change one of three. Only the price of now is kept today. Each request keeps the price it was made
+  at, but that cannot say on which day she changed it.
+- Kept from now on, each time her price really changes (also when the founder lowers her highest price under
+  the one she has): the moment, the old price, the new price, and the length the words are said for (the
+  length a customer sees chosen first on her page, the one nearest to 30 minutes). Deleted after 35 days and
+  with her account. Hers alone: nothing about a customer. Changes from before this is online are not shown.
+- Drawn (Astra's proposal, shown to the founder as a picture; not yet answered with a yes): a small diamond
+  under the day, in a narrow room of its own above the dates, and under the graph one line that is always
+  there to read: "Dec 5 · $50.00 → $60.00 for 30 minutes". Nothing to press. Two changes: two diamonds and two
+  lines, the earlier first; more than two: the last two. No change: nothing, and no room kept for it.
+- Not the dotted line: on a phone a day is about 10 points wide, too narrow to press, and the line cuts
+  through the drawing. Not the two prices written at the top of the graph (my idea): no room when the change
+  was yesterday or 27 days ago.
+- Nothing says what the change did to her requests.
+
+**What a request is here (F19)**
+
+- In the graph, in "25 requests" and in "from posts": a request that was sent to her, and not a member's
+  booking. `sentToHost` stays for "has this person asked this host"; the graph gets its own rule.
+- Mine, for the founder's yes or no: (G) a member's booking no longer counts for a post either, from the day
+  this is online (the numbers a post already has stay), so that "request" means one thing on the page; (H) the
+  requests beside the visits to her page (still switched off) follow the same rule.
+
+**Changed after Astra's read of this plan (GPT-6.3 Astra, high, 22 December 2026): "ready with changes", twelve
+points, all taken.** It agreed with choices A to F and with a number per day over a mark on the request.
+
+1. The day's number is kept with the time zone it was counted in, and only numbers counted in her zone of now
+   are shown. (Ben asks from a post at 11:30 PM, Nina by search at noon; Maya moves her clock three hours:
+   Ben's request is on the next day now, and without this Nina's bar would be coloured.) After a change of
+   zone the warm part is missing for a while. "14 from posts" is the sum of what the bars show.
+2. Closing her account deletes these numbers in the closing step itself, both kinds of closing, and the wipe
+   does it once more: her account's row stays, so nothing is deleted by itself. One row per host and day; the
+   clean-up's cut is by the calendar, tested on both sides of the 35 days.
+3. The colours tell a host something she could not see before: Ben was the only one to ask on Monday; on
+   Friday she can still see that Monday's request came from a post, even if the post is gone. The 5 followers
+   do not prevent it. The Privacy Policy draft (sections 2.2, 4.1 and 7) says so in the same change, as a new
+   version if the draft of 22 December has been shown to anyone, and the lawyer is asked (section 110).
+4. "Most requests" reads the numbers of all her posts that can be seen (at most 100 text posts and her 15
+   kept videos) and orders them before the cut to 30; a post belongs to it by the day it went up within the
+   graph's 28 days. It can only name the best post that can still be seen: a video that is no longer among her
+   15 is not found. (A host keeps at most 3 text posts of any 24 hours, so "five posts a day" is three text
+   posts and her videos.)
+5. After she posts on "Insights" the list changes to "Newest" and is read again, so her new post is there. A
+   refused post keeps what she wrote. Who has the box is what her home page asks (`writeLineOnHome`): text
+   posts switched on, her page approved and not hidden, her account active, ID passed, posting not held. The
+   5 followers and the counting's switch have nothing to do with writing.
+6. The day's number goes up only when a post's own number really went up (a press just before the post's 7th
+   day and a request just after it colours nothing), in the same small step, before the wait is set back. If
+   either count fails, both are undone and the request goes on; its bar is green.
+7. One decision on the server (5 followers, the switch) for everything new: the colours, the total, the
+   spoken sentence, the order by requests, the split lines. With four followers the answer holds none of it,
+   not only the drawing. Tested on the answer itself.
+8. The apps' reader takes every new field as optional and still takes a server from before this part; that
+   server's answer is drawn as today. The old fields stay in the answer for older copies of the app.
+9. A bar's height is worked out once for the whole bar and then shared between the two colours, each colour
+   that has a request getting at least one pixel. The numbers over the bars and the line's own numbers each
+   get room of their own. Looked at with large counts side by side, long follower numbers and large text.
+10. The line is left out only when all 28 days are zero: a host who lost her last follower yesterday sees it
+    fall. A hidden page has no "Share your link" in the empty state either. The spoken sentence is written
+    anew for the one graph: nothing about parts that are not there, nothing about the dots.
+11. The checks that will fall behind are named: `src/lib/retention.test.ts` (it counts the clean-up's steps),
+    `src/legal/registry.test.ts`, the large-list case in `scripts/post-results-check.ts` (the winner must be
+    past the 30th), `scripts/app-posts-check.ts` (the older app's fields), and `scripts/member-calls-check.ts`
+    for a request across midnight.
+12. Not "the least her posts brought": Ben may have meant to book anyway and only used the post to reach her
+    page. The plan's words are "the requests counted for a post under the 30 minutes". The words on the screen
+    stay the founder's.
+
 ## Parts
 
 1. **The chart and the page "Post results", website.** No tracking, no database change, no switch. The link on
@@ -205,6 +477,7 @@ no chart library. The button is `ShareLink` (`src/components/copy-link.tsx`). Th
 3. **The followers graph, website** (above), with the visits lines moved under it. No database change.
 4. **Phone apps.** The page, both charts, the lines and the signals in both apps, walked on the iPhone
    simulator and the Android test phone. (It was part 3 until the followers graph came in between.)
+5. **One graph, and which post brought the requests** (above). A plan only; waits for the founder's "go".
 
 Each part: build, Astra reads the code, fix, pull request, CodeRabbit, merge when green, real check again
 after review edits.
@@ -376,7 +649,8 @@ after review edits.
 
 - **A copy of the app from before part 4** sends no signals and has no "Insights": its views are not counted,
   and it still shows the lines about visits on its home screen.
-- **A sort control**: waits for the founder's answer to choice C.
+- **Part 5** (one graph, the two colours, "Most requests"): a plan only, see above. It holds the sort control
+  of choice C.
 - **Left out on purpose:** credit for a request days after a view (nobody can know which post did it; the
   chart covers it); splitting one request between posts; YouTube's own play counts; money earned per post;
   any email or notification about results; charts longer than 28 days; views of posts on her own page (a
