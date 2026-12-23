@@ -6660,12 +6660,13 @@ book a call with her on Creator Blvd, and to be handed her page. The plan
   machines with her name, her photo, her "about" text, her accounts, the call lengths she
   offers and their prices. Nothing is in it that her page does not already show to a person
   who is not signed in.
-- The block says that she is "the same person as" each account her page lists (for example
-  YouTube @mayacooks). She proved such an account by signing in with it.
+- The block names each account her page lists as hers (for example YouTube @mayacooks). Such
+  an account is confirmed: today only by her signing in with it; a few from before plan 106
+  by a person on staff who read a code in its bio.
 - Every AI reader is let in: the ones that search the web to answer a question, and the ones
   that collect text to train a model.
-- A page that is hidden, or whose account is closed or paused, is not in the list and is
-  marked "do not list".
+- A page that is hidden, or whose account is closed or paused, is not in the list. A paused
+  account's page still opens, as today.
 - A host is offered a ready sentence for her own channel: "Book a one-on-one video call with
   me: https://creatorblvd.com/h/maya".
 
@@ -6676,9 +6677,9 @@ Questions:
 2. AI readers that collect text to train a model would read her name, her photo and her own
    words. May we let them in for every host, or does she have to be asked, or be able to say
    no for her page alone? Does the answer differ for hosts in the UK and the EU?
-3. We would state as a fact that she is the same person as her account. It rests on her
-   signing in with that account. What do we owe if that turns out wrong, for example when an
-   account changed hands after she proved it?
+3. We would state, for machines, that the account is hers. It rests on the confirmation
+   above; the name she typed is not compared with anything. What do we owe if that turns out
+   wrong, for example when an account changed hands after it was confirmed?
 4. When she hides her page or closes her account, our list drops it at once and the page
    answers "not found", but Google, Bing and AI tools keep their copies for a time. Is that
    enough, or must we ask them to remove it when she asks us to delete what we hold about her?
@@ -6687,3 +6688,8 @@ Questions:
 6. The sentence a host posts on her own channel points to a service she is paid for. Do the
    rules on advertising for creators (for example the FTC's in the United States, and the
    platforms' own) ask anything of her there, and should we tell her?
+7. Her account's name, and with a photo taken from it her picture, reached us through her
+   sign-in at Google, Meta or TikTok. Do the permissions those companies gave us, and what we
+   told them we use the data for, cover handing it to search engines and AI in a form made
+   for machines, and to readers that train a model? What must happen to the copies others
+   hold when she unlinks the account or takes her permission back?
