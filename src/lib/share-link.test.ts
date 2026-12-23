@@ -106,8 +106,12 @@ describe("one press of \"More…\", which was the whole button before the menu",
 describe("where the button stands", () => {
   const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-  it("on the home page and the hosting settings page, with no line about bios under it, and \"Copy your link\" is gone", () => {
-    for (const page of ["../app/page.tsx", "../app/host/page.tsx"]) {
+  it("on the home page (in the part with her numbers, plans/161, part 5) and the hosting settings page, with no line about bios under it, and \"Copy your link\" is gone", () => {
+    // The home page has the button once, in that part and nowhere else: not at its top, and not in an empty calendar week.
+    expect(read("../app/page.tsx")).toContain("<HomeNumbers ");
+    expect(read("../app/page.tsx")).not.toContain("<ShareLink");
+    expect(read("../components/calls-calendar.tsx")).not.toContain("<ShareLink");
+    for (const page of ["../components/home-numbers.tsx", "../app/host/page.tsx"]) {
       const code = read(page);
       expect(code).toContain("<ShareLink address={hostPageAddress(");
       // The founder took the grey line about bios away (7 December 2026): the menu's own lines say where to paste.

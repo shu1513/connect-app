@@ -88,7 +88,7 @@ async function memberTimeOf(userId: string, now: Date) {
   return lines.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export async function gatherHome(user: { id: string; name: string; paused: boolean; timeZone?: string | null }, dayAsked: unknown, options: { diary: boolean; /** The week bars also for a host who is available now: for the phone apps while their "Available now" is switched off. */ weeksForAvailable?: boolean }) {
+export async function gatherHome(user: { id: string; name: string; paused: boolean; timeZone?: string | null }, dayAsked: unknown, options: { diary: boolean; /** The week bars also for a host who is available now: for the phone apps while their "Available now" is switched off. */ weeksForAvailable?: boolean; /** False where nobody reads how many people follow her (the website's home page since plans/161, part 5): the question is then not asked, and the number is 0. */ followers?: boolean }) {
   const now = new Date();
   // The day the calendar is asked to show (plans/43); anything that is not a real day is read as today.
   const day = parseDay(dayAsked);
@@ -171,7 +171,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     // "All time" in the line over the calendar (plans/95): everything she has earned as a host. Nothing for someone who never hosted.
     earnedAllTime(user.id),
     // How many people follow her (plans/98-your-followers.md). None for someone nobody follows: one short question.
-    followerCountOf(user.id),
+    options.followers === false ? 0 : followerCountOf(user.id),
     // How many people asked to be told when she has a time open (plans/149-tell-me-when-a-time-opens.md, part 2). None for someone nobody waits for.
     waitingCountOf(user.id),
     // Her reminders to check in whose day has come (plans/158-check-in.md), by the day where she is. None for nearly everyone: one short question.

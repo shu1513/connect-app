@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { barParts, barPixels, byMostRequests, crowdedNumber, chartDays, chartFrom, COUNTING, countedSince, dayLabel, keptFromDay, keptSince, openShare, postDay, pressedSince, resultLine, resultParts, RESULTS } from "./result-rules";
+import { barParts, barPixels, byMostRequests, crowdedNumber, priceMarks, chartDays, chartFrom, COUNTING, countedSince, dayLabel, keptFromDay, keptSince, openShare, postDay, pressedSince, resultLine, resultParts, RESULTS } from "./result-rules";
 import { RESULT_WORDS } from "./words";
 
 // plans/161-post-results.md, part 1: the chart and the page.
@@ -176,9 +176,11 @@ describe("part 5: the one graph", () => {
     }
   });
 
-  it("a number of three digits beside another day's requests has no room on a phone; alone, or with two digits, it has", () => {
+  it("a number of three digits beside another day's requests has no room on a phone, nor two of two digits side by side; alone, or beside one digit, a number has", () => {
     const counts = [0, 120, 130, 0, 250, 0, 99, 98, 7, 100];
-    expect(counts.map((_, index) => crowdedNumber(counts, index))).toEqual([false, true, true, false, false, false, false, false, false, true]);
+    expect(counts.map((_, index) => crowdedNumber(counts, index))).toEqual([false, true, true, false, false, false, true, true, false, true]);
+    const tens = [12, 5, 14, 0, 10, 10, 3, 99, 100, 0, 11];
+    expect(tens.map((_, index) => crowdedNumber(tens, index))).toEqual([false, false, false, false, true, true, false, true, true, false, false]);
   });
 
   it("the numbers per day are kept 35 days by the calendar, a price change 35 days to the moment", () => {
@@ -225,5 +227,21 @@ describe("part 5: the one graph", () => {
     const days = [{ label: "Dec 11", requests: 0, fromPosts: 0 }, { label: "Dec 12", requests: 3, fromPosts: 2 }, { label: "Dec 13", requests: 1, fromPosts: 0 }];
     expect(RESULT_WORDS.requestsSaid(4, 2, 1, days)).toBe("Requests, last 3 days: 4, 2 from posts, 1 from Available now. Dec 12: 3 requests, 2 from posts. Dec 13: 1 request.");
     expect(RESULT_WORDS.requestsSaid(1, 0, 0, [{ label: "Dec 13", requests: 1, fromPosts: 0 }])).toBe("Requests, last 1 days: 1. Dec 13: 1 request.");
+  });
+
+  it("a change of her price: the last two of the graph's days, the earlier first, on the day of its moment on her clock; never from or to zero", () => {
+    const shown = new Set(chartDays(now, LA, [], []).map((day) => day.day));
+    const change = (at: string, was: number, to: number) => ({ changedAt: new Date(at), wasPer15Cents: was, nowPer15Cents: to });
+    const marks = priceMarks([change("2026-12-20T18:00:00.000Z", 3000, 3500), change("2026-12-05T18:00:00.000Z", 2500, 3000), change("2026-12-01T18:00:00.000Z", 2000, 2500), change("2026-11-24T18:00:00.000Z", 1000, 2000)], shown, LA);
+    expect(marks.map((mark) => `${mark.day} ${mark.wasPer15Cents}>${mark.nowPer15Cents}`)).toEqual(["2026-12-05 2500>3000", "2026-12-20 3000>3500"]);
+    // Up at 9 AM and back at noon: both are kept, side by side under that day.
+    expect(priceMarks([change("2026-12-10T17:00:00.000Z", 2500, 3000), change("2026-12-10T20:00:00.000Z", 3000, 2500)], shown, LA).map((mark) => mark.day)).toEqual(["2026-12-10", "2026-12-10"]);
+    // The day is by her clock of now: 11 PM on the 9th in Los Angeles is the 10th in New York.
+    expect(priceMarks([change("2026-12-10T07:00:00.000Z", 2500, 3000)], shown, LA)[0].day).toBe("2026-12-09");
+    expect(priceMarks([change("2026-12-10T07:00:00.000Z", 2500, 3000)], shown, "America/New_York")[0].day).toBe("2026-12-10");
+    // Never "free", never a change that changed nothing, and nothing from before the graph's first day or after its last.
+    expect(priceMarks([change("2026-12-10T18:00:00.000Z", 0, 2500), change("2026-12-11T18:00:00.000Z", 2500, 0), change("2026-12-12T18:00:00.000Z", 2500, 2500), change("2026-11-25T07:59:00.000Z", 2000, 2500), change("2026-12-23T08:00:00.000Z", 2000, 2500)], shown, LA)).toEqual([]);
+    expect(RESULT_WORDS.priceLine("Dec 5", "$50.00", "$60.00", "30 minutes")).toBe("Dec 5 · $50.00 → $60.00 for 30 minutes");
+    expect(RESULT_WORDS.priceSaid("Dec 5", "$50.00", "$60.00", "1 hour")).toBe("Dec 5: your price changed from $50.00 to $60.00 for 1 hour");
   });
 });

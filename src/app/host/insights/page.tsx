@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ShareLink } from "@/components/copy-link";
 import { InsightsGraph } from "@/components/insights-graph";
+import { PostResult } from "@/components/post-result";
 import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 import { followSpansOf } from "@/lib/follows/followers";
@@ -34,7 +35,7 @@ export default async function InsightsPage(props: PageProps<"/host/insights">) {
   const newest = (await props.searchParams).order === "newest";
   const now = new Date();
   const zone = user.timeZone ?? "UTC";
-  const [{ days, fromPosts, fromNow, posts, most, handle }, spans] = await Promise.all([postResultsFor(user.id, zone, now), followSpansOf(user.id, chartFrom(now))]);
+  const [{ days, fromPosts, fromNow, prices, posts, most, handle }, spans] = await Promise.all([postResultsFor(user.id, zone, now), followSpansOf(user.id, chartFrom(now))]);
   const graph = followerGraph(now, zone, spans.steady, spans.moving);
   const drawn = hasFollowerGraph(graph);
   // Her posts in the order she chose: the one with the most requests first while there is such an order, unless she asked for the newest.
@@ -66,7 +67,7 @@ export default async function InsightsPage(props: PageProps<"/host/insights">) {
         <>
           <h2 className="mt-6 text-sm font-bold">{RESULT_WORDS.graphTitle(RESULTS.chartDays)}</h2>
           <div className="mt-3">
-            <InsightsGraph graph={drawn ? graph : null} days={days} fromPosts={fromPosts} fromNow={fromNow} />
+            <InsightsGraph graph={drawn ? graph : null} days={days} fromPosts={fromPosts} fromNow={fromNow} prices={prices} followersHref="/host/followers" />
           </div>
         </>
       ) : (
@@ -102,19 +103,7 @@ export default async function InsightsPage(props: PageProps<"/host/insights">) {
       ) : (
         <ul className={`${most ? "mt-2" : "mt-10"} space-y-4 text-sm`}>
           {listed.map((post) => (
-            <li key={post.id} className="break-words" data-result-post>
-              <span className="font-medium">{post.words}</span> <span className="whitespace-nowrap text-[#57534e]">· {post.day}</span>
-              {post.requests && (
-                <span className="block font-bold" data-result-requests>
-                  {post.requests}
-                </span>
-              )}
-              {post.views && (
-                <span className="block text-[#57534e]" data-result-views>
-                  {post.views}
-                </span>
-              )}
-            </li>
+            <PostResult key={post.id} post={post} />
           ))}
         </ul>
       )}

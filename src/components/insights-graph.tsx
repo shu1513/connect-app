@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { endSide, followerLine, GRAPH, graphPoints, graphSaid, type FollowerGraph } from "@/lib/follows/graph-rules";
 import { barParts, crowdedNumber, RESULTS, type ChartDay } from "@/lib/posts/result-rules";
 import { RESULT_WORDS } from "@/lib/posts/words";
@@ -5,6 +6,9 @@ import { RESULT_WORDS } from "@/lib/posts/words";
 /** The bars' two colours: her requests, and the part of them that came from a post (the colour the post dots had). */
 const GREEN = "#0f766e";
 const WARM = "#9a3412";
+/** The mark of a change of her price: a small dark diamond, under its day and in front of its line of words. */
+const diamond = "inline-block shrink-0 rotate-45 bg-[#44403c]";
+const whole = `${diamond} h-[7px] w-[7px]`;
 /** One part of the line of words under the graph, with its dot in front of it. */
 const part = "whitespace-nowrap before:inline-block before:w-[1em] before:text-center before:font-normal before:text-[#57534e] before:content-['·']";
 
@@ -16,11 +20,30 @@ const part = "whitespace-nowrap before:inline-block before:w-[1em] before:text-c
  * and the bars never touch. The lower part of a bar, in the warm colour, is the requests of that day that came from
  * a post. A plain drawing: no chart library.
  *
+ * A change of her own price (F20) is a small diamond under its day, in a narrow room of its own above the dates,
+ * and one line under the graph that is always there to read: "Dec 5 · $50.00 → $60.00 for 30 minutes". Nothing to
+ * press. Without a change there is no such room.
+ *
  * A part with nothing to show is not there: no line for a host nobody followed on any of the days (`graph` null),
  * no bars and no baseline without a request. Whoever draws this has seen that one of the two is there. Someone who
  * cannot see the drawing is told both parts in words; a day says its numbers under the pointer.
  */
-export function InsightsGraph({ graph, days, fromPosts, fromNow }: { graph: FollowerGraph | null; days: ChartDay[]; fromPosts: number; fromNow: number }) {
+export function InsightsGraph({
+  graph,
+  days,
+  fromPosts,
+  fromNow,
+  prices,
+  followersHref,
+}: {
+  graph: FollowerGraph | null;
+  days: ChartDay[];
+  fromPosts: number;
+  fromNow: number;
+  prices: ReadonlyArray<{ day: string; line: string; said: string }>;
+  /** Where the sentence about her followers leads: her list of followers. */
+  followersHref: string;
+}) {
   const total = days.reduce((sum, day) => sum + day.requests, 0);
   const counts = days.map((day) => day.requests);
   const most = Math.max(0, ...counts);
@@ -88,14 +111,37 @@ export function InsightsGraph({ graph, days, fromPosts, fromNow }: { graph: Foll
           ))}
         </div>
       </div>
+      {prices.length > 0 && (
+        <div className="mt-1 flex h-3 items-center" aria-hidden data-graph-prices>
+          {days.map((day) => (
+            // Two changes on one day stand side by side, each smaller: on a phone a day's column is narrower than two marks.
+            <span key={day.day} className="flex min-w-0 flex-1 items-center justify-center gap-px">
+              {prices
+                .filter((price) => price.day === day.day)
+                .map((price, index, own) => (
+                  <span key={index} className={own.length > 1 ? `${diamond} h-[5px] w-[5px]` : whole} data-price-mark={day.day} />
+                ))}
+            </span>
+          ))}
+        </div>
+      )}
       <div className="mt-1 flex justify-between text-xs text-[#78716c]" aria-hidden>
         <span>{days[0]?.label}</span>
         <span>{days[days.length - 1]?.label}</span>
       </div>
       <figcaption className="mt-2 text-sm">
+        {prices.map((price, index) => (
+          <p key={index} className="flex items-center gap-x-2 text-[#57534e]" data-price-line>
+            <span aria-hidden className={whole} />
+            <span aria-hidden>{price.line}</span>
+            <span className="sr-only">{price.said}</span>
+          </p>
+        ))}
         {graph && (
-          <p className="font-bold" data-followers-line>
-            {followerLine(graph)}
+          <p className={`-mb-2 ${prices.length > 0 ? "" : "-mt-2"}`}>
+            <Link href={followersHref} className="inline-flex min-h-11 items-center font-bold underline-offset-2 hover:underline" data-followers-line>
+              {followerLine(graph)}
+            </Link>
           </p>
         )}
         {/* Never "0 requests", and never "0 from posts". In a narrow column the line breaks between its parts, and no
