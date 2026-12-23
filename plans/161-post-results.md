@@ -847,6 +847,42 @@ founder decided R4 and R5); leaving suggested posts out; keeping daily totals fo
 One caution of Astra's is kept as a known limit: a weak post on a day she is available can beat a strong post
 on a day her calendar is full, and the numbers cannot show that.
 
+## Astra's read of the code of part 5, piece 1 (GPT-6.3 Astra, high, 22 December 2026): "ready with changes", eleven points
+
+Taken:
+
+1. **A request from a post that arrives while the page is being made** could colour an ordinary request of the
+   same day (the requests were read before the day's number). Astra proposed one reading step that sees a
+   single moment; taken more simply: the day's numbers are read first, the requests after. A request that
+   arrives in between is then drawn as an ordinary one until the next look, never the other way round.
+2. **Her own save for a closed account is refused** ("Your account cannot do this at the moment."), not only
+   left without a history: a save on its way while her account was closed would otherwise leave another price
+   behind. The founder's lowering of a closed account's highest price stays as it was.
+3. **"6 from Available now" and "Most requests" are of the graph's own 28 days**, not "from the first day on":
+   a page asked for a moment before midnight no longer counts tomorrow's.
+5. **Three-digit numbers over neighbouring bars** ran into each other on a phone. Such a number is left out
+   on a narrow screen (the bar, the total and the spoken sentence still say it). Looking at it also showed two
+   flaws of my own: a number broke digit by digit, and the line of words could begin with a dot; both put right.
+6. **The check script** now also makes the day's number fail after the post's count went through, and holds
+   the day's line: both counts are undone, the request is sent.
+7. **The Privacy Policy draft**: "new" is said as it is ("never sent that host a request or booked a call
+   with them before"), and the 35 days are promised for the note kept for her graph only (a price the founder
+   lowered also stays in the founder's own record).
+8. **No heading "Last 28 days"** over "Nobody follows you yet." when there is neither a line nor a bar.
+9. **Never "0 requests" under the pointer**: a day without a request says its followers, or nothing.
+10. **The check of the cap** asks for both things (each day capped, and the sum beside the total equal to the
+    bars), where it had accepted either.
+11. **The member check** switches the counting on for its booking and puts it back.
+
+Not taken:
+
+4. **A change of her call lengths in another tab at the very moment she changes her price** can keep the
+   earlier first length in the words ("for 30 minutes" where 60 was saved a moment before). The fix would put
+   a new lock into saving her calendar; the worst outcome is one line of words about one change, gone in 35
+   days. Left as it is.
+7. (in part) **"Requests with membership time counted before stay in a post's number"**: nothing of the
+   counting has been online yet, so no such numbers exist. The lawyer file says it; the policy does not.
+
 ## CodeRabbit's read of part 4 (pull request 565, 22 December 2026): four points
 
 Two taken. (1) When the feed went away while a few viewed posts waited to be told together (half a second),

@@ -445,13 +445,16 @@ async function main() {
     const requestsShown = async () => (await postResultsFor(host.id, "America/New_York", new Date())).days.reduce((sum, day) => sum + day.requests, 0);
     const shownBefore = await requestsShown();
     const key = randomUUID();
-    const first = await book(m, forPublic[0], { key });
+    // (The counting is switched on for this booking, whatever the database had, and put back right after it.)
+    const countingWas = (await switches()).postResults;
+    await setSwitches({ postResults: true });
+    const first = await book(m, forPublic[0], { key }).finally(() => setSwitches({ postResults: countingWas }));
     const call = await callOf(first.booking);
     const payment = await pay(call);
     // Part 5, F19: a booking with membership time is not a request in her numbers.
     const [afterPress] = await db.select({ requests: schema.textPosts.resultRequests }).from(schema.textPosts).where(eq(schema.textPosts.id, pressedPost.id));
     const dayRows = await db.select().from(schema.postRequestDays).where(eq(schema.postRequestDays.hostId, host.id));
-    check("a booking with membership time counts for no post, for no day, and is no request on her graph", (await switches()).postResults && first.outcome === "booked" && afterPress?.requests === 0 && dayRows.length === 0 && shownBefore === 1 && (await requestsShown()) === 1, `${afterPress?.requests} / ${dayRows.length} day rows / ${shownBefore} then ${await requestsShown()} on the graph`);
+    check("a booking with membership time counts for no post, for no day, and is no request on her graph", first.outcome === "booked" && afterPress?.requests === 0 && dayRows.length === 0 && shownBefore === 1 && (await requestsShown()) === 1, `${afterPress?.requests} / ${dayRows.length} day rows / ${shownBefore} then ${await requestsShown()} on the graph`);
     await db.delete(schema.postPresses).where(eq(schema.postPresses.hostId, host.id));
     await db.delete(schema.textPosts).where(eq(schema.textPosts.id, pressedPost.id));
     check("a general time is booked at once: accepted, with the member price, no request and no card step", first.outcome === "booked" && first.booking.stage === "accepted" && first.booking.source === "member" && first.booking.pricePer15Cents === 750 && first.booking.totalCents === 1500 && Boolean(first.booking.decidedAt), `${first.outcome} ${first.booking.stage}`);

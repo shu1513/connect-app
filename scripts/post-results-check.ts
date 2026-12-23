@@ -190,6 +190,19 @@ async function main() {
       await db.execute(sql.raw(`drop trigger ${trigger} on network_posts`));
       await db.execute(sql.raw(`drop function ${trigger}()`));
     }
+    // Part 5: the day's number fails after the post's own count went through. Both are undone, and the request is sent.
+    const dayTrigger = `pr_${RUN}_day_fails`;
+    const keptBefore = await daysOf(maya.id);
+    await db.execute(sql.raw(`create function ${dayTrigger}() returns trigger as $$ begin if new.host_id = '${maya.id}' then raise exception 'post results check: the day fails'; end if; return new; end $$ language plpgsql`));
+    await db.execute(sql.raw(`create trigger ${dayTrigger} before insert or update on post_request_days for each row execute function ${dayTrigger}()`));
+    try {
+      const { booking } = await ask(f4, maya.id);
+      const [saved] = await db.select({ stage: schema.bookings.stage }).from(schema.bookings).where(eq(schema.bookings.id, booking.id));
+      check("with the day's number failing after the post's count, the request is sent all the same, and neither is counted", saved?.stage === "waiting" && (await numbersOf(postA)) === "2/4/2/1" && (await daysOf(maya.id)) === keptBefore, `${saved?.stage} ${await numbersOf(postA)} / ${await daysOf(maya.id)}`);
+    } finally {
+      await db.execute(sql.raw(`drop trigger ${dayTrigger} on post_request_days`));
+      await db.execute(sql.raw(`drop function ${dayTrigger}()`));
+    }
 
     // ----------------------------------------------------------------------
     console.log("\n5. The line she reads");
@@ -200,7 +213,7 @@ async function main() {
     check("another host is handed nothing about her posts", (await C.resultLinesOf(other.id, [postA, textPost])).size === 0);
     const page = await postResultsFor(maya.id, LA, new Date());
     const listed = page.posts.find((post) => post.id === postA);
-    check("her page \"Post results\" lists the post with its line, and the chart holds this run's six requests", listed?.line === lines.get(postA) && page.posts.find((post) => post.id === oldPost)?.line === null && page.days.reduce((sum, day) => sum + day.requests, 0) === 6, `${listed?.line} / ${page.days.reduce((sum, day) => sum + day.requests, 0)} requests`);
+    check("her page \"Post results\" lists the post with its line, and the chart holds this run's seven requests", listed?.line === lines.get(postA) && page.posts.find((post) => post.id === oldPost)?.line === null && page.days.reduce((sum, day) => sum + day.requests, 0) === 7, `${listed?.line} / ${page.days.reduce((sum, day) => sum + day.requests, 0)} requests`);
     await db.update(schema.follows).set({ unfollowedAt: new Date() }).where(and(eq(schema.follows.followerId, followers[4].id), eq(schema.follows.hostId, maya.id)));
     check("with 4 followers she gets no numbers per post (R8), on her page and on \"Post results\"", (await C.resultLinesOf(maya.id, [postA, textPost])).size === 0 && (await postResultsFor(maya.id, LA, new Date())).posts.every((post) => post.line === null));
     await db.update(schema.follows).set({ unfollowedAt: null }).where(and(eq(schema.follows.followerId, followers[4].id), eq(schema.follows.hostId, maya.id)));
@@ -253,6 +266,28 @@ async function main() {
       await holder;
     }
     check("nothing was added to the post", (await numbersOf(postA)) === "2/5/2/1", await numbersOf(postA));
+    // Part 5: the same with the day's own line held: the post's count went through first, and is undone with it.
+    const keptHeld = await daysOf(maya.id);
+    let letDayGo = () => {};
+    const untilDayLetGo = new Promise<void>((resolve) => (letDayGo = resolve));
+    let dayIsHeld = () => {};
+    const untilDayHeld = new Promise<void>((resolve) => (dayIsHeld = resolve));
+    const dayHolder = db.transaction(async (tx) => {
+      await tx.select({ day: dayRows.day }).from(dayRows).where(eq(dayRows.hostId, maya.id)).for("update");
+      dayIsHeld();
+      await untilDayLetGo;
+    });
+    await untilDayHeld;
+    const dayBegan = Date.now();
+    try {
+      const { booking } = await ask(f5, maya.id);
+      const took = Date.now() - dayBegan;
+      check("with the day's number held by something else, the request is sent after a short wait, and neither count is raised", booking.stage === "waiting" && took < 8000 && (await numbersOf(postA)) === "2/5/2/1", `${booking.stage} after ${took} ms, ${await numbersOf(postA)}`);
+    } finally {
+      letDayGo();
+      await dayHolder;
+    }
+    check("and the day's number is as it was", (await daysOf(maya.id)) === keptHeld, `${keptHeld} / ${await daysOf(maya.id)}`);
     await ask(f5, maya.id);
     check("his next request waits as long as any other again, and counts (he is not new any more)", (await numbersOf(postA)) === "2/5/3/1", await numbersOf(postA));
 
@@ -323,7 +358,7 @@ async function main() {
     check("a request the count failed for, one sent with the switch off, and one that waited for the post's line raised no day: four were counted, as on the post", (await fromPostsKept(maya.id)) === 4 && (await numbersOf(postA)) === "2/6/4/1", `${await daysOf(maya.id)} / ${await numbersOf(postA)}`);
     const newer = await video(maya, `A newer video nobody pressed ${RUN}`, 60 * MINUTE);
     let five = await postResultsFor(maya.id, LA, new Date());
-    check("her graph: eleven requests, four of them from posts, on the days they were sent", total(five) === 11 && five.fromPosts === 4 && five.days.every((day) => day.fromPosts <= day.requests), `${total(five)} / ${five.fromPosts}`);
+    check("her graph: thirteen requests, four of them from posts, on the days they were sent", total(five) === 13 && five.fromPosts === 4 && five.days.every((day) => day.fromPosts <= day.requests), `${total(five)} / ${five.fromPosts}`);
     check("\"Newest\": the newest post first; \"Most requests\": the one with four requests first, then the others, the newer first", five.posts.map((post) => post.id).join() === [newer, postA, oldPost].join() && five.most?.map((post) => post.id).join() === [postA, newer, oldPost].join(), `${five.posts.map((post) => post.words)} / ${five.most?.map((post) => post.words)}`);
     const best = five.most?.[0];
     check("a post says its requests to stand out and its views under them; the one line an older app reads is as it was", best?.requests === "4 requests · 1 from a new person" && best.views === "2 views · 6 opened your page" && best.line === "2 views · 6 opened your page · 4 requests · 1 from a new person" && five.most?.[1].requests === null && five.most?.[1].views === null, `${best?.requests} / ${best?.views} / ${best?.line}`);
@@ -333,12 +368,12 @@ async function main() {
     const leaving = and(inArray(schema.follows.followerId, [followers[4].id, tab.id]), eq(schema.follows.hostId, maya.id));
     await db.update(schema.follows).set({ unfollowedAt: new Date() }).where(leaving);
     const four = await postResultsFor(maya.id, LA, new Date());
-    check("with 4 followers the answer holds no \"from posts\", no order by requests and no lines; the requests are all there", four.fromPosts === 0 && four.most === null && four.days.every((day) => day.fromPosts === 0) && four.posts.every((post) => post.line === null && post.requests === null && post.views === null && post.count === 0) && total(four) === 11, `${four.fromPosts} / ${total(four)}`);
+    check("with 4 followers the answer holds no \"from posts\", no order by requests and no lines; the requests are all there", four.fromPosts === 0 && four.most === null && four.days.every((day) => day.fromPosts === 0) && four.posts.every((post) => post.line === null && post.requests === null && post.views === null && post.count === 0) && total(four) === 13, `${four.fromPosts} / ${total(four)}`);
     await db.update(schema.follows).set({ unfollowedAt: null }).where(leaving);
     await setSwitches({ postResults: false });
     try {
       const off = await postResultsFor(maya.id, LA, new Date());
-      check("and the same with the founder's switch off", off.fromPosts === 0 && off.most === null && off.posts.every((post) => post.line === null && post.requests === null && post.views === null) && total(off) === 11, `${off.fromPosts} / ${total(off)}`);
+      check("and the same with the founder's switch off", off.fromPosts === 0 && off.most === null && off.posts.every((post) => post.line === null && post.requests === null && post.views === null) && total(off) === 13, `${off.fromPosts} / ${total(off)}`);
     } finally {
       await setSwitches({ postResults: true });
     }
@@ -347,17 +382,19 @@ async function main() {
     const mayas = await db.select({ id: schema.bookings.id }).from(schema.bookings).where(eq(schema.bookings.hostId, maya.id)).orderBy(schema.bookings.createdAt);
     const turn = (index: number, change: Partial<typeof schema.bookings.$inferInsert>) => db.update(schema.bookings).set(change).where(eq(schema.bookings.id, mayas[index].id));
     check("none of them was made while she was \"Available now\"", five.fromNow === 0);
-    await turn(10, { source: "member" });
-    await turn(9, { source: "admin" });
-    await turn(8, { requestedAt: null });
-    await turn(7, { source: "now" });
-    await turn(6, { source: "now" });
+    await turn(12, { source: "member" });
+    await turn(11, { source: "admin" });
+    await turn(10, { requestedAt: null });
+    await turn(9, { source: "now" });
+    await turn(8, { source: "now" });
     five = await postResultsFor(maya.id, LA, new Date());
-    check("a booking with membership time, a test call and a request given up at the card step are not requests on her graph; one sent while she was \"Available now\" is, and is counted as that", total(five) === 8 && five.fromNow === 2, `${total(five)} / ${five.fromNow}`);
-    check("a day never shows more from posts than it has requests", five.days.every((day) => day.fromPosts <= day.requests) && five.fromPosts <= 8, `${five.fromPosts}`);
+    check("a booking with membership time, a test call and a request given up at the card step are not requests on her graph; one sent while she was \"Available now\" is, and is counted as that", total(five) === 10 && five.fromNow === 2, `${total(five)} / ${five.fromNow}`);
+    check("a day never shows more from posts than it has requests", five.days.every((day) => day.fromPosts <= day.requests) && five.fromPosts <= 10, `${five.fromPosts}`);
     await db.update(dayRows).set({ requests: 99 }).where(eq(dayRows.hostId, maya.id));
     five = await postResultsFor(maya.id, LA, new Date());
-    check("not even when the kept number says more", five.fromPosts === 8 || five.days.every((day) => day.fromPosts <= day.requests), `${five.fromPosts}`);
+    const keptDays = new Set((await db.select({ day: dayRows.day }).from(dayRows).where(eq(dayRows.hostId, maya.id))).map((row) => row.day));
+    const capped = five.days.filter((day) => keptDays.has(day.day)).reduce((sum, day) => sum + day.requests, 0);
+    check("not even when the kept number says more: each such day shows all its requests as from posts, and the sum beside the total is the sum of the bars", five.days.every((day) => day.fromPosts === (keptDays.has(day.day) ? day.requests : 0)) && five.fromPosts === capped && capped > 0 && capped <= 10, `${five.fromPosts} / ${capped}`);
 
     // Her time zone changed: a day counted on another clock is not shown, and starts again at one.
     await db.update(dayRows).set({ timeZone: "Asia/Tokyo", requests: 3 }).where(eq(dayRows.hostId, maya.id));

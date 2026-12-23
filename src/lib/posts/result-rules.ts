@@ -84,6 +84,15 @@ export function barParts(requests: number, fromPosts: number, most: number): { w
   return { whole, warm: Math.min(whole - 1, Math.max(1, Math.round((whole * fromPosts) / requests))) };
 }
 
+/**
+ * Whether a day's number over its bar has no room on a phone: a number of three digits is wider than a day's
+ * column there, and runs into the number or the bar of a day beside it that has requests too. Such a number is
+ * left out on a narrow screen (the bar, the total and the spoken sentence still say it); on a wide one all fit.
+ */
+export function crowdedNumber(requests: readonly number[], index: number): boolean {
+  return requests[index] >= 100 && ((requests[index - 1] ?? 0) > 0 || (requests[index + 1] ?? 0) > 0);
+}
+
 /** The first calendar day whose number of requests from a post is still kept: 35 days before today, by the calendar (UTC). Older days are deleted. */
 export function keptFromDay(now: Date): string {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - RESULTS.keptDays)).toISOString().slice(0, 10);
@@ -93,13 +102,13 @@ export function keptFromDay(now: Date): string {
 export const keptSince = (now: Date): Date => new Date(now.getTime() - RESULTS.keptDays * DAY_MS);
 
 /**
- * "Most requests" (part 5): her posts that went up on one of the graph's days, the one with the most requests
+ * "Most requests" (part 5): her posts that went up on one of the graph's days (`days`, the 28 day keys), the one with the most requests
  * first; with the same number, the newer one first; so the posts without a request follow, the newest first. Cut to
  * the list's 30 only after the ordering: the best post may be an old one.
  */
-export function byMostRequests<T extends { id: string; at: Date; requests: number }>(posts: readonly T[], firstDay: string, timeZone: string): T[] {
+export function byMostRequests<T extends { id: string; at: Date; requests: number }>(posts: readonly T[], days: ReadonlySet<string>, timeZone: string): T[] {
   return posts
-    .filter((post) => dayOf(post.at, timeZone) >= firstDay)
+    .filter((post) => days.has(dayOf(post.at, timeZone)))
     .sort((a, b) => b.requests - a.requests || b.at.getTime() - a.at.getTime() || (a.id < b.id ? -1 : 1))
     .slice(0, RESULTS.listed);
 }

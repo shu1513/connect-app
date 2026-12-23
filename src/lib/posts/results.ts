@@ -71,17 +71,22 @@ export type PostResults = {
 export async function postResultsFor(hostId: string, timeZone: string, now: Date): Promise<PostResults> {
   const profiles = schema.hostProfiles;
   const kept = schema.postRequestDays;
-  const firstDay = chartDays(now, timeZone, [], [])[0].day;
-  const [sent, [open], counted] = await Promise.all([
+  // The graph's own 28 days: what is said beside it ("6 from Available now", "Most requests") is of these days and no other.
+  const shown = new Set(chartDays(now, timeZone, [], []).map((day) => day.day));
+  const firstDay = [...shown][0];
+  const counted = await countedFor(hostId);
+  // The numbers per day are read BEFORE the requests, on purpose: a request from a post that arrives between the two
+  // readings is then drawn as an ordinary one until the next look, and never the other way round (an ordinary
+  // request coloured as if it came from a post). Only the days counted in the time zone she has now: a day counted
+  // on another clock may be another day's requests.
+  const fromPostDays = counted ? await db.select({ day: kept.day, requests: kept.requests }).from(kept).where(and(eq(kept.hostId, hostId), eq(kept.timeZone, timeZone), gte(kept.day, firstDay))) : [];
+  const [sent, [open]] = await Promise.all([
     db
       .select({ at: schema.bookings.requestedAt, source: schema.bookings.source })
       .from(schema.bookings)
       .where(and(eq(schema.bookings.hostId, hostId), askedOfHost(), gte(schema.bookings.requestedAt, chartFrom(now)))),
     db.select({ handle: profiles.handle }).from(profiles).where(and(eq(profiles.userId, hostId), eq(profiles.status, "approved"), eq(profiles.hidden, false))),
-    countedFor(hostId),
   ]);
-  // Only the days counted in the time zone she has now: a day counted on another clock may be another day's requests.
-  const fromPostDays = counted ? await db.select({ day: kept.day, requests: kept.requests }).from(kept).where(and(eq(kept.hostId, hostId), eq(kept.timeZone, timeZone), gte(kept.day, firstDay))) : [];
   const posts = open ? await shownPostsOf(hostId) : [];
   const numbers = counted
     ? await resultNumbersOf(
@@ -102,14 +107,15 @@ export async function postResultsFor(hostId: string, timeZone: string, now: Date
   };
   const most = byMostRequests(
     posts.map((post) => ({ ...post, requests: numbers.get(post.id)?.requests ?? 0 })),
-    firstDay,
+    shown,
     timeZone,
   );
   return {
     days,
     fromPosts: days.reduce((sum, day) => sum + day.fromPosts, 0),
-    // (Only the requests the graph's days hold: the reading starts a day early, whatever her time zone.)
-    fromNow: sent.filter((request) => request.source === "now" && request.at && dayOf(request.at, timeZone) >= firstDay).length,
+    // (Only the requests the graph's days hold: the reading starts a day early, whatever her time zone, and a request
+    // sent while this page is being made may already be tomorrow's.)
+    fromNow: sent.filter((request) => request.source === "now" && request.at && shown.has(dayOf(request.at, timeZone))).length,
     // The chart's days hold every post; only the lists are cut to 30.
     posts: posts.slice(0, RESULTS.listed).map(listed),
     most: most.some((post) => post.requests > 0) ? most.map(listed) : null,

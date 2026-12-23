@@ -1,10 +1,12 @@
 import { endSide, followerLine, GRAPH, graphPoints, graphSaid, type FollowerGraph } from "@/lib/follows/graph-rules";
-import { barParts, RESULTS, type ChartDay } from "@/lib/posts/result-rules";
+import { barParts, crowdedNumber, RESULTS, type ChartDay } from "@/lib/posts/result-rules";
 import { RESULT_WORDS } from "@/lib/posts/words";
 
 /** The bars' two colours: her requests, and the part of them that came from a post (the colour the post dots had). */
 const GREEN = "#0f766e";
 const WARM = "#9a3412";
+/** One part of the line of words under the graph, with its dot in front of it. */
+const part = "whitespace-nowrap before:inline-block before:w-[1em] before:text-center before:font-normal before:text-[#57534e] before:content-['·']";
 
 /**
  * The one graph of a host's numbers (plans/161-post-results.md, part 5): in its upper part the line of how many
@@ -20,7 +22,8 @@ const WARM = "#9a3412";
  */
 export function InsightsGraph({ graph, days, fromPosts, fromNow }: { graph: FollowerGraph | null; days: ChartDay[]; fromPosts: number; fromNow: number }) {
   const total = days.reduce((sum, day) => sum + day.requests, 0);
-  const most = Math.max(0, ...days.map((day) => day.requests));
+  const counts = days.map((day) => day.requests);
+  const most = Math.max(0, ...counts);
   const points = graph ? graphPoints(graph.days) : [];
   const said = [graph ? graphSaid(graph.days) : null, total > 0 ? RESULT_WORDS.requestsSaid(total, fromPosts, fromNow, days) : null].filter(Boolean).join(" ");
   // A number at an end of the line: over the end, or under it where the line beside it is higher.
@@ -50,14 +53,15 @@ export function InsightsGraph({ graph, days, fromPosts, fromNow }: { graph: Foll
         )}
         {total > 0 && (
           <div className="flex" aria-hidden data-graph-bars>
-            {days.map((day) => {
+            {days.map((day, index) => {
               const { whole, warm } = barParts(day.requests, day.fromPosts, most);
               return (
                 // Room for the tallest bar and the number over it. The line under the bars is each column's own, so it runs unbroken.
                 <div key={day.day} className="flex min-w-0 flex-1 flex-col items-center justify-end border-b border-[#a8a29e] px-px" style={{ height: RESULTS.barPixels + 14 }}>
                   {day.requests > 0 && (
                     <>
-                      <span className="text-[9px] leading-none text-[#57534e]">{day.requests}</span>
+                      {/* A number too wide for a phone's column beside another day's is left out there: it would run into it. */}
+                      <span className={`text-[9px] leading-none tracking-tighter whitespace-nowrap text-[#57534e] ${crowdedNumber(counts, index) ? "max-sm:hidden" : ""}`}>{day.requests}</span>
                       <span className="mt-[2px] block w-full overflow-hidden rounded-t-[2px]" style={{ height: whole }}>
                         <span className="block" style={{ height: whole - warm, backgroundColor: GREEN }} />
                         <span className="block" style={{ height: warm, backgroundColor: WARM }} />
@@ -75,7 +79,7 @@ export function InsightsGraph({ graph, days, fromPosts, fromNow }: { graph: Foll
             <span
               key={day.day}
               className="flex-1"
-              title={RESULT_WORDS.graphDay(day.label, graph ? graph.days[index].followers : null, total > 0 ? day.requests : null, day.fromPosts)}
+              title={RESULT_WORDS.graphDay(day.label, graph ? graph.days[index].followers : null, day.requests, day.fromPosts) ?? undefined}
               data-graph-day={day.day}
               data-followers={graph ? graph.days[index].followers : undefined}
               data-requests={day.requests}
@@ -94,29 +98,27 @@ export function InsightsGraph({ graph, days, fromPosts, fromNow }: { graph: Foll
             {followerLine(graph)}
           </p>
         )}
-        {/* Never "0 requests", and never "0 from posts". */}
+        {/* Never "0 requests", and never "0 from posts". In a narrow column the line breaks between its parts, and no
+            line starts with a dot: every part brings its dot in front of it, and the row is pulled left by a dot's
+            width, so the first dot of each line is cut off (as under a post, src/components/result-line.tsx). */}
         {total > 0 && (
-          <p className="flex flex-wrap items-center gap-x-1.5" data-requests-line>
-            <span className="font-bold" data-results-total={total}>
-              {RESULT_WORDS.requests(total)}
+          <p className="overflow-hidden" data-requests-line>
+            <span className="-ml-[1em] flex flex-wrap items-center">
+              <span className={`${part} font-bold`} data-results-total={total}>
+                {RESULT_WORDS.requests(total)}
+              </span>
+              {fromPosts > 0 && (
+                <span className={`${part} text-[#57534e]`} data-from-posts-total={fromPosts}>
+                  <span aria-hidden className="mr-1 inline-block h-2 w-2 rounded-[1px]" style={{ backgroundColor: WARM }} />
+                  {RESULT_WORDS.fromPosts(fromPosts)}
+                </span>
+              )}
+              {fromNow > 0 && (
+                <span className={`${part} text-[#57534e]`} data-from-now-total={fromNow}>
+                  {RESULT_WORDS.fromNow(fromNow)}
+                </span>
+              )}
             </span>
-            {fromPosts > 0 && (
-              <span className="inline-flex items-center text-[#57534e]" data-from-posts-total={fromPosts}>
-                <span aria-hidden className="mr-1.5">
-                  ·
-                </span>
-                <span aria-hidden className="mr-1 inline-block h-2 w-2 rounded-[1px]" style={{ backgroundColor: WARM }} />
-                {RESULT_WORDS.fromPosts(fromPosts)}
-              </span>
-            )}
-            {fromNow > 0 && (
-              <span className="inline-flex items-center text-[#57534e]" data-from-now-total={fromNow}>
-                <span aria-hidden className="mr-1.5">
-                  ·
-                </span>
-                {RESULT_WORDS.fromNow(fromNow)}
-              </span>
-            )}
           </p>
         )}
       </figcaption>

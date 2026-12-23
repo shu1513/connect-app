@@ -181,7 +181,7 @@ async function main() {
     check("and none was written", (await emailsTo("ben")).length === 0 && (await profileOf(ids.ben)).pricePer15Cents === 100_000);
     check("a closed account gets no history: only the change from before the closing is kept", (await changesOf(ids.ben)) === "2000>200000/30", await changesOf(ids.ben));
     const closedSave = await save(ids.ben, "ben", 90_000);
-    check("nor from a save that reaches a closed account", (await changesOf(ids.ben)) === "2000>200000/30", `${closedSave ?? "saved"}: ${await changesOf(ids.ben)}`);
+    check("a save of her own that reaches a closed account is refused: her price stays, and nothing is kept", closedSave === "Your account cannot do this at the moment." && (await profileOf(ids.ben)).pricePer15Cents === 100_000 && (await changesOf(ids.ben)) === "2000>200000/30", `${closedSave ?? "saved"}: ${(await profileOf(ids.ben)).pricePer15Cents} / ${await changesOf(ids.ben)}`);
   } finally {
     await cleanUp();
   }

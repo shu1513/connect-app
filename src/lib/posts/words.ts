@@ -130,9 +130,15 @@ export const RESULT_WORDS = {
   /** The two orders of the list of her posts (part 5): the first is the one she sees first. */
   orderMost: "Most requests",
   orderNewest: "Newest",
-  /** One day of the one graph, under the pointer: "Dec 12: 120 followers, 3 requests, 2 from posts". Only the parts that are drawn. */
-  graphDay: (day: string, followers: number | null, requests: number | null, fromPosts: number) =>
-    `${day}: ${[followers === null ? null : `${followers.toLocaleString("en-US")} ${followers === 1 ? "follower" : "followers"}`, requests === null ? null : `${requests} ${requests === 1 ? "request" : "requests"}`, fromPosts > 0 ? (fromPosts === 1 ? "1 from a post" : `${fromPosts} from posts`) : null].filter(Boolean).join(", ")}`,
+  /**
+   * One day of the one graph, under the pointer: "Dec 12: 120 followers, 3 requests, 2 from posts". Only the parts
+   * that are drawn (`followers` is null without the line), and never "0 requests": a day without a request says
+   * only its followers, and nothing at all (null) when there is no line either.
+   */
+  graphDay: (day: string, followers: number | null, requests: number, fromPosts: number) => {
+    const parts = [followers === null ? null : `${followers.toLocaleString("en-US")} ${followers === 1 ? "follower" : "followers"}`, requests > 0 ? `${requests} ${requests === 1 ? "request" : "requests"}` : null, requests > 0 && fromPosts > 0 ? (fromPosts === 1 ? "1 from a post" : `${fromPosts} from posts`) : null].filter(Boolean);
+    return parts.length > 0 ? `${day}: ${parts.join(", ")}` : null;
+  },
   /**
    * The requests of the one graph in words, for someone who cannot see it: "Requests, last 28 days: 25, 14 from
    * posts, 6 from Available now.", then each day that has one: " Dec 12: 3 requests, 2 from posts."

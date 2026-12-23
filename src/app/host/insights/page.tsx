@@ -61,16 +61,19 @@ export default async function InsightsPage(props: PageProps<"/host/insights">) {
       </p>
       <h1 className={`${warm.title} mt-4`}>{RESULT_WORDS.title}</h1>
 
-      <h2 className="mt-6 text-sm font-bold">{RESULT_WORDS.graphTitle(RESULTS.chartDays)}</h2>
-      <div className="mt-3">
-        {drawn || days.some((day) => day.requests > 0) ? (
-          <InsightsGraph graph={drawn ? graph : null} days={days} fromPosts={fromPosts} fromNow={fromNow} />
-        ) : (
-          <p className="text-sm" data-no-followers>
-            {GRAPH_WORDS.none}
-          </p>
-        )}
-      </div>
+      {/* With neither a line nor a bar there is no graph and no heading for one: only the sentence. */}
+      {drawn || days.some((day) => day.requests > 0) ? (
+        <>
+          <h2 className="mt-6 text-sm font-bold">{RESULT_WORDS.graphTitle(RESULTS.chartDays)}</h2>
+          <div className="mt-3">
+            <InsightsGraph graph={drawn ? graph : null} days={days} fromPosts={fromPosts} fromNow={fromNow} />
+          </div>
+        </>
+      ) : (
+        <p className="mt-6 text-sm" data-no-followers>
+          {GRAPH_WORDS.none}
+        </p>
+      )}
       {/* Right under her number: the button that brings her more followers (the founder, 22 December 2026). Only while her page is open to everyone. */}
       {handle && (
         <p className="mt-4 text-sm" data-insights-share>
