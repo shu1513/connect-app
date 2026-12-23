@@ -431,15 +431,19 @@ async function main() {
     const forBen = await herPage(ben);
     check(
       'on her page Ben is sent "We talked twice": the count, since when and when last, his own photo or none, and nothing else',
-      forBen?.together?.times === 2 && forBen.together.firstAt === firstWithBen.startsAt.toISOString() && forBen.together.lastAt === lastWithBen.startsAt.toISOString() && keys(forBen.together) === "firstAt,lastAt,ownPhotoId,times",
+      forBen?.together?.times === 2 && forBen.together.firstAt === firstWithBen.startsAt.toISOString() && forBen.together.lastAt === lastWithBen.startsAt.toISOString() && keys(forBen.together) === "firstAt,lastAt,ownPhotoId,times" && forBen.together.ownPhotoId === null,
       JSON.stringify(forBen?.together),
     );
     const [forGuest, forHerself] = [await herPage(null), await herPage(maya)];
     check("someone not signed in, and she herself, are sent none of it", forGuest !== null && forGuest.together === null && forHerself !== null && forHerself.together === null, JSON.stringify([forGuest?.together, forHerself?.together]));
     await db.insert(schema.blocks).values({ blockerId: ben.id, blockedId: maya.id });
-    const whileBlocked = await herPage(ben);
+    const whileHeBlocks = await herPage(ben);
     await db.delete(schema.blocks).where(and(eq(schema.blocks.blockerId, ben.id), eq(schema.blocks.blockedId, maya.id)));
-    check("and with a block between the two, none of it", (whileBlocked?.together ?? null) === null, JSON.stringify(whileBlocked?.together));
+    check("once Ben has blocked her, her page still answers him, without it", whileHeBlocks !== null && whileHeBlocks.together === null, JSON.stringify(whileHeBlocks?.together));
+    await db.insert(schema.blocks).values({ blockerId: maya.id, blockedId: ben.id });
+    const whileSheBlocks = await herPage(ben);
+    await db.delete(schema.blocks).where(and(eq(schema.blocks.blockerId, maya.id), eq(schema.blocks.blockedId, ben.id)));
+    check("her block of Ben takes nothing of it away: his own history never gives a block away", whileSheBlocks?.together?.times === 2, JSON.stringify(whileSheBlocks?.together));
     const empty = await readNotes(maya, benKey);
     check(
       "Maya reads her notes for each call with Ben: the two calls that count, the last one first, each hers to write under, none written yet",
@@ -792,6 +796,12 @@ async function main() {
     check("and such a row is only ever in Maya's own answers", answered.some((one) => one.who === maya.id && rows.some((row) => one.text.includes(row.id))) && !answered.some((one) => one.who !== maya.id && rows.some((row) => one.text.includes(row.id))));
     check("none holds what a person at Connect typed when pausing an account", !all.includes(PAUSE_REASON) && !all.includes(`reason ${RUN}`) && !/paused by the check script/i.test(all));
     check("Maya's note, with the word and the address she typed, is in her own answers and in nobody else's", answered.some((one) => one.who === maya.id && one.text.includes(NOTE)) && !answered.some((one) => one.who !== maya.id && (one.text.includes(NOTE) || one.text.includes(`ben-${RUN}@example.test`))));
+    // plans/164, part 5 (Astra's point 1), last because it adds a call: Olga was once Maya's customer. On Olga's own
+    // page Maya is sent nothing (that her customer has a page is Olga's to tell); on Maya's page Olga is sent the call.
+    await talked(maya.id, olga.id, 1);
+    const olgasPageForMaya = await asApp(`/api/app/hosts/${olga.handle}`, { who: maya });
+    check("a host who was only ever someone's host is sent none of it on that customer's own page", olgasPageForMaya.status === 200 && (olgasPageForMaya.json as AppHostPage).together === null, String(olgasPageForMaya.status));
+    check("and that customer is sent it on her page", (await herPage(olga))?.together?.times === 1);
   } finally {
     await switchesBack().catch(() => {
       failures++;

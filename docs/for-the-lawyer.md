@@ -6640,7 +6640,8 @@ do not show it. The iPhone and Android apps show a host the same things and keep
 on the phone: a note is read from Connect each time and is not stored in the app. A customer who
 has talked with a host sees, on her page, his own photo on the corner of hers, "We talked 7 times
 · Since March" and "Last time Dec 2": only what he already knows about his own calls. He is shown
-none of her notes, and nobody else sees these lines.
+none of her notes, and nobody else sees these lines. They do not go when she blocks him (so a
+block is never given away), and a host who was only ever his host does not see them on his page.
 
 Questions:
 

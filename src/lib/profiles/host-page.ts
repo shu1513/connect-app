@@ -108,8 +108,11 @@ export async function gatherHostPage(viewer: { id: string } | null, profile: Hos
   const unusedBackAt = withMembership && viewer && viewer.id !== profile.userId && !blocked && !memberView ? await unusedGoesBackAt(viewer.id, profile.userId, new Date()) : null;
   // "We talked 7 times" for someone who has talked with her (plans/164-we-talked.md, rules 20 and 21): how often,
   // since when and when last, by the one rule her own side counts by, and the viewer's own photo to stand on the
-  // corner of hers. Nothing for someone signed out, for herself, with a block either way, or before a first call.
-  const before = viewer && viewer.id !== profile.userId && !blocked ? (await talkedBefore(viewer.id, [profile.userId], new Date())).get(profile.userId) : undefined;
-  const together = viewer && before ? { times: before.calls, firstAt: before.firstCallAt, lastAt: before.lastCallAt, ownPhotoId: (await photosOf([viewer.id])).get(viewer.id) ?? null } : null;
+  // corner of hers. Nothing for someone signed out, for herself, or before a first call. Only for someone who booked
+  // HER: someone who was only ever her host knows her as their customer, and that she has a page is hers to tell
+  // (the rule of the list, `contactsOf`). And not once the viewer has blocked her. Her block of the viewer takes
+  // nothing away: his own history must never give a block away (plans/30, decision 3).
+  const before = viewer && viewer.id !== profile.userId ? (await talkedBefore(viewer.id, [profile.userId], new Date())).get(profile.userId) : undefined;
+  const together = viewer && before && before.calls > before.hosted && !(await hasBlocked(viewer.id, profile.userId)) ? { times: before.calls, firstAt: before.firstCallAt, lastAt: before.lastCallAt, ownPhotoId: (await photosOf([viewer.id])).get(viewer.id) ?? null } : null;
   return { unusedBackAt, keptForViewer, blocked, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, chosen, starts, now, rating, languages, project, latestPost, mine, offerIdCheck, videos, introVideo, together };
 }
