@@ -100,13 +100,7 @@ export default function HostInsightsScreen() {
               {page.visits?.length ? <Words soft>{page.visits.join("\n")}</Words> : null}
               {page.customers ? <Customers customers={page.customers} /> : null}
               {page.orders.most ? (
-                <View style={styles.orders}>
-                  {([["most", page.orders.most.label], ["newest", page.orders.newest.label]] as const).map(([which, label]) => (
-                    <Pressable key={which} accessibilityRole="button" accessibilityState={{ selected: order === which }} onPress={() => setOrder(which)} hitSlop={8}>
-                      <Text style={[styles.order, order === which ? [styles.bold, { color: colors.text }] : [styles.other, { color: colors.accent }]]}>{label}</Text>
-                    </Pressable>
-                  ))}
-                </View>
+                <TwoWords choices={[["most", page.orders.most.label], ["newest", page.orders.newest.label]] as const} chosen={order} onChoose={setOrder} />
               ) : null}
               {page.noPosts ? <Words>{page.noPosts}</Words> : null}
               {(order === "most" && page.orders.most ? page.orders.most : page.orders.newest).posts.map((post, at) => (
@@ -147,6 +141,31 @@ export default function HostInsightsScreen() {
 }
 
 /**
+ * One rounded bar that holds two words with a thin line between them: a choice of two (the founder, 23 December
+ * 2026). The chosen word stands strong on the page's own colour; the other is grey on grey. As the website's
+ * `TWO_WORD_BAR`. Kept small on purpose (the founder, on the first try at 44 high: "a bit too big").
+ */
+function TwoWords<T extends string>({ choices, chosen, onChoose }: { choices: readonly (readonly [T, string])[]; chosen: T; onChoose: (which: T) => void }) {
+  const colors = useColors();
+  return (
+    <View style={[styles.bar, { borderColor: colors.edge }]}>
+      {choices.map(([which, label], at) => (
+        <Pressable
+          key={which}
+          accessibilityRole="button"
+          accessibilityState={{ selected: chosen === which }}
+          onPress={() => onChoose(which)}
+          hitSlop={{ top: 6, bottom: 6 }}
+          style={[styles.half, at > 0 ? { borderLeftWidth: 1, borderLeftColor: colors.edge } : null, chosen === which ? null : { backgroundColor: colors.line }]}
+        >
+          <Text style={[styles.word, chosen === which ? [styles.bold, { color: colors.text }] : { color: colors.soft }]}>{label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+/**
  * "People you talked with" (plans/161-post-results.md, part 7): the people she earned from or talked with in the graph's
  * days, the one she earned the most from first, or by the time talked. The first few, then "Show all 23". A name
  * opens the screen about that person, where there is one.
@@ -162,13 +181,7 @@ function Customers({ customers }: { customers: NonNullable<AppInsights["customer
     <>
       <Heading>{customers.title}</Heading>
       {customers.rows.length > 1 ? (
-        <View style={styles.orders}>
-          {([["earned", customers.orders.earned], ["time", customers.orders.time]] as const).map(([which, label]) => (
-            <Pressable key={which} accessibilityRole="button" accessibilityState={{ selected: order === which }} onPress={() => setOrder(which)} hitSlop={8}>
-              <Text style={[styles.order, order === which ? [styles.bold, { color: colors.text }] : [styles.other, { color: colors.accent }]]}>{label}</Text>
-            </Pressable>
-          ))}
-        </View>
+        <TwoWords choices={[["earned", customers.orders.earned], ["time", customers.orders.time]] as const} chosen={order} onChoose={setOrder} />
       ) : null}
       {listed.map((one, at) => (
         // The place in the list is the key: a row has no number of its own here.
@@ -229,7 +242,9 @@ const styles = StyleSheet.create({
   parts: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", marginLeft: -16 },
   part: { flexDirection: "row", alignItems: "center", maxWidth: "100%" },
   dot: { width: 16, textAlign: "center", fontSize: type.small, lineHeight: 20 },
-  orders: { flexDirection: "row", flexWrap: "wrap", columnGap: 20, rowGap: 8, marginTop: 4 },
+  bar: { flexDirection: "row", alignSelf: "flex-start", maxWidth: "100%", borderWidth: 1, borderRadius: 999, overflow: "hidden", marginTop: 4, marginBottom: 4 },
+  half: { minHeight: 32, justifyContent: "center", paddingHorizontal: 12, flexShrink: 1 },
+  word: { fontSize: 13, lineHeight: 18 },
   order: { fontSize: type.small, lineHeight: 22 },
   other: { textDecorationLine: "underline" },
   post: { gap: 2 },
