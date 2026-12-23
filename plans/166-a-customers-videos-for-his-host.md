@@ -188,6 +188,23 @@ Each part is looked at in real pictures before its pull request.
   `scripts/app-sweep-check.ts`. Looked at on the Android test phone and the iPhone simulator with a test
   customer's real public channel.
 
+### What Astra's read of part 2's code changed
+
+Astra (GPT-6.3 Astra, read-only, 23 December 2026): no way found for anyone to get a row, a name or the state of
+a slide that is not theirs; an older app and an older server both keep working. Five smaller points, four taken:
+
+- **The row asks again when the whole app comes back to the front**, not only when the screen does: Maya opens a
+  video at YouTube, Sam switches the slide off meanwhile, and on her return the row is gone.
+- **No row on the screen of a call that is cancelled, over or blocked**, as on the website, and it is asked for
+  again when the call's state changes.
+- **On the screen about a person the heading uses the name that screen has for him** (someone who was also her
+  host is known there by his host name).
+- **The check script**: the paused account's press is now proved by switching off something that was on.
+
+Not taken: the check script does not get a row with videos through the address itself, only through the
+function the address calls. The running website would have to ask the real YouTube for that; it was seen for
+real on both phones instead.
+
 ## Which points are whose
 
 The founder's: that a host sees the customer's posts on the customer's page and beside "We talked", when the

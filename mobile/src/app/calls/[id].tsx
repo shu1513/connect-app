@@ -446,7 +446,8 @@ function OneCall({ id }: { id: string }) {
         </Card>
       ) : null}
       {/* The customer's newest videos, for the host (plans/166, part 2); it draws nothing when there is nothing to show. */}
-      {page.role === "host" ? <CustomerVideos call={id} /> : null}
+      {/* Not beside a call that is cancelled or over, as on the website; asked for again when the call's state changes. */}
+      {page.role === "host" && page.state !== "cancelled" && page.state !== "ended" && page.state !== "blocked" ? <CustomerVideos key={page.state} call={id} /> : null}
       {/* From a server before that plan: her note, folded. */}
       {page.about && page.latestNote === undefined ? (
         // Folded: a host may be showing her screen to someone.

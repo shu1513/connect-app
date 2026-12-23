@@ -25,5 +25,5 @@ export async function GET(request: Request) {
   // A person is named by the app's mark for them, never by their number: found on the asker's own list as it is now.
   const contact = marks.length === 1 && !params.has("call") && !params.has("person") ? await contactByKey(me.id, marks[0], now) : null;
   const ask = contact ? (contact.wasMyCustomer ? { person: contact.userId } : null) : marks.length === 0 && !params.has("person") ? readAsk(params) : null;
-  return answer(ask ? await appCustomerVideos(me.id, ask, now) : NO_CUSTOMER_VIDEOS);
+  return answer(ask ? await appCustomerVideos(me.id, ask, now, { name: contact?.name }) : NO_CUSTOMER_VIDEOS);
 }

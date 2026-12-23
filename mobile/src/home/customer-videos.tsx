@@ -1,6 +1,6 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
-import { Image, Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState, Image, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppCustomerVideos } from "../../../src/lib/app-door/types";
 import { videoAddress } from "../../../src/lib/home/customer-videos";
 import { callDayWords } from "../../../src/lib/home/we-talked";
@@ -14,27 +14,43 @@ import { type, useColors } from "@/ui/theme";
  * opens the video at YouTube. Beside one booked call it asks by the call's number, on the screen about a person by
  * their mark; the server decides who is shown anything. With nothing to show it draws nothing at all.
  *
- * It asks each time the screen comes to the front, and keeps nothing: an answer that is not a whole row takes away
- * what stood there, so the row does not stay after he switched it off.
+ * It asks each time the screen comes to the front, also when the whole app does (she comes back from YouTube), and
+ * keeps nothing: an answer that is not a whole row takes away what stood there, so the row does not stay after he
+ * switched it off.
  */
 export function CustomerVideos(props: { call: string } | { contact: string }) {
   const colors = useColors();
   const path = rowAddress(props);
   const [shown, setShown] = useState<{ path: string; row: AppCustomerVideos } | null>(null);
+  /** Which asking is the newest: an older answer, or one for a screen that has gone, is not shown. */
+  const newest = useRef(0);
+  const inFront = useRef(false);
+  const askNow = useCallback(() => {
+    const mine = ++newest.current;
+    void ask<unknown>(path).then((answer) => {
+      if (mine !== newest.current) return;
+      // No answer at all (no connection) leaves the screen as it is; every other answer is what is shown now.
+      if (answer.ok) setShown(isCustomerVideos(answer.data) ? { path, row: answer.data } : null);
+      else if (answer.code !== "unreachable") setShown(null);
+    });
+  }, [path]);
   useFocusEffect(
     useCallback(() => {
-      let here = true;
-      void ask<unknown>(path).then((answer) => {
-        if (!here) return;
-        // No answer at all (no connection) leaves the screen as it is; every other answer is what is shown now.
-        if (answer.ok) setShown(isCustomerVideos(answer.data) ? { path, row: answer.data } : null);
-        else if (answer.code !== "unreachable") setShown(null);
-      });
+      inFront.current = true;
+      askNow();
       return () => {
-        here = false;
+        inFront.current = false;
+        newest.current += 1;
       };
-    }, [path]),
+    }, [askNow]),
   );
+  // The whole app comes back to the front (she was at YouTube): the screen in front asks again.
+  useEffect(() => {
+    const listener = AppState.addEventListener("change", (state) => {
+      if (state === "active" && inFront.current) askNow();
+    });
+    return () => listener.remove();
+  }, [askNow]);
   const row = shown?.path === path ? shown.row : null;
   if (!row || row.videos.length === 0) return null;
   const now = new Date();

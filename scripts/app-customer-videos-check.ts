@@ -227,10 +227,11 @@ async function main() {
     check("nobody who is not signed in can press", refusal(await press(null, channelLine.id, slideBody({ channel: CHANNEL }, true))) === "not_signed_in");
     const strange = await Promise.all([press(sam, channelLine.id, {}), press(sam, channelLine.id, { on: "yes", channel: CHANNEL }), press(sam, channelLine.id, { on: true }), press(sam, "nope", slideBody({ channel: CHANNEL }, true))]);
     check("a press that is not whole is refused, and switches nothing on", strange.every((one) => refusal(one) === "not_valid") && (await lineOf(sam.id, "youtube")).hostVideosFor === null, strange.map((one) => one.status).join(" "));
-    await db.update(schema.user).set({ pausedAt: now }).where(eq(schema.user.id, sam.id));
     await press(sam, channelLine.id, slideBody({ channel: CHANNEL }, true));
-    await press(sam, channelLine.id, slideBody({ channel: CHANNEL }, false));
-    check("a paused account's press still goes through, so it can switch off", (await lineOf(sam.id, "youtube")).hostVideosFor === null);
+    const onBeforePause = (await lineOf(sam.id, "youtube")).hostVideosFor === CHANNEL;
+    await db.update(schema.user).set({ pausedAt: now }).where(eq(schema.user.id, sam.id));
+    const pausedOff = await press(sam, channelLine.id, slideBody({ channel: CHANNEL }, false));
+    check("a paused account's press still goes through, so it can switch off what was on", onBeforePause && pausedOff.status === 200 && (await lineOf(sam.id, "youtube")).hostVideosFor === null, `${onBeforePause} ${pausedOff.status}`);
     await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, sam.id));
 
     console.log("\n3. A host's own slide, on her accounts screen");
@@ -257,6 +258,8 @@ async function main() {
     check("each with its picture inside the answer; one whose picture did not come stays, with none", forMaya.videos[0].picture === JPEG.toString("base64") && forMaya.videos[1].picture === null && forMaya.videos[2].picture !== null);
     const byPerson = await appCustomerVideos(maya.id, { person: sam.id }, new Date(), { reader, pictureOf });
     check("the same row on her screen about him", JSON.stringify(byPerson) === JSON.stringify(forMaya));
+    const asListed = await appCustomerVideos(maya.id, { person: sam.id }, new Date(), { reader, pictureOf, name: "Sam Hostname" });
+    check("there under the name her list of people has for him", asListed.title === CUSTOMER_VIDEOS_WORDS.title("Sam Hostname") && asListed.videos.length === 3, asListed.title);
     const forPetra = await appCustomerVideos(petra.id, { person: sam.id }, new Date(), { reader, pictureOf });
     check("a host he never booked is sent nothing, and no name", JSON.stringify(forPetra) === EMPTY);
     check("nor is she, asking with Maya's call", JSON.stringify(await appCustomerVideos(petra.id, { call: coming.id }, new Date(), { reader, pictureOf })) === EMPTY);
