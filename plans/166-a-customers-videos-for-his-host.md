@@ -35,8 +35,9 @@ Maya is a host. Sam is her customer. Sam has linked his YouTube channel "samcook
   the answer for a short while only. It stores no video, no picture and no list of Sam's videos.
 - **The phone apps** show the same row in the same places, and Sam has the same slide there.
 - **Instagram and TikTok** come later, and not in this plan's first parts: see "What is not built".
-- **Nothing shows at all until "Connect your YouTube" is switched on** (plan 104: the founder's steps at Google).
-  Until then no customer can link a YouTube channel by signing in.
+- **Nothing shows at all until a customer can link YouTube**: "Connect your YouTube" is switched on (plan 104:
+  the founder's steps at Google) and Connect's own YouTube key is set (plan 129: a customer's button is out of
+  sight without it, because his photo is read with that key). The videos themselves need no key.
 
 ## The rules
 
@@ -45,21 +46,34 @@ Maya is a host. Sam is her customer. Sam has linked his YouTube channel "samcook
 1. **One slide for each linked account that can show videos** (today: YouTube only): "Show my newest videos to
    hosts I book". It stands beside that account on his Account page, in "Your photo", where "Unlink" stands.
    Off for every account that is linked today, and off for an account he links later, until he switches it on.
-2. **It is his alone.** No host, and nobody at Connect, can switch it on for him. Switching it off takes the row
-   away from every host at once. Unlinking the account takes the slide and the row away with it.
+2. **It is his alone.** No host, and nobody at Connect, can switch it on for him. Once it is off, no page that
+   opens afterwards shows the row to any host. (A page a host already has open keeps what it shows until she
+   leaves or reloads it.) Unlinking the account takes the slide and the row away with it.
+2a. **His yes belongs to the channel he gave it for.** It is saved with that channel's own number. When he links
+   another channel in its place, the slide is off again; a yes sent from an old page for the channel before is
+   refused. (Today a replaced account is written over the same line, `writeConfirmed` in
+   `src/lib/profiles/profiles.ts`: the yes must be cleared there.)
 3. **No words beyond the slide's own name.** No paragraph that explains it (the founder's standing rule). The
    Privacy Policy says what it does (rule 14).
-4. **Someone who is also a host** has the same slide for the same reason. It is apart from his host slide "Show
-   my new videos on Connect", which is about his own public page.
+4. **Someone who is also a host** has the same slide for the same reason, and must always be able to reach it.
+   A host's linked accounts are not listed in "Your photo" today (`src/components/photo-part.tsx`; the apps
+   likewise): they stand on Hosting. So for a host the slide stands beside the account there. It is apart from
+   his host slide "Show my new videos on Connect", which is about his own public page. Someone who switched it
+   on as a customer and became a host later finds it there, still on.
 
 ### Who is shown the row
 
-5. **Only a host Sam booked**: she hosts a call with him that is booked and still to come, or she hosted a call
-   with him that took place (the rule of his page, plan 164, rule 16). A request that is still waiting is not a
-   booking.
-6. **And only while she is shown his account's name today** (`handedTo` in `src/lib/profiles/photo.ts`): his
-   account is open and not paused, and neither has blocked the other. One rule for the photo, the name and the
-   videos, so the three cannot differ.
+5. **Only a host Sam booked**, decided by a check of its own, in one place:
+   - she is the host and he the customer of a call that is accepted, not cancelled, not stopped, not a test call
+     the founder set up, and has not ended yet; or
+   - she hosted a call with him that took place (the rule of his page: `wasMyCustomer` in
+     `src/lib/people/contacts.ts`, plan 164, rule 16).
+   A request that is still waiting, a cancelled booking, a call where SHE was HIS customer, and following her are
+   none of these.
+6. **And only while she is handed his photo and his account's name today** (`handedTo` in
+   `src/lib/profiles/photo.ts`): his account is open and not paused, and neither has blocked the other. That
+   rule alone is wider than rule 5 (it also takes a follower and a request that was only sent), so both must
+   hold: rule 5 says which hosts, rule 6 says when not even they.
 7. **Never anyone else**: not another customer, not a host he only follows, not the search, no public page, not
    the founder's pages. Sam himself is not shown the row anywhere.
 
@@ -69,7 +83,9 @@ Maya is a host. Sam is her customer. Sam has linked his YouTube channel "samcook
    and the day. They come from YouTube's public list for the channel, asked by the channel's own lasting number
    (the one his sign-in at Google gave, `social_accounts.provider_account_id`), never by a name. It is the same
    question, with no key and no cost, that reads a host's videos today (`src/lib/posts/youtube.ts`, plan 105).
-9. **A title with a word the message filter refuses** (plan 60) is left out, as for a host's posts.
+9. **Left out, as for a host's posts**: a video whose title has a word the message filter refuses (plan 60),
+   and a video Connect itself took down before (the list `post_refusals`, which a host's posts and her intro
+   video already obey).
 10. **A press opens YouTube**, in a new tab on the website and in the phone's browser from the apps. No player
     inside Connect.
 11. **When there is nothing to show**, there is no row and no words: the slide is off, the channel has no public
@@ -78,14 +94,21 @@ Maya is a host. Sam is her customer. Sam has linked his YouTube channel "samcook
 ### How it is read
 
 12. **Asked when she looks, kept for a short while.** The list is asked when a page that shows the row opens,
-    and the answer is remembered in the server's memory for up to three hours (the time a host's deleted video
-    takes to leave Connect today). Nothing about his videos is written to the database. A video he deletes or
-    makes private leaves within those three hours.
+    and the answer is remembered in the server's memory for up to three hours. Nothing about his videos is
+    written to the database. A video he deletes or makes private leaves once YouTube's own list no longer has it
+    and the remembered answer has run out: about three hours, and longer when YouTube's list is slow to change.
 13. **The page never waits for YouTube.** The row is fetched after the page is on the screen, with a short time
     limit. A slow or failed answer leaves the row out and changes nothing else.
-13a. **The pictures come through Connect's server**, as a host's post pictures do (`src/lib/posts/picture.ts`),
-    so Maya's browser or phone asks YouTube nothing by itself. No copy is kept. The picture's address works only
-    for a host who is shown the row at that moment.
+13a. **The pictures come through Connect's server**, so Maya's browser or phone asks YouTube nothing by itself.
+    They are fetched as a host's post pictures are (`src/lib/posts/picture.ts`: YouTube's own fixed picture
+    address made from the video's number, no redirect followed, a JPEG only, held in memory for an hour at most
+    and never stored). But the address is a new one, not the public one of a post: every request is from a
+    signed-in host, the yes and rules 5 and 6 are asked again each time, the video must be one of the three in
+    the row at that moment, and the answer is marked as not to be kept by anything in between.
+13b. **The row is asked for by the call or by the person.** Beside a booked call it is asked for with that
+    call's number (before a first call there is no page about him yet, and in the apps no mark for him); on his
+    page, with what names him there. The server works out who he is. No address takes a channel's number, a
+    video's address or any other address from the asker.
 
 ### The agreements
 
@@ -103,10 +126,14 @@ green). Not started until the founder says "build".
    remembers it; an address that hands the row to a host who may see it, and one for a picture. The row on the
    page about one person (`src/app/contacts/[id]/page.tsx`), in the calendar's box of a call and on the call's
    own page, drawn by one component. A check script: who is shown the row and who is not (off, a block, a paused
-   or closed account, a waiting request, another host, the customer himself), against a pretend YouTube.
+   or closed account, a waiting request, a cancelled call, a call where she was his customer, a host he only
+   follows, another host, the customer himself, a channel linked in place of the one he said yes for, a video
+   taken down), against a pretend YouTube; and that a picture's address answers nobody else.
 2. **The phone apps.** The slide on the account screen; the row on the person's screen, in the calendar's box
-   and on the call's screen. New addresses under `/api/app` go into `src/lib/app-door/addresses.ts` and
-   `scripts/app-sweep-check.ts`. An installed app from before it is sent nothing new that it must read.
+   and on the call's screen. New addresses under `/api/app` go into `src/lib/app-door/addresses.ts`, each read
+   with a reader in the app and a real example in `scripts/app-sweep-check.ts` (a real JPEG for the picture);
+   the slide's change gets a check script of its own. The picture is fetched with the app's own signed request,
+   not as a plain picture address. An installed app from before it is sent nothing new that it must read.
 3. **Instagram and TikTok.** Only after plan 103, parts 5 and 6, are built (they wait for Meta's and TikTok's
    approval), and only if those approvals cover reading a customer's posts. Then the same slide and the same row.
 
@@ -146,7 +173,23 @@ Mine, to change if he wants:
 - **A list of the hosts who can see Sam's videos**, shown to Sam. He has one slide for all of them.
 - **A note to Sam when a host has looked.** Nothing is counted or kept about who looked.
 - **Using his host slide for this.** A customer who is also a host with "Show my new videos on Connect" on
-  already shows his videos on his own public page, and his page for Maya links to it ("Their page").
+  already shows his videos on his own public page. (Maya's page about him links there only when he was also
+  HER host; otherwise that he hosts is his to tell.) The two slides stay apart.
+- **Noticing that a channel has changed hands.** His sign-in at Google proved once that the channel is his, and
+  the public list is read by the channel's number, as for a host's posts today. If he gives the channel away
+  and leaves it linked with the slide on, the new owner's public videos would stand under his name until he
+  unlinks it, or until the new owner links it at Connect (a channel can be confirmed for one person only).
+  Nothing private can show this way. Asking Google again and again would need a lasting permission from him.
+
+## What Astra's check of this plan changed
+
+Astra (GPT-6.3 Astra, read-only, 23 December 2026) read the plan against the code: ten points. Nine are taken.
+His yes is tied to the channel (2a). A host can always reach the slide (4). "A host he booked" is spelled out,
+apart from the wider rule of his photo (5, 6). Videos Connect took down stay out (9). What leaves when is said
+without promising too much (2, 12). The picture gets an address of its own that asks every time (13a). The row
+is asked for by the call or the person (13b). The apps' part names what the sweep needs. Two facts were wrong
+and are corrected: a customer's YouTube button also needs Connect's key, and "Their page" is only there when he
+was her host. Not taken as a rule: noticing a channel that changed hands (see "What is not built").
 
 ## For the lawyer
 

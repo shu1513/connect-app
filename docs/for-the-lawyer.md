@@ -6748,7 +6748,8 @@ The founder wants a host to know a customer better before they talk. The plan
 - The videos are whatever YouTube lists as public for his channel. Connect asks YouTube for
   that public list when the host opens the page, remembers the answer for up to three hours,
   and writes nothing about his videos to its database. The pictures pass through Connect's
-  server and no copy is kept. The only new thing stored is his yes and when he gave it.
+  server and no copy is kept. The only new thing stored is his yes, for which channel, and
+  when he gave it. A video Connect took down before is not shown here either.
 - Instagram and TikTok are meant to follow later, when those companies have approved reading
   a person's posts; he would have to sign in there once more to allow it.
 
@@ -6766,5 +6767,9 @@ Questions:
 4. The videos are public, but a host sees them beside a named customer and her private notes
    about him. Does that change anything for the page about a customer (section 111,
    question 3)?
-5. May a customer under 18 never be shown this slide? (Everyone confirms being 18 or older
+5. His sign-in at Google proved once that the channel is his. If he later gives the channel
+   to someone else and leaves it linked, the new owner's public videos would stand under his
+   name for his hosts until he unlinks it. Is that acceptable for videos that are public, or
+   must ownership be asked again from time to time?
+6. May a customer under 18 never be shown this slide? (Everyone confirms being 18 or older
    at sign-up.) And if a video shows other people, is that his matter alone, as on YouTube?
