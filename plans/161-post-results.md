@@ -610,7 +610,7 @@ price, members): "ready with changes", thirteen points, all taken.** It said yes
 4. **Phone apps.** The page, both charts, the lines and the signals in both apps, walked on the iPhone
    simulator and the Android test phone. (It was part 3 until the followers graph came in between.)
 5. **One graph on her Home page, and which post brought the requests** (above), in three pull requests. A
-   plan until the founder's "go" of 22 December 2026; piece 1 is built (below), pieces 2 and 3 are not yet.
+   plan until the founder's "go" of 22 December 2026; pieces 1 and 2 are built (below), piece 3 is not yet.
 
 Each part: build, Astra reads the code, fix, pull request, CodeRabbit, merge when green, real check again
 after review edits.
@@ -654,6 +654,74 @@ this piece works unchanged (its request numbers leave members' bookings out, as 
   a call no longer counts), `scripts/app-posts-check.ts` (the apps' answer as before). And looked at in a
   hidden Chrome at phone and computer width: a host with everything, one with three followers and three
   requests (no "from posts", no row of two choices), one with nothing ("Nobody follows you yet.").
+
+## What part 5 built, piece 2 (22 December 2026): her Home page, and the mark for a change of her price
+
+On the website only. The apps' Home answer keeps every field it had.
+
+- **Her Home, in the founder's order.** At the top the line "Hosting" keeps its four ways (Available hours,
+  Earnings, Hosting settings, Your page, now in one row). "134 followers", "Insights" and "Share your link"
+  left the top. "3 people are waiting for an opening" stands right above her calendar, and also when there is
+  no calendar yet. After "Haven't called lately" and her member time comes the new part (`data-home-numbers`,
+  `src/components/home-numbers.tsx`): "Last 28 days" with the link "Insights" at its right, the graph, a change
+  of her price, "134 followers · 10 more than 28 days ago" (the words open her list of followers, on
+  "Insights" too), "25 requests ▪ 14 from posts · 6 from Available now", "Share your link", and at most three
+  of her posts that brought requests. Then the box "What's new, Maya?", moved up from above the feed.
+- **Home does not wait for it.** The readings are started on the page and not awaited
+  (`readHomeNumbers`); the graph and the posts are two pieces that arrive when the one reading is there
+  (async Server Components in `Suspense`). "Share your link" stands between them from the first moment and
+  stays the very same button; if the reading fails, it stands alone and the rest of Home works. The box
+  for writing is outside, so a line she is typing never starts afresh. The two readings that decided the
+  link "Insights" (a post people can see, lines about visits) moved into it; the visits are only asked about
+  when neither a graph nor a post has brought the link.
+- **Who sees what.** Everyone with a host profile gets the part. Neither a follower on any of the 28 days
+  nor a request: no graph and no heading, only "Share your link"; the link "Insights" then stands alone, and
+  only when that page has a post or visits to read. A page that is not open to everyone: her numbers, no
+  button, no posts. A paused account: her numbers and her button, no posts, no box.
+- **One "Share your link" on Home.** The empty calendar week of a host with a page to share reads only
+  "Nothing booked this week"; anyone else keeps "Find a host" (`findHost` on `CallsCalendar`).
+- **A change of her price** (`priceMarks`, `RESULT_WORDS.priceLine`; read in `postResultsFor`): a small dark
+  diamond under its day, in a narrow room of its own above the dates, and one line under the graph, "Dec 5 ·
+  $50.00 → $60.00 for 30 minutes", said by the same words as her page (`lengthPrice`, `lengthWords`). The last
+  two of the 28 days, the earlier first; two on one day stand side by side. On Home and on "Insights". Not a
+  matter of the 5 followers or the counting's switch: it is her own price.
+- **A post's row** is one component for both pages (`src/components/post-result.tsx`).
+- **Two numbers of two digits side by side** ("98" and "99") read as one on a phone: such a number over its
+  bar is left out there, like one of three digits beside a day with requests (`crowdedNumber`). Seen in the
+  pictures of a very busy host.
+- **Checks.** New: section 14 of `scripts/home-check.ts` (a new host, a host with everything, the counting
+  switched off, a hidden page, a paused account, only posts, someone who does not host; it reads the page as
+  a browser has it once the part has arrived, `settled`), and in `scripts/home-browser-check.ts` that a real
+  browser shows "Share your link" exactly once, under her calendar, and that it copies her address. Brought
+  up to date: the empty week of a host in `scripts/home-browser-check.ts`, the row of links at the top in
+  `scripts/hosting-browser-check.ts`, `src/lib/share-link.test.ts`. Passing unchanged:
+  `scripts/share-link-check.ts`, `scripts/visits-check.ts`, `scripts/photo-check.ts`,
+  `scripts/app-home-check.ts`. Looked at in a hidden Chrome at phone and computer width.
+
+## Astra's read of the code of part 5, piece 2 (GPT-6.3 Astra, high, 22 December 2026)
+
+"Ready with changes", ten points. Taken:
+
+- (2) Home still asked how many people follow her, though the website no longer shows it there: not asked
+  any more (`followers: false` for the website; the apps keep it).
+- (3) The button while the numbers were read and the button after were two buttons, so a menu opened in that
+  moment closed. Now one button from the first moment, with the graph arriving over it and the posts under it.
+- (4) The lines about visits were read for every host, and a failure there cost her the graph. Now read only
+  when nothing else brings the link "Insights", and a failure costs the lone link only.
+- (5) Two price marks on one day were wider than a day's column on a phone: a pair is drawn smaller.
+- (6) A change too small to show ("$0.67 → $0.67 for 5 minutes") made a line with two equal amounts: such a
+  change is no mark.
+- (7) `settled` in `scripts/home-check.ts` put a later part in place without looking whether the page
+  carries the instruction that does it: it now needs that instruction.
+- (8) The check's requests could fall on two days around midnight: all three at one moment now.
+- (9) The new checks leaned on two switches: they now read how the switches stand.
+- (10) No check looked at where the box for writing stands: the Home check does now (right after her
+  numbers). And tried for real in a hidden Chrome: a draft typed into the box, and the button, are the same
+  after the page refreshed itself twice.
+
+Not taken: (1) the page's own refresh every minute waits for the numbers again before it shows anything
+new. Accepted in the plan (point 3 of Astra's first read: "Home's regular refresh reads the graph again"), the
+readings are a handful of short questions, and Home waited for two of them before this piece too.
 
 ## CodeRabbit's review of part 5, piece 1 (pull request 575, 22 December 2026)
 
@@ -831,9 +899,11 @@ midnight in Los Angeles passes in the few thousandths of a second between two of
 
 - **A copy of the app from before part 4** sends no signals and has no "Insights": its views are not counted,
   and it still shows the lines about visits on its home screen.
-- **Part 5, pieces 2 and 3:** her Home page in its new order with the graph on it, the mark for a change of
-  her price (the changes are kept already, nothing shows them), and the phone apps. Until piece 3 the apps
-  draw their two charts as before, with the post dots, and list her posts newest first.
+- **Part 5, piece 3:** the phone apps. Until then the apps draw their two charts as before, with the post
+  dots, list her posts newest first, keep their Home in the old order and show no price mark.
+- **Part 5, piece 2, left out on purpose:** nothing to press on a price mark (the line under the graph says
+  it); no sentence about what a price change did to her requests; no second way to her list of followers on
+  Home (the followers sentence is the way); the lines about visits stay on "Insights" only.
 - **Part 5, piece 1, left out on purpose:** the lines about visits stay on "Insights" as they were (they move
   to nowhere: the plan puts no visits on Home). A booking with membership time that was counted for a post
   before this piece stays in that post's number: nothing says which of a post's requests it was. No button

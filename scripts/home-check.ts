@@ -76,6 +76,30 @@ const count = (text: string, piece: string) => text.split(piece).length - 1;
 /** The page without its scripts: the data the browser part is given is in there a second time. */
 const markup = (html: string) => html.replace(/<script[\s\S]*?<\/script>/g, " ");
 
+/**
+ * The page as a browser has it once every part has arrived. A part that is sent after the first bytes (a host's numbers
+ * on her home page, plans/161-post-results.md, part 5) comes at the end of the page in hidden boxes, each with a mark
+ * where it belongs, and the page's own script moves it there. This does the same, so that a check reads the page as
+ * she does. `raw` is the answer with its scripts: a box is only moved when the page really carries the instruction
+ * that moves it ("B:0","S:0" for a part, "S:1","P:1" for a piece of one). Without it the box stays where it is,
+ * hidden, as in a browser, and a check that looks for its words in their place fails.
+ */
+function settled(raw: string): string {
+  const instructed = (from: string, to: string) => new RegExp(`\\(\\s*"${from}"\\s*,\\s*"${to}"`).test(raw);
+  const html = raw.replace(/<script[\s\S]*?<\/script>/g, " ");
+  const starts = [...html.matchAll(/<div hidden id="S:([0-9a-f]+)">/g)];
+  if (starts.length === 0) return html;
+  const parts = new Map<string, string>();
+  starts.forEach((start, i) => {
+    const chunk = html.slice((start.index ?? 0) + start[0].length, i + 1 < starts.length ? starts[i + 1].index : html.length);
+    // Up to the box's own end: the first "</div>" that the page's end or the next box follows. (A part holds no script of its own.)
+    const end = chunk.search(/<\/div>\s*(?:<\/body>|$)/);
+    parts.set(start[1], end < 0 ? chunk : chunk.slice(0, end));
+  });
+  const filled = (piece: string, depth = 0): string => (depth > 20 ? piece : piece.replace(/<template id="P:([0-9a-f]+)"><\/template>/g, (mark, id: string) => (parts.has(id) && instructed(`S:${id}`, `P:${id}`) ? filled(parts.get(id) ?? "", depth + 1) : mark)));
+  return filled(html.slice(0, starts[0].index)).replace(/<!--\$\?--><template id="B:([0-9a-f]+)"><\/template>([\s\S]*?)<!--\/\$-->/g, (waiting, id: string) => (parts.has(id) && instructed(`B:${id}`, `S:${id}`) ? filled(parts.get(id) ?? "") : waiting));
+}
+
 async function main() {
   requireLocalDatabase();
   const { db, schema } = await import("../src/db");
@@ -1361,6 +1385,118 @@ async function main() {
         await waitingRequest(idle.id, sender.id, 2 * 24 * 60, "");
         await tellHostsAboutNewRequests(new Date(), idle.id);
         check("and for a host with no call at all", (await told(idle)) === "1 email, 1 alert", await told(idle));
+      }
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n14. A host's numbers on her home page (plans/161-post-results.md, part 5)");
+    {
+      const { dayOf } = await import("../src/lib/home/rules");
+      const NY = "America/New_York";
+      /** Her home page once all of it has arrived (`settled`). */
+      const whole = async (jar: Jar) => {
+        const html = settled((await page("/", jar)).text);
+        return { html, words: words(html) };
+      };
+      /** Her numbers: that part alone ("" when it is not there). */
+      const numbersOf = (html: string) => markup(html).match(/<section[^>]*data-home-numbers="true"[\s\S]*?<\/section>/)?.[0] ?? "";
+      const topOf = (html: string) => words(markup(html).match(/<nav[^>]*data-host-shortcuts[\s\S]*?<\/nav>/)?.[0] ?? "").trim();
+      /** Whether the markup has an opening tag that carries all these pieces, in whatever order, and (when given) exactly these words inside. */
+      const tagWith = (html: string, pieces: string[], inside?: string) => [...html.matchAll(/<([a-z0-9]+)\b[^>]*>/g)].some((tag) => pieces.every((piece) => tag[0].includes(piece)) && (inside === undefined || html.slice((tag.index ?? 0) + tag[0].length).startsWith(`${inside}</${tag[1]}>`)));
+      const postsOf = (part: string) => [...part.matchAll(/<li[^>]*data-result-post[\s\S]*?<\/li>/g)].map((one) => words(one[0]).trim());
+      /** The box for writing a post: on the page once, right after her numbers and before the hosts beside. */
+      const boxPlaced = (html: string) => {
+        const [numbers, box] = [html.indexOf('data-home-numbers="true"'), html.indexOf("data-home-write")];
+        if (count(html, "data-home-write") !== 1 || numbers < 0 || box < numbers || box > html.indexOf("data-home-side")) return false;
+        // Between the end of her numbers and the box there is one opening of a part: the box's own.
+        return count(html.slice(html.indexOf("</section>", numbers), box), "<section") === 1;
+      };
+      const nina = await asHost(await signUp("numbers"), "numbers", `Nina Display ${RUN}`);
+      await db.update(schema.hostProfiles).set({ pricePer15Cents: 3000 }).where(eq(schema.hostProfiles.userId, nina.id));
+      await setSwitches({ textPosts: true, postResults: true });
+      try {
+        // A new host: nothing to draw.
+        const fresh = await whole(nina.jar);
+        check(
+          'a new host with no follower and no request has no graph, no heading and no "Insights": "Share your link" stands in that place, and the box for writing a post after it',
+          // (While visits to host pages are counted, her page "Insights" has lines to read, and the link stands alone over the button.)
+          words(numbersOf(fresh.html)).trim() === (switchBefore.pageVisitsOnAt ? "Insights Share your link" : "Share your link") && !fresh.words.includes("Last 28 days") && fresh.html.includes('data-insights="true"') === Boolean(switchBefore.pageVisitsOnAt) && !fresh.words.includes("Nobody follows you yet") && boxPlaced(fresh.html),
+          words(numbersOf(fresh.html)),
+        );
+        check('the links at the top are her four ways and nothing else: no "Share your link", no number of followers, no "Insights"', topOf(fresh.html) === "Hosting Available hours Earnings Hosting settings Your page", topOf(fresh.html));
+
+        // Six followers (two of them new), three requests in these days of which two came from a post, five posts, and a new price.
+        const fans = await Promise.all([1, 2, 3, 4, 5, 6].map((n) => person(`fan${n}`)));
+        for (const [i, fan] of fans.entries()) await db.insert(schema.follows).values({ followerId: fan.id, hostId: nina.id, how: "self", createdAt: new Date(Date.now() - (i < 4 ? 40 : 3) * DAY) });
+        // All three at one moment, and the day of that moment: so the check does not depend on the hour it runs at.
+        const sentAt = new Date(Date.now() - 5 * MINUTE);
+        for (const [i, fan] of fans.slice(0, 3).entries()) {
+          const startsAt = new Date(Math.floor((Date.now() + (2 + i) * DAY) / 1000) * 1000);
+          await db.insert(schema.bookings).values({ hostId: nina.id, customerId: fan.id, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 3000, totalCents: 6000, freeCancelMinutes: 0, stage: "ran_out", source: "customer", requestKey: randomUUID(), requestedAt: sentAt, respondBy: new Date(Date.now() - MINUTE) });
+        }
+        await db.insert(schema.postRequestDays).values({ hostId: nina.id, day: dayOf(sentAt, NY), timeZone: NY, requests: 2 });
+        const wrote = [["Post A", 5, 2], ["Post B", 3, 0], ["Post C", 1, 0], ["Post D", 2, 1], ["Post E", 0, 0]] as const;
+        for (const [i, [name, requests, fresh]] of wrote.entries()) await db.insert(schema.textPosts).values({ userId: nina.id, words: `${name} ${RUN}`, createdAt: new Date(Date.now() - (i + 1) * 60 * MINUTE), resultViews: 100 + i, resultOpens: 10, resultRequests: requests, resultNewRequests: fresh });
+        await db.insert(schema.hostPriceChanges).values({ hostId: nina.id, changedAt: new Date(Date.now() - 3 * DAY), wasPer15Cents: 2500, nowPer15Cents: 3000, lengthMinutes: 30 });
+        for (const fan of fans.slice(0, 2)) await db.insert(schema.timeWaits).values({ customerId: fan.id, hostId: nina.id, hours: [38, 39], timeZone: NY, lengthMinutes: 30, lookedUntil: new Date(Date.now() + 14 * DAY) });
+
+        const full = await whole(nina.jar);
+        const part = numbersOf(full.html);
+        const said = words(part).trim();
+        check('her numbers: "Last 28 days" with the link "Insights" beside it, and nowhere else on the page', said.startsWith("Last 28 days Insights") && count(markup(full.html), 'data-insights="true"') === 1 && tagWith(part, ['href="/host/insights"', 'data-insights="true"'], "Insights"), said.slice(0, 60));
+        check("the graph is there, with a bar for the day of her requests and the part of it that came from a post", count(part, "data-insights-graph") === 1 && tagWith(part, ["data-graph-day=", 'data-from-posts="2"']), said.slice(0, 200));
+        check('"6 followers · 2 more than 28 days ago" opens her list of followers', tagWith(part, ['href="/host/followers"', "data-followers-line"], "6 followers · 2 more than 28 days ago") && !full.html.includes("data-follower-count"), said);
+        check('"3 requests" with "2 from posts", and no word about "Available now" when none came that way', said.includes("3 requests") && said.includes("2 from posts") && !said.includes("from Available now") && !/\b0 /.test(said), said);
+        check('the change of her price: one mark under its day, and the line "… · $50.00 → $60.00 for 30 minutes"', count(part, "data-price-mark=") === 1 && count(part, "data-price-line") === 1 && said.includes("· $50.00 → $60.00 for 30 minutes") && said.includes("your price changed from $50.00 to $60.00 for 30 minutes"), said);
+        check('"Share your link" is on the page once, in that part: not at the top; and every part of the page has arrived', count(said, "Share your link") === 1 && count(full.words, "Share your link") === 1 && !full.html.includes('<template id="B:') && !topOf(full.html).includes("Share your link"), `${count(full.words, "Share your link")} on the page / ${topOf(full.html)}`);
+        const posts = postsOf(part);
+        check("under it her three posts that brought the most requests, the best first; the fourth and the one without a request are not there", posts.length === 3 && posts[0].startsWith(`Post A ${RUN}`) && posts[0].includes("5 requests · 2 from new people") && posts[1].startsWith(`Post B ${RUN}`) && posts[2].startsWith(`Post D ${RUN}`) && posts[2].includes("2 requests · 1 from a new person") && !said.includes("Post C") && !said.includes("Post E"), posts.join(" | "));
+        check("the box for writing a post is on the page once, right after her numbers, in the main column", boxPlaced(full.html));
+
+        // "2 people are waiting for an opening": out of the top, right above her calendar.
+        // (Not looked at while "tell me when a time opens" is switched off: the line is then not there at all.)
+        if (!switchBefore.timeWaitsOff) {
+          const clean = markup(full.html);
+          check('"2 people are waiting for an opening" left the top: it stands below it, also while she has no calendar yet, and leads to her hours with the people on them', count(clean, "data-waiting-count=") === 1 && tagWith(clean, ['href="/host/calendar?waiting=1"', 'data-waiting-count="2"'], "2 people are waiting for an opening") && !topOf(full.html).includes("waiting") && !clean.includes('data-calendar="true"'), `${count(clean, "data-waiting-count=")} / ${clean.includes('data-calendar="true"')} / ${clean.slice(clean.indexOf("data-waiting-count=") - 200, clean.indexOf("data-waiting-count=") + 120)}`);
+          const hers = await call({ hostId: nina.id, customerId: cust.id, startsInMinutes: 300 });
+          const withCalendar = markup((await whole(nina.jar)).html);
+          check("with a call on her calendar, the line stands right above the calendar", withCalendar.includes('data-calendar="true"') && withCalendar.indexOf("data-waiting-count=") > withCalendar.indexOf("</nav>", withCalendar.indexOf("data-host-shortcuts")) && withCalendar.indexOf("data-waiting-count=") < withCalendar.indexOf('data-calendar="true"') && count(withCalendar.slice(withCalendar.indexOf("data-waiting-count="), withCalendar.indexOf('data-calendar="true"')), "<section") === 1, `${withCalendar.indexOf("data-waiting-count=")} / ${withCalendar.indexOf('data-calendar="true"')}`);
+          await remove(hers.id);
+        }
+
+        // The founder's switch for the counting off: her requests and her price stay, nothing is said about posts.
+        await setSwitches({ postResults: false });
+        const off = numbersOf((await whole(nina.jar)).html);
+        await setSwitches({ postResults: true });
+        check("with the counting switched off: the graph, her requests and her price change stay; no word about posts and no list of posts", words(off).includes("3 requests") && !words(off).includes("from posts") && postsOf(off).length === 0 && !off.includes("data-home-posts") && words(off).includes("$50.00 → $60.00") && words(off).includes("Share your link"), words(off));
+
+        // Her page hidden: her numbers, and nothing that sends people to her page.
+        await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, nina.id));
+        const hidden = await whole(nina.jar);
+        await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, nina.id));
+        check('with her page hidden: her numbers and "Insights", no "Share your link" anywhere, no posts, no box for writing', words(numbersOf(hidden.html)).includes("6 followers") && numbersOf(hidden.html).includes("data-insights") && !hidden.words.includes("Share your link") && postsOf(numbersOf(hidden.html)).length === 0 && !markup(hidden.html).includes("data-home-write"), words(numbersOf(hidden.html)));
+
+        // Her account paused: her numbers and her button, and nothing about posting.
+        await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, nina.id));
+        const paused = await whole(nina.jar);
+        await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, nina.id));
+        check('with her account paused: her numbers and "Share your link", no posts, no box for writing', words(numbersOf(paused.html)).includes("6 followers") && words(numbersOf(paused.html)).includes("Share your link") && postsOf(numbersOf(paused.html)).length === 0 && !markup(paused.html).includes("data-home-write"), words(numbersOf(paused.html)));
+
+        // Only posts, nothing to draw: the link stands alone.
+        await db.delete(schema.follows).where(eq(schema.follows.hostId, nina.id));
+        await db.delete(schema.bookings).where(eq(schema.bookings.hostId, nina.id));
+        const onlyPosts = numbersOf((await whole(nina.jar)).html);
+        check('with posts but no follower and no request: no graph and no heading, the link "Insights" alone, and "Share your link"', words(onlyPosts).trim() === "Insights Share your link" && !onlyPosts.includes("data-insights-graph") && !onlyPosts.includes("data-price-line"), words(onlyPosts));
+
+        // Someone who does not host has no such part.
+        const his = await whole(cust.jar);
+        check("someone who does not host has no such part, and no box for writing", !his.html.includes("data-home-numbers") && !markup(his.html).includes("data-home-write"));
+      } finally {
+        await setSwitches({ textPosts: switchBefore.textPosts, postResults: switchBefore.postResults }).catch((error) => check("afterwards: the switches for posts could be put back", false, String(error)));
+        await db.delete(schema.textPosts).where(eq(schema.textPosts.userId, nina.id));
+        await db.delete(schema.postRequestDays).where(eq(schema.postRequestDays.hostId, nina.id));
+        await db.delete(schema.hostPriceChanges).where(eq(schema.hostPriceChanges.hostId, nina.id));
+        await db.delete(schema.timeWaits).where(eq(schema.timeWaits.hostId, nina.id));
       }
     }
   } finally {

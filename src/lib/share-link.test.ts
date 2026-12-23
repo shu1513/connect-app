@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { SHARE_LINK_WORDS, SHARE_PLACES, shareOrCopy } from "./share-link";
+import { SHARE_LINK_WORDS, SHARE_PLACES, shareOrCopy, shareSentence } from "./share-link";
 
 const LINK = "https://connect.example/h/maya";
 
@@ -28,11 +28,19 @@ function tools(share: "none" | "takes" | "closed" | "open already" | "fails", co
   };
 }
 
-describe("the five services of the menu (plans/87-share-menu.md)", () => {
+describe("the link with a sentence (plans/165-found-by-google-and-ai.md, rule 21)", () => {
+  it("says what the link is for, with the whole link after it", () => {
+    expect(shareSentence(LINK)).toBe("Book a one-on-one video call with me: https://connect.example/h/maya");
+    expect(SHARE_LINK_WORDS.copySentence).toBe("Copy link with a sentence");
+    expect(SHARE_LINK_WORDS.copiedSentence).toBe("Copied. Paste it under a video or in a post.");
+  });
+});
+
+describe("the six services of the menu (plans/87-share-menu.md; YouTube since plans/165, rule 20)", () => {
   const place = (key: string) => SHARE_PLACES.find((one) => one.key === key)!;
 
-  it("are Instagram, TikTok, X, Facebook and Linktree, in that order", () => {
-    expect(SHARE_PLACES.map((one) => one.name)).toEqual(["Instagram", "TikTok", "X (Twitter)", "Facebook", "Linktree"]);
+  it("are YouTube, then Instagram, TikTok, X, Facebook and Linktree, in that order", () => {
+    expect(SHARE_PLACES.map((one) => one.name)).toEqual(["YouTube", "Instagram", "TikTok", "X (Twitter)", "Facebook", "Linktree"]);
   });
 
   it("X gets the link in its own address for writing a post, written so that nothing in it can break the address, and copies nothing", () => {
@@ -47,7 +55,10 @@ describe("the five services of the menu (plans/87-share-menu.md)", () => {
     expect(place("facebook").said).toBeNull();
   });
 
-  it("the other three take no link: each opens a fixed page of the service, and says that the link was copied and where to paste it", () => {
+  it("the other four take no link: each opens a fixed page of the service, and says that the link was copied and where to paste it", () => {
+    expect(place("youtube").opens(LINK)).toBe("https://studio.youtube.com/");
+    expect(place("youtube").said).toBe("Link copied. In YouTube Studio, open Customization, then Profile, add a link, paste it and press Publish.");
+    expect(place("youtube").note).toBe("Copies your link, then opens YouTube Studio");
     expect(place("instagram").opens(LINK)).toBe("https://www.instagram.com/accounts/edit/");
     expect(place("tiktok").opens(LINK)).toBe("https://www.tiktok.com/profile");
     expect(place("linktree").opens(LINK)).toBe("https://linktr.ee/admin");
@@ -106,8 +117,12 @@ describe("one press of \"More…\", which was the whole button before the menu",
 describe("where the button stands", () => {
   const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-  it("on the home page and the hosting settings page, with no line about bios under it, and \"Copy your link\" is gone", () => {
-    for (const page of ["../app/page.tsx", "../app/host/page.tsx"]) {
+  it("on the home page (in the part with her numbers, plans/161, part 5) and the hosting settings page, with no line about bios under it, and \"Copy your link\" is gone", () => {
+    // The home page has the button once, in that part and nowhere else: not at its top, and not in an empty calendar week.
+    expect(read("../app/page.tsx")).toContain("<HomeNumbers ");
+    expect(read("../app/page.tsx")).not.toContain("<ShareLink");
+    expect(read("../components/calls-calendar.tsx")).not.toContain("<ShareLink");
+    for (const page of ["../components/home-numbers.tsx", "../app/host/page.tsx"]) {
       const code = read(page);
       expect(code).toContain("<ShareLink address={hostPageAddress(");
       // The founder took the grey line about bios away (7 December 2026): the menu's own lines say where to paste.
