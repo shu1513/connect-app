@@ -16,7 +16,10 @@ with drawings, it became simpler. What he decided, in his words:
 - No graph: "maybe instead of a graph, we just have a "last call" date ... along with the notes for everything
   (notes starting from the most recent on top?)".
 - The length of a past call: "I think drop it is better."
-- On the customer's side, beside the count: "l like the "Since March" thing".
+- On the customer's side, beside the count: "l like the "Since March" thing". For a first call in an earlier
+  year: "Since March 2025", with no dot before the year.
+- "host can see the customer "Member since" yes?" She can today, inside "Manage membership"; on his page it will
+  stand in the open (rule 17).
 - He asked what is "the best/most useful experience" for two points, and got my answer (decisions M1 and M2 below).
   He then asked for this plan.
 
@@ -70,11 +73,15 @@ Since March" and "Last time Dec 2". Nothing else is new for him: he never sees h
 ### Where a host sees it
 
 6. **The box of a call on her calendar** (it opens only on her press): the photos, the sentence, and her latest
-   note open. This replaces "3 calls before, the last on …" and the folded note there.
+   note open. This replaces "3 calls before, the last on …" and the folded note there. The box of her very next
+   call shows them too: today it leaves these details out, because the card over the calendar has them.
+6a. **The call's own page, where she waits to enter the room**: the same as the box. Today it shows her whole
+   lasting note there.
 7. **Places that show without a press** (the card of her next call on the home page, the rows of the list view):
    the photos and the sentence too, but her note stays folded as today, because she may be sharing her screen.
 8. **The latest note** is the newest call's note that has words. If no call has one, it is the first lines of her
-   lasting note. If there is none either, "Add a note…" leads to his page.
+   lasting note. If there is none either, "Add a note…" leads to his page. That link and "Sam's page" are shown
+   only when she has hosted a call with him that counts (rule 16).
 9. Everything else in the box stays: the time, his words for this call, "ID confirmed", "Your member", the buttons.
 
 ### A note for each call
@@ -84,12 +91,19 @@ Since March" and "Last time Dec 2". Nothing else is new for him: he never sees h
 11. New: **one note for each call she hosted**, kept with that call. Same feel as today: she types, it saves by
     itself, no Save button, "Saving…" then "Saved". Same length limit as the lasting note. Only she ever reads it.
 12. **Right after a call**, the notes part of "Call results" opens that call's own note, empty, with her earlier
-    notes under it. The date line the page writes into the running note today is no longer written.
-13. **Sam's own words** for a past call are what he typed when he asked for it (`bookings.note`). They are shown
-    to Maya only, beside that call, in quotation marks. A call he asked for without words shows none.
+    notes under it. The date line the page writes into the running note today is no longer written. A call has a
+    note of its own once both were in it and it has ended, also when it ended early; the count of rule 1 still
+    waits for the booked end, as today. A missed or cancelled call has none: "Call results" then shows her
+    lasting note, as today.
+13. **Sam's own words** for a past call are what he typed when he asked for it (`bookings.note`). Maya sees them
+    today on his request, on "Earlier requests" and on the coming call. New is only that they stand beside each
+    finished call in her notes. In quotation marks; a call he asked for without words shows none. A report still
+    gives Connect its copy as today (`src/lib/safety/reports.ts`); nothing else reads them.
 14. Who may write or read a call's note is the rule of today's note (`holdForNote`, `hostNoteAbout`): she may keep
     a note about someone who really asked her for a call, while neither has blocked the other and both accounts are
-    open. A call where she was the customer shows its day only.
+    open. On top of that, the server checks the call itself each time: she was its host and he its customer. A
+    call where she was the customer shows its day only.
+14a. When either account is wiped, the call notes go with her other notes about him (`src/lib/profiles/wiping.ts`).
 15. When the same note is open in two places, the second save is refused as today ("This note was changed
     somewhere else…"), never written over.
 
@@ -98,7 +112,8 @@ Since March" and "Last time Dec 2". Nothing else is new for him: he never sees h
 16. **Whose page exists.** Everyone on her "People you have talked to" who was her customer. Nobody else can open
     it: any other address answers "not found". It is not a public profile, and Sam fills nothing in.
 17. **What moves there** from his box on the list: "Message", the pencil's notes, the bell, the membership lines
-    ("Invite Sam to your membership", "Member", "Manage membership"), and the sentences those steps answer with.
+    ("Invite Sam to your membership", "Manage membership"), and the sentences those steps answer with. For a member
+    the page says "Member since Dec 16, 2026" in the open, where the box said "Member".
 18. **The list** keeps one row per person, newest call first. Someone who was her host keeps the link to their host
     page, as today.
 19. **Ways to his page**: his row on the list, "Sam's page" in a call's box, and his name in a box of "Haven't
@@ -115,28 +130,35 @@ Since March" and "Last time Dec 2". Nothing else is new for him: he never sees h
 
 22. Everything above, in the apps: the call's box, the next call, the rows, the person's screen, a note for each
     call, the short list, and the host's screen for a customer. An installed app that does not know the new parts
-    keeps working: the server still sends it what it reads today.
+    keeps working: the server still sends it what it reads today, and its address for saving a note after a call
+    (`/api/app/calls/[id]/note`) keeps saving the lasting note, never a call's own.
 
 ## The parts
 
 One pull request each, in this order, each with the build flow (build, Astra reads the code, pull request,
 CodeRabbit, merge when green).
 
-1. **The sentence and the photos, website.** Rules 1 to 7 and 9. No change to the database. The words and the
-   small rules go into `src/lib/home/` (the phone apps read that folder), with tests. `CustomerDetailsLines`
-   (`src/components/customer-details.tsx`) draws them; `customerDetailsFor` already reads the count, the last
-   call, the photo and the note for each call she hosts, and now also hands her own photo.
-2. **A note for each call, website.** Rules 8 and 10 to 15. A new table `host_call_notes` (host, call, text,
-   changed at; one row per host and call). The notes page (`src/components/note-page.tsx`) gets the lasting note
-   on top and the calls under it. `contactsOf` hands each past call's words and note.
-3. **A page about one person, website.** Rules 16 to 19. A new page `src/app/contacts/[id]/page.tsx`; the list
-   (`src/app/contacts/page.tsx`) becomes rows. The older check scripts that press buttons in a person's box are
-   moved to the page.
+1. **The sentence and the photos, website.** Rules 1 to 7 and 9, without the note of rules 6 and 6a (it stays as
+   it is until part 3). No change to the database. The words and the small rules go into `src/lib/home/` (the
+   phone apps read that folder), with tests. `CustomerDetailsLines` (`src/components/customer-details.tsx`) draws
+   them; `customerDetailsFor` already reads the count, the last call, the photo and the note for each call she
+   hosts, and now also hands her own photo. `talkedBefore` also answers when the first call was, for "Since
+   March". The calendar stops taking the details off her next call's box (`calls-calendar.tsx`). The call's own
+   page gets the same lines (`src/lib/call-page/gather.ts`).
+2. **A page about one person, website.** Rules 16 to 19, with her lasting note as it is today. A new page
+   `src/app/contacts/[id]/page.tsx`; the list (`src/app/contacts/page.tsx`) becomes rows. What only one person's
+   page needs is read when that page opens, not for the whole list (`contactsOf` is also read by the pickers of
+   reminders and kept times). The older check scripts that press buttons in a person's box are moved to the page.
+3. **A note for each call, website.** Rules 6, 6a, 8 and 10 to 15. A new table `host_call_notes` (host, call,
+   text, changed at; one row per host and call). The notes page (`src/components/note-page.tsx`) gets the lasting
+   note on top and the calls under it, read for that one person. "Call results" opens the call's own note.
 4. **The phone apps.** Rule 22, for parts 1 to 3: `mobile/src/app/contacts.tsx`, a new screen for one person,
-   `mobile/src/home/` (calendar, call row, next call), `mobile/src/app/ended.tsx` for the note after a call. New
-   addresses under `/api/app` are added to `src/lib/app-door/addresses.ts` and `scripts/app-sweep-check.ts`.
-5. **The customer's side, website and apps.** Rules 20 and 21: the heading of a host's page
-   (`src/components/host-heading.tsx`, `mobile/src/app/h/[handle].tsx`).
+   `mobile/src/home/` (calendar, call row, next call), and for the note after a call `mobile/src/app/results.tsx`
+   with `mobile/src/requests/note-page.tsx`. New addresses under `/api/app` are added to
+   `src/lib/app-door/addresses.ts` and `scripts/app-sweep-check.ts`.
+5. **The customer's side, website and apps.** Rules 20 and 21: the top of a host's page
+   (`src/app/h/[handle]/page.tsx`, read through `gatherHostPage`, which already knows about a block either way
+   and about a hidden page's photo; `mobile/src/app/h/[handle].tsx`).
 
 Each part is looked at in real pictures before its pull request, on the website and, for parts 4 and 5, on the
 iPhone simulator and the Android test phone.
@@ -162,6 +184,9 @@ Mine (he has seen each in a drawing or in an answer, and has not said yes or no 
   "First call with you" stays; four lines and "Show more"; three calls open and "4 earlier calls"; the row's words
   "Talked 7 times · Member"; on the customer's side his photo small on the corner of hers.
 - **M8. "Since March" on the host's side too**, so both read the same line. He said it for the customer's side.
+- **M9. "Member since …" in the open on his page** (rule 17). He asked whether she can see it.
+- **M10. The page is built before the notes for each call** (parts 2 and 3), so each call's note is read for one
+  person only, on the page that shows it.
 - **M7. Requests are left as they are.** A waiting request and a call that rings keep what they show today. His
   words were "on booked calls, or callings about to happen"; a ringing call shows no sentences at all (plan 151).
 
@@ -184,6 +209,16 @@ Mine (he has seen each in a drawing or in an answer, and has not said yes or no 
 - **A public profile of a customer**, or anything Sam fills in about himself. Not asked for.
 - **Moving old notes into calls.** The running note has date lines the page wrote and date lines she typed; they
   cannot be told apart safely. It stays whole (rule 10).
+
+## What Astra's check of this plan changed
+
+Astra (GPT-6.3 Astra, read-only, 22 December 2026) read the plan against the code: ten points, all of fact, all
+taken. A call's note is checked against the call itself (rule 14). The notes go when an account is wiped (14a).
+A note can be written when a real call ended early, before the count moves (12). The box of the next call and the
+call's own page were missing (6, 6a). The apps' right screens are named, and an old app's save keeps to the lasting
+note (22, part 4). The customer's side is read through `gatherHostPage` (part 5). The links to his page need a
+call she hosted (8). One person's notes are read for that person only, so the page comes before the notes (parts
+2 and 3). His words are not new to her, only their place (13).
 
 ## For the lawyer
 

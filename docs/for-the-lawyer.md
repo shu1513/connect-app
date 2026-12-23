@@ -6622,8 +6622,9 @@ and what they talked about. The plan (`plans/164-we-talked.md`):
 - Her private notes (section 8, and the notes of plans 32 and 139) get a second kind: one note
   for each call she hosted, kept with that call. The one notepad she has today stays. Only she
   ever reads either. Who may keep a note about whom does not change.
-- Beside each past call she is shown again what the customer typed when he asked for that call.
-  Until now she saw these words only for the coming call.
+- Beside each finished call she is shown what the customer typed when he asked for that call.
+  She sees these words today on his request, on "Earlier requests" and on the coming call; new
+  is that they stay in her history of calls with him. A report still gives Connect its copy.
 - A new page about one customer, which only that host can open, puts together what she is
   already shown in several places: his photo, his name, the names of his linked accounts, his
   membership with her, how often and when they talked, and her notes.
