@@ -4,7 +4,8 @@ import { AvailableNowLink, WeekBars } from "@/components/week-bars";
 import { hostsToExplore } from "@/lib/profiles/search";
 import { EXPLORE_TITLE, SEARCH } from "@/lib/profiles/search-rules";
 import { CallsCalendar } from "@/components/calls-calendar";
-import { ShareLink } from "@/components/copy-link";
+import { Suspense } from "react";
+import { HomeNumbers, HomeNumbersWaiting } from "@/components/home-numbers";
 import { Countdown } from "@/components/countdown";
 import { CustomerDetailsLines } from "@/components/customer-details";
 import { DiaryPicture } from "@/components/diary-picture";
@@ -27,15 +28,10 @@ import { HOME, notHeldWords } from "@/lib/home/rules";
 import { INVITE_WORDS } from "@/lib/booking/proposal-words";
 import { HOME_LIST_WORDS, noCallWords } from "@/lib/home/words";
 import { timeWords } from "@/lib/membership/rules";
-import { FOLLOWERS_WORDS } from "@/lib/people/people-words";
-import { hasShownPosts } from "@/lib/posts/results";
-import { visitLinesFor } from "@/lib/visits/line";
 import { writeLineOnHome } from "@/lib/posts/text";
 import { homeFeedFor } from "@/lib/posts/views";
-import { RESULT_WORDS } from "@/lib/posts/words";
 import { readNotice } from "@/lib/notice";
 import { BECOME_PATH } from "@/lib/profiles/become-words";
-import { hostPageAddress } from "@/lib/profiles/host-page";
 import { firstLines } from "@/lib/projects/rules";
 import { switches } from "@/lib/safety/switches";
 import { getSignedIn, requireUser } from "@/lib/session";
@@ -166,7 +162,7 @@ export default async function HomePage(props: PageProps<"/">) {
   const query = await props.searchParams;
   const notice = readNotice("/", query);
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/home/gather.ts).
-  const { drawn, day, cut, earnedAllTimeCents, followerCount, waitingCount, checkIns, reminders, hasReminders, lately, today, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, nowForYou, followed, shownHosts, weeks, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
+  const { drawn, day, cut, earnedAllTimeCents, waitingCount, checkIns, reminders, hasReminders, lately, today, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, paymentsOf, requests, toAnswer, nowForYou, followed, shownHosts, weeks, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true });
   // The card of the next call is only on the page while that call is urgent (plans/69, decision 1).
   const card = urgent && next && nextListed ? { call: next, listed: nextListed } : null;
   // "You host this call" is said only to someone whose coming calls are of both kinds (the founder, 21 December 2026:
@@ -176,12 +172,9 @@ export default async function HomePage(props: PageProps<"/">) {
   const notHeld = card && notPaidYet(paymentsOf.get(card.call.id) ?? []) ? notHeldWords(card.listed.hosting, card.listed.name) : null;
   // The room is open and the price is held: the box turns a light green, the colour of "go" (the founder, 6 December 2026).
   const canEnter = Boolean(card) && !notHeld && roomState(card!.call, drawn) === "open";
-  // "Share your link" is for a host whose page is open to everyone. (The lines about visits to her page, plans/72,
-  // stood under it until 22 December 2026: they are on her page "Insights" now, with her other numbers.)
+  // "Share your link" is for a host whose page is open to everyone. It has one place on this page, under her numbers
+  // (plans/161-post-results.md, part 5): the part "Last 28 days" below, which also holds the link "Insights".
   const ownPageOpen = ownProfile?.status === "approved" && !ownProfile.hidden;
-  // The link "Insights" in the line "Hosting" (plans/161-post-results.md, F8): for a host who has followers, or a post people can
-  // see, or lines about visits to her page: those stand on "Insights" and nowhere else, so they bring the link with them.
-  const insights = followerCount > 0 || (ownPageOpen ? (await hasShownPosts(user.id)) || Boolean((await visitLinesFor(user.id, drawn))?.length) : false);
   // A request for a call right now is answered in the box that pops out wherever she is (plans/89-available-now-everywhere.md),
   // with its countdown: the list of requests below does not show it a second time. The box is there for a host who
   // has the slide in the top bar and can switch it on; for anyone else the request stays on the list.
@@ -261,36 +254,14 @@ export default async function HomePage(props: PageProps<"/">) {
             <Link href="/host" className={plainLink}>
               Hosting settings
             </Link>
-            {/* How many people follow her, and the way to them (plans/98-your-followers.md). Never a "0". */}
-            {followerCount > 0 && (
-              <Link href="/host/followers" className={plainLink} data-follower-count={followerCount}>
-                {FOLLOWERS_WORDS.count(followerCount)}
-              </Link>
-            )}
-            {/* How many people asked to be told when she has a time open, and the way to the hours they marked (plans/149). Never a "0". */}
-            {waitingCount > 0 && (
-              <Link href="/host/calendar?waiting=1" className={plainLink} data-waiting-count={waitingCount}>
-                {WAIT_WORDS.waiting(waitingCount)}
-              </Link>
-            )}
-            {/* Her numbers in one place (plans/161-post-results.md): her followers day by day, her requests, how each post did. */}
-            {insights && (
-              <Link href="/host/insights" className={plainLink} data-insights>
-                {RESULT_WORDS.title}
+            {/* The address itself is not written out any more (the founder, 21 December 2026: less to read): the words are the way to her page. */}
+            {/* "Share your link" stood beside it until 22 December 2026: it has one place now, under her numbers (plans/161-post-results.md, part 5). */}
+            {ownProfile && ownPageOpen && (
+              <Link href={`/h/${ownProfile.handle}`} className={plainLink}>
+                Your page
               </Link>
             )}
           </p>
-          {ownProfile && ownPageOpen && (
-            <p className="text-[#57534e]">
-              {/* The address itself is not written out any more (the founder, 21 December 2026: less to read): the words are the way to her page. */}
-              <Link href={`/h/${ownProfile.handle}`} className={plainLink}>
-                Your page
-              </Link>{" "}
-              {/* The line stays short; the button shares or copies the full address (plans/70, choices L and M; plans/74-share-your-link.md). */}
-              {/* No line about bios under it any more (the founder, 7 December 2026): the menu's own lines say where to paste (plans/87-share-menu.md). */}
-              <ShareLink address={hostPageAddress(ownProfile.handle)} />
-            </p>
-          )}
         </nav>
       )}
 
@@ -563,6 +534,16 @@ export default async function HomePage(props: PageProps<"/">) {
         </section>
       )}
 
+      {/* How many people asked to be told when she has a time open, and the way to the hours they marked (plans/149). Never a "0".
+          Right above her calendar since 22 December 2026 (plans/161-post-results.md, part 5), and there also when she has no calendar yet. */}
+      {hosts && waitingCount > 0 && (
+        <p className="mt-6 text-sm">
+          <Link href="/host/calendar?waiting=1" className={plainLink} data-waiting-count={waitingCount}>
+            {WAIT_WORDS.waiting(waitingCount)}
+          </Link>
+        </p>
+      )}
+
       {/* The calendar (plans/43): the calls of the days in view, also the ones that are over. Not for someone who has nothing on it. */}
       {/* Also for a host whose first requests wait before she has had any call, and for someone who has only sent a request or has only a dated note, on whatever day (plans/69, choice F2). */}
       {hasCalendar && (
@@ -570,8 +551,8 @@ export default async function HomePage(props: PageProps<"/">) {
           <h2 className={sectionTitle}>Your calendar</h2>
           <div className="mt-2">
             {/* Told which call is next only while its card is shown: without the card, that call's row keeps the customer's details (choice F4). */}
-            {/* Her page's address, for the same hosts as "Share your link" above: the button in the box of days that hold nothing (plans/76-empty-week-grid.md, choice E). */}
-            <CallsCalendar calls={listed.map((call) => ({ ...call, sayHosting: bothSides }))} asks={asks} askBoxes={askBoxes} notice={saidInCalendar ? notice : null} noticeKey={typeof query.n === "string" ? query.n : null} own={ownAsks} notes={datedNotes} reminders={reminders} remind={ownProfile ? { hostId: user.id } : null} kept={keptTimes} serverNow={drawn.toISOString()} day={day} nextId={card?.call.id ?? null} callComing={next !== null} cut={cut} allTimeCents={earnedAllTimeCents} shareAddress={ownProfile && ownPageOpen ? hostPageAddress(ownProfile.handle) : null} />
+            {/* A host with a page to share reads only "Nothing booked this week" in the box of days that hold nothing: her one "Share your link" is under her numbers (plans/161, part 5). Anyone else keeps "Find a host". */}
+            <CallsCalendar calls={listed.map((call) => ({ ...call, sayHosting: bothSides }))} asks={asks} askBoxes={askBoxes} notice={saidInCalendar ? notice : null} noticeKey={typeof query.n === "string" ? query.n : null} own={ownAsks} notes={datedNotes} reminders={reminders} remind={ownProfile ? { hostId: user.id } : null} kept={keptTimes} serverNow={drawn.toISOString()} day={day} nextId={card?.call.id ?? null} callComing={next !== null} cut={cut} allTimeCents={earnedAllTimeCents} findHost={!(ownProfile && ownPageOpen)} />
           </div>
         </section>
       )}
@@ -632,6 +613,27 @@ export default async function HomePage(props: PageProps<"/">) {
         </section>
       )}
 
+      {/*
+        Her numbers (plans/161-post-results.md, part 5, F18): "Last 28 days" with the graph, "Share your link", and the
+        posts that brought requests. For everyone with a host profile. The page does not wait for it: until its
+        readings are there, and if they fail, "Share your link" stands alone.
+      */}
+      {ownProfile && (
+        <Suspense fallback={<HomeNumbersWaiting shareHandle={ownPageOpen ? ownProfile.handle : null} />}>
+          <HomeNumbers hostId={user.id} timeZone={user.timeZone ?? "UTC"} now={drawn} shareHandle={ownPageOpen ? ownProfile.handle : null} paused={user.paused} />
+        </Suspense>
+      )}
+
+      {/* Where she writes a post: right after her numbers and the posts that brought requests (the founder, 22 December
+          2026: "and then she could post"), under everything of today. Outside the part above, so the line she is typing
+          in never starts afresh when the numbers arrive.
+          The line belongs to the person signed in (`key`): when another host has signed in from another tab, the
+          page's next minute starts her an empty line, and words the first one typed are never posted as hers. */}
+      {writeLine && (
+        <section className={`${warm.card} mt-6`} data-home-write>
+          <WritePost key={user.id} owner={user.id} locked={false} name={writeLine.name} photoId={writeLine.photoId} page={`/h/${writeLine.handle}#videos`} />
+        </section>
+      )}
       </div>
 
       <aside className="min-w-0 xl:col-start-2 xl:row-span-2 xl:row-start-1" aria-label="Hosts" data-home-side>
@@ -720,15 +722,6 @@ export default async function HomePage(props: PageProps<"/">) {
           </ul>
         </section>
       )}
-        {/* Where she writes a post: directly over the feed, and where the feed would be when she follows nobody. Under
-            everything of today (the call about to start, her requests, the calendar): the founder's order of this page is kept.
-            The line belongs to the person signed in (`key`): when another host has signed in from another tab, the
-            page's next minute starts her an empty line, and words the first one typed are never posted as hers. */}
-        {writeLine && (
-          <section className={`${warm.card} mt-6`} data-home-write>
-            <WritePost key={user.id} owner={user.id} locked={false} name={writeLine.name} photoId={writeLine.photoId} page={`/h/${writeLine.handle}#videos`} />
-          </section>
-        )}
         {/* A day's suggestions are made only after the page is there, and the page is then read again: the box starts afresh with them, so their posts are in it. */}
         <HomeFeed key={`${suggested?.day ?? ""}:${suggested?.made ?? ""}`} first={feed.cards} rest={feed.rest} hosts={feed.hosts.map((host) => host.id)} videoHosts={feed.hosts.filter((host) => host.videos).map((host) => host.id)} suggestedHosts={feed.hosts.filter((host) => host.suggested).map((host) => host.id)} availableNow={availableNow} more={moreFeedAction} />
       </div>

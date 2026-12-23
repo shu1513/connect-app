@@ -127,6 +127,10 @@ export const RESULT_WORDS = {
   fromPosts: (count: number) => (count === 1 ? "1 from a post" : `${count} from posts`),
   /** And the requests made while she was "Available now" (F23, the founder's words). Not shown for none. */
   fromNow: (count: number) => `${count} from Available now`,
+  /** A change of her price, under the graph (F20): "Dec 5 · $50.00 → $60.00 for 30 minutes". The amounts and the length are said as on her page. */
+  priceLine: (day: string, was: string, now: string, length: string) => `${day} · ${was} → ${now} for ${length}`,
+  /** The same for someone who cannot see the arrow. */
+  priceSaid: (day: string, was: string, now: string, length: string) => `${day}: your price changed from ${was} to ${now} for ${length}`,
   /** The two orders of the list of her posts (part 5): the first is the one she sees first. */
   orderMost: "Most requests",
   orderNewest: "Newest",

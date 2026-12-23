@@ -20,6 +20,8 @@ export const RESULTS = {
   keptDays: 35,
   /** How many of her posts that brought requests stand on her home page (part 5, choice F). */
   homePosts: 3,
+  /** How many changes of her price the graph marks at most: the last two of its 28 days (F20). */
+  priceMarks: 2,
 } as const;
 
 const DAY_MS = 24 * 3_600_000;
@@ -85,12 +87,30 @@ export function barParts(requests: number, fromPosts: number, most: number): { w
 }
 
 /**
- * Whether a day's number over its bar has no room on a phone: a number of three digits is wider than a day's
- * column there, and runs into the number or the bar of a day beside it that has requests too. Such a number is
- * left out on a narrow screen (the bar, the total and the spoken sentence still say it); on a wide one all fit.
+ * Whether a day's number over its bar has no room on a phone. A number of three digits is wider than a day's
+ * column there, and runs into the number or the bar of a day beside it that has requests too. A number of two
+ * digits fills its column: beside another of two digits or more the two read as one ("98" and "99" as "9899").
+ * Such a number is left out on a narrow screen (the bar, the total and the spoken sentence still say it); on a
+ * wide one all fit.
  */
 export function crowdedNumber(requests: readonly number[], index: number): boolean {
-  return requests[index] >= 100 && ((requests[index - 1] ?? 0) > 0 || (requests[index + 1] ?? 0) > 0);
+  const beside = [requests[index - 1] ?? 0, requests[index + 1] ?? 0];
+  if (requests[index] >= 100) return beside.some((other) => other > 0);
+  return requests[index] >= 10 && beside.some((other) => other >= 10);
+}
+
+/**
+ * The changes of her price that the graph marks (part 5, F20): the last two of the graph's own days (`days`, the 28
+ * day keys), the earlier first, each on the day of its moment on her clock of now. A change from or to a price of
+ * zero is never among them: the graph never says "free".
+ */
+export function priceMarks<T extends { changedAt: Date; wasPer15Cents: number; nowPer15Cents: number }>(changes: readonly T[], days: ReadonlySet<string>, timeZone: string): Array<T & { day: string }> {
+  return changes
+    .filter((change) => change.wasPer15Cents > 0 && change.nowPer15Cents > 0 && change.wasPer15Cents !== change.nowPer15Cents)
+    .map((change) => ({ ...change, day: dayOf(change.changedAt, timeZone) }))
+    .filter((change) => days.has(change.day))
+    .sort((a, b) => a.changedAt.getTime() - b.changedAt.getTime())
+    .slice(-RESULTS.priceMarks);
 }
 
 /** The first calendar day whose number of requests from a post is still kept: 35 days before today, by the calendar (UTC). Older days are deleted. */

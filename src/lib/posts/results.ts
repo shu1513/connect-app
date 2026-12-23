@@ -6,13 +6,16 @@
  * Only ever asked for the signed-in person herself: nothing in an address chooses a host.
  */
 import { and, eq, gte } from "drizzle-orm";
+import { lengthWords } from "@/lib/booking/rules";
 import { db, schema } from "@/db";
 import { dayOf } from "@/lib/home/rules";
 import { askedOfHost } from "@/lib/people/contacts";
 import { countedFor, resultNumbersOf } from "./result-counting";
-import { byMostRequests, chartDays, chartFrom, postDay, resultLine, resultParts, RESULTS, type ChartDay, type PostNumbers } from "./result-rules";
+import { lengthPrice } from "@/lib/profiles/host-page-words";
+import { byMostRequests, chartDays, chartFrom, dayLabel, postDay, priceMarks, resultLine, resultParts, RESULTS, type ChartDay, type PostNumbers } from "./result-rules";
 import { shownTextPostsOf } from "./text";
 import { firstWords } from "./text-rules";
+import { RESULT_WORDS } from "./words";
 import { postsOfHost } from "./views";
 
 /**
@@ -48,6 +51,12 @@ export type PostResults = {
   fromPosts: number;
   /** How many of them were made while she was "Available now" (F23). */
   fromNow: number;
+  /**
+   * The changes of her own price on the graph's days (F20): the last two, the earlier first. `day` is the graph's
+   * day the mark stands under; `line` is what is written under the graph, "Dec 5 · $50.00 → $60.00 for 30 minutes";
+   * `said` the same for a screen reader. Her own, so not a matter of the 5 followers or the counting's switch.
+   */
+  prices: Array<{ day: string; line: string; said: string }>;
   /** Her newest posts, at most 30: the order "Newest". */
   posts: ResultPost[];
   /**
@@ -80,12 +89,14 @@ export async function postResultsFor(hostId: string, timeZone: string, now: Date
   // request coloured as if it came from a post). Only the days counted in the time zone she has now: a day counted
   // on another clock may be another day's requests.
   const fromPostDays = counted ? await db.select({ day: kept.day, requests: kept.requests }).from(kept).where(and(eq(kept.hostId, hostId), eq(kept.timeZone, timeZone), gte(kept.day, firstDay))) : [];
-  const [sent, [open]] = await Promise.all([
+  const changes = schema.hostPriceChanges;
+  const [sent, [open], changed] = await Promise.all([
     db
       .select({ at: schema.bookings.requestedAt, source: schema.bookings.source })
       .from(schema.bookings)
       .where(and(eq(schema.bookings.hostId, hostId), askedOfHost(), gte(schema.bookings.requestedAt, chartFrom(now)))),
     db.select({ handle: profiles.handle }).from(profiles).where(and(eq(profiles.userId, hostId), eq(profiles.status, "approved"), eq(profiles.hidden, false))),
+    db.select({ changedAt: changes.changedAt, wasPer15Cents: changes.wasPer15Cents, nowPer15Cents: changes.nowPer15Cents, lengthMinutes: changes.lengthMinutes }).from(changes).where(and(eq(changes.hostId, hostId), gte(changes.changedAt, chartFrom(now)))),
   ]);
   const posts = open ? await shownPostsOf(hostId) : [];
   const numbers = counted
@@ -116,6 +127,11 @@ export async function postResultsFor(hostId: string, timeZone: string, now: Date
     // (Only the requests the graph's days hold: the reading starts a day early, whatever her time zone, and a request
     // sent while this page is being made may already be tomorrow's.)
     fromNow: sent.filter((request) => request.source === "now" && request.at && shown.has(dayOf(request.at, timeZone))).length,
+    prices: priceMarks(changed, shown, timeZone).map((change) => {
+      // Each amount and the length are said as a customer reads them on her page.
+      const words = [dayLabel(change.day), lengthPrice(change.lengthMinutes, change.wasPer15Cents), lengthPrice(change.lengthMinutes, change.nowPer15Cents), lengthWords(change.lengthMinutes)] as const;
+      return { day: change.day, line: RESULT_WORDS.priceLine(...words), said: RESULT_WORDS.priceSaid(...words) };
+    }),
     // The chart's days hold every post; only the lists are cut to 30.
     posts: posts.slice(0, RESULTS.listed).map(listed),
     most: most.some((post) => post.requests > 0) ? most.map(listed) : null,

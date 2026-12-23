@@ -4,7 +4,6 @@ import Link from "next/link";
 import { Fragment, type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CalendarBox } from "@/components/calendar-box";
 import { callAddress, CallRow, CallWords, type ListedCall } from "@/components/call-row";
-import { ShareLink } from "@/components/copy-link";
 import { HostPhoto } from "@/components/host-photo";
 import { LocalTime } from "@/components/local-time";
 import { type Ask, CALENDAR, EMPTY_GRID, type KeptBlock, type OwnAsk, daysInView, dayToMoveTo, firstMinuteShown, hostedTotal, hoursToDraw, inLanes, lineIn, linesIn, segmentsOf, totalWords } from "@/lib/home/calendar";
@@ -109,8 +108,8 @@ function outOfSight(box: HTMLElement): { earlier: HTMLElement[]; later: HTMLElem
  *
  * When the days in view hold nothing of all this (no call, no request either way, no kept time, no note), a short grid
  * is drawn (plans/76-empty-week-grid.md): the day names, the hours from 9 AM to 5 PM in lower rows, today's column
- * lightly shaded, and in the middle a small box, "Nothing booked this week", with one button: "Share your link" for a
- * host who has a link to share (`shareAddress`), "Find a host" for everybody else. The box is left out for someone
+ * lightly shaded, and in the middle a small box, "Nothing booked this week", with the button "Find a host" (`findHost`);
+ * a host who has a link to share reads only the words (her one "Share your link" is under her numbers, plans/161, part 5). The box is left out for someone
  * with a call coming on a day that is not in view (`callComing`, plans/141). It is all in sight, so it has no
  * window that scrolls; and no key under it.
  *
@@ -141,7 +140,7 @@ export function CallsCalendar({
   nextId,
   cut,
   allTimeCents,
-  shareAddress,
+  findHost,
   callComing,
   notice,
   noticeKey,
@@ -167,7 +166,8 @@ export function CallsCalendar({
   /** Everything she has earned as a host, in cents: "All time" in the line over the calendar (plans/95-calendar-week-line.md). Nothing for someone who never hosted. */
   allTimeCents: number;
   /** The full address of her own page, for a host who has a link to share; null for everybody else. */
-  shareAddress: string | null;
+  /** Whether the box of an empty week has the button "Find a host": not for a host with a page to share, whose box says only "Nothing booked this week". */
+  findHost: boolean;
   /** What the server said about an answer given from the calendar, or about a note removed from it. */
   notice: string | null;
   /** Which answer `notice` belongs to: another one for every answer. */
@@ -729,15 +729,13 @@ export function CallsCalendar({
                   <div className="pointer-events-none absolute inset-y-0 right-0 left-11 flex items-center justify-center px-2">
                     <div className="pointer-events-auto max-w-full rounded-lg border border-[#d6d3d1] bg-white px-4 py-3 text-center text-sm shadow-sm" data-calendar-empty>
                       <p className="font-semibold">{EMPTY_GRID.words}</p>
-                      <p className="mt-2">
-                        {shareAddress ? (
-                          <ShareLink address={shareAddress} />
-                        ) : (
+                      {findHost && (
+                        <p className="mt-2">
                           <Link href="/search" className="inline-flex min-h-11 items-center rounded border border-neutral-500 px-3 text-sm">
                             {EMPTY_GRID.findHost}
                           </Link>
-                        )}
-                      </p>
+                        </p>
+                      )}
                     </div>
                   </div>
                 )}
