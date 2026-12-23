@@ -197,9 +197,10 @@ beside `followerCountOf`: for each follow of hers its begin and its end, where t
 unfollow, a block between the two, and his account's pause or closing; nothing else leaves the server. The line is a plain drawing (SVG) in a new small component;
 no chart library. The button is `ShareLink` (`src/components/copy-link.tsx`). The phone apps get it with part 4.
 
-## Part 5, a plan, not built: one graph, and which post brought the requests (the founder, 22 December 2026)
+## Part 5: one graph, and which post brought the requests (the founder, 22 December 2026; the first of three pieces is built)
 
-Talked through with the founder on 22 December 2026, after parts 1 to 4 were merged. Nothing of it is built.
+Talked through with the founder on 22 December 2026, after parts 1 to 4 were merged. The founder said "go ahead
+and build part 5" the same day. What is built so far is in "What part 5 built, piece 1" below.
 
 **What the founder asked for, in the founder's words**
 
@@ -609,10 +610,50 @@ price, members): "ready with changes", thirteen points, all taken.** It said yes
 4. **Phone apps.** The page, both charts, the lines and the signals in both apps, walked on the iPhone
    simulator and the Android test phone. (It was part 3 until the followers graph came in between.)
 5. **One graph on her Home page, and which post brought the requests** (above), in three pull requests. A
-   plan only; waits for the founder's "go".
+   plan until the founder's "go" of 22 December 2026; piece 1 is built (below), pieces 2 and 3 are not yet.
 
 Each part: build, Astra reads the code, fix, pull request, CodeRabbit, merge when green, real check again
 after review edits.
+
+## What part 5 built, piece 1 (22 December 2026): the counting, and the one graph on "Insights"
+
+On the website only. The phone apps are sent what they were sent before, so a copy of the app from before
+this piece works unchanged (its request numbers leave members' bookings out, as the server's now do).
+
+- **Two new tables** (`drizzle/0148_post_request_days.sql`). `post_request_days`: one row per host and day
+  (her account, the day on her clock, the time zone it was counted in, the number). `host_price_changes`: the
+  moment, the old price, the new price and the call length the words will be said for.
+- **The day's number** goes up in `countRequestInStep` (`src/lib/posts/result-request.ts`), only when a post
+  of hers really got the request, in the same small step: if either count fails, both are undone and the
+  request goes on. A row counted in another time zone than hers of now starts again at one.
+- **Members' bookings are left out (G and H):** `bookAsMember` no longer counts for a post; the graph and the
+  line beside the visits read `askedOfHost` (`src/lib/people/contacts.ts`): sent to her, source `customer` or
+  `now`. `sentToHost` stays for everything else that used it.
+- **Her price changes are kept** from both places that change her price (`src/lib/profiles/price-changes.ts`,
+  called by `updateHostProfile` and `setTopPrice`): not for a closed account, not from or to zero, not when
+  the price stays. `updateHostProfile` now holds her account's line before her profile's, the order
+  `setTopPrice` already used. Nothing shows them yet (piece 2).
+- **Deleted:** both tables' rows at closing (`closing.ts`), once more at the wipe (`wiping.ts`), and after 35
+  days by the hourly round (`deleteOldRequestDays`, by the calendar; `deleteOldPriceChanges`, to the moment).
+- **One decision** (`countedFor`: the founder's switch on, and 5 followers) for everything that comes from the
+  counting. Without it `postResultsFor` hands out no "from posts", no order by requests and no lines.
+- **"Insights"** (`src/app/host/insights/page.tsx`, `src/components/insights-graph.tsx`): one drawing in place
+  of two. The followers line above, the bars under it in one frame, the lower part of a bar in the warm
+  colour for the requests that came from a post. Under it "134 followers · 10 more than 28 days ago" and
+  "25 requests ▪ 14 from posts · 6 from Available now" (a part with none is not there). The post dots are
+  gone. Her posts: "Most requests" (the default while a post of the 28 days has a request) or "Newest"
+  (`?order=newest`), two plain links; each post says its requests in bold and its views under them.
+- **Words** in `src/lib/posts/words.ts`; rules with tests in `src/lib/posts/result-rules.ts` (`barParts`,
+  `byMostRequests`, `resultParts`, `keptFromDay`, `keptSince`).
+- **Legal:** the Privacy Policy draft of 22 December 2026 (sections 2.2, 4.1 and 7) was changed in place, since
+  it is not online; `docs/for-the-lawyer.md`, section 110, questions 10 to 13.
+- **Checked** on a private database with the test website running: `scripts/post-results-check.ts` (new
+  section 12 and three cases in the older sections), `scripts/top-price-check.ts` (her price changes),
+  `scripts/member-calls-check.ts` journey 1 (a booking with membership time counts for no post, no day and
+  is no request on her graph), `scripts/visits-check.ts` (3 requests, not 4: the member's booking that became
+  a call no longer counts), `scripts/app-posts-check.ts` (the apps' answer as before). And looked at in a
+  hidden Chrome at phone and computer width: a host with everything, one with three followers and three
+  requests (no "from posts", no row of two choices), one with nothing ("Nobody follows you yet.").
 
 ## What part 1 built (22 December 2026)
 
@@ -781,8 +822,14 @@ after review edits.
 
 - **A copy of the app from before part 4** sends no signals and has no "Insights": its views are not counted,
   and it still shows the lines about visits on its home screen.
-- **Part 5** (one graph, the two colours, "Most requests"): a plan only, see above. It holds the sort control
-  of choice C.
+- **Part 5, pieces 2 and 3:** her Home page in its new order with the graph on it, the mark for a change of
+  her price (the changes are kept already, nothing shows them), and the phone apps. Until piece 3 the apps
+  draw their two charts as before, with the post dots, and list her posts newest first.
+- **Part 5, piece 1, left out on purpose:** the lines about visits stay on "Insights" as they were (they move
+  to nowhere: the plan puts no visits on Home). A booking with membership time that was counted for a post
+  before this piece stays in that post's number: nothing says which of a post's requests it was. No button
+  to choose the order with a script: two plain links. No limit on how many days of numbers a host's time
+  zone change hides: they come back by themselves as new days are counted.
 - **Left out on purpose:** credit for a request days after a view (nobody can know which post did it; the
   chart covers it); splitting one request between posts; YouTube's own play counts; money earned per post;
   any email or notification about results; charts longer than 28 days; views of posts on her own page (a

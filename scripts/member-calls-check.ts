@@ -438,10 +438,22 @@ async function main() {
       .values({ hostId: m.member.id, customerId: asker.id, startsAt: forPublic[0], endsAt: new Date(forPublic[0].getTime() + 15 * MIN), lengthMinutes: 15, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "waiting", requestKey: randomUUID(), requestedAt: new Date(), respondBy: new Date(Date.now() + DAY) })
       .returning();
     await db.insert(schema.busyEntries).values({ bookingId: toTheMember.id, userId: asker.id, startsAt: toTheMember.startsAt, endsAt: toTheMember.endsAt });
+    // The member pressed the host's name on a post a moment ago (plans/161-post-results.md): a note that a request at her ordinary price would count for.
+    const { postResultsFor } = await import("../src/lib/posts/results");
+    const [pressedPost] = await db.insert(schema.textPosts).values({ userId: host.id, words: "A post the member pressed" }).returning({ id: schema.textPosts.id });
+    await db.insert(schema.postPresses).values({ customerId: m.member.id, hostId: host.id, postId: pressedPost.id, text: true, pressedAt: new Date() });
+    const requestsShown = async () => (await postResultsFor(host.id, "America/New_York", new Date())).days.reduce((sum, day) => sum + day.requests, 0);
+    const shownBefore = await requestsShown();
     const key = randomUUID();
     const first = await book(m, forPublic[0], { key });
     const call = await callOf(first.booking);
     const payment = await pay(call);
+    // Part 5, F19: a booking with membership time is not a request in her numbers.
+    const [afterPress] = await db.select({ requests: schema.textPosts.resultRequests }).from(schema.textPosts).where(eq(schema.textPosts.id, pressedPost.id));
+    const dayRows = await db.select().from(schema.postRequestDays).where(eq(schema.postRequestDays.hostId, host.id));
+    check("a booking with membership time counts for no post, for no day, and is no request on her graph", (await switches()).postResults && first.outcome === "booked" && afterPress?.requests === 0 && dayRows.length === 0 && shownBefore === 1 && (await requestsShown()) === 1, `${afterPress?.requests} / ${dayRows.length} day rows / ${shownBefore} then ${await requestsShown()} on the graph`);
+    await db.delete(schema.postPresses).where(eq(schema.postPresses.hostId, host.id));
+    await db.delete(schema.textPosts).where(eq(schema.textPosts.id, pressedPost.id));
     check("a general time is booked at once: accepted, with the member price, no request and no card step", first.outcome === "booked" && first.booking.stage === "accepted" && first.booking.source === "member" && first.booking.pricePer15Cents === 750 && first.booking.totalCents === 1500 && Boolean(first.booking.decidedAt), `${first.outcome} ${first.booking.stage}`);
     check("its payment is money set aside in the month: held, $15.00, no hold end, no PaymentIntent", payment.kind === "member_call" && payment.status === "held" && payment.bookedCents === 1500 && payment.holdExpiresAt === null && payment.stripePaymentIntentId === null && payment.monthId === m.monthId && payment.feeFixedCents === 0);
     check("the call counts the host's time, at the member price", call.billing === "host" && call.pricePer15Cents === 750);

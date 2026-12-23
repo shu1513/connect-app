@@ -379,6 +379,12 @@ describe("which version is in effect", () => {
     expect(privacy).toContain("may be able to tell that your request came from that post");
     expect(privacy).toContain("| The note of which post of a host you pressed last (section 2.2) | Deleted by our clean-up, which runs about once an hour, once the note is 30 minutes old.");
     expect(flat("2026-12-21")).not.toContain("How a host's posts do");
+    // Part 5: the number per host and day, what the host can tell from it, a host's own price changes, and the 35 days.
+    expect(privacy).toContain("Each time we add to a post's third number, we also add one to a number for that host and that day: how many of the day's requests came from a post. It holds no name and no post, and is deleted after 35 days. A call booked with membership time is not counted as a request here.");
+    expect(privacy).toContain("**A host's price changes.** When a host changes their price, we keep when it changed, the old price and the new one for 35 days");
+    expect(privacy).toContain("**A host sees, for each of the last 28 days, how many of that day's requests came from a post,** as a number: never which post, and never who. A host with fewer than 5 followers is not shown it.");
+    expect(privacy).toContain("may be able to tell from it that your request came from a post, also after the post is gone");
+    expect(privacy).toContain("| The number of requests from posts for each host and each day, and a host's price changes (section 2.2) | 35 days, and deleted when the host's account is closed |");
   });
 
   it("the Privacy Policy of 17 December says that the hosts a person asks for a call, and the hosts they follow, see the accounts they connected (plans/132)", () => {

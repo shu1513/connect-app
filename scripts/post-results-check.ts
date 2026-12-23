@@ -2,12 +2,15 @@
  * Testing tool: post results (plans/161-post-results.md, part 2), against a local database. It makes its own
  * people, its own free host and her posts, so no money and no Stripe are involved, and plays the counting through:
  * a view, a press on her name, a request within 30 minutes, the line she reads, the 5 followers, the founder's
- * switch, and the clean-up of the press notes. And the followers graph of part 3: her number day by day.
+ * switch, and the clean-up of the press notes. And the followers graph of part 3: her number day by day. And part
+ * 5: the day's number of requests from a post, the graph's own rule for a request, "from Available now", the two
+ * orders of her posts, and what closing an account and the clean-up after 35 days delete.
  *
  * It moves the founder's switches and puts them back, so it only runs on a database whose name ends in "_check".
  *
- * Not covered here: a member's booking (a membership needs a paid host with a payout account; it counts through the
- * same `countRequestInStep`), the browser's own part (half of a post on the screen for one second), and wiping an
+ * Not covered here: a member's booking with membership time (a membership needs a paid host with a payout account;
+ * that it counts for no post is in scripts/member-calls-check.ts), a host's price changes
+ * (scripts/top-price-check.ts), the browser's own part (half of a post on the screen for one second), and wiping an
  * account. The words and the numbers' rules are in src/lib/posts/result-rules.test.ts.
  *
  * Usage: DATABASE_URL=postgres://…/…_check npx tsx --conditions=react-server scripts/post-results-check.ts
@@ -24,6 +27,8 @@ const RUN = randomUUID().slice(0, 8);
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 const LA = "America/Los_Angeles";
+/** The calendar day of a moment on a clock: "2026-12-22". */
+const dayIn = (timeZone: string, at: Date) => new Intl.DateTimeFormat("en-CA", { timeZone }).format(at);
 
 let failures = 0;
 function check(label: string, ok: boolean, detail: unknown = "") {
@@ -39,13 +44,19 @@ async function main() {
   const { setSwitches, switches } = await import("../src/lib/safety/switches");
   const C = await import("../src/lib/posts/result-counting");
   const { postResultsFor } = await import("../src/lib/posts/results");
-  const { deleteOldPresses } = await import("../src/lib/retention");
+  const { deleteOldPresses, deleteOldRequestDays, deleteOldPriceChanges } = await import("../src/lib/retention");
+  const { closeAccount } = await import("../src/lib/profiles/closing");
   const { followSpansOf, followerCountOf } = await import("../src/lib/follows/followers");
   const { followerGraph, followerLine, hasFollowerGraph } = await import("../src/lib/follows/graph-rules");
   const { chartFrom } = await import("../src/lib/posts/result-rules");
   const videos = schema.networkPosts;
   const texts = schema.textPosts;
   const presses = schema.postPresses;
+  const dayRows = schema.postRequestDays;
+  /** A host's numbers per day as they are kept: "2026-12-22 America/Los_Angeles 2", the oldest day first. */
+  const daysOf = async (hostId: string) => (await db.select().from(dayRows).where(eq(dayRows.hostId, hostId)).orderBy(dayRows.day)).map((row) => `${row.day} ${row.timeZone} ${row.requests}`).join(", ");
+  /** The sum of them: this script's requests may fall on two days when it runs over midnight. */
+  const fromPostsKept = async (hostId: string) => (await db.select().from(dayRows).where(eq(dayRows.hostId, hostId))).reduce((sum, row) => sum + row.requests, 0);
 
   const made: string[] = [];
   async function person(name: string) {
@@ -150,6 +161,7 @@ async function main() {
     check("the note stays its 30 minutes", (await noteOf(ben.id, maya.id))?.postId === postA);
     await ask(ben, maya.id);
     check("a second request inside the 30 minutes counts too, and he is not new any more (R3, R5)", (await numbersOf(postA)) === "2/2/2/1", await numbersOf(postA));
+    check("part 5: each of the two raised the day's number of requests from a post, kept with her time zone and no name", (await fromPostsKept(maya.id)) === 2 && (await db.select().from(dayRows).where(eq(dayRows.hostId, maya.id))).every((row) => row.timeZone === LA && row.day <= dayIn(LA, new Date())), await daysOf(maya.id));
     const f2 = followers[1];
     await ask(f2, maya.id);
     check("a request that came another way counts for no post (R6)", (await numbersOf(postA)) === "2/2/2/1" && (await numbersOf(textPost, true)) === "1/1/0/0", await numbersOf(postA));
@@ -262,6 +274,7 @@ async function main() {
     console.log("\n10. A host with more than 30 posts in the chart's days");
     await db.insert(texts).values(Array.from({ length: 33 }, (_, at) => ({ userId: other.id, words: `Post ${at + 1} of many ${RUN}`, createdAt: new Date(Date.now() - (1 + Math.floor(at / 3)) * DAY - at * MINUTE) })));
     const many = await postResultsFor(other.id, LA, new Date());
+    check("with no request counted for a post of hers, there is no order by requests", many.most === null && many.fromPosts === 0);
     check("the list holds her newest 30, the chart a dot's worth for all 34 (R7)", many.posts.length === 30 && many.days.reduce((sum, day) => sum + day.posts, 0) === 34, `${many.posts.length} listed, ${many.days.reduce((sum, day) => sum + day.posts, 0)} in the chart`);
 
     await db.delete(texts).where(eq(texts.id, textPost));
@@ -303,10 +316,86 @@ async function main() {
     check("the line under the graph", followerLine(graph) === "2 followers · 4 fewer than 28 days ago" && hasFollowerGraph(graph), followerLine(graph));
     const nobody = await followSpansOf(other.id, chartFrom(new Date()));
     check("a host nobody ever followed has no graph", !hasFollowerGraph(followerGraph(new Date(), LA, nobody.steady, nobody.moving)));
+
+    // ----------------------------------------------------------------------
+    console.log("\n12. Part 5: the day's number of requests from a post, and what the one graph is drawn from");
+    const total = (page: Awaited<ReturnType<typeof postResultsFor>>) => page.days.reduce((sum, day) => sum + day.requests, 0);
+    check("a request the count failed for, one sent with the switch off, and one that waited for the post's line raised no day: four were counted, as on the post", (await fromPostsKept(maya.id)) === 4 && (await numbersOf(postA)) === "2/6/4/1", `${await daysOf(maya.id)} / ${await numbersOf(postA)}`);
+    const newer = await video(maya, `A newer video nobody pressed ${RUN}`, 60 * MINUTE);
+    let five = await postResultsFor(maya.id, LA, new Date());
+    check("her graph: eleven requests, four of them from posts, on the days they were sent", total(five) === 11 && five.fromPosts === 4 && five.days.every((day) => day.fromPosts <= day.requests), `${total(five)} / ${five.fromPosts}`);
+    check("\"Newest\": the newest post first; \"Most requests\": the one with four requests first, then the others, the newer first", five.posts.map((post) => post.id).join() === [newer, postA, oldPost].join() && five.most?.map((post) => post.id).join() === [postA, newer, oldPost].join(), `${five.posts.map((post) => post.words)} / ${five.most?.map((post) => post.words)}`);
+    const best = five.most?.[0];
+    check("a post says its requests to stand out and its views under them; the one line an older app reads is as it was", best?.requests === "4 requests · 1 from a new person" && best.views === "2 views · 6 opened your page" && best.line === "2 views · 6 opened your page · 4 requests · 1 from a new person" && five.most?.[1].requests === null && five.most?.[1].views === null, `${best?.requests} / ${best?.views} / ${best?.line}`);
+
+    // One decision for everything that comes from the counting: four followers, or the founder's switch.
+    // (Six people follow her by now: the five, and the one with two tabs.)
+    const leaving = and(inArray(schema.follows.followerId, [followers[4].id, tab.id]), eq(schema.follows.hostId, maya.id));
+    await db.update(schema.follows).set({ unfollowedAt: new Date() }).where(leaving);
+    const four = await postResultsFor(maya.id, LA, new Date());
+    check("with 4 followers the answer holds no \"from posts\", no order by requests and no lines; the requests are all there", four.fromPosts === 0 && four.most === null && four.days.every((day) => day.fromPosts === 0) && four.posts.every((post) => post.line === null && post.requests === null && post.views === null && post.count === 0) && total(four) === 11, `${four.fromPosts} / ${total(four)}`);
+    await db.update(schema.follows).set({ unfollowedAt: null }).where(leaving);
+    await setSwitches({ postResults: false });
+    try {
+      const off = await postResultsFor(maya.id, LA, new Date());
+      check("and the same with the founder's switch off", off.fromPosts === 0 && off.most === null && off.posts.every((post) => post.line === null && post.requests === null && post.views === null) && total(off) === 11, `${off.fromPosts} / ${total(off)}`);
+    } finally {
+      await setSwitches({ postResults: true });
+    }
+
+    // The graph's own rule for a request (F19), and "from Available now" (F23).
+    const mayas = await db.select({ id: schema.bookings.id }).from(schema.bookings).where(eq(schema.bookings.hostId, maya.id)).orderBy(schema.bookings.createdAt);
+    const turn = (index: number, change: Partial<typeof schema.bookings.$inferInsert>) => db.update(schema.bookings).set(change).where(eq(schema.bookings.id, mayas[index].id));
+    check("none of them was made while she was \"Available now\"", five.fromNow === 0);
+    await turn(10, { source: "member" });
+    await turn(9, { source: "admin" });
+    await turn(8, { requestedAt: null });
+    await turn(7, { source: "now" });
+    await turn(6, { source: "now" });
+    five = await postResultsFor(maya.id, LA, new Date());
+    check("a booking with membership time, a test call and a request given up at the card step are not requests on her graph; one sent while she was \"Available now\" is, and is counted as that", total(five) === 8 && five.fromNow === 2, `${total(five)} / ${five.fromNow}`);
+    check("a day never shows more from posts than it has requests", five.days.every((day) => day.fromPosts <= day.requests) && five.fromPosts <= 8, `${five.fromPosts}`);
+    await db.update(dayRows).set({ requests: 99 }).where(eq(dayRows.hostId, maya.id));
+    five = await postResultsFor(maya.id, LA, new Date());
+    check("not even when the kept number says more", five.fromPosts === 8 || five.days.every((day) => day.fromPosts <= day.requests), `${five.fromPosts}`);
+
+    // Her time zone changed: a day counted on another clock is not shown, and starts again at one.
+    await db.update(dayRows).set({ timeZone: "Asia/Tokyo", requests: 3 }).where(eq(dayRows.hostId, maya.id));
+    five = await postResultsFor(maya.id, LA, new Date());
+    check("a day counted in another time zone than hers of now is not shown", five.fromPosts === 0 && five.days.every((day) => day.fromPosts === 0), `${five.fromPosts}`);
+    const zoe = await person("zoe");
+    await follow(zoe.id, maya.id);
+    await C.notePress(zoe.id, postA, new Date());
+    await ask(zoe, maya.id);
+    const today = (await db.select().from(dayRows).where(and(eq(dayRows.hostId, maya.id), eq(dayRows.day, dayIn(LA, new Date())))))[0];
+    check("the next request from a post starts that day again at one, in her time zone of now", today?.requests === 1 && today.timeZone === LA && (await postResultsFor(maya.id, LA, new Date())).fromPosts === 1, await daysOf(maya.id));
+    const tokyo = await postResultsFor(maya.id, "Asia/Tokyo", new Date());
+    check("and read on another clock, nothing of it is shown", tokyo.fromPosts === 0);
+
+    // The best post may be an old one: the order is made before the cut to 30.
+    for (const one of followers) await follow(one.id, other.id);
+    const [oldest] = await db.select({ id: texts.id, words: texts.words }).from(texts).where(eq(texts.userId, other.id)).orderBy(texts.createdAt).limit(1);
+    await db.update(texts).set({ resultRequests: 3, resultNewRequests: 2 }).where(eq(texts.id, oldest.id));
+    const long = await postResultsFor(other.id, LA, new Date());
+    check("with more than 30 posts, the one with the most requests stands first although it is not among the newest 30", long.most?.length === 30 && long.most[0].id === oldest.id && long.most[0].requests === "3 requests · 2 from new people" && !long.posts.some((post) => post.id === oldest.id), `${long.most?.[0]?.words} / ${long.most?.length}`);
+
+    // The clean-up after 35 days, and closing her account.
+    const dayAgo = (days: number) => new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate() - days)).toISOString().slice(0, 10);
+    await db.insert(dayRows).values([{ hostId: gina.id, day: dayAgo(36), timeZone: LA, requests: 2 }, { hostId: gina.id, day: dayAgo(35), timeZone: LA, requests: 3 }]);
+    const changes = schema.hostPriceChanges;
+    await db.insert(changes).values([{ hostId: gina.id, changedAt: new Date(Date.now() - 35 * DAY - MINUTE), wasPer15Cents: 2000, nowPer15Cents: 2400, lengthMinutes: 30 }, { hostId: gina.id, changedAt: new Date(Date.now() - 35 * DAY + MINUTE), wasPer15Cents: 2400, nowPer15Cents: 3000, lengthMinutes: 30 }]);
+    await deleteOldRequestDays(new Date());
+    await deleteOldPriceChanges(new Date());
+    const kept = await db.select().from(changes).where(eq(changes.hostId, gina.id));
+    check("a day's number more than 35 days back is deleted, the 35th day stays; a price change older than 35 days is deleted, a younger one stays", (await daysOf(gina.id)) === `${dayAgo(35)} ${LA} 3` && kept.length === 1 && kept[0].nowPer15Cents === 3000 && (await fromPostsKept(maya.id)) > 0, `${await daysOf(gina.id)} / ${kept.length}`);
+    await closeAccount({ userId: gina.id, by: gina.id, byOwner: true });
+    check("closing her account deletes her numbers per day and her price changes, and nobody else's", (await daysOf(gina.id)) === "" && (await db.select().from(changes).where(eq(changes.hostId, gina.id))).length === 0 && (await fromPostsKept(maya.id)) > 0, await daysOf(gina.id));
   } finally {
     // What this run made is removed, so the next run starts clean. (People are left as test data, like the other booking scripts do.)
     if (made.length) {
       await db.delete(presses).where(or(inArray(presses.customerId, made), inArray(presses.hostId, made)));
+      await db.delete(dayRows).where(inArray(dayRows.hostId, made));
+      await db.delete(schema.hostPriceChanges).where(inArray(schema.hostPriceChanges.hostId, made));
       const ids = (await db.select({ id: schema.bookings.id }).from(schema.bookings).where(or(inArray(schema.bookings.customerId, made), inArray(schema.bookings.hostId, made)))).map((b) => b.id);
       if (ids.length) {
         await db.delete(schema.busyEntries).where(inArray(schema.busyEntries.bookingId, ids));

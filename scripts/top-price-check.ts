@@ -40,6 +40,8 @@ async function main() {
     if (people.length === 0) return;
     await db.delete(schema.adminActions).where(inArray(schema.adminActions.adminId, people));
     await db.delete(schema.membershipOffers).where(inArray(schema.membershipOffers.hostId, people));
+    await db.delete(schema.hostPriceChanges).where(inArray(schema.hostPriceChanges.hostId, people));
+    await db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, people));
     await db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, people));
     await db.delete(schema.user).where(inArray(schema.user.id, people));
   }
@@ -73,6 +75,8 @@ async function main() {
       throw error;
     }
   }
+  /** Her price changes as they are kept for her graph (plans/161-post-results.md, part 5), the oldest first: "2000>100000/30". */
+  const changesOf = async (id: string) => (await db.select().from(schema.hostPriceChanges).where(eq(schema.hostPriceChanges.hostId, id)).orderBy(schema.hostPriceChanges.changedAt)).map((row) => `${row.wasPer15Cents}>${row.nowPer15Cents}/${row.lengthMinutes}`).join(" ");
   const emailsTo = async (name: string) => db.select({ subject: schema.emailOutbox.subject, body: schema.emailOutbox.body }).from(schema.emailOutbox).where(eq(schema.emailOutbox.to, emailOf(name)));
   const recordOf = async (id: string) => db.select().from(schema.adminActions).where(and(eq(schema.adminActions.adminId, ids.founder), eq(schema.adminActions.targetUserId, id))).orderBy(schema.adminActions.createdAt);
 
@@ -95,6 +99,8 @@ async function main() {
     }
     check("someone who applies is refused above $1,000 too", applied === "Your price can be up to $1,000.00 per 15 minutes.", applied);
     check("a host cannot give herself a top price: what her form sends is not taken", (await save(ids.hana, "hana", 100_000, { topPricePer15Cents: 250_000 })) === null && (await profileOf(ids.hana)).topPricePer15Cents === null);
+    check("her one real change is kept for her graph, said for 30 minutes while she has no calendar; a refused price and the same price saved again are not", (await changesOf(ids.hana)) === "2000>100000/30", await changesOf(ids.hana));
+    check("and keeping it made her no calendar", (await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, ids.hana))).length === 0);
 
     console.log("\nThe founder gives one host a higher top price");
     check("not above everyone's: refused", /must be more than that/.test(String(await setTop(ids.hana, 100_000))));
@@ -123,6 +129,9 @@ async function main() {
     check("the founder's record says both", notes.length === 2 && notes[1].detail === "Top price per 15 minutes: from $2,000.00 to $1,500.00. The host's price came down from $2,000.00 to $1,500.00.", notes);
     const raised = await setTop(ids.hana, 250_000);
     check("raised to the ceiling, $2,500: her price stays, no email", typeof raised !== "string" && raised.priceLoweredFrom === null && (await profileOf(ids.hana)).pricePer15Cents === 150_000 && (await emailsTo("hana")).length === 1);
+    check("a price the founder's change brought down is kept as her own change is; a top price that leaves her price alone is not", (await changesOf(ids.hana)) === "2000>100000/30 100000>200000/30 200000>150000/30", await changesOf(ids.hana));
+    // From now on her page offers 45 and 60 minutes: the words on her graph are said for the first of them.
+    await db.insert(schema.hostCalendars).values({ userId: ids.hana, timeZone: "America/New_York", lengths: "45,60", noticeMinutes: 10, horizonWeeks: 2, breakMinutes: 0 });
 
     console.log("\nA regular price is never below a member's price");
     check("she saves $2,400", (await save(ids.hana, "hana", 240_000)) === null);
@@ -144,6 +153,7 @@ async function main() {
     check("the founder's record says it was removed", last?.action === "top price removed" && last.detail === "Top price per 15 minutes: from $2,200.00 to $1,000.00. The host's price came down from $2,200.00 to $1,000.00.", last);
     check("she is told by email each time her price came down", (await emailsTo("hana")).length === 3);
     check("she is refused above $1,000 again", (await save(ids.hana, "hana", 100_001)) === "Your price can be up to $1,000.00 per 15 minutes.");
+    check("every change since is kept with the length her page offers first at that moment, a refused lowering is not", (await changesOf(ids.hana)) === "2000>100000/30 100000>200000/30 200000>150000/30 150000>240000/45 240000>220000/45 220000>100000/45", await changesOf(ids.hana));
     check("taking it away twice: refused", /already \$1,000\.00/.test(String(await setTop(ids.hana, null))));
 
     console.log("\nThe database's own word");
@@ -156,7 +166,11 @@ async function main() {
       }
       check(`a top price ${label} is refused by the database itself`, refused);
     }
-    check("the other host was never touched", (await profileOf(ids.ben)).pricePer15Cents === 2_000 && (await profileOf(ids.ben)).topPricePer15Cents === null && (await emailsTo("ben")).length === 0);
+    check("the other host was never touched", (await profileOf(ids.ben)).pricePer15Cents === 2_000 && (await profileOf(ids.ben)).topPricePer15Cents === null && (await emailsTo("ben")).length === 0 && (await changesOf(ids.ben)) === "");
+
+    console.log("\nA price of zero is never on her graph");
+    await db.update(schema.hostProfiles).set({ pricePer15Cents: 0 }).where(eq(schema.hostProfiles.userId, ids.ben));
+    check("a host without a price who sets one: saved, and no change is kept (the graph never says \"free\")", (await save(ids.ben, "ben", 2_000)) === null && (await profileOf(ids.ben)).pricePer15Cents === 2_000 && (await changesOf(ids.ben)) === "", await changesOf(ids.ben));
 
     console.log("\nA host whose account is closed");
     await setTop(ids.ben, 200_000);
@@ -165,6 +179,9 @@ async function main() {
     const closed = await setTop(ids.ben, null);
     check("taking it away still lowers the price, and says that no email was written", typeof closed !== "string" && closed.priceLoweredFrom === 200_000 && closed.told === false, closed);
     check("and none was written", (await emailsTo("ben")).length === 0 && (await profileOf(ids.ben)).pricePer15Cents === 100_000);
+    check("a closed account gets no history: only the change from before the closing is kept", (await changesOf(ids.ben)) === "2000>200000/30", await changesOf(ids.ben));
+    const closedSave = await save(ids.ben, "ben", 90_000);
+    check("nor from a save that reaches a closed account", (await changesOf(ids.ben)) === "2000>200000/30", `${closedSave ?? "saved"}: ${await changesOf(ids.ben)}`);
   } finally {
     await cleanUp();
   }

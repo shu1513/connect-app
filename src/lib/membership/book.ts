@@ -28,7 +28,6 @@ import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { identityState } from "@/lib/safety/identity";
 import { switches } from "@/lib/safety/switches";
 import { endWaitInStep } from "@/lib/waits/end";
-import { countRequestInStep } from "@/lib/posts/result-request";
 import { hostForMember } from "./access";
 import { takeNow } from "./charge";
 import { lockMembership, lockMonth } from "./locks";
@@ -352,9 +351,7 @@ async function bookInOneStep(asked: Input, found: { membership: Membership; mont
     const [booking] = again
       ? await tx.update(schema.bookings).set(terms).where(eq(schema.bookings.id, again.id)).returning()
       : await tx.insert(schema.bookings).values({ ...terms, requestKey: input.requestKey }).returning();
-    // Post results (plans/161-post-results.md): a member's booking counts for the post that brought it here, where
-    // the call is booked, not at the earlier step before his payment, which can fail.
-    await countRequestInStep(tx, booking, now);
+    // (A booking with membership time is not a request in a host's numbers, and counts for no post: plans/161-post-results.md, part 5, F19.)
 
     // Both people are now taken (the host for the call and the break after it). If either already is, the database refuses.
     await tx.insert(schema.busyEntries).values([
