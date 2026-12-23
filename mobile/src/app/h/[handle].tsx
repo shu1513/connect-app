@@ -21,6 +21,8 @@ import { HostVideos } from "@/posts/host-videos";
 import { IntroVideo } from "@/posts/intro-video";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words, useKeepInSight, usePageView } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
+import { WeTalkedLines } from "@/home/we-talked";
+import { photosTogether } from "../../../../src/lib/home/we-talked";
 import { Sentence } from "@/ui/sentence";
 import { shape, type, useColors } from "@/ui/theme";
 
@@ -363,7 +365,17 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
       <Page refreshing={pulling} onRefresh={() => void pull()} still={holding}>
         <BackLink onBack={back} />
         <View style={styles.head}>
-          <Photo photoId={page.photoId} name={page.name} big />
+          {/* Her photo, with the visitor's own small on its corner once the two have talked (plans/164-we-talked.md, rule 20). */}
+          {page.together?.ownPhotoId && photosTogether(page.together.times, page.together.ownPhotoId, page.photoId) ? (
+            <View style={styles.photos}>
+              <Photo photoId={page.photoId} name={page.name} big />
+              <View style={[styles.ownPhoto, { borderColor: colors.surface }]}>
+                <Photo photoId={page.together.ownPhotoId} name="" small />
+              </View>
+            </View>
+          ) : (
+            <Photo photoId={page.photoId} name={page.name} big />
+          )}
           <View style={styles.headWords}>
             {/* Her name is the big line, and all her accounts stand right under it, one under the other, each leading to that account (the
                 founder, 15 December 2026). Never the Connect handle as "@handle" (plans/62-stand-in-hosts.md, decision 28). */}
@@ -378,6 +390,8 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
               </Pressable>
             ))}
             {page.rating ? <Text style={[styles.small, { color: colors.text }]}>{ratingWords(page.rating, "")}</Text> : null}
+            {/* "We talked 7 times · Since March" and "Last time Dec 2", for someone who has talked with her (rule 20). */}
+            {page.together ? <WeTalkedLines talked={page.together} name={null} /> : null}
           </View>
         </View>
 
@@ -645,6 +659,8 @@ function Lengths({ lengths, chosen, onChoose }: { lengths: AppHostPage["ask"]["l
 const styles = StyleSheet.create({
   head: { flexDirection: "row", gap: 16, alignItems: "center" },
   headWords: { flex: 1, gap: 2 },
+  photos: { marginRight: 10, marginBottom: 6 },
+  ownPhoto: { position: "absolute", right: -10, bottom: -6, borderWidth: 2, borderRadius: 999 },
   name: { fontSize: type.title, fontWeight: "700", lineHeight: 32, letterSpacing: -0.3 },
   small: { fontSize: type.small, lineHeight: 20 },
   bold: { fontWeight: "700" },

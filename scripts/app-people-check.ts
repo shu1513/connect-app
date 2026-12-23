@@ -4,6 +4,8 @@
  *
  *   GET  /api/app/contacts
  *   POST /api/app/contacts/[key]/note | invite | take-back
+ *   GET  /api/app/contacts/[key]/notes           her notes for each call with one person (plans/164, part 4)
+ *   POST /api/app/calls/[id]/call-note           one call's own note
  *   GET  /api/app/following
  *   POST /api/app/following/[key]/unfollow | choices
  *
@@ -36,7 +38,7 @@ import http from "node:http";
 import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
-import type { AppContact, AppContacts, AppHostMembership, AppFollowedHost, AppFollower, AppFollowers, AppFollowing, AppNoteSaved, AppPart, AppStart, Refusal } from "../src/lib/app-door/types";
+import type { AppCallNotes, AppContact, AppContacts, AppHostMembership, AppHostPage, AppFollowedHost, AppFollower, AppFollowers, AppFollowing, AppNoteSaved, AppPart, AppStart, Refusal } from "../src/lib/app-door/types";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -283,11 +285,11 @@ async function main() {
     await setSwitches({ ...before, memberships: "named", membershipsHosts: [...new Set([...before.membershipsHosts, maya.id])], appMemberships: "on", appAvailableNow: true });
 
     // Who has talked with whom. Maya and Ben: two calls that count, a test call and one that only Ben joined.
-    await talked(maya.id, ben.id, 9);
+    const firstWithBen = await talked(maya.id, ben.id, 9);
     const lastWithBen = await talked(maya.id, ben.id, 2);
     await talked(maya.id, ben.id, 4, { source: "admin" });
     await talked(maya.id, ben.id, 3, { joined: [ben.id] });
-    await talked(olga.id, ben.id, 5);
+    const olgaWithBen = await talked(olga.id, ben.id, 5);
     await talked(maya.id, emma.id, 6);
     await talked(maya.id, mona.id, 7);
     await talked(maya.id, jay.id, 8, { joined: [maya.id] });
@@ -321,8 +323,8 @@ async function main() {
     const bens = (await contacts(ben)).body;
     const benForMaya = personOn(mayas, ben.name);
     const mayaForBen = personOn(bens, maya.displayName);
-    check("the list has its title, no line under it and nothing else around the people", keys(mayas) === "intro,none,people,said,title" && mayas?.title === CONTACTS_WORDS.title && mayas.intro === null && mayas.none === null && mayas.said === null);
-    check("each person is sent with exactly these parts", mayas !== null && mayas.people.length > 0 && mayas.people.every((one) => keys(one) === "accounts,calls,checkIn,datedNotes,invite,inviteHours,key,manage,membership,message,name,note,page,pastCalls,photoId,write"), mayas?.people.map(keys).join(" | "));
+    check("the list has its title, no line under it and nothing else around the people", keys(mayas) === "intro,none,ownPhotoId,people,said,title" && mayas?.title === CONTACTS_WORDS.title && mayas.intro === null && mayas.none === null && mayas.said === null, keys(mayas));
+    check("each person is sent with exactly these parts", mayas !== null && mayas.people.length > 0 && mayas.people.every((one) => keys(one) === "accounts,calls,checkIn,datedNotes,invite,inviteHours,key,manage,memberSince,membership,message,name,note,page,pastCalls,photoId,row,talked,write"), mayas?.people.map(keys).join(" | "));
     // A person's box (plans/139, part 3): the photo and account names a host is handed, "Message", and the past calls
     // one by one. The older parts ("calls", "write", the note's Save words) stay as they were, for an app from before.
     check(
@@ -404,6 +406,75 @@ async function main() {
     const benAsHost = [await press(ben, C, mayaKey, "note", { text: "About my host.", shown: null }), await press(ben, C, mayaKey, "invite"), await press(ben, C, mayaKey, "take-back", { invitation: "x" })];
     check("Ben cannot keep a note about Maya, invite her or take anything back with his mark for her: she was his host, never his customer in a call", (await hasAskedHost(ben.id, maya.id)) === true && benAsHost.every((reply) => refusal(reply) === "not_found" && reply.text === benAsHost[0].text) && (await noteOf(ben.id, maya.id)) === null && (await linksOf(ben.id, maya.id)).length === 0, benAsHost.map(refusal).join(" "));
     check("a mark of one list is of no use at the other", refusal(await press(ben, F, mayaKey, "unfollow")) === "not_found" && (await followOf(ben.id, maya.id)).unfollowedAt === null);
+
+    // ----------------------------------------------------------------------
+    console.log("\n4b. Short rows, and a note for each call (plans/164, part 4)");
+    const monaForMaya = personOn(mayas, mona.name);
+    check(
+      "Ben's row says \"Talked twice\", with the days of their first and last call that count; Mona's says \"Member\", with the day she became one",
+      benForMaya?.row === "Talked twice" && benForMaya.talked?.times === 2 && benForMaya.talked.firstAt === firstWithBen.startsAt.toISOString() && benForMaya.talked.lastAt === lastWithBen.startsAt.toISOString() && benForMaya.memberSince === null && monaForMaya?.row === `Talked once · ${CONTACTS_WORDS.member}` && monaForMaya.memberSince?.label === CONTACTS_WORDS.memberSince && monaForMaya.memberSince.at === now.toISOString(),
+      `${benForMaya?.row} / ${JSON.stringify(benForMaya?.talked)} / ${monaForMaya?.row} / ${JSON.stringify(monaForMaya?.memberSince)}`,
+    );
+    check("Ben's own list has Maya as a short row too: only the count, nothing about a membership", mayaForBen?.row === "Talked twice" && mayaForBen.memberSince === null, mayaForBen?.row);
+    const notesPath = (key: string) => `${C}/${key}/notes`;
+    const callNote = (who: Person | null, callId: string, body: unknown) => asApp(`/api/app/calls/${callId}/call-note`, { who, body });
+    const callNoteOf = async (hostId: string, callId: string) => (await db.select().from(schema.hostCallNotes).where(and(eq(schema.hostCallNotes.hostId, hostId), eq(schema.hostCallNotes.callId, callId))))[0]?.text ?? null;
+    const readNotes = async (who: Person | null, key: string) => {
+      const reply = await asApp(notesPath(key), { who });
+      return { reply, body: reply.status === 200 ? (reply.json as AppCallNotes) : null };
+    };
+    // plans/164, part 5: what Ben is sent on Maya's page, and who is sent nothing.
+    const herPage = async (who: Person | null) => {
+      const reply = await asApp(`/api/app/hosts/${maya.handle}`, { who });
+      return reply.status === 200 ? (reply.json as AppHostPage) : null;
+    };
+    const forBen = await herPage(ben);
+    check(
+      'on her page Ben is sent "We talked twice": the count, since when and when last, his own photo or none, and nothing else',
+      forBen?.together?.times === 2 && forBen.together.firstAt === firstWithBen.startsAt.toISOString() && forBen.together.lastAt === lastWithBen.startsAt.toISOString() && keys(forBen.together) === "firstAt,lastAt,ownPhotoId,times" && forBen.together.ownPhotoId === null,
+      JSON.stringify(forBen?.together),
+    );
+    const [forGuest, forHerself] = [await herPage(null), await herPage(maya)];
+    check("someone not signed in, and she herself, are sent none of it", forGuest !== null && forGuest.together === null && forHerself !== null && forHerself.together === null, JSON.stringify([forGuest?.together, forHerself?.together]));
+    await db.insert(schema.blocks).values({ blockerId: ben.id, blockedId: maya.id });
+    const whileHeBlocks = await herPage(ben);
+    await db.delete(schema.blocks).where(and(eq(schema.blocks.blockerId, ben.id), eq(schema.blocks.blockedId, maya.id)));
+    check("once Ben has blocked her, her page still answers him, without it", whileHeBlocks !== null && whileHeBlocks.together === null, JSON.stringify(whileHeBlocks?.together));
+    await db.insert(schema.blocks).values({ blockerId: maya.id, blockedId: ben.id });
+    const whileSheBlocks = await herPage(ben);
+    await db.delete(schema.blocks).where(and(eq(schema.blocks.blockerId, maya.id), eq(schema.blocks.blockedId, ben.id)));
+    check("her block of Ben takes nothing of it away: his own history never gives a block away", whileSheBlocks?.together?.times === 2, JSON.stringify(whileSheBlocks?.together));
+    const empty = await readNotes(maya, benKey);
+    check(
+      "Maya reads her notes for each call with Ben: the two calls that count, the last one first, each hers to write under, none written yet",
+      keys(empty.body) === "calls,max" && empty.body?.max === 5000 && empty.body.calls.length === 2 && empty.body.calls[0].id === lastWithBen.id && empty.body.calls[0].at === lastWithBen.startsAt.toISOString() && empty.body.calls[1].id === firstWithBen.id && empty.body.calls.every((one) => keys(one) === "at,hosted,id,text,words" && one.hosted && one.text === null),
+      empty.reply.text.slice(0, 300),
+    );
+    check("nobody signed in is refused there, and a browser too", refusal(await asApp(notesPath(benKey), {})) === "not_signed_in" && refusal(await asBrowser(notesPath(benKey), { jar: maya.jar })) === "not_the_app" && refusal(await asApp(`/api/app/calls/${lastWithBen.id}/call-note`, { body: { text: "x", shown: null } })) === "not_signed_in");
+    const others = [await readNotes(olga, benKey), await readNotes(ben, benKey), await readNotes(ben, mayaKey), await readNotes(maya, "nobody")];
+    check("another host with Maya's mark, Ben with either mark, and a mark that is nobody's are all the same \"not found\"", others.every((one) => refusal(one.reply) === "not_found" && one.reply.text === others[0].reply.text), others.map((one) => refusal(one.reply)).join(" "));
+    const CALL_NOTE = `Knee is better, run ${RUN}.`;
+    const lastingBefore = await noteOf(maya.id, ben.id);
+    const savedCall = await callNote(maya, lastWithBen.id, { text: CALL_NOTE, shown: null });
+    check("she saves a note for their last call, and is told so", savedCall.status === 200 && keys(savedCall.json) === "text,words" && (savedCall.json as AppNoteSaved).text === CALL_NOTE && (await callNoteOf(maya.id, lastWithBen.id)) === CALL_NOTE, `${savedCall.status} ${savedCall.text.slice(0, 160)}`);
+    const afterSave = await readNotes(maya, benKey);
+    check("it is read back under that call alone, and her lasting note is as it was", afterSave.body?.calls[0].text === CALL_NOTE && afterSave.body.calls[1].text === null && (await noteOf(maya.id, ben.id)) === lastingBefore);
+    check("nobody else is sent it: not Ben in his list, not Olga in hers or in her notes with him", !(await contacts(ben)).reply.text.includes(CALL_NOTE) && !(await contacts(olga)).reply.text.includes(CALL_NOTE) && !(await readNotes(olga, benForOlga?.key ?? "none")).reply.text.includes(CALL_NOTE));
+    const olderCall = await callNote(maya, lastWithBen.id, { text: "From an older copy.", shown: null });
+    check("a save from an older copy is refused, and the newer note stays", refusal(olderCall) === "not_valid" && sentence(olderCall).endsWith(WAITING_WORDS.noteNotSaved) && (await callNoteOf(maya.id, lastWithBen.id)) === CALL_NOTE, sentence(olderCall));
+    const notHers = [await callNote(ben, lastWithBen.id, { text: "His.", shown: null }), await callNote(maya, olgaWithBen.id, { text: "Not her call.", shown: null }), await callNote(olga, lastWithBen.id, { text: "Not her call.", shown: null })];
+    check(
+      "only the call's host keeps its note: Ben in the same call, Maya for Olga's call and Olga for Maya's are refused, and nothing is written",
+      notHers.every((reply) => reply.status !== 200) && (await callNoteOf(ben.id, lastWithBen.id)) === null && (await callNoteOf(maya.id, olgaWithBen.id)) === null && (await callNoteOf(olga.id, lastWithBen.id)) === null && (await callNoteOf(maya.id, lastWithBen.id)) === CALL_NOTE,
+      notHers.map((reply) => `${reply.status} ${refusal(reply)}`).join(" / "),
+    );
+    check("a note sent in the wrong form is refused", (await Promise.all([callNote(maya, lastWithBen.id, { text: 5, shown: null }), callNote(maya, lastWithBen.id, { text: "x" }), callNote(maya, "not-a-call", { text: "x", shown: null })])).every((reply) => reply.status !== 200) && (await callNoteOf(maya.id, lastWithBen.id)) === CALL_NOTE);
+    // An app from before this plan saves at the call's older address: that is still her lasting note, never the call's own.
+    const oldAddress = await asApp(`/api/app/calls/${lastWithBen.id}/note`, { who: maya, body: { text: `${lastingBefore ?? ""}\nFrom an older app.`.trim(), shown: lastingBefore } });
+    check("the older address of an installed app still saves her lasting note, and leaves the call's own note alone", oldAddress.status === 200 && (await noteOf(maya.id, ben.id)) === `${lastingBefore ?? ""}\nFrom an older app.`.trim() && (await callNoteOf(maya.id, lastWithBen.id)) === CALL_NOTE, `${oldAddress.status} ${oldAddress.text.slice(0, 160)}`);
+    await asApp(`/api/app/calls/${lastWithBen.id}/note`, { who: maya, body: { text: lastingBefore ?? "", shown: `${lastingBefore ?? ""}\nFrom an older app.`.trim() } });
+    const cleared = await callNote(maya, lastWithBen.id, { text: "", shown: CALL_NOTE });
+    check("emptying the call's note takes it away", cleared.status === 200 && (cleared.json as AppNoteSaved).text === null && (await callNoteOf(maya.id, lastWithBen.id)) === null);
 
     // ----------------------------------------------------------------------
     console.log("\n5. Inviting, and taking an invitation back");
@@ -725,6 +796,12 @@ async function main() {
     check("and such a row is only ever in Maya's own answers", answered.some((one) => one.who === maya.id && rows.some((row) => one.text.includes(row.id))) && !answered.some((one) => one.who !== maya.id && rows.some((row) => one.text.includes(row.id))));
     check("none holds what a person at Connect typed when pausing an account", !all.includes(PAUSE_REASON) && !all.includes(`reason ${RUN}`) && !/paused by the check script/i.test(all));
     check("Maya's note, with the word and the address she typed, is in her own answers and in nobody else's", answered.some((one) => one.who === maya.id && one.text.includes(NOTE)) && !answered.some((one) => one.who !== maya.id && (one.text.includes(NOTE) || one.text.includes(`ben-${RUN}@example.test`))));
+    // plans/164, part 5 (Astra's point 1), last because it adds a call: Olga was once Maya's customer. On Olga's own
+    // page Maya is sent nothing (that her customer has a page is Olga's to tell); on Maya's page Olga is sent the call.
+    await talked(maya.id, olga.id, 1);
+    const olgasPageForMaya = await asApp(`/api/app/hosts/${olga.handle}`, { who: maya });
+    check("a host who was only ever someone's host is sent none of it on that customer's own page", olgasPageForMaya.status === 200 && (olgasPageForMaya.json as AppHostPage).together === null, String(olgasPageForMaya.status));
+    check("and that customer is sent it on her page", (await herPage(olga))?.together?.times === 1);
   } finally {
     await switchesBack().catch(() => {
       failures++;
@@ -746,6 +823,7 @@ async function main() {
     const bookings = (await db.select({ id: schema.bookings.id }).from(schema.bookings).where(or(inArray(schema.bookings.hostId, ids), inArray(schema.bookings.customerId, ids)))).map((row) => row.id);
     const bookingIds = bookings.length ? bookings : [randomUUID()];
     await quietly(db.delete(schema.hostNotes).where(or(inArray(schema.hostNotes.hostId, ids), inArray(schema.hostNotes.customerId, ids))));
+    await quietly(db.delete(schema.hostCallNotes).where(inArray(schema.hostCallNotes.hostId, ids)));
     await quietly(db.delete(schema.follows).where(or(inArray(schema.follows.followerId, ids), inArray(schema.follows.hostId, ids))));
     await quietly(db.delete(schema.blocks).where(or(inArray(schema.blocks.blockerId, ids), inArray(schema.blocks.blockedId, ids))));
     await quietly(db.delete(schema.contributions).where(or(inArray(schema.contributions.hostId, ids), inArray(schema.contributions.contributorId, ids))));

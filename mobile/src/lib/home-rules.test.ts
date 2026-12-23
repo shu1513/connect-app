@@ -44,6 +44,15 @@ describe("the server's answer for the home page", () => {
     expect(isHome({ ...home, calls: [{ ...call("c1", "2026-11-20T20:00:00.000Z", 30), hosting: true, scheduled: { cents: 950 } }] })).toBe(true);
     expect(isHome({ ...home, calls: [{ ...call("c1", "2026-11-20T20:00:00.000Z", 30), hosting: true, scheduled: { cents: -1 } }] })).toBe(false);
     expect(isHome({ ...home, calls: [call("c1", "2026-11-20T20:00:00.000Z", 30)], next: { id: "c1", opensAt: "2026-11-20T19:50:00.000Z", notPaid: false, urgent: false }, noCall: null })).toBe(true);
+    // "We talked 7 times" (plans/164): the first call's start, her own photo, the customer's mark and her latest note.
+    const about = { words: "", idConfirmed: true, member: false, callsBefore: 2, lastCallAt: "2026-11-01T20:00:00.000Z", note: null };
+    expect(isHome({ ...home, calls: [call("c1", "2026-11-20T20:00:00.000Z", 30, { hosting: true, about: { ...about, firstCallAt: "2026-03-01T20:00:00.000Z", ownPhotoId: "p1", person: "mark", latestNote: { text: "Knee is better.", callAt: "2026-11-01T20:00:00.000Z" } } })] })).toBe(true);
+    expect(isHome({ ...home, calls: [call("c1", "2026-11-20T20:00:00.000Z", 30, { hosting: true, about: { ...about, firstCallAt: null, ownPhotoId: null, person: null, latestNote: null } })] })).toBe(true);
+    expect(isHome({ ...home, calls: [call("c1", "2026-11-20T20:00:00.000Z", 30, { hosting: true, about: { ...about, latestNote: { text: "", callAt: null } } })] })).toBe(false);
+    expect(isHome({ ...home, calls: [call("c1", "2026-11-20T20:00:00.000Z", 30, { hosting: true, about: { ...about, latestNote: { text: "x", callAt: "lately" } } })] })).toBe(false);
+    // The four come together, and a day is a day.
+    expect(isHome({ ...home, calls: [call("c1", "2026-11-20T20:00:00.000Z", 30, { hosting: true, about: { ...about, latestNote: null } })] })).toBe(false);
+    expect(isHome({ ...home, calls: [call("c1", "2026-11-20T20:00:00.000Z", 30, { hosting: true, about: { ...about, firstCallAt: "lately", ownPhotoId: null, person: null, latestNote: null } })] })).toBe(false);
     expect(
       isHome({
         ...home,

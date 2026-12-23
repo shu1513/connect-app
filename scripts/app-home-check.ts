@@ -452,7 +452,9 @@ async function main() {
       check("while her page is hidden there is no page named and no address to share", whileHidden?.page === null && whileHidden.shareUrl === null, JSON.stringify(whileHidden));
       await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, hostC.id));
       check("rule 1: about the customer of a call she hosts that is not over", hosted?.hosting === true && hosted.about?.words === "A question about lighting" && typeof hosted.about.idConfirmed === "boolean" && typeof hosted.about.callsBefore === "number");
-      check("rule 1: exactly the six things, no more", Object.keys(hosted?.about ?? {}).sort().join(",") === "callsBefore,idConfirmed,lastCallAt,member,note,words", Object.keys(hosted?.about ?? {}).join(","));
+      // The six things of rule 1, and the four of "We talked 7 times" (plans/164, part 4): the first call's start, her own photo, the customer's mark and her latest note.
+      check("rule 1: exactly these things, no more", Object.keys(hosted?.about ?? {}).sort().join(",") === "callsBefore,firstCallAt,idConfirmed,lastCallAt,latestNote,member,note,ownPhotoId,person,words", Object.keys(hosted?.about ?? {}).join(","));
+      check("the customer is named by a mark at most, never by an account id", hosted?.about !== undefined && hosted.about.person !== cust.id && !JSON.stringify(hosted.about).includes(cust.id));
       check("the customer's photo, because she is handed one for a booked call", hosted?.photoId === custPhoto);
       check("rule 1: nothing about the customer of a call that is over", finished !== undefined && !("about" in finished) && finished.photoId === null);
       // With $20.00 held for the coming call, her share of it (less 4.9% and 30 cents) is handed over as "scheduled"; without, nothing is.
