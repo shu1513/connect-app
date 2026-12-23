@@ -489,7 +489,8 @@ async function main() {
         const nextOne = addDays(tomorrow, 7);
         await open(1280, "/host/calendar", "[data-hours-window]");
         check("the page opened again, without the mark, opens as always: on today", (await daysShown()).split(",").includes(today));
-        while (!(await daysShown()).split(",").includes(nextOne)) await press("[data-hours-after]");
+        for (let step = 0; step < 4 && !(await daysShown()).split(",").includes(nextOne); step++) await press("[data-hours-after]");
+        if (!(await daysShown()).split(",").includes(nextOne)) throw new Error(`The calendar never reached ${nextOne}.`);
         check("a week on, both hours with three people stand out", (await spotOf(nextOne, "14:3"))?.kind === "filled" && (await spotOf(nextOne, "15:3"))?.kind === "filled" && (await spotOf(nextOne, "16:1"))?.kind === "plain");
 
         // On a phone: three days, the date in the middle. Tomorrow's 2 PM is open now, so she lands a week on.
@@ -718,6 +719,8 @@ async function main() {
     await db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids));
     await db.delete(schema.hostNotes).where(inArray(schema.hostNotes.hostId, ids));
     await db.delete(schema.blocks).where(or(inArray(schema.blocks.blockerId, ids), inArray(schema.blocks.blockedId, ids)));
+    // (The taken times of the part about the people who wait, should that part have stopped before its own clean-up: they hold on to their bookings.)
+    await db.delete(schema.busyEntries).where(inArray(schema.busyEntries.userId, ids));
     await db.delete(schema.bookings).where(or(inArray(schema.bookings.hostId, ids), inArray(schema.bookings.customerId, ids)));
     if (callIds.length) {
       await db.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, callIds));

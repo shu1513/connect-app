@@ -340,7 +340,8 @@ function Painter({
       earliest: earliestStart(at, booking.noticeMinutes, timeZone),
       blocksOn: (day) => blocksOn(saved, painted, day).blocks,
       taken: segmentsOf(stillTaken(moments(taken), at), lookDays, timeZone).map(partOf),
-      off: segmentsOf(moments(off), lookDays, timeZone).map(partOf),
+      // (Time off the same way: an end with seconds in it is in the way of the minute it ends in.)
+      off: segmentsOf(stillTaken(moments(off), at), lookDays, timeZone).map(partOf),
     });
   };
   const spots = spotsAt(draft, clock);

@@ -275,3 +275,24 @@ The founder said "build it part by part" on 22 December 2026. Part 1 is the webs
 - **More browser checks** (a drag across a number, a filled number by touch): the press and the drag are
   separate handlers that are each checked; the phone apps get their own walk in part 2.
 
+## CodeRabbit's read of part 1 (pull request 568, 22 December 2026)
+
+Six points, all small.
+
+**Taken**
+
+1. **Time off that ends with seconds in it**: its last minute is now in the way too, the same rounding the
+   taken times already had.
+2. **The check of the one filled hour** compares the whole set now (every Thursday she can still be booked
+   on, at 4 PM, and nothing else), where it only looked at the hour before.
+3. **The browser check cleans up after itself even when it stops half way**: the taken times are removed
+   before their bookings, and the walk to the next week gives up with a clear failure after four presses.
+
+**Not taken, and why**
+
+- **A proposed time that runs out while her calendar stays open** stays grey until she opens the page again.
+  The page would need each kept time's last moment as well; the grey only makes a number not pressable for
+  those minutes, and nothing wrong is saved. Listed under "Not built" with the numbers that do not refresh
+  by themselves.
+- **The hour that a clock change skips** (2 AM on one Sunday in March): already under "Not built" above.
+
