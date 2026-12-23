@@ -6319,6 +6319,22 @@ deleted when either account is wiped. The customer is never told that he was sug
 screen of the phone apps, with the same people, the same press and the same "×". Nothing
 new is stored and nothing is sent. Questions 5 to 8 are the same for the apps.
 
+**Added with plan 168 ("Follow up", 23 December 2026; asked for by the founder; website and
+phone apps).** The box "Haven't called lately" is now called "Haven't seen lately"; nothing
+else about it changed. Directly above it a host's home page can show a second
+box, "Follow up", with up to three people: photo (only where she is already shown it), name,
+"First call Dec 21" and a "Message" button that opens her conversation with that person.
+Someone is on it from 24 hours after the end of his first call with her as her customer until
+7 days after it, unless he has booked her again or she has written to him since. The same
+people are left out as on "Haven't seen lately" (question 8 applies to it too), and she is
+never told why someone is not there. A small "×" takes a person off the box; that is the one
+thing stored (who took whom off, and when), seen in its effect only by her, and deleted with
+either account. Connect sends nothing to anyone: no email, no message, no phone alert. Connect suggests no words; she writes herself.
+
+9. Question 5 again, sharper: this box suggests that a host write to a customer one day
+   after his first call, when he has not booked again. Is her message then advertising that
+   needs his consent, and does it matter that Connect suggested the moment?
+
 ## 107. Less to read on every screen: what was shortened or folded (new, 21 December 2026; asked for by the founder)
 
 The founder asked for a walk through every screen of the website and the apps, and for every

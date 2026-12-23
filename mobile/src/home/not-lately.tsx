@@ -2,7 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import type { AppConversationOpened, AppHome, AppNotLately } from "../../../src/lib/app-door/types";
+import type { AppConversationOpened, AppFollowUp, AppHome } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
 import { isConversationOpened } from "@/lib/conversation-rules";
@@ -19,8 +19,13 @@ const SHOWN = 3;
  * A touch on a person opens her conversation with him, the way "Message" in his box does; the small grey "×" takes
  * him off the row until his next call with her. Who is on the row, their words and their marks are the server's.
  * Nothing else is said: no count, and no reason why these people.
+ *
+ * The row "Follow up" (plans/168-follow-up.md) is drawn by it too, directly over this one: the same boxes, with
+ * its own address for the "×" (`hideStep`).
  */
-export function NotLately({ row, onChanged, refused }: { row: AppHome["lately"]; onChanged: () => Promise<void>; /** True when the answer says this person may not be here any more: the home screen then takes itself off. */ refused: (answer: Answer<unknown>) => boolean }) {
+type Person = AppFollowUp;
+
+export function NotLately({ row, hideStep = "not-lately-hide", onChanged, refused }: { row: AppHome["lately"] | AppHome["followUp"]; hideStep?: "not-lately-hide" | "follow-up-hide"; onChanged: () => Promise<void>; /** True when the answer says this person may not be here any more: the home screen then takes itself off. */ refused: (answer: Answer<unknown>) => boolean }) {
   const colors = useColors();
   const watch = useWatch();
   const working = useRef(false);
@@ -33,10 +38,10 @@ export function NotLately({ row, onChanged, refused }: { row: AppHome["lately"];
     changed.current = onChanged;
   }, [onChanged]);
   if (!row || row.people.length === 0) return null;
-  const shown = row.people.slice(0, SHOWN);
+  const shown: Person[] = row.people.slice(0, SHOWN);
   const words = said && shown.some((one) => one.key === said.key) ? said.words : null;
 
-  async function open(one: AppNotLately) {
+  async function open(one: Person) {
     if (working.current) return;
     working.current = true;
     // The conversation is opened only on the screen the person was touched on.
@@ -57,12 +62,12 @@ export function NotLately({ row, onChanged, refused }: { row: AppHome["lately"];
     setBusy(false);
   }
 
-  async function hide(one: AppNotLately) {
+  async function hide(one: Person) {
     if (working.current) return;
     working.current = true;
     setBusy(true);
     setSaid(null);
-    const answer = await ask<unknown>(`/api/app/contacts/${one.key}/not-lately-hide`, { body: {} });
+    const answer = await ask<unknown>(`/api/app/contacts/${one.key}/${hideStep}`, { body: {} });
     // Whatever came of it, the screen is read again: it shows the row there is. The buttons wait for that reading.
     if (!refused(answer)) {
       await changed.current();

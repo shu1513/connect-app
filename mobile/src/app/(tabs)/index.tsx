@@ -219,6 +219,8 @@ export default function HomePlace() {
       ) : null}
 
       {/* "Haven't called lately" (plans/158-check-in.md, part 4): up to three past customers, directly under the calendar as on the website (the founder, 21 December 2026). An older server sends none. */}
+      {/* "Follow up" (plans/168-follow-up.md): up to three people after their first call with her, directly over "Haven't called lately". An older server sends none. */}
+      <NotLately row={home.followUp} hideStep="follow-up-hide" onChanged={reload} refused={refused} />
       <NotLately row={home.lately} onChanged={reload} refused={refused} />
       <MemberTime lines={home.memberTime} />
       {/* Her numbers (plans/161-post-results.md, part 5): for everyone with a host profile. The page does not wait for them. */}
