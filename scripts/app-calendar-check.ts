@@ -209,7 +209,8 @@ async function main() {
     await db.insert(schema.hostProfiles).values({ userId: olga.id, handle: `ac${RUN}olga`, handleKey: `ac${RUN}olga`, displayName: `Olga Other ${RUN}`, pricePer15Cents: PRICE, status: "approved", usConfirmedAt: now });
     // A host needs a passed ID check to accept a call or use "Available now", a membership, a kept time or a project (plans/82): pretended here.
     await db.insert(schema.identityChecks).values({ userId: olga.id, stripeSessionId: `vs_host_${olga.id}`, status: "verified", adult: true, verifiedName: "Check Host", checkedAt: new Date() });
-    await setSwitches({ ...before, appMemberships: "on" });
+    // (And "Notify me" switched on, whatever this database had: one check below puts a waiting person on her week.)
+    await setSwitches({ ...before, appMemberships: "on", timeWaitsOff: false });
 
     // ----------------------------------------------------------------------
     console.log("\n1. Reading the calendar");

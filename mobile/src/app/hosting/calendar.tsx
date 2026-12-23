@@ -258,6 +258,8 @@ export default function HostCalendarScreen() {
     const done = answer.ok ? doneOf(answer.data) : null;
     if (done && "ask" in done) {
       setCut({ set, ask: done.ask, picks: startPicks(done.ask) });
+      // (The landing from her home page is used up: coming back from this step must not move the page to that hour again.)
+      setPlace(undefined);
       setSaid(null);
       working.current = false;
       setBusy(null);

@@ -356,3 +356,19 @@ example.
 **The second look** after these changes was on the Android test phone only: the iPhone simulator was in use
 by another session by then. The first walk, before them, was on both.
 
+## CodeRabbit's read of part 2 (pull request 569, 22 December 2026)
+
+Three points, all small.
+
+**Taken**
+
+1. **The landing could happen a second time** when she came back from the step for her members: the place
+   the page went to is forgotten once that step takes over.
+2. **The app check switches "Notify me" on** before it puts a waiting person on her week, so it does not
+   fail in a database where the switch was off.
+
+**Not taken, and why**
+
+- **Measuring the server's clock at the middle of the request** rather than at its end: the difference is
+  the time the answer travels, a fraction of a second, and the rule works in whole minutes.
+
