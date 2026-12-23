@@ -655,6 +655,15 @@ this piece works unchanged (its request numbers leave members' bookings out, as 
   hidden Chrome at phone and computer width: a host with everything, one with three followers and three
   requests (no "from posts", no row of two choices), one with nothing ("Nobody follows you yet.").
 
+## CodeRabbit's review of part 5, piece 1 (pull request 575, 22 December 2026)
+
+Four points, all "minor". Taken: if the one reading of the requests counted for posts fails, the graph is
+drawn without that part, and everything else (and everything an older app reads) stays; the check of member
+calls removes its test post also after a run that stopped half-way. Not taken: (a) "the new rows survive
+if the website is put back to an older version while the database keeps the new tables": true of every
+new table, and a matter of how a version is taken back, not of this code; (b) a check that could fail if
+midnight in Los Angeles passes in the few thousandths of a second between two of its lines.
+
 ## What part 1 built (22 December 2026)
 
 - The page `/host/posts`, "Post results": the chart of the last 28 days on her own clock, one bar a day with

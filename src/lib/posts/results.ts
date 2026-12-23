@@ -79,7 +79,18 @@ export async function postResultsFor(hostId: string, timeZone: string, now: Date
   // readings is then drawn as an ordinary one until the next look, and never the other way round (an ordinary
   // request coloured as if it came from a post). Only the days counted in the time zone she has now: a day counted
   // on another clock may be another day's requests.
-  const fromPostDays = counted ? await db.select({ day: kept.day, requests: kept.requests }).from(kept).where(and(eq(kept.hostId, hostId), eq(kept.timeZone, timeZone), gte(kept.day, firstDay))) : [];
+  // If this one reading fails, her graph is drawn without the part from posts: everything else on the page, and
+  // everything an older app reads, does not depend on it.
+  const fromPostDays = counted
+    ? await db
+        .select({ day: kept.day, requests: kept.requests })
+        .from(kept)
+        .where(and(eq(kept.hostId, hostId), eq(kept.timeZone, timeZone), gte(kept.day, firstDay)))
+        .catch((error) => {
+          console.error(`[insights] the requests counted for posts could not be read; the graph goes on without them (${error instanceof Error ? error.name : "unknown error"})`);
+          return [];
+        })
+    : [];
   const [sent, [open]] = await Promise.all([
     db
       .select({ at: schema.bookings.requestedAt, source: schema.bookings.source })
