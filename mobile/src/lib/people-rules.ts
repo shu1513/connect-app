@@ -7,7 +7,7 @@
  * No rule is here: who is on a list, who may be invited, who is available, and every sentence are
  * the server's.
  */
-import type { AppCheckIn, AppCheckInSet, AppCheckInSaved, AppContacts, AppInviteHours, AppFollowers, AppFollowing, AppPart } from "../../../src/lib/app-door/types";
+import type { AppCallNote, AppCallNotes, AppCheckIn, AppCheckInSet, AppCheckInSaved, AppContacts, AppInviteHours, AppFollowers, AppFollowing, AppPart } from "../../../src/lib/app-door/types";
 import { isDatedNotes } from "./book-rules";
 import { isMemberRow } from "./host-membership-rules";
 
@@ -44,6 +44,23 @@ export function inviteHoursOf(value: unknown): AppInviteHours | null {
 }
 
 /** Whether the server's answer really is the list "People you have talked to", with the parts the screen reads. Anything else is treated as not reached. */
+/** One call of her notes (plans/164): whole, or not read. */
+const isCallNote = (one: unknown): boolean => isThing(one) && isLabel(one.id) && isText(one.at) && !Number.isNaN(Date.parse(one.at)) && typeof one.hosted === "boolean" && isTextOrNull(one.words) && isTextOrNull(one.text);
+
+/** Her notes for each call with one person, as GET /api/app/contacts/[key]/notes answers. */
+export function isCallNotes(value: unknown): value is AppCallNotes {
+  return isThing(value) && Array.isArray(value.calls) && value.calls.every(isCallNote) && typeof value.max === "number" && value.max > 0;
+}
+
+/** What a screen after a call is sent of them: this call's own note, and the calls before it. Read as it is, or not at all (null). */
+export function callNotesOf(value: unknown): { own: AppCallNote | null; earlier: AppCallNote[] } | null {
+  if (!isThing(value) || !Array.isArray(value.earlier) || !value.earlier.every(isCallNote) || (value.own !== null && !isCallNote(value.own))) return null;
+  return value as { own: AppCallNote | null; earlier: AppCallNote[] };
+}
+
+/** A moment the server sent, or none. */
+const isMomentOrNull = (value: unknown): boolean => value === null || (isText(value) && !Number.isNaN(Date.parse(value)));
+
 export function isContacts(value: unknown): value is AppContacts {
   if (!isThing(value) || !isLabel(value.title) || !isTextOrNull(value.intro) || !isTextOrNull(value.none) || !isTextOrNull(value.said) || !Array.isArray(value.people)) return false;
   // An empty list says so: a screen with nothing on it would look like one that did not load.
@@ -61,6 +78,11 @@ export function isContacts(value: unknown): value is AppContacts {
     if (accounts !== undefined && !Array.isArray(accounts)) return false;
     if (message !== undefined && message !== null && !hasLabels(message, ["label", "says"])) return false;
     if (pastCalls !== undefined && !(isThing(pastCalls) && isLabel(pastCalls.label) && Array.isArray(pastCalls.lines) && pastCalls.lines.every((line) => isThing(line) && isText(line.at) && !Number.isNaN(Date.parse(line.at)) && isLabel(line.length)))) return false;
+    // The short rows and the person's screen of plans/164 (an older server sends none of the three): each is whole.
+    const { row, talked, memberSince } = one;
+    if (row !== undefined && !isLabel(row)) return false;
+    if (talked !== undefined && !(isThing(talked) && typeof talked.times === "number" && isMomentOrNull(talked.firstAt) && isMomentOrNull(talked.lastAt))) return false;
+    if (memberSince !== undefined && memberSince !== null && !(isThing(memberSince) && isLabel(memberSince.label) && isText(memberSince.at) && !Number.isNaN(Date.parse(memberSince.at)))) return false;
     // "Manage membership" (an older server sends none): never without its two words and a whole row.
     const { manage } = one;
     if (manage !== undefined && manage !== null && !(hasLabels(manage, ["button", "close"]) && isMemberRow(manage.row))) return false;

@@ -1,20 +1,46 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppAbout, AppCall } from "../../../src/lib/app-door/types";
+import { NOTE_PAGE_WORDS } from "../../../src/lib/home/note-page";
+import { photosTogether } from "../../../src/lib/home/we-talked";
 import { callsBeforeWords, dateOnly, lengthOf, localTime, timeOnly } from "@/lib/home-rules";
 import { Accounts } from "@/requests/asker";
 import { Photo } from "@/ui/photo";
 import { type, useColors } from "@/ui/theme";
+import { AddNote, LatestNote, PersonLink, TwoPhotos, WeTalkedLines } from "./we-talked";
 
 /**
  * What a host sees about the customer of a call she hosts (plans/38, and
  * plans/45-phone-apps/04-the-home-page.md, rules 1, 2 and 5): what they want to talk about, "ID
  * confirmed", "Your member", how often the two have talked, and her own note, folded. It draws
  * what the server sent for this call and decides nothing; a call without it draws nothing here.
+ *
+ * From a server that knows plans/164-we-talked.md: "We talked 7 times · Since March" and "Last time Dec 2" in
+ * place of "7 calls before" (with the customer's name where the two photos do not stand beside the call), and her
+ * latest note. `box`: in the box of one call, which opens only on her press, that note stands open, and "Sam's
+ * page" leads to the screen about the customer.
  */
-export function AboutLines({ name, about, short = false }: { name: string; about: AppAbout; short?: boolean }) {
+export function AboutLines({ name, about, short = false, photoId = null, box = false, onPerson }: { name: string; about: AppAbout; short?: boolean; photoId?: string | null; box?: boolean; onPerson?: (person: string) => void }) {
   const colors = useColors();
   const [open, setOpen] = useState(false);
+  if (about.latestNote !== undefined) {
+    const first = about.callsBefore <= 0;
+    const top = [about.idConfirmed ? "ID confirmed" : null, about.member ? "Your member" : null, first ? "First call with you" : null].filter(Boolean).join(" · ");
+    return (
+      <View style={styles.about}>
+        {about.words ? (
+          <Text style={[styles.small, { color: colors.text }]} numberOfLines={short ? 2 : undefined}>
+            “{about.words}”
+          </Text>
+        ) : null}
+        {top ? <Text style={[styles.small, { color: colors.soft }]}>{top}</Text> : null}
+        {first ? null : <WeTalkedLines talked={{ times: about.callsBefore, firstAt: about.firstCallAt ?? null, lastAt: about.lastCallAt }} name={photosTogether(about.callsBefore, about.ownPhotoId, photoId) ? null : name} />}
+        {about.latestNote ? <LatestNote title={NOTE_PAGE_WORDS.about(name)} note={about.latestNote} open={box} /> : null}
+        {box && !about.latestNote && about.person ? <AddNote person={about.person} onPerson={onPerson} /> : null}
+        {box && about.person ? <PersonLink person={about.person} name={name} onPerson={onPerson} /> : null}
+      </View>
+    );
+  }
   const facts = [about.idConfirmed ? "ID confirmed" : null, about.member ? "Your member" : null, `${callsBeforeWords(about.callsBefore)}${about.callsBefore > 0 && about.lastCallAt ? ` ${dateOnly(about.lastCallAt)}` : ""}`].filter(Boolean).join(" · ");
   return (
     <View style={styles.about}>
@@ -49,14 +75,16 @@ export function AboutLines({ name, about, short = false }: { name: string; about
  * `plain`: without what a host is told about the customer (on the card of the next call that is
  * shown once, above). `alone`: not in a list, so without the line that parts it from the row before.
  * `onOpen`: the row ends with the website's own link, "Open" for a call that is not over (its own
- * page: paying, cancelling, the room) and "Details" for one that is.
+ * page: paying, cancelling, the room) and "Details" for one that is. `box`: the row is all of a box about this one
+ * call; `onPerson`: what leads from there to the screen about its customer.
  */
-export function CallRow({ call, withTimeOnly = false, plain = false, alone = false, status = null, onOpen }: { call: AppCall; withTimeOnly?: boolean; plain?: boolean; alone?: boolean; /** The list's own word for how a past call stands ("Finished", "Cancelled"): said in the place of "Finished", so a row has one state word. */ status?: string | null; onOpen?: () => void }) {
+export function CallRow({ call, withTimeOnly = false, plain = false, alone = false, box = false, onPerson, status = null, onOpen }: { call: AppCall; withTimeOnly?: boolean; plain?: boolean; alone?: boolean; box?: boolean; onPerson?: (person: string) => void; /** The list's own word for how a past call stands ("Finished", "Cancelled"): said in the place of "Finished", so a row has one state word. */ status?: string | null; onOpen?: () => void }) {
   const colors = useColors();
   const facts = [lengthOf(call), call.payment, (call.sayHosting ?? call.hosting) ? "You host this call" : null, call.open && !call.finished ? "Open now" : null, status ?? (call.finished ? "Finished" : null)].filter(Boolean).join(" · ");
   return (
     <View style={[styles.row, { borderTopColor: colors.line }, alone ? styles.alone : null]}>
-      <Photo photoId={call.photoId} name={call.name} small />
+      {/* The two photos side by side, for a host and a customer who have talked before (plans/164, rule 3). */}
+      {call.about?.ownPhotoId && call.photoId && photosTogether(call.about.callsBefore, call.about.ownPhotoId, call.photoId) ? <TwoPhotos ownPhotoId={call.about.ownPhotoId} photoId={call.photoId} name={call.name} small /> : <Photo photoId={call.photoId} name={call.name} small />}
       <View style={styles.rowWords}>
         <Text style={[styles.rowTitle, { color: colors.text }]}>
           {withTimeOnly ? timeOnly(call.startsAt) : localTime(call.startsAt)} · {call.name}
@@ -70,7 +98,7 @@ export function CallRow({ call, withTimeOnly = false, plain = false, alone = fal
             {call.earned.soFar ? " so far" : ""}
           </Text>
         ) : null}
-        {call.about && !plain ? <AboutLines key={call.id} name={call.name} about={call.about} short /> : null}
+        {call.about && !plain ? <AboutLines key={call.id} name={call.name} about={call.about} photoId={call.photoId} short box={box} onPerson={onPerson} /> : null}
       </View>
       {onOpen ? (
         <Pressable accessibilityRole="link" accessibilityLabel={call.finished ? `Details of your call with ${call.name}` : `Open your call with ${call.name}`} onPress={onOpen} style={styles.open} hitSlop={4}>

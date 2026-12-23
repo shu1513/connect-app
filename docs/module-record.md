@@ -23903,3 +23903,36 @@ two calendars are held (a call being made longer at that moment); the host who w
 his card sees "We talked" and her latest note too; "Call results" lists only the calls before that one, and none
 after a missed or cancelled call; a save that fails inside the folded "earlier calls" opens them; and with two
 notes unsaved she is asked "Leave this page?" once, not twice.
+
+## Plan 164, part 4: "We talked 7 times" in the phone apps (22 December 2026)
+
+`plans/164-we-talked.md`, rule 22. What parts 1 to 3 put on the website is now in the iPhone and Android apps.
+
+- **Beside a coming call** (the list on the home screen, the card of the next call, the box a touch on her
+  calendar opens, and the call's own screen while she waits): the two photos side by side, "We talked 7 times ·
+  Since March", "Last time Dec 2", and her latest note. In the box and on the call's screen the note stands
+  open, four lines at most with "Show more", and "Sam's page" leads to the screen about him; with no note yet,
+  "Add a note…" leads there. In the list and on the card it stays folded, as on the website.
+- **"People you have talked to"** is short rows: a photo, a name, "Talked 7 times · Member". A touch on someone
+  who was her customer opens the screen about that one person: the photos, the lines, "Message" and the bell,
+  "Member since Oct 6, 2026", and "My notes with Sam" open: her lasting note, then a note for each call, the
+  newest first, three open and the rest behind "4 earlier calls". It is the same screen an installed app
+  already opens from "Check in with Sam" and from a reminder's notification.
+- **After a call** the screen opens that call's own note, then her lasting note, then the earlier calls, folded.
+  The app no longer writes the call's day into her lasting note.
+- **The server** sends the new parts as new fields in the answers the apps already read (the home screen, the
+  lists of calls, a call's screen, the screen after a call, the list of people), and has two new addresses:
+  `GET /api/app/contacts/[key]/notes` and `POST /api/app/calls/[id]/call-note`. A customer is named to the app
+  by the mark her list uses, never by an account id.
+- **An installed app from before this part keeps working**: every field it reads is still sent, and its address
+  for a note after a call (`/api/app/calls/[id]/note`) still saves her lasting note, never a call's own.
+
+Checked: the apps' own tests (new ones for every new reader), types and style; the website's tests;
+`scripts/app-people-check.ts` with a new section (the rows, reading the notes, who is refused, saving a call's
+note, an older copy, the older address) on a private database; `app-home-check`, `app-calls-check`,
+`app-results-check` and `app-sweep-check`. Walked on the iPhone simulator and on the Android test phone as a
+test host: the calendar's box, the list of people, the screen about one person, typing a call's note, the
+screen after a call and a coming call's screen. The walk changed three things: the screen about one person
+follows the website's order (his photo with hers small on its corner, her membership, the lines, the notes),
+a row's two lines stand closer, and a note she types in stays above the keyboard as it grows. The sweep also
+learned one place from plan 162 that moves with the clock (`grid.booking.now`).

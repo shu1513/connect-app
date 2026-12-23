@@ -168,7 +168,32 @@ export type AppAbout = {
   lastCallAt: string | null;
   /** The host's own private note about this customer, or null. */
   note: string | null;
+  /**
+   * "We talked 7 times" (plans/164-we-talked.md, part 4). All four are left out by a server from before it, and an
+   * app from before it reads none of them (it still draws `callsBefore`, `lastCallAt` and `note`).
+   * `firstCallAt`: when the first of their calls started, for "Since March". `ownPhotoId`: her own photo, to stand
+   * beside the customer's. `person`: the customer's mark on her "People you have talked to", when she has a
+   * screen about them; null otherwise. `latestNote`: her note of their newest call that has one, with that call's
+   * start; her lasting note (`callAt` null) when no call has one; null when she has written nothing.
+   */
+  firstCallAt?: string | null;
+  ownPhotoId?: string | null;
+  person?: string | null;
+  latestNote?: AppLatestNote | null;
 };
+
+/** The note a host reads beside a coming call (plans/164, rule 8). */
+export type AppLatestNote = { text: string; callAt: string | null };
+
+/**
+ * One call in a host's notes about a person (plans/164, rule 11). `id`: the call, as her other screens name it.
+ * `hosted`: she was its host, so it has a note (`text`, null while she has written none) and the customer's own
+ * words for it (`words`). A call where she was the customer has its day only.
+ */
+export type AppCallNote = { id: string; at: string; hosted: boolean; words: string | null; text: string | null };
+
+/** Her notes for each call with one person, the newest call first: the answer to GET /api/app/contacts/[key]/notes. `max`: the longest a note may be. */
+export type AppCallNotes = { calls: AppCallNote[]; max: number };
 
 /** One call as a list or a calendar shows it: the words and numbers for the person looking, never a whole record. */
 export type AppCall = {
@@ -270,6 +295,12 @@ export type AppCallPage = {
   room: { opensAt: string; open: boolean; enter: string } | null;
   /** For the host: her own private note about the customer, to read while she waits. */
   about: { title: string; text: string } | null;
+  /**
+   * For the host while she waits (plans/164, rule 6a); left out by a server from before it. `together`: "We talked
+   * 7 times", with the two photos (see AppAbout). `latestNote`: what she reads in place of `about`.
+   */
+  together?: { times: number; firstAt: string | null; lastAt: string | null; ownPhotoId: string | null; photoId: string | null; name: string; person: string | null } | null;
+  latestNote?: (AppLatestNote & { title: string }) | null;
   /**
    * Cancelling: what it would mean right now, and the question the app asks first. `shown` goes back with the
    * press: if cancelling has turned from free to charged meanwhile, nothing is cancelled. Null when the call
@@ -1899,8 +1930,13 @@ export type AppResults = {
   note: { title: string; hint: string; text: string | null; max: number; save: string; notSaved: string } | null;
   /** For the host, beside the notepad: her notes with a date about the customer. Null wherever `note` is null. Drawn by an app from before plans/139 only. */
   datedNotes: AppDatedNotes | null;
-  /** The call's start, with `note`: a touch on her notes writes this day as a line to type under (plans/139, rule 7). Left out by a server from before it. */
+  /** The call's start, with `note`: a touch on her notes writes this day as a line to type under (plans/139, rule 7). Left out by a server from before it. Read only by an app from before plans/164. */
   callAt?: string;
+  /**
+   * A note for each call (plans/164, rule 12); left out by a server from before it. `own`: this call's own note, saved
+   * with POST /api/app/calls/[id]/call-note; null after a missed or cancelled call. `earlier`: their calls before this one.
+   */
+  callNotes?: { own: AppCallNote | null; earlier: AppCallNote[] };
   /**
    * For the host, right after a call (plans/124-invite-after-a-call.md): inviting this customer to her membership.
    * "invite": `button` is sent to POST /api/app/calls/[id]/invite. "invited": `words` say until when the invitation
@@ -2778,6 +2814,14 @@ export type AppContact = {
   datedNotes: AppDatedNotes | null;
   /** "Remind me to check in" (plans/158-check-in.md, part 2): the bell beside the pencil. Null wherever `note` is null; left out by a server from before it. */
   checkIn?: AppCheckIn | null;
+  /**
+   * The list as short rows and a screen about one person (plans/164, part 4); all left out by a server from before it.
+   * `row`: "Talked 7 times · Member". `talked`: for "We talked 7 times · Since March" and "Last time Dec 2".
+   * `memberSince`: for a member, in place of "Member" on their own screen.
+   */
+  row?: string;
+  talked?: { times: number; firstAt: string | null; lastAt: string | null };
+  memberSince?: { label: string; at: string } | null;
 };
 
 /**
@@ -2834,7 +2878,7 @@ export type AppReminderDone = { done: true };
  * The answer of GET /api/app/contacts, and of the steps "invite" and "take-back" (the list read
  * again, with `said`: what was just done). `none`: said when nobody is on the list.
  */
-export type AppContacts = { title: string; intro: string | null; none: string | null; said: string | null; people: AppContact[] };
+export type AppContacts = { title: string; intro: string | null; none: string | null; said: string | null; people: AppContact[]; /** The asker's own photo, to stand small on the corner of a customer's (plans/164); left out by a server from before it. */ ownPhotoId?: string | null };
 
 /**
  * One host on "Hosts you follow". `key`: a mark, as on the list of contacts. `handle`: her page,

@@ -347,7 +347,7 @@ export function Calendar({
           body: (
             <>
               {/* The details of the next call are in the card above, once: its row here goes without them. (Only while the card is shown: then `nextId` is set.) */}
-              <CallRow key={chosenCall.id} call={chosenCall} plain={chosenCall.id === nextId} alone />
+              <CallRow key={chosenCall.id} call={chosenCall} plain={chosenCall.id === nextId} alone box onPerson={(key) => leave(() => router.push({ pathname: "/contacts", params: { person: key } }))()} />
               <Button label={chosenCall.finished ? "See the details" : "Open this call"} onPress={leave(open(chosenCall))} />
             </>
           ),

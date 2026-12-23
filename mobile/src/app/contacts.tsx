@@ -1,18 +1,22 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { AppState, StyleSheet, View } from "react-native";
-import type { AppCheckInSaved, AppContacts } from "../../../src/lib/app-door/types";
+import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
+import type { AppCallNotes, AppCheckInSaved, AppContacts } from "../../../src/lib/app-door/types";
+import { photosTogether } from "../../../src/lib/home/we-talked";
+import { WeTalkedLines, openPerson } from "@/home/we-talked";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, whereNext, type Answer } from "@/lib/api-rules";
 import { useWatch } from "@/lib/here";
 import { dateOnly } from "@/lib/home-rules";
 import { useOpening } from "@/lib/opening";
-import { isCheckInSaved, isContacts, reminderShown } from "@/lib/people-rules";
+import { isCallNotes, isCheckInSaved, isContacts, reminderShown } from "@/lib/people-rules";
 import { MemberRow } from "@/memberships/member-row";
 import { useMemberSteps } from "@/memberships/member-steps";
 import { WriteTo } from "@/messages/write-to";
-import { Asker } from "@/requests/asker";
-import { NotePage, NotePencil } from "@/requests/note-page";
+import { Accounts, Asker } from "@/requests/asker";
+import { CallNotes, NotePage, NotePencil } from "@/requests/note-page";
+import { Photo } from "@/ui/photo";
+import { type, useColors } from "@/ui/theme";
 import { BackLink, Button, Card, Loading, Notice, Page, Problem, TextLink, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 
@@ -30,15 +34,24 @@ const NOT_KNOWN = "We could not tell whether that was done. Look at what the scr
  * of "Remind me to check in" (plans/158-check-in.md, part 2): it opens "Next week" and "Next month", and while a
  * reminder is set the box says "Reminder: Dec 28" with a small grey "Remove".
  *
- * Opened for one person (from "Check in with Sam" on the home screen, or from that reminder's notification): the
- * page goes to that person's box, with her notes about them open.
+ * Since plans/164-we-talked.md (part 4) the list is short rows: a photo, a name, "Talked 7 times · Member". A
+ * touch on someone who was her customer opens this screen for that one person, and everything above is there:
+ * the two photos side by side, "We talked 7 times · Since March", "Message" and the bell, then "My notes with Sam"
+ * with her lasting note and a note for each call, the newest first, all open. (A server from before that plan
+ * sends no rows: the list is the boxes it was.)
+ *
+ * Opened for one person (from a row, from "Sam's page" beside a call, from "Check in with Sam" on the home screen,
+ * or from that reminder's notification): the screen is about that person alone.
  *
  * Who is on the list, what may be done with each person and every sentence are the server's. A
  * person is named back to the server by the mark the list sent for them; the app is never sent
  * an account id. Whenever the screen comes to the front it asks afresh.
  */
 export default function ContactsScreen() {
+  const colors = useColors();
   const { refresh: askOpening } = useOpening();
+  /** Her notes for each call with the one person this screen is about; null until they are read. */
+  const [callNotes, setCallNotes] = useState<AppCallNotes | null>(null);
   const [page, setPage] = useState<AppContacts | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -59,6 +72,8 @@ export default function ContactsScreen() {
   const [place, setPlace] = useState<{ y: number } | undefined>(undefined);
   const shownPerson = useRef(false);
   const openedPerson = useRef(false);
+  /** A save of a call's note was refused: the next reading of her notes is the one to show. */
+  const staleNotes = useRef(false);
   /** The people whose "Manage membership" is open. */
   const [managing, setManaging] = useState<string[]>([]);
   /** Whose box the sentence about a step with a member stands in; null for a sentence that stands at the top. */
@@ -100,12 +115,21 @@ export default function ContactsScreen() {
 
   const read = useCallback(async () => {
     const mine = ++newest.current;
-    const answer = await ask<AppContacts>("/api/app/contacts");
+    // For one person: her notes for each call with them, read beside the list. Only a server that knows them answers;
+    // any other answer leaves that part of the screen out.
+    const [answer, notes] = await Promise.all([ask<AppContacts>("/api/app/contacts"), typeof person === "string" ? ask<AppCallNotes>(`/api/app/contacts/${person}/notes`) : null]);
     if (mine !== newest.current) return;
     if (answer.ok && isContacts(answer.data)) {
       setPage(answer.data);
       setProblem(null);
       setUnsure(false);
+      // Taken in once: a later reading may be older than a note she has saved since. (A refusal reads them afresh.)
+      if (notes?.ok && isCallNotes(notes.data)) {
+        const fresh = notes.data;
+        const stale = staleNotes.current;
+        staleNotes.current = false;
+        setCallNotes((was) => (was && !stale ? was : fresh));
+      }
       // Opened for one person: her notes about them open once, when a list that names them is in.
       if (typeof person === "string" && !openedPerson.current && answer.data.people.some((one) => one.key === person && one.note)) {
         openedPerson.current = true;
@@ -250,6 +274,10 @@ export default function ContactsScreen() {
   const idle = busy === null && steps.busy === null && !unsure;
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
+  // The one person this screen is about, once a list that names them is in. A mark that stands for nobody on her
+  // list any more shows the list.
+  const about = typeof person === "string" ? (page?.people.find((one) => one.key === person) ?? null) : null;
+  const shown = page ? (about ? [about] : page.people) : [];
   return (
     <Page
       said={saidAt === null ? said : null}
@@ -262,14 +290,41 @@ export default function ContactsScreen() {
       }}
     >
       <BackLink onBack={back} />
-      <Title>{page?.title ?? "People you have talked to"}</Title>
+      {about ? null : <Title>{page?.title ?? "People you have talked to"}</Title>}
       {said && saidAt === null ? <Notice>{said}</Notice> : null}
       {page ? (
         <>
           {page.intro ? <Words soft>{page.intro}</Words> : null}
           {problem ? <Notice>{problem}</Notice> : null}
           {page.none ? <Words soft>{page.none}</Words> : null}
-          {page.people.map((one) => {
+          {shown.map((one) => {
+            // The list as short rows (plans/164, rule 18): someone who was her customer opens their own screen.
+            if (!about && one.row !== undefined) {
+              const who = (
+                <>
+                  <Photo photoId={one.photoId ?? null} name={one.name} small />
+                  <View style={styles.rowWords}>
+                    <Text style={[styles.name, { color: colors.text }]}>{one.name}</Text>
+                    <Text style={[styles.small, { color: colors.soft }]}>{one.row}</Text>
+                  </View>
+                </>
+              );
+              return (
+                <View key={one.key} style={[styles.person, { borderTopColor: colors.line }]}>
+                  {one.note ? (
+                    <Pressable accessibilityRole="link" accessibilityLabel={`${one.name}, ${one.row}`} onPress={() => openPerson(one.key)} style={styles.who}>
+                      {who}
+                    </Pressable>
+                  ) : (
+                    <View style={styles.who}>{who}</View>
+                  )}
+                  {one.page ? <TextLink label={one.page.label} name={`${one.page.label}: ${one.name}`} onPress={() => router.push({ pathname: "/h/[handle]", params: { handle: one.page!.handle } })} /> : null}
+                </View>
+              );
+            }
+            // On the screen about one person, from a server that knows plans/164: the two photos, the lines, and the notes open.
+            const whole = about !== null && one.talked !== undefined;
+            const together = whole && photosTogether(one.talked!.times, page.ownPhotoId, one.photoId);
             // Her nearest reminder this person is on: of any kind, where the server sends that (plans/159, part 3).
             const set = reminderShown(one.checkIn);
             const noteOpen = notes.includes(one.key);
@@ -286,7 +341,7 @@ export default function ContactsScreen() {
                 key={one.key}
                 // The person this screen was opened for: the page goes to their box, once.
                 onLayout={
-                  one.key === person
+                  one.key === person && !whole
                     ? (event) => {
                         if (shownPerson.current) return;
                         shownPerson.current = true;
@@ -295,7 +350,23 @@ export default function ContactsScreen() {
                     : undefined
                 }
               >
-                <Asker name={one.name} photoId={one.photoId ?? null} accounts={one.accounts} rating={null} ratingWords={null} idConfirmed={false} />
+                {together ? (
+                  // Their photo, with her own small on its corner: the two together (plans/164, rule 3), as on the website's page.
+                  <View style={styles.who}>
+                    <View style={styles.photos}>
+                      <Photo photoId={one.photoId!} name={one.name} big />
+                      <View style={[styles.own, { borderColor: colors.surface }]}>
+                        <Photo photoId={page.ownPhotoId!} name="" small />
+                      </View>
+                    </View>
+                    <View style={styles.grow}>
+                      <Text style={[styles.name, { color: colors.text }]}>{one.name}</Text>
+                      <Accounts accounts={one.accounts} />
+                    </View>
+                  </View>
+                ) : (
+                  <Asker name={one.name} photoId={one.photoId ?? null} accounts={one.accounts} rating={null} ratingWords={null} idConfirmed={false} />
+                )}
                 {/* A server from before plans/139 sends no past calls: its one line about them stays. */}
                 {one.pastCalls ? null : <Sentence parts={one.calls} soft />}
                 {one.page ? <TextLink label={one.page.label} onPress={() => router.push({ pathname: "/h/[handle]", params: { handle: one.page!.handle } })} /> : null}
@@ -307,7 +378,8 @@ export default function ContactsScreen() {
                         <WriteTo label={message} says={one.message?.says} contact={one.key} />
                       </View>
                     ) : null}
-                    {one.note ? <NotePencil label={one.note.title} open={noteOpen} hasNote={noted[one.key] ?? Boolean(one.note.text)} onPress={() => (noteOpen ? setNotes(notes.filter((key) => key !== one.key)) : openNotes())} /> : null}
+                    {/* On the person's own screen her notes stand open below: no pencil. */}
+                    {one.note && !whole ? <NotePencil label={one.note.title} open={noteOpen} hasNote={noted[one.key] ?? Boolean(one.note.text)} onPress={() => (noteOpen ? setNotes(notes.filter((key) => key !== one.key)) : openNotes())} /> : null}
                     {/* The bell of "Remind me to check in", with the pencil's dot while a reminder is set. Only where the server sends one. */}
                     {one.note && one.checkIn ? <NotePencil bell label={one.checkIn.says} open={choosing === one.key} hasNote={reminderShown(one.checkIn) !== null} onPress={() => setChoosing(choosing === one.key ? null : one.key)} /> : null}
                   </View>
@@ -326,7 +398,7 @@ export default function ContactsScreen() {
                   </View>
                 ) : null}
                 {/* Her private notes about this person, in place. Made on the first opening and then only folded shut, so what she typed stays. */}
-                {one.note && made.includes(one.key) ? (
+                {one.note && !whole && made.includes(one.key) ? (
                   <View style={noteOpen ? null : styles.away}>
                     <NotePage
                       path={`/api/app/contacts/${one.key}`}
@@ -346,7 +418,14 @@ export default function ContactsScreen() {
                 ) : null}
                 {/* What became of a step with this member, in their own box. */}
                 {said && saidAt === one.key ? <Notice>{said}</Notice> : null}
-                {one.membership ? <Sentence parts={one.membership.words} /> : null}
+                {/* For a member, on their own screen: "Member since Oct 6, 2026" in place of "Member". */}
+                {whole && one.memberSince ? (
+                  <Words>
+                    {one.memberSince.label} {dateOnly(one.memberSince.at)}
+                  </Words>
+                ) : one.membership ? (
+                  <Sentence parts={one.membership.words} />
+                ) : null}
                 {one.membership?.takeBack ? (
                   <Button
                     label={one.membership.takeBack.label}
@@ -365,9 +444,37 @@ export default function ContactsScreen() {
                   </Card>
                 ) : null}
                 {one.invite ? <Button label={one.invite} kind="plain" busy={busy === `invite:${one.key}`} disabled={!idle} onPress={() => (one.inviteHours ? router.push({ pathname: "/invite-hours", params: { key: one.key } }) : void step(one.key, "invite", {}))} /> : null}
+                {whole ? <WeTalkedLines talked={one.talked!} name={together ? null : one.name} /> : null}
+                {one.note && whole ? (
+                  <View style={styles.notes}>
+                    <Text accessibilityRole="header" style={[styles.name, { color: colors.text }]}>
+                      {one.note.title}
+                    </Text>
+                    {/* Her lasting note on top (rule 10), then a note for each call, the newest first. */}
+                    <NotePage
+                      path={`/api/app/contacts/${one.key}`}
+                      note={one.note}
+                      onRefused={(answer) => {
+                        if (!shutOut(answer)) void read();
+                      }}
+                    />
+                    {callNotes ? (
+                      <CallNotes
+                        title={one.note.title}
+                        max={callNotes.max}
+                        calls={callNotes.calls}
+                        onRefused={(answer) => {
+                          if (shutOut(answer)) return;
+                          staleNotes.current = true;
+                          void read();
+                        }}
+                      />
+                    ) : null}
+                  </View>
+                ) : null}
                 {/* "Past calls (3)": each call's day and length, the newest first. */}
-                {one.pastCalls ? <TextLink label={`${callsOpen ? "▾" : "▸"} ${one.pastCalls.label}`} onPress={() => setCalls(callsOpen ? calls.filter((key) => key !== one.key) : [...calls, one.key])} /> : null}
-                {one.pastCalls && callsOpen
+                {one.pastCalls && !whole ? <TextLink label={`${callsOpen ? "▾" : "▸"} ${one.pastCalls.label}`} onPress={() => setCalls(callsOpen ? calls.filter((key) => key !== one.key) : [...calls, one.key])} /> : null}
+                {one.pastCalls && !whole && callsOpen
                   ? one.pastCalls.lines.map((line, at) => (
                       <Words key={at} soft>
                         {dateOnly(line.at)} · {line.length}
@@ -389,6 +496,14 @@ export default function ContactsScreen() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
+  person: { flexDirection: "row", alignItems: "center", gap: 12, borderTopWidth: 1, paddingVertical: 8 },
+  who: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48 },
+  name: { fontSize: type.body, fontWeight: "700", lineHeight: 22 },
+  small: { fontSize: type.small, lineHeight: 20 },
+  notes: { gap: 12 },
+  rowWords: { flex: 1, gap: 2 },
+  photos: { marginRight: 10, marginBottom: 6 },
+  own: { position: "absolute", right: -10, bottom: -6, borderWidth: 2, borderRadius: 999 },
   grow: { flex: 1, gap: 8 },
   away: { display: "none" },
   choices: { flexDirection: "row", flexWrap: "wrap", gap: 12 },

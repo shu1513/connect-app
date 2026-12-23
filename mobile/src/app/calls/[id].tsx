@@ -5,9 +5,11 @@ import type { AppApprove, AppCallPage, AppPayStep } from "../../../../src/lib/ap
 import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
 import { sameId } from "@/lib/book-rules";
-import { approveOf, calendarOf, isCallPage, isPayStep } from "@/lib/call-rules";
+import { approveOf, calendarOf, isCallPage, isPayStep, latestNoteOf, togetherOf } from "@/lib/call-rules";
 import { approveHold, placeHold, type CardOutcome } from "@/lib/card";
 import { useWatch } from "@/lib/here";
+import { photosTogether } from "../../../../src/lib/home/we-talked";
+import { AddNote, LatestNote, PersonLink, TwoPhotos, WeTalkedLines } from "@/home/we-talked";
 import { countdownWords, localTime, startLine } from "@/lib/home-rules";
 import { useOpening } from "@/lib/opening";
 import { moveOf } from "@/lib/proposal-rules";
@@ -340,6 +342,9 @@ function OneCall({ id }: { id: string }) {
   // (Came with calls now that have no length, plans/85: a server from before it sends none.)
   const noLength = page.noLength && typeof page.noLength.label === "string" && page.noLength.label !== "" ? page.noLength.label : null;
   const mayCheck = unchecked && page.pay !== null;
+  // "We talked 7 times" and her latest note, from a server that sends them (plans/164, rule 6a).
+  const together = togetherOf(page.together);
+  const latestNote = latestNoteOf(page.latestNote);
   const cancelling = page.cancel;
   const move = moveOf(page.move);
   const calendar = calendarOf(page.calendar);
@@ -424,7 +429,23 @@ function OneCall({ id }: { id: string }) {
         <Notice>{saying}</Notice>
       ) : null}
 
-      {page.about ? (
+      {/* While she waits (plans/164, rule 6a): the two photos, "We talked 7 times", and her latest note, open. */}
+      {together || latestNote ? (
+        <Card>
+          {together && together.times > 0 ? (
+            <View style={styles.together}>
+              {together.ownPhotoId && together.photoId && photosTogether(together.times, together.ownPhotoId, together.photoId) ? <TwoPhotos ownPhotoId={together.ownPhotoId} photoId={together.photoId} name={together.name} /> : null}
+              <View style={styles.togetherWords}>
+                <WeTalkedLines talked={together} name={photosTogether(together.times, together.ownPhotoId, together.photoId) ? null : together.name} />
+              </View>
+            </View>
+          ) : null}
+          {latestNote ? <LatestNote title={latestNote.title} note={latestNote} open /> : together?.person ? <AddNote person={together.person} /> : null}
+          {together?.person ? <PersonLink person={together.person} name={together.name} /> : null}
+        </Card>
+      ) : null}
+      {/* From a server before that plan: her note, folded. */}
+      {page.about && page.latestNote === undefined ? (
         // Folded: a host may be showing her screen to someone.
         <Card>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: aboutOpen }} accessibilityLabel={page.about.title} onPress={() => setAboutOpen(!aboutOpen)} style={styles.fold}>
@@ -541,6 +562,8 @@ function Countdown({ page, room, onDue, onEnter }: { page: AppCallPage; room: No
 const styles = StyleSheet.create({
   title: { fontSize: type.title, fontWeight: "700", lineHeight: 32, letterSpacing: -0.3 },
   small: { fontSize: type.small, lineHeight: 20 },
+  together: { flexDirection: "row", alignItems: "center", gap: 12 },
+  togetherWords: { flex: 1 },
   bold: { fontWeight: "700" },
   bodyBold: { fontSize: type.body, fontWeight: "700", lineHeight: 22 },
   fold: { minHeight: 44, justifyContent: "center" },

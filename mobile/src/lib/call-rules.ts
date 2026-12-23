@@ -6,6 +6,7 @@
  */
 import type { AppApprove, AppCallPage, AppCalls, AppPart, AppPayStep } from "../../../src/lib/app-door/types";
 import { isId } from "./book-rules";
+import { isLatestNote } from "./home-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === "string";
@@ -88,6 +89,21 @@ export function isPayStep(data: unknown): data is AppPayStep {
  * screen needs. Null when there is none, or when it is not whole: the card sheet is then shown, as before.
  * (A membership month's pay step carries the same offer: plans/66-approve-the-membership-month.md.)
  */
+/**
+ * "We talked 7 times" on the screen of a call she waits for (plans/164, rule 6a; an older server sends none): read
+ * as it is, or not at all (null).
+ */
+export function togetherOf(value: unknown): NonNullable<AppCallPage["together"]> | null {
+  if (!isThing(value) || typeof value.times !== "number" || !Number.isInteger(value.times) || value.times < 0 || !isText(value.name) || value.name === "") return null;
+  if (!(value.firstAt === null || isMoment(value.firstAt)) || !(value.lastAt === null || isMoment(value.lastAt)) || !isTextOrNull(value.ownPhotoId) || !isTextOrNull(value.photoId) || !isTextOrNull(value.person)) return null;
+  return value as NonNullable<AppCallPage["together"]>;
+}
+
+/** Her latest note on that screen, with its heading ("My notes with Sam"): read as it is, or not at all (null). */
+export function latestNoteOf(value: unknown): NonNullable<AppCallPage["latestNote"]> | null {
+  return isThing(value) && isText(value.title) && value.title !== "" && isLatestNote(value) ? (value as NonNullable<AppCallPage["latestNote"]>) : null;
+}
+
 export function approveOf(step: AppPayStep): AppApprove | null {
   const offer: unknown = step.approve;
   if (!isThing(offer) || !isText(offer.paymentMethodId) || !/^(pm|card)_[A-Za-z0-9]+$/.test(offer.paymentMethodId)) return null;

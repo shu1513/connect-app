@@ -1,5 +1,5 @@
 import type { AppContact, AppContacts, AppFollowedHost, AppFollower, AppFollowers, AppFollowing, AppHostMember } from "../../../src/lib/app-door/types";
-import { choicesBody, hourWords, inviteHoursOf, isCheckInSaved, isContacts, isFollowers, isFollowing, reminderShown, seeAllWords } from "./people-rules";
+import { callNotesOf, choicesBody, hourWords, inviteHoursOf, isCallNotes, isCheckInSaved, isContacts, isFollowers, isFollowing, reminderShown, seeAllWords } from "./people-rules";
 
 const note = { title: "About Ben", hint: "Your private notes. Only you can see them.", text: "Likes mornings.", max: 5000, save: "Save", notSaved: "Nothing was saved. What you typed is still in the box." };
 const datedNotes = { title: "Notes with a date", hint: "A note shows on your calendar on its day. Only you can see it.", day: "Day", text: "Note about Ben for that day", add: "Add note", remove: "Remove", list: [{ id: "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a71", day: "2026-12-12", dayWords: "Sat, Dec 12, 2026", text: "Exam today." }] };
@@ -127,6 +127,37 @@ describe("people you have talked to, in the app", () => {
       { ...person(), note: { ...note, save: "" } },
       { ...person(), note: { ...note, text: 5 } },
     ]) expect(isContacts({ ...contacts(), people: [one] })).toBe(false);
+  });
+});
+
+describe("short rows, a person's screen and a note for each call (plans/164, part 4)", () => {
+  const hosted = { id: "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a72", at: "2026-12-02T18:00:00.000Z", hosted: true, words: "My first marathon", text: "Knee is better." };
+  const booked = { id: "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a73", at: "2026-11-02T18:00:00.000Z", hosted: false, words: null, text: null };
+
+  it("a person's row, the count with its two days and \"Member since\" are taken whole, and an older server's answer without them still is", () => {
+    const talked = { times: 7, firstAt: "2026-03-02T18:00:00.000Z", lastAt: "2026-12-02T18:00:00.000Z" };
+    expect(isContacts(contacts({ ownPhotoId: "p1", people: [person({ row: "Talked 7 times · Member", talked, memberSince: { label: "Member since", at: "2026-10-06T10:00:00.000Z" } })] }))).toBe(true);
+    expect(isContacts(contacts({ people: [person({ row: "Talked once", talked: { times: 1, firstAt: null, lastAt: "2026-12-02T18:00:00.000Z" }, memberSince: null })] }))).toBe(true);
+    expect(isContacts(contacts({ people: [person({ row: "" })] }))).toBe(false);
+    expect(isContacts(contacts({ people: [person({ talked: { ...talked, lastAt: "lately" } })] }))).toBe(false);
+    expect(isContacts(contacts({ people: [person({ memberSince: { label: "Member since", at: "lately" } })] }))).toBe(false);
+  });
+
+  it("her notes for each call are read whole or not at all", () => {
+    expect(isCallNotes({ calls: [hosted, booked], max: 5000 })).toBe(true);
+    expect(isCallNotes({ calls: [], max: 5000 })).toBe(true);
+    expect(isCallNotes({ calls: [{ ...hosted, at: "lately" }], max: 5000 })).toBe(false);
+    expect(isCallNotes({ calls: [{ ...hosted, hosted: "yes" }], max: 5000 })).toBe(false);
+    expect(isCallNotes({ calls: [hosted] })).toBe(false);
+    expect(isCallNotes(null)).toBe(false);
+  });
+
+  it("after a call: this call's own note and the calls before it, or nothing from an older server", () => {
+    expect(callNotesOf({ own: hosted, earlier: [booked] })).toEqual({ own: hosted, earlier: [booked] });
+    expect(callNotesOf({ own: null, earlier: [] })).toEqual({ own: null, earlier: [] });
+    expect(callNotesOf(undefined)).toBeNull();
+    expect(callNotesOf({ own: { ...hosted, id: "" }, earlier: [] })).toBeNull();
+    expect(callNotesOf({ earlier: [] })).toBeNull();
   });
 });
 

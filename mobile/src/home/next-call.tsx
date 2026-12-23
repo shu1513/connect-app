@@ -2,12 +2,14 @@ import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import type { AppCall, AppHome } from "../../../src/lib/app-door/types";
+import { photosTogether } from "../../../src/lib/home/we-talked";
 import { countdownWords, lengthOf, localTime, notHeldWords, startLine } from "@/lib/home-rules";
 import { Accounts } from "@/requests/asker";
 import { Photo } from "@/ui/photo";
 import { Button } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 import { AboutLines } from "./call-row";
+import { TwoPhotos } from "./we-talked";
 
 /**
  * The card of the next call (plans/36, and plans/45-phone-apps/04-the-home-page.md): who, when,
@@ -68,7 +70,7 @@ export function NextCall({ call, next, serverNow, onDue }: { call: AppCall; next
       {/* From the booked start on, by the server's own time, the heading says only that the time has come: the room and the payment are the lines below to say. */}
       <Text style={[styles.label, { color: canEnter ? colors.goDeep : colors.accentDeep }]}>{drawnAt < startsAt ? "Your call starts soon" : "It is time for your call"}</Text>
       <View style={styles.who}>
-        <Photo photoId={call.photoId} name={call.name} />
+        {call.about?.ownPhotoId && call.photoId && photosTogether(call.about.callsBefore, call.about.ownPhotoId, call.photoId) ? <TwoPhotos ownPhotoId={call.about.ownPhotoId} photoId={call.photoId} name={call.name} /> : <Photo photoId={call.photoId} name={call.name} />}
         <View style={styles.whoWords}>
           <Text style={[styles.name, { color: colors.text }]}>{call.name}</Text>
           <Accounts accounts={call.accounts} />
@@ -82,7 +84,7 @@ export function NextCall({ call, next, serverNow, onDue }: { call: AppCall; next
         </View>
       </View>
       {/* A piece of its own for each call: a note that was opened for one call is closed again when another call takes this place. */}
-      {call.about ? <AboutLines key={call.id} name={call.name} about={call.about} /> : null}
+      {call.about ? <AboutLines key={call.id} name={call.name} about={call.about} photoId={call.photoId} /> : null}
       {due === "ended" ? (
         <Text style={[styles.small, { color: colors.soft }]}>Checking…</Text>
       ) : notHeld ? (
