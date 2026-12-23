@@ -503,7 +503,7 @@ export type PublicProfile = {
   /** The codes of the languages the host can hold a call in (languages.ts). Empty for a host who has not chosen yet. */
   languages: string[];
   /** Her confirmed accounts, in the order of `FIRST_PROVEN`: the one at the front is the page's heading. */
-  /** `lasting`: the account's address that cannot change hands, where we hold one (`lastingAddress` in social.ts). Only for the facts for machines (plans/165). */
+  /** `lasting`: the account's address that cannot change hands, where we hold one (`lastingAddress` in social.ts). For the facts for machines and for the link under her name on the website (plans/165, rules 11 and 14); the phone apps are handed `url`. */
   socials: Array<{ network: Network; label: string; name: string; url: string; lasting: string | null }>;
 };
 

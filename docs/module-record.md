@@ -23868,3 +23868,8 @@ channel address, since a name she gave up can pass to someone else; the line nev
 left out of the line; the facts take their price from the same answer as their lengths; the check script says
 plainly when the app has no Stripe key or requests are switched off; and it reads the page's own rows of lengths,
 and asks that the person and the service stay in the facts when the offers go.
+
+CodeRabbit had reached its review limit on pull request 578 ("Next included review available in 27 minutes"), so
+by the standing rule the whole change was read line by line by me in its place. One comment in the code said the
+lasting address was only for the facts for machines, when the link under her name uses it too; it was corrected.
+Nothing else was found.
