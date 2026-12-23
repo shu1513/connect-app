@@ -124,7 +124,8 @@ export function InsightsGraph({ graph, onFollowers }: { graph: AppInsightsGraph;
           </View>
         </View>
       ) : null}
-      {graph.prices.map((price, at) => (
+      {/* (Only with the graph: its own sentence is what reads a change out.) */}
+      {(withLine || most > 0 ? graph.prices : []).map((price, at) => (
         // (Not read out here: the graph's own sentence above already says each change.)
         <View key={at} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.price}>
           {diamond}

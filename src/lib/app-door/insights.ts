@@ -29,7 +29,8 @@ export async function insightsFor(person: { id: string; timeZone: string | null;
   const visits = handle ? await visitLinesFor(person.id, now, { membersNamed: switches.memberships !== "off" }) : null;
   // Part 6, the line over the graph. Her members are in it only while the apps show memberships at all.
   const line = [...totals, ...(switches.memberships !== "off" ? members : [])];
-  const about = totalsAbout(line, RESULTS.chartDays);
+  // A tip is named in the apps only while tips are on for them.
+  const about = totalsAbout(line, RESULTS.chartDays, switches.tips);
   // Part 5: the one graph, as the website draws it. Nothing to draw with neither a follower on any day nor a
   // request; with that line alone, the title and the line are sent, and the days draw nothing.
   const counts = days.map((day) => day.requests);

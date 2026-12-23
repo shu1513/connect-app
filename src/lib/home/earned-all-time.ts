@@ -17,7 +17,8 @@
  * Not taken off: money taken back after a lost bank dispute. The Earnings page shows that.
  *
  * The same sum for the days of her graph on "Insights" (plans/161-post-results.md, part 6): `earnedOnDays`, the
- * payments that were charged from one day of her own clock on, by the very same rule, and with it how long she and
+ * payments that were charged from one moment up to another (the graph's first day beginning, its last day ending:
+ * worked out by the caller on her own clock, where the graph's days are worked out), by the very same rule, and with it how long she and
  * her customers were in her calls together in the time those payments paid for (what was written down with each
  * charge: a member's call too, a call's added time as a payment of its own). A payment counts on the day it was
  * charged, which for a call is shortly after it, and for a member's unused time the end of the month.
@@ -33,15 +34,15 @@ export async function earnedAllTime(hostId: string): Promise<number> {
 }
 
 /** What she earned, and how long her calls lasted (the two of them together), by the payments charged from this day of this time zone on ("2026-11-26"). */
-export function earnedOnDays(hostId: string, firstDay: string, lastDay: string, timeZone: string): Promise<{ cents: number; togetherSeconds: number }> {
-  return earnedOf(hostId, { firstDay, lastDay, timeZone });
+export function earnedOnDays(hostId: string, from: Date, before: Date): Promise<{ cents: number; togetherSeconds: number }> {
+  return earnedOf(hostId, { from, before });
 }
 
-async function earnedOf(hostId: string, from: { firstDay: string; lastDay: string; timeZone: string } | null): Promise<{ cents: number; togetherSeconds: number }> {
+async function earnedOf(hostId: string, from: { from: Date; before: Date } | null): Promise<{ cents: number; togetherSeconds: number }> {
   const payment = schema.payments;
   const numbers = { chargeCents: payment.chargedCents, refundedCents: payment.refundedCents, shareCents: payment.originalHostShareCents, togetherSeconds: payment.frozenTogetherSeconds };
   // (A day is a day on her clock, as in her graph: the database turns the moment of the charge into her calendar day.)
-  const charged = and(eq(payment.status, "charged"), from ? sql`(${payment.chargedAt} at time zone ${from.timeZone})::date between ${from.firstDay}::date and ${from.lastDay}::date` : undefined);
+  const charged = and(eq(payment.status, "charged"), from ? sql`${payment.chargedAt} >= ${from.from.toISOString()}::timestamptz and ${payment.chargedAt} < ${from.before.toISOString()}::timestamptz` : undefined);
   // Her payments, each found once and through an index: by the call, by the membership month (one that is not also
   // a call's), by the contribution (one that is neither).
   const hers = unionAll(

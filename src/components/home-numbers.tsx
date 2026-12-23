@@ -86,7 +86,7 @@ async function Graph({ numbers }: { numbers: Promise<Read> }) {
         <h2 className="text-lg font-bold">{RESULT_WORDS.graphTitle(RESULTS.chartDays)}</h2>
         {insights}
       </div>
-      <InsightsTotals totals={results.totals} members={results.members} />
+      <InsightsTotals totals={results.totals} members={results.members} tips={results.tips} />
       {hasGraph && (
         <div className="mt-2">
           <InsightsGraph graph={hasFollowerGraph(graph) ? graph : null} days={results.days} fromPosts={results.fromPosts} fromNow={results.fromNow} prices={results.prices} followersHref="/host/followers" />

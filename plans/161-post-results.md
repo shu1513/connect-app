@@ -636,7 +636,9 @@ and in both phone apps:
 - **earned**: everything she received in these days after the fees, by the very rule of "All time: … earned"
   over her calendar (`src/lib/home/earned-all-time.ts`, now also `earnedOnDays`): calls, members' time that was
   used, members' unused time that ran out, tips, project money; money given back is taken off. A payment counts
-  on the day it was charged, on her own clock, from the graph's first day to its last.
+  on the day it was charged, on her own clock, from the moment the graph's first day begins to the moment its
+  last day ends (`dayBegins` in `src/lib/posts/result-rules.ts`: worked out with the very reading of days the
+  bars use, not by the database's own time zone list, so a payment and a request of one moment are on one day).
 - **12 members**: the memberships of hers that are running now (status "active"), as everywhere a person is
   called her member. A paused or ended one is not counted.
 - **$480.00 a month**: what those members pay for a month, added up, BEFORE the fee (the founder: "if each
@@ -649,7 +651,8 @@ and in both phone apps:
   general definition, I think we can use this person's specific numbers"): "Talked: 9 hours 30 minutes in your
   calls, members' calls included." "Earned: $897.75 received in these 28 days, tips included, after fees." "A
   month: your 12 members pay $480.00 each month, before fees." On the website it is the browser's own dialog
-  (Escape, the X, a press beside it); in the apps the phone's own box with "OK".
+  (Escape, the X, a press beside it); in the apps the phone's own box with "OK". "tips included" is said only
+  while tips are switched on (in the apps: on for the apps; a tip is never named there otherwise).
 - A part with nothing to say is left out: never "0 minutes talked", "$0.00 earned", "0 members" or "$0.00 a
   month". With no part there is no line and no "i".
 - A host with a part to say and neither a follower nor a request in these days sees the heading and the line
@@ -1030,6 +1033,37 @@ midnight in Los Angeles passes in the few thousandths of a second between two of
   second, and stop while Home is covered), `post-top.tsx` (the press), a new screen, new addresses under
   `/api/app` named in `src/lib/app-door/addresses.ts` and `scripts/app-sweep-check.ts`. A copy of the app
   from before part 4 sends no signals: its views are not counted.
+
+## Astra's read of the code of part 6 (GPT-6.3 Astra, high, 23 December 2026)
+
+Asked twice. First for its own view of the members part (it advised "Includes $480.00 from memberships · 12
+members now" and a monthly amount on her list of members instead; the founder chose the founder's own wording),
+where it also found two defects, both fixed: a host with earnings and neither a follower nor a request saw no
+line, and the day window had no end. Then it read the code: "not ready", nine points.
+
+Taken:
+
+- The day window was cut by the database's time zone list while the graph's days are worked out by the
+  server's: now both ends are moments worked out with the graph's own reading of days (`dayBegins`).
+- The "i" brought its box into a paragraph, which a browser closes early (the page then differs from what the
+  server sent): the line is no paragraph any more.
+- The "i" was cut to the height of the line by the line's own clipping, so it was hard to press: the line is
+  now cut at the sides only.
+- "tips included" was said in the apps also while tips are off for them, where a tip is never named: said only
+  while tips are on (website: the tip switch; apps: both switches).
+- In the apps, with the line alone, the lines of a price change were shown with nothing to read them out:
+  they are shown with the graph only, as on the website.
+- Two checks: the payment that is only held now carries a day, a share and a time, so only its state keeps it
+  out; the pretended member is removed before the switches are put back.
+
+Not taken, and why:
+
+- "An app from before this change rejects the whole answer when the line is sent with nothing to draw." Such an
+  app exists only as a test build of 23 December 2026: part 5, piece 3 is not online and no app with it has
+  been given out. Before any app build is given out, this is the answer it reads.
+- "An active membership with neither own terms nor a month is counted as a member and adds nothing to the
+  month." No path writes such a row (a membership becomes active with its first month); the count stays the
+  one every other screen uses.
 
 ## What is not built, and why (kept up to date)
 

@@ -35,7 +35,7 @@ export default async function InsightsPage(props: PageProps<"/host/insights">) {
   const newest = (await props.searchParams).order === "newest";
   const now = new Date();
   const zone = user.timeZone ?? "UTC";
-  const [{ days, fromPosts, fromNow, totals, members, prices, posts, most, handle }, spans] = await Promise.all([postResultsFor(user.id, zone, now), followSpansOf(user.id, chartFrom(now))]);
+  const [{ days, fromPosts, fromNow, totals, members, tips, prices, posts, most, handle }, spans] = await Promise.all([postResultsFor(user.id, zone, now), followSpansOf(user.id, chartFrom(now))]);
   const graph = followerGraph(now, zone, spans.steady, spans.moving);
   const drawn = hasFollowerGraph(graph);
   // Her posts in the order she chose: the one with the most requests first while there is such an order, unless she asked for the newest.
@@ -67,7 +67,7 @@ export default async function InsightsPage(props: PageProps<"/host/insights">) {
       {(hasGraph || totals.length > 0 || members.length > 0) && (
         <>
           <h2 className="mt-6 text-sm font-bold">{RESULT_WORDS.graphTitle(RESULTS.chartDays)}</h2>
-          <InsightsTotals totals={totals} members={members} />
+          <InsightsTotals totals={totals} members={members} tips={tips} />
         </>
       )}
       {/* With neither a line nor a bar there is no graph: only the sentence. */}

@@ -11,11 +11,12 @@ import { monthTotalCents } from "@/lib/membership/rules";
 import { db, schema } from "@/db";
 import { earnedOnDays } from "@/lib/home/earned-all-time";
 import { moneyText } from "@/lib/home/money";
-import { dayOf } from "@/lib/home/rules";
+import { dayAfter, dayOf } from "@/lib/home/rules";
+import { switches } from "@/lib/safety/switches";
 import { askedOfHost } from "@/lib/people/contacts";
 import { countedFor, resultNumbersOf } from "./result-counting";
 import { lengthPrice } from "@/lib/profiles/host-page-words";
-import { byMostRequests, chartDays, chartFrom, dayLabel, postDay, priceMarks, resultLine, resultParts, RESULTS, talkWords, type ChartDay, type PostNumbers } from "./result-rules";
+import { byMostRequests, chartDays, chartFrom, dayBegins, dayLabel, postDay, priceMarks, resultLine, resultParts, RESULTS, talkWords, type ChartDay, type PostNumbers } from "./result-rules";
 import { shownTextPostsOf } from "./text";
 import { firstWords } from "./text-rules";
 import { RESULT_WORDS } from "./words";
@@ -70,6 +71,8 @@ export type PostResults = {
    * while memberships are switched off for them.
    */
   members: Array<{ amount: string; word: string }>;
+  /** Whether tips are switched on: only then does the "i" at the end of that line say "tips included". */
+  tips: boolean;
   /**
    * The changes of her own price on the graph's days (F20): the last two, the earlier first. `day` is the graph's
    * day the mark stands under; `line` is what is written under the graph, "Dec 5 · $50.00 → $60.00 for 30 minutes";
@@ -120,7 +123,7 @@ export async function postResultsFor(hostId: string, timeZone: string, now: Date
         })
     : [];
   const changes = schema.hostPriceChanges;
-  const [sent, [open], changed, earned, members] = await Promise.all([
+  const [sent, [open], changed, earned, members, tips] = await Promise.all([
     db
       .select({ at: schema.bookings.requestedAt, source: schema.bookings.source })
       .from(schema.bookings)
@@ -132,7 +135,7 @@ export async function postResultsFor(hostId: string, timeZone: string, now: Date
       return [];
     }),
     // Nor on this one: without it the line over the graph is not there.
-    earnedOnDays(hostId, firstDay, lastDay, timeZone).catch((error) => {
+    earnedOnDays(hostId, dayBegins(firstDay, timeZone), dayBegins(dayAfter(lastDay), timeZone)).catch((error) => {
       console.error(`[insights] what she talked and earned could not be read; the graph goes on without that line (${error instanceof Error ? error.name : "unknown error"})`);
       return null;
     }),
@@ -148,6 +151,11 @@ export async function postResultsFor(hostId: string, timeZone: string, now: Date
         console.error(`[insights] her members could not be read; the line over the graph goes on without them (${error instanceof Error ? error.name : "unknown error"})`);
         return [];
       }),
+    // Whether tips are switched on: only then does the "i" say "tips included".
+    switches().then(
+      (all) => !all.tipsOff,
+      () => false,
+    ),
   ]);
   const aMonthCents = members.reduce((sum, one) => {
     const [price, minutes] = one.ownPrice && one.ownMinutes ? [one.ownPrice, one.ownMinutes] : [one.price, one.minutes];
@@ -184,6 +192,7 @@ export async function postResultsFor(hostId: string, timeZone: string, now: Date
     // sent while this page is being made may already be tomorrow's.)
     fromNow: sent.filter((request) => request.source === "now" && request.at && shown.has(dayOf(request.at, timeZone))).length,
     totals: [talked ? { amount: talked, word: RESULT_WORDS.talked } : null, earned && earned.cents > 0 ? { amount: moneyText(earned.cents), word: RESULT_WORDS.earned } : null].flatMap((one) => one ?? []),
+    tips,
     // Never "0 members", never "$0.00 a month".
     members: [
       members.length > 0 ? { amount: members.length.toLocaleString("en-US"), word: RESULT_WORDS.members(members.length) } : null,

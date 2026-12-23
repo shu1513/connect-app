@@ -18,21 +18,22 @@ const part = "whitespace-nowrap before:inline-block before:w-[1em] before:text-c
  * starts with a dot (as in the line of requests below). At its end a small "i": a press says what the numbers
  * count. Nothing without a part to say.
  */
-export function InsightsTotals({ totals: counted, members }: { totals: ReadonlyArray<{ amount: string; word: string }>; members: ReadonlyArray<{ amount: string; word: string }> }) {
+export function InsightsTotals({ totals: counted, members, tips }: { totals: ReadonlyArray<{ amount: string; word: string }>; members: ReadonlyArray<{ amount: string; word: string }>; tips: boolean }) {
   const totals = [...counted, ...members];
   if (totals.length === 0) return null;
-  const about = totalsAbout(totals, RESULTS.chartDays);
+  const about = totalsAbout(totals, RESULTS.chartDays, tips);
   return (
-    <p className="mt-1 overflow-hidden text-sm" data-insights-totals>
-      <span className="-ml-[1em] flex flex-wrap items-center">
+    // (No paragraph: the "i" brings its box with it, and a box cannot stand inside a paragraph. Cut at the sides only, where the first dot is pulled out of sight: the "i" is taller than the line.)
+    <div className="mt-1 overflow-x-clip text-sm" data-insights-totals>
+      <div className="-ml-[1em] flex flex-wrap items-center">
         {totals.map((one) => (
           <span key={one.word} className={part} data-total={one.word}>
             <strong>{one.amount}</strong> {one.word}
           </span>
         ))}
         {about.length > 0 && <InsightsAbout label={RESULT_WORDS.about} title={RESULT_WORDS.graphTitle(RESULTS.chartDays)} lines={about} />}
-      </span>
-    </p>
+      </div>
+    </div>
   );
 }
 

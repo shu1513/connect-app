@@ -44,6 +44,18 @@ export function dayLabel(day: string): string {
 export const chartFrom = (now: Date): Date => new Date(now.getTime() - (RESULTS.chartDays + 1) * DAY_MS);
 
 /**
+ * The first moment of a day on a clock ("2026-11-26", "America/Los_Angeles"): where the graph's first day begins.
+ * Looked for in steps of 15 minutes from the earliest it can be (a clock 14 hours ahead), with the very reading of
+ * days the graph uses (`dayOf`), so a payment and a request of the same moment never fall on two different days.
+ */
+export function dayBegins(day: string, timeZone: string): Date {
+  let at = Date.parse(`${day}T00:00:00.000Z`) - 14 * 60 * 60_000;
+  // (Two days of steps at most: no clock is further from UTC than that.)
+  for (let step = 0; step < 2 * 24 * 4 && dayOf(new Date(at), timeZone) < day; step++) at += 15 * 60_000;
+  return new Date(at);
+}
+
+/**
  * The chart's days, the oldest first and today last, each with how many requests were sent to her and how many
  * posts went up on that day. A day is a day on her own clock: a request sent at 11 PM her time counts for that
  * evening, wherever the customer is. Days are counted on the calendar, so the day the clocks change is a day like

@@ -491,8 +491,9 @@ async function main() {
         // A late cancellation that was charged: money, and no time talked. And a payment that is not charged counts for nothing.
         const lateShare = await paidCall(late.id, new Date(stamp.getTime() - DAY), 3000, null);
         const [open] = await db.insert(schema.calls).values({ hostId: late.id, customerId: guest.id, startsAt: new Date(stamp.getTime() - 2 * DAY), endsAt: new Date(stamp.getTime() - 2 * DAY + 30 * MINUTE), roomName: `pr-${RUN}-pay-open`, pricePer15Cents: 2500 }).returning({ id: schema.calls.id });
-        await db.insert(schema.payments).values({ callId: open.id, coversFrom: new Date(stamp.getTime() - 2 * DAY), coversUntil: new Date(stamp.getTime() - 2 * DAY + 30 * MINUTE), pricePer15Cents: 2500, bookedCents: 5000, feePercentBps: 490, feeFixedCents: 30, feeForeignCardBps: 150, status: "held" });
-        check("money without a call that took place says only what she earned: never \"0 minutes talked\"", (await totalsOf(late.id)) === `${moneyText(lateShare)} earned`, await totalsOf(late.id));
+        await db.insert(schema.payments).values({ callId: open.id, coversFrom: new Date(stamp.getTime() - 2 * DAY), coversUntil: new Date(stamp.getTime() - 2 * DAY + 30 * MINUTE), pricePer15Cents: 2500, bookedCents: 5000, feePercentBps: 490, feeFixedCents: 30, feeForeignCardBps: 150, status: "held", chargedAt: new Date(stamp.getTime() - 2 * DAY), chargedCents: 5000, originalFeeCents: 275, originalHostShareCents: 4725, frozenTogetherSeconds: 1800 });
+        // (That payment carries a day, a share and a time on purpose: only its state keeps it out.)
+        check("money without a call that took place says only what she earned: never \"0 minutes talked\"; a payment that is only held counts for nothing", (await totalsOf(late.id)) === `${moneyText(lateShare)} earned`, await totalsOf(late.id));
         // Twenty seconds together and everything given back: neither part has anything to say.
         const short = await host("short");
         await paidCall(short.id, new Date(stamp.getTime() - DAY), 1000, 20, { refundedCents: 1000 });

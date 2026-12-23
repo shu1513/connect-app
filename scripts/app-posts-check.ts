@@ -538,13 +538,23 @@ async function main() {
           isInsights(busy) && JSON.stringify(busy.graph?.totals) === JSON.stringify([{ amount: "30 minutes", word: "talked" }, { amount: "$56.76", word: "earned" }]),
           JSON.stringify(busy?.graph?.totals),
         );
-        check(
-          "the \"i\" at the end of that line: \"About these numbers\" with a line for \"talked\" and one for \"earned\", and no word about members",
-          busy?.graph?.about?.label === "About these numbers" && JSON.stringify(busy.graph.about.lines) === JSON.stringify(["Talked: 30 minutes in your calls.", "Earned: $56.76 received in these 28 days, tips included, after fees."]),
-          JSON.stringify(busy?.graph?.about),
-        );
-        // A member of hers, at $40.00 a month: on the line only while the apps show memberships at all.
+        // A member of hers, at $40.00 a month: on the line only while the apps show memberships at all. And a tip is
+        // named behind the "i" only while tips are on for the apps.
         const was = await switches();
+        try {
+          await setSwitches({ tipsOff: false, appTips: false });
+          const noTips = (await insightsOf(anna)).json as AppInsights | null;
+          check(
+            "the \"i\" at the end of that line: \"About these numbers\" with a line for \"talked\" and one for \"earned\", no word about members, and none about a tip while tips are off for the apps",
+            noTips?.graph?.about?.label === "About these numbers" && JSON.stringify(noTips.graph.about.lines) === JSON.stringify(["Talked: 30 minutes in your calls.", "Earned: $56.76 received in these 28 days, after fees."]),
+            JSON.stringify(noTips?.graph?.about),
+          );
+          await setSwitches({ appTips: true });
+          const withTips = (await insightsOf(anna)).json as AppInsights | null;
+          check("with tips on for the apps it says \"tips included\"", withTips?.graph?.about?.lines[1] === "Earned: $56.76 received in these 28 days, tips included, after fees.", JSON.stringify(withTips?.graph?.about));
+        } finally {
+          await setSwitches({ tipsOff: was.tipsOff, appTips: was.appTips });
+        }
         await db.insert(schema.memberships).values({ hostId: anna.id, customerId: sam.id, status: "active", period: 1, ownPricePer15Cents: 1000, ownMinutes: 60 });
         try {
           await setSwitches({ memberships: "everyone", appMemberships: "on" });
@@ -558,8 +568,9 @@ async function main() {
           const without = (await insightsOf(anna)).json as AppInsights | null;
           check("with memberships off for the apps: no word about members on the line or behind the \"i\"", isInsights(without) && without.graph?.totals?.length === 2 && without.graph.about?.lines.length === 2 && !JSON.stringify(without.graph).includes("member"), JSON.stringify([without?.graph?.totals, without?.graph?.about]));
         } finally {
-          await setSwitches({ memberships: was.memberships, appMemberships: was.appMemberships });
+          // The member first: the switches' row is put back at the very end of the run in any case.
           await db.delete(schema.memberships).where(and(eq(schema.memberships.hostId, anna.id), eq(schema.memberships.customerId, sam.id)));
+          await setSwitches({ memberships: was.memberships, appMemberships: was.appMemberships });
         }
         await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, anna.id));
         const pausedReply = await insightsOf(anna);

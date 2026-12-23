@@ -225,14 +225,15 @@ export function slideWords(outcome: string, networkName: string, nameKey: string
  * What the "i" at the end of the line over the graph opens (the founder, 23 December 2026): one short line for each
  * part that is on the line, in the line's own order, with her own numbers in it and no general definition (the
  * founder, the same day). "Earned" is her share after the fees; "a month" is what her members pay, before them:
- * the two are not to be added. Empty with no part to explain: then there is no "i".
+ * the two are not to be added. "tips included" is said only while tips are switched on (in the phone apps: on for
+ * the apps; a tip is never named there otherwise). Empty with no part to explain: then there is no "i".
  */
-export function totalsAbout(parts: ReadonlyArray<{ amount: string; word: string }>, days: number): string[] {
+export function totalsAbout(parts: ReadonlyArray<{ amount: string; word: string }>, days: number, tips: boolean): string[] {
   const amountOf = (...words: string[]) => parts.find((one) => words.includes(one.word))?.amount ?? null;
   const [talked, earned, aMonth, members] = [amountOf(RESULT_WORDS.talked), amountOf(RESULT_WORDS.earned), amountOf(RESULT_WORDS.aMonth), amountOf(RESULT_WORDS.members(1), RESULT_WORDS.members(2))];
   return [
     talked ? `Talked: ${talked} in your calls${members ? ", members' calls included" : ""}.` : null,
-    earned ? `Earned: ${earned} received in these ${days} days, tips included, after fees.` : null,
+    earned ? `Earned: ${earned} received in these ${days} days${tips ? ", tips included" : ""}, after fees.` : null,
     aMonth && members ? `A month: your ${members === "1" ? "member pays" : `${members} members pay`} ${aMonth} each month, before fees.` : null,
   ].flatMap((one) => one ?? []);
 }
