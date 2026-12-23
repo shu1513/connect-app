@@ -197,7 +197,8 @@ export function ShareLink({ address }: { address: string }) {
               {/* The link with the words that say what it is for; the small line is exactly what is copied. */}
               <button type="button" onClick={() => void copy({ text: shareSentence(address), copied: SHARE_LINK_WORDS.copiedSentence })} className={MENU_LINE} data-share-choice="sentence">
                 <span className="font-semibold">{SHARE_LINK_WORDS.copySentence}</span>
-                <span className="text-sm break-words text-[#57534e]">{shareSentence(address)}</span>
+                {/* A long address breaks wherever it must: the menu never gets wider than a narrow phone. */}
+                <span className="max-w-full text-sm [overflow-wrap:anywhere] text-[#57534e]">{shareSentence(address)}</span>
               </button>
               {SHARE_PLACES.map((place) => (
                 // A real link, followed by the browser itself: a new tab opened from code after the copy would be

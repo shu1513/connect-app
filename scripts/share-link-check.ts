@@ -140,7 +140,7 @@ async function main() {
 
   try {
     // Maya signs up the way the form does, and opens the link in the confirmation email.
-    const maya = { name: `Maya Share ${RUN}`, email: `sharelink-${RUN}-maya@example.test`, handle: `sl${RUN}maya`, jar: new Map() as Jar, id: "" };
+    const maya = { name: `Maya Share ${RUN}`, email: `sharelink-${RUN}-maya@example.test`, handle: `sl${RUN}${"mw".repeat(10)}`, jar: new Map() as Jar, id: "" };
     const signedUp = await send("/api/auth/sign-up/email", { body: { name: maya.name, email: maya.email, password: randomBytes(12).toString("base64url"), callbackURL: "/welcome" } });
     if (signedUp === 429) throw new Error("The sign-up was refused: more than ten sign-ups came from this computer within an hour. This tool does not clear that counter. Try again later.");
     // Noted for removal at once: should the confirmation email not come, her account still goes.
@@ -227,7 +227,8 @@ async function main() {
             lines: menu ? [...menu.querySelectorAll("[data-share-choice]")].map((one) => one.dataset.shareChoice) : [],
             words: menu ? menu.innerText.replace(/\\s+/g, " ").trim() : "",
             focus: on?.dataset?.shareChoice ?? (on?.hasAttribute("data-share-link") ? "the button" : on?.tagName ?? ""),
-            fits: !!box && box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth + 1 && box.bottom <= window.innerHeight + 1,
+            // On the screen, and nothing in it wider than it is (her handle is the longest there is, in wide letters: 30 of "mw").
+            fits: !!box && box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth + 1 && box.bottom <= window.innerHeight + 1 && [...menu.querySelectorAll("*")].every((one) => one.getBoundingClientRect().right <= box.right + 1 && one.getBoundingClientRect().left >= box.left - 1),
             // Right by the button: just under it or just over it, and not beside it.
             by: !!box && (() => { const button = document.querySelector("[data-share-link]").getBoundingClientRect(); const gap = Math.min(Math.abs(box.top - button.bottom), Math.abs(button.top - box.bottom)); return gap <= 12 && box.left <= button.right && box.right >= button.left; })(),
             // Just under the button, its left edge on the button's, or as near to that as the screen's right edge lets it be.
@@ -332,7 +333,8 @@ async function main() {
           pasted.copied.length === 1 && pasted.copied[0] === address && pasted.opened.length === 1 && pasted.opened[0].href === leads && pasted.opened[0].target === "_blank" && pasted.opened[0].rel === "noopener noreferrer" && pasted.said === sentence && pasted.menu === 0,
           pasted,
         );
-        if (line === "instagram") {
+        // The newest line and one of the old ones: a few seconds are waited only twice.
+        if (line === "youtube" || line === "instagram") {
           await pause(COPIED_MS + 600);
           check("that sentence stays, to be read when she comes back", (await seen()).said === sentence, await seen());
           await inPage(`document.querySelector("[data-share-link]").click()`);
