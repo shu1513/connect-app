@@ -24081,3 +24081,7 @@ a host whose handle was allowed once and is not any more would be listed while h
 the list leaves such a handle out by the same rule the page asks (no such host was found to exist); and three
 ways the new checks could pass when something was broken (a failed answer read as "she is not in the list", a
 list that left out other open hosts, a signed-in comparison with no block in place), each closed.
+
+CodeRabbit had reached its review limit on pull request 584 ("Next included review available in 28 minutes"), so
+by the standing rule the whole change was read line by line by me in its place, with the handle rule it leans
+on. Nothing was found.
