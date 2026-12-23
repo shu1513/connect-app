@@ -23,7 +23,9 @@ import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 
 import { randomBytes, randomUUID } from "node:crypto";
+import http from "node:http";
 import { and, desc, eq, inArray, like, or, sql } from "drizzle-orm";
+import { APP_HEADER } from "../src/lib/app-door/rules";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -80,6 +82,42 @@ async function main() {
   type Reader = import("../src/lib/posts/youtube").YouTubeReader;
   type ListAnswer = import("../src/lib/posts/youtube").ListAnswer;
   if ((await send("/login").catch(() => ({ status: 0 }))).status !== 200) throw new Error(`The app is not running at ${BASE}. Start it first.`);
+
+  // Is the app at BASE really working on this same database? A switch is turned here, the app is asked whether it
+  // sees it, and the row is put back. Nobody is signed up before this has passed: a person signed up through an app
+  // on another database would be left there. (Asked at the phone apps' start address, with node's own request: the
+  // usual `fetch` adds a browser's mark, which that address refuses.)
+  {
+    const { setSwitches } = await import("../src/lib/safety/switches");
+    const updateNeeded = () =>
+      new Promise<boolean | null>((resolve) => {
+        http
+          .get(new URL(`${BASE}/api/app/start`), { headers: { [APP_HEADER]: "android 1.0.0" } }, (response) => {
+            const chunks: Buffer[] = [];
+            response.on("data", (chunk: Buffer) => chunks.push(chunk));
+            response.on("end", () => {
+              try {
+                resolve((JSON.parse(Buffer.concat(chunks).toString("utf8")) as { updateNeeded?: boolean }).updateNeeded ?? null);
+              } catch {
+                resolve(null);
+              }
+            });
+          })
+          .on("error", () => resolve(null));
+      });
+    const [rowBefore] = await db.select().from(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1));
+    let sees = false;
+    try {
+      await setSwitches({ appOldestVersion: "9000.0.0" });
+      const high = await updateNeeded();
+      await setSwitches({ appOldestVersion: "" });
+      sees = high === true && (await updateNeeded()) === false;
+    } finally {
+      if (!rowBefore) await db.delete(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1));
+      else await db.insert(schema.siteSwitches).values(rowBefore).onConflictDoUpdate({ target: schema.siteSwitches.id, set: rowBefore });
+    }
+    if (!sees) throw new Error(`The app at ${BASE} does not see changes made in the database "${database}". It is running against another database; nothing was changed there.`);
+  }
 
   const accounts = schema.socialAccounts;
   const now = new Date();
@@ -238,6 +276,9 @@ async function main() {
     check("a video Connect took down is left out at once, and the next one moves up", same(await rowKeys(maya.id, about(sam.id)), [videoOf(2), videoOf(4), videoOf(5)]));
     const pictureAt = (hostId: string, ask: Parameters<typeof V.rowFor>[1], place: number) => V.pictureAt(hostId, ask, place, new Date(), { reader });
     check("a picture is handed for the video at each place of her row, and for no place beyond it", same(await Promise.all([0, 1, 2].map(async (place) => (await pictureAt(maya.id, about(sam.id), place)) ?? "none")), [videoOf(2), videoOf(4), videoOf(5)]) && (await pictureAt(maya.id, about(sam.id), 3)) === null && (await pictureAt(maya.id, about(sam.id), -1)) === null && (await pictureAt(maya.id, about(sam.id), 0.5)) === null);
+    const marked = (mark: string) => V.pictureAt(maya.id, about(sam.id), 0, new Date(), { reader, mark });
+    const rowNow = await V.rowFor(maya.id, about(sam.id), new Date(), { reader });
+    check("asked for with the mark of the row as it stands, the picture comes; with the mark of the row before the take-down, none", (await marked(V.rowMark(rowNow))) === videoOf(2) && (await marked(V.rowMark([{ key: videoOf(1), title: "", at: "" }, ...rowNow.slice(0, 2)]))) === null && (await marked("000000000000")) === null);
     check("so never for the video that was taken down or the one the filter refuses", !(await Promise.all([0, 1, 2, 3, 4].map((place) => pictureAt(maya.id, about(sam.id), place)))).some((key) => key === videoOf(1) || key === videoOf(3)));
     check("not to a host who is not shown the row, and not to him", (await pictureAt(hanna.id, about(sam.id), 0)) === null && (await pictureAt(nora.id, { call: coming.id }, 0)) === null && (await pictureAt(sam.id, about(sam.id), 0)) === null);
     await db.delete(schema.postRefusals).where(inArray(schema.postRefusals.itemKey, refusedKeys));
@@ -272,9 +313,9 @@ async function main() {
     await V.setShown(sam.id, replaced.id, OTHER, false, new Date());
     const empty = await send(`/api/customer-videos?call=${coming.id}`, { jar: maya.jar });
     check("signed in, with his slide off: an empty row that nothing may keep", empty.status === 200 && empty.text === '{"videos":[]}' && empty.keep.includes("no-store"), empty);
-    const badAsks = await Promise.all([`/api/customer-videos`, `/api/customer-videos?call=nope`, `/api/customer-videos?call=${coming.id}&person=${sam.id}`, `/api/customer-videos?person=%00`, `/api/customer-videos/picture?person=%00&n=0`, `/api/customer-videos/picture?call=${coming.id}&n=7`].map((path) => send(path, { jar: maya.jar })));
+    const badAsks = await Promise.all([`/api/customer-videos`, `/api/customer-videos?call=nope`, `/api/customer-videos?call=${coming.id}&person=${sam.id}`, `/api/customer-videos?person=%00`, `/api/customer-videos/picture?person=%00&n=0`, `/api/customer-videos/picture?call=${coming.id}&n=7`, `/api/customer-videos/picture?call=${coming.id}&n=0&v=nope`].map((path) => send(path, { jar: maya.jar })));
     check("an address that names no call or person, both, or something that is no number at all, is an empty row or 'not found', never an error", badAsks.every((one) => (one.status === 200 && one.text === '{"videos":[]}') || one.status === 404), badAsks.map((one) => one.status));
-    const picture = await send(`/api/customer-videos/picture?call=${coming.id}&n=0`, { jar: maya.jar });
+    const picture = await send(`/api/customer-videos/picture?call=${coming.id}&n=0&v=000000000000`, { jar: maya.jar });
     check("signed in, with his slide off: no picture", picture.status === 404 && picture.keep.includes("no-store"));
     const samsAccount = await send("/account", { jar: sam.jar });
     check("his Account page has the slide beside the channel, off", samsAccount.status === 200 && samsAccount.text.includes('data-host-videos-slide="off"') && samsAccount.text.includes("Show my newest videos to hosts I book"));
@@ -292,6 +333,9 @@ async function main() {
     await disconnectOwn(sam.id, replaced.id);
     check("he unlinks the channel: the yes is gone with it, and nobody is shown anything", (await lineOf(sam.id, "youtube")) === undefined && (await V.channelSaidYesFor(sam.id)) === null && !(await shownTo(maya.id)) && !(await shownTo(petra.id)));
   } finally {
+    // Also someone whose sign-up went through but stopped before the confirmation: found by this run's email addresses.
+    const stray = await db.select({ id: schema.user.id }).from(schema.user).where(like(schema.user.email, `custvid-${RUN}-%`)).catch(() => []);
+    for (const { id } of stray) if (!made.includes(id)) made.push(id);
     const all = made.length ? made : ["-"];
     const quiet = (work: PromiseLike<unknown>) => Promise.resolve(work).then(() => undefined, (error: Error) => console.log(`  (clean-up: ${error.message.slice(0, 200)})`));
     if (refusedKeys.length) await quiet(db.delete(schema.postRefusals).where(inArray(schema.postRefusals.itemKey, refusedKeys)));

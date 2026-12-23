@@ -4,6 +4,7 @@
  *
  * The numbers are starting values, chosen by the builder (the plan's points M3 and M6).
  */
+import { createHash } from "node:crypto";
 import { hasNotAllowedWord } from "@/lib/conversations/filter";
 import type { RowVideo } from "@/lib/home/customer-videos";
 import { cutWords, YOUTUBE_VIDEO, type Listed } from "@/lib/posts/rules";
@@ -50,6 +51,21 @@ export function readAsk(params: URLSearchParams): VideosAsk | null {
 }
 
 /** Which video of the row a picture is asked for: its place, 0 to 2. Never the video's number, which would stand in a log beside who asked (rule 13a). */
+/**
+ * A short mark of a row as it stands: which videos, in which order. A picture is asked for with the mark of the row
+ * its title came from, so a picture is never handed for a row that has changed since (a video taken down, a newer
+ * list): otherwise the next video's picture would stand beside this one's title. It names no video.
+ */
+export function rowMark(videos: RowVideo[]): string {
+  return createHash("sha256").update(videos.map((video) => video.key).join(",")).digest("hex").slice(0, 12);
+}
+
+/** The row's mark as a picture's address carries it (`v`), or null for anything else. */
+export function readMark(params: URLSearchParams): string | null {
+  const marks = params.getAll("v");
+  return marks.length === 1 && /^[0-9a-f]{12}$/.test(marks[0]) ? marks[0] : null;
+}
+
 export function readPlace(params: URLSearchParams): number | null {
   const places = params.getAll("n");
   if (places.length !== 1 || !/^[0-9]$/.test(places[0])) return null;

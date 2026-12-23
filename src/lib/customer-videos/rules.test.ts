@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Listed } from "@/lib/posts/rules";
-import { CUSTOMER_VIDEOS, readAsk, readPlace, rowOf } from "./rules";
+import { CUSTOMER_VIDEOS, readAsk, readMark, readPlace, rowMark, rowOf } from "./rules";
 
 const video = (n: number, title: string, day: string): Listed => ({ itemKey: `video${String(n).padStart(6, "0")}`, title, publishedAt: new Date(`${day}T12:00:00.000Z`) });
 
@@ -51,5 +51,18 @@ describe("what a row and a picture are asked for with (plan 166, rules 13a and 1
     const place = (query: string) => readPlace(new URLSearchParams(query));
     expect([place("n=0"), place("n=1"), place("n=2")]).toEqual([0, 1, 2]);
     for (const not of ["", "n=3", "n=-1", "n=1.5", "n=01", "n=", "n=1&n=2", "video=dQw4w9WgXcQ"]) expect(place(not)).toBeNull();
+  });
+
+  it("a row's mark changes when a video leaves or the order changes, and names no video", () => {
+    const video = (key: string) => ({ key, title: "A title", at: "2026-12-20T10:00:00.000Z" });
+    const row = [video("aaaaaaaaaaa"), video("bbbbbbbbbbb"), video("ccccccccccc")];
+    expect(rowMark(row)).toMatch(/^[0-9a-f]{12}$/);
+    expect(rowMark(row)).toBe(rowMark(row.map((one) => ({ ...one, title: "Another title" }))));
+    expect(rowMark(row.slice(1))).not.toBe(rowMark(row));
+    expect(rowMark([row[1], row[0], row[2]])).not.toBe(rowMark(row));
+    expect(rowMark(row)).not.toContain("aaaa");
+    const mark = (query: string) => readMark(new URLSearchParams(query));
+    expect(mark(`v=${rowMark(row)}`)).toBe(rowMark(row));
+    for (const not of ["", "v=", "v=abc", "v=ABCDEF012345", `v=${rowMark(row)}&v=${rowMark(row)}`, "v=0123456789abcdef"]) expect(mark(not)).toBeNull();
   });
 });

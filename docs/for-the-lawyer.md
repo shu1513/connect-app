@@ -6758,8 +6758,9 @@ The founder wants a host to know a customer better before they talk. The plan
 - The videos are whatever YouTube lists as public for his channel. Connect asks YouTube for
   that public list when the host opens the page, remembers the answer for up to three hours,
   and writes nothing about his videos to its database. The pictures pass through Connect's
-  server and no copy is kept. The only new thing stored is his yes, for which channel, and
-  when he gave it. A video Connect took down before is not shown here either.
+  server, which holds one in its memory for up to an hour and writes no copy anywhere. The
+  Privacy Policy says both times. The only new thing stored is his yes, for which channel,
+  and when he gave it. A video Connect took down before is not shown here either.
 - Instagram and TikTok are meant to follow later, when those companies have approved reading
   a person's posts; he would have to sign in there once more to allow it.
 
