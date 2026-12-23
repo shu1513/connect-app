@@ -1065,6 +1065,11 @@ Not taken, and why:
   month." No path writes such a row (a membership becomes active with its first month); the count stays the
   one every other screen uses.
 
+## CodeRabbit and part 6 (pull request 589, 23 December 2026)
+
+CodeRabbit was at its hourly limit and read nothing. I read the whole change myself instead: two notes in the
+code still described the day window as the database's own (corrected); nothing else.
+
 ## What is not built, and why (kept up to date)
 
 - **Part 6, left out on purpose:** no split of "earned" into calls, members, tips and projects (one sum, as "All

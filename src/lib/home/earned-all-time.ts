@@ -33,7 +33,7 @@ export async function earnedAllTime(hostId: string): Promise<number> {
   return (await earnedOf(hostId, null)).cents;
 }
 
-/** What she earned, and how long her calls lasted (the two of them together), by the payments charged from this day of this time zone on ("2026-11-26"). */
+/** What she earned, and how long her calls lasted (the two of them together), by the payments charged from one moment on and before another. */
 export function earnedOnDays(hostId: string, from: Date, before: Date): Promise<{ cents: number; togetherSeconds: number }> {
   return earnedOf(hostId, { from, before });
 }
@@ -41,7 +41,7 @@ export function earnedOnDays(hostId: string, from: Date, before: Date): Promise<
 async function earnedOf(hostId: string, from: { from: Date; before: Date } | null): Promise<{ cents: number; togetherSeconds: number }> {
   const payment = schema.payments;
   const numbers = { chargeCents: payment.chargedCents, refundedCents: payment.refundedCents, shareCents: payment.originalHostShareCents, togetherSeconds: payment.frozenTogetherSeconds };
-  // (A day is a day on her clock, as in her graph: the database turns the moment of the charge into her calendar day.)
+  // (The two moments are the caller's: where her graph's first day begins and its last day ends, on her clock.)
   const charged = and(eq(payment.status, "charged"), from ? sql`${payment.chargedAt} >= ${from.from.toISOString()}::timestamptz and ${payment.chargedAt} < ${from.before.toISOString()}::timestamptz` : undefined);
   // Her payments, each found once and through an index: by the call, by the membership month (one that is not also
   // a call's), by the contribution (one that is neither).
