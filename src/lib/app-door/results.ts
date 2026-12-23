@@ -146,7 +146,7 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
           ? { kind: "invited", words: [`${CONTACTS_WORDS.invitedBefore} `, { time: results.invite.expiresAt.toISOString() }, CONTACTS_WORDS.invitedAfter] }
           : person.paused
             ? null
-            : { kind: "invite", button: CONTACTS_WORDS.invite(named(otherName, "customer").inWords) }
+            : { kind: "invite", button: CONTACTS_WORDS.invite(named(otherName, "customer").inWords), hours: results.invite.week === null ? null : { week: results.invite.week, name: named(otherName, "customer").inWords } }
         : null,
     // (Nothing while the follow that comes by itself is still to come: "Unfollow" on her page is the way out. The founder, 21 December 2026.)
     follow:

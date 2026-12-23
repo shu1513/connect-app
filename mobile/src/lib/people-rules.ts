@@ -7,7 +7,7 @@
  * No rule is here: who is on a list, who may be invited, who is available, and every sentence are
  * the server's.
  */
-import type { AppCheckIn, AppCheckInSet, AppCheckInSaved, AppContacts, AppFollowers, AppFollowing, AppPart } from "../../../src/lib/app-door/types";
+import type { AppCheckIn, AppCheckInSet, AppCheckInSaved, AppContacts, AppInviteHours, AppFollowers, AppFollowing, AppPart } from "../../../src/lib/app-door/types";
 import { isDatedNotes } from "./book-rules";
 import { isMemberRow } from "./host-membership-rules";
 
@@ -33,6 +33,16 @@ export const isCheckInSaved = (value: unknown): value is AppCheckInSaved => isTh
 /** The reminder a person's box shows: the nearest of any kind from a server that sends it (plans/159, part 3), else the bell's own. */
 export const reminderShown = (checkIn: AppCheckIn | null | undefined): AppCheckInSet | null => (checkIn ? (checkIn.any !== undefined ? checkIn.any : checkIn.set) : null);
 
+/**
+ * "Add time, then invite" (plans/163-add-time-then-invite.md): what the server sent with a button "Invite …" whose
+ * press opens the screen "Invite Sam" first, read as it is or not at all (null). `week`: what her usual week must
+ * hold in all, in minutes; never more than a whole week.
+ */
+export function inviteHoursOf(value: unknown): AppInviteHours | null {
+  if (!isThing(value) || !isLabel(value.name) || typeof value.week !== "number" || !Number.isInteger(value.week) || value.week <= 0 || value.week > 7 * 24 * 60) return null;
+  return { week: value.week, name: value.name };
+}
+
 /** Whether the server's answer really is the list "People you have talked to", with the parts the screen reads. Anything else is treated as not reached. */
 export function isContacts(value: unknown): value is AppContacts {
   if (!isThing(value) || !isLabel(value.title) || !isTextOrNull(value.intro) || !isTextOrNull(value.none) || !isTextOrNull(value.said) || !Array.isArray(value.people)) return false;
@@ -40,6 +50,8 @@ export function isContacts(value: unknown): value is AppContacts {
   if (value.people.length === 0 && !isLabel(value.none)) return false;
   return value.people.every((one) => {
     if (!isThing(one) || !isLabel(one.key) || !isLabel(one.name) || !isSentence(one.calls) || !isTextOrNull(one.invite)) return false;
+    // The calendar before the invitation (plans/163; an older server sends none): whole, and only with the button.
+    if (one.inviteHours !== undefined && one.inviteHours !== null && (inviteHoursOf(one.inviteHours) === null || one.invite === null)) return false;
     const { page, membership, note } = one;
     if (page !== null && !hasLabels(page, ["handle", "label"])) return false;
     if (membership !== null && !(isThing(membership) && isSentence(membership.words) && (membership.takeBack === null || hasLabels(membership.takeBack, ["label", "invitation"])))) return false;

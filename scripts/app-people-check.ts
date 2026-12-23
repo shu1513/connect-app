@@ -322,7 +322,7 @@ async function main() {
     const benForMaya = personOn(mayas, ben.name);
     const mayaForBen = personOn(bens, maya.displayName);
     check("the list has its title, no line under it and nothing else around the people", keys(mayas) === "intro,none,people,said,title" && mayas?.title === CONTACTS_WORDS.title && mayas.intro === null && mayas.none === null && mayas.said === null);
-    check("each person is sent with exactly these parts", mayas !== null && mayas.people.length > 0 && mayas.people.every((one) => keys(one) === "accounts,calls,checkIn,datedNotes,invite,key,manage,membership,message,name,note,page,pastCalls,photoId,write"), mayas?.people.map(keys).join(" | "));
+    check("each person is sent with exactly these parts", mayas !== null && mayas.people.length > 0 && mayas.people.every((one) => keys(one) === "accounts,calls,checkIn,datedNotes,invite,inviteHours,key,manage,membership,message,name,note,page,pastCalls,photoId,write"), mayas?.people.map(keys).join(" | "));
     // A person's box (plans/139, part 3): the photo and account names a host is handed, "Message", and the past calls
     // one by one. The older parts ("calls", "write", the note's Save words) stay as they were, for an app from before.
     check(
