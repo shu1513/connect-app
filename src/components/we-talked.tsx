@@ -37,7 +37,8 @@ export function TwoPhotos({ ownPhotoId, photoId, name, big = false }: { ownPhoto
  * The month and the day are the reader's own: the server cannot know her time zone, so it sends the moments and
  * the words are written once the page runs in the browser (as LocalTime does). Until then, by the clock of UTC.
  * (Whether a year is named hangs on the reader's own clock, which the server cannot know either: the two lines may
- * differ from what the server sent, and are simply written anew.)
+ * differ from what the server sent. So they are not mended in place: once the page runs, they are put in afresh,
+ * which the changed `key` does.)
  */
 export function WeTalkedLines({ talked, name }: { talked: Talked; name: string | null }) {
   const inBrowser = useSyncExternalStore(
@@ -50,10 +51,12 @@ export function WeTalkedLines({ talked, name }: { talked: Talked; name: string |
   if (talked.times <= 0 || !talked.lastAt) return null;
   const now = new Date();
   return (
-    <div data-we-talked={talked.times}>
+    <div key={inBrowser ? "browser" : "server"} data-we-talked={talked.times}>
       <p suppressHydrationWarning>{talkedLine(talked, name, now, timeZone)}</p>
-      <p className="opacity-70" suppressHydrationWarning>
-        <time dateTime={talked.lastAt}>{lastTimeWords(new Date(talked.lastAt), now, timeZone)}</time>
+      <p className="opacity-70">
+        <time dateTime={talked.lastAt} suppressHydrationWarning>
+          {lastTimeWords(new Date(talked.lastAt), now, timeZone)}
+        </time>
       </p>
     </div>
   );
