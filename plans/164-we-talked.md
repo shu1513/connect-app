@@ -123,7 +123,8 @@ Since March" and "Last time Dec 2". Nothing else is new for him: he never sees h
 
 ### The customer's side
 
-20. Signed in, with at least one call that counts, and no block: on her page, his own photo small on the corner of
+20. Signed in, with at least one call that counts in which he was her customer, and not while he has blocked her
+    (her block of him changes nothing here, so his page never gives a block away): on her page, his own photo small on the corner of
     hers, and under her name "We talked 7 times · Since March" and "Last time Dec 2". Without a photo of his: the
     two lines alone.
 21. Signed out, or never talked: her page is as today.
@@ -166,6 +167,10 @@ CodeRabbit, merge when green).
 5. **The customer's side, website and apps.** Rules 20 and 21: the top of a host's page
    (`src/app/h/[handle]/page.tsx`, read through `gatherHostPage`, which already knows about a block either way
    and about a hidden page's photo; `mobile/src/app/h/[handle].tsx`).
+   As built: `gatherHostPage` hands `together` (how often, since when, when last, by `talkedBefore`, the one
+   count her own side uses, and the visitor's own photo), and nothing for someone signed out, for herself, for
+   someone who was only ever HER host, for someone who has blocked her, or before a first call. The apps are sent it as one new field, `together`, on the answer
+   for her page. The two lines stand under her name, her accounts and her rating.
 
 Each part is looked at in real pictures before its pull request, on the website and, for parts 4 and 5, on the
 iPhone simulator and the Android test phone.

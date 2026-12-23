@@ -23991,3 +23991,32 @@ its card has the way to his page (rules 6 and 19); a refused save among the firs
 "earlier calls" fold. Two points not taken: someone who was only ever her host has no past days on the list (rule
 18, as on the website), and a very long note typed in near its top can move its first lines off the screen (rare;
 the last lines, where she adds, stay above the keyboard).
+
+## Plan 164, part 5: "We talked 7 times" on her page, for the customer (22 December 2026)
+
+`plans/164-we-talked.md`, rules 20 and 21. The founder: "l like the "Since March" thing".
+
+- **A customer who has talked with a host** sees, at the top of her page, his own photo small on the corner of
+  hers, and under her name "We talked 7 times · Since March" and "Last time Dec 2". Without a photo of his, or of
+  hers, the two lines alone. On the website and in the iPhone and Android apps.
+- **Nobody else sees any of it**: someone who is not signed in, she herself, someone who never talked with her,
+  someone who was only ever HER host (that his customer has a page is hers to tell), and someone who has blocked
+  her. Her block of him takes nothing away: his own history must never give a block away (plan 30, decision 3).
+  He never sees her notes.
+- The count is the one her own side shows ("People you have talked to"), so the two always read the same number.
+- For the apps it is one new field, `together`, on the answer for her page; an installed app from before it
+  reads the page as it did.
+
+Checked: the apps' tests (the reader takes it whole or not at all), types and style; `scripts/home-check.ts`
+(her customer sees the lines on her page, a visitor does not, her note is never there) and
+`scripts/app-people-check.ts` (what the app is sent; nothing for a visitor, for herself, or with a block) on a
+private database; `scripts/app-hosts-check.ts` (the page's parts). Real pictures of the website, and a look
+on the Android test phone signed in as a test customer (the iPhone simulator was not walked for this part: the
+screen's code is the same, and its photo on a corner is the piece part 4 walked there).
+
+Astra's read of the code (GPT-6.3 Astra, read-only, 22 December 2026): two points of privacy, both taken. A host
+who was only ever someone's host would have seen "We talked" on that customer's own page, and so learned that her
+customer is a host: now only someone who booked her sees it. And the lines used to go when she blocked him, which
+gave the block away: now only his own block of her takes them away. The checks were made stricter (a page must
+answer, both directions of a block, the photo's value). Not taken: a photo that fails to load leaves the small one
+standing, and a refresh that fails right after a block keeps the old screen, as it does for everything on it.

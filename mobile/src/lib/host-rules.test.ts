@@ -50,6 +50,13 @@ describe("the server's answers for search and a host's page", () => {
     expect(isHostPage(page)).toBe(true);
     expect(isHostPage({ ...page, membership: ownMembership })).toBe(true);
     expect(isHostPage({ ...page, kept: keptBox })).toBe(true);
+    // "We talked 7 times" (plans/164, part 5): there, null, or not sent by a server from before it; never half, never on her own page.
+    const together = { times: 7, firstAt: "2026-03-10T18:00:00.000Z", lastAt: "2026-12-02T19:00:00.000Z", ownPhotoId: "p1" };
+    expect(isHostPage({ ...page, together })).toBe(true);
+    expect(isHostPage({ ...page, together: { ...together, ownPhotoId: null } })).toBe(true);
+    expect(isHostPage({ ...page, together: null })).toBe(true);
+    for (const broken of [{}, { ...together, times: 0 }, { ...together, times: 1.5 }, { ...together, lastAt: "lately" }, { ...together, firstAt: null }, { ...together, ownPhotoId: 3 }]) expect(isHostPage({ ...page, together: broken })).toBe(false);
+    expect(isHostPage({ ...page, own: true, together })).toBe(false);
     // A proposed time says until when it is kept (plans/69, decision 4); an ordinary kept time has no such sentence.
     const until = ["Kept for you until ", { time: "2026-12-23T09:00:00.000Z" }, "."];
     expect(isHostPage({ ...page, kept: { ...keptBox, list: [{ ...keptBox.list[0], until }] } })).toBe(true);
