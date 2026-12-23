@@ -16,13 +16,13 @@ const isTextOrNull = (value: unknown): value is string | null => value === null 
 const isCount = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0;
 
 /** Whether the server's answer really is "Insights", with the parts the screen reads. */
-/** "Your customers": at least one row, each with a name and something to say; `byTime` names every row once. */
+/** "People you talked with": at least one row, each with a name and something to say; `byTime` names every row once. */
 function isCustomers(value: unknown): boolean {
   if (!isThing(value) || !isLabel(value.title) || !isThing(value.orders) || !isLabel(value.orders.earned) || !isLabel(value.orders.time) || !isThing(value.words) || !isLabel(value.words.earned) || !isLabel(value.words.talked)) return false;
   const { rows, byTime } = value;
   if (!Array.isArray(rows) || rows.length === 0) return false;
   const lineOrNull = (one: unknown) => one === null || isLabel(one);
-  if (!rows.every((row) => isThing(row) && lineOrNull(row.key) && isLabel(row.name) && lineOrNull(row.member) && lineOrNull(row.earned) && lineOrNull(row.talked) && lineOrNull(row.calls) && (row.earned !== null || row.talked !== null))) return false;
+  if (!rows.every((row) => isThing(row) && lineOrNull(row.key) && isLabel(row.name) && (row.photoId === undefined || lineOrNull(row.photoId)) && lineOrNull(row.member) && lineOrNull(row.earned) && lineOrNull(row.talked) && lineOrNull(row.calls) && (row.earned !== null || row.talked !== null))) return false;
   if (!Array.isArray(byTime) || byTime.length !== rows.length || new Set(byTime).size !== rows.length || !byTime.every((at) => Number.isInteger(at) && at >= 0 && at < rows.length)) return false;
   return isCount(value.shown) && value.shown > 0 && lineOrNull(value.showAll);
 }

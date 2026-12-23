@@ -107,7 +107,7 @@ export default async function InsightsPage(props: PageProps<"/host/insights">) {
 
       {/* Her customers of these 28 days (part 7), the one she earned the most from first. Not there with none. */}
       <InsightsCustomers
-        rows={customers.map((one) => ({ id: one.id, name: one.name, href: one.hasPage ? personPage(one.id) : null, member: one.member, earned: one.earned, talked: one.talked, calls: one.calls }))}
+        rows={customers.map((one) => ({ id: one.id, name: one.name, href: one.hasPage ? personPage(one.id) : null, photoId: one.photoId, member: one.member, earned: one.earned, talked: one.talked, calls: one.calls }))}
         byTime={customerOrder(customers, "time").map((one) => customers.indexOf(one))}
         shown={RESULTS.customersShown}
         words={{ title: RESULT_WORDS.customers.title, byEarned: RESULT_WORDS.customers.byEarned, byTime: RESULT_WORDS.customers.byTime, member: RESULT_WORDS.customers.member, earned: RESULT_WORDS.earned, talked: RESULT_WORDS.talked, showAll: RESULT_WORDS.customers.showAll(customers.length) }}

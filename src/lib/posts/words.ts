@@ -145,7 +145,8 @@ export const RESULT_WORDS = {
    * part with nothing to say is left out.
    */
   customers: {
-    title: "Your customers",
+    // (The founder, 23 December 2026: "customers" feels too transactional; "People you talked with".)
+    title: "People you talked with",
     byEarned: "Most earned",
     byTime: "Most time talked",
     member: "Member",

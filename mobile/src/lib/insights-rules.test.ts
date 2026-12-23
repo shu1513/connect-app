@@ -130,10 +130,10 @@ describe("part 5: the one graph, the two orders and her home screen's part", () 
     expect(isInsights({ ...whole, graph: empty })).toBe(false);
   });
 
-  it("takes \"Your customers\" (part 7): the list, null with nobody, or left out by an earlier server", () => {
-    const row = { key: "k1", name: "Ana Ruiz", member: "Member", earned: "$283.50", talked: "2 hours", calls: "6 calls" };
+  it("takes \"People you talked with\" (part 7): the list, null with nobody, or left out by an earlier server", () => {
+    const row = { key: "k1", name: "Ana Ruiz", photoId: "p1", member: "Member", earned: "$283.50", talked: "2 hours", calls: "6 calls" };
     const other = { key: null, name: "Ben Carter", member: null, earned: null, talked: "3 hours 40 minutes", calls: "4 calls" };
-    const customers = { title: "Your customers", orders: { earned: "Most earned", time: "Most time talked" }, words: { earned: "earned", talked: "talked" }, rows: [row, other], byTime: [1, 0], shown: 5, showAll: null };
+    const customers = { title: "People you talked with", orders: { earned: "Most earned", time: "Most time talked" }, words: { earned: "earned", talked: "talked" }, rows: [row, other], byTime: [1, 0], shown: 5, showAll: null };
     for (const one of [customers, { ...customers, showAll: "Show all 2", shown: 1 }, { ...customers, rows: [{ ...row, talked: null, calls: null }], byTime: [0] }, null]) expect(isInsights({ ...whole, customers: one })).toBe(true);
     expect(isInsights({ ...insights, customers })).toBe(true);
     const wrong: unknown[] = [
@@ -147,6 +147,9 @@ describe("part 5: the one graph, the two orders and her home screen's part", () 
       { ...customers, rows: [{ ...row, name: "" }, other] },
       { ...customers, rows: [{ ...row, earned: 28350 }, other] },
       { ...customers, rows: [{ ...row, key: "" }, other] },
+      // A picture is a name of one, null, or left out by an earlier server: never a number or an empty word.
+      { ...customers, rows: [{ ...row, photoId: 7 }, other] },
+      { ...customers, rows: [{ ...row, photoId: "" }, other] },
       // The other order names every row once.
       { ...customers, byTime: [0] },
       { ...customers, byTime: [0, 0] },

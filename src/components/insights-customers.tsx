@@ -2,12 +2,16 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { HostPhoto } from "@/components/host-photo";
 
-export type CustomerRow = { id: string; name: string; href: string | null; member: boolean; earned: string | null; talked: string | null; calls: string | null };
+/** One part of a row: in one piece, with its dot before it (the way of the line over the graph). */
+const part = "whitespace-nowrap before:inline-block before:w-[1em] before:text-center before:font-normal before:text-[#57534e] before:content-['·']";
+
+export type CustomerRow = { id: string; name: string; href: string | null; photoId: string | null; member: boolean; earned: string | null; talked: string | null; calls: string | null };
 
 /**
- * "Your customers" on "Insights" (plans/161-post-results.md, part 7): the people she earned from or talked with in
- * the graph's days. `rows` come with the one she earned the most from first; `byTime` is the same list by the time
+ * "People you talked with" on "Insights" (plans/161-post-results.md, part 7): the people she earned from or talked
+ * with in the graph's days, each with their small round picture, or the first letter of their name. `rows` come with the one she earned the most from first; `byTime` is the same list by the time
  * talked, as places in `rows`. The first few are shown, and "Show all 23" brings the rest. Each time the page is
  * opened it starts with "Most earned". The two-way choice is only there with more than one person.
  *
@@ -34,7 +38,6 @@ export function InsightsCustomers({
   if (rows.length === 0) return null;
   const ordered = order === "earned" ? rows : byTime.map((at) => rows[at]);
   const listed = all ? ordered : ordered.slice(0, shown);
-  const dot = <span className="text-[#57534e]"> · </span>;
   const choice = (which: "earned" | "time", label: string) => (
     <button
       type="button"
@@ -58,8 +61,10 @@ export function InsightsCustomers({
       )}
       <ul className={`${rows.length > 1 ? "" : "mt-2"} space-y-3`}>
         {listed.map((one, at) => (
-          <li key={one.id} ref={at === shown ? firstNew : undefined} tabIndex={at === shown ? -1 : undefined} className="outline-none" data-customer>
-            <span className="block">
+          <li key={one.id} ref={at === shown ? firstNew : undefined} tabIndex={at === shown ? -1 : undefined} className="flex items-center gap-x-3 outline-none" data-customer>
+            <HostPhoto photoId={one.photoId} name={one.name} small />
+            <span className="block min-w-0">
+            <span className="block break-words">
               {one.href ? (
                 <Link href={one.href} className="underline underline-offset-2">
                   {one.name}
@@ -74,24 +79,22 @@ export function InsightsCustomers({
                 </span>
               )}
             </span>
-            <span className="block">
-              {one.earned && (
-                <>
-                  <strong>{one.earned}</strong> {words.earned}
-                </>
-              )}
-              {one.earned && one.talked && dot}
-              {one.talked && (
-                <>
-                  <strong>{one.talked}</strong> {words.talked}
-                </>
-              )}
-              {one.calls && (
-                <span className="text-[#57534e]">
-                  {(one.earned || one.talked) && " · "}
-                  {one.calls}
-                </span>
-              )}
+            {/* Each part stays in one piece and brings its dot before it; the row is pulled left by a dot's width and cut there, so a part that begins a line shows none (as the line over the graph does). */}
+            <span className="block overflow-x-clip">
+              <span className="-ml-[1em] flex flex-wrap">
+                {one.earned && (
+                  <span className={part}>
+                    <strong>{one.earned}</strong> {words.earned}
+                  </span>
+                )}
+                {one.talked && (
+                  <span className={part}>
+                    <strong>{one.talked}</strong> {words.talked}
+                  </span>
+                )}
+                {one.calls && <span className={`${part} text-[#57534e]`}>{one.calls}</span>}
+              </span>
+            </span>
             </span>
           </li>
         ))}

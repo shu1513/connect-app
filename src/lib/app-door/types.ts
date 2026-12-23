@@ -3022,7 +3022,7 @@ export type AppInsights = {
   orders?: { most: { label: string; posts: AppInsightsPost[] } | null; newest: { label: string; posts: AppInsightsPost[] } };
   home?: { link: string | null; posts: AppInsightsPost[] };
   /**
-   * Part 7: "Your customers", the people she earned from or talked with in the graph's days. `rows` come with the
+   * Part 7: "People you talked with" (first "Your customers"), the people she earned from or talked with in the graph's days. `rows` come with the
    * one she earned the most from first; `byTime` is the same list by the time talked, as places in `rows`. Each
    * row: `key` opens the screen about that person (null where there is none), `member` is the word "Member" for a
    * member of hers (only while memberships are on for the apps), and "$312.40" / "4 hours 15 minutes" / "9 calls",
@@ -3033,7 +3033,7 @@ export type AppInsights = {
     title: string;
     orders: { earned: string; time: string };
     words: { earned: string; talked: string };
-    rows: Array<{ key: string | null; name: string; member: string | null; earned: string | null; talked: string | null; calls: string | null }>;
+    rows: Array<{ key: string | null; name: string; /** The picture she is handed for this person, or null (the app then shows their initials). Left out by a server from before the pictures. */ photoId?: string | null; member: string | null; earned: string | null; talked: string | null; calls: string | null }>;
     byTime: number[];
     shown: number;
     showAll: string | null;
