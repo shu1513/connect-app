@@ -24049,6 +24049,11 @@ took money back from could have the same money taken off twice (as "owed back" a
 larger of the two. In the app a refresh kept the sentence it had read first: now it is always the newest answer's.
 And the check script removes its test payment also when a step in between fails.
 
+CodeRabbit read pull request 587: five small points, four taken. A month and its pay-backs closed as never owed
+are now read in one reading; the lawyer's text also says "or is still owed back"; both check scripts note what
+they wrote for clean-up the moment it is written. Not taken: answering her notes without the sentence when the
+sum cannot be read. A database fault there should be seen, not hidden, as on the website's page.
+
 ## Plan 165, part 2: "Copy link with a sentence" and "YouTube" under "Share your link" (22 December 2026)
 
 `plans/165-found-by-google-and-ai.md`, rules 20 to 23. A link to her page from her own channel, with words beside

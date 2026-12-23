@@ -311,15 +311,17 @@ async function main() {
       const takenAt = new Date(now.getTime() - DAY);
       const given = { hostId: maria.id, contributorId: sam.id, status: "ended", endedAt: takenAt, endedHow: "paid" };
       const [tip] = await db.insert(schema.contributions).values({ ...given, amountCents: 500, kind: "tip", callId: older.id, tipCents: 455, requestKey: randomUUID() }).returning({ id: schema.contributions.id });
+      moneyIds.contributions.push(tip.id);
       const [project] = await db.insert(schema.projects).values({ hostId: maria.id, name: `Callnote project ${RUN}`, startedAt: new Date(now.getTime() - 30 * DAY) }).returning({ id: schema.projects.id });
       moneyIds.projects.push(project.id);
       const [once] = await db.insert(schema.contributions).values({ ...given, amountCents: 700, kind: "once", projectId: project.id, requestKey: randomUUID() }).returning({ id: schema.contributions.id });
-      moneyIds.contributions.push(tip.id, once.id);
+      moneyIds.contributions.push(once.id);
       const taken = (contributionId: string, cents: number) =>
         db.insert(schema.contributionPayments).values({ contributionId, number: 1, originKey: `callnote-${randomUUID()}`, amountCents: cents, ...noFee, stripeChargeId: `ch_callnote${randomUUID().replace(/-/g, "")}`, status: "taken", takenAt, takenCents: cents }).returning({ id: schema.contributionPayments.id });
       const [tipPayment] = await taken(tip.id, 500);
+      moneyIds.tipPayments.push(tipPayment.id);
       const [oncePayment] = await taken(once.id, 700);
-      moneyIds.tipPayments.push(tipPayment.id, oncePayment.id);
+      moneyIds.tipPayments.push(oncePayment.id);
       // A membership month of $60.00: $10.00 paid back, of which the founder closed $3.00 as never owed, and $5.00 still owed back.
       const [membership] = await db.insert(schema.memberships).values({ hostId: maria.id, customerId: sam.id, status: "ended", period: 1 }).returning({ id: schema.memberships.id });
       moneyIds.memberships.push(membership.id);

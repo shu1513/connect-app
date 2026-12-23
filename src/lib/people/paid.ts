@@ -10,7 +10,7 @@
  *
  * Nothing here decides who may be told: the page asks only for someone on her own list who was her customer.
  */
-import { and, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 
 const { calls, payments, memberships, membershipMonths, membershipRefunds, contributions, contributionPayments, disputes } = schema;
@@ -27,9 +27,16 @@ export async function paidTo(hostId: string, customerId: string): Promise<number
       .from(payments)
       .innerJoin(calls, eq(calls.id, payments.callId))
       .where(and(eq(payments.kind, "card"), eq(payments.status, "charged"), isNotNull(payments.chargedCents), eq(calls.hostId, hostId), eq(calls.customerId, customerId))),
-    // His membership months with her whose money was taken.
+    // His membership months with her whose money was taken. With each, in the same reading: what of its paid-back
+    // money the founder closed as "nothing is owed after all" (plans/127), which never reached his card.
     db
-      .select({ id: membershipMonths.id, takenCents: membershipMonths.takenCents, paidBackCents: membershipMonths.paidBackCents, toPayBackCents: membershipMonths.toPayBackCents })
+      .select({
+        id: membershipMonths.id,
+        takenCents: membershipMonths.takenCents,
+        paidBackCents: membershipMonths.paidBackCents,
+        toPayBackCents: membershipMonths.toPayBackCents,
+        notOwedCents: sql<number>`coalesce((select sum(${membershipRefunds.amountCents}) from ${membershipRefunds} where ${membershipRefunds.monthId} = ${membershipMonths.id} and ${membershipRefunds.byHand} = 'not_owed'), 0)`.mapWith(Number),
+      })
       .from(membershipMonths)
       .innerJoin(memberships, eq(memberships.id, membershipMonths.membershipId))
       .where(and(eq(memberships.hostId, hostId), eq(memberships.customerId, customerId), isNotNull(membershipMonths.takenCents))),
@@ -45,15 +52,6 @@ export async function paidTo(hostId: string, customerId: string): Promise<number
       .from(disputes)
       .where(and(eq(disputes.hostId, hostId), eq(disputes.customerId, customerId), eq(disputes.outcome, "lost"))),
   ]);
-  // A month's pay-back the founder closed as "nothing is owed after all" never reached his card (plans/127).
-  const monthIds = monthRows.map((row) => row.id);
-  const notOwed =
-    monthIds.length > 0
-      ? await db
-          .select({ monthId: membershipRefunds.monthId, amountCents: membershipRefunds.amountCents })
-          .from(membershipRefunds)
-          .where(and(inArray(membershipRefunds.monthId, monthIds), eq(membershipRefunds.byHand, "not_owed")))
-      : [];
   const sumBy = <T>(rows: T[], idOf: (row: T) => string | null, centsOf: (row: T) => number) => {
     const sums = new Map<string, number>();
     for (const row of rows) {
@@ -65,12 +63,11 @@ export async function paidTo(hostId: string, customerId: string): Promise<number
   const lostOfCall = sumBy(lost, (row) => row.paymentId, (row) => row.amountCents);
   const lostOfMonth = sumBy(lost, (row) => row.monthId, (row) => row.amountCents);
   const lostOfTip = sumBy(lost, (row) => row.tipId, (row) => row.amountCents);
-  const notOwedOfMonth = sumBy(notOwed, (row) => row.monthId, (row) => row.amountCents);
   let total = 0;
   for (const row of callRows) total += leftOf(row.takenCents ?? 0, row.backCents + (lostOfCall.get(row.id) ?? 0));
   // A month his bank took money back from is frozen, and what is still owed back from it cannot be sent while that
   // money is with his bank: the two are the same money, so the larger of them is taken off, not both.
-  for (const row of monthRows) total += leftOf(row.takenCents ?? 0, Math.max(0, row.paidBackCents - (notOwedOfMonth.get(row.id) ?? 0)) + Math.max(row.toPayBackCents, lostOfMonth.get(row.id) ?? 0));
+  for (const row of monthRows) total += leftOf(row.takenCents ?? 0, Math.max(0, row.paidBackCents - row.notOwedCents) + Math.max(row.toPayBackCents, lostOfMonth.get(row.id) ?? 0));
   for (const row of tipRows) total += leftOf(row.takenCents ?? 0, row.backCents + (lostOfTip.get(row.id) ?? 0));
   return total;
 }

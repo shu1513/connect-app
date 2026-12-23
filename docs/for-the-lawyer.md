@@ -6676,7 +6676,7 @@ Questions:
 4. Built on 23 December 2026 (plan 164, rule 23; the founder: "Show what he paid", "with tips
    and membership"): that page now has one line, "Sam paid $420.00 in total". It is what his
    card was charged for this host (his calls, his membership months, his tips), less what went
-   back to his card. The fees are in it, so it is more than she earned. Only she sees it, only
+   back to his card or is still owed back to it. The fees are in it, so it is more than she earned. Only she sees it, only
    on the page about him; he is not told that she sees it. In the phone apps it shows only
    while tips are switched on for the apps. Is there any country hosts are in where showing a
    host such a sum about a customer needs a word in the agreements or the Privacy Policy?
