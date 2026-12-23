@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CUSTOMER_VIDEOS_WORDS, videoAddress, type RowVideo } from "@/lib/home/customer-videos";
 import { callDayWords } from "@/lib/home/we-talked";
 
@@ -12,11 +12,14 @@ import { callDayWords } from "@/lib/home/we-talked";
  * It is asked for after the page is on the screen (rule 13), by the call or by the person (rule 13b), and the
  * server decides every time whether she is shown anything. With nothing to show there is no row and no words
  * (rule 11). The pictures come through Connect's own address, so her browser asks YouTube nothing by itself; each is
- * asked for by its place in the row, never by the video's number.
+ * asked for by its place in the row, never by the video's number, and with the row's mark: when the row changed
+ * meanwhile the picture does not come, and the row is asked for once more.
  */
 export function CustomerVideos({ call, person, name }: { call?: string; person?: string; name: string }) {
   const asked = call ? `call=${encodeURIComponent(call)}` : person ? `person=${encodeURIComponent(person)}` : null;
-  const [row, setRow] = useState<{ asked: string; videos: RowVideo[] } | null>(null);
+  const [row, setRow] = useState<{ asked: string; videos: RowVideo[]; mark: string } | null>(null);
+  /** A picture that did not come: the row is asked for again, once. (A video with no picture at YouTube must not ask for ever.) */
+  const askedAgain = useRef(false);
   // A page the browser brings back whole on "Back" asks again: he may have switched it off meanwhile.
   const [again, setAgain] = useState(0);
   useEffect(() => {
@@ -33,7 +36,7 @@ export function CustomerVideos({ call, person, name }: { call?: string; person?:
     const stop = new AbortController();
     fetch(`/api/customer-videos?${asked}`, { signal: stop.signal, cache: "no-store" })
       .then((answer) => (answer.ok ? answer.json() : null))
-      .then((body: { videos?: RowVideo[] } | null) => setRow({ asked, videos: Array.isArray(body?.videos) ? body.videos : [] }))
+      .then((body: { videos?: RowVideo[]; mark?: string } | null) => setRow({ asked, videos: Array.isArray(body?.videos) && typeof body.mark === "string" ? body.videos : [], mark: typeof body?.mark === "string" ? body.mark : "" }))
       // No answer: no row. Nothing else on the page changes.
       .catch(() => undefined);
     return () => stop.abort();
@@ -51,7 +54,16 @@ export function CustomerVideos({ call, person, name }: { call?: string; person?:
           <li key={video.key} className="min-w-0">
             <a href={video.href!} target="_blank" rel="noopener noreferrer" className="block" data-customer-video={video.key}>
               {/* eslint-disable-next-line @next/next/no-img-element -- the framework's picture component would make and keep copies of its own */}
-              <img src={`/api/customer-videos/picture?${asked}&n=${video.place}`} alt="" className="aspect-video w-full rounded bg-[#e7e5e4] object-cover" />
+              <img
+                src={`/api/customer-videos/picture?${asked}&n=${video.place}&v=${row!.mark}`}
+                alt=""
+                className="aspect-video w-full rounded bg-[#e7e5e4] object-cover"
+                onError={() => {
+                  if (askedAgain.current) return;
+                  askedAgain.current = true;
+                  setAgain((count) => count + 1);
+                }}
+              />
               <span className="mt-1 line-clamp-2 break-words">{video.title}</span>
               <span className="block text-xs opacity-70">{callDayWords(new Date(video.at), now)}</span>
             </a>

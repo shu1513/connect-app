@@ -306,9 +306,11 @@ notice; we answer within 30 days.
   can switch on "Show my newest videos to hosts I book". A host you have a booked call with, or
   have had a call with as their customer, is then shown the newest public videos of that
   channel, three at most: the picture, the title and the day of each. We ask YouTube for the
-  channel's public list when such a host looks, and we store nothing of it. It is off until
-  you switch it on, and you can switch it off at any time. It stops for a host when either of
-  you blocks the other, and for everyone when you remove the account.
+  channel's public list when such a host looks. Our server holds that list in its memory for
+  up to three hours, and a picture for up to one hour, so that it does not ask YouTube again
+  each time; none of it is written to our database. It is off until you switch it on, and you
+  can switch it off at any time. It stops for a host when either of you blocks the other, and
+  for everyone when you remove the account.
 - **A host you ask for a call sees:** your name; your photo, if you have one; the social
   accounts you connected; the note you wrote; whether your ID is confirmed (never your ID or the name on it); whether you are their
   member; and how often you two have talked.

@@ -241,6 +241,27 @@ to be handed a video, and seven smaller points. Six are taken:
 Not taken: a request that is already on its way when he switches the slide off can still be answered (a window
 of seconds; rule 2 already says an open page keeps what it shows).
 
+## What CodeRabbit's review of part 1 changed
+
+CodeRabbit read the pull request (23 December 2026): six points, all small. Four are taken:
+
+- **A picture keeps to the row its title came from.** The row comes with a short mark of which videos stand in
+  it, and each picture is asked for with that mark. If the row changed in between (a video taken down, a newer
+  list from YouTube), the picture does not come and the row is asked for once more, so the next video's picture
+  never stands beside this one's title. The mark names no video.
+- **The Privacy Policy says what is held and for how long**: the list in the server's memory for up to three
+  hours, a picture for up to one hour, nothing written to the database. Before, it said "we store nothing of it".
+- **The check script** first makes sure the running website works on the same database as the script, and its
+  clean-up also finds a person whose sign-up stopped half way.
+
+Not taken, and why:
+
+- *A call she ended with "End call now" still makes him her customer afterwards.* That is the app's one rule of
+  "was her customer in a call that took place", which "We talked 7 times" and her notes use too. If she wants
+  him gone she blocks him, and a block ends the row at once (rule 6).
+- *An older copy of the website, running beside the new one, could change his channel without clearing his yes.*
+  Connect runs as one copy; the case needs an old copy to take two channel changes after a yes was given.
+
 ## For the lawyer
 
 Section 113 of `docs/for-the-lawyer.md`, added with this plan: a customer chooses to show the newest public

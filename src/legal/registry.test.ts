@@ -374,7 +374,7 @@ describe("which version is in effect", () => {
     const privacy = flat("2026-12-23");
     expect(privacy).toContain('Beside a connected YouTube channel you can switch on "Show my newest videos to hosts I book".');
     expect(privacy).toContain("A host you have a booked call with, or have had a call with as their customer, is then shown the newest public videos of that channel, three at most");
-    expect(privacy).toContain("We ask YouTube for the channel's public list when such a host looks, and we store nothing of it.");
+    expect(privacy).toContain("We ask YouTube for the channel's public list when such a host looks. Our server holds that list in its memory for up to three hours, and a picture for up to one hour, so that it does not ask YouTube again each time; none of it is written to our database.");
     expect(privacy).toContain("It is off until you switch it on, and you can switch it off at any time.");
     expect(privacy).toContain("you can choose to show its newest public videos to the hosts you book (section 4.1); we keep that choice and when you made it.");
     expect(flat("2026-12-22")).not.toContain("Show my newest videos");

@@ -555,7 +555,7 @@ const CUSTOMER_VIDEOS_PRIVACY: DocumentVersion = {
   addedOn: "2026-12-23",
   draft: true,
   summary:
-    'Sections 2.1 and 4.1: beside a connected YouTube channel you can switch on "Show my newest videos to hosts I book". A host you booked is then shown the channel\'s newest public videos. We store nothing of them. It is off until you switch it on, and you can switch it off at any time.',
+    'Sections 2.1 and 4.1: beside a connected YouTube channel you can switch on "Show my newest videos to hosts I book". A host you booked is then shown the channel\'s newest public videos. Our server holds them in its memory for a few hours at most and writes none of it to our database. It is off until you switch it on, and you can switch it off at any time.',
 };
 /** The same change in the Terms of Service: section 14 names what a host you ask for a call sees. */
 const HOSTS_SEE_ACCOUNTS_TERMS: DocumentVersion = {

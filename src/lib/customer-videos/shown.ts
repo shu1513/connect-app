@@ -17,9 +17,9 @@ import { YOUTUBE_CHANNEL } from "@/lib/posts/rules";
 import type { YouTubeReader } from "@/lib/posts/youtube";
 import { isHandedTo } from "@/lib/profiles/photo";
 import { newestOf } from "./list";
-import { CALL_NUMBER, rowOf, type VideosAsk } from "./rules";
+import { CALL_NUMBER, rowMark, rowOf, type VideosAsk } from "./rules";
 
-export { readAsk, readPlace, type VideosAsk } from "./rules";
+export { readAsk, readMark, readPlace, rowMark, type VideosAsk } from "./rules";
 
 /** The linked channel whose videos this person has said yes to showing, or null: the yes counts only for the channel linked now (rule 2a). */
 export async function channelSaidYesFor(personId: string): Promise<string | null> {
@@ -108,9 +108,11 @@ export async function rowFor(hostId: string, ask: VideosAsk, now: Date, options:
  * The video whose picture this host may be handed right now (rule 13a): the one standing at this place of her row at
  * this moment, or null. Asked for by its place, so that no video's number stands in an address.
  */
-export async function pictureAt(hostId: string, ask: VideosAsk, place: number, now: Date, options: { reader?: YouTubeReader } = {}): Promise<string | null> {
+export async function pictureAt(hostId: string, ask: VideosAsk, place: number, now: Date, options: { reader?: YouTubeReader; /** The mark of the row its title came from: the picture is handed only while her row is still that one. */ mark?: string } = {}): Promise<string | null> {
   if (!Number.isInteger(place) || place < 0) return null;
-  return (await rowFor(hostId, ask, now, options))[place]?.key ?? null;
+  const row = await rowFor(hostId, ask, now, options);
+  if (options.mark !== undefined && rowMark(row) !== options.mark) return null;
+  return row[place]?.key ?? null;
 }
 
 /**
