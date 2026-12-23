@@ -20,6 +20,7 @@ import { photosOf } from "./photo";
 import type { ShownAverage } from "@/lib/ratings/rules";
 import { containsPattern, dailyDraw, drawDay, exploreOrder, keyUsable, orderResults, SEARCH, searchTerms } from "./search-rules";
 import { FIRST_PROVEN, SHOWN_TO_OTHERS, shownToOthersAs } from "./profiles";
+import { handleProblem, tidyHandle } from "./handles";
 import { isNetwork, NETWORKS, type Network } from "./social";
 
 export type SearchResult = {
@@ -62,6 +63,9 @@ const LISTED_HOSTS_MAX = 49_998;
  * The handle of every host a person who is not signed in can find here: whose page the list of pages for search
  * engines names (plans/165-found-by-google-and-ai.md, rules 1 and 16). It asks `canBeFound`, the same piece as the
  * search, so the two can never differ. Handles only; nothing else of a host is read.
+ *
+ * A handle that was allowed once and is not any more (a word since kept back) is left out: her page answers "not
+ * found" under it (`publicProfile` asks the same rule), and the list must name no page that does not open.
  */
 export async function findableHandles(): Promise<string[]> {
   const rows = await db
@@ -71,7 +75,7 @@ export async function findableHandles(): Promise<string[]> {
     .where(canBeFound(null))
     .orderBy(schema.hostProfiles.handleKey)
     .limit(LISTED_HOSTS_MAX);
-  return rows.map((row) => row.handle);
+  return rows.map((row) => row.handle).filter((handle) => !handleProblem(tidyHandle(handle)));
 }
 
 /** What a card says about a host, as the database has it. */
