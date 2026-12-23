@@ -24174,3 +24174,26 @@ Part 2 of `plans/166-a-customers-videos-for-his-host.md`: the phone apps get wha
   `mobile/src/ui/photo-screen.tsx` and `mobile/src/app/hosting/accounts.tsx`.
 - `scripts/app-customer-videos-check.ts`; an example for the new read in `scripts/app-sweep-check.ts`;
   `scripts/app-account-check.ts` knows the new field.
+
+## "Your request was sent. You will get an email when the host accepts." (23 December 2026)
+
+The founder asked whether the screen after a request says that an email comes when the host accepts. It did not:
+the home page said "Your request was sent." and no more. The founder: "add the line. maybe something better than
+'We'll email you when {host} accepts.'"
+
+What changed: a customer who has just asked for a later time reads "Your request was sent. You will get an email
+when the host accepts." on the home page, and on the home screen of the phone apps (`REQUEST_WORDS.sentLater`,
+`onwardFrom`; `REQUEST_SENT_LATER`, `onwardFromRequest`).
+
+- Only the email about her "Accept" is promised, because it is the only one that goes: a "no" and a request that
+  ran out are a message on his Messages page, with no email (plans/140, plans/142).
+- Not after a call asked for right now, which stays "Your request was sent.": no email goes for it (plans/140).
+  The phone app knows a request for a later time by `opened`, which the server sends for no other.
+- "the host", not her name: the sentence travels in the page's address (plans/141), where a name is not allowed.
+  The wording ("You will get an email", as the refund page says it) is mine.
+- Not changed: "Your request was sent to Maya Chen." on the screen after a call (plans/157), which the founder
+  cut short on purpose.
+
+Checked: the tests of the website and of the phone app's rule, the type check and lint of both, and
+`scripts/home-check.ts` against the running app on a private database (it now reads the whole sentence). A small
+text change: no Astra and no CodeRabbit, by the standing rule.

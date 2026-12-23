@@ -1,5 +1,5 @@
 import type { AppBooking } from "../../../src/lib/app-door/types";
-import { choicesOf, onwardFromRequest, openedOf, ownRequestsOf, REQUEST_SENT, upcomingOf, waitsGone, waitsOf } from "./request-rules";
+import { choicesOf, onwardFromRequest, openedOf, ownRequestsOf, REQUEST_SENT, REQUEST_SENT_LATER, upcomingOf, waitsGone, waitsOf } from "./request-rules";
 
 const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
 const CALL = "3f2c1b7a-9d4e-4f6a-8b1c-2d3e4f5a6b7c";
@@ -47,8 +47,10 @@ describe("a waiting request opened by \"Open\" on the home screen (plans/143, ru
   it("stays on the request's screen only when \"Open\" led there and the server sent what to show", () => {
     expect(onwardFromRequest(page({ opened }), true)).toEqual({ to: "stay" });
     // Right after a request is sent, and after the card step, the screen comes without the link's word: it leads on exactly as before.
-    expect(onwardFromRequest(page({ opened }))).toEqual({ to: "home", say: REQUEST_SENT });
-    expect(onwardFromRequest(page({ opened }), false)).toEqual({ to: "home", say: REQUEST_SENT });
+    // (A request for a later time: the email about the host's "Accept" is promised with it.)
+    expect(onwardFromRequest(page({ opened }))).toEqual({ to: "home", say: REQUEST_SENT_LATER });
+    expect(onwardFromRequest(page({ opened }), false)).toEqual({ to: "home", say: REQUEST_SENT_LATER });
+    expect(REQUEST_SENT_LATER).toBe("Your request was sent. You will get an email when the host accepts.");
   });
 
   it("leads on as ever when the server sends nothing to show: a call asked for right now, details held back, a server from before the plan", () => {

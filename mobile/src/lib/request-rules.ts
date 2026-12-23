@@ -3,6 +3,11 @@ import { chooseTimeOf } from "./proposal-rules";
 
 /** What the home screen says to a customer whose request waits for the host, as the website's home page does (plans/141). No name in it. */
 export const REQUEST_SENT = "Your request was sent.";
+/**
+ * The same for a request for a later time, as on the website (the founder, 23 December 2026): the email about the
+ * host's "Accept" is promised. Not for a call asked for right now, which gets no email (plans/140).
+ */
+export const REQUEST_SENT_LATER = "Your request was sent. You will get an email when the host accepts.";
 
 /**
  * Where a person who opens one request's screen belongs (plans/141-requests-on-the-home-page.md, part 3). A request
@@ -32,7 +37,9 @@ export function onwardFromRequest(page: AppBooking, opened = false): Onward {
   if (choose) return { to: "proposal", id: choose.proposal };
   // (The server offers "Cancel request" on every waiting request it may still tell her about. Where it does not, the
   // two can no longer act, and its own sentence says so: "was sent" would be the wrong thing to say.)
-  if (page.stage === "waiting") return { to: "home", say: page.takeBack ? REQUEST_SENT : page.stageWords || null };
+  // (A request for a later time is the one the server sends "Pending" and "Cancel request" for, `opened`: never a call
+  // asked for right now. Only for it is the email promised.)
+  if (page.stage === "waiting") return { to: "home", say: page.takeBack ? (openedOf(page.opened) ? REQUEST_SENT_LATER : REQUEST_SENT) : page.stageWords || null };
   if (page.stage === "paying") return { to: "home", say: null };
   return { to: "home", say: [page.stageWords, page.reason].filter((words) => typeof words === "string" && words !== "").join(" ") || null };
 }
