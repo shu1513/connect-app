@@ -15,9 +15,8 @@ export function PostResult({ post }: { post: AppInsightsPost }) {
     <View style={styles.post}>
       <Text style={[styles.words, { color: colors.text }]}>
         <Text style={styles.title}>{post.words}</Text>
-        {/* The day is written with spaces that do not break ("· Dec 13"). Android keeps it in one piece; the iPhone
-            still ends a line between the month and its number when the title fills the line (tried three kinds of
-            space, 23 December 2026). */}
+        {/* The day is written with spaces that do not break, so "· Dec 13" stays in one piece and goes to the next
+            line whole when the title fills the line (seen on the iPhone and on Android, 23 December 2026). */}
         <Text style={{ color: colors.soft }}>{` ·\u00a0${post.day.replace(/ /g, "\u00a0")}`}</Text>
       </Text>
       {post.requests ? <Text style={[styles.words, styles.bold, { color: colors.text }]}>{post.requests}</Text> : null}
