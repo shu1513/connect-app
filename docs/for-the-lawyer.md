@@ -6684,6 +6684,7 @@ Questions:
 5. Left out of the plan: showing a host the posts of a customer's linked Instagram, TikTok or
    YouTube account. He agreed that his hosts see the account's name (section 82), not his posts.
    What would he have to be told, or agree to, first?
+   (Since 23 December 2026 this has a plan of its own: section 113.)
 
 ## 112. A host's page found by Google and by AI: "you can book a call with him here" (new, plan 165, 22 December 2026; asked for by the founder; built: the title, the line and the facts for machines on her page, the list of pages and the robots file; not yet on the live site, and Google and Bing have not been told)
 
@@ -6729,3 +6730,46 @@ Questions:
    told them we use the data for, cover handing it to search engines and AI in a form made
    for machines, and to readers that train a model? What must happen to the copies others
    hold when she unlinks the account or takes her permission back?
+
+## 113. A customer chooses to show his newest public videos to the hosts he books (new, plan 166, 23 December 2026; asked for by the founder; a plan only, nothing built)
+
+The founder wants a host to know a customer better before they talk. The plan
+(`plans/166-a-customers-videos-for-his-host.md`):
+
+- A customer who has linked his YouTube channel by signing in at Google (section 78) gets one
+  slide beside that account: "Show my newest videos to hosts I book". It is off until he
+  switches it on, and he can switch it off at any time. There is no other text beside it.
+- While it is on, a host he has booked (a booked call still to come, or a call that took
+  place) sees, on her private page about him and where she opens one call, the three newest
+  public videos of his channel: the picture, the title and the day. A press opens YouTube.
+- Nobody else sees it: no other customer, no host he only follows, no public page. It follows
+  the rule of his photo and his account's name (section 82): not when his account is closed
+  or paused, and not when either has blocked the other.
+- The videos are whatever YouTube lists as public for his channel. Connect asks YouTube for
+  that public list when the host opens the page, remembers the answer for up to three hours,
+  and writes nothing about his videos to its database. The pictures pass through Connect's
+  server and no copy is kept. The only new thing stored is his yes, for which channel, and
+  when he gave it. A video Connect took down before is not shown here either.
+- Instagram and TikTok are meant to follow later, when those companies have approved reading
+  a person's posts; he would have to sign in there once more to allow it.
+
+Questions:
+
+1. Is switching the slide on enough as his agreement, with one sentence in the Privacy
+   Policy, or must the Terms say it too? Must the slide's own words say more, for example
+   that he can stop it at any time?
+2. He linked the account for his photo, and agreed that hosts see the account's name
+   (section 82). Does using the same link to read his channel's public list need anything
+   more from him than the slide, in the UK and the EU as well as the United States?
+3. The permission Google gave for the sign-in was asked for proving that a channel is his.
+   Does reading the channel's public list, which needs no sign-in at all, fall under what
+   Google was told, or must Google be told of this use?
+4. The videos are public, but a host sees them beside a named customer and her private notes
+   about him. Does that change anything for the page about a customer (section 111,
+   question 3)?
+5. His sign-in at Google proved once that the channel is his. If he later gives the channel
+   to someone else and leaves it linked, the new owner's public videos would stand under his
+   name for his hosts until he unlinks it. Is that acceptable for videos that are public, or
+   must ownership be asked again from time to time?
+6. May a customer under 18 never be shown this slide? (Everyone confirms being 18 or older
+   at sign-up.) And if a video shows other people, is that his matter alone, as on YouTube?
