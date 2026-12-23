@@ -306,7 +306,7 @@ async function main() {
     await press("[data-hours-done]");
     check("the block is drawn, the page says it is not saved yet, and nothing is saved", (await there(`[data-hours-column="${today}"] [data-hours-block="540-720"]`)) && (await wordsOf("[data-hours-unsaved]")) === GRID_WORDS.unsaved && (await week()) === "");
     // (plans/162: no sentence in sight. The two buttons say it; someone who cannot see them appear is still told.)
-    check('what is not saved shows as "Save changes" and "Cancel", with no sentence in sight', (await wordsOf("[data-hours-save]")) === "Save changes" && (await wordsOf("[data-hours-undo]")) === "Cancel" && (await inPage<boolean>(`(() => { const line = document.querySelector("[data-hours-unsaved]").getBoundingClientRect(); return line.width <= 1 && line.height <= 1; })()`)), `${await wordsOf("[data-hours-save]")} / ${await wordsOf("[data-hours-undo]")}`);
+    check('what is not saved shows as "Save changes" and "Cancel", with no sentence in sight', (await wordsOf("[data-hours-save]")) === "Save changes" && (await wordsOf("[data-hours-undo]")) === "Cancel" && (await inPage<boolean>(`(() => { const line = document.querySelector("[data-hours-unsaved]").parentElement; const box = line.getBoundingClientRect(); return line.getAttribute("role") === "status" && getComputedStyle(line).display !== "none" && box.width <= 1 && box.height <= 1; })()`)), `${await wordsOf("[data-hours-save]")} / ${await wordsOf("[data-hours-undo]")}`);
     check("Save saves it as hours for every week, and says so", (await saveAndWait()) && (await week()) === `${weekday}:540-720` && (await wordsOf("[data-hours-said]")) === CALENDAR_WORDS.hoursSaved && (await gone("[data-hours-unsaved]")), `${await week()} / ${await wordsOf("[data-hours-said]")}`);
 
     // The week after: the same weekday shows her usual block. She paints 2:00 to 4:10 PM there with the mouse, for that date only.
@@ -384,12 +384,13 @@ async function main() {
       const tomorrow = addDays(today, 1);
       const wanted = weekdayOfDay(tomorrow);
       // The founder's example: three people want tomorrow's weekday from 2 to 4 PM, one of them until 5 PM, and a fourth
-      // wants another day from 1 to 3 PM. Tomorrow she is taken from 3:00 to 3:35 PM: a call and her break. Her usual
-      // hours on both days are 5 to 8 PM.
+      // wants another day from 1 to 3 PM. Tomorrow she is taken from 3:00 to 3:35 PM, a call and her break, and again
+      // from 6:00 to 6:35 PM, inside her usual hours, which on both days are 5 to 8 PM.
       const others = ["third", "fourth"].map((mark) => `hj-${RUN}-${mark}`);
       await db.insert(schema.user).values(others.map((id) => ({ id, name: `Waits ${id}`, email: `hostingbrowser-${RUN}-${id}@example.test`, emailVerified: true, adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone: ZONE })));
       made.push(...others);
-      const otherDay = addDays(today, 3);
+      // (Inside the week that is shown, which begins on a Sunday: the day after tomorrow, or today when tomorrow is a Saturday.)
+      const otherDay = weekdayOfDay(tomorrow) === 6 ? today : addDays(tomorrow, 1);
       const wait = (customerId: string, weekdayOf: number, hours: number[]) => ({ customerId, hostId: maria.id, hours: hours.map((hour) => markOf(weekdayOf, hour)), timeZone: ZONE, lengthMinutes: 30, lookedUntil: new Date() });
       await db.insert(schema.timeWaits).values([wait(newer.id, wanted, [14, 15, 16]), wait(older.id, wanted, [14, 15]), wait(others[0], wanted, [14, 15]), wait(others[1], weekdayOfDay(otherDay), [13, 14])]);
       await db.insert(schema.weeklyHours).values([wanted, weekdayOfDay(otherDay)].map((day) => ({ hostId: maria.id, weekday: day, startMinute: 1020, endMinute: 1200 })));
@@ -405,6 +406,9 @@ async function main() {
       const callAt = momentIn(ZONE, `${tomorrow}T15:00`)!;
       const [takenBy] = await db.insert(schema.bookings).values({ hostId: maria.id, customerId: newer.id, startsAt: callAt, endsAt: new Date(callAt.getTime() + 30 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "accepted", requestKey: randomUUID(), requestedAt: new Date() }).returning();
       await db.insert(schema.busyEntries).values({ bookingId: takenBy.id, userId: maria.id, startsAt: callAt, endsAt: new Date(callAt.getTime() + 35 * MINUTE) });
+      const laterAt = momentIn(ZONE, `${tomorrow}T18:00`)!;
+      const [laterBy] = await db.insert(schema.bookings).values({ hostId: maria.id, customerId: older.id, startsAt: laterAt, endsAt: new Date(laterAt.getTime() + 30 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "accepted", requestKey: randomUUID(), requestedAt: new Date() }).returning();
+      await db.insert(schema.busyEntries).values({ bookingId: laterBy.id, userId: maria.id, startsAt: laterAt, endsAt: new Date(laterAt.getTime() + 35 * MINUTE) });
       try {
         const spot = (day: string, mark: string) => `[data-hours-column="${day}"] [data-hours-waiting="${mark}"]`;
         const spotOf = (day: string, mark: string) => inPage<{ kind: string; button: boolean; said: string } | null>(`(() => { const one = document.querySelector(${JSON.stringify(spot(day, mark))}); return one ? { kind: one.dataset.hoursSpot, button: one.tagName === "BUTTON", said: (one.getAttribute("aria-label") ?? one.querySelector(".sr-only")?.textContent ?? "").replace(/\\s+/g, " ").trim() } : null; })()`);
@@ -436,6 +440,14 @@ async function main() {
         const key = await wordsOf("[data-hours-key]");
         check('the key names the grey ("Busy") and the numbers ("Waiting")', key.includes(SPOT_WORDS.keyTaken) && key.includes(SPOT_WORDS.key), key);
 
+        // The grey over her open hours: it says what it is, the block's words under it can still be read, and a press goes through to the block.
+        const grey = await inPage<{ said: string; blend: string } | null>(`(() => { const one = document.querySelector('[data-hours-column="${tomorrow}"] [data-hours-taken="1080-1115"]'); return one ? { said: one.textContent.replace(/\\s+/g, " ").trim(), blend: getComputedStyle(one).mixBlendMode } : null; })()`);
+        check('a taken time inside her open hours is grey that only darkens what is under it, and is read out as "Busy" with its times', grey?.blend === "multiply" && grey.said === `${SPOT_WORDS.taken}, 6:00 PM to 6:35 PM`, JSON.stringify(grey));
+        await pressAt(`[data-hours-column="${tomorrow}"] [data-hours-taken="1080-1115"]`);
+        check("a press on the grey opens the block under it", (await there('[data-hours-box="change"]')) && (await valueOf('[data-hours-box] input[name="from"]')) === "17:00" && (await valueOf('[data-hours-box] input[name="to"]')) === "20:00", `${await valueOf('[data-hours-box] input[name="from"]')} to ${await valueOf('[data-hours-box] input[name="to"]')}`);
+        await press("[data-calendar-close]");
+        await gone("[data-hours-box]");
+
         // A plain number takes no press: the time under it is painted as always.
         await pressAt(spot(tomorrow, "16:1"));
         check("a press on a plain number goes through to the calendar: one hour from the quarter under it", (await there('[data-hours-box="new"]')) && (await valueOf('[data-hours-box] input[name="from"]')) === "16:45", await valueOf('[data-hours-box] input[name="from"]'));
@@ -462,8 +474,17 @@ async function main() {
         check("after Done the hour is painted, its number is plain at once and says the hour is open, and the keyboard is on the new block", after?.kind === "plain" && !after.button && after.said === spotWords(tomorrow, 14, 3, "open") && (await inPage<string>(`document.activeElement?.closest("[data-hours-block]")?.dataset.hoursBlock ?? ""`)) === "840-900", `${JSON.stringify(after)} / ${await inPage<string>(`document.activeElement?.tagName`)}`);
         check("nothing is saved before Save", (await ownOf(tomorrow)) === null && (await there("[data-hours-save]")));
         await picture("waiting-not-saved.png", "[data-hours-days]");
-        const before = await daysShown();
-        check("Save gives that date the one hour beside its usual hours, every other day as it was, and does not move the calendar", (await saveAndWait()) && (await ownOf(tomorrow)) === "840-900,1020-1200" && (await week()) === usual && (await daysShown()) === before, `${await ownOf(tomorrow)} / ${await week()} / ${await daysShown()}`);
+        // "Cancel" takes the hour away again, and its number stands out once more. Then she adds it again, and saves.
+        await press("[data-hours-undo]");
+        await gone("[data-hours-unsaved]");
+        check('"Cancel" takes the hour away, and its number stands out again', (await gone(`[data-hours-column="${tomorrow}"] [data-hours-block="840-900"]`)) && (await spotOf(tomorrow, "14:3"))?.kind === "filled");
+        await pressAt(spot(tomorrow, "14:3"));
+        await there('[data-hours-box="new"]');
+        await press("[data-hours-done]");
+        await there(`[data-hours-column="${tomorrow}"] [data-hours-block="840-900"]`);
+        const place = () => inPage<string>(`document.querySelector("[data-hours-days]").dataset.hoursDays + " at " + document.querySelector("[data-hours-window]").scrollTop`);
+        const before = await place();
+        check("Save gives that date the one hour beside its usual hours, every other day as it was, and leaves the calendar on the same days and hours", (await saveAndWait()) && (await ownOf(tomorrow)) === "840-900,1020-1200" && (await week()) === usual && (await pause(300), await place()) === before && before.endsWith(` at ${13 * HOUR}`), `${await ownOf(tomorrow)} / ${await week()} / ${before} / ${await place()}`);
         // A week on, the same weekday: nothing is in the way, so both hours with two people stand out.
         const nextOne = addDays(tomorrow, 7);
         await open(1280, "/host/calendar", "[data-hours-window]");
@@ -481,8 +502,8 @@ async function main() {
         check("the number to press is small: it leaves the hour around it for painting", small.width <= 32 && small.height <= 26, `${small.width} by ${small.height}`);
         await picture("waiting-phone.png", "[data-hours-days]");
       } finally {
-        await db.delete(schema.busyEntries).where(eq(schema.busyEntries.bookingId, takenBy.id));
-        await db.delete(schema.bookings).where(eq(schema.bookings.id, takenBy.id));
+        await db.delete(schema.busyEntries).where(inArray(schema.busyEntries.bookingId, [takenBy.id, laterBy.id]));
+        await db.delete(schema.bookings).where(inArray(schema.bookings.id, [takenBy.id, laterBy.id]));
         await db.delete(schema.timeWaits).where(eq(schema.timeWaits.hostId, maria.id));
         await db.delete(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, maria.id));
         await db.delete(schema.dayHours).where(and(eq(schema.dayHours.hostId, maria.id), eq(schema.dayHours.day, tomorrow)));

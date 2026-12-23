@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { markOf } from "./wait-hours";
-import { bookableDays, dayToShowFor, earliestStart, spotKey, spotWords, standsIn, waitSpots } from "./wait-spots";
+import { segmentsOf } from "./calendar";
+import { bookableDays, dayToShowFor, earliestStart, spotKey, spotWords, standsIn, stillTaken, waitSpots } from "./wait-spots";
 
 // The founder's example (22 December 2026): Ana and Ben marked Tuesday 2 to 4 PM, Cy Tuesday 2 to 5 PM, Dee Monday
 // 1 to 3 PM. Tuesday, December 22, 2026 is "today"; Maya's calendar is on the clock of Los Angeles.
@@ -120,5 +121,32 @@ describe("the people who wait, on her hours calendar (plans/162)", () => {
     expect(spotWords("2026-12-29", 14, 2, "off")).toBe("Tuesday, December 29, 2 PM to 3 PM. 2 people waiting. Time off.");
     expect(spotWords("2026-12-29", 14, 2, null)).toBe("Tuesday, December 29, 2 PM to 3 PM. 2 people waiting.");
     expect(spotKey("2026-12-29", 14)).toBe("2026-12-29:14");
+  });
+
+  it("what she is still taken for: nothing that is over, and an end with seconds is the next whole minute", () => {
+    const zone = "America/Los_Angeles";
+    // A call now, accepted at 11:25:30 PM on Monday, December 28: 30 minutes and a 5-minute break, so until 12:00:30 AM.
+    const call = { startsAt: new Date("2026-12-29T07:25:30Z"), endsAt: new Date("2026-12-29T08:00:30Z") };
+    const during = Date.parse("2026-12-29T07:30:00Z");
+    expect(stillTaken([call], during)[0].endsAt.toISOString()).toBe("2026-12-29T08:01:00.000Z");
+    // Laid on the days, the half minute past midnight is in the way of Tuesday's first hour.
+    const parts = segmentsOf(stillTaken([call], during), ["2026-12-28", "2026-12-29"], zone).map((part) => `${part.day} ${part.from}-${part.to}`);
+    expect(parts).toContain("2026-12-29 0-1");
+    // An end on the minute stays where it is: nothing reaches into Tuesday.
+    const even = { startsAt: call.startsAt, endsAt: new Date("2026-12-29T08:00:00Z") };
+    expect(stillTaken([even], during)[0].endsAt.toISOString()).toBe("2026-12-29T08:00:00.000Z");
+    expect(segmentsOf(stillTaken([even], during), ["2026-12-28", "2026-12-29"], zone).some((part) => part.day === "2026-12-29")).toBe(false);
+    // Once it is over it is gone, also from a page that was opened before.
+    expect(stillTaken([call], Date.parse("2026-12-29T08:00:30Z"))).toEqual([]);
+    expect(stillTaken([call], Date.parse("2026-12-29T08:00:29Z"))).toHaveLength(1);
+  });
+
+  it("the days she can be booked on move on at her calendar's midnight", () => {
+    // Two weeks ahead, read at 11:59 PM and at midnight in Los Angeles: the window gains January 5 and loses December 22.
+    const zone = "America/Los_Angeles";
+    const before = bookableDays(earliestStart(Date.parse("2026-12-23T07:59:00Z"), 0, zone).day, 2);
+    const after = bookableDays(earliestStart(Date.parse("2026-12-23T08:00:00Z"), 0, zone).day, 2);
+    expect([before[0], before[before.length - 1]]).toEqual(["2026-12-22", "2027-01-04"]);
+    expect([after[0], after[after.length - 1]]).toEqual(["2026-12-23", "2027-01-05"]);
   });
 });

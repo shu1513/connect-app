@@ -320,7 +320,7 @@ async function main() {
     const { todayIn } = await import("../src/lib/booking/slots");
     const raeHours = await db.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, rae.id));
     const spots = waitSpots({ waiting: await numbers(), days: bookableDays(todayIn(LA, at(0)), 2), earliest: earliestStart(at(0), 10, LA), blocksOn: (day) => raeHours.filter((one) => one.weekday === weekdayOfDay(day)), taken: [], off: [] });
-    check("of those, the number that stands out is on an hour she can still open: Thursday 4 PM, not the Wednesday hour she offers already", raeHours.length === 1 && spots.first !== null && weekdayOfDay(spots.first.day) === 4 && spots.first.hour === 16 && [...spots.filled].every((key) => key.endsWith(":16")), JSON.stringify([...spots.filled]));
+    check("of those, the number that stands out is on an hour she can still open: Thursday 4 PM, not the Wednesday hour she offers already", raeHours.length === 1 && spots.filled.size > 0 && spots.first !== null && [...spots.filled].every((key) => key >= `${spots.first!.day}:`) && weekdayOfDay(spots.first.day) === 4 && spots.first.hour === 16 && [...spots.filled].every((key) => key.endsWith(":16")), JSON.stringify([...spots.filled]));
     await db.insert(schema.blocks).values({ blockerId: rae.id, blockedId: uma.id });
     check("someone she blocks is still counted, so the numbers do not tell her whose hours were whose", (await N.waitingCountOf(rae.id)) === 3 && (await numbers())[WED_2] === 3);
     check("a host nobody waits for sees no number", (await N.waitingCountOf(sam.id)) === 0 && Object.keys(await N.waitNumbersOf(sam.id, LA, at(0))).length === 0);

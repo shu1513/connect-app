@@ -35,8 +35,9 @@ import {
   weekdayName,
   weekdayOfDay,
 } from "@/lib/home/hours-draft";
+import { dayOf } from "@/lib/home/rules";
 import { markOf } from "@/lib/home/wait-hours";
-import { bookableDays, type DayPart, dayToShowFor, earliestStart, SPOT_WORDS, spotKey, spotWords, standsIn, waitSpots } from "@/lib/home/wait-spots";
+import { bookableDays, type DayPart, dayToShowFor, earliestStart, SPOT_WORDS, spotKey, spotWords, standsIn, stillTaken, waitSpots } from "@/lib/home/wait-spots";
 import { CalendarBox } from "./calendar-box";
 import { warm } from "./warm-ui";
 import { weekStart } from "./week-start";
@@ -329,11 +330,19 @@ function Painter({
     const tick = window.setInterval(() => setClock(Date.now()), 60_000);
     return () => window.clearInterval(tick);
   }, []);
-  const lookDays = bookableDays(today, booking.horizonWeeks);
   const partOf = (one: DayPart): DayPart => ({ day: one.day, from: one.from, to: one.to });
-  const takenAhead = segmentsOf(moments(taken), lookDays, timeZone).map(partOf);
-  const offAhead = segmentsOf(moments(off), lookDays, timeZone).map(partOf);
-  const spotsAt = (painted: Draft, at: number) => waitSpots({ waiting, days: lookDays, earliest: earliestStart(at, booking.noticeMinutes, timeZone), blocksOn: (day) => blocksOn(saved, painted, day).blocks, taken: takenAhead, off: offAhead });
+  /** Everything by the clock of that moment: the days she can be booked on begin with the date it is now on her calendar (a page left open over midnight), and a stretch that is over is in nobody's way. */
+  const spotsAt = (painted: Draft, at: number) => {
+    const lookDays = bookableDays(dayOf(new Date(at), timeZone), booking.horizonWeeks);
+    return waitSpots({
+      waiting,
+      days: lookDays,
+      earliest: earliestStart(at, booking.noticeMinutes, timeZone),
+      blocksOn: (day) => blocksOn(saved, painted, day).blocks,
+      taken: segmentsOf(stillTaken(moments(taken), at), lookDays, timeZone).map(partOf),
+      off: segmentsOf(moments(off), lookDays, timeZone).map(partOf),
+    });
+  };
   const spots = spotsAt(draft, clock);
   // She came from her home page: once, the calendar shows the date of the first number that stands out, with its hour
   // in sight. (Before the effect below, which scrolls the window of hours to where this says.)
@@ -352,7 +361,7 @@ function Painter({
   useEffect(() => {
     const selector = focusNext.current;
     focusNext.current = null;
-    if (selector) hoursWindow.current?.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
+    if (selector) hoursWindow.current?.querySelector<HTMLElement>(selector)?.focus();
   }, [draft]);
 
   // Where the window of hours opens: at 8 in the morning, or half an hour before her earliest hours when those are earlier; after a save, where she left it.
@@ -408,7 +417,7 @@ function Painter({
   const canChange = (day: string) => day >= today;
   const offParts = segmentsOf(moments(off), days, timeZone);
   // What she is taken for, on the days in view: only what is not over yet is known here, so a call earlier this week has no block.
-  const takenParts = segmentsOf(moments(taken), days, timeZone);
+  const takenParts = segmentsOf(stillTaken(moments(taken), clock), days, timeZone);
   const acrossDays = { gridTemplateColumns: `2.75rem repeat(${columns}, minmax(0, 1fr))` };
   const months = [...new Set([days[0], days[days.length - 1]].map((one) => plainDay(one).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" })))].join(" – ");
   const dayName = (one: string) => plainDay(one).toLocaleDateString(undefined, { weekday: "short", day: "numeric", timeZone: "UTC" });
@@ -698,12 +707,17 @@ function Painter({
                       </div>
                     );
                   })}
-                  {/* What she is taken for (plans/162): solid grey over whatever lies under it, a little in from the left so the
-                      edge of her open hours stays in sight. It takes no press: the hours under a call can still be changed. */}
+                  {/* What she is taken for (plans/162): grey over whatever lies under it, a little in from the left so the
+                      edge of her open hours stays in sight. The grey only darkens what is under it, so the words and the
+                      handles of a block stay readable. It takes no press: the hours under a call can still be changed. */}
                   {takenParts
                     .filter((part) => part.day === one)
                     .map((part, index) => (
-                      <div key={`taken-${index}`} aria-hidden className="pointer-events-none absolute right-px left-2.5 rounded-sm bg-[#a8a29e]/90" style={place({ startMinute: part.from, endMinute: part.to })} data-hours-taken={`${part.from}-${part.to}`} />
+                      <div key={`taken-${index}`} className="pointer-events-none absolute right-px left-2.5 rounded-sm bg-[#a8a29e] mix-blend-multiply" style={place({ startMinute: part.from, endMinute: part.to })} data-hours-taken={`${part.from}-${part.to}`}>
+                        <span className="sr-only">
+                          {SPOT_WORDS.taken}, {blockWords({ startMinute: part.from, endMinute: part.to })}
+                        </span>
+                      </div>
                     ))}
                   {/* How many people asked to be told when a time opens in this hour (plans/149, part 2; plans/162): a small
                       number in the hour's lower corner, clear of the words of a block. People mark hours of the week, so it
@@ -798,11 +812,10 @@ function Painter({
         )}
       </div>
       {/* No sentence in sight (the founder, 22 December 2026): "Save changes" and "Cancel" are only there while something is not saved. Someone who cannot see them appear is still told. */}
-      {changed && (
-        <p className="sr-only" role="status" data-hours-unsaved>
-          {GRID_WORDS.unsaved}
-        </p>
-      )}
+      {/* (The line itself is always there and only its words come and go: a line that appears with its words already in it is not read out everywhere.) */}
+      <p className="sr-only" role="status">
+        {changed && <span data-hours-unsaved>{GRID_WORDS.unsaved}</span>}
+      </p>
       <SaidLine said={said} />
 
       <CalendarBox chosen={box ? `block:${boxDay}` : dayBox ? `day:${dayBox}` : ""} title={box ? (box.ref ? GRID_WORDS.changeTitle : GRID_WORDS.newTitle) : dayBox ? dayLong(dayBox) : ""} onClose={closeBoxes}>
@@ -879,7 +892,8 @@ function Painter({
                   <input type="radio" name="membersOnly" value="1" checked={box.membersOnly} onChange={() => setBox({ ...box, membersOnly: true, problem: null })} />
                   {GRID_WORDS.membersOnly}
                 </label>
-                {box.membersOnly && <p className="opacity-70">{GRID_WORDS.membersHint}</p>}
+                {/* (Only for every week: hours for one date do not count toward the room she has for members, so the sentence would not be true there.) */}
+                {box.membersOnly && box.scope === "usual" && <p className="opacity-70">{GRID_WORDS.membersHint}</p>}
               </fieldset>
             )}
             {box.problem && (

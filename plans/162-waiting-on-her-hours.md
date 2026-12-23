@@ -235,9 +235,43 @@ The founder said "build it part by part" on 22 December 2026. Part 1 is the webs
 
 **Not built, and why**
 
+- **The fields the apps need from the server** (the server's clock, her notice, how far ahead) come with part 2,
+  together with the screens that read them. Nothing an installed app is sent changed in part 1.
 - **The hour a clock change skips or repeats** (two nights a year) is not handled on its own: a number on such
   an hour is treated like any other. Waiting for a call at 2 AM on those two nights is too rare to be worth
   its own rule.
+- **A person in another time zone, in the weeks around a clock change.** The numbers are counted the way plan
+  149 counts them: each person's hours are turned into her clock once, as they fall on their next day. Sam in
+  Phoenix (no clock change) marks Tuesday 2 PM; Maya is in Los Angeles. Before Los Angeles changes its clocks
+  that is 1 PM for her, after it 2 PM, and for the Tuesdays after the change the number can stand one hour off
+  until the change has happened. It puts itself right then. Counting every date on its own would be a new
+  counting rule for a few weeks a year; it stays as it is, and the notice Sam gets is always by his real clock.
 - **The numbers do not refresh by themselves** while the page stays open; they are as of when she opened it.
   What "can still be opened" does follow the clock, minute by minute, and is checked again at the press.
+
+## Astra's read of the code of part 1 (GPT-6.3 Astra, high, 22 December 2026): "ready with changes"
+
+**Taken**
+
+1. A page left open over midnight kept yesterday's window of days: the window now starts on the date it is on
+   her calendar at that moment, also at the press.
+2. A break that ends at 12:00:30 counted as ending at 12:00, so the next hour could be filled: an end with
+   seconds is now the next whole minute.
+3. A call that ended while the page stayed open stayed grey: what is over is left out, by the page's own clock.
+4. The grey covered the words and handles of a block under it: it now only darkens what is under it.
+5. Read aloud: every grey block says "Busy" with its times (before, only one under a number did); the "not
+   saved" line is always there and only its words change, so it is read out; the keyboard's place is scrolled
+   into sight when she changed the hour in the box.
+6. "Members only" for one date no longer says those hours count toward her room for members: they do not.
+7. Checks: the fourth person's day is always inside the week shown (the check failed by itself on a Thursday
+   or Friday); "Cancel" brings the number back; "Save" leaves the days and the scrolled hours where they were;
+   a press on the grey reaches the block under it; the hidden line is a real status line.
+
+**Not taken, and why**
+
+- **A person in another time zone around a clock change**: see "Not built" above.
+- **"Open" said for an hour that is only partly open**: the sentence says what stands in the hour, which is
+  why its number cannot be pressed. A word for "partly" would be one more thing to hear for the same answer.
+- **More browser checks** (a drag across a number, a filled number by touch): the press and the drag are
+  separate handlers that are each checked; the phone apps get their own walk in part 2.
 

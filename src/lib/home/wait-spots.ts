@@ -35,6 +35,15 @@ export const SPOT_WORDS = {
 
 export const spotKey = (day: string, hour: number): string => `${day}:${hour}`;
 
+/**
+ * What she is still taken for at this moment, ready to be laid on the days: a stretch that is over is left out (a page
+ * left open must not keep an hour grey), and an end with seconds in it is the next whole minute, so a break that ends
+ * at 12:00:30 is in the way of the hour from midnight. An end on the minute stays as it is.
+ */
+export function stillTaken<T extends { startsAt: Date; endsAt: Date }>(taken: readonly T[], now: number): T[] {
+  return taken.filter((one) => one.endsAt.getTime() > now).map((one) => ({ ...one, endsAt: new Date(Math.ceil(one.endsAt.getTime() / 60_000) * 60_000) }));
+}
+
 /** The dates people can book her on: today and the days after it, as far ahead as she lets herself be booked. */
 export function bookableDays(today: string, horizonWeeks: number): string[] {
   return Array.from({ length: Math.max(0, Math.floor(horizonWeeks)) * 7 }, (_, index) => addDays(today, index));
