@@ -1147,6 +1147,11 @@ Not taken (three), and why:
 - (Part of the first point above.) Nothing is announced aloud when the order changes: the pressed button says
   its state, as the two orders of her posts do.
 
+## CodeRabbit and part 7 (pull request 593, 23 December 2026)
+
+CodeRabbit answered "Review limit reached" and read nothing. I read the whole change myself once more, line by
+line, after Astra's points were in: nothing further to change.
+
 ## What is not built, and why (kept up to date)
 
 - **Part 7, left out on purpose:** no other length than the graph's 28 days (the founder: "28 days"); no
