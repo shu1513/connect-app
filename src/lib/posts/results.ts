@@ -7,12 +7,15 @@
  */
 import { and, eq, gte } from "drizzle-orm";
 import { lengthWords } from "@/lib/booking/rules";
+import { monthTotalCents } from "@/lib/membership/rules";
 import { db, schema } from "@/db";
+import { earnedOnDays } from "@/lib/home/earned-all-time";
+import { moneyText } from "@/lib/home/money";
 import { dayOf } from "@/lib/home/rules";
 import { askedOfHost } from "@/lib/people/contacts";
 import { countedFor, resultNumbersOf } from "./result-counting";
 import { lengthPrice } from "@/lib/profiles/host-page-words";
-import { byMostRequests, chartDays, chartFrom, dayLabel, postDay, priceMarks, resultLine, resultParts, RESULTS, type ChartDay, type PostNumbers } from "./result-rules";
+import { byMostRequests, chartDays, chartFrom, dayLabel, postDay, priceMarks, resultLine, resultParts, RESULTS, talkWords, type ChartDay, type PostNumbers } from "./result-rules";
 import { shownTextPostsOf } from "./text";
 import { firstWords } from "./text-rules";
 import { RESULT_WORDS } from "./words";
@@ -52,6 +55,22 @@ export type PostResults = {
   /** How many of them were made while she was "Available now" (F23). */
   fromNow: number;
   /**
+   * The line over the graph (part 6): how long she talked in her calls and what she earned, by the payments charged
+   * on the graph's days ("9 hours 30 minutes" + "talked", "$412.50" + "earned"). Everything she earned as a host is
+   * in the amount, as in "All time" over her calendar; her members' calls are in both. A part with nothing to say
+   * is left out, so the list can be empty: then there is no line. Her own, so not a matter of the 5 followers or
+   * the counting's switch.
+   */
+  totals: Array<{ amount: string; word: string }>;
+  /**
+   * What stands after those on the same line: how many members she has at this moment and what they pay for a
+   * month, added up ("12" + "members", "$300.00" + "a month"). The sum is what the members pay, before the fee
+   * for hosting, by each member's own time and price as her list of members says them. Empty for a host without
+   * a member, and when the members could not be read. Apart from `totals`, because the phone apps leave it out
+   * while memberships are switched off for them.
+   */
+  members: Array<{ amount: string; word: string }>;
+  /**
    * The changes of her own price on the graph's days (F20): the last two, the earlier first. `day` is the graph's
    * day the mark stands under; `line` is what is written under the graph, "Dec 5 · $50.00 → $60.00 for 30 minutes";
    * `said` the same for a screen reader. Her own, so not a matter of the 5 followers or the counting's switch.
@@ -82,7 +101,7 @@ export async function postResultsFor(hostId: string, timeZone: string, now: Date
   const kept = schema.postRequestDays;
   // The graph's own 28 days: what is said beside it ("6 from Available now", "Most requests") is of these days and no other.
   const shown = new Set(chartDays(now, timeZone, [], []).map((day) => day.day));
-  const firstDay = [...shown][0];
+  const [firstDay, lastDay] = [[...shown][0], [...shown].at(-1)!];
   const counted = await countedFor(hostId);
   // The numbers per day are read BEFORE the requests, on purpose: a request from a post that arrives between the two
   // readings is then drawn as an ordinary one until the next look, and never the other way round (an ordinary
@@ -101,7 +120,7 @@ export async function postResultsFor(hostId: string, timeZone: string, now: Date
         })
     : [];
   const changes = schema.hostPriceChanges;
-  const [sent, [open], changed] = await Promise.all([
+  const [sent, [open], changed, earned, members] = await Promise.all([
     db
       .select({ at: schema.bookings.requestedAt, source: schema.bookings.source })
       .from(schema.bookings)
@@ -112,7 +131,29 @@ export async function postResultsFor(hostId: string, timeZone: string, now: Date
       console.error(`[insights] her price changes could not be read; the graph goes on without their marks (${error instanceof Error ? error.name : "unknown error"})`);
       return [];
     }),
+    // Nor on this one: without it the line over the graph is not there.
+    earnedOnDays(hostId, firstDay, lastDay, timeZone).catch((error) => {
+      console.error(`[insights] what she talked and earned could not be read; the graph goes on without that line (${error instanceof Error ? error.name : "unknown error"})`);
+      return null;
+    }),
+    // The members she has now: a membership that is running, as everywhere a person is called her member. Each
+    // with their own time and price for a month (what her list of members shows); where those are not written
+    // down, the ones of the month they are in.
+    db
+      .select({ ownPrice: schema.memberships.ownPricePer15Cents, ownMinutes: schema.memberships.ownMinutes, price: schema.membershipMonths.pricePer15Cents, minutes: schema.membershipMonths.includedMinutes })
+      .from(schema.memberships)
+      .leftJoin(schema.membershipMonths, eq(schema.membershipMonths.id, schema.memberships.currentMonthId))
+      .where(and(eq(schema.memberships.hostId, hostId), eq(schema.memberships.status, "active")))
+      .catch((error) => {
+        console.error(`[insights] her members could not be read; the line over the graph goes on without them (${error instanceof Error ? error.name : "unknown error"})`);
+        return [];
+      }),
   ]);
+  const aMonthCents = members.reduce((sum, one) => {
+    const [price, minutes] = one.ownPrice && one.ownMinutes ? [one.ownPrice, one.ownMinutes] : [one.price, one.minutes];
+    return sum + (price && minutes ? monthTotalCents(price, minutes) : 0);
+  }, 0);
+  const talked = earned ? talkWords(earned.togetherSeconds) : null;
   const posts = open ? await shownPostsOf(hostId) : [];
   const numbers = counted
     ? await resultNumbersOf(
@@ -142,6 +183,12 @@ export async function postResultsFor(hostId: string, timeZone: string, now: Date
     // (Only the requests the graph's days hold: the reading starts a day early, whatever her time zone, and a request
     // sent while this page is being made may already be tomorrow's.)
     fromNow: sent.filter((request) => request.source === "now" && request.at && shown.has(dayOf(request.at, timeZone))).length,
+    totals: [talked ? { amount: talked, word: RESULT_WORDS.talked } : null, earned && earned.cents > 0 ? { amount: moneyText(earned.cents), word: RESULT_WORDS.earned } : null].flatMap((one) => one ?? []),
+    // Never "0 members", never "$0.00 a month".
+    members: [
+      members.length > 0 ? { amount: members.length.toLocaleString("en-US"), word: RESULT_WORDS.members(members.length) } : null,
+      members.length > 0 && aMonthCents > 0 ? { amount: moneyText(aMonthCents), word: RESULT_WORDS.aMonth } : null,
+    ].flatMap((one) => one ?? []),
     // A change too small to show in what a customer reads ("$0.67 → $0.67 for 5 minutes") is no mark: it would tell her nothing.
     prices: priceMarks(
       changed.filter((change) => lengthPrice(change.lengthMinutes, change.wasPer15Cents) !== lengthPrice(change.lengthMinutes, change.nowPer15Cents)),

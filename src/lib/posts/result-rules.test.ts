@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { barParts, barPixels, byMostRequests, crowdedNumber, priceMarks, chartDays, chartFrom, COUNTING, countedSince, dayLabel, keptFromDay, keptSince, openShare, postDay, pressedSince, resultLine, resultParts, RESULTS } from "./result-rules";
+import { barParts, barPixels, byMostRequests, crowdedNumber, priceMarks, chartDays, talkWords, chartFrom, COUNTING, countedSince, dayLabel, keptFromDay, keptSince, openShare, postDay, pressedSince, resultLine, resultParts, RESULTS } from "./result-rules";
 import { RESULT_WORDS } from "./words";
 
 // plans/161-post-results.md, part 1: the chart and the page.
@@ -243,5 +243,25 @@ describe("part 5: the one graph", () => {
     expect(priceMarks([change("2026-12-10T18:00:00.000Z", 0, 2500), change("2026-12-11T18:00:00.000Z", 2500, 0), change("2026-12-12T18:00:00.000Z", 2500, 2500), change("2026-11-25T07:59:00.000Z", 2000, 2500), change("2026-12-23T08:00:00.000Z", 2000, 2500)], shown, LA)).toEqual([]);
     expect(RESULT_WORDS.priceLine("Dec 5", "$50.00", "$60.00", "30 minutes")).toBe("Dec 5 · $50.00 → $60.00 for 30 minutes");
     expect(RESULT_WORDS.priceSaid("Dec 5", "$50.00", "$60.00", "1 hour")).toBe("Dec 5: your price changed from $50.00 to $60.00 for 1 hour");
+  });
+});
+
+describe("part 6: the time talked, over the graph", () => {
+  it("is said in hours and minutes, to the nearest minute", () => {
+    expect(talkWords(45 * 60)).toBe("45 minutes");
+    expect(talkWords(60 * 60)).toBe("1 hour");
+    expect(talkWords(61 * 60)).toBe("1 hour 1 minute");
+    expect(talkWords(9.5 * 3600)).toBe("9 hours 30 minutes");
+    expect(talkWords(60)).toBe("1 minute");
+    // 59 minutes and 40 seconds is an hour, not "60 minutes".
+    expect(talkWords(59 * 60 + 40)).toBe("1 hour");
+    expect(talkWords(1234 * 3600)).toBe("1,234 hours");
+  });
+
+  it("is not said for less than half a minute, and never as nothing", () => {
+    expect(talkWords(0)).toBeNull();
+    expect(talkWords(29)).toBeNull();
+    expect(talkWords(30)).toBe("1 minute");
+    expect(talkWords(-5)).toBeNull();
   });
 });

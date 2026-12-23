@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { endSide, followerLine, GRAPH, graphPoints, graphSaid, type FollowerGraph } from "@/lib/follows/graph-rules";
 import { barParts, crowdedNumber, RESULTS, type ChartDay } from "@/lib/posts/result-rules";
-import { RESULT_WORDS } from "@/lib/posts/words";
+import { RESULT_WORDS, totalsAbout } from "@/lib/posts/words";
+import { InsightsAbout } from "./insights-about";
 
 /** The bars' two colours: her requests, and the part of them that came from a post (the colour the post dots had). */
 const GREEN = "#0f766e";
@@ -10,6 +11,30 @@ const WARM = "#9a3412";
 const diamond = "inline-block h-[7px] w-[7px] shrink-0 rotate-45 bg-[#44403c]";
 /** One part of the line of words under the graph, with its dot in front of it. */
 const part = "whitespace-nowrap before:inline-block before:w-[1em] before:text-center before:font-normal before:text-[#57534e] before:content-['·']";
+
+/**
+ * The line right under the heading "Last 28 days", over the graph (part 6): "9 hours 30 minutes talked · $412.50
+ * earned · 12 members · $300.00 a month". Each amount stands out; in a narrow column the line breaks between its parts, and no line
+ * starts with a dot (as in the line of requests below). At its end a small "i": a press says what the numbers
+ * count. Nothing without a part to say.
+ */
+export function InsightsTotals({ totals: counted, members }: { totals: ReadonlyArray<{ amount: string; word: string }>; members: ReadonlyArray<{ amount: string; word: string }> }) {
+  const totals = [...counted, ...members];
+  if (totals.length === 0) return null;
+  const about = totalsAbout(totals, RESULTS.chartDays);
+  return (
+    <p className="mt-1 overflow-hidden text-sm" data-insights-totals>
+      <span className="-ml-[1em] flex flex-wrap items-center">
+        {totals.map((one) => (
+          <span key={one.word} className={part} data-total={one.word}>
+            <strong>{one.amount}</strong> {one.word}
+          </span>
+        ))}
+        {about.length > 0 && <InsightsAbout label={RESULT_WORDS.about} title={RESULT_WORDS.graphTitle(RESULTS.chartDays)} lines={about} />}
+      </span>
+    </p>
+  );
+}
 
 /**
  * The one graph of a host's numbers (plans/161-post-results.md, part 5): in its upper part the line of how many

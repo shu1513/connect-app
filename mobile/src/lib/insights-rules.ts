@@ -55,12 +55,16 @@ const isLineOrNull = (value: unknown): value is string | null => value === null 
  */
 function isGraph(value: unknown): value is AppInsightsGraph {
   if (!isThing(value) || !isLabel(value.title) || !isText(value.said)) return false;
+  // Part 6, the line over the graph: left out by a server from before it. Each part is an amount and its word.
+  if (value.totals !== undefined && !(Array.isArray(value.totals) && value.totals.every((one) => isThing(one) && isLabel(one.amount) && isLabel(one.word)))) return false;
+  if (value.about !== undefined && value.about !== null && !(isThing(value.about) && isLabel(value.about.label) && Array.isArray(value.about.lines) && value.about.lines.length > 0 && value.about.lines.every(isLabel))) return false;
   const days = value.days;
   if (!Array.isArray(days) || days.length === 0) return false;
   if (!days.every((day) => isThing(day) && isLabel(day.label) && (day.followers === null || isCount(day.followers)) && isCount(day.requests) && isCount(day.fromPosts) && day.fromPosts <= day.requests && typeof day.crowded === "boolean" && isCount(day.prices))) return false;
   const withLine = days.filter((day) => day.followers !== null).length;
   if (withLine !== 0 && withLine !== days.length) return false;
-  if (withLine === 0 && !days.some((day) => day.requests > 0)) return false;
+  // Nothing to draw is only sent with the line over the graph: what she talked and earned, her members.
+  if (withLine === 0 && !days.some((day) => day.requests > 0) && !value.totals?.length) return false;
   if (!Array.isArray(value.prices) || !value.prices.every((price) => isThing(price) && isLabel(price.line) && isLabel(price.said))) return false;
   // The sentence about her followers stands with the line, and only with it.
   if ((withLine > 0) !== isLabel(value.followers)) return false;

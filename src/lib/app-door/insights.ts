@@ -10,7 +10,7 @@ import { followSpansOf } from "@/lib/follows/followers";
 import { followerGraph, followerLine, graphSaid, GRAPH_WORDS, hasFollowerGraph } from "@/lib/follows/graph-rules";
 import { chartFrom, crowdedNumber, RESULTS } from "@/lib/posts/result-rules";
 import { postResultsFor, type ResultPost } from "@/lib/posts/results";
-import { RESULT_WORDS } from "@/lib/posts/words";
+import { RESULT_WORDS, totalsAbout } from "@/lib/posts/words";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { visitLinesFor } from "@/lib/visits/line";
 import type { AppInsights, AppInsightsGraph, AppInsightsPost, AppSwitches } from "./types";
@@ -22,17 +22,25 @@ import type { AppInsights, AppInsightsGraph, AppInsightsPost, AppSwitches } from
  */
 export async function insightsFor(person: { id: string; timeZone: string | null; paused: boolean }, switches: AppSwitches, now: Date): Promise<AppInsights> {
   const zone = person.timeZone ?? "UTC";
-  const [{ days, fromPosts, fromNow, prices, posts, most, handle }, spans] = await Promise.all([postResultsFor(person.id, zone, now), followSpansOf(person.id, chartFrom(now))]);
+  const [{ days, fromPosts, fromNow, totals, members, prices, posts, most, handle }, spans] = await Promise.all([postResultsFor(person.id, zone, now), followSpansOf(person.id, chartFrom(now))]);
   const graph = followerGraph(now, zone, spans.steady, spans.moving);
   const drawn = hasFollowerGraph(graph);
   const total = days.reduce((sum, day) => sum + day.requests, 0);
   const visits = handle ? await visitLinesFor(person.id, now, { membersNamed: switches.memberships !== "off" }) : null;
-  // Part 5: the one graph, as the website draws it. Nothing to draw with neither a follower on any day nor a request.
+  // Part 6, the line over the graph. Her members are in it only while the apps show memberships at all.
+  const line = [...totals, ...(switches.memberships !== "off" ? members : [])];
+  const about = totalsAbout(line, RESULTS.chartDays);
+  // Part 5: the one graph, as the website draws it. Nothing to draw with neither a follower on any day nor a
+  // request; with that line alone, the title and the line are sent, and the days draw nothing.
   const counts = days.map((day) => day.requests);
   const one: AppInsightsGraph | null =
-    drawn || total > 0
+    drawn || total > 0 || line.length > 0
       ? {
           title: RESULT_WORDS.graphTitle(RESULTS.chartDays),
+          // Part 6: one sum of everything she earned, as "All time" on her home screen; no part of it is named.
+          // Her members are counted in it only while the apps show memberships at all.
+          totals: line.map((one) => ({ amount: one.amount, word: one.word })),
+          about: about.length > 0 ? { label: RESULT_WORDS.about, lines: about } : null,
           days: days.map((day, index) => ({
             label: day.label,
             followers: drawn ? graph.days[index].followers : null,

@@ -68,6 +68,17 @@ export function chartDays(now: Date, timeZone: string, requests: readonly Date[]
   });
 }
 
+/**
+ * A length of talk time as the line over the graph writes it (part 6): "45 minutes", "1 hour", "9 hours 30 minutes".
+ * To the nearest minute; null for less than half a minute, which is not said.
+ */
+export function talkWords(seconds: number): string | null {
+  const minutes = Math.round(Math.max(0, seconds) / 60);
+  if (minutes <= 0) return null;
+  const parts = [Math.floor(minutes / 60), minutes % 60] as const;
+  return [parts[0] > 0 ? `${parts[0].toLocaleString("en-US")} ${parts[0] === 1 ? "hour" : "hours"}` : null, parts[1] > 0 ? `${parts[1]} ${parts[1] === 1 ? "minute" : "minutes"}` : null].filter(Boolean).join(" ");
+}
+
 /** How tall a day's bar is: the busiest day is the tallest, and a day with one request can still be seen. No bar for no request. */
 export function barPixels(requests: number, most: number): number {
   if (requests <= 0 || most <= 0) return 0;

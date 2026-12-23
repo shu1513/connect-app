@@ -7,7 +7,7 @@ import { type, useColors } from "@/ui/theme";
  * How many people followed a host on each of the last 28 days, as a line (plans/161-post-results.md, part 4), as
  * on the website: the lowest number of those days at the bottom, the highest at the top, the first and the last
  * number written at the line's ends, the first and the last day under it, and the server's own line under that
- * ("134 followers · 10 more than 28 days ago").
+ * ("134 followers").
  *
  * The phone has no drawing tool for a line, so it is made of thin boxes, one from each day to the next, each
  * turned the way the line goes. Each day stands right over the same day's bar in the chart of requests under it.

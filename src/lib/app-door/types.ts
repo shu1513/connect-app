@@ -2971,7 +2971,7 @@ export type AppFollower = {
  *
  * `followers.days`: how many people followed her at the end of each of the last 28 days, the oldest first, with
  * the day as "Dec 12"; null when nobody followed her on any of them, and then `none` is said. `line`: "134
- * followers · 10 more than 28 days ago". `said`: the graph in words, for a screen reader. `share`: "Share your
+ * followers". `said`: the graph in words, for a screen reader. `share`: "Share your
  * link" right under it, with her page's full address; null while her page is not open to everyone. `visits`: the
  * lines about visits to her page (plans/72), null while their switch is off. `requests.days`: the requests sent to
  * her on the same 28 days, and how many posts she made that day; `total`: "12 requests", null while there is none;
@@ -3019,11 +3019,24 @@ export type AppInsightsPost = { words: string; day: string; requests: string | n
  *
  * Under the graph, each null or empty when there is nothing to say (never a "0"): `prices` (a line for each
  * change, "Dec 5 · $50.00 → $60.00 for 30 minutes", and the same for a screen reader), `followers` ("134
- * followers · 10 more than 28 days ago"), `requests` ("25 requests"), `fromPosts` ("14 from posts"), `fromNow` ("6
+ * followers"), `requests` ("25 requests"), `fromPosts` ("14 from posts"), `fromNow` ("6
  * from Available now"). `said` is the whole drawing in one sentence for a screen reader.
  */
 export type AppInsightsGraph = {
   title: string;
+  /**
+   * The line under the title, over the graph (plans/161-post-results.md, part 6): "9 hours 30 minutes talked ·
+   * $412.50 earned · 12 members · $300.00 a month", each part as its amount, which stands out, and the word after
+   * it. (Her members only while memberships are on for the apps.) With this line and neither a follower nor a
+   * request on any day, the days draw nothing: the title and the line stand alone. A part with nothing to say
+   * is not in the list, and an empty list means no line. Left out by a server from before part 6.
+   */
+  totals?: Array<{ amount: string; word: string }>;
+  /**
+   * The small "i" at the end of that line: `label` is what a screen reader calls it; a press shows `lines` in a
+   * box under the graph's title ("Earned: $897.75 received in these 28 days, tips included, after fees."). Null with nothing to explain; left out by a server from before it.
+   */
+  about?: { label: string; lines: string[] } | null;
   days: Array<{ label: string; followers: number | null; requests: number; fromPosts: number; crowded: boolean; prices: number }>;
   prices: Array<{ line: string; said: string }>;
   followers: string | null;
