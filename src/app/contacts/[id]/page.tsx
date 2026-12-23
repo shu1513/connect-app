@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { CustomerAccounts } from "@/components/customer-accounts";
+import { CustomerVideos } from "@/components/customer-videos";
 import { HostPhoto } from "@/components/host-photo";
 import { InviteHours } from "@/components/invite-hours";
 import { MessageAndBell } from "@/components/check-in-bell";
@@ -137,6 +138,8 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
               {paidWords(contact.name, paidCents)}
             </p>
           )}
+          {/* "Sam's newest videos", when he said yes to it (plans/166): asked for after the page is on the screen. */}
+          <CustomerVideos person={contact.userId} name={contact.name} />
         </div>
         {notes && (
           // Her notes, open: the lasting note on top (rule 10), then their calls, the newest first, each with the day,

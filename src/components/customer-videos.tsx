@@ -1,0 +1,50 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { CUSTOMER_VIDEOS_WORDS, videoAddress, type RowVideo } from "@/lib/home/customer-videos";
+import { callDayWords } from "@/lib/home/we-talked";
+
+/**
+ * "Sam's newest videos" (plans/166-a-customers-videos-for-his-host.md): the row a host is shown of a customer who
+ * said yes, where she looks at one call or one person on her own press. Three at most: the picture, the title and
+ * the day; a press opens the video at YouTube in a new tab.
+ *
+ * It is asked for after the page is on the screen (rule 13), by the call or by the person (rule 13b), and the
+ * server decides every time whether she is shown anything. With nothing to show there is no row and no words
+ * (rule 11). The pictures come through Connect's own address, so her browser asks YouTube nothing by itself.
+ */
+export function CustomerVideos({ call, person, name }: { call?: string; person?: string; name: string }) {
+  const asked = call ? `call=${encodeURIComponent(call)}` : person ? `person=${encodeURIComponent(person)}` : null;
+  const [row, setRow] = useState<{ asked: string; videos: RowVideo[] } | null>(null);
+  useEffect(() => {
+    if (!asked) return;
+    const stop = new AbortController();
+    fetch(`/api/customer-videos?${asked}`, { signal: stop.signal, cache: "no-store" })
+      .then((answer) => (answer.ok ? answer.json() : null))
+      .then((body: { videos?: RowVideo[] } | null) => setRow({ asked, videos: Array.isArray(body?.videos) ? body.videos : [] }))
+      // No answer: no row. Nothing else on the page changes.
+      .catch(() => undefined);
+    return () => stop.abort();
+  }, [asked]);
+  // A row that was asked for another call or person is not shown for this one.
+  const videos = row && row.asked === asked ? row.videos.filter((video) => videoAddress(video.key)) : [];
+  if (!asked || videos.length === 0) return null;
+  const now = new Date();
+  return (
+    <div className="mt-3 max-w-md text-left text-sm" data-customer-videos={videos.length}>
+      <p className="opacity-70">{CUSTOMER_VIDEOS_WORDS.title(name)}</p>
+      <ul className="mt-1 grid grid-cols-3 gap-2">
+        {videos.map((video) => (
+          <li key={video.key} className="min-w-0">
+            <a href={videoAddress(video.key)!} target="_blank" rel="noopener noreferrer" className="block" data-customer-video={video.key}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- the framework's picture component would make and keep copies of its own */}
+              <img src={`/api/customer-videos/picture?${asked}&video=${encodeURIComponent(video.key)}`} alt="" className="aspect-video w-full rounded bg-[#e7e5e4] object-cover" />
+              <span className="mt-1 line-clamp-2 break-words">{video.title}</span>
+              <span className="block text-xs opacity-70">{callDayWords(new Date(video.at), now)}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

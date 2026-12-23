@@ -23,7 +23,12 @@ const isJpeg = (bytes: Buffer) => bytes.length > 3 && bytes[0] === 0xff && bytes
 
 export const noVideoPicture = () => new Response("Not found.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
 
-export async function handOnVideoPicture(network: PostNetwork, itemKey: string): Promise<Response> {
+/**
+ * `onlyForAsker`: the picture is handed to this one asker and may be kept by nothing, not by their browser and not by
+ * anything in between (a customer's video shown to the host he books: plans/166, rule 13a). The address that asks
+ * for it has decided, for this very request, that this person may have it.
+ */
+export async function handOnVideoPicture(network: PostNetwork, itemKey: string, options: { onlyForAsker?: boolean } = {}): Promise<Response> {
   const now = Date.now();
   // Whatever has been held for an hour leaves first, whichever picture is asked for: nothing stays past its hour
   // because nobody asked for it again.
@@ -54,7 +59,7 @@ export async function handOnVideoPicture(network: PostNetwork, itemKey: string):
       "content-disposition": "inline",
       "content-length": String(picture.bytes.length),
       // It is a video's own picture, which anyone with the video's link can see; a browser may keep it for what is left of its hour here.
-      "cache-control": `public, max-age=${Math.max(60, Math.floor((HOUR_MS - (now - picture.at)) / 1000))}`,
+      "cache-control": options.onlyForAsker ? "private, no-store" : `public, max-age=${Math.max(60, Math.floor((HOUR_MS - (now - picture.at)) / 1000))}`,
     },
   });
 }

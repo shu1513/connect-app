@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { AddNote, LatestNote } from "@/components/latest-note";
 import { LocalTime } from "@/components/local-time";
 import { RefreshEvery } from "@/components/refresh-every";
+import { CustomerVideos } from "@/components/customer-videos";
 import { WeTalked } from "@/components/we-talked";
 import { moveFactsOf } from "@/lib/booking/move-call";
 import { payAfterLive } from "@/lib/booking/pay-after";
@@ -51,12 +52,15 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
   const beforeStart = !call.cancelledAt && !call.safetyEndedAt && now < call.startsAt;
 
   // For the host while she waits (plans/164, rule 6a): "We talked 7 times", and her latest note, open as in the call's
-  // box on her calendar; with no note yet, the way to write one. Nothing of it is made for the customer.
+  // box on her calendar; with no note yet, the way to write one; and the customer's newest videos, when he said yes to
+  // that. Nothing of it is made for the customer.
   const aboutThem =
-    page.together || page.latestNote ? (
+    page.together || page.latestNote || role === "host" ? (
       <>
         {page.together && <WeTalked {...page.together} name={other?.name ?? "this customer"} />}
         {page.latestNote ? <LatestNote name={other?.name ?? "this customer"} note={page.latestNote} /> : page.together?.personId ? <AddNote personId={page.together.personId} newTab /> : null}
+        {/* "Sam's newest videos", when he said yes to it (plans/166): also before their first call. The server decides, when the row asks. */}
+        {role === "host" && <CustomerVideos call={call.id} name={other?.name ?? "this customer"} />}
       </>
     ) : null;
 

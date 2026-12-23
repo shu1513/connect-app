@@ -1,7 +1,9 @@
 # Plan 166: a customer's newest videos, shown to the host he books
 
-**Status:** a plan only, written on 23 December 2026 by Fable, from the code on `main` after pull request 587.
-Nothing is built. It follows plan 164 ("We talked 7 times"), which left this out.
+**Status:** written on 23 December 2026 by Fable, from the code on `main` after pull request 587. The founder,
+the same day: **"use build flow to build it part by part carefully"**. Part 1 (the website) is built; part 2
+(the phone apps) follows it; part 3 waits for Meta and TikTok. It follows plan 164 ("We talked 7 times"), which
+left this out.
 
 ## What the founder asked for
 
@@ -119,10 +121,10 @@ Maya is a host. Sam is her customer. Sam has linked his YouTube channel "samcook
 ## The parts
 
 One pull request each, with the build flow (build, Astra reads the code, pull request, CodeRabbit, merge when
-green). Not started until the founder says "build".
+green). Started on the founder's word of 23 December 2026.
 
-1. **The slide and the row, website.** Rules 1 to 14 for YouTube. One new column on `social_accounts` (his yes,
-   with the moment he gave it). The slide on the Account page. A small reader that asks the channel's list and
+1. **The slide and the row, website. Built on 23 December 2026** (see "Part 1 as built"). Rules 1 to 14 for
+   YouTube. One new column on `social_accounts` (his yes, with the moment he gave it). The slide on the Account page. A small reader that asks the channel's list and
    remembers it; an address that hands the row to a host who may see it, and one for a picture. The row on the
    page about one person (`src/app/contacts/[id]/page.tsx`), in the calendar's box of a call and on the call's
    own page, drawn by one component. A check script: who is shown the row and who is not (off, a block, a paused
@@ -138,6 +140,29 @@ green). Not started until the founder says "build".
    approval), and only if those approvals cover reading a customer's posts. Then the same slide and the same row.
 
 Each part is looked at in real pictures before its pull request.
+
+### Part 1 as built
+
+- **His yes is two columns, not one** (`host_videos_for`, `host_videos_at` on `social_accounts`, migration
+  0150): the channel's number the yes was given for, and when. The yes counts only while that number is the
+  very number of the channel linked now. So rule 2a holds twice: the yes is cleared where a channel is replaced
+  (`writeConfirmed`), and a yes that was somehow left behind for another number counts for nothing.
+- **The rules are in one folder**, `src/lib/customer-videos/`: `shown.ts` decides who is shown the row
+  (`channelShownTo`: his yes, then rule 5, then rule 6) and makes it (`rowFor`); `list.ts` asks YouTube and
+  remembers the list in memory for three hours; `rules.ts` holds the numbers and picks the three.
+- **Two addresses**: `/api/customer-videos?call=…` or `?person=…` hands the row (the video's number, title and
+  day, nothing else), and `/api/customer-videos/picture?…&video=…` one picture. Both ask the whole rule again on
+  every request and say "keep nowhere". Anyone who may not see the row gets an empty one, with no reason.
+- **The row** is one component (`src/components/customer-videos.tsx`). It asks after the page is on the screen,
+  so no page waits for YouTube; YouTube is given 4 seconds.
+- **A look that got no list is not repeated for 10 minutes** (a channel that is gone, or YouTube saying "you ask
+  too often"): otherwise every page that opens would ask again. Mine.
+- **The slide says nothing after a press**: the page comes back with the slide as it now stands. A paused
+  account can press it too, so that it can always be switched off.
+- **The Privacy Policy** has a new draft version, 23 December 2026: one sentence in section 2.1 and one point in
+  section 4.1.
+- **The check**: `scripts/customer-videos-check.ts`, against a pretend YouTube. The real look used a test
+  customer with a real public channel.
 
 ## Which points are whose
 
@@ -162,7 +187,10 @@ Mine, to change if he wants:
 
 ## What is not built, and why (kept up to date)
 
-- **Everything in this plan.** It is a plan only until the founder says "build".
+- **The phone apps (part 2)** until part 1 is merged: one part at a time.
+- **A founder's switch for it** (M8). The slide is there for whoever has a linked YouTube channel. Until
+  "Connect your YouTube" is on, no customer has one.
+- **Words after a press on the slide**, and any sentence beside it (rule 3).
 - **Instagram and TikTok.** Connect can read no one's posts there yet: that waits for Meta's and TikTok's
   approval (plan 103, parts 5 and 6). A customer's sign-in today asks those companies only for his name and
   picture, so he would also have to sign in once more to allow his posts to be read.
