@@ -65,8 +65,8 @@ Since March" and "Last time Dec 2". Nothing else is new for him: he never sees h
    "· Since March" follows: the month of their first call, with its year when that is not this year ("Since March
    2025"). Under it "Last time Dec 2", in the reader's own time zone, with the year when it is not this year.
 3. **The photos.** Hers is her host photo. His is handed to her by the rule that hands her his photo today
-   (`photosForHost`). Both are needed. When either is missing there are no circles at all, and the sentence names
-   him: "Sam and I talked 7 times".
+   (`photosForHost`). Both are needed. When either is missing there are no two photos together, and the sentence names
+   him: "Sam and I talked 7 times". (A call's row keeps the one photo or letter it has today.)
 4. **Before a first call** there are no two photos and no sentence. Today's "First call with you" stays.
 5. **A block or a closed account**: nothing of this is shown, as today.
 

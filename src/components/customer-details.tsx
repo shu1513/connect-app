@@ -1,16 +1,24 @@
 import { AboutCustomer } from "@/components/about-customer";
-import { LocalTime } from "@/components/local-time";
-import { callsBeforeWords, type CustomerDetails } from "@/lib/home/rules";
+import { WeTalkedLines } from "@/components/we-talked";
+import { type CustomerDetails } from "@/lib/home/rules";
+import { photosTogether } from "@/lib/home/we-talked";
 
 /**
  * What a host sees about the customer of a call she hosts, on the home page (plans/38): what they
  * want to talk about, "ID confirmed", "Your member", how often the two have talked, and her own
  * note, folded. Each only when there is something to show.
  *
+ * How often they have talked reads "We talked 7 times · Since March" and "Last time Dec 2"
+ * (plans/164-we-talked.md; the founder, 22 December 2026). `photoId` is the customer's photo as the row beside
+ * these lines shows it: when it stands there together with her own (`CallPhoto`), the sentence says "We";
+ * without the two photos it names him, "Sam and I talked 7 times". Before a first call: "First call with you".
+ *
  * It draws what it is given and decides nothing: the server makes these details for the host of
  * the call only (src/lib/home/customer-details.ts), and a call without them draws nothing here.
  */
-export function CustomerDetailsLines({ callId, name, about, short = false }: { callId: string; name: string; about: CustomerDetails; short?: boolean }) {
+export function CustomerDetailsLines({ callId, name, about, photoId = null, short = false }: { callId: string; name: string; about: CustomerDetails; photoId?: string | null; short?: boolean }) {
+  const first = about.callsBefore <= 0;
+  const together = photosTogether(about.callsBefore, about.ownPhotoId, photoId);
   return (
     <div data-customer-details={callId}>
       {about.words && (
@@ -19,30 +27,24 @@ export function CustomerDetailsLines({ callId, name, about, short = false }: { c
           &ldquo;{about.words}&rdquo;
         </p>
       )}
-      <p className="mt-1 text-[#57534e]">
-        {about.idConfirmed && (
-          <>
+      {(about.idConfirmed || about.member || first) && (
+        <p className="mt-1 text-[#57534e]">
+          {about.idConfirmed && (
             <span className="text-green-700" data-customer-id>
               ID confirmed
-            </span>{" "}
-            ·{" "}
-          </>
-        )}
-        {about.member && (
-          <>
-            <span data-customer-member>Your member</span> ·{" "}
-          </>
-        )}
-        <span data-customer-before={about.callsBefore}>
-          {callsBeforeWords(about.callsBefore)}
-          {about.callsBefore > 0 && about.lastCallAt && (
-            <>
-              {" "}
-              <LocalTime iso={about.lastCallAt} dateOnly />
-            </>
+            </span>
           )}
-        </span>
-      </p>
+          {about.idConfirmed && (about.member || first) && " · "}
+          {about.member && <span data-customer-member>Your member</span>}
+          {about.member && first && " · "}
+          {first && <span data-customer-before={0}>First call with you</span>}
+        </p>
+      )}
+      {!first && (
+        <div className="mt-1" data-customer-before={about.callsBefore}>
+          <WeTalkedLines talked={{ times: about.callsBefore, firstAt: about.firstCallAt, lastAt: about.lastCallAt }} name={together ? null : name} />
+        </div>
+      )}
       {/* The key: when this place comes to hold another call, a note that was open is closed again. */}
       {about.note && <AboutCustomer key={callId} name={name} text={about.note} folded />}
     </div>

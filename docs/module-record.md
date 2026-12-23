@@ -23793,3 +23793,38 @@ CodeRabbit had reached its review limit on pull request 570 ("Next included revi
 by the standing rule the read in its place was mine: the whole change, line by line (the count, the action and
 its redirect, the box and its closing, the apps' two steps, the new screen in its last state). It found nothing
 further to change.
+
+## Plan 164, part 1: "We talked 7 times" and the two photos together (22 December 2026)
+
+`plans/164-we-talked.md`. The founder wants a host to know, before a call, that she and the customer have a
+relationship and what they talked about. His words for it: the two photos side by side, overlapping a little, "as
+if they took the photo together", and "We talked 7 times". This is the first of five parts: the sentence and the
+photos, on the website. The notes for each call, the page about one person, the phone apps and the customer's
+side follow, each in its own pull request.
+
+Built: the words and their small rules in `src/lib/home/we-talked.ts`, where the phone apps can read them too
+("We talked once", "twice", "7 times"; "· Since March" from the second call on, with the year when the first call
+was not this year, "Since March 2025"; "Last time Dec 2"; "Sam and I talked 7 times" where the two photos do not
+stand together). `TwoPhotos` and `WeTalkedLines` (`src/components/we-talked.tsx`) draw them, in the reader's own
+time zone. They stand where "3 calls before, the last on …" stood: on the card of the next call, in a call's row,
+in the box a press on her calendar opens, and new on the call's own page, where she waits for the room. The box of
+her very next call now has the customer's details too (it left them out while the card over the calendar had
+them). `talkedBefore` also answers when the first call was. No change to the database.
+
+Checked: the tests of the website (2,783, with the new ones for the words, the years and the time zones),
+`scripts/home-check.ts` and `scripts/home-browser-check.ts` on a private database, both brought up to the new
+words and the new box, and real pictures from a hidden browser at a phone's width: the card, the box with both
+photos, the box of someone without a photo, a first call, the list, and the dark page of one call (where the
+second line was too dim and is now lighter).
+
+Astra's read of the code (GPT-6.3 Astra, effort high) found no way for a customer or another host to be handed
+the count, the dates or a photo, and nothing new sent to the phone apps. Taken from it: a test call the founder
+set up shows none of this on its page, as her lists already do, and the two lines are written anew in the browser
+without complaint when the reader's clock is in another year than the server's. Not taken: a block that lands in
+the split second between two reads (the note beside it is read the same way, and the next look is right), and a
+photo that fails to load. One point was about the plan's words, not the code: without both photos a call's row
+keeps the one photo or letter it always had, and rule 3 now says so.
+
+CodeRabbit's review of pull request 573 had two small points, both about that same rare case (the reader's clock
+in another year than the server's): the browser kept the server's words where the two happened to read alike in
+every other way. Taken: once the page runs, the two lines are put in afresh.

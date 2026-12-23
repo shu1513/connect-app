@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { Fragment, type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CalendarBox } from "@/components/calendar-box";
-import { callAddress, CallRow, CallWords, type ListedCall } from "@/components/call-row";
+import { callAddress, CallPhoto, CallRow, CallWords, type ListedCall } from "@/components/call-row";
 import { ShareLink } from "@/components/copy-link";
-import { HostPhoto } from "@/components/host-photo";
 import { LocalTime } from "@/components/local-time";
 import { type Ask, CALENDAR, EMPTY_GRID, type KeptBlock, type OwnAsk, daysInView, dayToMoveTo, firstMinuteShown, hostedTotal, hoursToDraw, inLanes, lineIn, linesIn, segmentsOf, totalWords } from "@/lib/home/calendar";
 import { weekStart } from "./week-start";
@@ -292,7 +291,10 @@ export function CallsCalendar({
   const firstDayOf = new Map<string, string>();
   for (const segment of [...segments].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))) if (!firstDayOf.has(segment.call.call.id)) firstDayOf.set(segment.call.call.id, segment.day);
   const inView = calls.filter((call) => firstDayOf.has(call.id));
-  const chosenCall = inView.find((call) => call.id === chosen) ?? null;
+  // The box a press opens holds what she is told about the customer also for her next call (plans/164-we-talked.md,
+  // rule 6): its row in a list goes without, because the card above has it; the box is where she looks before a call.
+  const chosenInView = inView.find((call) => call.id === chosen) ?? null;
+  const chosenCall = chosenInView && (given.find((call) => call.id === chosenInView.id) ?? chosenInView);
   const chosenAsk = asks.find((ask) => `ask:${ask.startsAt}` === chosen) ?? null;
   const chosenKept = kept.find((time) => `kept:${time.id}` === chosen) ?? null;
   // Her own requests the same way: the first day in view each has a part in. (One with no part in these days is in "Your requests", over the calendar.)
@@ -404,7 +406,7 @@ export function CallsCalendar({
               body: (
                 <div data-call={chosenCall.id}>
                   <div className="flex items-start gap-3">
-                    <HostPhoto photoId={chosenCall.photoId} name={chosenCall.name} small />
+                    <CallPhoto call={chosenCall} />
                     <CallWords call={chosenCall} timeOnly={false} />
                   </div>
                   <p className="mt-4">
