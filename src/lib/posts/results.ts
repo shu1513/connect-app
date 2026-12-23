@@ -1,14 +1,16 @@
 /**
- * Post results (plans/161-post-results.md), part 1: what a host's page "Post results" is drawn from. The chart
- * uses nothing new: the requests that were sent to her, which she already sees, and the days her own posts went up.
+ * Post results (plans/161-post-results.md): what a host's page "Insights" is drawn from. The graph uses the
+ * requests that were sent to her, which she already sees, and, since part 5, one small number per day: how many of
+ * that day's requests came from a post.
  *
  * Only ever asked for the signed-in person herself: nothing in an address chooses a host.
  */
 import { and, eq, gte } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { sentToHost } from "@/lib/people/contacts";
-import { resultLinesOf } from "./result-counting";
-import { chartDays, chartFrom, postDay, RESULTS, type ChartDay } from "./result-rules";
+import { dayOf } from "@/lib/home/rules";
+import { askedOfHost } from "@/lib/people/contacts";
+import { countedFor, resultNumbersOf } from "./result-counting";
+import { byMostRequests, chartDays, chartFrom, postDay, resultLine, resultParts, RESULTS, type ChartDay, type PostNumbers } from "./result-rules";
 import { shownTextPostsOf } from "./text";
 import { firstWords } from "./text-rules";
 import { postsOfHost } from "./views";
@@ -30,45 +32,104 @@ export async function hasShownPosts(hostId: string): Promise<boolean> {
   return (await postsOfHost(hostId)).length > 0 || (await shownTextPostsOf(hostId, 1)).length > 0;
 }
 
+/**
+ * One of her posts in a list: the title of a video or the start of a text post, the day it went up ("Dec 12"), and
+ * how it did. `line` is the one line of parts 2 and 4 ("320 views · 32 opened your page (10%) · 3 requests"), which
+ * a copy of the app from before part 5 reads. `requests` and `views` are the same numbers as the two lines of part
+ * 5: "6 requests · 4 from new people" to stand out, "540 views · 61 opened your page (11%)" under it. Each is null
+ * while it has nothing to say, the counting is switched off, or she has fewer than 5 followers.
+ */
+export type ResultPost = { id: string; words: string; day: string; line: string | null; requests: string | null; views: string | null; count: number };
+
 export type PostResults = {
-  /** The chart: 28 days, the oldest first. */
+  /** The graph's 28 days, the oldest first. */
   days: ChartDay[];
+  /** How many of the requests of those days came from a post: the sum of what the bars show in their second colour. */
+  fromPosts: number;
+  /** How many of them were made while she was "Available now" (F23). */
+  fromNow: number;
+  /** Her newest posts, at most 30: the order "Newest". */
+  posts: ResultPost[];
   /**
-   * Her newest posts under it: the title of a video or the start of a text post, the day it went up ("Dec 12"),
-   * and how it did ("320 views · 32 opened your page (10%) · 3 requests"; null while there is nothing to say, the
-   * counting is switched off, or she has fewer than 5 followers).
+   * The order "Most requests": her posts of the graph's 28 days, the one with the most requests first. Null when
+   * there is nothing to order by: no post of those days has a request, the counting is off, or she has fewer than 5
+   * followers. The row of two choices is only there when this is.
    */
-  posts: Array<{ id: string; words: string; day: string; line: string | null }>;
+  most: ResultPost[] | null;
   /** The handle of her page while it is open to everyone (approved and not hidden): what "Share your link" shares. Null otherwise. */
   handle: string | null;
 };
 
 /**
- * The page "Post results" of one host at this moment: every request that was sent to her in the last 28 days, on
- * the day it was sent by her own clock, whatever became of it (the count beside her page's visits uses the same
- * rule, `sentToHost`), and her posts. A host whose page is not open to everyone has no posts here: nobody sees them.
+ * The page "Insights" of one host at this moment: every request that was sent to her in the last 28 days, on the
+ * day it was sent by her own clock, whatever became of it (`askedOfHost`: a booking with membership time is not a
+ * request here, F19), and her posts. A host whose page is not open to everyone has no posts here: nobody sees them.
+ *
+ * Everything that comes from the counting is one decision (`countedFor`): with the founder's switch off, or with
+ * four followers, the answer holds no "from posts", no order by requests and no lines, not only the drawing.
  */
 export async function postResultsFor(hostId: string, timeZone: string, now: Date): Promise<PostResults> {
   const profiles = schema.hostProfiles;
+  const kept = schema.postRequestDays;
+  // The graph's own 28 days: what is said beside it ("6 from Available now", "Most requests") is of these days and no other.
+  const shown = new Set(chartDays(now, timeZone, [], []).map((day) => day.day));
+  const firstDay = [...shown][0];
+  const counted = await countedFor(hostId);
+  // The numbers per day are read BEFORE the requests, on purpose: a request from a post that arrives between the two
+  // readings is then drawn as an ordinary one until the next look, and never the other way round (an ordinary
+  // request coloured as if it came from a post). Only the days counted in the time zone she has now: a day counted
+  // on another clock may be another day's requests.
+  // If this one reading fails, her graph is drawn without the part from posts: everything else on the page, and
+  // everything an older app reads, does not depend on it.
+  const fromPostDays = counted
+    ? await db
+        .select({ day: kept.day, requests: kept.requests })
+        .from(kept)
+        .where(and(eq(kept.hostId, hostId), eq(kept.timeZone, timeZone), gte(kept.day, firstDay)))
+        .catch((error) => {
+          console.error(`[insights] the requests counted for posts could not be read; the graph goes on without them (${error instanceof Error ? error.name : "unknown error"})`);
+          return [];
+        })
+    : [];
   const [sent, [open]] = await Promise.all([
-    db.select({ at: schema.bookings.requestedAt }).from(schema.bookings).where(and(eq(schema.bookings.hostId, hostId), sentToHost(), gte(schema.bookings.requestedAt, chartFrom(now)))),
+    db
+      .select({ at: schema.bookings.requestedAt, source: schema.bookings.source })
+      .from(schema.bookings)
+      .where(and(eq(schema.bookings.hostId, hostId), askedOfHost(), gte(schema.bookings.requestedAt, chartFrom(now)))),
     db.select({ handle: profiles.handle }).from(profiles).where(and(eq(profiles.userId, hostId), eq(profiles.status, "approved"), eq(profiles.hidden, false))),
   ]);
   const posts = open ? await shownPostsOf(hostId) : [];
-  // The chart has a dot for every post of its days; only the list under it is cut to the newest 30.
-  const listed = posts.slice(0, RESULTS.listed);
-  const lines = await resultLinesOf(
-    hostId,
-    listed.map((post) => post.id),
+  const numbers = counted
+    ? await resultNumbersOf(
+        hostId,
+        posts.map((post) => post.id),
+      )
+    : new Map<string, PostNumbers>();
+  const days = chartDays(
+    now,
+    timeZone,
+    sent.flatMap((request) => request.at ?? []),
+    posts.map((post) => post.at),
+    new Map(fromPostDays.map((row) => [row.day, row.requests])),
+  );
+  const listed = (post: { id: string; words: string; at: Date }): ResultPost => {
+    const own = numbers.get(post.id);
+    return { id: post.id, words: post.words, day: postDay(post.at, now, timeZone), line: own ? resultLine(own) : null, ...(own ? resultParts(own) : { requests: null, views: null }), count: own?.requests ?? 0 };
+  };
+  const most = byMostRequests(
+    posts.map((post) => ({ ...post, requests: numbers.get(post.id)?.requests ?? 0 })),
+    shown,
+    timeZone,
   );
   return {
-    days: chartDays(
-      now,
-      timeZone,
-      sent.flatMap((request) => request.at ?? []),
-      posts.map((post) => post.at),
-    ),
-    posts: listed.map((post) => ({ id: post.id, words: post.words, day: postDay(post.at, now, timeZone), line: lines.get(post.id) ?? null })),
+    days,
+    fromPosts: days.reduce((sum, day) => sum + day.fromPosts, 0),
+    // (Only the requests the graph's days hold: the reading starts a day early, whatever her time zone, and a request
+    // sent while this page is being made may already be tomorrow's.)
+    fromNow: sent.filter((request) => request.source === "now" && request.at && shown.has(dayOf(request.at, timeZone))).length,
+    // The chart's days hold every post; only the lists are cut to 30.
+    posts: posts.slice(0, RESULTS.listed).map(listed),
+    most: most.some((post) => post.requests > 0) ? most.map(listed) : null,
     handle: open?.handle ?? null,
   };
 }
