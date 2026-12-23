@@ -18,7 +18,7 @@ export type FollowerDay = { day: string; label: string; followers: number };
 export type FollowerGraph = {
   /** The 28 days, the oldest first and today last. */
   days: FollowerDay[];
-  /** How many followed her at the end of the day before the first day: what "10 more than 28 days ago" compares with (F5). */
+  /** How many followed her at the end of the day before the first day. (No longer said in words; the checks read it.) */
   before: number;
 };
 
@@ -55,15 +55,12 @@ export function followerGraph(now: Date, timeZone: string, steady: number, movin
 export const hasFollowerGraph = (graph: FollowerGraph): boolean => graph.days.some((day) => day.followers > 0);
 
 /**
- * The line under the graph (F5): "128 followers · 10 more than 28 days ago", "125 followers · 3 fewer than 28 days
- * ago", or only "128 followers" when the number is the one it was.
+ * The line under the graph (F5): "128 followers", today's number and nothing else. (Until 23 December 2026 it went
+ * on "· 10 more than 28 days ago"; the founder: "we don't need the text". The line itself shows where she came from,
+ * with its first number at its left end.)
  */
 export function followerLine(graph: FollowerGraph): string {
-  const today = graph.days.at(-1)?.followers ?? 0;
-  const change = today - graph.before;
-  const said = FOLLOWERS_WORDS.count(today);
-  if (change === 0) return said;
-  return `${said} · ${Math.abs(change).toLocaleString("en-US")} ${change > 0 ? "more" : "fewer"} than ${graph.days.length} days ago`;
+  return FOLLOWERS_WORDS.count(graph.days.at(-1)?.followers ?? 0);
 }
 
 /** The words around the graph. */

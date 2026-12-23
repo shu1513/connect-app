@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TEXT_POSTS } from "./text-rules";
-import { countWords, friendlyTime, TEXT_WORDS } from "./words";
+import { countWords, friendlyTime, TEXT_WORDS, totalsAbout } from "./words";
 
 // plans/144-text-posts-by-hosts.md, "The friendlier look (17 December 2026)".
 
@@ -79,5 +79,27 @@ describe("when a post was written, in friendly words", () => {
   it("\"Yesterday\" across the turn of a month and of a year", () => {
     expect(friendlyTime(new Date(2026, 10, 30, 8, 0, 0), new Date(2026, 11, 1, 12, 0, 0))).toBe("Yesterday");
     expect(friendlyTime(new Date(2026, 11, 31, 8, 0, 0), new Date(2027, 0, 1, 12, 0, 0))).toBe("Yesterday");
+  });
+});
+
+describe("what the \"i\" at the end of the line over the graph says (plan 161, part 6)", () => {
+  const [talked, earned, members, aMonth] = [{ amount: "9 hours 30 minutes", word: "talked" }, { amount: "$897.75", word: "earned" }, { amount: "12", word: "members" }, { amount: "$480.00", word: "a month" }];
+  it("one line for each number on the line, in the line's own order, with her own numbers", () => {
+    expect(totalsAbout([talked, earned, members, aMonth], 28, true)).toEqual([
+      "Talked: 9 hours 30 minutes in your calls, members' calls included.",
+      "Earned: $897.75 received in these 28 days, tips included, after fees.",
+      "A month: your 12 members pay $480.00 each month, before fees.",
+    ]);
+  });
+  it("says nothing of members to a host without one", () => {
+    expect(totalsAbout([talked, earned], 28, true)).toEqual(["Talked: 9 hours 30 minutes in your calls.", "Earned: $897.75 received in these 28 days, tips included, after fees."]);
+    expect(totalsAbout([earned], 28, true)).toEqual(["Earned: $897.75 received in these 28 days, tips included, after fees."]);
+  });
+  it("names tips only while they are switched on", () => {
+    expect(totalsAbout([earned], 28, false)).toEqual(["Earned: $897.75 received in these 28 days, after fees."]);
+  });
+  it("one member \"pays\"; with members alone, only their line; with nothing on the line, nothing", () => {
+    expect(totalsAbout([{ amount: "1", word: "member" }, { amount: "$40.00", word: "a month" }], 28, true)).toEqual(["A month: your member pays $40.00 each month, before fees."]);
+    expect(totalsAbout([], 28, true)).toEqual([]);
   });
 });

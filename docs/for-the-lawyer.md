@@ -6628,6 +6628,16 @@ it was changed in place and keeps its date.
 13. Also said beside the total since this piece: "6 from Available now", how many of the 28 days'
     requests were sent while she had her "Available now" switch on. It is read from the requests
     themselves, which she sees anyway; nothing new is kept for it.
+14. **Built on 23 December 2026** (plans/161-post-results.md, part 6; not online yet). Over that
+    graph a host is shown one line about herself: "9 hours 30 minutes talked · $897.75 earned · 12
+    members · $480.00 a month". "Earned" is what she received in the 28 days after the fees
+    (calls, membership time, tips, project money), by the rule of "All time: … earned". "A month"
+    is what the members she has now pay for a month, added up, before the fees. A small "i" beside
+    it says so with her numbers: "A month: your 12 members pay $480.00 each month, before fees."
+    Nothing new is kept and nobody else sees it. The founder chose the wording. Question: "a
+    month" is no promise (a member can cancel or pause, and time a host cancels goes back to the
+    member). Is the "i" enough, or should the Host Agreement say that numbers shown to a host
+    about her members are for her information and no promise of income?
 
 ## 111. "We talked 7 times": a note for each call, a customer's own words shown again, and one page about a customer (new, plan 164, 22 December 2026; asked for by the founder; built on the website and in the phone apps, for the host and for the customer)
 

@@ -476,7 +476,7 @@ async function main() {
       const insights = await insightsOf(anna);
       const read = insights.json as AppInsights | null;
       check("\"Insights\" answers her, and the app's own reader takes it", insights.status === 200 && isInsights(read), `${insights.status}`);
-      check("her followers day by day: 28 days, today's number 5, and the line under the graph", read?.followers.days?.length === 28 && read.followers.days[27].followers === 5 && read.followers.days[0].followers === 0 && read.followers.line === "5 followers · 5 more than 28 days ago" && read.followers.none === null, JSON.stringify([read?.followers.days?.map((day) => day.followers).join(), read?.followers.line]));
+      check("her followers day by day: 28 days, today's number 5, and the line under the graph", read?.followers.days?.length === 28 && read.followers.days[27].followers === 5 && read.followers.days[0].followers === 0 && read.followers.line === "5 followers" && read.followers.none === null, JSON.stringify([read?.followers.days?.map((day) => day.followers).join(), read?.followers.line]));
       check("\"Share your link\" carries her page's own address, and the requests chart has the same 28 days", read?.share?.label === "Share your link" && read.share.url.endsWith(`/h/${handle}`) && read.requests.days.length === 28 && read.requests.days.map((day) => day.label).join() === read.followers.days?.map((day) => day.label).join() && read.requests.total === null && read.requests.dot === "Post", JSON.stringify([read?.share, read?.requests.total, read?.requests.dot]));
       check("her posts are listed with how each did, the newest first", read?.posts[0]?.words === `Video 1 of ${RUN}` && read.posts[0].line === line && read.posts[2]?.line === null && read.noPosts === null, JSON.stringify(read?.posts.slice(0, 3)));
       check("nobody is named in it: no follower's name or account id, and not her own account id", ![sam, ...fans].some((one) => insights.text.includes(one.id) || insights.text.includes(one.name)) && !insights.text.includes(anna.id));
@@ -495,15 +495,22 @@ async function main() {
         read?.orders?.most === null && read.orders.newest.label === "Newest" && read.orders.newest.posts.length === read.posts.length && read.orders.newest.posts[0]?.words === `Video 1 of ${RUN}` && read.orders.newest.posts[0].requests === twoLines.requests && read.orders.newest.posts[0].views === twoLines.views && twoLines.requests === null && Boolean(twoLines.views) && read.home?.link === "Insights" && read.home.posts.length === 0,
         JSON.stringify([read?.orders?.most, read?.orders?.newest.posts[0], read?.home]),
       );
+      check("part 6, with no payment in these days: the line over the graph has no part, never \"0 minutes talked\" or \"$0.00 earned\"", Array.isArray(read?.graph?.totals) && read.graph.totals.length === 0, JSON.stringify(read?.graph?.totals));
       // One request, sent while she was "Available now" and counted for a post; that post has two requests; and her price went up two days ago.
+      // And one call she hosted yesterday, 30 minutes together, paid: $60.00, of which $56.76 are hers (pretended).
       const sentAt = new Date(now.getTime() - 5 * MINUTE);
       const startsAt = new Date(Math.floor((now.getTime() + 2 * DAY) / 1000) * 1000);
       const requestKey = randomUUID();
+      /** The room of the one paid call this part writes: what it is found by again afterwards. */
+      const paidRoom = `appposts-${RUN}-paid`;
       try {
         await db.insert(schema.bookings).values({ hostId: anna.id, customerId: sam.id, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MINUTE), lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 3000, totalCents: 6000, freeCancelMinutes: 0, stage: "ran_out", source: "now", requestKey, requestedAt: sentAt, respondBy: new Date(now.getTime() - MINUTE) });
         await db.insert(schema.postRequestDays).values({ hostId: anna.id, day: dayOf(sentAt, "America/New_York"), timeZone: "America/New_York", requests: 1 });
         await db.insert(schema.hostPriceChanges).values({ hostId: anna.id, changedAt: new Date(sentAt.getTime() - 2 * DAY), wasPer15Cents: 2500, nowPer15Cents: 3000, lengthMinutes: 30 });
         await db.update(posts).set({ resultRequests: 2, resultNewRequests: 1 }).where(eq(posts.id, idOf(3)));
+        const talkedAt = new Date(now.getTime() - DAY);
+        const [talkedCall] = await db.insert(schema.calls).values({ hostId: anna.id, customerId: sam.id, startsAt: talkedAt, endsAt: new Date(talkedAt.getTime() + 30 * MINUTE), roomName: paidRoom, pricePer15Cents: 3000, closedAt: new Date(talkedAt.getTime() + 31 * MINUTE) }).returning({ id: schema.calls.id });
+        await db.insert(schema.payments).values({ callId: talkedCall.id, coversFrom: talkedAt, coversUntil: new Date(talkedAt.getTime() + 30 * MINUTE), pricePer15Cents: 3000, bookedCents: 6000, feePercentBps: 490, feeFixedCents: 30, feeForeignCardBps: 150, status: "charged", chargedCents: 6000, chargedAt: new Date(talkedAt.getTime() + 35 * MINUTE), originalFeeCents: 324, originalHostShareCents: 5676, frozenHostSeconds: 1800, frozenCustomerSeconds: 1800, frozenTogetherSeconds: 1800 });
         const busyReply = await insightsOf(anna);
         const busy = busyReply.json as AppInsights | null;
         // The request's own day and the price change's, two days before it, found by their dates on her clock.
@@ -526,6 +533,45 @@ async function main() {
           busy?.orders?.most?.label === "Most requests" && busy.orders.most.posts[0]?.words === `Video 3 of ${RUN}` && busy.orders.most.posts[0].requests === "2 requests · 1 from a new person" && busy.orders.most.posts.length === busy.orders.newest.posts.length && busy.home?.posts.length === 1 && busy.home.posts[0].words === `Video 3 of ${RUN}` && busy.posts[0]?.words === `Video 1 of ${RUN}` && busy.orders.newest.posts[0]?.words === `Video 1 of ${RUN}` && busy.posts.find((post) => post.words === `Video 3 of ${RUN}`)?.line === resultLine({ views: 0, opens: 0, requests: 2, newRequests: 1 }) && busy.requests.total === "1 request" && busy.followers.line === read?.followers.line,
           JSON.stringify([busy?.orders?.most?.posts[0], busy?.home]),
         );
+        check(
+          "part 6, the line over the graph: \"30 minutes\" + \"talked\" and \"$56.76\" + \"earned\", and the app's own reader takes it",
+          isInsights(busy) && JSON.stringify(busy.graph?.totals) === JSON.stringify([{ amount: "30 minutes", word: "talked" }, { amount: "$56.76", word: "earned" }]),
+          JSON.stringify(busy?.graph?.totals),
+        );
+        // A member of hers, at $40.00 a month: on the line only while the apps show memberships at all. And a tip is
+        // named behind the "i" only while tips are on for the apps.
+        const was = await switches();
+        try {
+          await setSwitches({ tipsOff: false, appTips: false });
+          const noTips = (await insightsOf(anna)).json as AppInsights | null;
+          check(
+            "the \"i\" at the end of that line: \"About these numbers\" with a line for \"talked\" and one for \"earned\", no word about members, and none about a tip while tips are off for the apps",
+            noTips?.graph?.about?.label === "About these numbers" && JSON.stringify(noTips.graph.about.lines) === JSON.stringify(["Talked: 30 minutes in your calls.", "Earned: $56.76 received in these 28 days, after fees."]),
+            JSON.stringify(noTips?.graph?.about),
+          );
+          await setSwitches({ appTips: true });
+          const withTips = (await insightsOf(anna)).json as AppInsights | null;
+          check("with tips on for the apps it says \"tips included\"", withTips?.graph?.about?.lines[1] === "Earned: $56.76 received in these 28 days, tips included, after fees.", JSON.stringify(withTips?.graph?.about));
+        } finally {
+          await setSwitches({ tipsOff: was.tipsOff, appTips: was.appTips });
+        }
+        await db.insert(schema.memberships).values({ hostId: anna.id, customerId: sam.id, status: "active", period: 1, ownPricePer15Cents: 1000, ownMinutes: 60 });
+        try {
+          await setSwitches({ memberships: "everyone", appMemberships: "on" });
+          const withMember = (await insightsOf(anna)).json as AppInsights | null;
+          check(
+            "with memberships on for the apps: \"1 member\" and \"$40.00 a month\" after the two, and the \"i\" says what a month counts",
+            isInsights(withMember) && JSON.stringify(withMember.graph?.totals?.slice(2)) === JSON.stringify([{ amount: "1", word: "member" }, { amount: "$40.00", word: "a month" }]) && withMember.graph?.about?.lines.length === 3 && withMember.graph.about.lines[0] === "Talked: 30 minutes in your calls, members' calls included." && withMember.graph.about.lines[2] === "A month: your member pays $40.00 each month, before fees.",
+            JSON.stringify([withMember?.graph?.totals, withMember?.graph?.about]),
+          );
+          await setSwitches({ appMemberships: "off" });
+          const without = (await insightsOf(anna)).json as AppInsights | null;
+          check("with memberships off for the apps: no word about members on the line or behind the \"i\"", isInsights(without) && without.graph?.totals?.length === 2 && without.graph.about?.lines.length === 2 && !JSON.stringify(without.graph).includes("member"), JSON.stringify([without?.graph?.totals, without?.graph?.about]));
+        } finally {
+          // The member first: the switches' row is put back at the very end of the run in any case.
+          await db.delete(schema.memberships).where(and(eq(schema.memberships.hostId, anna.id), eq(schema.memberships.customerId, sam.id)));
+          await setSwitches({ memberships: was.memberships, appMemberships: was.appMemberships });
+        }
         await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, anna.id));
         const pausedReply = await insightsOf(anna);
         const paused = pausedReply.json as AppInsights | null;
@@ -538,6 +584,12 @@ async function main() {
           () => db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, anna.id)),
           () => db.update(posts).set({ resultRequests: 0, resultNewRequests: 0 }).where(eq(posts.id, idOf(3))),
           () => db.delete(schema.bookings).where(eq(schema.bookings.requestKey, requestKey)),
+          async () => {
+            const [paidCall] = await db.select({ id: schema.calls.id }).from(schema.calls).where(eq(schema.calls.roomName, paidRoom));
+            if (!paidCall) return;
+            await db.delete(schema.payments).where(eq(schema.payments.callId, paidCall.id));
+            await db.delete(schema.calls).where(eq(schema.calls.id, paidCall.id));
+          },
           () => db.delete(schema.postRequestDays).where(eq(schema.postRequestDays.hostId, anna.id)),
           () => db.delete(schema.hostPriceChanges).where(eq(schema.hostPriceChanges.hostId, anna.id)),
         ]) await step().catch((error) => check("afterwards: what the check of part 5 wrote is removed", false, String(error).slice(0, 200)));

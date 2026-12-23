@@ -88,6 +88,8 @@ export default function HostInsightsScreen() {
                 <>
                   <Heading>{page.graph.title}</Heading>
                   <InsightsGraph graph={page.graph} onFollowers={() => router.push("/hosting/followers")} />
+                  {/* The title and the line alone (part 6): the sentence stands under them, as on the website. */}
+                  {page.followers.none && !page.graph.requests ? <Words>{page.followers.none}</Words> : null}
                 </>
               ) : (
                 <Words>{page.followers.none}</Words>

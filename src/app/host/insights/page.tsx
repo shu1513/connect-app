@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ShareLink } from "@/components/copy-link";
-import { InsightsGraph } from "@/components/insights-graph";
+import { InsightsGraph, InsightsTotals } from "@/components/insights-graph";
 import { PostResult } from "@/components/post-result";
 import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
@@ -22,7 +22,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * A host's page "Insights" (plans/161-post-results.md; "I want all analytics in one place", the founder): one graph
- * of the last 28 days, her followers as a line and under it the requests sent to her as bars, the part of a bar
+ * of the last 28 days, over it how long she talked and what she earned in those days (part 6), her followers as a line and under it the requests sent to her as bars, the part of a bar
  * that came from a post in a second colour (part 5); "Share your link" right under it; the visits to her page
  * (plans/72-page-visits.md, while the founder's switch for them is on); and her posts with how each did, the one
  * with the most requests first, or the newest first (`?order=newest`).
@@ -35,7 +35,7 @@ export default async function InsightsPage(props: PageProps<"/host/insights">) {
   const newest = (await props.searchParams).order === "newest";
   const now = new Date();
   const zone = user.timeZone ?? "UTC";
-  const [{ days, fromPosts, fromNow, prices, posts, most, handle }, spans] = await Promise.all([postResultsFor(user.id, zone, now), followSpansOf(user.id, chartFrom(now))]);
+  const [{ days, fromPosts, fromNow, totals, members, tips, prices, posts, most, handle }, spans] = await Promise.all([postResultsFor(user.id, zone, now), followSpansOf(user.id, chartFrom(now))]);
   const graph = followerGraph(now, zone, spans.steady, spans.moving);
   const drawn = hasFollowerGraph(graph);
   // Her posts in the order she chose: the one with the most requests first while there is such an order, unless she asked for the newest.
@@ -50,6 +50,7 @@ export default async function InsightsPage(props: PageProps<"/host/insights">) {
         {label}
       </Link>
     );
+  const hasGraph = drawn || days.some((day) => day.requests > 0);
   // The visits to her page: for a host whose page is open to everyone, as "Share your link" is.
   const visits = handle ? await visitLinesFor(user.id, now) : null;
 
@@ -62,14 +63,18 @@ export default async function InsightsPage(props: PageProps<"/host/insights">) {
       </p>
       <h1 className={`${warm.title} mt-4`}>{RESULT_WORDS.title}</h1>
 
-      {/* With neither a line nor a bar there is no graph and no heading for one: only the sentence. */}
-      {drawn || days.some((day) => day.requests > 0) ? (
+      {/* What she talked and earned, and her members, are said with or without a graph (part 6). */}
+      {(hasGraph || totals.length > 0 || members.length > 0) && (
         <>
           <h2 className="mt-6 text-sm font-bold">{RESULT_WORDS.graphTitle(RESULTS.chartDays)}</h2>
-          <div className="mt-3">
-            <InsightsGraph graph={drawn ? graph : null} days={days} fromPosts={fromPosts} fromNow={fromNow} prices={prices} followersHref="/host/followers" />
-          </div>
+          <InsightsTotals totals={totals} members={members} tips={tips} />
         </>
+      )}
+      {/* With neither a line nor a bar there is no graph: only the sentence. */}
+      {hasGraph ? (
+        <div className="mt-3">
+          <InsightsGraph graph={drawn ? graph : null} days={days} fromPosts={fromPosts} fromNow={fromNow} prices={prices} followersHref="/host/followers" />
+        </div>
       ) : (
         <p className="mt-6 text-sm" data-no-followers>
           {GRAPH_WORDS.none}

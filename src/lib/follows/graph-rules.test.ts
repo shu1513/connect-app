@@ -74,18 +74,16 @@ describe("the followers graph, day by day", () => {
 });
 
 describe("the line under the graph", () => {
-  it("says how many more than 28 days ago", () => {
-    expect(followerLine(numbers(118, [...Array.from({ length: 10 }, () => span("2026-12-05"))]))).toBe("128 followers · 10 more than 28 days ago");
+  it("says today's number and nothing else, whether it went up or down (the founder, 23 December 2026)", () => {
+    expect(followerLine(numbers(118, [...Array.from({ length: 10 }, () => span("2026-12-05"))]))).toBe("128 followers");
+    expect(followerLine(numbers(125, [span("2026-11-01", "2026-12-03"), span("2026-11-01", "2026-12-04"), span("2026-11-01", "2026-12-20")]))).toBe("125 followers");
   });
-  it("says how many fewer", () => {
-    expect(followerLine(numbers(125, [span("2026-11-01", "2026-12-03"), span("2026-11-01", "2026-12-04"), span("2026-11-01", "2026-12-20")]))).toBe("125 followers · 3 fewer than 28 days ago");
-  });
-  it("says only the number when it is the one it was, also after ups and downs", () => {
+  it("says the same when it is the one it was, also after ups and downs", () => {
     expect(followerLine(numbers(128, []))).toBe("128 followers");
     expect(followerLine(numbers(127, [span("2026-12-05"), span("2026-11-01", "2026-12-10")]))).toBe("128 followers");
   });
   it("writes one follower as one", () => {
-    expect(followerLine(numbers(0, [span("2026-12-05")]))).toBe("1 follower · 1 more than 28 days ago");
+    expect(followerLine(numbers(0, [span("2026-12-05")]))).toBe("1 follower");
   });
 });
 

@@ -5,7 +5,7 @@ the counting and the numbers under each post, switched on. Part 3 too: the follo
 called "Insights" (the founder, 22 December 2026). And part 4: the phone apps have "Insights", the numbers under
 her own posts, and send the two signals. Part 5 (one graph on her Home page, which post brought the requests, her price
 changes on the graph, members' bookings left out) is a plan only, not built: Astra read it twice and the founder
-said "yes to all" to its choices on 22 December 2026; building waits for the founder's "go".** Written 21 December 2026 from the code on `main` after pull request 559.
+said "yes to all" to its choices on 22 December 2026; building waits for the founder's "go".** (Since then part 5 was built in three pieces, and part 6, the line over the graph, on 23 December 2026: see "Parts" and "What part 6 built".) Written 21 December 2026 from the code on `main` after pull request 559.
 The founder asked for the plan ("do plan flow") after talking the idea through the same day, and said "you know
 the build flow, do it carefully" on 22 December 2026. Astra was asked
 for its own proposal first, without seeing mine; what was taken from it is at the end.
@@ -612,8 +612,86 @@ price, members): "ready with changes", thirteen points, all taken.** It said yes
 5. **One graph on her Home page, and which post brought the requests** (above), in three pull requests. A
    plan until the founder's "go" of 22 December 2026; all three pieces are built (below).
 
+6. **The line over the graph** (the founder, 23 December 2026): "9 hours 30 minutes talked · $897.75 earned ·
+   12 members · $480.00 a month", with a small "i" that says what the numbers count. Website and phone apps,
+   one pull request. No database change. Built (below).
+
 Each part: build, Astra reads the code, fix, pull request, CodeRabbit, merge when green, real check again
 after review edits.
+
+## What part 6 built (23 December 2026): the line over the graph
+
+The founder, 23 December 2026: "right above the insight graph, should we have one line of total talk time,
+and total revenue (for the graph's time length, so I imagine the past 28 days) which includes the member
+talked time converting into revenue?", then "Build it". No database change, no new tracking, no email.
+
+**What a host sees.** Right under the heading "Last 28 days", over the graph, on her Home page, on "Insights",
+and in both phone apps:
+
+> **9 hours 30 minutes** talked · **$897.75** earned · **12** members · **$480.00** a month ⓘ
+
+- **talked**: the time she and her customers were in her calls together, a member's call too, to the nearest
+  minute. It is the time written down with each charge (`payments.frozen_together_seconds`), so a call counts on
+  the day it was charged.
+- **earned**: everything she received in these days after the fees, by the very rule of "All time: … earned"
+  over her calendar (`src/lib/home/earned-all-time.ts`, now also `earnedOnDays`): calls, members' time that was
+  used, members' unused time that ran out, tips, project money; money given back is taken off. A payment counts
+  on the day it was charged, on her own clock, from the moment the graph's first day begins to the moment its
+  last day ends (`dayBegins` in `src/lib/posts/result-rules.ts`: worked out with the very reading of days the
+  bars use, not by the database's own time zone list, so a payment and a request of one moment are on one day).
+- **12 members**: the memberships of hers that are running now (status "active"), as everywhere a person is
+  called her member. A paused or ended one is not counted.
+- **$480.00 a month**: what those members pay for a month, added up, BEFORE the fee (the founder: "if each
+  member pays 100 a month, and there are 3 members, do 300"). Each member counts with their own time and price
+  as her list of members says them (`own_minutes`, `own_price_per_15_cents`); where those are not written down,
+  with the time and price of the month they are in.
+- **The small "i"** at the end of the line (the founder: "maybe there should be a "i" with a circle at the end
+  to click a pop-up to explain the earning clearly", then "yes"). A press opens a box headed "Last 28 days"
+  with one short line for each part that is on the line, with HER numbers in it (the founder: "instead of a
+  general definition, I think we can use this person's specific numbers"): "Talked: 9 hours 30 minutes in your
+  calls, members' calls included." "Earned: $897.75 received in these 28 days, tips included, after fees." "A
+  month: your 12 members pay $480.00 each month, before fees." On the website it is the browser's own dialog
+  (Escape, the X, a press beside it); in the apps the phone's own box with "OK". "tips included" is said only
+  while tips are switched on (in the apps: on for the apps; a tip is never named there otherwise).
+- A part with nothing to say is left out: never "0 minutes talked", "$0.00 earned", "0 members" or "$0.00 a
+  month". With no part there is no line and no "i".
+- A host with a part to say and neither a follower nor a request in these days sees the heading and the line
+  without a graph (Astra's point; before, she saw neither).
+- In the phone apps her members are on the line, and in the box, only while memberships are switched on for
+  the apps.
+- **The followers sentence is shorter** (the founder, 23 December 2026: "we don't need the text "10 more than
+  28 days ago" for number of followers"): it says "134 followers" and nothing else, on the website and in the
+  apps. (F5 above is changed by this; the older sections below still quote the longer words as they were built.)
+
+**The founder's decisions of 23 December 2026, in the founder's words or answered by the founder:**
+
+- Members' bookings stay out of "requests" ("for requests, should we not include member's books? I am afraid
+  that this would confuse the host"): a member books without asking her. The line says "talked" and "earned",
+  so it covers every call.
+- The wording of the line is the founder's own ("I like my wording"), chosen over Astra's ("$897.75 earned in
+  total · 9 hours 30 minutes talked / Includes $480.00 from memberships · 12 members now") and mine ("$897.75
+  earned · $480.00 from 12 members · 9 hours 30 minutes talked"). Astra and I both advised against a monthly
+  amount on this line (it reads like promised income, it is not about the 28 days, and it invites adding it to
+  "earned", in which most of it already is). The "i" is what keeps the two numbers apart.
+- "a month" is the plain sum of what the members pay; "earned" includes tips (asked and confirmed).
+
+**My choices (not asked of the founder):** "a month" counts active memberships only, each with the terms her
+members list shows; the order of the box's lines is the line's own; one member reads "your member pays"; the
+"i" is a small grey circle with a finger-wide button around it; the apps use the phone's own alert.
+
+**Where it is.** `src/lib/home/earned-all-time.ts` (`earnedOnDays`), `src/lib/posts/results.ts` (`totals`,
+`members`), `src/lib/posts/result-rules.ts` (`talkWords`), `src/lib/posts/words.ts` (`RESULT_WORDS`,
+`totalsAbout`), `src/components/insights-graph.tsx` (`InsightsTotals`), `src/components/insights-about.tsx`,
+`src/components/home-numbers.tsx`, `src/app/host/insights/page.tsx`, `src/lib/follows/graph-rules.ts`
+(`followerLine`), `src/lib/app-door/insights.ts` and `types.ts` (`totals`, `about`),
+`mobile/src/hosting/insights-graph.tsx`, `mobile/src/lib/insights-rules.ts`, `mobile/src/app/hosting/insights.tsx`.
+
+**Checked.** Unit tests (website and apps). On a private database with the test website running:
+`scripts/post-results-check.ts` (a call, a refund, the first and the last day on her clock, two other clocks, a
+member's call, expired member time, a tip, a late cancellation, nothing at all, her members and their month),
+`scripts/app-posts-check.ts` (the line, the "i", members with memberships on and off for the apps),
+`scripts/home-check.ts`, `scripts/app-home-check.ts`. Looked at in a hidden Chrome at phone and computer width,
+and walked on the iPhone simulator and the Android test phone, the "i" pressed on each.
 
 ## What part 5 built, piece 1 (22 December 2026): the counting, and the one graph on "Insights"
 
@@ -956,7 +1034,51 @@ midnight in Los Angeles passes in the few thousandths of a second between two of
   `/api/app` named in `src/lib/app-door/addresses.ts` and `scripts/app-sweep-check.ts`. A copy of the app
   from before part 4 sends no signals: its views are not counted.
 
+## Astra's read of the code of part 6 (GPT-6.3 Astra, high, 23 December 2026)
+
+Asked twice. First for its own view of the members part (it advised "Includes $480.00 from memberships · 12
+members now" and a monthly amount on her list of members instead; the founder chose the founder's own wording),
+where it also found two defects, both fixed: a host with earnings and neither a follower nor a request saw no
+line, and the day window had no end. Then it read the code: "not ready", nine points.
+
+Taken:
+
+- The day window was cut by the database's time zone list while the graph's days are worked out by the
+  server's: now both ends are moments worked out with the graph's own reading of days (`dayBegins`).
+- The "i" brought its box into a paragraph, which a browser closes early (the page then differs from what the
+  server sent): the line is no paragraph any more.
+- The "i" was cut to the height of the line by the line's own clipping, so it was hard to press: the line is
+  now cut at the sides only.
+- "tips included" was said in the apps also while tips are off for them, where a tip is never named: said only
+  while tips are on (website: the tip switch; apps: both switches).
+- In the apps, with the line alone, the lines of a price change were shown with nothing to read them out:
+  they are shown with the graph only, as on the website.
+- Two checks: the payment that is only held now carries a day, a share and a time, so only its state keeps it
+  out; the pretended member is removed before the switches are put back.
+
+Not taken, and why:
+
+- "An app from before this change rejects the whole answer when the line is sent with nothing to draw." Such an
+  app exists only as a test build of 23 December 2026: part 5, piece 3 is not online and no app with it has
+  been given out. Before any app build is given out, this is the answer it reads.
+- "An active membership with neither own terms nor a month is counted as a member and adds nothing to the
+  month." No path writes such a row (a membership becomes active with its first month); the count stays the
+  one every other screen uses.
+
+## CodeRabbit and part 6 (pull request 589, 23 December 2026)
+
+CodeRabbit was at its hourly limit and read nothing. I read the whole change myself instead: two notes in the
+code still described the day window as the database's own (corrected); nothing else.
+
 ## What is not built, and why (kept up to date)
+
+- **Part 6, left out on purpose:** no split of "earned" into calls, members, tips and projects (one sum, as "All
+  time"); no monthly amount on her list of members (Astra's idea: "12 members · about $480.00 a month" there);
+  "a month" is not lowered by the fee, by a member who has cancelled and whose paid month still runs, or by a
+  renewal that is still being tried: it is what the members she has now pay for a month. Money taken back
+  after a lost bank dispute is not taken off "earned" (as in "All time"). For a member's month paid in the
+  host's own name, the money counts on the day the member paid. A call that is not charged yet counts for
+  neither number. Nothing compares these 28 days with the 28 before.
 
 - **A copy of the app from before part 4** sends no signals and has no "Insights": its views are not counted,
   and it still shows the lines about visits on its home screen.

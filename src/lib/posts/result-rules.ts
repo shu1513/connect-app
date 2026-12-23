@@ -44,6 +44,18 @@ export function dayLabel(day: string): string {
 export const chartFrom = (now: Date): Date => new Date(now.getTime() - (RESULTS.chartDays + 1) * DAY_MS);
 
 /**
+ * The first moment of a day on a clock ("2026-11-26", "America/Los_Angeles"): where the graph's first day begins.
+ * Looked for in steps of 15 minutes from the earliest it can be (a clock 14 hours ahead), with the very reading of
+ * days the graph uses (`dayOf`), so a payment and a request of the same moment never fall on two different days.
+ */
+export function dayBegins(day: string, timeZone: string): Date {
+  let at = Date.parse(`${day}T00:00:00.000Z`) - 14 * 60 * 60_000;
+  // (Two days of steps at most: no clock is further from UTC than that.)
+  for (let step = 0; step < 2 * 24 * 4 && dayOf(new Date(at), timeZone) < day; step++) at += 15 * 60_000;
+  return new Date(at);
+}
+
+/**
  * The chart's days, the oldest first and today last, each with how many requests were sent to her and how many
  * posts went up on that day. A day is a day on her own clock: a request sent at 11 PM her time counts for that
  * evening, wherever the customer is. Days are counted on the calendar, so the day the clocks change is a day like
@@ -66,6 +78,17 @@ export function chartDays(now: Date, timeZone: string, requests: readonly Date[]
     // (Her clock can change between the counting and the reading: a day never shows more "from posts" than it has requests.)
     return { day, label: dayLabel(day), requests: requested, posts: posted.get(day) ?? 0, fromPosts: Math.max(0, Math.min(requested, fromPosts.get(day) ?? 0)) };
   });
+}
+
+/**
+ * A length of talk time as the line over the graph writes it (part 6): "45 minutes", "1 hour", "9 hours 30 minutes".
+ * To the nearest minute; null for less than half a minute, which is not said.
+ */
+export function talkWords(seconds: number): string | null {
+  const minutes = Math.round(Math.max(0, seconds) / 60);
+  if (minutes <= 0) return null;
+  const parts = [Math.floor(minutes / 60), minutes % 60] as const;
+  return [parts[0] > 0 ? `${parts[0].toLocaleString("en-US")} ${parts[0] === 1 ? "hour" : "hours"}` : null, parts[1] > 0 ? `${parts[1]} ${parts[1] === 1 ? "minute" : "minutes"}` : null].filter(Boolean).join(" ");
 }
 
 /** How tall a day's bar is: the busiest day is the tallest, and a day with one request can still be seen. No bar for no request. */
