@@ -750,6 +750,15 @@ Not taken: (1) the page's own refresh every minute waits for the numbers again b
 new. Accepted in the plan (point 3 of Astra's first read: "Home's regular refresh reads the graph again"), the
 readings are a handful of short questions, and Home waited for two of them before this piece too.
 
+## CodeRabbit's review of part 5, piece 1 (pull request 575, 22 December 2026)
+
+Four points, all "minor". Taken: if the one reading of the requests counted for posts fails, the graph is
+drawn without that part, and everything else (and everything an older app reads) stays; the check of member
+calls removes its test post also after a run that stopped half-way. Not taken: (a) "the new rows survive
+if the website is put back to an older version while the database keeps the new tables": true of every
+new table, and a matter of how a version is taken back, not of this code; (b) a check that could fail if
+midnight in Los Angeles passes in the few thousandths of a second between two of its lines.
+
 ## What part 1 built (22 December 2026)
 
 - The page `/host/posts`, "Post results": the chart of the last 28 days on her own clock, one bar a day with

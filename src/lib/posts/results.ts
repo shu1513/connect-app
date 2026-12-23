@@ -88,7 +88,18 @@ export async function postResultsFor(hostId: string, timeZone: string, now: Date
   // readings is then drawn as an ordinary one until the next look, and never the other way round (an ordinary
   // request coloured as if it came from a post). Only the days counted in the time zone she has now: a day counted
   // on another clock may be another day's requests.
-  const fromPostDays = counted ? await db.select({ day: kept.day, requests: kept.requests }).from(kept).where(and(eq(kept.hostId, hostId), eq(kept.timeZone, timeZone), gte(kept.day, firstDay))) : [];
+  // If this one reading fails, her graph is drawn without the part from posts: everything else on the page, and
+  // everything an older app reads, does not depend on it.
+  const fromPostDays = counted
+    ? await db
+        .select({ day: kept.day, requests: kept.requests })
+        .from(kept)
+        .where(and(eq(kept.hostId, hostId), eq(kept.timeZone, timeZone), gte(kept.day, firstDay)))
+        .catch((error) => {
+          console.error(`[insights] the requests counted for posts could not be read; the graph goes on without them (${error instanceof Error ? error.name : "unknown error"})`);
+          return [];
+        })
+    : [];
   const changes = schema.hostPriceChanges;
   const [sent, [open], changed] = await Promise.all([
     db
@@ -96,7 +107,11 @@ export async function postResultsFor(hostId: string, timeZone: string, now: Date
       .from(schema.bookings)
       .where(and(eq(schema.bookings.hostId, hostId), askedOfHost(), gte(schema.bookings.requestedAt, chartFrom(now)))),
     db.select({ handle: profiles.handle }).from(profiles).where(and(eq(profiles.userId, hostId), eq(profiles.status, "approved"), eq(profiles.hidden, false))),
-    db.select({ changedAt: changes.changedAt, wasPer15Cents: changes.wasPer15Cents, nowPer15Cents: changes.nowPer15Cents, lengthMinutes: changes.lengthMinutes }).from(changes).where(and(eq(changes.hostId, hostId), gte(changes.changedAt, chartFrom(now)))),
+    db.select({ changedAt: changes.changedAt, wasPer15Cents: changes.wasPer15Cents, nowPer15Cents: changes.nowPer15Cents, lengthMinutes: changes.lengthMinutes }).from(changes).where(and(eq(changes.hostId, hostId), gte(changes.changedAt, chartFrom(now)))).catch((error) => {
+      // As for the part from posts: the graph does not depend on this one reading.
+      console.error(`[insights] her price changes could not be read; the graph goes on without their marks (${error instanceof Error ? error.name : "unknown error"})`);
+      return [];
+    }),
   ]);
   const posts = open ? await shownPostsOf(hostId) : [];
   const numbers = counted
