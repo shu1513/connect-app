@@ -59,12 +59,26 @@ export async function hostProfileFor(viewer: { id: string } | null, handle: stri
 }
 export type HostProfileShown = NonNullable<Awaited<ReturnType<typeof hostProfileFor>>>;
 
-export async function gatherHostPage(viewer: { id: string } | null, profile: HostProfileShown, asked: { length?: unknown; mlength?: unknown }, options: { project: boolean; membership?: boolean; kept?: boolean }) {
+/**
+ * What this viewer can book with her the ordinary way, and whether a block stands between the two. Worked out fresh
+ * on every visit; nothing here says why a time is closed. Someone she has blocked, or who has blocked her, is
+ * offered nothing. A piece of its own so that the website's page can ask it once and hand the answer both to its
+ * title for search engines and to the page (plans/165-found-by-google-and-ai.md, rule 9).
+ */
+export async function ordinaryOffer(viewer: { id: string } | null, hostId: string) {
+  const blocked = viewer ? await isBlockedEitherWay(viewer.id, hostId) : false;
+  return { blocked, offer: blocked ? null : await offerOf(hostId) };
+}
+
+export async function gatherHostPage(
+  viewer: { id: string } | null,
+  profile: HostProfileShown,
+  asked: { length?: unknown; mlength?: unknown },
+  options: { project: boolean; membership?: boolean; kept?: boolean; /** The answer of `ordinaryOffer`, when the caller has asked it already. */ known?: Awaited<ReturnType<typeof ordinaryOffer>> },
+) {
   // Whether anything of a membership is read at all. The phone app says no when memberships are switched off for the apps.
   const withMembership = options.membership !== false;
-  // What can be booked. Worked out fresh on every visit; nothing here says why a time is closed.
-  const blocked = viewer ? await isBlockedEitherWay(viewer.id, profile.userId) : false;
-  const offer = blocked ? null : await offerOf(profile.userId);
+  const { blocked, offer } = options.known ?? (await ordinaryOffer(viewer, profile.userId));
   const { length, mlength } = asked;
   // The Follow button: for everyone but the host themselves and someone who has blocked this host. Whether the
   // host has blocked the viewer plays no part, so the button never gives a block away (plans/30, decision 3).

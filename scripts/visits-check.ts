@@ -415,15 +415,15 @@ async function main() {
       await total(dayBack(14), 1000);
       const noon = (back: number) => new Date(startOfToday.getTime() - back * DAY + 12 * 60 * MINUTE);
       const startOfDay = (back: number) => new Date(startOfToday.getTime() - back * DAY);
-      // The last 7 days: Cory twice (two requests by one customer are two), a member's booking that became a call, and
-      // one sent in the first moment of the period.
+      // The last 7 days: Cory twice (two requests by one customer are two), and one sent in the first moment of the
+      // period. A member's booking that became a call is not a request here (plans/161-post-results.md, part 5, H).
       await request(cory, noon(2));
       await request(cory, noon(2), { stage: "ran_out" });
       const [call] = await db.insert(schema.calls).values({ hostId: mia.id, customerId: dana, startsAt: noon(1), endsAt: new Date(noon(1).getTime() + 30 * MINUTE), roomName: `visitscheck-${randomUUID()}`, cancelledAt: noon(1), cancelledBy: "visits check" }).returning();
       callIds.push(call.id);
       await request(dana, noon(3), { source: "member", stage: "accepted", callId: call.id });
       await request(eli, startOfDay(6));
-      // What does not count: a member's booking whose monthly payment failed, so that no call came of it; a request the
+      // What does not count either: a member's booking whose monthly payment failed, so that no call came of it; a request the
       // customer gave up at the card step, which was never sent; and one made by a check script.
       await request(fay, noon(2), { source: "member", stage: "ran_out" });
       await request(fay, null, { stage: "ran_out" });
@@ -433,17 +433,17 @@ async function main() {
       await request(fay, noon(10));
       await request(gus, new Date(startOfDay(13).getTime() - 1));
       lines = await linesNow();
-      check("both periods, exactly: 28 and 77 visits, 4 and 2 call requests, and no members part", same(lines, ["Last 7 days: 28 visits to your page · 4 call requests", "The 7 days before: 77 visits · 2 call requests", "Visits are an estimate."]), JSON.stringify(lines));
-      check("a member's booking whose payment failed is not among the requests, the one that became a call is, and two requests by the same customer count as two", lines?.[0].includes("· 4 call requests") === true);
+      check("both periods, exactly: 28 and 77 visits, 3 and 2 call requests, and no members part", same(lines, ["Last 7 days: 28 visits to your page · 3 call requests", "The 7 days before: 77 visits · 2 call requests", "Visits are an estimate."]), JSON.stringify(lines));
+      check("a member's booking is not among the requests, whether a call came of it or not (plans/161, part 5), and two requests by the same customer count as two", lines?.[0].includes("· 3 call requests") === true);
 
       // She offers a membership: the members part is there. One new member in the last 7 days; one who joined long ago.
       await setSwitches({ memberships: "everyone" });
       await db.insert(schema.membershipOffers).values({ hostId: mia.id, on: true, pricePer15Cents: 750, includedMinutes: 120 });
       lines = await linesNow();
-      check("she offers a membership and has no new member: \"0 new members\" on both lines", same(lines, ["Last 7 days: 28 visits to your page · 4 call requests · 0 new members", "The 7 days before: 77 visits · 2 call requests · 0 new members", "Visits are an estimate."]), JSON.stringify(lines));
+      check("she offers a membership and has no new member: \"0 new members\" on both lines", same(lines, ["Last 7 days: 28 visits to your page · 3 call requests · 0 new members", "The 7 days before: 77 visits · 2 call requests · 0 new members", "Visits are an estimate."]), JSON.stringify(lines));
       await setSwitches({ memberships: "off" });
       lines = await linesNow();
-      check("the founder switched memberships off: nobody can join, so there is no members part while both numbers are zero", same(lines, ["Last 7 days: 28 visits to your page · 4 call requests", "The 7 days before: 77 visits · 2 call requests", "Visits are an estimate."]), JSON.stringify(lines));
+      check("the founder switched memberships off: nobody can join, so there is no members part while both numbers are zero", same(lines, ["Last 7 days: 28 visits to your page · 3 call requests", "The 7 days before: 77 visits · 2 call requests", "Visits are an estimate."]), JSON.stringify(lines));
       await setSwitches({ memberships: "everyone" });
       await db.insert(schema.memberships).values([
         { hostId: mia.id, customerId: cory, status: "active", since: noon(2) },
@@ -451,12 +451,12 @@ async function main() {
         { hostId: mia.id, customerId: eli, status: "invited" },
       ]);
       lines = await linesNow();
-      check("one membership whose first month began in the last 7 days is \"1 new member\"; one from long ago, and an invitation, are not new", same(lines, ["Last 7 days: 28 visits to your page · 4 call requests · 1 new member", "The 7 days before: 77 visits · 2 call requests · 0 new members", "Visits are an estimate."]), JSON.stringify(lines));
+      check("one membership whose first month began in the last 7 days is \"1 new member\"; one from long ago, and an invitation, are not new", same(lines, ["Last 7 days: 28 visits to your page · 3 call requests · 1 new member", "The 7 days before: 77 visits · 2 call requests · 0 new members", "Visits are an estimate."]), JSON.stringify(lines));
       // The apps' own memberships switch off: the app's lines name no members, though the website's do (choice K).
       await setSwitches({ appMemberships: "off" });
       const [webWith, appWithout] = [linesOn((await insightsOf()).html), await appLines()];
       check("the lines stand on her page \"Insights\" only, not on her home page any more", linesOn((await homeOf()).html) === null && webWith !== null);
-      check("with memberships switched off for the apps, the app's lines name no members, and the website's still do", same(appWithout === "no answer" ? null : appWithout, ["Last 7 days: 28 visits to your page · 4 call requests", "The 7 days before: 77 visits · 2 call requests", "Visits are an estimate."]) && webWith?.[0].endsWith("· 1 new member") === true, JSON.stringify(appWithout));
+      check("with memberships switched off for the apps, the app's lines name no members, and the website's still do", same(appWithout === "no answer" ? null : appWithout, ["Last 7 days: 28 visits to your page · 3 call requests", "The 7 days before: 77 visits · 2 call requests", "Visits are an estimate."]) && webWith?.[0].endsWith("· 1 new member") === true, JSON.stringify(appWithout));
       await setSwitches({ appMemberships: "use_only" });
       const appUseOnly = await appLines();
       check("with \"use only\" for the apps, the members part is there as on the website", JSON.stringify(appUseOnly) === JSON.stringify(webWith), JSON.stringify(appUseOnly));
@@ -469,7 +469,7 @@ async function main() {
       const thirteen = new Date(startOfDay(13).getTime() + 12 * 60 * MINUTE);
       await turnedOn(thirteen);
       lines = await linesNow();
-      check("13 days after switching on: still no second line", same(lines, ["Last 7 days: 28 visits to your page · 4 call requests · 1 new member", `Visits are an estimate. Counted since ${MONTHS[thirteen.getUTCMonth()]} ${thirteen.getUTCDate()}.`]), JSON.stringify(lines));
+      check("13 days after switching on: still no second line", same(lines, ["Last 7 days: 28 visits to your page · 3 call requests · 1 new member", `Visits are an estimate. Counted since ${MONTHS[thirteen.getUTCMonth()]} ${thirteen.getUTCDate()}.`]), JSON.stringify(lines));
       await turnedOn(new Date(startOfDay(14).getTime() + 12 * 60 * MINUTE));
       lines = await linesNow();
       check("14 days after: both lines, and the plain small line", lines?.length === 3 && lines[1].startsWith("The 7 days before: 77 visits") && lines[2] === "Visits are an estimate.", JSON.stringify(lines));

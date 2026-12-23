@@ -16,12 +16,19 @@ export const RESULTS = {
   textsRead: 100,
   /** The tallest bar, in pixels. */
   barPixels: 64,
+  /** How long a day's number of requests from a post, and a change of her price, are kept (part 5): the graph's 28 days and a week to spare. */
+  keptDays: 35,
+  /** How many of her posts that brought requests stand on her home page (part 5, choice F). */
+  homePosts: 3,
 } as const;
 
 const DAY_MS = 24 * 3_600_000;
 
-/** One day of the chart: "2026-12-12", "Dec 12", the requests sent to her that day and the posts that went up. */
-export type ChartDay = { day: string; label: string; requests: number; posts: number };
+/**
+ * One day of the chart: "2026-12-12", "Dec 12", the requests sent to her that day and the posts that went up. And
+ * how many of those requests came from a post (part 5): never more than the day's requests.
+ */
+export type ChartDay = { day: string; label: string; requests: number; posts: number; fromPosts: number };
 
 /** A calendar day as the chart and the list write it: "Dec 12". */
 export function dayLabel(day: string): string {
@@ -40,7 +47,7 @@ export const chartFrom = (now: Date): Date => new Date(now.getTime() - (RESULTS.
  * evening, wherever the customer is. Days are counted on the calendar, so the day the clocks change is a day like
  * any other.
  */
-export function chartDays(now: Date, timeZone: string, requests: readonly Date[], posts: readonly Date[]): ChartDay[] {
+export function chartDays(now: Date, timeZone: string, requests: readonly Date[], posts: readonly Date[], fromPosts: ReadonlyMap<string, number> = new Map()): ChartDay[] {
   const [year, month, date] = dayOf(now, timeZone).split("-").map(Number);
   const perDay = (moments: readonly Date[]) => {
     const counted = new Map<string, number>();
@@ -53,7 +60,9 @@ export function chartDays(now: Date, timeZone: string, requests: readonly Date[]
   const [asked, posted] = [perDay(requests), perDay(posts)];
   return Array.from({ length: RESULTS.chartDays }, (_, at) => {
     const day = new Date(Date.UTC(year, month - 1, date - (RESULTS.chartDays - 1 - at))).toISOString().slice(0, 10);
-    return { day, label: dayLabel(day), requests: asked.get(day) ?? 0, posts: posted.get(day) ?? 0 };
+    const requested = asked.get(day) ?? 0;
+    // (Her clock can change between the counting and the reading: a day never shows more "from posts" than it has requests.)
+    return { day, label: dayLabel(day), requests: requested, posts: posted.get(day) ?? 0, fromPosts: Math.max(0, Math.min(requested, fromPosts.get(day) ?? 0)) };
   });
 }
 
@@ -61,6 +70,47 @@ export function chartDays(now: Date, timeZone: string, requests: readonly Date[]
 export function barPixels(requests: number, most: number): number {
   if (requests <= 0 || most <= 0) return 0;
   return Math.max(4, Math.round((requests / most) * RESULTS.barPixels));
+}
+
+/**
+ * A day's bar in two colours (part 5): how tall the whole bar is, and how much of it, from the bottom, is the
+ * requests that came from a post. The height is worked out once for the whole bar and then shared, and each colour
+ * that has a request gets at least one pixel.
+ */
+export function barParts(requests: number, fromPosts: number, most: number): { whole: number; warm: number } {
+  const whole = barPixels(requests, most);
+  if (whole === 0 || fromPosts <= 0) return { whole, warm: 0 };
+  if (fromPosts >= requests) return { whole, warm: whole };
+  return { whole, warm: Math.min(whole - 1, Math.max(1, Math.round((whole * fromPosts) / requests))) };
+}
+
+/**
+ * Whether a day's number over its bar has no room on a phone: a number of three digits is wider than a day's
+ * column there, and runs into the number or the bar of a day beside it that has requests too. Such a number is
+ * left out on a narrow screen (the bar, the total and the spoken sentence still say it); on a wide one all fit.
+ */
+export function crowdedNumber(requests: readonly number[], index: number): boolean {
+  return requests[index] >= 100 && ((requests[index - 1] ?? 0) > 0 || (requests[index + 1] ?? 0) > 0);
+}
+
+/** The first calendar day whose number of requests from a post is still kept: 35 days before today, by the calendar (UTC). Older days are deleted. */
+export function keptFromDay(now: Date): string {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - RESULTS.keptDays)).toISOString().slice(0, 10);
+}
+
+/** The earliest moment of a change of her price that is still kept: 35 days ago. */
+export const keptSince = (now: Date): Date => new Date(now.getTime() - RESULTS.keptDays * DAY_MS);
+
+/**
+ * "Most requests" (part 5): her posts that went up on one of the graph's days (`days`, the 28 day keys), the one with the most requests
+ * first; with the same number, the newer one first; so the posts without a request follow, the newest first. Cut to
+ * the list's 30 only after the ordering: the best post may be an old one.
+ */
+export function byMostRequests<T extends { id: string; at: Date; requests: number }>(posts: readonly T[], days: ReadonlySet<string>, timeZone: string): T[] {
+  return posts
+    .filter((post) => days.has(dayOf(post.at, timeZone)))
+    .sort((a, b) => b.requests - a.requests || b.at.getTime() - a.at.getTime() || (a.id < b.id ? -1 : 1))
+    .slice(0, RESULTS.listed);
 }
 
 /** The day a post went up, on her own clock, as the list writes it: "Dec 12", and with its year once that is not this year. */
@@ -107,6 +157,20 @@ export function openShare(views: number, opens: number): string | null {
   if (views <= 0 || opens <= 0 || opens > views) return null;
   const percent = Math.round((opens / views) * 100);
   return percent < 1 ? "under 1%" : `${percent}%`;
+}
+
+/**
+ * One of her posts in the list on "Insights" (part 5, choice C): "6 requests · 4 from new people" to stand out, and
+ * under it, quieter, "540 views · 61 opened your page (11%)". A line with nothing to say is left out: never
+ * "0 requests".
+ */
+export function resultParts(numbers: PostNumbers): { requests: string | null; views: string | null } {
+  const { views, opens, requests, newRequests } = numbers;
+  const share = openShare(views, opens);
+  return {
+    requests: requests > 0 ? [some(requests, "request", "requests"), ...(newRequests > 0 ? [newRequests === 1 ? "1 from a new person" : `${newRequests.toLocaleString("en-US")} from new people`] : [])].join(" · ") : null,
+    views: views > 0 || opens > 0 ? `${some(views, "view", "views")} · ${opens.toLocaleString("en-US")} opened your page${share ? ` (${share})` : ""}` : null,
+  };
 }
 
 /**

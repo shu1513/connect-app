@@ -15,7 +15,7 @@ import { and, eq, gt, inArray, lt, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { followerCountOf } from "@/lib/follows/followers";
 import { switches } from "@/lib/safety/switches";
-import { COUNTING, countedSince, resultLine } from "./result-rules";
+import { COUNTING, countedSince, resultLine, type PostNumbers } from "./result-rules";
 import { isPostId } from "./rules";
 import { feedPostsAmong } from "./views";
 
@@ -55,6 +55,29 @@ export async function notePress(viewerId: string, postId: string, now: Date): Pr
 }
 
 /**
+ * Whether a host is shown what was counted for her posts at all (R8, and part 5: one decision for everything that
+ * comes from the counting, the numbers per post, the second colour of the graph, "14 from posts" and the order by
+ * requests): the founder's switch is on and she has at least 5 followers.
+ */
+export async function countedFor(hostId: string): Promise<boolean> {
+  return (await switches()).postResults && (await followerCountOf(hostId)) >= COUNTING.followersNeeded;
+}
+
+/** The four numbers of a host's own posts, by the post's number. Whoever asks has asked `countedFor` first. */
+export async function resultNumbersOf(hostId: string, ids: readonly string[]): Promise<Map<string, PostNumbers>> {
+  const asked = [...new Set(ids)].filter(isPostId);
+  const found = new Map<string, PostNumbers>();
+  if (asked.length === 0) return found;
+  const numbers = (table: typeof videos | typeof texts) =>
+    db
+      .select({ id: table.id, views: table.resultViews, opens: table.resultOpens, requests: table.resultRequests, newRequests: table.resultNewRequests })
+      .from(table)
+      .where(and(eq(table.userId, hostId), inArray(table.id, asked)));
+  for (const { id, ...row } of [...(await numbers(videos)), ...(await numbers(texts))]) found.set(id, row);
+  return found;
+}
+
+/**
  * The lines under a host's own posts, by the post's number: "320 views · 32 opened your page (10%) · 3 requests".
  * Only ever asked for the host herself. Empty while the founder's switch is off, and for a host with fewer than 5
  * followers (R8): with so few, "1 opened your page" would tell her who it was. A post whose numbers are all zero
@@ -63,16 +86,10 @@ export async function notePress(viewerId: string, postId: string, now: Date): Pr
 export async function resultLinesOf(hostId: string, ids: readonly string[]): Promise<Map<string, string>> {
   const asked = [...new Set(ids)].filter(isPostId);
   const lines = new Map<string, string>();
-  if (asked.length === 0 || !(await switches()).postResults) return lines;
-  if ((await followerCountOf(hostId)) < COUNTING.followersNeeded) return lines;
-  const numbers = (table: typeof videos | typeof texts) =>
-    db
-      .select({ id: table.id, views: table.resultViews, opens: table.resultOpens, requests: table.resultRequests, newRequests: table.resultNewRequests })
-      .from(table)
-      .where(and(eq(table.userId, hostId), inArray(table.id, asked)));
-  for (const row of [...(await numbers(videos)), ...(await numbers(texts))]) {
-    const line = resultLine(row);
-    if (line) lines.set(row.id, line);
+  if (asked.length === 0 || !(await countedFor(hostId))) return lines;
+  for (const [id, numbers] of await resultNumbersOf(hostId, asked)) {
+    const line = resultLine(numbers);
+    if (line) lines.set(id, line);
   }
   return lines;
 }

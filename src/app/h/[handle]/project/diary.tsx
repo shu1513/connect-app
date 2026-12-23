@@ -23,7 +23,8 @@ export async function diaryMetadata(handle: string, projectId?: string): Promise
   const diary = await load(handle, projectId);
   // The same title for every page that cannot be shown, so nothing is given away.
   if (!diary) return { title: "Not found" };
-  return { title: `${diary.project.name}, a project by ${diary.profile.displayName}` };
+  // A diary has no part in a host being found (plans/165-found-by-google-and-ai.md, rule 15): her page is what is listed.
+  return { title: `${diary.project.name}, a project by ${diary.profile.displayName}`, robots: { index: false, follow: true } };
 }
 
 /**

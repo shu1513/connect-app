@@ -193,6 +193,15 @@ export async function openAndUnblocked(personId: string, otherIds: string[], rea
 }
 
 /**
+ * A request as the graph of a host's requests counts it (plans/161-post-results.md, part 5, F19): one that was sent
+ * to her, asked for at her ordinary price, whatever became of it. A call paid afterwards, a kept or offered time, a
+ * proposed time the customer took and a booking from an invitation are all such requests. Not a booking made with
+ * membership time (a member is hers already), not one given up at the card step (it was never sent), and not a
+ * check script's call. A member who asks at the ordinary price counts. For a query over bookings.
+ */
+export const askedOfHost = () => and(isNotNull(schema.bookings.requestedAt), inArray(schema.bookings.source, ["customer", "now"]));
+
+/**
  * A request that was really sent to its host: not one made by a check script, not one the customer gave up at the
  * card step (it was never sent), and a member's booking only once a call came of it (its monthly payment may have
  * failed). Written once: "has this person asked this host" below and the call requests beside a host's page

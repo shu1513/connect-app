@@ -7,7 +7,7 @@
  */
 import { and, count, eq, gte, lt, lte, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { sentToHost } from "@/lib/people/contacts";
+import { askedOfHost } from "@/lib/people/contacts";
 import { membershipsOnFor, switches } from "@/lib/safety/switches";
 import { periodsAt, visitLines, type Period, type VisitNumbers } from "./rules";
 
@@ -17,8 +17,8 @@ async function numbersOf(hostId: string, period: Period): Promise<VisitNumbers> 
     // A sum over at most seven rows.
     db.select({ sum: sql<number>`coalesce(sum(${days.visits}), 0)::int` }).from(days).where(and(eq(days.hostId, hostId), gte(days.day, period.firstDay), lte(days.day, period.lastDay))),
     // Every call someone asked her for in those days, whatever became of it, on the day it was sent to her (choice I).
-    // Each request counts: two by the same customer are two.
-    db.select({ count: count() }).from(schema.bookings).where(and(eq(schema.bookings.hostId, hostId), sentToHost(), gte(schema.bookings.requestedAt, period.from), lt(schema.bookings.requestedAt, period.to))),
+    // Each request counts: two by the same customer are two. A booking with membership time is not one (plans/161-post-results.md, part 5, H).
+    db.select({ count: count() }).from(schema.bookings).where(and(eq(schema.bookings.hostId, hostId), askedOfHost(), gte(schema.bookings.requestedAt, period.from), lt(schema.bookings.requestedAt, period.to))),
     // A membership whose first month began in those days (choice J). Someone who paused and resumed is not new.
     db.select({ count: count() }).from(schema.memberships).where(and(eq(schema.memberships.hostId, hostId), gte(schema.memberships.since, period.from), lt(schema.memberships.since, period.to))),
   ]);
