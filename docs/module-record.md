@@ -23824,3 +23824,7 @@ without complaint when the reader's clock is in another year than the server's. 
 the split second between two reads (the note beside it is read the same way, and the next look is right), and a
 photo that fails to load. One point was about the plan's words, not the code: without both photos a call's row
 keeps the one photo or letter it always had, and rule 3 now says so.
+
+CodeRabbit's review of pull request 573 had two small points, both about that same rare case (the reader's clock
+in another year than the server's): the browser kept the server's words where the two happened to read alike in
+every other way. Taken: once the page runs, the two lines are put in afresh.
