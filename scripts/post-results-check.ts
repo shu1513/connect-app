@@ -4,7 +4,8 @@
  * a view, a press on her name, a request within 30 minutes, the line she reads, the 5 followers, the founder's
  * switch, and the clean-up of the press notes. And the followers graph of part 3: her number day by day. And part
  * 5: the day's number of requests from a post, the graph's own rule for a request, "from Available now", the two
- * orders of her posts, and what closing an account and the clean-up after 35 days delete.
+ * orders of her posts, and what closing an account and the clean-up after 35 days delete. And part 6: the line over
+ * the graph, how long she talked and what she earned on the graph's days (payments pretended in the database).
  *
  * It moves the founder's switches and puts them back, so it only runs on a database whose name ends in "_check".
  *
@@ -348,7 +349,7 @@ async function main() {
     check("a block ends a follow on the day of the block, whoever blocked", byDaysAgo(8) === 6 && byDaysAgo(4) === 4 && byDaysAgo(3) === 3, `${byDaysAgo(8)} / ${byDaysAgo(4)} / ${byDaysAgo(3)}`);
     check("a closed account, an unfollow and a paused account each end it on their own day", byDaysAgo(7) === 6 && byDaysAgo(6) === 5 && byDaysAgo(5) === 4 && byDaysAgo(2) === 2, `${byDaysAgo(7)} / ${byDaysAgo(6)} / ${byDaysAgo(5)} / ${byDaysAgo(2)}`);
     check("today's number is the one her home page says", byDaysAgo(0) === 2 && (await followerCountOf(gina.id)) === 2, `${byDaysAgo(0)} / ${await followerCountOf(gina.id)}`);
-    check("the line under the graph", followerLine(graph) === "2 followers · 4 fewer than 28 days ago" && hasFollowerGraph(graph), followerLine(graph));
+    check("the line under the graph", followerLine(graph) === "2 followers" && hasFollowerGraph(graph), followerLine(graph));
     const nobody = await followSpansOf(other.id, chartFrom(new Date()));
     check("a host nobody ever followed has no graph", !hasFollowerGraph(followerGraph(new Date(), LA, nobody.steady, nobody.moving)));
 
@@ -415,6 +416,132 @@ async function main() {
     await db.update(texts).set({ resultRequests: 3, resultNewRequests: 2 }).where(eq(texts.id, oldest.id));
     const long = await postResultsFor(other.id, LA, new Date());
     check("with more than 30 posts, the one with the most requests stands first although it is not among the newest 30", long.most?.length === 30 && long.most[0].id === oldest.id && long.most[0].requests === "3 requests · 2 from new people" && !long.posts.some((post) => post.id === oldest.id), `${long.most?.[0]?.words} / ${long.most?.length}`);
+
+    // Part 6: the line over the graph, "1 hour 20 minutes talked · $…  earned". Pretended: calls and their payments
+    // are written straight into the database, charged on chosen days.
+    {
+      const { splitAfterRefunds } = await import("../src/lib/payments/pricing");
+      const { moneyText } = await import("../src/lib/home/money");
+      const { talkWords } = await import("../src/lib/posts/result-rules");
+      const pay = await host("pay");
+      const late = await host("late");
+      const guest = await person("payguest");
+      const stamp = new Date();
+      const firstDay = (await postResultsFor(pay.id, LA, stamp)).days[0].day;
+      // The first moment of the graph's first day on her clock: the earliest quarter of an hour that is that day in Los Angeles.
+      let dayStarts = Date.parse(`${firstDay}T00:00:00.000Z`) - DAY;
+      while (dayIn(LA, new Date(dayStarts)) !== firstDay) dayStarts += 15 * MINUTE;
+      let callNumber = 0;
+      /** Every payment written for the host "pay": when it was charged, her share of it now, and the time together it wrote down. */
+      const paid: Array<{ at: Date; share: number; seconds: number }> = [];
+      /** A call she hosted, and one payment for it that went through at that moment: 4.9% and 30 cents are Connect's, the rest hers. */
+      const paidCall = async (hostId: string, chargedAt: Date, cents: number, togetherSeconds: number | null, more: { refundedCents?: number; monthId?: string } = {}) => {
+        const startsAt = new Date(chargedAt.getTime() - 40 * MINUTE);
+        const [call] = await db
+          .insert(schema.calls)
+          .values({ hostId, customerId: guest.id, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MINUTE), roomName: `pr-${RUN}-pay-${++callNumber}`, pricePer15Cents: 2500, closedAt: chargedAt })
+          .returning({ id: schema.calls.id });
+        const fee = Math.round(cents * 0.049) + 30;
+        const refundedCents = more.refundedCents ?? 0;
+        await db.insert(schema.payments).values({ ...(more.monthId ? { kind: "member_call", monthId: more.monthId } : {}), callId: call.id, coversFrom: startsAt, coversUntil: new Date(startsAt.getTime() + 30 * MINUTE), pricePer15Cents: 2500, bookedCents: cents, feePercentBps: 490, feeFixedCents: 30, feeForeignCardBps: 150, status: "charged", chargedCents: cents, chargedAt, originalFeeCents: fee, originalHostShareCents: cents - fee, refundedCents, frozenHostSeconds: togetherSeconds, frozenCustomerSeconds: togetherSeconds, frozenTogetherSeconds: togetherSeconds });
+        const share = splitAfterRefunds({ chargeCents: cents, refundedCents, originalHostShareCents: cents - fee }).hostShareCents;
+        if (hostId === pay.id) paid.push({ at: chargedAt, share, seconds: togetherSeconds ?? 0 });
+        return share;
+      };
+      const totalsOf = async (hostId: string, zone = LA) => (await postResultsFor(hostId, zone, stamp)).totals.map((one) => `${one.amount} ${one.word}`).join(" · ");
+      try {
+        check("a host with no payment in these days has no line over her graph", (await totalsOf(pay.id)) === "" && (await totalsOf(maya.id)) === "");
+        // Three days ago: a call of 30 minutes. Five days ago: one of 25 minutes, of which $10.00 were given back.
+        let hers = await paidCall(pay.id, new Date(stamp.getTime() - 3 * DAY), 5000, 30 * 60);
+        hers += await paidCall(pay.id, new Date(stamp.getTime() - 5 * DAY), 4000, 25 * 60, { refundedCents: 1000 });
+        check("a call counts with its time together and her share after our fee; a refund lowers what she earned and not the time talked", (await totalsOf(pay.id)) === `55 minutes talked · ${moneyText(hers)} earned`, await totalsOf(pay.id));
+        // Half an hour into the graph's first day on her clock, and half an hour before it.
+        hers += await paidCall(pay.id, new Date(dayStarts + 30 * MINUTE), 2000, 10 * 60);
+        const before = await paidCall(pay.id, new Date(dayStarts - 30 * MINUTE), 7000, 30 * 60);
+        check("a payment counts from the first day of her graph on, by her own clock: half an hour into that day yes, half an hour before it no", (await totalsOf(pay.id)) === `1 hour 5 minutes talked · ${moneyText(hers)} earned`, await totalsOf(pay.id));
+        void before;
+        // A member's call of 15 minutes, a member's unused time that ran out ($12.34 for her), and a tip ($5.00 for her).
+        const takenAt = new Date(stamp.getTime() - 2 * DAY);
+        const noFee = { feePercentBps: 0, feeFixedCents: 0, feeForeignCardBps: 0 };
+        const [membership] = await db.insert(schema.memberships).values({ hostId: pay.id, customerId: guest.id, status: "ended", period: 1 }).returning({ id: schema.memberships.id });
+        const [agreement] = await db.insert(schema.membershipAgreements).values({ membershipId: membership.id, requestId: randomUUID(), kind: "joined", offerVersion: 1, pricePer15Cents: 750, minutes: 120, firstMonthNumber: 1, at: new Date(stamp.getTime() - 40 * DAY) }).returning({ id: schema.membershipAgreements.id });
+        const [month] = await db
+          .insert(schema.membershipMonths)
+          .values({ membershipId: membership.id, period: 1, number: 1, agreementId: agreement.id, originKey: `postresults-${randomUUID()}`, pricePer15Cents: 750, includedMinutes: 120, totalCents: 6000, ...noFee, startsAt: new Date(stamp.getTime() - 35 * DAY), endsAt: new Date(stamp.getTime() - 5 * DAY) } as typeof schema.membershipMonths.$inferInsert)
+          .returning({ id: schema.membershipMonths.id });
+        hers += await paidCall(pay.id, new Date(stamp.getTime() - 6 * DAY), 750, 15 * 60, { monthId: month.id });
+        await db.insert(schema.payments).values({ kind: "member_expired", monthId: month.id, coversFrom: takenAt, coversUntil: takenAt, pricePer15Cents: 750, bookedCents: 1300, ...noFee, status: "charged", chargedCents: 1300, chargedAt: takenAt, originalFeeCents: 66, originalHostShareCents: 1234 });
+        // (A tip is a tip for one of her calls.)
+        const [tipped] = await db.select({ id: schema.calls.id }).from(schema.calls).where(eq(schema.calls.hostId, pay.id)).limit(1);
+        const [tip] = await db.insert(schema.contributions).values({ hostId: pay.id, contributorId: guest.id, amountCents: 546, status: "ended", endedAt: takenAt, endedHow: "paid", requestKey: randomUUID(), kind: "tip", callId: tipped.id, tipCents: 500 }).returning({ id: schema.contributions.id });
+        const charge = `ch_postresults${randomUUID().replace(/-/g, "")}`;
+        const [tipPayment] = await db.insert(schema.contributionPayments).values({ contributionId: tip.id, number: 1, originKey: `postresults-${randomUUID()}`, amountCents: 546, ...noFee, stripeChargeId: charge, status: "taken", takenAt, takenCents: 546 }).returning({ id: schema.contributionPayments.id });
+        await db.insert(schema.payments).values({ kind: "contribution", contributionPaymentId: tipPayment.id, coversFrom: takenAt, coversUntil: takenAt, pricePer15Cents: 0, bookedCents: 546, ...noFee, status: "charged", chargedCents: 546, chargedAt: takenAt, originalFeeCents: 46, originalHostShareCents: 500, stripeChargeId: charge });
+        hers += 1234 + 500;
+        paid.push({ at: takenAt, share: 1234, seconds: 0 }, { at: takenAt, share: 500, seconds: 0 });
+        check("a member's call is in both numbers; her members' unused time and a tip are in what she earned, as in \"All time\"", (await totalsOf(pay.id)) === `1 hour 20 minutes talked · ${moneyText(hers)} earned`, await totalsOf(pay.id));
+        check("it is nobody else's: the customer who paid all of it has no line", (await postResultsFor(guest.id, LA, stamp)).totals.length === 0);
+        // On another clock the graph has other days, and a payment belongs to the day it was charged on that clock.
+        for (const zone of ["Asia/Tokyo", "Pacific/Honolulu"]) {
+          const first = (await postResultsFor(pay.id, zone, stamp)).days[0].day;
+          const theirs = paid.filter((one) => dayIn(zone, one.at) >= first);
+          const expected = `${talkWords(theirs.reduce((sum, one) => sum + one.seconds, 0))} talked · ${moneyText(theirs.reduce((sum, one) => sum + one.share, 0))} earned`;
+          check(`read on the clock of ${zone}, each payment counts by the day it was charged there`, (await totalsOf(pay.id, zone)) === expected, `${await totalsOf(pay.id, zone)} / ${expected}`);
+        }
+        // A late cancellation that was charged: money, and no time talked. And a payment that is not charged counts for nothing.
+        const lateShare = await paidCall(late.id, new Date(stamp.getTime() - DAY), 3000, null);
+        const [open] = await db.insert(schema.calls).values({ hostId: late.id, customerId: guest.id, startsAt: new Date(stamp.getTime() - 2 * DAY), endsAt: new Date(stamp.getTime() - 2 * DAY + 30 * MINUTE), roomName: `pr-${RUN}-pay-open`, pricePer15Cents: 2500 }).returning({ id: schema.calls.id });
+        await db.insert(schema.payments).values({ callId: open.id, coversFrom: new Date(stamp.getTime() - 2 * DAY), coversUntil: new Date(stamp.getTime() - 2 * DAY + 30 * MINUTE), pricePer15Cents: 2500, bookedCents: 5000, feePercentBps: 490, feeFixedCents: 30, feeForeignCardBps: 150, status: "held", chargedAt: new Date(stamp.getTime() - 2 * DAY), chargedCents: 5000, originalFeeCents: 275, originalHostShareCents: 4725, frozenTogetherSeconds: 1800 });
+        // (That payment carries a day, a share and a time on purpose: only its state keeps it out.)
+        check("money without a call that took place says only what she earned: never \"0 minutes talked\"; a payment that is only held counts for nothing", (await totalsOf(late.id)) === `${moneyText(lateShare)} earned`, await totalsOf(late.id));
+        // Twenty seconds together and everything given back: neither part has anything to say.
+        const short = await host("short");
+        await paidCall(short.id, new Date(stamp.getTime() - DAY), 1000, 20, { refundedCents: 1000 });
+        check("less than half a minute and nothing earned: no line at all, never \"$0.00 earned\"", (await totalsOf(short.id)) === "", await totalsOf(short.id));
+        // The graph ends with today: a payment dated after it (two days from now) is not of these days.
+        const asItWas = await totalsOf(pay.id);
+        await paidCall(late.id, new Date(stamp.getTime() + 2 * DAY), 9000, 30 * 60);
+        check("a payment charged after the graph's last day is not of these days", (await totalsOf(late.id)) === `${moneyText(lateShare)} earned` && (await totalsOf(pay.id)) === asItWas, await totalsOf(late.id));
+
+        // Her members and what they pay for a month (the founder's wording, 23 December 2026): "2 members · $100.00 a month".
+        const membersOf = async (hostId: string) => (await postResultsFor(hostId, LA, stamp)).members.map((one) => `${one.amount} ${one.word}`).join(" · ");
+        check("a host without a member has neither part, never \"0 members\" or \"$0.00 a month\": a membership that ended is no member", (await membersOf(pay.id)) === "" && (await membersOf(short.id)) === "", await membersOf(pay.id));
+        // One member with their own time and price written down: 2 hours at $7.50 per 15 minutes are $60.00 a month.
+        await db.insert(schema.memberships).values({ hostId: late.id, customerId: guest.id, status: "active", period: 1, ownPricePer15Cents: 750, ownMinutes: 120 });
+        check("one member: \"1 member · $60.00 a month\", what the member pays, before our fee", (await membersOf(late.id)) === "1 member · $60.00 a month", await membersOf(late.id));
+        // A second, whose time and price are only on the month they are in: 1 hour at $10.00 per 15 minutes, $40.00. And one who is paused, who is no member now.
+        const [second] = await db.insert(schema.memberships).values({ hostId: late.id, customerId: maya.id, status: "active", period: 1 }).returning({ id: schema.memberships.id });
+        const [agreed] = await db.insert(schema.membershipAgreements).values({ membershipId: second.id, requestId: randomUUID(), kind: "joined", offerVersion: 1, pricePer15Cents: 1000, minutes: 60, firstMonthNumber: 1, at: new Date(stamp.getTime() - 3 * DAY) }).returning({ id: schema.membershipAgreements.id });
+        const [running] = await db
+          .insert(schema.membershipMonths)
+          .values({ membershipId: second.id, period: 1, number: 1, agreementId: agreed.id, originKey: `postresults-${randomUUID()}`, pricePer15Cents: 1000, includedMinutes: 60, totalCents: 4000, freeCents: 4000, ...noFee, status: "running", startsAt: new Date(stamp.getTime() - 3 * DAY), endsAt: new Date(stamp.getTime() + 27 * DAY) } as typeof schema.membershipMonths.$inferInsert)
+          .returning({ id: schema.membershipMonths.id });
+        await db.update(schema.memberships).set({ currentMonthId: running.id }).where(eq(schema.memberships.id, second.id));
+        await db.insert(schema.memberships).values({ hostId: late.id, customerId: pay.id, status: "paused", period: 1, ownPricePer15Cents: 2000, ownMinutes: 60, pausedAt: stamp, pausedReason: "host" });
+        check("two members, each with their own month, added up: \"2 members · $100.00 a month\"; a paused one is not counted", (await membersOf(late.id)) === "2 members · $100.00 a month", await membersOf(late.id));
+        check("they stand apart from what she talked and earned, which they do not change", (await totalsOf(late.id)) === `${moneyText(lateShare)} earned`, await totalsOf(late.id));
+      } finally {
+        // Whatever of it was written, found again by whose it is: these hosts' calls, tips and members' months.
+        const theirs = [pay.id, late.id, ...made.filter((id) => id === `pr-${RUN}-short`)];
+        const callIds = (await db.select({ id: schema.calls.id }).from(schema.calls).where(inArray(schema.calls.hostId, theirs))).map((row) => row.id);
+        const tips = (await db.select({ id: schema.contributions.id }).from(schema.contributions).where(inArray(schema.contributions.hostId, theirs))).map((row) => row.id);
+        const tipPayments = tips.length ? (await db.select({ id: schema.contributionPayments.id }).from(schema.contributionPayments).where(inArray(schema.contributionPayments.contributionId, tips))).map((row) => row.id) : [];
+        const memberships = (await db.select({ id: schema.memberships.id }).from(schema.memberships).where(inArray(schema.memberships.hostId, theirs))).map((row) => row.id);
+        const months = memberships.length ? (await db.select({ id: schema.membershipMonths.id }).from(schema.membershipMonths).where(inArray(schema.membershipMonths.membershipId, memberships))).map((row) => row.id) : [];
+        if (callIds.length) await db.delete(schema.payments).where(inArray(schema.payments.callId, callIds));
+        if (tipPayments.length) await db.delete(schema.payments).where(inArray(schema.payments.contributionPaymentId, tipPayments));
+        if (months.length) await db.delete(schema.payments).where(inArray(schema.payments.monthId, months));
+        if (tipPayments.length) await db.delete(schema.contributionPayments).where(inArray(schema.contributionPayments.id, tipPayments));
+        if (tips.length) await db.delete(schema.contributions).where(inArray(schema.contributions.id, tips));
+        // (After the tips: a tip names its call.)
+        if (callIds.length) await db.delete(schema.calls).where(inArray(schema.calls.id, callIds));
+        if (months.length) await db.delete(schema.membershipMonths).where(inArray(schema.membershipMonths.id, months));
+        if (memberships.length) {
+          await db.delete(schema.membershipAgreements).where(inArray(schema.membershipAgreements.membershipId, memberships));
+          await db.delete(schema.memberships).where(inArray(schema.memberships.id, memberships));
+        }
+      }
+    }
 
     // The clean-up after 35 days, and closing her account.
     const dayAgo = (days: number) => new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate() - days)).toISOString().slice(0, 10);

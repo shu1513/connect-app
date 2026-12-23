@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { ShareLink } from "@/components/copy-link";
-import { InsightsGraph } from "@/components/insights-graph";
+import { InsightsGraph, InsightsTotals } from "@/components/insights-graph";
 import { PostResult } from "@/components/post-result";
 import { warm } from "@/components/warm-ui";
 import { followSpansOf } from "@/lib/follows/followers";
@@ -28,8 +28,8 @@ export function readHomeNumbers(hostId: string, timeZone: string, now: Date, pag
 
 /**
  * A host's numbers on her home page (plans/161-post-results.md, part 5, F18): "Last 28 days" with the one graph of
- * her page "Insights" (her followers as a line, her requests as bars, a change of her price), the two sentences
- * under it, "Share your link", and at most three of her posts that brought requests. The link "Insights" stands at
+ * her page "Insights" (over it "9 hours 30 minutes talked · $412.50 earned", part 6; her followers as a line, her
+ * requests as bars, a change of her price), the two sentences under it, "Share your link", and at most three of her posts that brought requests. The link "Insights" stands at
  * the right of the heading. Whoever draws it has seen that the person has a host profile.
  *
  * The page does not wait for the numbers, and works without them. "Share your link" is there from the first
@@ -78,17 +78,20 @@ const insights = (
 async function Graph({ numbers }: { numbers: Promise<Read> }) {
   const read = await numbers;
   if (!read) return null;
-  const { results, graph, hasGraph, link } = read;
-  if (!hasGraph) return link ? <p>{insights}</p> : null;
+  const { results, graph, hasGraph, hasLine, link } = read;
+  if (!hasGraph && !hasLine) return link ? <p>{insights}</p> : null;
   return (
     <div className="mb-3" data-home-graph>
       <div className="flex items-center justify-between gap-x-4">
         <h2 className="text-lg font-bold">{RESULT_WORDS.graphTitle(RESULTS.chartDays)}</h2>
         {insights}
       </div>
-      <div className="mt-2">
-        <InsightsGraph graph={hasFollowerGraph(graph) ? graph : null} days={results.days} fromPosts={results.fromPosts} fromNow={results.fromNow} prices={results.prices} followersHref="/host/followers" />
-      </div>
+      <InsightsTotals totals={results.totals} members={results.members} tips={results.tips} />
+      {hasGraph && (
+        <div className="mt-2">
+          <InsightsGraph graph={hasFollowerGraph(graph) ? graph : null} days={results.days} fromPosts={results.fromPosts} fromNow={results.fromNow} prices={results.prices} followersHref="/host/followers" />
+        </div>
+      )}
     </div>
   );
 }
@@ -108,7 +111,8 @@ async function BestPosts({ numbers }: { numbers: Promise<Read> }) {
 
 /** For a host whose page is not open to everyone: her graph in a part of its own, when there is one. Nothing else. */
 async function NumbersAlone({ numbers }: { numbers: Promise<Read> }) {
-  if (!(await numbers)?.hasGraph) return null;
+  const read = await numbers;
+  if (!read?.hasGraph && !read?.hasLine) return null;
   return (
     <section className={`${warm.card} mt-6`} data-home-numbers>
       <Graph numbers={numbers} />
@@ -133,5 +137,7 @@ async function numbersOf(hostId: string, timeZone: string, now: Date, pageOpen: 
       () => false,
     );
   }
-  return { results, graph, hasGraph, link };
+  // The line over the graph is shown without one too: a host who earned, or has members, with neither a follower nor a request on these days.
+  const hasLine = results.totals.length > 0 || results.members.length > 0;
+  return { results, graph, hasGraph, hasLine, link };
 }

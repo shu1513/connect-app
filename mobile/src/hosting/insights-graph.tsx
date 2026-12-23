@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppInsightsGraph } from "../../../src/lib/app-door/types";
 import { BAR, barParts, endSide, GRAPH, graphBoxes, graphPoints } from "@/lib/insights-rules";
 import { type, useColors } from "@/ui/theme";
@@ -9,7 +9,8 @@ import { type, useColors } from "@/ui/theme";
  * last 28 days as a line above, the requests of the same days as bars below it, each day in one column of both.
  * The lower, warm part of a bar is the requests counted for one of her posts. A change of her price is a small
  * diamond under its day, and one line under the graph. Under that: the sentence about her followers, which opens
- * her list of followers, and "25 requests ▪ 14 from posts · 6 from Available now".
+ * her list of followers, and "25 requests ▪ 14 from posts · 6 from Available now". Over the drawing, right under
+ * the title: "9 hours 30 minutes talked · $412.50 earned" (part 6), each amount standing out.
  *
  * The phone has no drawing tool for a line, so it is made of thin boxes, one from each day to the next, each turned
  * the way the line goes; a bar is two boxes. Every number and every sentence is the server's, and so is whether a
@@ -38,60 +39,93 @@ export function InsightsGraph({ graph, onFollowers }: { graph: AppInsightsGraph;
   const diamond = <View style={[styles.diamond, { backgroundColor: colors.text }]} />;
   // What stands beside the bold number of requests, each with a dot in front of it (see `under` below).
   const beside = [graph.fromPosts ? { words: graph.fromPosts, mark: true } : null, graph.fromNow ? { words: graph.fromNow, mark: false } : null].flatMap((one) => one ?? []);
+  const totals = graph.totals ?? [];
+  const about = graph.about ?? null;
   return (
     <View style={styles.all}>
-      <View accessible accessibilityRole="image" accessibilityLabel={graph.said} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
-        {withLine ? (
-          <View style={styles.drawing}>
-            {graphBoxes(points).map((box, at) => (
-              <View key={at} style={[styles.box, { backgroundColor: colors.open, left: box.left, top: ROOM + box.top, width: box.width, transform: [{ rotate: `${box.turn}rad` }] }]} />
-            ))}
-            {points.length > 0 ? numberAt("first") : null}
-            {points.length > 0 ? numberAt("last") : null}
-          </View>
-        ) : null}
-        {most > 0 ? (
-          <View style={styles.days}>
-            {days.map((day, at) => {
-              const { whole, warm } = barParts(day.requests, day.fromPosts, most);
-              return (
-                // Room for the tallest bar and the number over it. The line under the bars is each column's own, so it runs unbroken.
-                <View key={at} style={[styles.column, { borderBottomColor: colors.edge }]}>
-                  {day.requests > 0 ? (
-                    <>
-                      {day.crowded ? null : (
-                        <Text allowFontScaling={false} style={[styles.count, { color: colors.soft }]} numberOfLines={1}>
-                          {day.requests}
-                        </Text>
-                      )}
-                      <View style={[styles.bar, { height: whole }]}>
-                        <View style={{ height: whole - warm, backgroundColor: colors.open }} />
-                        <View style={{ height: warm, backgroundColor: colors.accentDeep }} />
-                      </View>
-                    </>
-                  ) : null}
-                </View>
-              );
-            })}
-          </View>
-        ) : null}
-        {graph.prices.length > 0 ? (
-          // A narrow room of its own for the marks of a price change, each under its day.
-          <View style={styles.marks}>
-            {days.map((day, at) => (
-              <View key={at} style={styles.markCell}>
-                {/* One mark a day, also for a day with two changes: a day's column has no room for two. Each change has its own line below. */}
-                {day.prices > 0 ? diamond : null}
+      {totals.length > 0 ? (
+        // Each part is read out on its own, and the small "i" after the last one is a button of its own: a press says
+        // what the numbers count, in the phone's own box. It stands in the row, so it follows the last words wherever
+        // the line breaks.
+        <View style={styles.under}>
+          <View style={styles.row}>
+            {totals.map((one, at) => (
+              <View key={at} accessible accessibilityLabel={`${one.amount} ${one.word}`} style={styles.part}>
+                <Text style={[styles.dot, { color: colors.soft }]}>·</Text>
+                <Text style={[styles.words, { color: colors.text }]}>
+                  <Text style={styles.bold}>{one.amount}</Text>
+                  {` ${one.word}`}
+                </Text>
               </View>
             ))}
+            {about ? (
+              <Pressable accessibilityRole="button" accessibilityLabel={about.label} onPress={() => Alert.alert(graph.title, about.lines.join("\n\n"))} hitSlop={14} style={styles.about}>
+                <View style={[styles.aboutMark, { borderColor: colors.soft }]}>
+                  <Text allowFontScaling={false} style={[styles.aboutLetter, { color: colors.soft }]}>
+                    i
+                  </Text>
+                </View>
+              </Pressable>
+            ) : null}
           </View>
-        ) : null}
-        <View style={styles.ends}>
-          <Text style={[styles.day, { color: colors.soft }]}>{first.label}</Text>
-          <Text style={[styles.day, { color: colors.soft }]}>{last.label}</Text>
         </View>
-      </View>
-      {graph.prices.map((price, at) => (
+      ) : null}
+      {/* With neither a line nor a bar, only the line above is there (part 6). */}
+      {withLine || most > 0 ? (
+        <View accessible accessibilityRole="image" accessibilityLabel={graph.said} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+          {withLine ? (
+            <View style={styles.drawing}>
+              {graphBoxes(points).map((box, at) => (
+                <View key={at} style={[styles.box, { backgroundColor: colors.open, left: box.left, top: ROOM + box.top, width: box.width, transform: [{ rotate: `${box.turn}rad` }] }]} />
+              ))}
+              {points.length > 0 ? numberAt("first") : null}
+              {points.length > 0 ? numberAt("last") : null}
+            </View>
+          ) : null}
+          {most > 0 ? (
+            <View style={styles.days}>
+              {days.map((day, at) => {
+                const { whole, warm } = barParts(day.requests, day.fromPosts, most);
+                return (
+                  // Room for the tallest bar and the number over it. The line under the bars is each column's own, so it runs unbroken.
+                  <View key={at} style={[styles.column, { borderBottomColor: colors.edge }]}>
+                    {day.requests > 0 ? (
+                      <>
+                        {day.crowded ? null : (
+                          <Text allowFontScaling={false} style={[styles.count, { color: colors.soft }]} numberOfLines={1}>
+                            {day.requests}
+                          </Text>
+                        )}
+                        <View style={[styles.bar, { height: whole }]}>
+                          <View style={{ height: whole - warm, backgroundColor: colors.open }} />
+                          <View style={{ height: warm, backgroundColor: colors.accentDeep }} />
+                        </View>
+                      </>
+                    ) : null}
+                  </View>
+                );
+              })}
+            </View>
+          ) : null}
+          {graph.prices.length > 0 ? (
+            // A narrow room of its own for the marks of a price change, each under its day.
+            <View style={styles.marks}>
+              {days.map((day, at) => (
+                <View key={at} style={styles.markCell}>
+                  {/* One mark a day, also for a day with two changes: a day's column has no room for two. Each change has its own line below. */}
+                  {day.prices > 0 ? diamond : null}
+                </View>
+              ))}
+            </View>
+          ) : null}
+          <View style={styles.ends}>
+            <Text style={[styles.day, { color: colors.soft }]}>{first.label}</Text>
+            <Text style={[styles.day, { color: colors.soft }]}>{last.label}</Text>
+          </View>
+        </View>
+      ) : null}
+      {/* (Only with the graph: its own sentence is what reads a change out.) */}
+      {(withLine || most > 0 ? graph.prices : []).map((price, at) => (
         // (Not read out here: the graph's own sentence above already says each change.)
         <View key={at} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.price}>
           {diamond}
@@ -151,6 +185,9 @@ const styles = StyleSheet.create({
   words: { flexShrink: 1, fontSize: type.small, lineHeight: 22 },
   bold: { fontWeight: "700" },
   under: { overflow: "hidden" },
+  about: { height: 22, justifyContent: "center", marginLeft: 10 },
+  aboutMark: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  aboutLetter: { fontSize: 12, lineHeight: 14, fontWeight: "700", fontStyle: "italic" },
   row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", marginLeft: -DOT },
   part: { flexDirection: "row", alignItems: "center", maxWidth: "100%" },
   dot: { width: DOT, textAlign: "center", fontSize: type.small, lineHeight: 22 },

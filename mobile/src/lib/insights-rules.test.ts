@@ -3,7 +3,7 @@ import { BAR, barHeight, barParts, endSide, GRAPH, graphBoxes, graphPoints, home
 const days = (numbers: number[]) => numbers.map((followers, at) => ({ label: `Dec ${at + 1}`, followers }));
 const insights = {
   title: "Insights",
-  followers: { title: "Followers · last 28 days", days: days([5, 5, 6]), line: "6 followers · 1 more than 28 days ago", said: "Followers, last 28 days: from 5 on Dec 1 to 6 on Dec 3.", none: null },
+  followers: { title: "Followers · last 28 days", days: days([5, 5, 6]), line: "6 followers", said: "Followers, last 28 days: from 5 on Dec 1 to 6 on Dec 3.", none: null },
   share: { label: "Share your link", url: "https://connect.example/h/ada" },
   visits: null,
   requests: { title: "Requests · last 28 days", days: [{ label: "Dec 1", requests: 0, posts: 1 }, { label: "Dec 2", requests: 2, posts: 0 }], total: "2 requests", dot: "Post", said: "Last 28 days: 2 requests." },
@@ -92,7 +92,7 @@ describe("part 5: the one graph, the two orders and her home screen's part", () 
     title: "Last 28 days",
     days: [day("Dec 1", 5), day("Dec 2", 6, 3, 2), { ...day("Dec 3", 6, 1), prices: 1 }],
     prices: [{ line: "Dec 3 · $50.00 → $60.00 for 30 minutes", said: "Dec 3: your price changed from $50.00 to $60.00 for 30 minutes" }],
-    followers: "6 followers · 1 more than 28 days ago",
+    followers: "6 followers",
     requests: "4 requests",
     fromPosts: "2 from posts",
     fromNow: null,
@@ -109,6 +109,25 @@ describe("part 5: the one graph, the two orders and her home screen's part", () 
     // Requests and nobody following: bars without a line, and no sentence about followers.
     expect(isInsights({ ...whole, graph: { ...graph, days: [day("Dec 1", null), day("Dec 2", null, 2)], followers: null } })).toBe(true);
     expect(isInsights(insights)).toBe(true);
+  });
+
+  it("takes the line over the graph (part 6): both parts, one, none, or left out by an earlier server", () => {
+    const talked = { amount: "9 hours 30 minutes", word: "talked" };
+    const earned = { amount: "$412.50", word: "earned" };
+    for (const totals of [[talked, earned], [earned], []]) expect(isInsights({ ...whole, graph: { ...graph, totals } })).toBe(true);
+    expect(isInsights({ ...whole, graph })).toBe(true);
+    for (const totals of [null, "9 hours", [null], [{ amount: "", word: "talked" }], [{ amount: "$412.50" }], [{ amount: 41250, word: "earned" }]]) expect(isInsights({ ...whole, graph: { ...graph, totals } })).toBe(false);
+  });
+  it("takes the \"i\" at the end of that line: its name and its lines, null, or left out", () => {
+    const about = { label: "About these numbers", lines: ["Talked: 30 minutes in your calls."] };
+    for (const one of [about, null]) expect(isInsights({ ...whole, graph: { ...graph, about: one } })).toBe(true);
+    for (const one of ["About", { label: "About these numbers" }, { label: "", lines: ["x"] }, { label: "About these numbers", lines: [] }, { label: "About these numbers", lines: [""] }]) expect(isInsights({ ...whole, graph: { ...graph, about: one } })).toBe(false);
+  });
+  it("takes the line alone, with nothing to draw (a host who earned, or has members, with neither a follower nor a request)", () => {
+    const empty = { ...graph, followers: null, requests: null, fromPosts: null, fromNow: null, prices: [], days: graph.days.map((day) => ({ ...day, followers: null, requests: 0, fromPosts: 0, crowded: false, prices: 0 })) };
+    expect(isInsights({ ...whole, graph: { ...empty, totals: [{ amount: "12", word: "members" }, { amount: "$480.00", word: "a month" }] } })).toBe(true);
+    expect(isInsights({ ...whole, graph: { ...empty, totals: [] } })).toBe(false);
+    expect(isInsights({ ...whole, graph: empty })).toBe(false);
   });
 
   it("is not taken half, or with numbers the drawing cannot show", () => {

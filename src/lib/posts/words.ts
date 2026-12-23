@@ -123,6 +123,22 @@ export const RESULT_WORDS = {
   chartTitle: (days: number) => `Requests · last ${days} days`,
   /** Over the one graph of part 5: her followers as a line, her requests as bars under it. */
   graphTitle: (days: number) => `Last ${days} days`,
+  /**
+   * The line right under the heading, over the graph (part 6; the founder, 23 December 2026): "9 hours 30 minutes
+   * talked · $412.50 earned". Each amount stands out and its word follows it. A part with nothing to say is not
+   * there: never "0 minutes talked", never "$0.00 earned".
+   */
+  talked: "talked",
+  earned: "earned",
+  /**
+   * After those two (the founder's wording, 23 December 2026): "12 members · $300.00 a month". The members she has
+   * right now, and what they pay for a month added up: three members at $100.00 each are "$300.00 a month". Neither
+   * part is there for a host without a member.
+   */
+  members: (count: number) => (count === 1 ? "member" : "members"),
+  aMonth: "a month",
+  /** The small "i" at the end of that line: what a screen reader calls it. */
+  about: "About these numbers",
   /** Beside the total, with a small square in the bars' second colour: the requests that came from a post (F14). Not shown for none. */
   fromPosts: (count: number) => (count === 1 ? "1 from a post" : `${count} from posts`),
   /** And the requests made while she was "Available now" (F23, the founder's words). Not shown for none. */
@@ -203,4 +219,21 @@ export function slideWords(outcome: string, networkName: string, nameKey: string
     taken: "The videos of that channel are shown for another host already. If the channel is yours, write to us.",
   };
   return words[outcome] ?? "We could not do that right now. Please try again in a few minutes.";
+}
+
+/**
+ * What the "i" at the end of the line over the graph opens (the founder, 23 December 2026): one short line for each
+ * part that is on the line, in the line's own order, with her own numbers in it and no general definition (the
+ * founder, the same day). "Earned" is her share after the fees; "a month" is what her members pay, before them:
+ * the two are not to be added. "tips included" is said only while tips are switched on (in the phone apps: on for
+ * the apps; a tip is never named there otherwise). Empty with no part to explain: then there is no "i".
+ */
+export function totalsAbout(parts: ReadonlyArray<{ amount: string; word: string }>, days: number, tips: boolean): string[] {
+  const amountOf = (...words: string[]) => parts.find((one) => words.includes(one.word))?.amount ?? null;
+  const [talked, earned, aMonth, members] = [amountOf(RESULT_WORDS.talked), amountOf(RESULT_WORDS.earned), amountOf(RESULT_WORDS.aMonth), amountOf(RESULT_WORDS.members(1), RESULT_WORDS.members(2))];
+  return [
+    talked ? `Talked: ${talked} in your calls${members ? ", members' calls included" : ""}.` : null,
+    earned ? `Earned: ${earned} received in these ${days} days${tips ? ", tips included" : ""}, after fees.` : null,
+    aMonth && members ? `A month: your ${members === "1" ? "member pays" : `${members} members pay`} ${aMonth} each month, before fees.` : null,
+  ].flatMap((one) => one ?? []);
 }
