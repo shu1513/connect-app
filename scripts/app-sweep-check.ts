@@ -576,6 +576,8 @@ async function main() {
       get("hosting/disputes/[id]", `hosting/disputes/${disputeId}`, "a bank dispute"),
       get("contacts", "contacts"),
       get("contacts/[key]/notes", `contacts/${markFor("contact", mayaPerson.id, benPerson.id)}/notes`, "her notes for each call with Ben"),
+      // (Ben has linked no channel: the row is the empty one, which is a whole answer. A row with videos needs YouTube; scripts/app-customer-videos-check.ts.)
+      get("customer-videos", `customer-videos?contact=${markFor("contact", mayaPerson.id, benPerson.id)}`, "Ben's newest videos, for Maya"),
       get("reminders/[step]", "reminders/people", "whom a reminder can be about"),
       get("following", "following"),
       get("hosting/followers", "hosting/followers"),
