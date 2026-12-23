@@ -346,7 +346,7 @@ export function Calendar({
           title: chosenCall.finished ? "A call that is over" : chosenCall.hosting ? "A call you host" : "A call you booked",
           body: (
             <>
-              {/* The details of the next call are in the card above, once: its row here goes without them. (Only while the card is shown: then `nextId` is set.) */}
+              {/* The details of the next call are in the card above, once: its row here goes without them, but for "We talked 7 times" and her note, which stand open in every call's box (plans/164, rule 6). (Only while the card is shown: then `nextId` is set.) */}
               <CallRow key={chosenCall.id} call={chosenCall} plain={chosenCall.id === nextId} alone box onPerson={(key) => leave(() => router.push({ pathname: "/contacts", params: { person: key } }))()} />
               <Button label={chosenCall.finished ? "See the details" : "Open this call"} onPress={leave(open(chosenCall))} />
             </>

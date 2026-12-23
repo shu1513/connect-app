@@ -61,7 +61,11 @@ function isCall(value: unknown): value is AppCall {
   if (!(isThing(about) && isText(about.words) && typeof about.idConfirmed === "boolean" && typeof about.member === "boolean" && typeof about.callsBefore === "number" && isTextOrNull(about.lastCallAt) && isTextOrNull(about.note))) return false;
   // "We talked 7 times" (plans/164; an older server sends none of the four): each is whole, or the answer is not read.
   const { firstCallAt, ownPhotoId, person, latestNote } = about;
-  return (firstCallAt === undefined || isTextOrNull(firstCallAt)) && (ownPhotoId === undefined || isTextOrNull(ownPhotoId)) && (person === undefined || isTextOrNull(person)) && (latestNote === undefined || latestNote === null || isLatestNote(latestNote));
+  // The four come together, or none of them does.
+  if (latestNote === undefined) return firstCallAt === undefined && ownPhotoId === undefined && person === undefined;
+  const momentOrNull = (value: unknown) => value === null || isMoment(value);
+  // (The day of the last call is drawn as a day with them: it must be one.)
+  return momentOrNull(firstCallAt) && momentOrNull(about.lastCallAt) && isTextOrNull(ownPhotoId) && isTextOrNull(person) && (latestNote === null || isLatestNote(latestNote));
 }
 
 /**

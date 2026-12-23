@@ -51,7 +51,8 @@ export default function ContactsScreen() {
   const colors = useColors();
   const { refresh: askOpening } = useOpening();
   /** Her notes for each call with the one person this screen is about; null until they are read. */
-  const [callNotes, setCallNotes] = useState<AppCallNotes | null>(null);
+  /** Her notes for each call with one person, and whose they are: never shown beside anyone else. */
+  const [callNotes, setCallNotes] = useState<{ person: string; notes: AppCallNotes } | null>(null);
   const [page, setPage] = useState<AppContacts | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -119,16 +120,21 @@ export default function ContactsScreen() {
     // any other answer leaves that part of the screen out.
     const [answer, notes] = await Promise.all([ask<AppContacts>("/api/app/contacts"), typeof person === "string" ? ask<AppCallNotes>(`/api/app/contacts/${person}/notes`) : null]);
     if (mine !== newest.current) return;
+    // The server no longer takes her for who she was, said by the notes alone: nothing stays on the screen.
+    if (notes && shutOut(notes)) return;
     if (answer.ok && isContacts(answer.data)) {
       setPage(answer.data);
       setProblem(null);
       setUnsure(false);
       // Taken in once: a later reading may be older than a note she has saved since. (A refusal reads them afresh.)
-      if (notes?.ok && isCallNotes(notes.data)) {
-        const fresh = notes.data;
+      if (typeof person === "string" && notes?.ok && isCallNotes(notes.data)) {
+        const fresh = { person, notes: notes.data };
         const stale = staleNotes.current;
         staleNotes.current = false;
-        setCallNotes((was) => (was && !stale ? was : fresh));
+        setCallNotes((was) => (was && was.person === person && !stale ? was : fresh));
+      } else if (notes && (notes.ok || notes.code !== "unreachable")) {
+        // Refused, or not an answer the app reads: her notes for each call leave the screen.
+        setCallNotes(null);
       }
       // Opened for one person: her notes about them open once, when a list that names them is in.
       if (typeof person === "string" && !openedPerson.current && answer.data.people.some((one) => one.key === person && one.note)) {
@@ -146,7 +152,7 @@ export default function ContactsScreen() {
       // Connect could not be reached. What is on the screen stays (a note may be half typed), with a line saying so.
       setProblem(UNREACHABLE);
     }
-  }, [askOpening, person]);
+  }, [askOpening, person, shutOut]);
 
   useFocusEffect(
     useCallback(() => {
@@ -458,11 +464,12 @@ export default function ContactsScreen() {
                         if (!shutOut(answer)) void read();
                       }}
                     />
-                    {callNotes ? (
+                    {callNotes && callNotes.person === one.key ? (
                       <CallNotes
+                        key={one.key}
                         title={one.note.title}
-                        max={callNotes.max}
-                        calls={callNotes.calls}
+                        max={callNotes.notes.max}
+                        calls={callNotes.notes.calls}
                         onRefused={(answer) => {
                           if (shutOut(answer)) return;
                           staleNotes.current = true;

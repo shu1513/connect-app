@@ -139,6 +139,10 @@ describe("short rows, a person's screen and a note for each call (plans/164, par
     expect(isContacts(contacts({ ownPhotoId: "p1", people: [person({ row: "Talked 7 times · Member", talked, memberSince: { label: "Member since", at: "2026-10-06T10:00:00.000Z" } })] }))).toBe(true);
     expect(isContacts(contacts({ people: [person({ row: "Talked once", talked: { times: 1, firstAt: null, lastAt: "2026-12-02T18:00:00.000Z" }, memberSince: null })] }))).toBe(true);
     expect(isContacts(contacts({ people: [person({ row: "" })] }))).toBe(false);
+    // The three come together, her own photo is a photo, and a count is a whole number.
+    expect(isContacts(contacts({ people: [person({ row: "Talked once" })] }))).toBe(false);
+    expect(isContacts(contacts({ ownPhotoId: 7 as never, people: [person()] }))).toBe(false);
+    expect(isContacts(contacts({ people: [person({ row: "Talked once", talked: { ...talked, times: 1.5 }, memberSince: null })] }))).toBe(false);
     expect(isContacts(contacts({ people: [person({ talked: { ...talked, lastAt: "lately" } })] }))).toBe(false);
     expect(isContacts(contacts({ people: [person({ memberSince: { label: "Member since", at: "lately" } })] }))).toBe(false);
   });
@@ -153,11 +157,14 @@ describe("short rows, a person's screen and a note for each call (plans/164, par
   });
 
   it("after a call: this call's own note and the calls before it, or nothing from an older server", () => {
-    expect(callNotesOf({ own: hosted, earlier: [booked] })).toEqual({ own: hosted, earlier: [booked] });
-    expect(callNotesOf({ own: null, earlier: [] })).toEqual({ own: null, earlier: [] });
-    expect(callNotesOf(undefined)).toBeNull();
-    expect(callNotesOf({ own: { ...hosted, id: "" }, earlier: [] })).toBeNull();
-    expect(callNotesOf({ earlier: [] })).toBeNull();
+    expect(callNotesOf({ own: hosted, earlier: [booked] }, hosted.id)).toEqual({ own: hosted, earlier: [booked] });
+    expect(callNotesOf({ own: null, earlier: [] }, hosted.id)).toEqual({ own: null, earlier: [] });
+    expect(callNotesOf(undefined, hosted.id)).toBeNull();
+    expect(callNotesOf({ own: { ...hosted, id: "" }, earlier: [] }, hosted.id)).toBeNull();
+    expect(callNotesOf({ earlier: [] }, hosted.id)).toBeNull();
+    // A call's own note is of the call the screen is about, and one she hosted: anything else is not read.
+    expect(callNotesOf({ own: hosted, earlier: [] }, "another-call")).toBeNull();
+    expect(callNotesOf({ own: { ...hosted, hosted: false }, earlier: [] }, hosted.id)).toBeNull();
   });
 });
 

@@ -53,9 +53,11 @@ export function isCallNotes(value: unknown): value is AppCallNotes {
 }
 
 /** What a screen after a call is sent of them: this call's own note, and the calls before it. Read as it is, or not at all (null). */
-export function callNotesOf(value: unknown): { own: AppCallNote | null; earlier: AppCallNote[] } | null {
+export function callNotesOf(value: unknown, /** The call the screen is about: its own note is of that call, one she hosted. */ callId: string): { own: AppCallNote | null; earlier: AppCallNote[] } | null {
   if (!isThing(value) || !Array.isArray(value.earlier) || !value.earlier.every(isCallNote) || (value.own !== null && !isCallNote(value.own))) return null;
-  return value as { own: AppCallNote | null; earlier: AppCallNote[] };
+  const own = value.own as AppCallNote | null;
+  if (own && (own.id !== callId || !own.hosted)) return null;
+  return { own, earlier: value.earlier as AppCallNote[] };
 }
 
 /** A moment the server sent, or none. */
@@ -63,6 +65,8 @@ const isMomentOrNull = (value: unknown): boolean => value === null || (isText(va
 
 export function isContacts(value: unknown): value is AppContacts {
   if (!isThing(value) || !isLabel(value.title) || !isTextOrNull(value.intro) || !isTextOrNull(value.none) || !isTextOrNull(value.said) || !Array.isArray(value.people)) return false;
+  // Her own photo, for the two photos together (plans/164; an older server sends none).
+  if (value.ownPhotoId !== undefined && value.ownPhotoId !== null && !isLabel(value.ownPhotoId)) return false;
   // An empty list says so: a screen with nothing on it would look like one that did not load.
   if (value.people.length === 0 && !isLabel(value.none)) return false;
   return value.people.every((one) => {
@@ -80,8 +84,10 @@ export function isContacts(value: unknown): value is AppContacts {
     if (pastCalls !== undefined && !(isThing(pastCalls) && isLabel(pastCalls.label) && Array.isArray(pastCalls.lines) && pastCalls.lines.every((line) => isThing(line) && isText(line.at) && !Number.isNaN(Date.parse(line.at)) && isLabel(line.length)))) return false;
     // The short rows and the person's screen of plans/164 (an older server sends none of the three): each is whole.
     const { row, talked, memberSince } = one;
+    // The three come together, or none of them does.
+    if ((row === undefined) !== (talked === undefined) || (row === undefined) !== (memberSince === undefined)) return false;
     if (row !== undefined && !isLabel(row)) return false;
-    if (talked !== undefined && !(isThing(talked) && typeof talked.times === "number" && isMomentOrNull(talked.firstAt) && isMomentOrNull(talked.lastAt))) return false;
+    if (talked !== undefined && !(isThing(talked) && typeof talked.times === "number" && Number.isInteger(talked.times) && talked.times >= 0 && isMomentOrNull(talked.firstAt) && isMomentOrNull(talked.lastAt))) return false;
     if (memberSince !== undefined && memberSince !== null && !(isThing(memberSince) && isLabel(memberSince.label) && isText(memberSince.at) && !Number.isNaN(Date.parse(memberSince.at)))) return false;
     // "Manage membership" (an older server sends none): never without its two words and a whole row.
     const { manage } = one;

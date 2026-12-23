@@ -284,7 +284,7 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
   }
   if (!page) return problem ? <Problem words={problem} onRetry={() => void load()} onBack={back} /> : <Loading />;
   // A note for each call, from a server that sends them (plans/164, rule 12).
-  const callNotes = callNotesOf(page.callNotes);
+  const callNotes = callNotesOf(page.callNotes, id);
 
   const { rating, follow, block, summary } = page;
   const actions = summary?.actions ?? null;
@@ -391,7 +391,7 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
           note alone. (A server from before that plan sends no call notes: a touch on her lasting note then writes
           this call's day on a new line to type under, plans/139, rule 7.) */}
       {page.note && callNotes?.own ? <NotePage key={callNotes.own.id} path={path} step="call-note" note={{ title: page.note.title, text: callNotes.own.text, max: page.note.max }} call={{ at: callNotes.own.at, words: callNotes.own.words }} onRefused={afterNote} /> : null}
-      {page.note ? <NotePage path={path} note={page.note} callAt={callNotes ? undefined : page.callAt} onRefused={afterNote} /> : null}
+      {page.note ? <NotePage path={path} note={page.note} callAt={page.callNotes === undefined ? page.callAt : undefined} onRefused={afterNote} /> : null}
       {page.note && callNotes?.own ? <CallNotes title={page.note.title} max={page.note.max} calls={callNotes.earlier} open={0} onRefused={afterNote} /> : null}
 
       {/* (Nothing before the follow that comes by itself: "Unfollow" on her page is the way out. The founder, 21 December 2026.) */}

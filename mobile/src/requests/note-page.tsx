@@ -299,7 +299,12 @@ export function CallNotes({ title, max, calls, open = CALL_NOTES_OPEN, onRefused
   const colors = useColors();
   const [earlierOpen, setEarlierOpen] = useState(false);
   const [made, setMade] = useState(false);
-  const entry = (call: AppCallNote, shut: boolean) =>
+  /** A note among the earlier calls that was refused, or holds words not yet sent: they are opened, so she sees it. */
+  const show = () => {
+    setMade(true);
+    setEarlierOpen(true);
+  };
+  const entry = (call: AppCallNote, shut: boolean, folded: boolean) =>
     call.hosted ? (
       <NotePage
         key={call.id}
@@ -309,11 +314,11 @@ export function CallNotes({ title, max, calls, open = CALL_NOTES_OPEN, onRefused
         call={{ at: call.at, words: call.words }}
         shut={shut}
         onRefused={(answer) => {
-          setEarlierOpen(true);
+          if (folded) show();
           onRefused?.(answer);
         }}
         onUnsent={() => {
-          setEarlierOpen(true);
+          if (folded) show();
           onUnsent?.();
         }}
       />
@@ -325,7 +330,7 @@ export function CallNotes({ title, max, calls, open = CALL_NOTES_OPEN, onRefused
   const earlier = calls.slice(open);
   return (
     <>
-      {calls.slice(0, open).map((call) => entry(call, false))}
+      {calls.slice(0, open).map((call) => entry(call, false, false))}
       {earlier.length > 0 ? (
         <TextLink
           label={`${earlierOpen ? "▾" : "▸"} ${earlierCallsWords(earlier.length)}`}
@@ -335,7 +340,7 @@ export function CallNotes({ title, max, calls, open = CALL_NOTES_OPEN, onRefused
           }}
         />
       ) : null}
-      {made ? <View style={earlierOpen ? styles.earlier : styles.away}>{earlier.map((call) => entry(call, !earlierOpen))}</View> : null}
+      {made ? <View style={earlierOpen ? styles.earlier : styles.away}>{earlier.map((call) => entry(call, !earlierOpen, true))}</View> : null}
     </>
   );
 }

@@ -23936,3 +23936,13 @@ screen after a call and a coming call's screen. The walk changed three things: t
 follows the website's order (his photo with hers small on its corner, her membership, the lines, the notes),
 a row's two lines stand closer, and a note she types in stays above the keyboard as it grows. The sweep also
 learned one place from plan 162 that moves with the clock (`grid.booking.now`).
+
+Astra's read of the code (GPT-6.3 Astra, read-only, 22 December 2026): nothing wrong in who may read or write a
+note through the apps' door, in what an installed older app is sent, or in saving. Six points taken, all in the
+apps: her notes for each call are kept with the person they were read for, and leave the screen when that reading
+is refused; the readers take a day only when it is a day, the new parts only together, and a call's own note only
+for the call the screen is about; the box of her very next call shows "We talked 7 times" and her note too, and
+its card has the way to his page (rules 6 and 19); a refused save among the first three notes no longer flips the
+"earlier calls" fold. Two points not taken: someone who was only ever her host has no past days on the list (rule
+18, as on the website), and a very long note typed in near its top can move its first lines off the screen (rare;
+the last lines, where she adds, stay above the keyboard).

@@ -50,6 +50,9 @@ describe("the server's answer for the home page", () => {
     expect(isHome({ ...home, calls: [call("c1", "2026-11-20T20:00:00.000Z", 30, { hosting: true, about: { ...about, firstCallAt: null, ownPhotoId: null, person: null, latestNote: null } })] })).toBe(true);
     expect(isHome({ ...home, calls: [call("c1", "2026-11-20T20:00:00.000Z", 30, { hosting: true, about: { ...about, latestNote: { text: "", callAt: null } } })] })).toBe(false);
     expect(isHome({ ...home, calls: [call("c1", "2026-11-20T20:00:00.000Z", 30, { hosting: true, about: { ...about, latestNote: { text: "x", callAt: "lately" } } })] })).toBe(false);
+    // The four come together, and a day is a day.
+    expect(isHome({ ...home, calls: [call("c1", "2026-11-20T20:00:00.000Z", 30, { hosting: true, about: { ...about, latestNote: null } })] })).toBe(false);
+    expect(isHome({ ...home, calls: [call("c1", "2026-11-20T20:00:00.000Z", 30, { hosting: true, about: { ...about, firstCallAt: "lately", ownPhotoId: null, person: null, latestNote: null } })] })).toBe(false);
     expect(
       isHome({
         ...home,

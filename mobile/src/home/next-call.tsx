@@ -84,7 +84,7 @@ export function NextCall({ call, next, serverNow, onDue }: { call: AppCall; next
         </View>
       </View>
       {/* A piece of its own for each call: a note that was opened for one call is closed again when another call takes this place. */}
-      {call.about ? <AboutLines key={call.id} name={call.name} about={call.about} photoId={call.photoId} /> : null}
+      {call.about ? <AboutLines key={call.id} name={call.name} about={call.about} photoId={call.photoId} link /> : null}
       {due === "ended" ? (
         <Text style={[styles.small, { color: colors.soft }]}>Checking…</Text>
       ) : notHeld ? (
