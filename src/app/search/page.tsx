@@ -8,7 +8,12 @@ import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Find a host" };
+
+/** A list of results for typed words is no page for a search engine to list (plans/165-found-by-google-and-ai.md, rule 15); the empty search page may be. */
+export async function generateMetadata(props: PageProps<"/search">): Promise<Metadata> {
+  const { q } = await props.searchParams;
+  return q === undefined ? { title: "Find a host" } : { title: "Find a host", robots: { index: false, follow: true } };
+}
 
 /** Finding a host by name, handle or confirmed social media name. Open to anyone, like the host pages. */
 export default async function SearchPage(props: PageProps<"/search">) {
