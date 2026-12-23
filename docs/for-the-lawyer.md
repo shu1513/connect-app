@@ -6659,6 +6659,8 @@ has talked with a host sees, on her page, his own photo on the corner of hers, "
 · Since March" and "Last time Dec 2": only what he already knows about his own calls. He is shown
 none of her notes, and nobody else sees these lines. They do not go when she blocks him (so a
 block is never given away), and a host who was only ever his host does not see them on his page.
+Since 23 December 2026 the host's page about a customer also says what he has paid her in all
+(question 4).
 
 Questions:
 
@@ -6671,9 +6673,14 @@ Questions:
 3. Does putting what a host is shown about a customer on one page change anything, for example
    under the rules on building a profile of a person in the UK and the EU? Nothing new is
    collected for it, and no one else can open it.
-4. Left out of the plan, waiting for the founder: a line on that page with what the customer
-   has paid this host, or what she earned from him, in total. Is there any country hosts are
-   in where showing such a sum to her needs a word in the agreements?
+4. Built on 23 December 2026 (plan 164, rule 23; the founder: "Show what he paid", "with tips
+   and membership"): that page now has one line, "Sam paid $420.00 in total". It is what his
+   card was charged for this host (his calls, his membership months, his tips), less what went
+   back to his card. The fees are in it, so it is more than she earned. Only she sees it, only
+   on the page about him; he is not told that she sees it. In the phone apps it shows only
+   while tips are switched on for the apps. Is there any country hosts are in where showing a
+   host such a sum about a customer needs a word in the agreements or the Privacy Policy?
+   Each amount in it she could already see one by one (a call's earnings, a tip, a month).
 5. Left out of the plan: showing a host the posts of a customer's linked Instagram, TikTok or
    YouTube account. He agreed that his hosts see the account's name (section 82), not his posts.
    What would he have to be told, or agree to, first?

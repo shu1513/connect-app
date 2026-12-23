@@ -136,6 +136,21 @@ Since March" and "Last time Dec 2". Nothing else is new for him: he never sees h
     keeps working: the server still sends it what it reads today, and its address for saving a note after a call
     (`/api/app/calls/[id]/note`) keeps saving the lasting note, never a call's own.
 
+### What he paid
+
+23. On the page about one person, under "Last time Dec 2", one more grey line: "Sam paid $420.00 in total". The
+    founder, 23 December 2026: "Show what he paid", "with tips and membership".
+    - It is what Sam's card was really charged for her: his calls with her that a card paid for (added time and a
+      late cancelling included), his membership months with her, and his tips to her. Less what went back to his
+      card: a refund, a month's money paid back or owed back, and a charge his bank took back for good.
+    - It is what HE paid, not what she earned, so the fees are in it. Always in US dollars.
+    - One number, with no list of what it is made of. Nothing is shown while he has paid nothing: never "$0.00".
+    - Only on the page about him, and so only for the host he paid. Not beside a call, not in the list's rows,
+      not in an email, not on the founder's pages, and never to Sam or anyone else.
+    - In the phone apps the same sentence stands on his screen, but only while the founder's tip switch for the
+      apps is on. A tip is part of the sum, and the apps are told nothing about a tip while that switch is off
+      (plan 45); a sum without the tips would be a second, different number for the same person.
+
 ## The parts
 
 One pull request each, in this order, each with the build flow (build, Astra reads the code, pull request,
@@ -172,6 +187,12 @@ CodeRabbit, merge when green).
    someone who was only ever HER host, for someone who has blocked her, or before a first call. The apps are sent it as one new field, `together`, on the answer
    for her page. The two lines stand under her name, her accounts and her rating.
 
+6. **What he paid, website and apps.** Rule 23. No change to the database. The sum is `paidTo` in
+   `src/lib/people/paid.ts`, read for one person when their page opens, never for the whole list. The words are
+   `paidWords` in `src/lib/home/we-talked.ts`. The apps are sent the finished sentence as one new field, `paid`,
+   with her notes about that person (`GET /api/app/contacts/[key]/notes`), and the address hands it over only
+   while the apps may know of a tip.
+
 Each part is looked at in real pictures before its pull request, on the website and, for parts 4 and 5, on the
 iPhone simulator and the Android test phone.
 
@@ -179,7 +200,8 @@ iPhone simulator and the Android test phone.
 
 The founder's: the goal; the two photos together; words alone when a photo is missing; "We talked 7 times"; no
 graph; a "last call" date; "Since March" on the customer's side; her notes with the newest on top; no length of a past call; that a host sees this on a
-booked call and on the customer; that the customer sees it on her page.
+booked call and on the customer; that the customer sees it on her page; "Show what he paid", "with tips and
+membership" (rule 23).
 
 Mine (he has seen each in a drawing or in an answer, and has not said yes or no in words):
 
@@ -197,6 +219,9 @@ Mine (he has seen each in a drawing or in an answer, and has not said yes or no 
   "Talked 7 times · Member"; on the customer's side his photo small on the corner of hers.
 - **M8. "Since March" on the host's side too**, so both read the same line. He said it for the customer's side.
 - **M9. "Member since …" in the open on his page** (rule 17). He asked whether she can see it.
+- **M12. Around "what he paid"** (rule 23): the words "Sam paid $420.00 in total"; its place under "Last time";
+  no line while nothing was paid; money that went back to his card is taken off; a gift to her project is not
+  counted; and in the apps it shows only while his tip switch for the apps is on.
 - **M10. The page is built before the notes for each call** (parts 2 and 3), so each call's note is read for one
   person only, on the page that shows it.
 - **M11. On his page her notes stand open**, with no pencil to press (rule 17), and on "Call results" their
@@ -206,13 +231,13 @@ Mine (he has seen each in a drawing or in an answer, and has not said yes or no 
 
 ## What is not built, and why (kept up to date)
 
-- **How much Sam has paid.** The founder asked for "How much this customer spent on you in total". It is left out
-  of this plan until he has answered three things, because each answer changes the number: whether membership
-  months count (a member's calls are paid by his month, so "paid for calls" alone would show his best customers
-  as the smallest); whether tips count (the phone apps may show nothing about a tip, plan 45, so the website and
-  the apps would say different numbers); and whether it is what Sam paid or what Maya received after the fees, in
-  her own currency (her call rows already say "You earned …"). My advice: one quiet grey line at the bottom of
-  his page only, never in a call's box, saying what she earned from his calls and his membership.
+- **What Sam gave to her project, in "what he paid".** The founder said "with tips and membership"; a
+  contribution to her project was not named, so it is not in the sum. One line to add if he wants it.
+- **A list of what the sum is made of** (calls, membership, tips apart). One number was asked for, and a list
+  would name a tip to the phone apps.
+- **The sum in the phone apps while their tip switch is off.** The apps are told nothing about a tip then (plan
+  45, to keep the stores' cut away). The founder can switch it on, or say that this one sum may show regardless.
+- **What she earned from him.** Her call rows and her earnings page say what she earned. He chose what Sam paid.
 - **Sam's posts.** The founder asked for them when Sam has linked Instagram, TikTok or YouTube. Only a YouTube
   channel's public list can be read today; Instagram and TikTok need a new permission from Sam and an approval
   from Meta and TikTok (plan 103, parts 5 and 6). Sam agreed that his hosts see his account's name, not his posts,

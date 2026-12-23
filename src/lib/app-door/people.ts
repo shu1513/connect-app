@@ -32,8 +32,9 @@ import { invite } from "@/lib/membership/join";
 import { saveSetFor } from "./calendar";
 import { CHECK_IN_WORDS, type CheckIn } from "@/lib/home/check-in";
 import { checkInsAbout } from "@/lib/people/check-ins";
-import { rowWords } from "@/lib/home/we-talked";
+import { paidWords, rowWords } from "@/lib/home/we-talked";
 import { notesWith } from "@/lib/people/call-notes";
+import { paidTo } from "@/lib/people/paid";
 import { contactsOf, NOTE_MAX, type Contact } from "@/lib/people/contacts";
 import { comingDatedNotes } from "@/lib/people/dated-notes";
 import { appEmailNote, CONTACTS_WORDS, FOLLOWING_WORDS, HOUR_NAMES, membershipStanding, NAMELESS, standingWord } from "@/lib/people/people-words";
@@ -178,10 +179,14 @@ export const callNoteFor = (call: { callId: string; startsAt: string; hosted: bo
 /**
  * Her notes for each call with one person on her list (plans/164, rule 11), the newest call first; null when she
  * may keep none about them. The lasting note is in the list itself (`note`).
+ *
+ * `paidName`: the person's name for "Sam paid $420.00 in total" (rule 23), or null when the apps are not to be told
+ * it. A tip is part of that total, and the apps are told nothing about a tip while their own tip switch is off: so
+ * the one who asks hands the name over only while that switch is on, and otherwise the sum is not even read.
  */
-export async function callNotesFor(hostId: string, customerId: string, now: Date): Promise<AppCallNotes | null> {
-  const notes = await notesWith(hostId, customerId, now);
-  return notes ? { calls: notes.calls.map(callNoteFor), max: NOTE_MAX } : null;
+export async function callNotesFor(hostId: string, customerId: string, now: Date, paidName: string | null): Promise<AppCallNotes | null> {
+  const [notes, paidCents] = await Promise.all([notesWith(hostId, customerId, now), paidName === null ? 0 : paidTo(hostId, customerId)]);
+  return notes ? { calls: notes.calls.map(callNoteFor), max: NOTE_MAX, paid: paidName !== null && paidCents > 0 ? paidWords(paidName, paidCents) : null } : null;
 }
 
 /** The person on the asker's own list, as it is now, that this mark stands for; null when it stands for nobody there. */

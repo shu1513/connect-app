@@ -9,7 +9,7 @@ import { CallNotes, NotePage } from "@/components/note-page";
 import { SitePage } from "@/components/site-page";
 import { WeTalkedLines } from "@/components/we-talked";
 import { WriteTo } from "@/components/write-to";
-import { personPage, photosTogether } from "@/lib/home/we-talked";
+import { paidWords, personPage, photosTogether } from "@/lib/home/we-talked";
 import { invitingFor } from "@/lib/membership/access";
 import { weekNeededToInvite } from "@/lib/membership/after-call";
 import { hostMembersByPerson, type HostMember } from "@/lib/membership/host-page";
@@ -18,6 +18,7 @@ import { checkInsAbout } from "@/lib/people/check-ins";
 import { notesWith } from "@/lib/people/call-notes";
 import { contactsOf, NOTE_MAX } from "@/lib/people/contacts";
 import { NOTE_PAGE_WORDS } from "@/lib/people/note-rules";
+import { paidTo } from "@/lib/people/paid";
 import { CONTACTS_WORDS, membershipStanding } from "@/lib/people/people-words";
 import { accountsForHost, openPhotosOf, photosForHost, photosOf } from "@/lib/profiles/photo";
 import { conversationsOn } from "@/lib/safety/switches";
@@ -31,7 +32,7 @@ export const dynamic = "force-dynamic";
 /**
  * The page about one person, for the host they were a customer of (plans/164-we-talked.md, rules 16 and 17). From
  * the top: their photo with her own small on its corner, their name and connected accounts; "Message" and the
- * bell; where they stand with her membership; "We talked 7 times"; and "My notes with Sam", open: her lasting note
+ * bell; where they stand with her membership; "We talked 7 times" and what they have paid her in all (rule 23); and "My notes with Sam", open: her lasting note
  * about them, then one entry for each of their calls, the newest first, with her note for that call (rules 10 and 11).
  *
  * Only she can open it: the person must be on her own "People you have talked to" as someone she was the host
@@ -62,7 +63,7 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
   const week = inviting.canInvite && !user.paused ? await weekNeededToInvite(user.id, now) : null;
   // The box "Invite Sam": only when the address asks for it, and only for someone she can invite now.
   const hoursOpen = week !== null && params.hours !== undefined && membershipStanding(link, inviting.canInvite, now)?.kind === "invite";
-  const [memberRows, customerPhotos, accounts, ownPhotos, hostPhotos, checkIns, canWrite, notes] = await Promise.all([
+  const [memberRows, customerPhotos, accounts, ownPhotos, hostPhotos, checkIns, canWrite, notes, paidCents] = await Promise.all([
     // Their row as "Your members" on Hosting has it, for "Manage membership" (plans/138). Read only beyond an invitation.
     link && link.status !== "invited" ? hostMembersByPerson(user.id, now) : new Map<string, HostMember>(),
     // Their photo and connected accounts: by the rule of the photo's own address, asked afresh here (plans/139, rule 1).
@@ -77,6 +78,8 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
     conversationsOn(),
     // Her notes about this one person: read here, when their page opens, and not for the whole list.
     notesWith(user.id, contact.userId, now),
+    // What they have paid her in all: calls, membership and tips (rule 23).
+    paidTo(user.id, contact.userId),
   ]);
   const photoId = hostPhotos.get(contact.userId) ?? customerPhotos.get(contact.userId) ?? null;
   const ownPhotoId = ownPhotos.get(user.id) ?? null;
@@ -128,6 +131,12 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
         <Membership link={link} canInvite={inviting.canInvite} customerId={contact.userId} name={contact.name} now={now} member={memberRows.get(contact.userId) ?? null} open={notice !== null} week={week} />
         <div className="mt-4">
           <WeTalkedLines talked={{ times: contact.calls, firstAt: firstAt.toISOString(), lastAt: contact.lastCallAt.toISOString() }} name={together ? null : contact.name} />
+          {/* "Sam paid $420.00 in total" (rule 23): only here, never beside a call. Nothing while nothing was paid. */}
+          {paidCents > 0 && (
+            <p className="opacity-70" data-paid={paidCents}>
+              {paidWords(contact.name, paidCents)}
+            </p>
+          )}
         </div>
         {notes && (
           // Her notes, open: the lasting note on top (rule 10), then their calls, the newest first, each with the day,

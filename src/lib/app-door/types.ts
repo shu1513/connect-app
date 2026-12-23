@@ -192,8 +192,13 @@ export type AppLatestNote = { text: string; callAt: string | null };
  */
 export type AppCallNote = { id: string; at: string; hosted: boolean; words: string | null; text: string | null };
 
-/** Her notes for each call with one person, the newest call first: the answer to GET /api/app/contacts/[key]/notes. `max`: the longest a note may be. */
-export type AppCallNotes = { calls: AppCallNote[]; max: number };
+/**
+ * Her notes for each call with one person, the newest call first: the answer to GET /api/app/contacts/[key]/notes.
+ * `max`: the longest a note may be. `paid`: "Sam paid $420.00 in total" (plans/164, rule 23), the sentence as the
+ * screen prints it; null while nothing was paid and while the apps' tip switch is off (a tip is part of it), and a
+ * server from before it sends none.
+ */
+export type AppCallNotes = { calls: AppCallNote[]; max: number; paid?: string | null };
 
 /** One call as a list or a calendar shows it: the words and numbers for the person looking, never a whole record. */
 export type AppCall = {

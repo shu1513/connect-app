@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CALL_NOTES_OPEN, callDayWords, earlierCallsWords, lastTimeWords, pageWords, personPage, photosTogether, rowWords, sinceWords, talkedLine, talkedWords, timesWords } from "./we-talked";
+import { CALL_NOTES_OPEN, callDayWords, earlierCallsWords, lastTimeWords, pageWords, paidWords, personPage, photosTogether, rowWords, sinceWords, talkedLine, talkedWords, timesWords } from "./we-talked";
 
 const now = new Date("2026-12-22T20:00:00Z");
 const zone = "America/Los_Angeles";
@@ -73,5 +73,10 @@ describe("We talked 7 times (plans/164)", () => {
     expect(earlierCallsWords(1)).toBe("1 earlier call");
     expect(earlierCallsWords(4)).toBe("4 earlier calls");
     expect(CALL_NOTES_OPEN).toBe(3);
+  });
+
+  it("says what a customer has paid in one sentence, with the money as everywhere (rule 23)", () => {
+    expect(paidWords("Sam", 42000)).toBe("Sam paid $420.00 in total");
+    expect(paidWords("Sam Rivera", 123456)).toBe("Sam Rivera paid $1,234.56 in total");
   });
 });

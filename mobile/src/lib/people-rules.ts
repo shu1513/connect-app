@@ -49,7 +49,7 @@ const isCallNote = (one: unknown): boolean => isThing(one) && isLabel(one.id) &&
 
 /** Her notes for each call with one person, as GET /api/app/contacts/[key]/notes answers. */
 export function isCallNotes(value: unknown): value is AppCallNotes {
-  return isThing(value) && Array.isArray(value.calls) && value.calls.every(isCallNote) && typeof value.max === "number" && value.max > 0;
+  return isThing(value) && Array.isArray(value.calls) && value.calls.every(isCallNote) && typeof value.max === "number" && value.max > 0 && (value.paid === undefined || value.paid === null || isLabel(value.paid));
 }
 
 /** What a screen after a call is sent of them: this call's own note, and the calls before it. Read as it is, or not at all (null). */

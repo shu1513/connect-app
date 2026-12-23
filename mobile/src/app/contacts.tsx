@@ -451,6 +451,8 @@ export default function ContactsScreen() {
                 ) : null}
                 {one.invite ? <Button label={one.invite} kind="plain" busy={busy === `invite:${one.key}`} disabled={!idle} onPress={() => (one.inviteHours ? router.push({ pathname: "/invite-hours", params: { key: one.key } }) : void step(one.key, "invite", {}))} /> : null}
                 {whole ? <WeTalkedLines talked={one.talked!} name={together ? null : one.name} /> : null}
+                {/* "Sam paid $420.00 in total" (rule 23): the server's own sentence, read with this person's notes. */}
+                {whole && callNotes?.person === one.key && callNotes.notes.paid ? <Text style={[styles.small, { color: colors.soft }]}>{callNotes.notes.paid}</Text> : null}
                 {one.note && whole ? (
                   <View style={styles.notes}>
                     <Text accessibilityRole="header" style={[styles.name, { color: colors.text }]}>
