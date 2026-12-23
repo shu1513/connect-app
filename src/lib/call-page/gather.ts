@@ -162,9 +162,11 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
   const told = role === "host" && (await mayActWith(userId, [call.customerId], db, { ownPauseAside: true })).has(call.customerId);
   const about = told ? await hostNoteAbout(userId, call.customerId) : null;
   // "We talked 7 times", by the rule of "People you have talked to": only until this call is over, so it is never
-  // counted itself. The customer's photo by the rule his photo is handed to her everywhere else.
+  // counted itself. The customer's photo by the rule his photo is handed to her everywhere else. Never on a test
+  // call the founder set up: her lists show nothing about its customer either (src/lib/home/customer-details.ts).
   let together: CallPage["together"] = null;
-  if (told && now < call.endsAt) {
+  const [asked] = told && now < call.endsAt ? await db.select({ source: schema.bookings.source }).from(schema.bookings).where(eq(schema.bookings.callId, call.id)) : [];
+  if (asked && asked.source !== "admin") {
     const before = (await talkedBefore(userId, [call.customerId], now)).get(call.customerId);
     if (before) {
       const [photos, own] = await Promise.all([photosForHost(userId, [call.customerId]), photosOf([userId])]);

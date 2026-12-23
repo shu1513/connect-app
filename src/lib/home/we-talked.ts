@@ -24,7 +24,8 @@ export function timesWords(times: number): string {
 
 /**
  * The two photos stand together only when there is something to stand for, and both are there (rule 3): the two have
- * talked, the reader has a photo, and so has the other. Otherwise no circles at all, and the sentence names the other.
+ * talked, the reader has a photo, and so has the other. Otherwise there is no pair, and the sentence names the other
+ * (a call's row keeps the one photo or letter it always had).
  */
 export function photosTogether(times: number, ownPhotoId: string | null | undefined, photoId: string | null | undefined): boolean {
   return times > 0 && Boolean(ownPhotoId) && Boolean(photoId);
