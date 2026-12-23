@@ -1152,10 +1152,29 @@ Not taken (three), and why:
 CodeRabbit answered "Review limit reached" and read nothing. I read the whole change myself once more, line by
 line, after Astra's points were in: nothing further to change.
 
+## Part 7, afterwards (23 December 2026): pictures, and "People you talked with"
+
+The founder, looking at the list: "should we include the picture of each customer? also "customers" feels too
+transitional right? better word than that? something like "people I have talked with"?", then "Build both".
+
+- **The heading is "People you talked with"**, not "Your customers". ("You", as the page speaks to her
+  everywhere; "talked" without "have", so it does not read as her all-time list "People you have talked to".)
+  Where this plan says "Your customers" above, it is this list. Someone she earned from without talking (a
+  late cancelling that was charged, a tip) still stands in it.
+- **A small round picture** at the left of each row, on the website and in both apps: the picture she is
+  already handed for that person on "People you have talked to", by the very same two readings
+  (`photosForHost`: a customer who asked her or follows her; `openPhotosOf`: a host whose page is open). With
+  none, the first letter of the name (the apps: the initials), as there. Nobody's picture is shown that she
+  could not see before.
+- No Astra and no CodeRabbit for this: a change of words and of what is drawn, with the rule for a picture
+  taken as it is. `scripts/post-results-check.ts` checks who comes with a picture and who does not.
+- Not built: no picture in the line over the graph or on Home; the older sections of this plan were
+  not reworded and keep the first name of the list.
+
 ## What is not built, and why (kept up to date)
 
 - **Part 7, left out on purpose:** no other length than the graph's 28 days (the founder: "28 days"); no
-  search or pages in the list (it is short: a host's customers of four weeks); no photo beside a name; no
+  search or pages in the list (it is short: a host's customers of four weeks); no
   split of a person's money into calls, membership, tips and projects; no "new" mark for a first-time
   customer; nothing compares a person's 28 days with the 28 before; no button to message from the row (the
   person's page has it). Someone who only gave to her project, or only tipped, stands in the list as a

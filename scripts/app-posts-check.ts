@@ -539,14 +539,14 @@ async function main() {
           JSON.stringify(busy?.graph?.totals),
         );
         check(
-          "part 7, \"Your customers\": the one who paid, with \"$56.76\", \"30 minutes\" and \"1 call\"; no \"Member\", no way to a screen about him yet, and nothing to show more of",
+          "part 7, \"People you talked with\": the one who paid, with \"$56.76\", \"30 minutes\" and \"1 call\"; no \"Member\", no way to a screen about him yet, and nothing to show more of",
           isInsights(busy) &&
             JSON.stringify(busy.customers) ===
               JSON.stringify({
-                title: "Your customers",
+                title: "People you talked with",
                 orders: { earned: "Most earned", time: "Most time talked" },
                 words: { earned: "earned", talked: "talked" },
-                rows: [{ key: null, name: sam.name, member: null, earned: "$56.76", talked: "30 minutes", calls: "1 call" }],
+                rows: [{ key: null, name: sam.name, photoId: null, member: null, earned: "$56.76", talked: "30 minutes", calls: "1 call" }],
                 byTime: [0],
                 shown: 5,
                 showAll: null,
@@ -592,10 +592,10 @@ async function main() {
         const pausedReply = await insightsOf(anna);
         const paused = pausedReply.json as AppInsights | null;
         await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, anna.id));
-        // (Her customer's name stands in "Your customers", which the founder asked for, and nowhere else.)
+        // (Her customer's name stands in "People you talked with", which the founder asked for, and nowhere else.)
         const outsideCustomers = (reply: { json: unknown }) => JSON.stringify({ ...(reply.json as AppInsights), customers: null });
         check(
-          "nobody's account id is in the answer with requests, nor in a paused account's, and not her own; no follower is named, and her customer only in \"Your customers\"",
+          "nobody's account id is in the answer with requests, nor in a paused account's, and not her own; no follower is named, and her customer only in \"People you talked with\"",
           ![busyReply, pausedReply].some((reply) => [sam, ...fans].some((one) => reply.text.includes(one.id) || outsideCustomers(reply).includes(one.name)) || fans.some((one) => reply.text.includes(one.name)) || reply.text.includes(anna.id)),
         );
         check("a paused account keeps her customers", paused?.customers?.rows.length === 1);

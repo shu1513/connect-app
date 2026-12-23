@@ -6639,7 +6639,8 @@ it was changed in place and keeps its date.
     member). Is the "i" enough, or should the Host Agreement say that numbers shown to a host
     about her members are for her information and no promise of income?
 15. **Built on 23 December 2026** (plans/161-post-results.md, part 7; not online yet). Under the
-    graph a host is shown a list "Your customers": each person whose payments brought her money
+    graph a host is shown a list "People you talked with" (first called "Your customers"; with
+    each person's small picture where she is already shown it elsewhere): each person whose payments brought her money
     or call time in the last 28 days, by name, with what she earned from them after the fees,
     how long the two talked and in how many calls ("Ana Ruiz · Member · $283.50 earned · 2 hours
     talked · 6 calls"). She can put it in order by money or by time. It is worked out from

@@ -9,6 +9,7 @@ import { useOpening } from "@/lib/opening";
 import { FollowersGraph } from "@/hosting/followers-graph";
 import { InsightsGraph } from "@/hosting/insights-graph";
 import { PostResult } from "@/hosting/post-result";
+import { Photo } from "@/ui/photo";
 import { RequestsChart } from "@/hosting/requests-chart";
 import { ResultLine } from "@/posts/result-line";
 import { BackLink, Button, Heading, Loading, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
@@ -146,7 +147,7 @@ export default function HostInsightsScreen() {
 }
 
 /**
- * "Your customers" (plans/161-post-results.md, part 7): the people she earned from or talked with in the graph's
+ * "People you talked with" (plans/161-post-results.md, part 7): the people she earned from or talked with in the graph's
  * days, the one she earned the most from first, or by the time talked. The first few, then "Show all 23". A name
  * opens the screen about that person, where there is one.
  */
@@ -171,7 +172,9 @@ function Customers({ customers }: { customers: NonNullable<AppInsights["customer
       ) : null}
       {listed.map((one, at) => (
         // The place in the list is the key: a row has no number of its own here.
-        <View key={`${order}:${at}`} style={styles.post}>
+        <View key={`${order}:${at}`} style={styles.person}>
+          <Photo photoId={one.photoId ?? null} name={one.name} small />
+          <View style={styles.beside}>
           <View style={styles.name}>
             {one.key ? (
               <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: "/contacts", params: { person: one.key! } })} hitSlop={8}>
@@ -182,22 +185,29 @@ function Customers({ customers }: { customers: NonNullable<AppInsights["customer
             )}
             {one.member ? <Text style={[styles.words, { color: colors.soft }]}>{` · ${one.member}`}</Text> : null}
           </View>
-          <Text style={[styles.words, { color: colors.text }]}>
-            {one.earned ? (
-              <>
-                <Text style={styles.bold}>{one.earned}</Text>
-                {` ${customers.words.earned}`}
-              </>
-            ) : null}
-            {one.earned && one.talked ? <Text style={{ color: colors.soft }}>{" · "}</Text> : null}
-            {one.talked ? (
-              <>
-                <Text style={styles.bold}>{one.talked}</Text>
-                {` ${customers.words.talked}`}
-              </>
-            ) : null}
-            {one.calls ? <Text style={{ color: colors.soft }}>{` · ${one.calls}`}</Text> : null}
-          </Text>
+          {/* Each part stays in one piece and brings its dot before it; the row is pulled left by a dot's width and cut there, so a part that begins a line shows none (as the line over the graph does). */}
+          <View style={styles.cut}>
+            <View style={styles.parts}>
+              {(
+                [
+                  [one.earned, customers.words.earned],
+                  [one.talked, customers.words.talked],
+                  [null, one.calls],
+                ] as const
+              ).map(([amount, words], at) =>
+                amount || (at === 2 && words) ? (
+                  <View key={at} accessible accessibilityLabel={amount ? `${amount} ${words}` : (words ?? "")} style={styles.part}>
+                    <Text style={[styles.dot, { color: colors.soft }]}>·</Text>
+                    <Text style={[styles.words, { color: amount ? colors.text : colors.soft }]}>
+                      {amount ? <Text style={styles.bold}>{amount}</Text> : null}
+                      {amount ? ` ${words}` : words}
+                    </Text>
+                  </View>
+                ) : null,
+              )}
+            </View>
+          </View>
+          </View>
         </View>
       ))}
       {!all && customers.showAll ? (
@@ -213,6 +223,12 @@ function Customers({ customers }: { customers: NonNullable<AppInsights["customer
 const styles = StyleSheet.create({
   name: { flexDirection: "row", flexWrap: "wrap", alignItems: "center" },
   all: { alignSelf: "flex-start", paddingVertical: 6 },
+  person: { flexDirection: "row", alignItems: "center", columnGap: 12 },
+  beside: { flex: 1, gap: 2 },
+  cut: { overflow: "hidden" },
+  parts: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", marginLeft: -16 },
+  part: { flexDirection: "row", alignItems: "center", maxWidth: "100%" },
+  dot: { width: 16, textAlign: "center", fontSize: type.small, lineHeight: 20 },
   orders: { flexDirection: "row", flexWrap: "wrap", columnGap: 20, rowGap: 8, marginTop: 4 },
   order: { fontSize: type.small, lineHeight: 22 },
   other: { textDecorationLine: "underline" },

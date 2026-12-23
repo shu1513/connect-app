@@ -110,6 +110,7 @@ export async function insightsFor(person: { id: string; timeZone: string | null;
               key: one.hasPage ? contactKey(person.id, one.id) : null,
               // (A name that reads like an email address is never sent: "A customer" then, by the apps' one rule.)
               name: named(one.name, "customer").name,
+              photoId: one.photoId,
               member: one.member && switches.memberships !== "off" ? RESULT_WORDS.customers.member : null,
               earned: one.earned,
               talked: one.talked,

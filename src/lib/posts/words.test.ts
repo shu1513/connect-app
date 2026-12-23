@@ -104,7 +104,10 @@ describe("what the \"i\" at the end of the line over the graph says (plan 161, p
   });
 });
 
-describe("\"Your customers\" (part 7)", () => {
+describe("\"People you talked with\" (part 7)", () => {
+  it("is headed with the founder's words, not \"customers\"", () => {
+    expect(RESULT_WORDS.customers.title).toBe("People you talked with");
+  });
   it("counts calls and people in words", () => {
     expect(RESULT_WORDS.customers.calls(1)).toBe("1 call");
     expect(RESULT_WORDS.customers.calls(9)).toBe("9 calls");
