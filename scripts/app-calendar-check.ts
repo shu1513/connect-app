@@ -209,7 +209,8 @@ async function main() {
     await db.insert(schema.hostProfiles).values({ userId: olga.id, handle: `ac${RUN}olga`, handleKey: `ac${RUN}olga`, displayName: `Olga Other ${RUN}`, pricePer15Cents: PRICE, status: "approved", usConfirmedAt: now });
     // A host needs a passed ID check to accept a call or use "Available now", a membership, a kept time or a project (plans/82): pretended here.
     await db.insert(schema.identityChecks).values({ userId: olga.id, stripeSessionId: `vs_host_${olga.id}`, status: "verified", adult: true, verifiedName: "Check Host", checkedAt: new Date() });
-    await setSwitches({ ...before, appMemberships: "on" });
+    // (And "Notify me" switched on, whatever this database had: one check below puts a waiting person on her week.)
+    await setSwitches({ ...before, appMemberships: "on", timeWaitsOff: false });
 
     // ----------------------------------------------------------------------
     console.log("\n1. Reading the calendar");
@@ -317,6 +318,18 @@ async function main() {
       const grid = (await read(maya)).grid;
       const plus = (days: number) => new Date(Date.parse(`${grid.today}T12:00:00Z`) + days * DAY).toISOString().slice(0, 10);
       const [tuesday] = await hoursOf(maya);
+      // (plans/162, part 2: what the numbers that stand out are worked out with. A host with no calendar row yet gets the shortest notice and four weeks.)
+      const [ownCalendar] = await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, maya.id));
+      check(
+        "and the server's clock, her notice and how many weeks ahead she can be booked, for the numbers of the people who wait",
+        grid.booking !== undefined && Math.abs(Date.parse(grid.booking.now) - Date.now()) < 60_000 && grid.booking.noticeMinutes === Math.max(ownCalendar?.noticeMinutes ?? 10, 10) && grid.booking.horizonWeeks === (ownCalendar?.horizonWeeks ?? 4) && JSON.stringify(grid.waiting) === "{}",
+        JSON.stringify(grid.booking),
+      );
+      // One person waits for Tuesday 2 PM by her calendar's clock: the number is sent on that hour of the week, and what she is taken for comes with it.
+      const [waits] = await db.insert(schema.timeWaits).values({ customerId: ben.id, hostId: maya.id, hours: [38], timeZone: grid.timeZone, lengthMinutes: 30, lookedUntil: new Date() }).returning();
+      const waited = await read(maya);
+      await db.delete(schema.timeWaits).where(eq(schema.timeWaits.id, waits.id));
+      check("a person who waits is sent as a number on the hour of her week, never as a name, together with what she is taken for", JSON.stringify(waited.grid.waiting) === '{"38":1}' && waited.kept.week !== undefined && !JSON.stringify(waited.grid).includes(ben.id), JSON.stringify(waited.grid.waiting));
       check(
         "the screen is sent her usual week in minutes, today as her calendar's zone has it, no date with its own hours, and nothing locked",
         grid.timeZone === "Europe/Berlin" && grid.today === new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(new Date()) && JSON.stringify(grid.weekly) === JSON.stringify([{ id: tuesday.id, weekday: 2, startMinute: 1320, endMinute: 1440, membersOnly: false }]) && grid.dates.length === 0 && grid.off.length === 0 && grid.membersLocked === null,

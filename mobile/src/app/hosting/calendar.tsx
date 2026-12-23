@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams, usePreventRemove } from "expo-router";
-import { useCallback, useRef, useState } from "react";
-import { Alert, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AccessibilityInfo, Alert, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import type { AppCalendar, AppCalendarCut, AppKeepCard, AppNumberChoice } from "../../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
 import { UNREACHABLE } from "@/lib/api-rules";
@@ -119,7 +119,18 @@ const lengthStyles = StyleSheet.create({
 export default function HostCalendarScreen() {
   const { refresh: askOpening } = useOpening();
   /** She came by "Add hours just for members" on her Membership screen (plans/123): what she adds on the calendar is for members only, until she saves. */
-  const { members: cameForMembers } = useLocalSearchParams<{ members?: string }>();
+  const { members: cameForMembers, waiting: cameForWaiting } = useLocalSearchParams<{ members?: string; waiting?: string }>();
+  /** She came by her home page's line about the people who wait (plans/162, part 2): once, the calendar shows the most wanted hour she can still open, and the page goes there. */
+  const [landing, setLanding] = useState(cameForWaiting === "1");
+  const [ahead, setAhead] = useState(0);
+  const [place, setPlace] = useState<{ y: number } | undefined>(undefined);
+  const hoursAt = useRef<{ top: number | null; down: number | null }>({ top: null, down: null });
+  const goThere = () => {
+    const { top, down } = hoursAt.current;
+    if (top === null || down === null) return;
+    hoursAt.current.down = null;
+    setPlace({ y: top + down });
+  };
   const [openForMembers, setOpenForMembers] = useState(cameForMembers === "1");
   const [page, setPage] = useState<AppCalendar | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -165,6 +176,8 @@ export default function HostCalendarScreen() {
       if (newest.current !== mine) return newest.current ?? false;
       if (answer.ok && isCalendar(answer.data)) {
         setPage(answer.data);
+        // (How far the server's clock is ahead of this phone's, for the numbers of the people who wait: measured at every reading, and kept here, so a step that takes the calendar off the screen does not turn the clock back.)
+        setAhead(answer.data.grid.booking ? Date.parse(answer.data.grid.booking.now) - Date.now() : 0);
         // Someone who is no longer on her list is no longer chosen, and their card goes: back on the list later,
         // they are chosen, and asked about, anew. (A card that comes late for them is not shown: nobody is chosen.)
         const people = answer.data.kept.people;
@@ -245,6 +258,8 @@ export default function HostCalendarScreen() {
     const done = answer.ok ? doneOf(answer.data) : null;
     if (done && "ask" in done) {
       setCut({ set, ask: done.ask, picks: startPicks(done.ask) });
+      // (The landing from her home page is used up: coming back from this step must not move the page to that hour again.)
+      setPlace(undefined);
       setSaid(null);
       working.current = false;
       setBusy(null);
@@ -268,6 +283,10 @@ export default function HostCalendarScreen() {
   const draft = held && held.stamp === stamp ? held.draft : startDraft(savedHours);
   // (When the screen could not be read again after a step, what she painted is still held: leaving asks then too.)
   const painted = page !== null ? isChanged(savedHours, draft) : held?.changed === true;
+  // Someone who cannot see "Save changes" and "Cancel" appear is told that something is not saved: no sentence stands on the screen for it (the founder, 22 December 2026). Said here, once for what she painted: the step for her members takes the calendar off the screen and brings it back.
+  useEffect(() => {
+    if (painted) AccessibilityInfo.announceForAccessibility(GRID_WORDS.unsaved);
+  }, [painted]);
   const [holding, setHolding] = useState(false);
   /** She painted something: the sentence about the last step no longer describes what she sees. */
   const paint = (next: Draft) => {
@@ -374,6 +393,7 @@ export default function HostCalendarScreen() {
   return (
     <Page
       still={holding}
+      place={place}
       said={atKept ? null : said}
       refreshing={pulling}
       onRefresh={() => {
@@ -392,7 +412,37 @@ export default function HostCalendarScreen() {
 
       {/* Her hours, set on a calendar she paints on (plans/94): the old "Add hours" form and the list of weekly hours are both this. */}
       {hours.none ? <Words>{hours.none}</Words> : null}
-      <HoursGrid grid={page.grid} saved={savedHours} draft={draft} onDraft={paint} tick={tick} startMembers={openForMembers} saving={busy === "set"} disabled={off_} onSave={() => { setOpenForMembers(false); void saveSet(setOf(savedHours, draft)); }} onHold={setHolding} />
+      {/* (Where the calendar is on the page, for the landing from her home page's line about the people who wait.) */}
+      <View
+        onLayout={(event) => {
+          hoursAt.current.top = event.nativeEvent.layout.y;
+          goThere();
+        }}
+      >
+        <HoursGrid
+          grid={page.grid}
+          saved={savedHours}
+          draft={draft}
+          onDraft={paint}
+          tick={tick}
+          startMembers={openForMembers}
+          saving={busy === "set"}
+          disabled={off_}
+          onSave={() => {
+            setOpenForMembers(false);
+            void saveSet(setOf(savedHours, draft));
+          }}
+          onHold={setHolding}
+          taken={page.kept.week?.taken}
+          land={landing}
+          ahead={ahead}
+          onLand={(down) => {
+            setLanding(false);
+            hoursAt.current.down = down;
+            goThere();
+          }}
+        />
+      </View>
 
       {page.own ? (
         <Card>

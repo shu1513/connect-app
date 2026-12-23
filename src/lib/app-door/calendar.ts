@@ -153,6 +153,8 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
       off: off.map((one) => ({ startsAt: one.startsAt.toISOString(), endsAt: one.endsAt.toISOString() })),
       membersLocked: full ? null : CALENDAR_WORDS.touchesMembers,
       waiting,
+      // For the numbers that stand out (plans/162, part 2): the same clock, notice and weeks ahead the website's page works with.
+      booking: { now: now.toISOString(), noticeMinutes: Math.max(calendar.noticeMinutes, SHORTEST_NOTICE_MINUTES), horizonWeeks: calendar.horizonWeeks },
     },
     own:
       own.length > 0

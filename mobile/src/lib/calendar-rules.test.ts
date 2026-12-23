@@ -113,9 +113,42 @@ describe("her call lengths, typed (plans/146-three-typed-call-lengths.md)", () =
 });
 
 describe("the calendar's answer, as the app checks it before it shows it", () => {
+  const week = {
+    timeZone: "Europe/Berlin",
+    today: "2026-12-07",
+    taken: [{ startsAt: "2026-12-10T14:00:00.000Z", endsAt: "2026-12-10T14:35:00.000Z" }],
+    earliest: "2026-12-08T22:00:00.000Z",
+    latest: "2027-03-07T14:00:00.000Z",
+    breakMinutes: 5,
+    how: "Tap a time on the calendar.",
+    keys: { taken: "Busy", shut: "Too soon, or too far ahead", block: "The time you are choosing" },
+    hints: { taken: "You are already taken at that time.", tooSoon: null, tooFar: "A time can be kept up to 90 days ahead." },
+    noCard: "Nothing can be shown about this person right now.",
+  };
+
   it("a whole answer is taken", () => {
     expect(isCalendar(calendar)).toBe(true);
     expect(isCalendar({ ...calendar, paused: "Your account is paused.", own: { title: "Taken", words: "…", list: [{ bookingId: "b1", words: "Mon to Tue" }] }, hours: { ...calendar.hours, membersTick: { label: "Members only", hint: "…" } } })).toBe(true);
+  });
+
+  it("the people who wait, when the server sends them (plans/162, part 2)", () => {
+    const withGrid = (more: object) => ({ ...calendar, grid: { ...calendar.grid, ...more } });
+    // An older server sends neither; a newer one both.
+    expect(isCalendar(withGrid({ waiting: {} }))).toBe(true);
+    const withWeek = (more: object) => ({ ...calendar, kept: { ...calendar.kept, week }, grid: { ...calendar.grid, ...more } });
+    expect(isCalendar(withWeek({ waiting: { "38": 3, "0": 1, "167": 2 }, booking: { now: "2026-12-22T20:00:00.000Z", noticeMinutes: 10, horizonWeeks: 4 } }))).toBe(true);
+    // An older server with numbers and nothing to work them out with: taken, and the app lets no number stand out.
+    expect(isCalendar(withGrid({ waiting: { "38": 3 } }))).toBe(true);
+    // A stretch the calendar could not draw (no moment, or an end before its start) is not taken, in her time off or in what she is taken for.
+    for (const stretch of [{ startsAt: "soon", endsAt: "later" }, { startsAt: "2026-12-10T14:00:00.000Z", endsAt: "2026-12-10T13:00:00.000Z" }]) {
+      expect(isCalendar(withGrid({ off: [stretch] }))).toBe(false);
+      expect(isCalendar({ ...calendar, kept: { ...calendar.kept, week: { ...week, taken: [stretch] } } })).toBe(false);
+    }
+    // The numbers that stand out need what she is taken for: the one without the other is not taken.
+    expect(isCalendar(withGrid({ waiting: { "38": 3 }, booking: { now: "2026-12-22T20:00:00.000Z", noticeMinutes: 10, horizonWeeks: 4 } }))).toBe(false);
+    for (const waiting of [null, [3], { "168": 1 }, { "-1": 1 }, { "3.5": 1 }, { Tuesday: 1 }, { "38": 0 }, { "38": 1.5 }, { "38": "3" }]) expect([JSON.stringify(waiting), isCalendar(withGrid({ waiting }))]).toEqual([JSON.stringify(waiting), false]);
+    const booking = { now: "2026-12-22T20:00:00.000Z", noticeMinutes: 10, horizonWeeks: 4 };
+    for (const broken of [null, { ...booking, now: "soon" }, { ...booking, now: 5 }, { ...booking, noticeMinutes: -1 }, { ...booking, noticeMinutes: "10" }, { ...booking, horizonWeeks: 0 }, { ...booking, horizonWeeks: 2.5 }, { ...booking, now: "2026-12-22T20:00:00" }, { ...booking, noticeMinutes: 0 }, { ...booking, noticeMinutes: 1e12 }, { ...booking, horizonWeeks: 1e9 }]) expect([JSON.stringify(broken), isCalendar(withWeek({ booking: broken }))]).toEqual([JSON.stringify(broken), false]);
   });
 
   it("a broken one is not", () => {
@@ -145,18 +178,6 @@ describe("the calendar's answer, as the app checks it before it shows it", () =>
   });
 
   it("the calendar for a kept time is taken when it is whole, is not needed (an older server), and a broken one is not taken (plans/97)", () => {
-    const week = {
-      timeZone: "Europe/Berlin",
-      today: "2026-12-07",
-      taken: [{ startsAt: "2026-12-10T14:00:00.000Z", endsAt: "2026-12-10T14:35:00.000Z" }],
-      earliest: "2026-12-08T22:00:00.000Z",
-      latest: "2027-03-07T14:00:00.000Z",
-      breakMinutes: 5,
-      how: "Tap a time on the calendar.",
-      keys: { taken: "Busy", shut: "Too soon, or too far ahead", block: "The time you are choosing" },
-      hints: { taken: "You are already taken at that time.", tooSoon: null, tooFar: "A time can be kept up to 90 days ahead." },
-      noCard: "Nothing can be shown about this person right now.",
-    };
     expect(isCalendar({ ...calendar, kept: { ...calendar.kept, week } })).toBe(true);
     expect(isCalendar({ ...calendar, kept: { ...calendar.kept, week: { ...week, hints: { ...week.hints, tooSoon: "That is too soon." } } } })).toBe(true);
     expect(isCalendar(calendar)).toBe(true);

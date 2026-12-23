@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { AppCalendar } from "../../../src/lib/app-door/types";
 import { addDays, CALENDAR, daysInView, dayToMoveTo, segmentsOf } from "../../../src/lib/home/calendar";
 import {
@@ -28,7 +28,9 @@ import {
   weekdayName,
   weekdayOfDay,
 } from "../../../src/lib/home/hours-draft";
-import { hourName, markOf, WAIT_WORDS } from "../../../src/lib/home/wait-hours";
+import { dayOf } from "../../../src/lib/home/rules";
+import { markOf } from "../../../src/lib/home/wait-hours";
+import { bookableDays, type DayPart, dayToShowFor, earliestStart, SPOT_WORDS, spotKey, spotWords, standsIn, stillTaken, waitSpots } from "../../../src/lib/home/wait-spots";
 import { CalendarBox } from "@/home/calendar-box";
 import { Button, Notice, TextLink, Tick, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
@@ -41,6 +43,13 @@ const OWN = { fill: "#dcfce7", ink: "#14532d", line: "#166534" } as const;
 /** Hours for members only are blue (the founder, 14 December 2026), as on the website; a date's own hours keep the dashed edge. */
 const MEMBERS = { fill: "#bfdbfe", ownFill: "#dbeafe", ink: "#1e3a8a", line: "#1e40af" } as const;
 const OFF = { fill: "rgba(120,113,108,0.35)", ink: "#292524" } as const;
+/** What she is taken for (plans/162, part 2): a darker grey than time off, with no words on it, that lets what is under it show through. */
+const TAKEN = "rgba(68,64,60,0.5)";
+/** About what the landing loses of the screen's height, in points: the bar on top, the day names and the row of tabs. The hours that fit under that stay in sight with the day names. */
+const LAND_AROUND = 220;
+const NO_SPOTS: ReturnType<typeof waitSpots> = { filled: new Set<string>(), first: null };
+const moments = (list: readonly { startsAt: string; endsAt: string }[]) => list.map((one) => ({ startsAt: new Date(one.startsAt), endsAt: new Date(one.endsAt) }));
+const partOf = (one: DayPart): DayPart => ({ day: one.day, from: one.from, to: one.to });
 /** The hours drawn when none of hers are earlier or later: 7 in the morning to 10 at night. "Show the whole day" draws all 24. */
 const DAYTIME = { from: 7, to: 22 } as const;
 /** How far a finger may move on an edge and still be a tap, in points. */
@@ -113,6 +122,10 @@ function Edge({ top, onHold, onMove, onDone }: { top: number; onHold: (held: boo
  *
  * Everything is in her calendar's time zone, never the phone's: the days, "today", and where time off lies. Hours for
  * members only cannot be changed here while the server says so (`grid.membersLocked`): they are drawn, and a tap says why.
+ *
+ * The people who wait (plans/162-waiting-on-her-hours.md, part 2): the numbers of the most wanted hours she can still
+ * open stand out and can be tapped, which opens the box for that hour on that date only; every other number has a
+ * thin edge and takes no touch. What she is taken for is grey. The rule is the website's (`src/lib/home/wait-spots.ts`).
  */
 export function HoursGrid({
   grid,
@@ -125,6 +138,10 @@ export function HoursGrid({
   disabled,
   onSave,
   onHold,
+  taken = [],
+  land = false,
+  onLand,
+  ahead = 0,
   invite,
 }: {
   /**
@@ -148,6 +165,14 @@ export function HoursGrid({
   onSave: () => void;
   /** An edge is held under a finger (true) or let go (false): the page must not scroll meanwhile. */
   onHold: (held: boolean) => void;
+  /** Every stretch she is taken for from now on, breaks included, as the server sends it for "A time for one person". None from an older server. */
+  taken?: readonly { startsAt: string; endsAt: string }[];
+  /** She came by her home page's line about the people who wait: once, the calendar shows the date of the first number that stands out. */
+  land?: boolean;
+  /** Said once after `land`: how far down this calendar that number's hour is, in points, or null when no number stands out. */
+  onLand?: (y: number | null) => void;
+  /** The server's clock minus the phone's, in milliseconds, measured each time the screen was read (it outlives a step that takes this calendar off the screen). */
+  ahead?: number;
 }) {
   const colors = useColors();
   const [shown, setShown] = useState(grid.today);
@@ -174,24 +199,70 @@ export function HoursGrid({
   const toHour = whole ? 24 : Math.max(DAYTIME.to, ...every.map((block) => Math.ceil(block.endMinute / 60)), ...waitedHours.map((hour) => hour + 1));
   const height = (toHour - fromHour) * HOUR;
   const place = (block: { startMinute: number; endMinute: number }) => ({ top: ((block.startMinute - fromHour * 60) / 60) * HOUR, height: Math.max(((block.endMinute - block.startMinute) / 60) * HOUR - 1, 6) });
-  const offParts = segmentsOf(
-    grid.off.map((one) => ({ startsAt: new Date(one.startsAt), endsAt: new Date(one.endsAt) })),
-    days,
-    timeZone,
-  )
-    .map((part) => ({ day: part.day, from: Math.max(part.from, fromHour * 60), to: Math.min(part.to, toHour * 60) }))
+  const inSight = (part: DayPart): DayPart => ({ day: part.day, from: Math.max(part.from, fromHour * 60), to: Math.min(part.to, toHour * 60) });
+  const offParts = segmentsOf(moments(grid.off), days, timeZone)
+    .map(inSight)
     .filter((part) => part.to > part.from);
+
+  // ---- The people who wait (plans/162, part 2): which numbers stand out. By the server's clock, carried on by the
+  // phone's (a phone whose own clock is wrong still shows the right hours), and read again every minute.
+  const booking = grid.booking ?? null;
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => {
+    const tick = setInterval(() => setClock(Date.now()), 60_000);
+    return () => clearInterval(tick);
+  }, []);
+  /** Everything by the clock of that moment: the days she can be booked on begin with the date it is now on her calendar, and a stretch that is over is in nobody's way. A server from before sends no notice and no weeks: no number stands out then. */
+  const spotsAt = (painted: Draft, at: number) => {
+    if (!booking) return NO_SPOTS;
+    const lookDays = bookableDays(dayOf(new Date(at), timeZone), booking.horizonWeeks);
+    return waitSpots({
+      waiting: grid.waiting ?? {},
+      days: lookDays,
+      earliest: earliestStart(at, booking.noticeMinutes, timeZone),
+      blocksOn: (day) => blocksOn(saved, painted, day).blocks,
+      taken: segmentsOf(stillTaken(moments(taken), at), lookDays, timeZone).map(partOf),
+      // (Time off the same way: an end with seconds in it is in the way of the minute it ends in.)
+      off: segmentsOf(stillTaken(moments(grid.off), at), lookDays, timeZone).map(partOf),
+    });
+  };
+  const spots = spotsAt(draft, clock + ahead);
+  // (Whole, not cut to the hours drawn: what is read aloud for a call from 6:15 is 6:15, also when the calendar begins at 7.)
+  const takenParts = segmentsOf(stillTaken(moments(taken), clock + ahead), days, timeZone);
+  // How many hours fit on the screen under the day names: the landing leaves the day names in sight whenever the hour fits under them.
+  const { height: screen } = useWindowDimensions();
+  const fits = Math.max(2, Math.floor((screen - LAND_AROUND) / HOUR) - 1);
+  /** She came from her home page: once, when the calendar is laid out, it shows the date of the first number that stands out, and says how far down its hour is. */
+  const landed = useRef(false);
+  const landAt = (top: number) => {
+    if (!land || landed.current) return;
+    landed.current = true;
+    // (A paused account can press no number: the screen stays at its top, where the sentence about the pause is.)
+    const first = disabled ? null : spots.first;
+    if (!first) return onLand?.(null);
+    setShown(dayToShowFor(first.day, 3, today));
+    onLand?.(top + Math.max(0, first.hour - fromHour - (fits - 1)) * HOUR);
+  };
 
   /** Whether a change on this day can only be for the date ("date"), only for every week ("usual"), or is hers to choose (null). */
   const fixedScope = (day: string, ref: BlockRef | null): "usual" | "date" | null => (ref?.kind === "date" || ownOn(saved, draft, day) !== null ? "date" : day > last ? "usual" : null);
-  const openBox = (day: string, ref: BlockRef | null, block: Block, pickDay = false) => {
+  const openBox = (day: string, ref: BlockRef | null, block: Block, pickDay = false, wanted: "usual" | "date" = "usual") => {
     if (disabled) return;
     setDayBox(null);
-    setBox({ day, ref, from: clockField(block.startMinute), to: clockField(block.endMinute), membersOnly: block.membersOnly, scope: fixedScope(day, ref) ?? "usual", weekdays: [weekdayOfDay(day)], pickDay, problem: null, locked: ref !== null && lockedFor(block) });
+    setBox({ day, ref, from: clockField(block.startMinute), to: clockField(block.endMinute), membersOnly: block.membersOnly, scope: fixedScope(day, ref) ?? wanted, weekdays: [weekdayOfDay(day)], pickDay, problem: null, locked: ref !== null && lockedFor(block) });
   };
   const closeBoxes = () => {
     setBox(null);
     setDayBox(null);
+  };
+  /**
+   * A tap on a number that stands out: the box for that whole hour on that date, "only this date" chosen (plans/162).
+   * Looked at once more with the clock of this moment: a screen left open may show a number whose hour has begun.
+   */
+  const pressSpot = (day: string, hour: number) => () => {
+    const now = Date.now();
+    if (!spotsAt(draft, now + ahead).filled.has(spotKey(day, hour))) return setClock(now);
+    openBox(day, null, { startMinute: hour * 60, endMinute: (hour + 1) * 60, membersOnly: membersNow }, false, "date");
   };
   const inBox = (next: Partial<BoxState>) => setBox((was) => (was ? { ...was, problem: null, ...next } : was));
   /** The times the open box holds, when they are a block: drawn on the calendar while she decides. */
@@ -276,7 +347,7 @@ export function HoursGrid({
         </View>
       </View>
 
-      <View>
+      <View onLayout={(event) => landAt(event.nativeEvent.layout.y)}>
         {/* The day names: a tap on one opens that day (close the date, or back to her usual week). A date with its own hours says so under its name. */}
         <View style={styles.heads}>
           <View style={styles.gutter} />
@@ -376,17 +447,50 @@ export function HoursGrid({
                     </Text>
                   </View>
                 ) : null}
-                {/* How many people asked to be told when a time opens in this hour (plans/149, part 3): a small number in the
-                    hour's lower corner, as on the website. It takes no touch: what is under it is tapped as always. */}
+                {/* What she is taken for (plans/162, part 2): grey over whatever lies under it, a little in from the left so the
+                    edge of her open hours stays in sight. It takes no touch: the hours under a call can still be changed. */}
+                {takenParts
+                  .filter((part) => part.day === one)
+                  .map((part) => ({ part, drawn: inSight(part) }))
+                  .filter(({ drawn }) => drawn.to > drawn.from)
+                  .map(({ part, drawn }, index) => (
+                    <View key={`taken-${index}`} pointerEvents="none" accessible accessibilityLabel={`${dayLong(one)}, ${SPOT_WORDS.taken}, ${blockWords({ startMinute: part.from, endMinute: part.to })}`} style={[styles.taken, place({ startMinute: drawn.from, endMinute: drawn.to })]} />
+                  ))}
+                {/* How many people asked to be told when a time opens in this hour (plans/149, part 3; plans/162, part 2): a
+                    small number in the hour's lower corner, as on the website. A number that stands out (filled) is an hour
+                    she can still open with nobody waiting for more: a small button, clear of the edges of the blocks beside
+                    it, that opens the box for that hour. Every other number has a thin edge and takes no touch: what is
+                    under it is tapped as always. */}
                 {Array.from({ length: toHour - fromHour }, (_, index) => ({ hour: fromHour + index, people: grid.waiting?.[String(markOf(weekdayOfDay(one), fromHour + index))] ?? 0 }))
                   .filter(({ people }) => people > 0)
-                  .map(({ hour, people }) => (
-                    <View key={`waiting-${hour}`} pointerEvents="none" accessible accessibilityLabel={`${dayLong(one)}, ${hourName(hour)}: ${WAIT_WORDS.waiting(people)}`} style={[styles.waiting, { top: (hour - fromHour + 1) * HOUR - 18, backgroundColor: colors.text }]}>
-                      <Text allowFontScaling={false} style={[styles.waitingWords, { color: colors.page }]}>
-                        {people}
-                      </Text>
-                    </View>
-                  ))}
+                  .map(({ hour, people }) =>
+                    !disabled && spots.filled.has(spotKey(one, hour)) ? (
+                      <Pressable
+                        key={`waiting-${hour}`}
+                        accessibilityRole="button"
+                        accessibilityLabel={spotWords(one, hour, people, "add")}
+                        hitSlop={{ top: 5, left: 10, right: 2, bottom: 0 }}
+                        onPress={pressSpot(one, hour)}
+                        style={[styles.spot, { top: (hour - fromHour + 1) * HOUR - 37, backgroundColor: colors.text }]}
+                      >
+                        <Text allowFontScaling={false} style={[styles.spotWords, { color: colors.page }]}>
+                          {people}
+                        </Text>
+                      </Pressable>
+                    ) : (
+                      <View
+                        key={`waiting-${hour}`}
+                        pointerEvents="none"
+                        accessible
+                        accessibilityLabel={spotWords(one, hour, people, standsIn(hour, { blocks, taken: takenParts.filter((part) => part.day === one), off: offParts.filter((part) => part.day === one) }))}
+                        style={[styles.waiting, { top: (hour - fromHour + 1) * HOUR - 19, borderColor: colors.text, backgroundColor: colors.page }]}
+                      >
+                        <Text allowFontScaling={false} style={[styles.waitingWords, { color: colors.text }]}>
+                          {people}
+                        </Text>
+                      </View>
+                    ),
+                  )}
                 {/* Time off: a grey band over whatever hours lie under it, so she sees why a day is closed. It is changed further down the screen. */}
                 {offParts
                   .filter((part) => part.day === one)
@@ -409,19 +513,15 @@ export function HoursGrid({
         <Key fill={OWN.fill} line={OWN.line} words={GRID_WORDS.keyOwn} />
         {tick || every.some((block) => block.membersOnly) ? <Key fill={MEMBERS.fill} words={GRID_WORDS.membersOnly} /> : null}
         {offParts.length > 0 ? <Key fill={OFF.fill} words={GRID_WORDS.timeOff} /> : null}
+        {taken.length > 0 ? <Key fill={TAKEN} words={SPOT_WORDS.keyTaken} /> : null}
+        {Object.keys(grid.waiting ?? {}).length > 0 ? <Key fill={colors.text} words={SPOT_WORDS.key} round /> : null}
       </View>
 
       <Button label={GRID_WORDS.add} kind="plain" disabled={disabled} onPress={() => openBox(firstDay, null, { startMinute: 540, endMinute: 600, membersOnly: membersNow }, true)} />
       {changed ? (
         <>
-          {invite ? null : (
-            <>
-              <Text accessibilityLiveRegion="polite" style={[styles.small, styles.bold, { color: colors.accentDeep }]}>
-                {GRID_WORDS.unsaved}
-              </Text>
-              <Button label={saving ? GRID_WORDS.saving : GRID_WORDS.save} busy={saving} disabled={disabled} onPress={onSave} />
-            </>
-          )}
+          {/* (No sentence about what is not saved: the two buttons say it, plans/162. On the screen "Invite Sam" there is no Save here: its own button saves, plans/163.) */}
+          {invite ? null : <Button label={saving ? GRID_WORDS.saving : GRID_WORDS.save} busy={saving} disabled={disabled} onPress={onSave} />}
           <Button label={GRID_WORDS.undo} kind="plain" disabled={disabled} onPress={() => onDraft(startDraft(saved))} />
         </>
       ) : null}
@@ -486,7 +586,8 @@ export function HoursGrid({
                 <Words>{GRID_WORDS.whoTitle}</Words>
                 <Tick radio label={GRID_WORDS.everyone} checked={!box.membersOnly} onChange={() => inBox({ membersOnly: false })} />
                 <Tick radio label={tick.label} checked={box.membersOnly} onChange={() => inBox({ membersOnly: true })} />
-                {box.membersOnly ? <Words soft>{tick.hint}</Words> : null}
+                {/* (Only for every week: hours for one date do not count toward the room she has for members.) */}
+                {box.membersOnly && box.scope === "usual" ? <Words soft>{tick.hint}</Words> : null}
               </>
             ) : null}
           </>
@@ -528,11 +629,11 @@ export function HoursGrid({
   );
 }
 
-function Key({ fill, words, line }: { fill: string; words: string; line?: string }) {
+function Key({ fill, words, line, round }: { fill: string; words: string; line?: string; round?: boolean }) {
   const colors = useColors();
   return (
     <View style={styles.key}>
-      <View style={[styles.keyBox, { backgroundColor: fill }, line ? { borderWidth: 1, borderStyle: "dashed", borderColor: line } : null]} />
+      <View style={[styles.keyBox, { backgroundColor: fill }, line ? { borderWidth: 1, borderStyle: "dashed", borderColor: line } : null, round ? styles.keyRound : null]} />
       <Text style={[styles.tiny, { color: colors.soft }]}>{words}</Text>
     </View>
   );
@@ -570,10 +671,14 @@ const styles = StyleSheet.create({
   edge: { position: "absolute", left: 0, right: 0, height: EDGE, alignItems: "center", justifyContent: "center" },
   grip: { width: 20, height: 3, borderRadius: 2, backgroundColor: "rgba(22,101,52,0.45)" },
   off: { position: "absolute", left: 0, right: 0, paddingHorizontal: 3, overflow: "hidden" },
-  waiting: { position: "absolute", right: 2, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 4, alignItems: "center", justifyContent: "center" },
+  taken: { position: "absolute", left: 10, right: 1, borderRadius: 4, backgroundColor: TAKEN },
+  waiting: { position: "absolute", right: 2, minWidth: 16, height: 16, borderRadius: 8, borderWidth: 1, paddingHorizontal: 3, alignItems: "center", justifyContent: "center" },
+  spot: { position: "absolute", right: 2, minWidth: 26, height: 26, borderRadius: 13, paddingHorizontal: 6, alignItems: "center", justifyContent: "center" },
+  spotWords: { fontSize: 12, fontWeight: "700", lineHeight: 16 },
   waitingWords: { fontSize: 10, fontWeight: "700", lineHeight: 14 },
   keys: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   key: { flexDirection: "row", alignItems: "center", gap: 6 },
   keyBox: { width: 12, height: 12, borderRadius: 3 },
+  keyRound: { borderRadius: 6 },
   weekdays: { marginLeft: 24 },
 });

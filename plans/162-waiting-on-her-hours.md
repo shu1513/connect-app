@@ -296,3 +296,79 @@ Six points, all small.
   by themselves.
 - **The hour that a clock change skips** (2 AM on one Sunday in March): already under "Not built" above.
 
+## What part 2 built (the phone apps, 22 December 2026)
+
+The same in both apps, walked on the iPhone simulator and on the Android test phone with the four-person
+example.
+
+- **The Home line** "4 people are waiting for an opening" opens her hours with the most wanted hour she can
+  still open in sight: the three days shown start at that hour's day, and the day names stay on screen.
+- **Her hours** draw the times she is taken for as plain grey blocks ("Busy", no names), the filled numbers on
+  the hours that reach the most people, and a thin outline on the rest. The key under the calendar says "Busy"
+  and "Waiting".
+- **A press on a filled number** opens the hours box with that hour and "Only" that date chosen. An outlined
+  number lets the press through to the calendar under it, as on the website.
+- **"Save changes" and "Cancel"** in place of the sentence about changes that are not saved; a screen reader
+  is told once that there are changes.
+- **The server part**: her calendar now also sends the server's clock, her notice and how far ahead she can be
+  booked, so the app works out the filled hours with the same rule as the website. The app corrects its own
+  clock by the server's, so a phone with a wrong clock fills the same hours.
+
+**Different from the website, and why**
+
+- After "Done" in the box the app does not move the reading focus back to the number: the box is the phone's
+  own pop-up, which gives the focus back by itself.
+- A server from before this part sends no clock and no notice. The app then draws every number with the thin
+  outline, and nothing can be pressed wrongly.
+
+## Astra's read of the code of part 2 (GPT-6.3 Astra, high, 22 December 2026): "ready with changes"
+
+**Taken**
+
+1. **The clock could run backwards.** The step for her members takes the calendar off the screen and brings
+   it back; the calendar then started again from the server's clock of the first reading, so an hour that
+   had begun could be filled once more. How far the server's clock is ahead of the phone's is now measured
+   at every reading and kept on the screen.
+2. **A filled number sat a few points over the handle of the block that starts at the next hour.** The number
+   is five points higher and its touch area smaller: it is clear of both handles.
+3. **The landing could push the day names out of sight** although the hour would have fitted under them. How
+   many hours fit is now worked out from the height of the screen.
+4. **A paused host landed on a number she could not press**, past the sentence about the pause. The screen
+   now stays at its top for her.
+5. **A grey block that begins before the first hour drawn was read aloud with the wrong start.** The drawing
+   is cut to the hours in sight; what is read aloud is the whole stretch.
+6. **"You have changes that are not saved" could be said twice** after the step for her members. It is said
+   by the screen now, once for what she painted.
+7. **What the app accepts from the server** is stricter: the clock must be a moment with its zone, the notice
+   at most a month, the weeks at most a year; numbers that stand out are only accepted together with what she
+   is taken for; a stretch without a real start and end is refused.
+8. **Checks**: the app check now puts one waiting person on her week and reads the number back, without a
+   name; the app's own tests cover the stricter rules and an older server.
+
+**Not taken, and why**
+
+- **Time off that ends with seconds, in what is read aloud for an outlined number**: time off is chosen in
+  whole minutes, and the number is outlined correctly either way.
+- **A check of a waiting person on a busy hour, through the app's door**: the app's door only passes the
+  numbers and the taken times on; which number stands out is the shared rule, which has its own tests and the
+  server check of part 1.
+
+**The second look** after these changes was on the Android test phone only: the iPhone simulator was in use
+by another session by then. The first walk, before them, was on both.
+
+## CodeRabbit's read of part 2 (pull request 569, 22 December 2026)
+
+Three points, all small.
+
+**Taken**
+
+1. **The landing could happen a second time** when she came back from the step for her members: the place
+   the page went to is forgotten once that step takes over.
+2. **The app check switches "Notify me" on** before it puts a waiting person on her week, so it does not
+   fail in a database where the switch was off.
+
+**Not taken, and why**
+
+- **Measuring the server's clock at the middle of the request** rather than at its end: the difference is
+  the time the answer travels, a fraction of a second, and the rule works in whole minutes.
+

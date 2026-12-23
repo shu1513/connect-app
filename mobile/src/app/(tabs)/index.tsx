@@ -160,8 +160,8 @@ export default function HomePlace() {
       {home.hosting?.followers ? <TextLink label={home.hosting.followers} onPress={() => router.push("/hosting/followers")} /> : null}
       {/* "Insights": the way to her numbers (plans/161-post-results.md, part 4). For a host with followers or a post people can see; an older server sends none. */}
       {home.hosting?.insights ? <TextLink label={home.hosting.insights} onPress={() => router.push("/hosting/insights")} /> : null}
-      {/* "3 people are waiting for a time": the way to her hours, where the numbers stand (plans/149, part 3). Nothing while nobody waits. */}
-      {home.hosting?.waiting ? <TextLink label={home.hosting.waiting} onPress={() => router.push("/hosting/calendar")} /> : null}
+      {/* "4 people are waiting for an opening": the way to her hours, where she lands on the most wanted hour she can still open (plans/149, part 3; plans/162, part 2). Nothing while nobody waits. */}
+      {home.hosting?.waiting ? <TextLink label={home.hosting.waiting} onPress={() => router.push({ pathname: "/hosting/calendar", params: { waiting: "1" } })} /> : null}
       {card && home.next ? <NextCall call={card} next={home.next} serverNow={home.serverNow} onDue={() => void reload()} /> : null}
       {/* "Maya Chen is available now": a host he asked about, in the hours he marked (plans/160, part 2). An older server sends none. */}
       <AvailableForYou hosts={home.nowForYou} />
